@@ -18,10 +18,28 @@ public sealed record RunnerOptions
     /// <remarks>
     /// <para>Purpose: Tells a person what the program accepts.</para>
     /// <para>When to use: Printed by the program.</para>
-    /// <para>Expected outcome: A few lines of plain text.</para>
+    /// <para>Expected outcome: One line of plain text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const string UsageText = "Usage: AgentWars.Host local [--seats human,ai] [--turns 10] [--seed 1] [--log-level info]";
+    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--log-level info] (host also takes [--port 47800]), or AgentWars.Host join --seat 2 [--port 47800] [--log-level info]";
+
+    /// <summary>The port used when none is given.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets two programs find each other without options.</para>
+    /// <para>When to use: Used by <see cref="Parse"/>.</para>
+    /// <para>Expected outcome: 47800.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int DefaultPort = 47800;
+
+    /// <summary>The largest port number.</summary>
+    /// <remarks>
+    /// <para>Purpose: Bounds the port option.</para>
+    /// <para>When to use: Used by <see cref="ParsePort"/>.</para>
+    /// <para>Expected outcome: 65535.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int MaxPort = 65535;
 
     /// <summary>The mode.</summary>
     /// <remarks>
@@ -36,7 +54,7 @@ public sealed record RunnerOptions
     /// <remarks>
     /// <para>Purpose: Makes the seat list.</para>
     /// <para>When to use: Read by the runner.</para>
-    /// <para>Expected outcome: Two to four entries.</para>
+    /// <para>Expected outcome: Two to four entries, and none in join mode.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required ImmutableArray<SeatKind> Seats { get; init; }
@@ -59,6 +77,15 @@ public sealed record RunnerOptions
     /// </remarks>
     public required uint Seed { get; init; }
 
+    /// <summary>The port to listen on or connect to.</summary>
+    /// <remarks>
+    /// <para>Purpose: Joins a hosted match.</para>
+    /// <para>When to use: Read by the runner.</para>
+    /// <para>Expected outcome: 0 to 65535 for host, where 0 picks a free port, and 1 to 65535 for join.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int Port { get; init; } = DefaultPort;
+
     /// <summary>The lowest log level written.</summary>
     /// <remarks>
     /// <para>Purpose: Chooses how much the program says.</para>
@@ -67,6 +94,15 @@ public sealed record RunnerOptions
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required LogLevel LogLevel { get; init; }
+
+    /// <summary>The seat a joiner claims.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the seat in join mode.</para>
+    /// <para>When to use: Read by the runner.</para>
+    /// <para>Expected outcome: Null in the other modes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SeatId? JoinSeat { get; init; }
 
     /// <summary>Parses command-line arguments.</summary>
     /// <remarks>
@@ -80,21 +116,24 @@ public sealed record RunnerOptions
     {
         ArgumentNullException.ThrowIfNull(args);
         GameLog.Debug("Parsing {0} arguments", args.Count);
-        if (args.Count == 0 || !string.Equals(args[0], "local", StringComparison.Ordinal))
+        RunnerMode mode = args.Count == 0 ? throw new FormatException("The first argument must be a mode: local, host or join.") : args[0] switch
         {
-            throw new FormatException("The first argument must be a mode: local.");
-        }
-
-        Dictionary<string, string> values = ReadOptions(args);
-        RunnerOptions options = new()
+            "local" => RunnerMode.Local,
+            "host" => RunnerMode.Host,
+            "join" => RunnerMode.Join,
+            _ => throw new FormatException("The first argument must be a mode: local, host or join."),
+        };
+        Dictionary<string, string> values = ReadOptions(args, mode);
+        return new RunnerOptions
         {
-            Mode = RunnerMode.Local,
-            Seats = values.TryGetValue("--seats", out string? seats) ? ParseSeats(seats) : [SeatKind.Human, SeatKind.Ai],
+            Mode = mode,
+            Seats = values.TryGetValue("--seats", out string? seats) ? ParseSeats(seats) : mode == RunnerMode.Join ? [] : [SeatKind.Human, SeatKind.Ai],
             Turns = values.TryGetValue("--turns", out string? turns) ? ParseTurns(turns) : 10,
             Seed = values.TryGetValue("--seed", out string? seed) ? ParseSeed(seed) : 1,
+            Port = values.TryGetValue("--port", out string? port) ? ParsePort(port, mode == RunnerMode.Join ? 1 : 0) : DefaultPort,
             LogLevel = values.TryGetValue("--log-level", out string? level) ? ParseLevel(level) : LogLevel.Info,
+            JoinSeat = mode == RunnerMode.Join ? ParseJoinSeat(values) : null,
         };
-        return options;
     }
 
     /// <summary>Reads the option names and values and checks each name.</summary>
@@ -105,9 +144,15 @@ public sealed record RunnerOptions
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="args">The program's arguments, with the mode first.</param>
-    private static Dictionary<string, string> ReadOptions(IReadOnlyList<string> args)
+    /// <param name="mode">The mode, which decides which options are allowed.</param>
+    private static Dictionary<string, string> ReadOptions(IReadOnlyList<string> args, RunnerMode mode)
     {
-        string[] allowed = ["--seats", "--turns", "--seed", "--log-level"];
+        string[] allowed = mode switch
+        {
+            RunnerMode.Local => ["--seats", "--turns", "--seed", "--log-level"],
+            RunnerMode.Host => ["--seats", "--turns", "--seed", "--port", "--log-level"],
+            _ => ["--seat", "--port", "--log-level"],
+        };
         Dictionary<string, string> values = new(StringComparer.Ordinal);
         for (int index = 1; index < args.Count; index += 2)
         {
@@ -154,6 +199,33 @@ public sealed record RunnerOptions
 
         return kinds;
     }
+
+    /// <summary>Parses a port.</summary>
+    /// <remarks>
+    /// <para>Purpose: Requires a plain number from the minimum to 65535.</para>
+    /// <para>When to use: Called by <see cref="Parse"/>.</para>
+    /// <para>Expected outcome: The port.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The option value.</param>
+    /// <param name="minimum">0 for a host, which may ask for a free port, and 1 for a joiner.</param>
+    private static int ParsePort(string text, int minimum) =>
+        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int port) && port >= minimum && port <= MaxPort
+            ? port
+            : throw new FormatException($"--port must be a whole number from {minimum} to {MaxPort}.");
+
+    /// <summary>Reads the joiner's seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The seat is required in join mode, given as a number.</para>
+    /// <para>When to use: Called by <see cref="Parse"/>.</para>
+    /// <para>Expected outcome: The seat ID.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="values">The option values.</param>
+    private static SeatId ParseJoinSeat(Dictionary<string, string> values) =>
+        values.TryGetValue("--seat", out string? text)
+            ? SeatId.TryParse("seat" + text) ?? throw new FormatException("--seat must be a number from 1 to 4.")
+            : throw new FormatException("The join mode needs --seat.");
 
     /// <summary>Parses the turn count.</summary>
     /// <remarks>

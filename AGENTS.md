@@ -65,6 +65,15 @@ dotnet run --project AgentWars.Host -- local --seats human,ai,human
 
 It logs one `seatN finished 10 turns` line for each human seat and then `Match finished after 10 turns`. It exits with 0 on success, 1 on a failure or Ctrl+C, and 2 with a usage line for bad options.
 
+To play across two processes on this machine, start the host in one terminal and a joiner in another. The host plays the first human seat itself, and either process may start first because the joiner retries for 30 seconds:
+
+```powershell
+dotnet run --project AgentWars.Host -- host --seats human,human --port 47800
+dotnet run --project AgentWars.Host -- join --seat 2 --port 47800
+```
+
+The host logs `Listening on port N` (`--port 0` picks a free port), and the joiner logs `seat2 finished 10 turns`. The listener accepts connections from this machine only and has no sign-in.
+
 Tests in the `TwoProcess` category start the host program as separate operating system processes. They are slow, so targeted runs leave them out with the filter above, and a full run of the solution includes them.
 
 Build before every import, load check or scene edit, because Godot runs the last built assembly. Godot exits with code 0 even when a script fails, so `check_scene.py` reads its output instead.

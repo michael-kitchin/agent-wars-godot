@@ -20,9 +20,19 @@ public sealed class HostSessionHiddenStateTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public async Task NoClientReceivesAnotherSeatsUnits()
+    public Task NoClientReceivesAnotherSeatsUnits() => CheckNoLeakAsync(null);
+
+    /// <summary>Plays three turns for three humans and searches everything they received for other seats' units.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shares the check between the in-process and socket tests.</para>
+    /// <para>When to use: Called by the tests of each transport.</para>
+    /// <para>Expected outcome: Each client's messages name its own units and never another seat's.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="topology">How clients reach the session, or null for in process.</param>
+    internal static async Task CheckNoLeakAsync(ITestTopology? topology)
     {
-        await using var harness = new SessionTestHarness("HHH");
+        await using var harness = new SessionTestHarness("HHH", topology: topology);
         TestClient[] clients = [.. await Task.WhenAll(Enumerable.Range(1, 3).Select(harness.ConnectSeatedClientAsync))];
 
         await Task.WhenAll(clients.Select(client => PlayThreeTurnsAsync(client)));

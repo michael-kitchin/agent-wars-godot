@@ -33,9 +33,20 @@ public sealed class HostSessionSeatListTests
     /// <param name="seatCode">The seat list.</param>
     [Theory]
     [MemberData(nameof(SeatCodes))]
-    public async Task PlaysTenTurnsForEverySeatList(string seatCode)
+    public Task PlaysTenTurnsForEverySeatList(string seatCode) => CheckTenTurnsAsync(seatCode, null);
+
+    /// <summary>Plays ten turns for a seat list and checks every player and the session.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shares the check between the in-process and socket tests.</para>
+    /// <para>When to use: Called by the tests of each transport.</para>
+    /// <para>Expected outcome: Each human's final view is turn 11, and so is the session's state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seatCode">The seat list.</param>
+    /// <param name="topology">How clients reach the session, or null for in process.</param>
+    internal static async Task CheckTenTurnsAsync(string seatCode, ITestTopology? topology)
     {
-        await using var harness = new SessionTestHarness(seatCode);
+        await using var harness = new SessionTestHarness(seatCode, topology: topology);
         Task<SeatView>[] players = [.. Enumerable.Range(1, seatCode.Length).Where(number => seatCode[number - 1] == 'H').Select(harness.PlayAsync)];
 
         GameState final = await harness.Running;

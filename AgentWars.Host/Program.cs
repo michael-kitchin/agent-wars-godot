@@ -31,7 +31,7 @@ catch (OperationCanceledException exception)
     GameLog.Error(exception, "The match was cancelled");
     return 1;
 }
-catch (Exception exception) when (exception is InvalidOperationException or IOException or ArgumentException)
+catch (Exception exception) when (exception is InvalidOperationException or IOException or ArgumentException or TimeoutException or System.Net.Sockets.SocketException)
 {
     GameLog.Error(exception, "The match failed");
     return 1;
