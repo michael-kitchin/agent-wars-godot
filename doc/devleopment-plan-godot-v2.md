@@ -308,7 +308,7 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 - **Seats.** The shared seat ceiling rose from four to six. Each map's own maximum waits for G3.1.
 - **Guardrails.** The C# naming contract and its check, the check that keeps Godot out of every project but the client (error `AW0001`), a project reference table, the check that keeps the H3 namespace inside `AgentWars.Core/Geometry`, and the notices check are built and each is proved to fire.
 - **Size and tests.** About 1,700 lines of geometry and terrain code, 320 of map extent, and 1,170, 330 and 1,350 lines of tests in the core, presentation and guardrail projects. The geometry passed its ported tests and the golden files. Nothing was compared with recorded turns, because none exist yet.
-- **Pull request checks.** `.github/workflows/checks.yml` is written and parses, and it has not run. Its first run will be the solution's first on Linux, so it may show a fix to make.
+- **Pull request checks.** `.github/workflows/checks.yml` builds and tests on Windows and Linux. Its first run failed on both, because GitHub had a newer .NET SDK with an analyzer rule the development machine lacked. The flagged code is fixed, and `global.json` now fixes the SDK version.
 - **Left for later.** The map loader, per-map side limits and every rule that uses the geometry (G3), regenerating any pack (after the parity gate), and the release check for Godot's and .NET's notices.
 
 ### How the Core Is Checked

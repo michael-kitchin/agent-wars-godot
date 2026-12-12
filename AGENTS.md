@@ -52,6 +52,10 @@ It needs no model key, no Godot program and no raw map sources. It does not run 
 
 A new test project or check must work on both systems: build paths with `Path.Combine`, match file name case exactly, and do not compare text that holds `\r\n`.
 
+### .NET SDK Version
+
+`global.json` fixes the .NET SDK to the 10.0.1xx versions, starting at 10.0.102, on every machine and in the pull request checks. Newer SDKs add analyzer rules, and this repository treats their warnings as errors. Raise the version on purpose, in its own change, and fix what the new rules report.
+
 ### Commands
 
 The port's solution is `AgentWars.slnx`. The disposable Godot toy in `learning/HexToy/` has its own solution. Run these from the repository root in PowerShell, starting with the first line, because a shell started before `GODOT_PATH` was set does not see it:

@@ -126,7 +126,8 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     {
         GameLog.Debug("Flushing a client for up to {0} ms", limit.TotalMilliseconds);
         _outgoing.Writer.TryComplete();
-        await Task.WhenAny(Task.WhenAll(_writing, _reading), Task.Delay(limit)).ConfigureAwait(false);
+        // WaitAsync stops its timer when the tasks end first. Running out of time is expected, so it must not throw.
+        await Task.WhenAll(_writing, _reading).WaitAsync(limit).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
     /// <summary>Cuts the client off, waits for both tasks, and disposes the transport.</summary>
