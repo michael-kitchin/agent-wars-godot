@@ -297,6 +297,17 @@ Decided December 12, 2026: both move into this repository, as the first slice of
 
 Art that the client needs, such as origin flags, comes over in step 3 with the screen that uses it.
 
+**Outcome so far (G2.2, December 12, 2026):** The data, the shared geometry and the guardrails are built. The hours and the verdict on the geometry are optional and wait for the user.
+
+- **Data.** The 960 files of the reference's generated packs are committed with `SHA256SUMS`, byte for byte as at `v3.10.3`, and `tools/generated_packs.py` verifies, unpacks and zips them. The five Python pipelines are copied to `tools/` with their tests, changed only for the new paths and for the one call that used Node, and they pass. Notices for the datasets, the data tools, pocketken.H3 and NetTopologySuite are in `THIRD-PARTY-NOTICES.md`.
+- **Hex geometry.** `AgentWars.Core/Geometry` wraps pocketken.H3 4.5.0.1 behind our own types, and the 18 golden files pass with none skipped. The library differs from h3-js in four ways, each fixed: the order of `gridDisk` near pentagons, which now follows the C library's slot fallback; `gridDistance`, which returns a failure value that is now null; `gridPathCells`, which is rebuilt with the reference's cube rounding; and a zero entry in `originToDirectedEdges`, which is dropped. The one h3-js bug that the straight line shares, a half-built cell in base cell 0, is copied on purpose. Distances across icosahedron faces use one resumable search per origin in a bounded cache, in place of the reference's three fallback caches, and agree with it on every golden case that has an answer.
+- **Terrain cover and map extent.** The cover rules and the map extent math (with `DrawReference` held by its owner instead of module variables) are ported with their tests. The Bering Strait box values come from running the reference at the tag.
+- **Seats.** The shared seat ceiling rose from four to six. Each map's own maximum waits for G3.1.
+- **Guardrails.** The C# naming contract and its check, the check that keeps Godot out of every project but the client (error `AW0001`), a project reference table, the check that keeps the H3 namespace inside `AgentWars.Core/Geometry`, and the notices check are built and each is proved to fire.
+- **Size and tests.** About 1,600 lines of geometry and terrain code, 320 of map extent, and 1,150, 330 and 1,350 lines of tests in the core, presentation and guardrail projects. The geometry passed its ported tests and the golden files. Nothing was compared with recorded turns, because none exist yet.
+- **Pull request checks.** `.github/workflows/checks.yml` is written and parses, and it has not run. This is the solution's first run on Linux, so its first result may show a fix to make.
+- **Left for later.** The map loader, per-map side limits and every rule that uses the geometry (G3), regenerating any pack (after the parity gate), and the release check for Godot's and .NET's notices.
+
 ### How the Core Is Checked
 
 Three checks, in the order they become available:

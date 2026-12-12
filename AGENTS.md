@@ -8,7 +8,7 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 ## The Project
 
-This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a stub host loop and no reference rules yet, and the rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
+This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a stub host loop, the map packs, the pipelines, hex geometry and terrain cover rules, but no game uses them yet and no other reference rules are ported, and the rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
 
 The design rules in [doc/architecture-v1.md](doc/architecture-v1.md) do not bend. Read them before you write any code:
 

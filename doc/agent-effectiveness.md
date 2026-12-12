@@ -51,13 +51,13 @@ The G0.2 milestone makes two claims. Neither has a verdict yet. The user fills i
 
 | Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
 |---|---|---|---|---|---|
-| Seat ceiling | 0 | 0 | 0 | 0 | |
-| Map packs and checksums | 0 | 0 | 0 | 0 | |
-| Data pipelines | 0 | 0 | 0 | 0 | |
-| Hex cells and the golden check | 0 | 0 | 0 | 0 | |
-| Distances across faces and map resolutions | 0 | 0 | 0 | 0 | |
-| Terrain cover rules | 0 | 0 | 0 | 0 | |
-| Map extent and Web Mercator | 0 | 0 | 0 | 0 | |
-| Naming contract and check | 0 | 0 | 0 | 0 | |
-| Godot, project reference and notices checks | 0 | 0 | 0 | 0 | |
-| Pull request checks | 0 | 0 | 0 | 0 | |
+| Seat ceiling | Not recorded | Not recorded | 0 | 0 | |
+| Map packs and checksums | Not recorded | Not recorded | 0 | 0 | |
+| Data pipelines | Not recorded | Not recorded | 0 | 0 | |
+| Hex cells and the golden check | Not recorded | Not recorded | 0 | 0 | |
+| Distances across faces and map resolutions | Not recorded | Not recorded | 0 | 0 | |
+| Terrain cover rules | Not recorded | Not recorded | 0 | 0 | |
+| Map extent and Web Mercator | Not recorded | Not recorded | 0 | 0 | |
+| Naming contract and check | Not recorded | Not recorded | 0 | 0 | |
+| Godot, project reference and notices checks | Not recorded | Not recorded | 0 | 0 | |
+| Pull request checks | Not recorded | Not recorded | 0 | 0 | |
