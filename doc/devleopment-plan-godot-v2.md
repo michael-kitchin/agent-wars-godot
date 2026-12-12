@@ -312,7 +312,7 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 
 ### Outcome of G3.1
 
-**Outcome so far (December 12, 2026):** The core can load every map, start a match on it for two to six seats, and decide at the end of each turn who is knocked out and who has won. The host still plays the stub game and does not use any of it yet. The measurements for Core 1 are under Relative Size, in Measured at Core 1.
+**Outcome so far (December 12, 2026):** The core can load every map, start a match on it for two to six seats, and decide at the end of each turn who is knocked out and who has won. The measurements for Core 1 are under Relative Size, in Measured at Core 1.
 
 - **Maps.** `GameMapLoader` reads the global map and all 23 regions straight from the committed zips into an immutable `GameMap`: classified terrain, features, home regions, birth countries and origin areas. Each map has its own maximum number of sides, six on the global map and one for each side group on a regional map, and a new match refuses a count outside two to that maximum. Weather, road and rail are not read yet ([terrain-pipeline.md](terrain-pipeline.md)).
 - **Randomness.** `IRandomSources` gives one stream for each purpose, with seeded, unseeded and replay versions. The replay version has no recording to run with yet ([architecture-v1.md](architecture-v1.md), Randomness as Built).
@@ -322,7 +322,19 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 - **Compared with the reference itself, not with recorded turns.** `reference/scenarios/` holds the 24 maps that the reference loads and the 35 matches it starts, exported by running its own engine. All 24 maps and all 35 starts match, hex by hex and unit by unit, with every birth field and the control map, and no case is exempt. A start has no turn in it, so this proves the start and nothing after it. One reference answer, the order of two equally distant hexes in Central Thailand, is kept as a named constant until the parity gate.
 - **Size.** About 6,350 lines of core code and 4,400 lines of tests in the core and host test projects, both including the comments that the rules require.
 - **Ported tests.** The reference tests ported are the 16 of `endOfTurnOutcomeRules`, the 10 of `homeControlProgress`, the 8 of `tacticalBirthCountry`, the 5 of `initialFlexAirSlot`, the 5 of `unitBirthCellSelection`, the 3 of `endOfTurnOutcome` and the request, share, city hex and ranking cases of `victoryRules`, with the seat and home cases of `newMatchSeats`, the placement cases of `regionScenarioSeeding` and `initialPlacementSides`, and the home spawning case of `sideGroupSeed`. The beat limit and sight cue cases and the case that refuses two humans are left out, because the beat limit and sight cues are not built and several humans are allowed.
-- **Left for later.** Moving the host onto `MatchState`, orders, movement and combat between `BeginResolution` and `FinishTurn`, fog and the views, the rest of the knockout consequences, regenerating any pack (after the parity gate), and a playtest of five and six sides.
+- **Left for later.** Combat between `BeginResolution` and `FinishTurn`, fog and the views, the rest of the knockout consequences, regenerating any pack (after the parity gate), and a playtest of five and six sides.
+
+### Outcome of G3.2
+
+**Outcome so far (December 12, 2026):** The core plays a whole strategic turn, and the host plays a real match on any map for human and AI seats in one process or several. Units do not fight yet, because combat belongs to a later milestone.
+
+- **Rules.** Movement over land masses and sea with armor stops and sea access, routes over several turns, standing orders, fog of war for each seat, control, production with caps and credits, fortifications, mercenaries with payroll and desertion, and the knockout consequences are ported. `StrategicTurn` resolves a turn from standing orders and explicit moves, and weather is not ported, so a slowed unit goes as far as an unslowed one.
+- **Compared with the reference itself.** `reference/strategic-rules/` holds the movement, route, production and whole-turn results of the running reference. Three exported matches (the global match with three AI seats, and `northern_america` with and without fog) play every turn, including every scripted move of every seat, to the same state, and the recorded matches agree with them.
+- **Seat edits and views.** A seat edits its standing orders, queues and hires, and each seat is sent a `MatchView` that holds only what it may see. A test strips what a view may show and checks that no other seat's unit ID is left. An unknown unit and another seat's unit get the same refusal text.
+- **The host.** `HostedMatch` is the only class that changes the state, and the stub game is deleted with its types and tests. A human's Ready with a bad move is refused as a whole, an AI plan loses its bad rows one by one, and a knocked-out seat is not waited for. The socket line limit rose to 1 MB. Every hosted match is small, has fog on and ends when one side is left or the turn limit passes.
+- **The console program.** `--map` and `--data` pick the map and the pack folder. A line that cannot be played ends with the usage line and exit code 2 before any large pack is read, and the two-process tests play `western_europe`.
+- **Scripted play.** One shared plan marches infantry toward hexes the seat does not hold and keeps one hex building. It finds no move on islands such as the Caribbean, so the tests use `western_europe`.
+- **Left for later.** Combat, air power, weather, the AI's own order rules and prompts, the match options of the host, the Pause on disconnect option, saving, and a playtest of five and six sides.
 
 ### How the Core Is Checked
 

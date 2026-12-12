@@ -30,7 +30,7 @@ Links to other reference documents point at the reference repository at the same
 
 ### Ported So Far
 
-The core builds these, and no game uses them yet. The reference symbols stay in the sections below until the gate.
+The core builds these, and the host plays them in a real match. Units do not fight yet. The reference symbols stay in the sections below until the gate.
 
 | Rule | C# |
 |---|---|

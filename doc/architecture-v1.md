@@ -1,6 +1,6 @@
 # Architecture
 
-*Version 1.0, December 2026. Target design for the Godot port. The solution, a stub host loop, the map packs and their loader, hex geometry, terrain cover rules, the match state with its opening units, the end of turn rules and the guardrail checks are built. The host still plays the stub game, so no match that a player sees uses the maps yet, and the rest of the reference rules are not ported. Sections that say "as built" describe the code, and the rest is target design.*
+*Version 1.0, December 2026. Target design for the Godot port. The solution, the map packs and their loader, hex geometry, terrain cover rules, the match state with its opening units, the end of turn rules, movement, standing orders, fog of war, control, production, fortifications, credits, mercenaries, seat edits and seat views, a host that plays the real match, and the guardrail checks are built. Combat, air power, weather and the AI's own order rules are not ported, so units do not fight yet. Sections that say "as built" describe the code, and the rest is target design.*
 
 This document describes how the Godot port is put together: which projects exist, who owns the game state, how clients and the host talk, how work is split across threads, and how the port is checked against the reference build. The multiplayer rules that sit on top of this design are in [multiplayer-v1.md](multiplayer-v1.md). The phases that build it are in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md).
 
@@ -41,7 +41,7 @@ Every project targets `net10.0`, except the disposable toy in `learning/`. The s
 
 Anything in the table above that is not listed here is target design.
 
-- **`AgentWars.Core`:** the logger, the seat list, a stub game, the commander pool with a scripted commander, and these folders:
+- **`AgentWars.Core`:** the logger, the seat list, the commander pool with a scripted commander, and these folders:
   - `Geometry` (see Hex Geometry as Built) and `Terrain`, which holds the cover rules of [combat-rules-v4.md](combat-rules-v4.md) §4.9 and the terrain kinds.
   - `Randomness`, with one random source for each purpose, a replay version and the stable hash (see Randomness as Built).
   - `Maps`, which loads a map from the packs into an immutable `GameMap` (see Map and Data).
@@ -50,9 +50,10 @@ Anything in the table above that is not listed here is target design.
   - `Scenarios`, where `MatchSetup.Create` is the only public way to start a match: it resolves the seats, places the opening units, picks where each unit was born, and decides who controls what.
   - `Movement`, with the one-turn destinations of a unit and the route planner. `Production`, with the build queue data and the fortified cells of a hex. `Orders` assigns, refreshes and follows standing orders, and `Mercenaries` holds the hire data. `Fog` has what each seat sees and remembers, and the perspective that rules use in place of the whole state.
   - `Outcomes`, with the home loss count, the end of turn rules, the knockout consequences and the win rules, all of them pure functions.
-  - `Turns`, where `TurnLifecycle` is the only code that changes a match's phase, turn number or result.
+  - `Turns`, where `TurnLifecycle` is the only code that changes a match's phase, turn number or result, and `StrategicTurn` resolves a whole turn: moves, control, production, payroll, hiring and the end of turn rules.
+  - `Edits`, where `SeatEdits` applies one edit of a seat (standing orders, build queues, hires, dismissals) and checks one explicit move. `Views`, where `MatchViewProjection` builds the view of one seat and `ViewJson` writes it. `Commanders`, with the commander pool, the scripted commander and `ScriptedPlay`, the one scripted plan that the scripted AI seats and the scripted players share.
 
-  The host still plays the stub game and does not use `MatchState` yet. The new match has intel for each seat, but no orders or turn rules yet, so a host that ran it could take no orders. Later milestones build those. Moving the host onto `MatchState` is then one change, not a rewrite.
+  Units do not fight yet. Enemy units can share a hex until combat is ported, and control does not change on a shared hex.
 - **`AgentWars.Host`:** the session, the protocol, both transports and the console program.
 - **`AgentWars.Presentation`:** `Map`, which is display math that no rule reads. It aligns longitudes for a flat map, finds the longitude interval and bounding box of a set of hexes across the 180° meridian, and builds the extent key that tells the camera when to refit. The reference keeps the longitude it draws around in module variables. Here it is a `DrawReference` object that its owner holds, because several clients can share one process.
 - **`AgentWars.Godot`:** a shell.
@@ -99,15 +100,17 @@ The host session's own seats do not carry these yet.
 
 ### The Host Session as Built
 
-Built today, with a stub game and no reference rules, in `AgentWars.Host/Sessions`:
+Built today, in `AgentWars.Host/Sessions`:
 
-- **One event queue.** `HostSession.RunAsync` is the only code that touches the game state. It reads one bounded queue of events (client attached, request received, client dropped, consultation settled) and handles them one at a time, so nothing needs a lock.
+- **One event queue.** `HostSession.RunAsync` is the only code that touches the match. It reads one bounded queue of events (client attached, request received, client dropped, consultation settled) and handles them one at a time, so nothing needs a lock.
 - **One reader and one writer for each client.** The reader posts requests, then a drop event when the connection ends. The writer sends from a bounded queue of 256 messages. A client whose queue fills is cut off, so a slow client cannot stall the loop. A view that has not been sent yet is replaced by a newer one instead of taking another place in the queue, so requests from one client cannot get another client cut off. Any failure in one connection drops that client only.
-- **The commander pool.** One consultation for each AI seat runs against a deadline in `AgentWars.Core`, off the loop, and posts its answer as an event. A timeout, a failure or illegal orders count as no orders.
+- **The match.** `HostedMatch` owns the map, the `MatchState` and the random sources, and is the only class that changes the state. It applies edits, checks moves, resolves each turn with `StrategicTurn`, and ends the match at the turn limit with `TurnLifecycle.EndByHost`. `HostSession` keeps connections, seats and the moves that each seat committed. A seat's kind comes from the seat list and never from the state. Every hosted match is small, has fog of war, and ends when one side is left or the turn limit passes.
+- **The commander pool.** `AiConsultations` starts one consultation for each AI seat that is still in the match, against a deadline in `AgentWars.Core`, off the loop, and each posts its plan as an event. A timeout or a failure counts as an empty plan, and the host drops the bad edits and moves of a plan one by one and logs each without private data.
+- **Edits.** An edit changes the state at once, through `SeatEdits`, and is answered to its own seat only. Only a dismissal can change what other seats may see, so only it sends every seat a new view. An edit is refused while the seat is Ready, for an old turn, and from a seat that is out.
 - **The host decides the seat.** Only the claim request names a seat. Every other request is for the seat the connection holds.
-- **Waiting rules.** The first turn waits until every human seat has been claimed once. After that a turn resolves when every seat has committed or is a vacant human seat. If every human seat is vacant, the stub match plays on without them. The Pause on disconnect match option will replace that ([multiplayer-v1.md](multiplayer-v1.md), The Turn With Several Humans).
-- **Resolution order.** Committed orders resolve in seat order, not arrival order, so the same seed and orders give the same result.
-- **The end of a match.** After the last turn, each seated client gets its final view. The host then waits up to two seconds for the clients to close before it closes the connections itself. A cancelled match does not wait.
+- **Waiting rules.** The first turn waits until every human seat has been claimed once. After that a turn resolves when every seat has committed, is a vacant human seat, or is knocked out. If every human seat is vacant, the match plays on without them. The Pause on disconnect match option will replace that ([multiplayer-v1.md](multiplayer-v1.md), The Turn With Several Humans).
+- **Resolution order.** The turn resolves seats in the order of the match's seat list, not arrival order, so the same seed and moves give the same result.
+- **The end of a match.** After the last turn or an earlier result, each seated client gets its final view. The host then waits up to two seconds for the clients to close before it closes the connections itself. A cancelled match does not wait.
 
 ### The Protocol
 
@@ -136,21 +139,22 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 | Direction | `kind` | Contents |
 |---|---|---|
 | Client to host | `claimSeat` | The seat to claim |
-| Client to host | `ready` | The turn number and all of the seat's orders for it |
+| Client to host | `edit` | The turn number and one edit: a standing order, a build queue, a hire or a dismissal, each with its own `kind` |
+| Client to host | `ready` | The turn number and all of the seat's explicit moves for it |
 | Client to host | `unready` | The turn number |
-| Host to client | `seatView` | The seat's view, and the public status of every seat |
+| Host to client | `seatView` | The seat's `MatchView`, and the public status of every seat |
 | Host to client | `rejected` | A reason and one sentence of detail |
-| Host to client | `matchEnded` | The seat's final view |
+| Host to client | `matchEnded` | The seat's final `MatchView` |
 
-**Views.** Every seated client gets a new `seatView` after each accepted request, settled consultation, dropped player and resolved turn. Each view is complete, so a client that reads slowly may get only the newest of several. The seat statuses in it give each seat's ID, kind, nickname and phase: vacant, planning or ready. A client with no seat gets no views.
+**Views.** Every seated client gets a new `seatView` after each accepted request, settled consultation, dropped player and resolved turn. The exception is an accepted `edit`: it is answered to its own seat only, unless it is a dismissal. A `MatchView` holds the seat's own units, orders, queues, credits and hires, what it knows of control and fortifications, the other units in sight and, with fog on, its intel (see [multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views). Each view is complete, so a client that reads slowly may get only the newest of several. The seat statuses in it give each seat's ID, kind, nickname and phase: vacant, planning or ready. A client with no seat gets no views.
 
-**Ready.** There is no message for draft orders. A second `ready` in the same turn replaces the first. A `ready` or `unready` that names a turn other than the current one is rejected.
+**Ready.** There is no message for draft moves. A second `ready` in the same turn replaces the first. A `ready` with a bad move, or with two moves for one unit, is refused as a whole with the reason, so the player can fix it; the reference drops such rows silently, and the host drops them one by one only for an AI plan. A `ready`, `edit` or `unready` that names a turn other than the current one is rejected as a stale turn, and an `edit` while the seat is Ready is rejected until the seat sends `unready`. A Ready from a seat that is out commits nothing, and its edits are refused.
 
-**Rejections.** A refused request changes nothing, and the client stays connected. The reasons are in `RejectionReason`. An order for another seat's unit and an order for a unit that does not exist get the same text, so a rejection never reveals a hidden unit. A message that cannot be decoded is different: the host drops that client.
+**Rejections.** A refused request changes nothing, and the client stays connected. The reasons are in `RejectionReason`. A move for another seat's unit and a move for a unit that does not exist get the same text, so a rejection never reveals a hidden unit. A message that cannot be decoded is different: the host drops that client.
 
 **Transports.** Both are behind `ITransport`:
 
-- **Socket.** It sends one UTF-8 JSON message per line, at most 64 KB (`SocketLimits.MaxLineBytes`). The listener accepts connections from this machine only and has no sign-in, so any local client may claim any vacant human seat. A password and rejoin tokens come with play between machines ([multiplayer-v1.md](multiplayer-v1.md), Joining and Rejoining).
+- **Socket.** It sends one UTF-8 JSON message per line, at most 1 MB (`SocketLimits.MaxLineBytes`), because a view of a global match is larger than 64 KB (the opening view of a six-seat global match with fog off is about 10 KB, and a test keeps the largest below half the limit). The listener accepts connections from this machine only and has no sign-in, so any local client may claim any vacant human seat. A password and rejoin tokens come with play between machines ([multiplayer-v1.md](multiplayer-v1.md), Joining and Rejoining).
 - **In-process.** It passes the same records through channels that have no limit. An in-process client that stops reading is not cut off, and its unread messages stay in memory.
 
 ---

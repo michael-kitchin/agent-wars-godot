@@ -1,6 +1,6 @@
 # Multiplayer
 
-*Version 1.0, December 2026. Design intent for the Godot port. A stub host loop with human and AI seats, Ready that can be taken back, and reclaimed seats is built, for two to six seats. The core also builds a match for any mix of seats on any map: seat order, side codes, each map's maximum, opening units, home loss, knockouts, the win rules and the turn lifecycle. The host does not play it yet. Everything else here is design intent.*
+*Version 1.0, December 2026. Design intent for the Godot port. The host plays the real match for human and AI seats, with Ready that can be taken back, reclaimed seats, edits, views that hold only what a seat may know, and seats that are knocked out, for two to six seats on any map, in one process or across several. Movement, standing orders, fog, control, production, fortifications, credits and mercenaries are built, and units do not fight yet. Everything else here is design intent.*
 
 Multiplayer is designed in from the start of the port, not added later. This document says what a match with more than one human looks like, which reference rules change, and which questions must be answered before the code that depends on them. The host, seat and protocol design it rests on is in [architecture-v1.md](architecture-v1.md).
 
@@ -165,6 +165,14 @@ Unchanged in principle: each seat sees its own fog. The difference is enforcemen
 
 **What a refusal says.** A unit that the seat does not own gets the text of a unit that does not exist, for orders, cancellations, dismissals, rehires and moves, so a refusal never says that a hidden unit is there.
 
+### Plans and Ready
+
+- **A human's Ready is refused as a whole when it holds a bad move.** A move that is not legal, or two moves for one unit, refuses the whole Ready with the reason of the first bad move, and the seat stays as it was, so the player can fix the plan. The reference drops bad rows silently and refuses the whole plan only for two moves of one unit.
+- **The host drops the bad rows of an AI plan one by one.** A bad edit or a bad move is logged with its seat, turn and reason and nothing else, and the good rows stand. A commander that times out or fails gives an empty plan.
+- **Edits change the state at once and are refused while the seat is Ready.** Ready commits a plan, and the player takes it back first. An edit is answered to its own seat. Only a dismissal can change what other seats may see, so only it sends them a new view. An edit for another turn is refused as a stale turn.
+- **A seat that is out is not waited for.** The turn does not wait for it, its commander is not consulted, its edits are refused, and a Ready from it commits nothing. It still gets its view and the final view.
+- **Hosted matches are small, fog on, and end by one side left or the turn limit.** The host takes no match options yet.
+
 ### Mercenaries and Hires
 
 - **Hire numbers count for each seat.** A gap in a number shared by all seats would tell a seat that another seat had hired.
@@ -264,7 +272,7 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 | What a knocked-out human sees | Decided December 11, 2026 | A match option while another human is still playing: own view by default, or every side |
 | Whether a knocked-out human can send messages | Decided December 11, 2026 | A second match option beside it, off by default |
 | Messages after the match | Decided December 11, 2026 | The recording opens fog-lifted to everyone; direct messages between humans stay private forever |
-| What happens when every human seat is vacant | Decided December 12, 2026 | The Pause on disconnect match option: any match pauses by default, or only all-human ones. Not built yet. The stub host still plays the remaining turns without them |
+| What happens when every human seat is vacant | Decided December 12, 2026 | The Pause on disconnect match option: any match pauses by default, or only all-human ones. Not built yet. The host still plays the remaining turns without them |
 | Who may connect and claim a seat | Decided December 12, 2026 | An optional password and a rejoin token for each player, with no encryption in the first release |
 | Who controls a match on a dedicated host | Decided December 12, 2026 | A settings file for setup, and the first connected human seat for in-match choices |
 | Which commander takes over a dropped seat | Decided December 12, 2026 | An optional stand-in commander set up on the host, with full diplomacy. Without one, a seat cannot be handed to an AI |
