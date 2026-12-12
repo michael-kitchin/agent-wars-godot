@@ -1,19 +1,39 @@
 [gd_scene format=3 uid="uid://exnfciqn2y52"]
 
-[ext_resource type="Script" path="res://Main.cs" id="1_5o6dl"]
-[ext_resource type="Script" path="res://HexBoardView.cs" id="2_ip4k7"]
-[ext_resource type="Script" path="res://CameraRig.cs" id="3_aly7h"]
+[ext_resource type="Script" path="res://Main.cs" id="1_u4var"]
+[ext_resource type="Script" path="res://HexBoardView.cs" id="2_tw7nn"]
+[ext_resource type="Script" path="res://CameraRig.cs" id="3_c72pg"]
+[ext_resource type="Script" path="res://SelectionPanel.cs" id="4_y8cs0"]
 
 [node name="Main" type="Node3D" unique_id=726687262]
-script = ExtResource("1_5o6dl")
+script = ExtResource("1_u4var")
 
 [node name="HexBoardView" type="Node3D" parent="." unique_id=2131134384]
-script = ExtResource("2_ip4k7")
+script = ExtResource("2_tw7nn")
+
+[node name="Token" type="MeshInstance3D" parent="HexBoardView" unique_id=436293001]
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=1191128749]
-script = ExtResource("3_aly7h")
+script = ExtResource("3_c72pg")
 
 [node name="Camera" type="Camera3D" parent="CameraRig" unique_id=255459432]
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=893613494]
 transform = Transform3D(0.8660254, -0.43301272, 0.24999999, 0, 0.49999997, 0.86602545, -0.5, -0.75, 0.43301266, 0, 0, 0)
+
+[node name="Interface" type="CanvasLayer" parent="." unique_id=1223947174]
+
+[node name="SelectionPanel" type="PanelContainer" parent="Interface" unique_id=1445461699]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -250.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = 110.0
+grow_horizontal = 0
+script = ExtResource("4_y8cs0")
+
+[node name="Details" type="Label" parent="Interface/SelectionPanel" unique_id=1962750852]
+layout_mode = 2
+text = "No hex selected"

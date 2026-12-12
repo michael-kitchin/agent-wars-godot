@@ -17,20 +17,66 @@ public sealed partial class Main : Node3D
     /// <summary>Center-to-corner size of one hex, in world units.</summary>
     private const double HexSize = 1.0;
 
+    /// <summary>Layout shared by drawing and picking.</summary>
+    private readonly HexLayout _layout = new(HexSize);
+
+    /// <summary>The current state; only <see cref="ApplyState"/> replaces it.</summary>
+    private BoardState _state = null!;
+
     public override void _Ready()
     {
         var board = HexBoard.CreateHexagon(BoardRadius);
-        var layout = new HexLayout(HexSize);
-        GetNode<HexBoardView>("HexBoardView").Build(board, layout);
+        GetNode<HexBoardView>("HexBoardView").Build(board, _layout);
+        _state = BoardState.Create(board, new HexCoordinate(0, 0));
+        ApplyState(_state);
 
         double extent = board.Hexes.Max(hex =>
         {
-            PlanePoint center = layout.CenterOf(hex);
+            PlanePoint center = _layout.CenterOf(hex);
             return Math.Sqrt((center.X * center.X) + (center.Z * center.Z));
         });
         GetNode<CameraRig>("CameraRig").SetBounds(extent);
 
         // Keep this call last: the load check waits for this line.
         ToyLog.Info("HexToy ready");
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (@event is not InputEventMouseButton { Pressed: true } click)
+        {
+            return;
+        }
+
+        if (click.ButtonIndex == MouseButton.Left)
+        {
+            ApplyState(_state.Select(HexUnder(click.Position)));
+        }
+        else if (click.ButtonIndex == MouseButton.Right && HexUnder(click.Position) is { } target)
+        {
+            ApplyState(_state.MoveToken(target));
+        }
+    }
+
+    /// <summary>Finds the hex under a screen position.</summary>
+    /// <remarks>
+    /// <para>Purpose: Chains the camera's ray pick and the layout's inverse into one lookup.</para>
+    /// <para>When to use: On a mouse click.</para>
+    /// <para>Expected outcome: The hex, which may be off the board, or null when the ray misses the plane.</para>
+    /// </remarks>
+    private HexCoordinate? HexUnder(Vector2 screenPosition) =>
+        GetNode<CameraRig>("CameraRig").PickPlane(screenPosition) is { } point ? _layout.HexAt(point) : null;
+
+    /// <summary>Makes a state current and shows it everywhere.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one path from input, through state, to the display.</para>
+    /// <para>When to use: At startup and after every input that may change the state.</para>
+    /// <para>Expected outcome: The board view and the side panel show the state.</para>
+    /// </remarks>
+    private void ApplyState(BoardState state)
+    {
+        _state = state;
+        GetNode<HexBoardView>("HexBoardView").ShowState(state);
+        GetNode<SelectionPanel>("Interface/SelectionPanel").ShowState(state);
     }
 }

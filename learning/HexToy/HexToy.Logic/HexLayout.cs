@@ -33,6 +33,14 @@ public sealed class HexLayout
         _size = size;
     }
 
+    /// <summary>Distance from a hex center to a corner.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the display size things, such as the token, relative to a hex.</para>
+    /// <para>When to use: When drawing something that must fit inside a hex.</para>
+    /// <para>Expected outcome: The positive size the layout was created with.</para>
+    /// </remarks>
+    public double HexSize => _size;
+
     /// <summary>Finds the center of a hex on the ground plane.</summary>
     /// <remarks>
     /// <para>Purpose: Places a hex for drawing.</para>

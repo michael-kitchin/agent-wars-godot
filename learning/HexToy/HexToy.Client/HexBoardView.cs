@@ -14,8 +14,32 @@ public sealed partial class HexBoardView : Node3D
     /// <summary>Share of the full hex size that is drawn, so the gaps show as borders.</summary>
     private const float DrawnShare = 0.95f;
 
+    /// <summary>Height of the token cylinder above the plane.</summary>
+    private const float TokenHeight = 0.5f;
+
     /// <summary>Flat color of every hex before any highlighting.</summary>
     private static readonly Color HexColor = new(0.35f, 0.55f, 0.4f);
+
+    /// <summary>Color of the selected hex.</summary>
+    private static readonly Color SelectedColor = new(0.9f, 0.8f, 0.3f);
+
+    /// <summary>Color of the token.</summary>
+    private static readonly Color TokenColor = new(0.8f, 0.25f, 0.25f);
+
+    /// <summary>The mesh instance of each hex, so a highlight can find it.</summary>
+    private readonly Dictionary<HexCoordinate, MeshInstance3D> _hexNodes = [];
+
+    /// <summary>The layout the board was built with, used to place the token.</summary>
+    private HexLayout? _layout;
+
+    /// <summary>Material shared by every hex that is not selected.</summary>
+    private StandardMaterial3D? _baseMaterial;
+
+    /// <summary>Material of the selected hex.</summary>
+    private StandardMaterial3D? _selectedMaterial;
+
+    /// <summary>The hex that currently wears the selected material, if any.</summary>
+    private HexCoordinate? _highlighted;
 
     /// <summary>Creates one mesh instance for each hex of the board.</summary>
     /// <remarks>
@@ -29,20 +53,70 @@ public sealed partial class HexBoardView : Node3D
         ArgumentNullException.ThrowIfNull(board);
         ArgumentNullException.ThrowIfNull(layout);
 
+        _layout = layout;
+        _baseMaterial = new StandardMaterial3D { AlbedoColor = HexColor };
+        _selectedMaterial = new StandardMaterial3D { AlbedoColor = SelectedColor };
         ArrayMesh mesh = BuildHexMesh(layout);
-        var material = new StandardMaterial3D { AlbedoColor = HexColor };
         foreach (HexCoordinate hex in board.Hexes)
         {
-            PlanePoint center = layout.CenterOf(hex);
-            AddChild(new MeshInstance3D
+            var node = new MeshInstance3D
             {
                 Name = $"Hex_{hex.Q}_{hex.R}",
                 Mesh = mesh,
-                MaterialOverride = material,
-                Position = new Vector3((float)center.X, 0f, (float)center.Z),
-            });
+                MaterialOverride = _baseMaterial,
+                Position = ToWorld(layout.CenterOf(hex), 0f),
+            };
+            AddChild(node);
+            _hexNodes[hex] = node;
+        }
+
+        var token = GetNode<MeshInstance3D>("Token");
+        token.Mesh = new CylinderMesh
+        {
+            TopRadius = (float)layout.HexSize * 0.35f,
+            BottomRadius = (float)layout.HexSize * 0.35f,
+            Height = TokenHeight,
+        };
+        token.MaterialOverride = new StandardMaterial3D { AlbedoColor = TokenColor };
+    }
+
+    /// <summary>Shows a state: places the token and highlights the selected hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the board's look in step with the state. It only displays and decides nothing.</para>
+    /// <para>When to use: After every state change, and once after <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The token stands on its hex, and exactly the selected hex, if any, wears the highlight.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">The state is null.</exception>
+    /// <exception cref="InvalidOperationException">The board has not been built yet.</exception>
+    public void ShowState(BoardState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (_layout is null || _baseMaterial is null || _selectedMaterial is null)
+        {
+            throw new InvalidOperationException("Build must run before ShowState.");
+        }
+
+        GetNode<MeshInstance3D>("Token").Position = ToWorld(_layout.CenterOf(state.Token), TokenHeight / 2f);
+
+        if (_highlighted is { } previous)
+        {
+            _hexNodes[previous].MaterialOverride = _baseMaterial;
+        }
+
+        _highlighted = state.Selected;
+        if (state.Selected is { } selected)
+        {
+            _hexNodes[selected].MaterialOverride = _selectedMaterial;
         }
     }
+
+    /// <summary>Converts a ground-plane point to a world position at a given height.</summary>
+    /// <remarks>
+    /// <para>Purpose: Bridges the engine-free point type and Godot's vector.</para>
+    /// <para>When to use: Whenever a hex or the token is placed.</para>
+    /// <para>Expected outcome: A vector with the point's X and Z and the given Y.</para>
+    /// </remarks>
+    private static Vector3 ToWorld(PlanePoint point, float height) => new((float)point.X, height, (float)point.Z);
 
     /// <summary>Builds the shared hex mesh as a triangle fan around the origin.</summary>
     /// <remarks>
