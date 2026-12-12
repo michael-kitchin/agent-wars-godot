@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Fog;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Outcomes;
@@ -41,11 +43,12 @@ public static class MatchSetup
         ImmutableArray<MatchUnit> units = [.. seats.SelectMany((seat, index) => FormUnits(map, seed, seat, plans[index]))];
         VictorySettings victory = VictorySettings.ForRequest(request.Settings.Victory.Rule, request.Settings.Victory.TurnLimit);
         seats = [.. seats.Select(seat => seat with { Sequences = SequencesOf(units, seat) })];
-        return new MatchState(map.Profile.Id, seed, request.Settings with { Victory = victory }, seats, units)
+        var opening = new MatchState(map.Profile.Id, seed, request.Settings with { Victory = victory }, seats, units)
         {
             Control = OpeningControl.Build(seats, units),
             Infrastructure = map.Hexes.ToImmutableSortedDictionary(pair => pair.Key, pair => pair.Value.Infrastructure),
         };
+        return IntelRefresh.Apply(map, opening, ImmutableDictionary<Owner, ImmutableSortedSet<HexCell>>.Empty);
     }
 
     /// <summary>Works out the last unit numbers that a seat used.</summary>

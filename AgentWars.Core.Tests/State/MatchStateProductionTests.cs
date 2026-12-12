@@ -40,7 +40,7 @@ public sealed class MatchStateProductionTests
     /// <remarks>
     /// <para>Purpose: Guards the defaults of the new data.</para>
     /// <para>When to use: Runs with the core tests.</para>
-    /// <para>Expected outcome: Empty collections, 0 credits and hire number 1 for every seat.</para>
+    /// <para>Expected outcome: Empty collections, 0 credits and hire number 1 for every seat, and with fog on the hexes each seat sees at the start but no sightings of units.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -55,7 +55,7 @@ public sealed class MatchStateProductionTests
             Assert.Equal(0, seat.Credits);
             Assert.Equal(1, seat.NextHireNumber);
             Assert.Empty(seat.HireOrders);
-            Assert.Empty(seat.Intel.Hexes);
+            Assert.NotEmpty(seat.Intel.Hexes);
             Assert.Empty(seat.Intel.Units);
             Assert.Empty(seat.PausedQueues);
         });
