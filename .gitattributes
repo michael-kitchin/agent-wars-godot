@@ -1,0 +1,5 @@
+# Packs are already compressed, so git should not diff, convert or delta them.
+data/generated/**/*.zip binary -delta
+data/generated/**/*.webp binary -delta
+reference/**/*.gz binary
+data/generated/SHA256SUMS text eol=lf

@@ -29,8 +29,8 @@ These rules do not bend. Everything else in this document may change as the port
 | `AgentWars.Presentation` | Presentation logic with no Godot types: labels, tooltip text, popup placement, chart series, replay stepping. The reference keeps this logic in `src/shared` | `AgentWars.Core` |
 | `AgentWars.Core.Tests` and sibling test projects | Unit tests, ported reference tests, parity tests against reference recordings, H3 golden tests | The project under test |
 | `AgentWars.Godot` | The Godot 4.7 .NET project: scenes, rendering, input, UI, camera, the client side of the protocol | `AgentWars.Host`, `AgentWars.Presentation` |
-| `tools/` | Data pipelines (terrain, regions, weather, naming, basemap), reference export helpers | Python, as in the reference. `tools/check_scene.py` is the load check of the Godot client: it runs the client headless and fails on an error line, a nonzero exit code or a missing ready line |
-| `data/generated/` | Generated map, terrain, weather, naming, basemap and elevation packs | Built by `tools/` |
+| `tools/` | Data pipelines (terrain, regions, weather, naming, basemap), reference export helpers | Python, as in the reference. `tools/generated_packs.py` checks, unpacks and zips the packs. `tools/check_scene.py` is the load check of the Godot client: it runs the client headless and fails on an error line, a nonzero exit code or a missing ready line |
+| `data/generated/` | Generated map, terrain, weather, naming, basemap and elevation packs | Committed as zips with `SHA256SUMS`, and built by `tools/` |
 | `reference/` | Recordings and golden data exported from the reference build, described in [reference/README.md](../reference/README.md). It holds the H3 golden files; the recordings are not made yet | Built in G0.1 |
 | `learning/` | `HexToy`, a disposable Godot .NET toy that taught the toolchain in G0.2. It is not part of the port, and nothing references it | Nothing in the port |
 
@@ -138,7 +138,7 @@ Godot's scene tree is not thread-safe. Nothing off the main thread touches a nod
 
 ## Map and Data
 
-- **Packs.** The port reads the reference's generated packs from `data/generated/`. They are not in this repository yet. They will be committed here as zips, with the pipelines that build them in `tools/` (decided December 12, 2026). The packs are terrain, regional manifests, weather, naming, road and rail, landmasses and the hillshade basemap. Formats change only when a pack is regenerated on purpose.
+- **Packs.** The port reads the reference's generated packs from `data/generated/`. They are committed here as zips, byte for byte as at `v3.10.3`, with `data/generated/SHA256SUMS` listing the checksum of each. No C# code reads them yet. `python -m tools.generated_packs verify` checks them, and `unpack` extracts the JSON, which git ignores (decided December 12, 2026). The packs are terrain, regional manifests, weather, naming, road and rail, landmasses and the hillshade basemap. Formats change only when a pack is regenerated on purpose.
 - **H3.** pocketken.H3 replaces h3-js. It is checked against golden values exported from the reference (G0.1) for every function the reference uses.
 - **One new pack: elevation.** The hillshade basemap is a set of shaded pictures with no heights in it, so the 3D map needs elevation tiles of its own (see Map Rendering below).
 - **Rendering.** A tilted 3D map with real relief, decided December 11, 2026 and tested in G2.4 ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)). See Map Rendering below.

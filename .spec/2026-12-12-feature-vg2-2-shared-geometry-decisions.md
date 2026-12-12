@@ -29,3 +29,5 @@
 | Review the plan | User | A regional map allows one side for each home region it has, up to six, which replaces the earlier limit of four on regional maps. | Two regional maps already have six home regions, two have five, and seven have only three. |
 | Review the plan | User | The stand-in commander has full diplomacy, so it may send messages and make agreements in the seat's name. | User choice |
 | Review the plan | Agent (opus) | The three `Agent (opus)` rows about the seat ceiling, the per-map maximum and the join seat message were made by sonnet. | They were logged under the wrong model name. |
+| Implement the plan | Agent (sonnet) | `unpack` and `zip` with no region option refuse to continue when a listed pack file is missing, instead of skipping it. | A partial unpack would hide a damaged checkout, and `verify` already reports it, so one rule keeps the commands predictable. |
+| Implement the plan | Agent (sonnet) | `zip FILE...` accepts a name relative to `data/generated` or a path inside it, and refuses any path outside it. | The reference's script took names only, and a stray path must never write a zip elsewhere. |

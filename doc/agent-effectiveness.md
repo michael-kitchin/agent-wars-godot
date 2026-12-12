@@ -52,3 +52,4 @@ The G0.2 milestone makes two claims. Neither has a verdict yet. The user fills i
 | Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
 |---|---|---|---|---|---|
 | Seat ceiling | 0 | 0 | 0 | 0 | |
+| Map packs and checksums | 0 | 0 | 0 | 0 | |
