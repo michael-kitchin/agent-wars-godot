@@ -72,11 +72,11 @@ internal static class BirthCountries
     internal static Dictionary<string, string> CanonicalNamesByCode(NamingPackJson strategic) =>
         strategic.Records
             .SelectMany(record => record.Countries)
-            .Where(country => country.CountryCode is not null)
-            .GroupBy(country => country.CountryCode!, StringComparer.Ordinal)
+            .SelectMany(country => country.CountryCode is { } code ? new[] { (Code: code, country.Name) } : [])
+            .GroupBy(country => country.Code, country => country.Name, StringComparer.Ordinal)
             .ToDictionary(
                 group => group.Key,
-                group => group.GroupBy(country => country.Name, StringComparer.Ordinal)
+                group => group.GroupBy(name => name, StringComparer.Ordinal)
                     .OrderByDescending(names => names.Count())
                     .ThenBy(names => names.Key, StringComparer.Ordinal)
                     .First().Key,
@@ -132,8 +132,9 @@ internal static class BirthCountries
         }
 
         ImmutableDictionary<string, int> statesByCode = record.States
-            .Where(state => !string.IsNullOrEmpty(state.CountryCode))
-            .GroupBy(state => state.CountryCode!, StringComparer.Ordinal)
+            .Select(state => state.CountryCode)
+            .OfType<string>()
+            .GroupBy(code => code, StringComparer.Ordinal)
             .ToImmutableDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
         return record.Countries
             .OrderByDescending(row => string.IsNullOrEmpty(row.CountryCode) ? 0 : statesByCode.GetValueOrDefault(row.CountryCode))

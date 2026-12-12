@@ -33,7 +33,7 @@ public readonly record struct UnitId(SideCode Side, UnitType Type, int Ordinal) 
     /// </remarks>
     /// <param name="type">The unit type.</param>
     /// <exception cref="ArgumentOutOfRangeException">The type is not one of the five.</exception>
-    public static char LetterOf(UnitType type) => type switch
+    private static char LetterOf(UnitType type) => type switch
     {
         UnitType.Infantry => 'i',
         UnitType.Armor => 't',
@@ -64,7 +64,7 @@ public readonly record struct UnitId(SideCode Side, UnitType Type, int Ordinal) 
             return null;
         }
 
-        UnitType? type = Enum.GetValues<UnitType>().Select(value => (UnitType?)value).FirstOrDefault(value => LetterOf(value!.Value) == text[3]);
+        UnitType? type = Enum.GetValues<UnitType>().Where(value => LetterOf(value) == text[3]).Select(value => (UnitType?)value).FirstOrDefault();
         if (type is null || !int.TryParse(text.AsSpan(4), NumberStyles.None, CultureInfo.InvariantCulture, out int ordinal) || ordinal < 1)
         {
             return null;
@@ -76,73 +76,84 @@ public readonly record struct UnitId(SideCode Side, UnitType Type, int Ordinal) 
 
     /// <summary>Compares two IDs in the reference's natural order.</summary>
     /// <remarks>
-    /// <para>Purpose: Orders by side letter, side number, type letter and then ordinal, so <c>a1-a2</c> comes before <c>a1-a10</c> and every <c>a</c> code before every <c>h</c> code.</para>
-    /// <para>When to use: When sorting units for display or output.</para>
+    /// <para>Purpose: Orders by side letter, side number, type letter and then ordinal, so <c>a1-a2</c> comes before <c>a1-a10</c> and every <c>a</c> code before every <c>h</c> code. It is implemented explicitly, because a public method would have to log, and one sort would then write many lines.</para>
+    /// <para>When to use: Through <see cref="IComparable{T}"/>, such as in a sort, or with the comparison operators.</para>
     /// <para>Expected outcome: A negative, zero or positive number.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="other">The ID to compare with.</param>
-    public int CompareTo(UnitId other)
+    int IComparable<UnitId>.CompareTo(UnitId other) => Compare(this, other);
+
+    /// <summary>Compares two IDs part by part.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the one order that the interface and the four operators share.</para>
+    /// <para>When to use: By the comparison members of this type.</para>
+    /// <para>Expected outcome: A negative, zero or positive number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="left">The left ID.</param>
+    /// <param name="right">The right ID.</param>
+    private static int Compare(UnitId left, UnitId right)
     {
-        int byLetter = Side.Letter.CompareTo(other.Side.Letter);
+        int byLetter = left.Side.Letter.CompareTo(right.Side.Letter);
         if (byLetter != 0)
         {
             return byLetter;
         }
 
-        int bySide = Side.Number.CompareTo(other.Side.Number);
+        int bySide = left.Side.Number.CompareTo(right.Side.Number);
         if (bySide != 0)
         {
             return bySide;
         }
 
-        int byType = LetterOf(Type).CompareTo(LetterOf(other.Type));
-        return byType != 0 ? byType : Ordinal.CompareTo(other.Ordinal);
+        int byType = LetterOf(left.Type).CompareTo(LetterOf(right.Type));
+        return byType != 0 ? byType : left.Ordinal.CompareTo(right.Ordinal);
     }
 
     /// <summary>Whether the left ID sorts before the right one.</summary>
     /// <remarks>
     /// <para>Purpose: The comparison operator that the analyzer asks for.</para>
     /// <para>When to use: In sorting code.</para>
-    /// <para>Expected outcome: True when <see cref="CompareTo"/> is negative.</para>
+    /// <para>Expected outcome: True when the left ID comes first.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="left">The left ID.</param>
     /// <param name="right">The right ID.</param>
-    public static bool operator <(UnitId left, UnitId right) => left.CompareTo(right) < 0;
+    public static bool operator <(UnitId left, UnitId right) => Compare(left, right) < 0;
 
     /// <summary>Whether the left ID sorts after the right one.</summary>
     /// <remarks>
     /// <para>Purpose: The comparison operator that the analyzer asks for.</para>
     /// <para>When to use: In sorting code.</para>
-    /// <para>Expected outcome: True when <see cref="CompareTo"/> is positive.</para>
+    /// <para>Expected outcome: True when the left ID comes last.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="left">The left ID.</param>
     /// <param name="right">The right ID.</param>
-    public static bool operator >(UnitId left, UnitId right) => left.CompareTo(right) > 0;
+    public static bool operator >(UnitId left, UnitId right) => Compare(left, right) > 0;
 
     /// <summary>Whether the left ID sorts before or equal to the right one.</summary>
     /// <remarks>
     /// <para>Purpose: The comparison operator that the analyzer asks for.</para>
     /// <para>When to use: In sorting code.</para>
-    /// <para>Expected outcome: True when <see cref="CompareTo"/> is not positive.</para>
+    /// <para>Expected outcome: True when the left ID comes first or both are equal.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="left">The left ID.</param>
     /// <param name="right">The right ID.</param>
-    public static bool operator <=(UnitId left, UnitId right) => left.CompareTo(right) <= 0;
+    public static bool operator <=(UnitId left, UnitId right) => Compare(left, right) <= 0;
 
     /// <summary>Whether the left ID sorts after or equal to the right one.</summary>
     /// <remarks>
     /// <para>Purpose: The comparison operator that the analyzer asks for.</para>
     /// <para>When to use: In sorting code.</para>
-    /// <para>Expected outcome: True when <see cref="CompareTo"/> is not negative.</para>
+    /// <para>Expected outcome: True when the left ID comes last or both are equal.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="left">The left ID.</param>
     /// <param name="right">The right ID.</param>
-    public static bool operator >=(UnitId left, UnitId right) => left.CompareTo(right) >= 0;
+    public static bool operator >=(UnitId left, UnitId right) => Compare(left, right) >= 0;
 
     /// <summary>Prints the ID as <c>h1-i1</c> and so on.</summary>
     /// <returns>The text form that <see cref="TryParse"/> accepts.</returns>

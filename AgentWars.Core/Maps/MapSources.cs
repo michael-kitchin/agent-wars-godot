@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
 
 namespace AgentWars.Core.Maps;
 
@@ -9,24 +10,95 @@ namespace AgentWars.Core.Maps;
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Profile">The profile of the map.</param>
-/// <param name="Hexes">The strategic hexes. A global hex has the role <see cref="HexRole.None"/>.</param>
-/// <param name="Strategic">The strategic metadata pack.</param>
-/// <param name="Tactical">The tactical metadata pack.</param>
-/// <param name="LandMass">The strategic land mass pack.</param>
-/// <param name="PassageCells">The hexes of the naval passages, which a region may have.</param>
-/// <param name="StrategicNaming">The strategic naming pack, or null in a test that has no names.</param>
-/// <param name="TacticalNaming">The tactical naming pack, or null in a test that has no names.</param>
-/// <param name="OriginUnits">The origin units pack of a region, or null.</param>
-/// <param name="OriginCatalog">The manifest's origin areas.</param>
-internal sealed record MapSources(
-    MapProfile Profile,
-    ImmutableArray<RegionHex> Hexes,
-    MetadataPackJson Strategic,
-    MetadataPackJson Tactical,
-    LandMassPackJson LandMass,
-    ImmutableHashSet<AgentWars.Core.Geometry.HexCell> PassageCells,
-    NamingPackJson? StrategicNaming = null,
-    NamingPackJson? TacticalNaming = null,
-    OriginUnitsPackJson? OriginUnits = null,
-    ImmutableArray<OriginArea> OriginCatalog = default);
+internal sealed record MapSources
+{
+    /// <summary>The profile of the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the resolutions and the scalerank limits.</para>
+    /// <para>When to use: By <see cref="GameMapLoader.Build"/>.</para>
+    /// <para>Expected outcome: The profile that the built map keeps.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MapProfile Profile { get; init; }
+
+    /// <summary>The strategic hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says which hexes the packs must cover.</para>
+    /// <para>When to use: By <see cref="GameMapLoader.Build"/>.</para>
+    /// <para>Expected outcome: Every hex with its role. A global hex has the role <see cref="HexRole.None"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<RegionHex> Hexes { get; init; }
+
+    /// <summary>The strategic metadata pack.</summary>
+    /// <remarks>
+    /// <para>Purpose: Classifies a hex that has no tactical cells.</para>
+    /// <para>When to use: By <see cref="GameMapLoader.Build"/>.</para>
+    /// <para>Expected outcome: One record for each hex, once checked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MetadataPackJson Strategic { get; init; }
+
+    /// <summary>The tactical metadata pack.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the terrain and features of every tactical cell.</para>
+    /// <para>When to use: By <see cref="GameMapLoader.Build"/>.</para>
+    /// <para>Expected outcome: One record for each cell, once checked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MetadataPackJson Tactical { get; init; }
+
+    /// <summary>The strategic land mass pack.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the water share and the land mass IDs of each hex.</para>
+    /// <para>When to use: By <see cref="GameMapLoader.Build"/>.</para>
+    /// <para>Expected outcome: One record for each hex, once checked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required LandMassPackJson LandMass { get; init; }
+
+    /// <summary>The hexes of the naval passages.</summary>
+    /// <remarks>
+    /// <para>Purpose: These hexes are stored as at least coastal.</para>
+    /// <para>When to use: By <see cref="GameMapLoader.Build"/>.</para>
+    /// <para>Expected outcome: The hexes, or none on the global map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableHashSet<HexCell> PassageCells { get; init; } = [];
+
+    /// <summary>The strategic naming pack.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the usual name of each country code.</para>
+    /// <para>When to use: By <see cref="GameMapLoader.Build"/>.</para>
+    /// <para>Expected outcome: The pack, or null in a test that has no names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public NamingPackJson? StrategicNaming { get; init; }
+
+    /// <summary>The tactical naming pack.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the birth country of each tactical cell.</para>
+    /// <para>When to use: By <see cref="GameMapLoader.Build"/>.</para>
+    /// <para>Expected outcome: The pack, or null in a test that has no names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public NamingPackJson? TacticalNaming { get; init; }
+
+    /// <summary>The origin units pack.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the origin area of each tactical cell.</para>
+    /// <para>When to use: By <see cref="GameMapLoader.Build"/>.</para>
+    /// <para>Expected outcome: The pack of a region, or null on the global map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public OriginUnitsPackJson? OriginUnits { get; init; }
+
+    /// <summary>The origin areas of the manifest.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives names and codes to the IDs of the origin units pack.</para>
+    /// <para>When to use: By <see cref="GameMapLoader.Build"/>.</para>
+    /// <para>Expected outcome: The areas, or none on the global map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<OriginArea> OriginCatalog { get; init; } = [];
+}

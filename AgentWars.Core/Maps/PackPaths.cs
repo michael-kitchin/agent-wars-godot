@@ -9,6 +9,16 @@ namespace AgentWars.Core.Maps;
 /// </remarks>
 internal static class PackPaths
 {
+    /// <summary>Gives the short name of a pack file for messages.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every region uses the same file names, so a message needs the folder too. The full path stays out, because it can name a user's home folder.</para>
+    /// <para>When to use: In log lines and errors about a pack file.</para>
+    /// <para>Expected outcome: The folder and file name, such as <c>maghreb/region_manifest.json.zip</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="zipPath">The path of the zip.</param>
+    public static string Label(string zipPath) => $"{Path.GetFileName(Path.GetDirectoryName(zipPath))}/{Path.GetFileName(zipPath)}";
+
     /// <summary>Gives the folder that holds a map's files.</summary>
     /// <remarks>
     /// <para>Purpose: The global map's files sit in the pack folder, and a region's in <c>regions/&lt;id&gt;</c>.</para>

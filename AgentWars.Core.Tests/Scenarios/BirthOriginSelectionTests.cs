@@ -61,7 +61,7 @@ public sealed class BirthOriginSelectionTests
             UnitOrigin origin = BirthOriginSelection.Select(map, hex, 5, Id(ordinal));
 
             Assert.True(origin.IsUrban);
-            Assert.Contains(origin.TacticalCell!.Value, urban);
+            Assert.Contains(urban, cell => cell == origin.TacticalCell);
         }
     }
 

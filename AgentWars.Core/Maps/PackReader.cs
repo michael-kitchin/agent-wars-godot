@@ -35,27 +35,29 @@ public static class PackReader
     /// </remarks>
     /// <typeparam name="T">The record that mirrors the JSON.</typeparam>
     /// <param name="zipPath">The path of the <c>.json.zip</c> file.</param>
-    /// <exception cref="InvalidDataException">The file is missing, is not a zip with one entry, or holds bad JSON. The message names the file.</exception>
+    /// <exception cref="InvalidDataException">The file is missing, is not a zip with one entry, or holds bad JSON. The message names the map's folder and the file.</exception>
     public static T Read<T>(string zipPath)
         where T : class
     {
-        string name = Path.GetFileName(zipPath);
+        string name = PackPaths.Label(zipPath);
         GameLog.Debug("Reading pack {0}", name);
         try
         {
             using ZipArchive archive = ZipFile.OpenRead(zipPath);
             if (archive.Entries.Count != 1)
             {
-                throw new InvalidDataException($"{name}: the zip has {archive.Entries.Count} entries, not 1.");
+                throw new InvalidDataException($"The zip has {archive.Entries.Count} entries, not 1.");
             }
 
             using Stream stream = archive.Entries[0].Open();
-            return JsonSerializer.Deserialize<T>(stream, Options) ?? throw new InvalidDataException($"{name}: the pack is empty.");
+            return JsonSerializer.Deserialize<T>(stream, Options) ?? throw new InvalidDataException("The pack is empty.");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
         {
             GameLog.Error(exception, "Pack {0} could not be read", name);
-            throw exception is InvalidDataException ? exception : new InvalidDataException($"{name}: the pack could not be read. {exception.Message}", exception);
+            // The message of a file error holds the full path, so only the inner exception keeps it.
+            string reason = exception is JsonException or InvalidDataException ? exception.Message : "The file is missing or cannot be opened.";
+            throw new InvalidDataException($"{name}: the pack could not be read. {reason}", exception);
         }
     }
 
@@ -78,6 +80,7 @@ public static class PackReader
         }
         catch (JsonException exception)
         {
+            GameLog.Error(exception, "Pack {0} could not be read", label);
             throw new InvalidDataException($"{label}: the pack could not be read. {exception.Message}", exception);
         }
     }

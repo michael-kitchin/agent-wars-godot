@@ -220,12 +220,14 @@ public sealed class OpeningPlacementTests
     {
         GameMap map = TestMaps.WithHomeTerrain(TestMaps.Create(), TerrainKind.Plains);
         List<SpawnCandidate> home = SpawnCandidate.ForHome(map, map.Homes[0]);
-        PlannedUnit first = FlexUnitPlacement.Choose(home, map, new HashSet<HexCell>(), [], Small with { Air = 0 })!;
+        PlannedUnit? first = FlexUnitPlacement.Choose(home, map, new HashSet<HexCell>(), [], Small with { Air = 0 });
+        Assert.NotNull(first);
 
-        PlannedUnit second = FlexUnitPlacement.Choose(home, map, new HashSet<HexCell> { first.Cell }, [], Small with { Air = 0 })!;
-        PlannedUnit all = FlexUnitPlacement.Choose(home, map, home.Select(candidate => candidate.Cell).ToHashSet(), [], Small with { Air = 0 })!;
+        PlannedUnit? second = FlexUnitPlacement.Choose(home, map, new HashSet<HexCell> { first.Cell }, [], Small with { Air = 0 });
+        PlannedUnit? all = FlexUnitPlacement.Choose(home, map, home.Select(candidate => candidate.Cell).ToHashSet(), [], Small with { Air = 0 });
 
+        Assert.NotNull(second);
         Assert.NotEqual(first.Cell, second.Cell);
-        Assert.Equal(first.Cell, all.Cell);
+        Assert.Equal(first.Cell, all?.Cell);
     }
 }

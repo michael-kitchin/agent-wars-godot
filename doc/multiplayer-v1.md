@@ -1,6 +1,6 @@
 # Multiplayer
 
-*Version 1.0, December 2026. Design intent for the Godot port. A stub host loop with human and AI seats, Ready that can be taken back, and reclaimed seats is built, for two to six seats. The core also builds a match for any mix of seats on any map: seat order, side codes, each map's maximum, opening units, home loss, knockouts and the win rules, with a lifecycle that never consults a commander in an all-human match. The host does not play it yet. Everything else here is design intent.*
+*Version 1.0, December 2026. Design intent for the Godot port. A stub host loop with human and AI seats, Ready that can be taken back, and reclaimed seats is built, for two to six seats. The core also builds a match for any mix of seats on any map: seat order, side codes, each map's maximum, opening units, home loss, knockouts, the win rules and the turn lifecycle. The host does not play it yet. Everything else here is design intent.*
 
 Multiplayer is designed in from the start of the port, not added later. This document says what a match with more than one human looks like, which reference rules change, and which questions must be answered before the code that depends on them. The host, seat and protocol design it rests on is in [architecture-v1.md](architecture-v1.md).
 
@@ -126,7 +126,7 @@ Decided December 12, 2026. Two seats may have the same name, and nobody is renam
 
 - **Every seat has a numbered flag,** human or AI, in its color and with its seat number. It is shown wherever the name is ([ux-specification.md](ux-specification.md), Status and Authority).
 - **Code identifies a seat by its ID, never by its name.** The reference looks some seats up by name, in its loss summaries for example, so two seats with one name are both treated as the first. Don't port that.
-- **Names are cleaned as in the reference** (`normalizeSideNickname`): at most 16 characters, and no parentheses, so a player can't type a false seat number in the "Human (2)" form.
+- **Names are cleaned as in the reference** (`Nicknames.Normalize`, the reference's `normalizeSideNickname`; built in the core, not used by the host yet): at most 16 characters, and no parentheses, so a player can't type a false seat number in the "Human (2)" form.
 
 AI commanders are not affected. Their prompts name sides by home region, and no two sides share one.
 

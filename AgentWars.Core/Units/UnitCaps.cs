@@ -33,15 +33,19 @@ public sealed record UnitCaps(int Infantry, int Armor, int Naval, int Air, int M
     /// </remarks>
     /// <param name="type">The unit type.</param>
     /// <exception cref="ArgumentOutOfRangeException">The type is not one of the five.</exception>
-    public int For(UnitType type) => type switch
+    public int For(UnitType type)
     {
-        UnitType.Infantry => Infantry,
-        UnitType.Armor => Armor,
-        UnitType.Naval => Naval,
-        UnitType.Air => Air,
-        UnitType.Missile => Missile,
-        _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Not a unit type."),
-    };
+        GameLog.Trace("Looking up the cap of {0}", type);
+        return type switch
+        {
+            UnitType.Infantry => Infantry,
+            UnitType.Armor => Armor,
+            UnitType.Naval => Naval,
+            UnitType.Air => Air,
+            UnitType.Missile => Missile,
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Not a unit type."),
+        };
+    }
 
     /// <summary>Makes the caps for a match size.</summary>
     /// <remarks>

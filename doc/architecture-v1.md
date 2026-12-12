@@ -43,7 +43,7 @@ Anything in the table above that is not listed here is target design.
 
 - **`AgentWars.Core`:** the logger, the seat list, a stub game, the commander pool with a scripted commander, and these folders:
   - `Geometry` (see Hex Geometry as Built) and `Terrain`, which holds the cover rules of [combat-rules-v4.md](combat-rules-v4.md) §4.9 and the terrain kinds.
-  - `Randomness`, with one random source for each purpose, a replay version and the stable hash (see State Ownership).
+  - `Randomness`, with one random source for each purpose, a replay version and the stable hash (see Randomness as Built).
   - `Maps`, which loads a map from the packs into an immutable `GameMap` (see Map and Data).
   - `Units`, with the unit types, unit IDs, game sizes and unit caps, and `Seats`, with seat IDs, side codes and nickname cleaning.
   - `State`, with the `MatchState`: its seats, units, control, infrastructure, phase, turn number and result. A hex that nobody controls has no entry in the control map, which is not the same as Neutral control.
@@ -51,7 +51,7 @@ Anything in the table above that is not listed here is target design.
   - `Outcomes`, with the home loss count, the end of turn rules, the knockout consequences and the win rules, all of them pure functions.
   - `Turns`, where `TurnLifecycle` is the only code that changes a match's phase, turn number or result.
 
-  The host still plays the stub game and does not use `MatchState` yet. The stub game has no orders, movement or combat to put on a map, and the real turn needs resolution, fog and views, which later milestones build. Moving the host onto `MatchState` is then one change, not a rewrite.
+  The host still plays the stub game and does not use `MatchState` yet. The new match has no orders, movement or fog yet, so a host that ran it could take no orders and would have to show every seat everything. Later milestones build those. Moving the host onto `MatchState` is then one change, not a rewrite.
 - **`AgentWars.Host`:** the session, the protocol, both transports and the console program.
 - **`AgentWars.Presentation`:** `Map`, which is display math that no rule reads. It aligns longitudes for a flat map, finds the longitude interval and bounding box of a set of hexes across the 180° meridian, and builds the extent key that tells the camera when to refit. The reference keeps the longitude it draws around in module variables. Here it is a `DrawReference` object that its owner holds, because several clients can share one process.
 - **`AgentWars.Godot`:** a shell.
@@ -69,9 +69,16 @@ The split between `Core`, `Host` and `Presentation` may collapse into fewer proj
 - **Seat views are projections.** After each state change, the host builds one immutable view per seat: what that seat can see under fog, its own orders and queues, its messages, and the match facts every seat may know. A view is plain data.
 - **SQLite is persistence, not the working store.** At each turn boundary the host hands a database worker an immutable copy of the state to write behind play. AI memory, consultation logs and recordings go through the same worker.
 - **Save is flush, then copy.** Saving waits for pending writes, then copies the database with SQLite's online backup. Loading restores the file and rebuilds the in-memory state.
-- **Randomness belongs to the host.** Every draw goes through one interface, with a seeded implementation for play and a replay implementation for tests. Clients never roll. The reference does not use one generator: it makes a seeded one for each purpose, such as combat, head-on contact or mercenary order, and two draws are unseeded (the match seed itself, and which agreements to store past a cap). The port keeps the same purposes and seeds, so its draws can be compared with the recordings. As built, `IRandomSource` is one stream of draws, and `IRandomSources` opens a stream for a purpose (`RandomPurpose`: combat, head-on contact, fortification placement, mercenary order, doctrine, battle placement, the game seed and agreement limits) and a seed. `SeededRandomSources` gives play its streams, with the reference's mulberry32 generator, so a seed gives the same draws in both builds, and the two unseeded purposes use `UnseededRandomSource`. `ReplayRandomSources` plays a `RandomDrawLog` back, and fails when the code opens streams or draws in another order than the log. It is built, and no recording exists yet to run it with.
+- **Randomness belongs to the host.** Every draw goes through one interface, with a seeded implementation for play and a replay implementation for tests. Clients never roll. The reference does not use one generator: it makes a seeded one for each purpose, such as combat, head-on contact or mercenary order, and two draws are unseeded (the match seed itself, and which agreements to store past a cap). The port keeps the same purposes and seeds, so its draws can be compared with the recordings. See Randomness as Built below.
 
 This keeps database marshaling and model calls off the UI's critical path, which the v1.1 plan identified as the cause of UI freezes in the reference build.
+
+### Randomness as Built
+
+`IRandomSources` opens a stream of draws for a purpose and a seed, and `IRandomSource` is one such stream. The purposes are in `RandomPurpose`: combat, head-on contact, fortification placement, mercenary order, doctrine, battle placement, the game seed and agreement limits.
+
+- **Play.** `SeededRandomSources` uses the reference's mulberry32 generator, so a seed gives the same draws in both builds. The two unseeded purposes, the game seed and agreement limits, use `UnseededRandomSource`.
+- **Replay.** `ReplayRandomSources` plays a `RandomDrawLog` back, and fails when the code opens streams or draws in another order than the log. It is built, and no recording exists yet to run it with.
 
 **Anti-pattern warning:** This needs a request queue and `async` methods, not an actor framework, a job system or a message bus. If a threading abstraction takes more than a page to explain, it is too big.
 
@@ -83,7 +90,11 @@ This keeps database marshaling and model calls off the UI's critical path, which
 
 A match is a **host session** with a seat list of two sides up to the map's maximum: six on the global map and three to six on a regional map, where the reference never allows more than four ([multiplayer-v1.md](multiplayer-v1.md), How Many Sides). Each seat has a kind (human or AI), a side, a nickname, and for an AI seat its commander settings: model, key, reasoning, provider and doctrine. A human seat may be **claimed** by one connected client or be **vacant**. An AI seat is driven by the host's commander pool.
 
-**As built,** a seat has a neutral ID (`seat1` to `seat6`), a kind and a nickname. The ceiling of six, `SeatList.MaxSeats`, is shared by every map, and each map's own maximum is `MapProfile.MaxSides`, checked when a match is created. The ID never says whether the seat is human or AI. A match's seat (`MatchSeat`) also has a side code, a home region, a doctrine for an AI seat and its knockout state, and keeps the order that the host gives. Side codes are `h1` to `h6` for humans and `a1` to `a6` for AIs, each numbered in seat order. The host session's own seats do not carry these yet.
+**As built,** a seat has a neutral ID (`seat1` to `seat6`), a kind and a nickname. The ceiling of six, `SeatList.MaxSeats`, is shared by every map, and each map's own maximum is `MapProfile.MaxSides`, checked when a match is created. The ID never says whether the seat is human or AI.
+
+A match's seat (`MatchSeat`) also has a side code, a home region, a doctrine for an AI seat and its knockout state, and keeps the order that the host gives. Side codes are `h1` to `h6` for humans and `a1` to `a6` for AIs, each numbered in seat order.
+
+The host session's own seats do not carry these yet.
 
 ### The Host Session as Built
 

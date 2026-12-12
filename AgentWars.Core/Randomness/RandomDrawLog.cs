@@ -45,7 +45,7 @@ public sealed record RandomDrawLog(ImmutableArray<RandomSequence> Streams, Immut
 
             return new RandomDrawLog(streams, draws);
         }
-        catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException or IndexOutOfRangeException)
         {
             GameLog.Error(exception, "The random draw log could not be read");
             throw new FormatException("The random draw log is not valid: " + exception.Message, exception);

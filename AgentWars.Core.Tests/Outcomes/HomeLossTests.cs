@@ -237,7 +237,9 @@ public sealed class HomeLossTests
     {
         HomeLossProgress empty = HomeLoss.Loss([], One, Control(), Urban(5), 0.9);
 
-        Assert.Equal(new HomeLossProgress(0, 0, 0, 0, 0, true, false), empty);
+        Assert.Equal([0, 0, 0, 0, 0], [empty.LostUrbanCells, empty.TotalUrbanCells, empty.NeededUrbanCells, empty.LostHexes, empty.TotalHexes]);
+        Assert.True(empty.EveryHexRule);
+        Assert.False(empty.HomeLost);
         Assert.False(HomeLoss.Control([], One, Control(), Urban(5), 0.9).ControlWinMet);
     }
 }

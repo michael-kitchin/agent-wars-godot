@@ -117,7 +117,7 @@ Attack and defense are hit numbers on a d20: 3 hits 15% of the time, 7 hits 35%,
 
   Examples: a hex with 5 urban hexes produces one infantry (cost 20) every 4 turns. A hex with 10 urban hexes and a seaport queues a naval unit (cost 100): it spawns on turn 10 when accumulated production first reaches 100. A seaport hex with only land around it (no water or coast in the hex or its neighbors) cannot build naval units or raise naval mercenaries. A naval item already queued there is still built, and Keep building does not refill naval there (`hasSeaAccess` in `src/shared/seaAccess.ts`).
 
-  The costs and urban minimums in the roster are the global map. `unitCostFor` and `buildMinimumUrbanCells` in `src/shared/gameRules.ts` read the active map. Infantry's urban minimum stays 1. On a regional map the costs, minimums, and strike size come from that map's manifest.
+  The costs and urban minimums in the roster are the global map. `unitCostFor` and `buildMinimumUrbanCells` in `src/shared/gameRules.ts` read the active map. Infantry's urban minimum stays 1. On a regional map the costs, minimums, and strike size come from that map's manifest, and [region-vs-region.md](region-vs-region.md) (Costs and Limits) lists them.
 
   A fortification is a queue item, not a unit (`FORTIFICATION_QUEUE_ITEM`, `'fortification'`, in `src/shared/fortificationRules.ts`). It is not in `ALL_BUILD_UNIT_TYPES` and has no deployment cap. One item fortifies one intact city cell (`is_urban = 1` and `is_rubble = 0` and not already fortified). An airport-only or seaport-only cell cannot be fortified.
 
@@ -911,9 +911,11 @@ The tactical battle UI displays the battlefield from the opening of §12, with e
 
 ## 14. Win conditions (live scenario)
 
-The shipped scenario id is `region_vs_region`. Details: [region-vs-region.md](region-vs-region.md). The port keeps seats in the order the host gives, and its opening hexes tie-break on the lower cell with one reference answer kept (Opening Units and Ties Between Two Opening Hexes there). After combat, production, and control updates, `decideEndOfTurnOutcome` in `src/main/gameActions/endOfTurnOutcomeRules.ts` knocks out every active seat that meets any of these, and stores every reason that holds:
+The shipped scenario id is `region_vs_region`. Details: [region-vs-region.md](region-vs-region.md), which also covers how a match starts.
 
-1. **Home control.** Other seats and Neutral together hold at least 80% on the global map (`GLOBAL_HOME_CONTROL_WIN_MIN_URBAN_SHARE`) or 90% on a regional map (`REGIONAL_HOME_CONTROL_WIN_MIN_URBAN_SHARE`) of this seat's home's original urban cells (`controlWinMinUrbanShare` on the loaded map). A home hex held by another seat or by Neutral is lost, and a hex with no controller counts for no one. Bombing does not lower the target. A home with no original urban cells, or a match whose classification cache is not loaded, uses the every-hex fallback: the seat is out only when every home hex is lost. A fortified hex still counts for its current controller until `fortifiedCount` is 0 (§4.6). The seat holding the most of the home is credited as `outBy`; Neutral is never credited.
+After combat, production, and control updates, `decideEndOfTurnOutcome` in `src/main/gameActions/endOfTurnOutcomeRules.ts` knocks out every active seat that meets any of these, and stores every reason that holds:
+
+1. **Home control.** Other seats and Neutral together hold at least 80% on the global map (`GLOBAL_HOME_CONTROL_WIN_MIN_URBAN_SHARE`) or 90% on a regional map (`REGIONAL_HOME_CONTROL_WIN_MIN_URBAN_SHARE`) of this seat's home's original urban cells (`controlWinMinUrbanShare` on the loaded map). A home hex held by another seat or by Neutral is lost, and a hex with no controller counts for no one. Bombing does not lower the target. A home with no original urban cells, or a match whose classification cache is not loaded, uses the every-hex fallback: the seat is out only when every home hex is lost. A fortified hex still counts for its current controller until `fortifiedCount` is 0 (§4.6). The seat holding the most of the home is credited as `outBy`, and a tie goes to the earlier seat; Neutral is never credited.
 2. **No city hexes.** The seat controls no strategic hex whose current `urbanHexCount` is greater than zero.
 3. **Home cities destroyed.** The current urban sum of the seat's own home is zero.
 

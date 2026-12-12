@@ -194,6 +194,47 @@ public sealed class SeatResolutionTests
         Assert.Equal(new SeatDoctrine(DoctrineChoice.Balanced, Doctrine.Balanced), seats[2].Doctrine);
     }
 
+    /// <summary>A doctrine choice outside the list is refused.</summary>
+    /// <remarks>
+    /// <para>Purpose: The request comes from a client, so a number that names no choice must not reach the match.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: An argument error.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnUnknownDoctrineChoiceIsRefused() =>
+        Assert.Throws<ArgumentException>(() => Resolve(TestMaps.Create(), new(SeatKind.Human), new(SeatKind.Ai, Doctrine: (DoctrineChoice)99)));
+
+    /// <summary>A seat kind that is neither human nor AI.</summary>
+    /// <remarks>
+    /// <para>Purpose: The request comes from a client, and such a seat would share the side code of the first AI seat.</para>
+    /// <para>When to use: Run it after a change to the request checks.</para>
+    /// <para>Expected outcome: The request is refused.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnUnknownSeatKindIsRefused() =>
+        Assert.Throws<ArgumentException>(() => Resolve(TestMaps.Create(), new(SeatKind.Ai), new((SeatKind)99)));
+
+    /// <summary>A turn limit that no match offers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that a new match stores only a listed limit, whatever settings the request carries.</para>
+    /// <para>When to use: Run it after a change to how a match is created.</para>
+    /// <para>Expected outcome: The match stores the default of 50 turns, and no limit for last side standing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ANewMatchStoresOnlyAnOfferedTurnLimit()
+    {
+        int? Stored(VictoryRule rule) => MatchSetup.Create(
+            TestMaps.Create(),
+            new NewMatchRequest(Settings with { Victory = new VictorySettings(rule, 1) }, [new(SeatKind.Human), new(SeatKind.Human)], 1),
+            new SeededRandomSources()).Settings.Victory.TurnLimit;
+
+        Assert.Equal(50, Stored(VictoryRule.MostCityHexesAtTurnLimit));
+        Assert.Null(Stored(VictoryRule.LastSideStanding));
+    }
+
     /// <summary>With seed 12345 a random doctrine is balanced, cautious and aggressive for seats 2 to 4.</summary>
     /// <remarks>
     /// <para>Purpose: The reference gave these.</para>
@@ -208,8 +249,8 @@ public sealed class SeatResolutionTests
 
         ImmutableArray<MatchSeat> seats = Resolve(TestMaps.Create(), new(SeatKind.Human), random, random, random);
 
-        Assert.Equal([Doctrine.Balanced, Doctrine.Cautious, Doctrine.Aggressive], seats.Skip(1).Select(seat => seat.Doctrine!.Doctrine));
-        Assert.All(seats.Skip(1), seat => Assert.Equal(DoctrineChoice.Random, seat.Doctrine!.Choice));
+        Assert.Equal([Doctrine.Balanced, Doctrine.Cautious, Doctrine.Aggressive], seats.Skip(1).Select(seat => seat.Doctrine?.Doctrine));
+        Assert.All(seats.Skip(1), seat => Assert.Equal(DoctrineChoice.Random, seat.Doctrine?.Choice));
     }
 
     /// <summary>With seed 12345 and all seats AI a random doctrine is cautious, balanced and cautious for seats 1 to 3.</summary>
@@ -226,7 +267,7 @@ public sealed class SeatResolutionTests
 
         ImmutableArray<MatchSeat> seats = Resolve(TestMaps.Create(), random, random, random);
 
-        Assert.Equal([Doctrine.Cautious, Doctrine.Balanced, Doctrine.Cautious], seats.Select(seat => seat.Doctrine!.Doctrine));
+        Assert.Equal([Doctrine.Cautious, Doctrine.Balanced, Doctrine.Cautious], seats.Select(seat => seat.Doctrine?.Doctrine));
     }
 
     /// <summary>A missing seed opens the game seed stream before the doctrine streams.</summary>
@@ -248,7 +289,7 @@ public sealed class SeatResolutionTests
             TestMaps.Create(), Request(null, new SeatRequest(SeatKind.Human), new SeatRequest(SeatKind.Ai, Doctrine: DoctrineChoice.Random)), resolved, replay);
 
         Assert.Equal(seed, resolved);
-        Assert.Equal(Doctrine.Cautious, seats[1].Doctrine!.Doctrine);
+        Assert.Equal(Doctrine.Cautious, seats[1].Doctrine?.Doctrine);
         replay.AssertFinished();
         Assert.Equal(7u, MatchSeed.Resolve(7, replay));
     }

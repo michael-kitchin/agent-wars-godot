@@ -43,8 +43,9 @@ public static class RegionManifestReader
     /// <exception cref="InvalidDataException">The pack is unreadable, out of date or fails a check.</exception>
     public static RegionManifest Read(string zipPath)
     {
-        GameLog.Debug("Reading the region manifest {0}", Path.GetFileName(zipPath));
-        return Check(PackReader.Read<RegionManifestJson>(zipPath), Path.GetFileName(zipPath));
+        string label = PackPaths.Label(zipPath);
+        GameLog.Debug("Reading the region manifest {0}", label);
+        return Check(PackReader.Read<RegionManifestJson>(zipPath), label);
     }
 
     /// <summary>Compares two schema versions number by number.</summary>
@@ -84,7 +85,7 @@ public static class RegionManifestReader
     /// <exception cref="InvalidDataException">A check fails. The message names the label and the field.</exception>
     internal static RegionManifest Check(RegionManifestJson document, string label)
     {
-        if (!SchemaIsCurrent(document.SchemaVersion))
+        if (!SchemaIsCurrent(document.SchemaVersion, label))
         {
             throw new InvalidDataException($"{label}: regional pack is out of date (schema {document.SchemaVersion}).");
         }
@@ -105,20 +106,22 @@ public static class RegionManifestReader
             throw new InvalidDataException($"{label}: side_groups repeats an ID.");
         }
 
-        return new RegionManifest(
-            id,
-            displayName,
-            new MapResolutions(document.ResS, document.ResT),
-            rules,
-            new MapScaleranks(
+        return new RegionManifest
+        {
+            Id = id,
+            DisplayName = displayName,
+            Resolutions = new MapResolutions(document.ResS, document.ResT),
+            Rules = rules,
+            Scaleranks = new MapScaleranks(
                 document.ScalerankPolicy.UrbanOverlayMax, document.ScalerankPolicy.MajorAirportMax,
                 document.ScalerankPolicy.MajorSeaportMax, document.ScalerankPolicy.CityLabelMax),
-            hexes,
-            groups,
-            [.. (document.NavalPassages ?? []).Select(passage => ReadPassage(passage, onMap, label))],
-            [.. (document.OriginUnits ?? []).Where(unit => !string.IsNullOrEmpty(unit.Id)).Select(unit => new OriginArea(
+            Hexes = hexes,
+            SideGroups = groups,
+            NavalPassages = [.. (document.NavalPassages ?? []).Select(passage => ReadPassage(passage, onMap, label))],
+            OriginAreas = [.. (document.OriginUnits ?? []).Where(unit => !string.IsNullOrEmpty(unit.Id)).Select(unit => new OriginArea(
                 unit.Id, string.IsNullOrEmpty(unit.Name) ? unit.Id : unit.Name,
-                string.IsNullOrEmpty(unit.CountryCode) ? null : unit.CountryCode, string.IsNullOrEmpty(unit.Iso31662) ? null : unit.Iso31662))]);
+                string.IsNullOrEmpty(unit.CountryCode) ? null : unit.CountryCode, string.IsNullOrEmpty(unit.Iso31662) ? null : unit.Iso31662))],
+        };
     }
 
     /// <summary>Tells whether a schema version is at least the minimum.</summary>
@@ -128,8 +131,9 @@ public static class RegionManifestReader
     /// <para>Expected outcome: True for 1.2.0 and later.</para>
     /// </remarks>
     /// <param name="schema">The version text.</param>
+    /// <param name="label">The map or file name.</param>
     /// <exception cref="InvalidDataException">A part of the version is not a whole number.</exception>
-    private static bool SchemaIsCurrent(string schema)
+    private static bool SchemaIsCurrent(string schema, string label)
     {
         try
         {
@@ -137,7 +141,8 @@ public static class RegionManifestReader
         }
         catch (FormatException exception)
         {
-            throw new InvalidDataException($"schema_version {schema} is not a version.", exception);
+            GameLog.Error(exception, "{0}: the schema version {1} could not be read", label, schema);
+            throw new InvalidDataException($"{label}: schema_version {schema} is not a version.", exception);
         }
     }
 
@@ -255,7 +260,7 @@ public static class RegionManifestReader
         for (int index = 0; index < costs.Length; index++)
         {
             (string field, int multiple) = CostRatios[index];
-            if (costs[index] != infantry * multiple)
+            if (costs[index] != (long)infantry * multiple)
             {
                 throw new InvalidDataException($"{label}: economy.{field} must be {multiple} × infantry_cost.");
             }

@@ -90,7 +90,7 @@ public sealed class MatchOutcomeFactsTests
         Assert.Equal(6, facts.Seats[0].CityHexes);
         Assert.Equal(12, facts.Seats[2].HomeCityCellsHeldBy[new SeatId(1)]);
         KnockoutDecision knockout = EndOfTurnRules.Decide(facts).Knockouts.Single();
-        Assert.Equal([new SeatId(3), new SeatId(1)], [knockout.Seat, knockout.By!.Value]);
+        Assert.Equal([new SeatId(3), new SeatId(1)], [knockout.Seat, knockout.By]);
         Assert.Equal([SeatOutReason.HomeControl, SeatOutReason.NoCityHexes], knockout.Reasons);
         Assert.Equal(3, knockout.Place);
     }

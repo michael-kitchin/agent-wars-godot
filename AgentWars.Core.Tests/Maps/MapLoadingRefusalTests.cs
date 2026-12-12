@@ -28,7 +28,7 @@ public sealed class MapLoadingRefusalTests
     /// <para>Expected outcome: A record with land cover.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static MetadataRecordJson Strategic() => new(Cell.ToString(), false, false, 0, 0, 0, 0);
+    private static MetadataRecordJson Strategic() => TerrainClassifierTests.Dry(Cell);
 
     /// <summary>Makes a dry tactical record for a child of the cell.</summary>
     /// <remarks>
@@ -37,7 +37,7 @@ public sealed class MapLoadingRefusalTests
     /// <para>Expected outcome: A record with land cover.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static MetadataRecordJson Child(int index) => new(HexGrid.Children(Cell, 6)[index].ToString(), false, false, 0, 0, 0, 0);
+    private static MetadataRecordJson Child(int index) => TerrainClassifierTests.Dry(HexGrid.Children(Cell, 6)[index]);
 
     /// <summary>A wrong schema version is refused.</summary>
     /// <remarks>
@@ -113,7 +113,7 @@ public sealed class MapLoadingRefusalTests
     [Fact]
     public void AnOrphanCellAndABadWaterShareAreRefused()
     {
-        MapSources orphan = TerrainClassifierTests.Sources(Cell, [new MetadataRecordJson(HexGrid.Children(HexCell.Parse("8339adfffffffff"), 6)[0].ToString(), false, false, 0, 0, 0, 0)], Strategic());
+        MapSources orphan = TerrainClassifierTests.Sources(Cell, [TerrainClassifierTests.Dry(HexGrid.Children(HexCell.Parse("8339adfffffffff"), 6)[0])], Strategic());
         MapSources water = TerrainClassifierTests.Sources(Cell, [Child(0)], Strategic());
         water = water with { LandMass = water.LandMass with { Records = [new LandMassRecordJson(Cell.ToString(), 101, [], [])] } };
 
@@ -144,6 +144,51 @@ public sealed class MapLoadingRefusalTests
     {
         InvalidDataException error = Assert.Throws<InvalidDataException>(() => GameMapLoader.Load(Path.Combine(Path.GetTempPath(), "no-packs"), "global"));
 
-        Assert.Contains("terrain_res1_naming.json.zip", error.Message, StringComparison.Ordinal);
+        Assert.Contains("no-packs/terrain_res1_naming.json.zip", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(Path.GetTempPath(), error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>A file that is not a zip is refused with its folder and name.</summary>
+    /// <remarks>
+    /// <para>Purpose: The zip library's own error does not say which file is damaged.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: An error that names the file and keeps the original error inside.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ADamagedZipNamesTheFile()
+    {
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("agent-wars-packs-");
+        try
+        {
+            string path = Path.Combine(folder.FullName, "broken.json.zip");
+            File.WriteAllText(path, "this is not a zip");
+
+            InvalidDataException error = Assert.Throws<InvalidDataException>(() => PackReader.Read<NamingPackJson>(path));
+
+            Assert.Contains(folder.Name + "/broken.json.zip", error.Message, StringComparison.Ordinal);
+            Assert.NotNull(error.InnerException);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>A record of another grid, and a repeated cell, are refused.</summary>
+    /// <remarks>
+    /// <para>Purpose: A finer cell would be counted under its parent, and a second record would replace the first.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: An error that names the resolution, and one that names the repeated cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ACellOfAnotherGridOrARepeatedCellIsRefused()
+    {
+        MapSources finer = TerrainClassifierTests.Sources(Cell, [TerrainClassifierTests.Dry(HexGrid.Children(Cell, 7)[0])], Strategic());
+
+        Assert.Contains("resolution 6", Assert.Throws<InvalidDataException>(() => GameMapLoader.Build(finer, [])).Message, StringComparison.Ordinal);
+        Assert.Contains("appears twice", Assert.Throws<InvalidDataException>(() =>
+            PackChecks.DistinctCells("sample", [Cell.ToString(), Cell.ToString()], 3)).Message, StringComparison.Ordinal);
     }
 }

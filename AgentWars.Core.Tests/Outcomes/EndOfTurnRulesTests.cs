@@ -73,7 +73,7 @@ public sealed class EndOfTurnRulesTests
         EndOfTurnOutcome outcome = Decide([Seat(1), Seat(2), Seat(3), Seat(4, homeLost: true, held: (2, 5))]);
 
         KnockoutDecision knockout = Assert.Single(outcome.Knockouts);
-        Assert.Equal([new SeatId(4), new SeatId(2)], [knockout.Seat, knockout.By!.Value]);
+        Assert.Equal([new SeatId(4), new SeatId(2)], [knockout.Seat, knockout.By]);
         Assert.Equal([SeatOutReason.HomeControl], knockout.Reasons);
         Assert.Equal(4, knockout.Place);
         Assert.Null(outcome.Result);
@@ -135,7 +135,7 @@ public sealed class EndOfTurnRulesTests
     {
         EndOfTurnOutcome outcome = Decide([Seat(1, homeLost: true), Seat(2, homeLost: true)], turn: 30);
 
-        Assert.Equal(GameEndReason.TurnLimit, outcome.Result!.Reason);
+        Assert.Equal(GameEndReason.TurnLimit, outcome.Result?.Reason);
         Assert.Empty(outcome.Knockouts);
     }
 
@@ -148,7 +148,7 @@ public sealed class EndOfTurnRulesTests
     /// </remarks>
     [Fact]
     public void ADeathmatchMutualWipeEndsTheMatch() =>
-        Assert.Equal(GameEndReason.MutualElimination, Decide([Seat(1, homeLost: true), Seat(2, homeLost: true)], victory: Deathmatch).Result!.Reason);
+        Assert.Equal(GameEndReason.MutualElimination, Decide([Seat(1, homeLost: true), Seat(2, homeLost: true)], victory: Deathmatch).Result?.Reason);
 
     /// <summary>Three seats wiped with the same city count share first and nobody wins.</summary>
     /// <remarks>
@@ -162,7 +162,8 @@ public sealed class EndOfTurnRulesTests
     {
         EndOfTurnOutcome outcome = Decide([Seat(1, cities: 4, intact: 0), Seat(2, cities: 4, intact: 0), Seat(3, cities: 4, intact: 0)]);
 
-        Assert.Null(outcome.Result!.Winner);
+        Assert.NotNull(outcome.Result);
+        Assert.Null(outcome.Result.Winner);
         Assert.Equal([1, 1, 1], outcome.FinalPlaces.Select(place => place.Place));
     }
 
@@ -180,7 +181,8 @@ public sealed class EndOfTurnRulesTests
 
         Assert.Equal([1, 1, 3], outcome.FinalPlaces.Select(place => place.Place));
         Assert.Null(PlaceOf(outcome, 4));
-        Assert.Null(outcome.Result!.Winner);
+        Assert.NotNull(outcome.Result);
+        Assert.Null(outcome.Result.Winner);
     }
 
     /// <summary>The last side standing wins when one other seat loses its home.</summary>
@@ -212,7 +214,7 @@ public sealed class EndOfTurnRulesTests
         EndOfTurnOutcome outcome = Decide([Seat(1), Seat(2, cities: 0, intact: 5)]);
 
         Assert.Equal([SeatOutReason.NoCityHexes], outcome.Knockouts[0].Reasons);
-        Assert.Equal(new SeatId(1), outcome.Result!.Winner);
+        Assert.Equal(new SeatId(1), outcome.Result?.Winner);
     }
 
     /// <summary>The credited seat is the one holding the most home cells, or nobody.</summary>

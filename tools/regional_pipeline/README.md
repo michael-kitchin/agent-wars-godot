@@ -1,6 +1,6 @@
 # Regional Packs
 
-The game loads one of these packs when a regional match starts. They are the 23 maps of the reference build ([region summary](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/region-summary-1.md)). The manifest carries side groups, origin units, and the economy. Only the zips are tracked, and `python -m tools.generated_packs unpack --region <id>` extracts one region. Never unpack over unzipped manifest edits.
+The game loads one of these packs when a regional match starts. They are the 23 maps of the reference build, and [doc/region-vs-region.md](../../doc/region-vs-region.md) lists their homes and costs. The reference's [region summary](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/region-summary-1.md) also rates each map. The manifest carries side groups, origin units, and the economy. Only the zips are tracked, and `python -m tools.generated_packs unpack --region <id>` extracts one region. Never unpack over unzipped manifest edits.
 
 Each region is a directory under `data/generated/regions/<region_id>/`:
 
@@ -63,7 +63,7 @@ From the repository root. Natural Earth, the EarthEnv rasters, and the extra sha
 
 Add `--dry-run` to the command to print the added role counts and the passage ids and write nothing. A full run reads the source data and takes one to two hours.
 
-Each added cell gets terrain, naming, landmass, and road-side records through the same per-cell export and merge the connectivity repair uses, so every cell already on the map keeps its role, side group, and records. Weather, display vectors, origins, and the economy are rebuilt for the whole map, the pack check runs, and a map that passes is re-zipped. Compare `python -m tools.regional_pipeline.regional_cli economy --all --markdown` with Table 2 of the reference build's [region summary](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/region-summary-1.md) afterward.
+Each added cell gets terrain, naming, landmass, and road-side records through the same per-cell export and merge the connectivity repair uses, so every cell already on the map keeps its role, side group, and records. Weather, display vectors, origins, and the economy are rebuilt for the whole map, the pack check runs, and a map that passes is re-zipped. Compare `python -m tools.regional_pipeline.regional_cli economy --all --markdown` with Costs and Limits in [doc/region-vs-region.md](../../doc/region-vs-region.md) afterward.
 
 `python -m tools.regional_pipeline.regional_cli sea-bodies --all` lists each stored map's connected seas, using the game's stored-terrain rule. A map should have one sea except where a lake or an inland sea is separate in reality.
 
@@ -75,7 +75,7 @@ Each added cell gets terrain, naming, landmass, and road-side records through th
 
 It exports terrain, naming, landmass, and road sides for the bridge cells only, in a temporary folder, and merges those records into the pack, because each of those records depends only on its own cell. Weather, display vectors, `origins --force`, and `economy` are rebuilt for the whole map, and then the pack check runs. A map that passes is re-zipped with `python -m tools.generated_packs zip --region <id>`. A map that still fails is reported and not zipped.
 
-A repair takes about two minutes a map. It reads the source data from `--data-root` and `CHELSA_DIR`, like `regional_cli run`. Afterward, compare `python -m tools.regional_pipeline.regional_cli economy --all --markdown` with Table 2 of the reference build's [region summary](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/region-summary-1.md), and update the side-group land counts in its Table 1 when bridge cells joined a group.
+A repair takes about two minutes a map. It reads the source data from `--data-root` and `CHELSA_DIR`, like `regional_cli run`. Afterward, compare `python -m tools.regional_pipeline.regional_cli economy --all --markdown` with Costs and Limits in [doc/region-vs-region.md](../../doc/region-vs-region.md), and update the land hex counts in its Homes and Sizes table when bridge cells joined a group.
 
 `regional_cli run --skip-existing` skips a step whose output is already complete, so it can be run again after an interruption. A tactical metadata file is complete only when its record count matches the full child set. `python -m tools.generated_packs unpack --all-regions` restores JSON from the regional archives. These commands never run as part of a build or a test.
 

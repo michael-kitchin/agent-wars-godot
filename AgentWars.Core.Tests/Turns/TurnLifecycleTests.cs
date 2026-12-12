@@ -147,10 +147,10 @@ public sealed class TurnLifecycleTests
 
         MatchSeat fallen = next.Seats[3];
         Assert.False(fallen.IsActive);
-        Assert.Equal(1, fallen.Knockout!.Turn);
+        Assert.Equal(1, fallen.Knockout?.Turn);
         Assert.Equal(4, fallen.Place);
-        Assert.Equal(new SeatId(1), fallen.Knockout.By);
-        Assert.Equal([SeatOutReason.HomeControl, SeatOutReason.NoCityHexes], fallen.Knockout.Reasons);
+        Assert.Equal(new SeatId(1), fallen.Knockout?.By);
+        Assert.Equal([SeatOutReason.HomeControl, SeatOutReason.NoCityHexes], fallen.Knockout?.Reasons);
         Assert.All(next.Units.Where(unit => unit.Id.Side == fallen.Code), unit => Assert.Equal(Owner.Neutral, unit.Owner));
         Assert.All(next.Seats.Take(3), seat => Assert.True(seat.IsActive));
         Expect(next, MatchPhase.Planning, 2);
@@ -180,7 +180,7 @@ public sealed class TurnLifecycleTests
         Assert.Equal(new MatchResult(GameEndReason.LastSideStanding, new SeatId(1)), state.Result);
         Assert.Equal([null, 2, 3, 4], state.Seats.Select(seat => seat.Knockout is null ? (int?)null : seat.Place));
         Assert.Equal(1, state.Seats[0].Place);
-        Assert.Equal([3, 2, 1], state.Seats.Skip(1).Select(seat => seat.Knockout!.Turn));
+        Assert.Equal([3, 2, 1], state.Seats.Skip(1).Select(seat => seat.Knockout?.Turn));
     }
 
     /// <summary>Two seats can fall on the same turn and share a place.</summary>
@@ -198,7 +198,7 @@ public sealed class TurnLifecycleTests
         MatchState next = Turn(state, map, running => Hand(Hand(running, 3, 1), 4, 2));
 
         Assert.Equal([3, 3], [next.Seats[2].Place, next.Seats[3].Place]);
-        Assert.Equal([next.Seats[2].Knockout!.Turn, next.Seats[3].Knockout!.Turn], [1, 1]);
+        Assert.Equal([next.Seats[2].Knockout?.Turn, next.Seats[3].Knockout?.Turn], [1, 1]);
         Assert.Null(next.Result);
     }
 

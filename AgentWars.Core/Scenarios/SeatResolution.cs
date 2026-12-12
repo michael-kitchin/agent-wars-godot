@@ -40,7 +40,7 @@ public static class SeatResolution
     /// <para>When to use: By <c>MatchSetup.Create</c>.</para>
     /// <para>Expected outcome: One seat for each request.</para>
     /// </remarks>
-    /// <exception cref="ArgumentException">The count is outside the map's limits, a home is unknown or taken, or no home is left.</exception>
+    /// <exception cref="ArgumentException">The count is outside the map's limits, a home is unknown or taken, no home is left, or a seat kind or doctrine choice is unknown.</exception>
     /// <param name="map">The loaded map.</param>
     /// <param name="request">The match request.</param>
     /// <param name="seed">The match seed.</param>
@@ -55,6 +55,12 @@ public static class SeatResolution
         if (count < SeatList.MinSeats || count > map.Profile.MaxSides)
         {
             throw new ArgumentException($"{map.Profile.DisplayName} takes {SeatList.MinSeats} to {map.Profile.MaxSides} sides, not {count}.", nameof(request));
+        }
+
+        if (request.Seats.Any(seat => !Enum.IsDefined(seat.Kind)))
+        {
+            // The side codes read every kind but human as an AI, so two seats could end up with one code.
+            throw new ArgumentException("A seat is neither a human nor an AI seat.", nameof(request));
         }
 
         ImmutableArray<SideCode> codes = SideCode.ForSeats([.. request.Seats.Select(seat => seat.Kind)]);
@@ -77,7 +83,7 @@ public static class SeatResolution
 
     /// <summary>Picks the home of one seat.</summary>
     /// <remarks>
-    /// <para>Purpose: A named home must exist and must not be taken. A seat with no name gets the first home that no earlier seat has.</para>
+    /// <para>Purpose: A named home must exist and must not be taken. A seat that names no home gets the first one that no earlier seat has.</para>
     /// <para>When to use: By <see cref="Resolve"/>.</para>
     /// <para>Expected outcome: The home, which is added to the used set.</para>
     /// </remarks>
@@ -113,12 +119,12 @@ public static class SeatResolution
     /// <para>Purpose: Null for a human. For an AI the choice, and for Random a draw from a stream seeded with the match seed plus the seat number times 104729, indexing aggressive, balanced, cautious.</para>
     /// <para>When to use: By <see cref="Resolve"/>.</para>
     /// <para>Expected outcome: The doctrine, or null.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="asked">The seat's request.</param>
     /// <param name="seatNumber">The seat number from 1.</param>
     /// <param name="seed">The match seed.</param>
     /// <param name="random">The random sources.</param>
+    /// <exception cref="ArgumentException">The choice is not a doctrine choice.</exception>
     private static SeatDoctrine? DoctrineFor(SeatRequest asked, int seatNumber, uint seed, IRandomSources random)
     {
         if (asked.Kind == SeatKind.Human)
@@ -126,12 +132,29 @@ public static class SeatResolution
             return null;
         }
 
-        if (asked.Doctrine != DoctrineChoice.Random)
+        return new SeatDoctrine(asked.Doctrine, asked.Doctrine switch
         {
-            return new SeatDoctrine(asked.Doctrine, Enum.Parse<Doctrine>(asked.Doctrine.ToString()));
-        }
+            DoctrineChoice.Aggressive => Doctrine.Aggressive,
+            DoctrineChoice.Balanced => Doctrine.Balanced,
+            DoctrineChoice.Cautious => Doctrine.Cautious,
+            DoctrineChoice.Random => DrawDoctrine(seatNumber, seed, random),
+            _ => throw new ArgumentException($"'{asked.Doctrine}' is not a doctrine choice."),
+        });
+    }
 
+    /// <summary>Draws the doctrine of a seat that asked for a random one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws once from the seat's own stream, so one seat's draw does not depend on another's.</para>
+    /// <para>When to use: By <see cref="DoctrineFor"/>.</para>
+    /// <para>Expected outcome: The reference's doctrine for the same seed and seat number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seatNumber">The seat number from 1.</param>
+    /// <param name="seed">The match seed.</param>
+    /// <param name="random">The random sources.</param>
+    private static Doctrine DrawDoctrine(int seatNumber, uint seed, IRandomSources random)
+    {
         double draw = random.Open(new RandomSequence(RandomPurpose.Doctrine, unchecked(seed + ((uint)seatNumber * DoctrineSeedStep)))).NextDouble();
-        return new SeatDoctrine(DoctrineChoice.Random, Drawn[(int)Math.Floor(draw * Drawn.Length)]);
+        return Drawn[(int)Math.Floor(draw * Drawn.Length)];
     }
 }

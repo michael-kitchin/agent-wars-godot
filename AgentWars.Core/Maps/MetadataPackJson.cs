@@ -18,42 +18,131 @@ internal sealed record MetadataPackJson(string SchemaVersion, int Resolution, in
 
 /// <summary>One cell of a terrain metadata pack.</summary>
 /// <remarks>
-/// <para>Purpose: Mirrors a strategic or tactical record. Land cover and relief means may be null, and the urban fields exist only in tactical records. The <c>_total</c> fields are left out on purpose, because the rules use the scalerank rows.</para>
+/// <para>Purpose: Mirrors a strategic or tactical record. Land cover and relief means may be null, and the urban rows exist only in tactical records. The <c>_total</c> fields are left out on purpose, because the rules use the scalerank rows.</para>
 /// <para>When to use: Only by the loader and the classifier.</para>
 /// <para>Expected outcome: The water, land cover, relief and feature rows of a cell.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="H3Index">The cell as text.</param>
-/// <param name="AllWater">Whether the cell is entirely water.</param>
-/// <param name="IntersectsWater">Whether the cell touches water.</param>
-/// <param name="WaterEdges">How many edges touch water.</param>
-/// <param name="ArcticMean">The mean arctic cover, or null.</param>
-/// <param name="ForestMean">The mean forest cover, or null.</param>
-/// <param name="DesertMean">The mean barren cover, or null.</param>
-/// <param name="TriMean">The mean terrain ruggedness, or null.</param>
-/// <param name="SlopeMean">The mean slope, or null.</param>
-/// <param name="ElevationMax">The highest elevation, or null.</param>
-/// <param name="AirportCountByScalerank">The airports by scalerank.</param>
-/// <param name="SeaportCountByScalerank">The seaports by scalerank.</param>
-/// <param name="AllUrban">Whether the cell is entirely urban, in a tactical record.</param>
-/// <param name="IntersectsUrban">Whether the cell touches an urban area, in a tactical record.</param>
-/// <param name="UrbanByScalerank">The urban overlay by scalerank, in a tactical record.</param>
-internal sealed record MetadataRecordJson(
-    [property: JsonPropertyName("h3_index")] string H3Index,
-    bool AllWater,
-    bool IntersectsWater,
-    int WaterEdges,
-    double? ArcticMean = null,
-    double? ForestMean = null,
-    double? DesertMean = null,
-    double? TriMean = null,
-    double? SlopeMean = null,
-    double? ElevationMax = null,
-    ImmutableArray<ScalerankCountJson>? AirportCountByScalerank = null,
-    ImmutableArray<ScalerankCountJson>? SeaportCountByScalerank = null,
-    bool AllUrban = false,
-    bool IntersectsUrban = false,
-    ImmutableArray<UrbanRowJson>? UrbanByScalerank = null);
+internal sealed record MetadataRecordJson
+{
+    /// <summary>The cell as text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says which cell the record describes.</para>
+    /// <para>When to use: By <see cref="GameMapLoader"/>.</para>
+    /// <para>Expected outcome: A cell at the resolution of the pack.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [JsonPropertyName("h3_index")]
+    public required string H3Index { get; init; }
+
+    /// <summary>Whether the cell is entirely water.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the cell water.</para>
+    /// <para>When to use: By <see cref="TerrainClassifier"/>.</para>
+    /// <para>Expected outcome: True for open water.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool AllWater { get; init; }
+
+    /// <summary>Whether the cell touches water.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the cell wetlands or coastal.</para>
+    /// <para>When to use: By <see cref="TerrainClassifier"/>.</para>
+    /// <para>Expected outcome: True when any part of the cell is water.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool IntersectsWater { get; init; }
+
+    /// <summary>How many edges of the cell touch water.</summary>
+    /// <remarks>
+    /// <para>Purpose: Separates wetlands from coastal.</para>
+    /// <para>When to use: By <see cref="TerrainClassifier"/>.</para>
+    /// <para>Expected outcome: 0 to 6.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int WaterEdges { get; init; }
+
+    /// <summary>The mean arctic cover.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides arctic terrain.</para>
+    /// <para>When to use: By <see cref="TerrainClassifier"/>.</para>
+    /// <para>Expected outcome: A percentage, or null without land cover data.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double? ArcticMean { get; init; }
+
+    /// <summary>The mean forest cover.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides forest terrain.</para>
+    /// <para>When to use: By <see cref="TerrainClassifier"/>.</para>
+    /// <para>Expected outcome: A percentage, or null without land cover data.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double? ForestMean { get; init; }
+
+    /// <summary>The mean barren cover.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides desert terrain.</para>
+    /// <para>When to use: By <see cref="TerrainClassifier"/>.</para>
+    /// <para>Expected outcome: A percentage, or null without land cover data.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double? DesertMean { get; init; }
+
+    /// <summary>The mean terrain ruggedness.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides mountain terrain on its own.</para>
+    /// <para>When to use: By <see cref="TerrainClassifier"/>.</para>
+    /// <para>Expected outcome: An index, or null without relief data.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double? TriMean { get; init; }
+
+    /// <summary>The mean slope.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides mountain terrain together with the highest elevation.</para>
+    /// <para>When to use: By <see cref="TerrainClassifier"/>.</para>
+    /// <para>Expected outcome: Degrees, or null without relief data.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double? SlopeMean { get; init; }
+
+    /// <summary>The highest elevation.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides mountain terrain together with the mean slope.</para>
+    /// <para>When to use: By <see cref="TerrainClassifier"/>.</para>
+    /// <para>Expected outcome: Meters, or null without relief data.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double? ElevationMax { get; init; }
+
+    /// <summary>The airports by scalerank.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides whether the cell has a major airport.</para>
+    /// <para>When to use: By <see cref="TerrainClassifier"/>.</para>
+    /// <para>Expected outcome: The rows, or null when there are none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<ScalerankCountJson>? AirportCountByScalerank { get; init; }
+
+    /// <summary>The seaports by scalerank.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides whether the cell has a major seaport.</para>
+    /// <para>When to use: By <see cref="TerrainClassifier"/>.</para>
+    /// <para>Expected outcome: The rows, or null when there are none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<ScalerankCountJson>? SeaportCountByScalerank { get; init; }
+
+    /// <summary>The urban overlay by scalerank.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides whether the cell is urban. The flags without a scalerank are not read, because they ignore the limit of the map.</para>
+    /// <para>When to use: By <see cref="TerrainClassifier"/>.</para>
+    /// <para>Expected outcome: The rows, or null in a strategic record.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<UrbanRowJson>? UrbanByScalerank { get; init; }
+}
 
 /// <summary>A count of point features at one scalerank.</summary>
 /// <remarks>

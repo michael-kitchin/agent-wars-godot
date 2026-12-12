@@ -38,7 +38,8 @@ public static class TurnLifecycle
     /// <para>When to use: When resolution is done.</para>
     /// <para>Expected outcome: Planning on the next turn, or Ended.</para>
     /// </remarks>
-    /// <exception cref="ArgumentException">The map is not the match's. InvalidOperationException: The match is not in the resolving phase.</exception>
+    /// <exception cref="ArgumentException">The map is not the match's.</exception>
+    /// <exception cref="InvalidOperationException">The match is not in the resolving phase.</exception>
     /// <param name="state">The match.</param>
     /// <param name="map">The map that the match is played on.</param>
     public static MatchState FinishTurn(MatchState state, GameMap map)

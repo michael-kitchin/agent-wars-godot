@@ -175,8 +175,11 @@ public sealed class RegionManifestReaderTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void AnOldManifestIsOutOfDate() =>
+    public void AnOldManifestIsOutOfDate()
+    {
         Assert.Contains("regional pack is out of date (schema 1.1.0)", Assert.Throws<InvalidDataException>(() => RegionManifestReader.Check(Manifest("1.1.0"), "sample")).Message, StringComparison.Ordinal);
+        Assert.Contains("sample: schema_version", Assert.Throws<InvalidDataException>(() => RegionManifestReader.Check(Manifest("1.x"), "sample")).Message, StringComparison.Ordinal);
+    }
 
     /// <summary>Armor that is not twice infantry is refused.</summary>
     /// <remarks>
@@ -203,7 +206,7 @@ public sealed class RegionManifestReaderTests
         Assert.Equal(100, manifest.Rules.MissileCost);
         Assert.Equal(5, manifest.Rules.MissileRangeHexes);
         Assert.Contains("missile_cost must be 10 × infantry_cost", Assert.Throws<InvalidDataException>(() =>
-            RegionManifestReader.Check(Manifest(change: json => json["economy"]!["missile_cost"] = 90), "sample")).Message, StringComparison.Ordinal);
+            RegionManifestReader.Check(Manifest(change: json => json["economy"]?["missile_cost"] = 90), "sample")).Message, StringComparison.Ordinal);
     }
 
     /// <summary>Roles map to the port's roles, and an unknown role is refused.</summary>
@@ -218,7 +221,7 @@ public sealed class RegionManifestReaderTests
     {
         RegionManifest manifest = RegionManifestReader.Check(Manifest(), "sample");
         Assert.Equal([HexRole.Sea, HexRole.MemberLand], manifest.Hexes.Select(hex => hex.Role));
-        Assert.Throws<InvalidDataException>(() => RegionManifestReader.Check(Manifest(change: json => json["hexes"]![0]!["role"] = "swamp"), "sample"));
+        Assert.Throws<InvalidDataException>(() => RegionManifestReader.Check(Manifest(change: json => json["hexes"]?[0]?["role"] = "swamp"), "sample"));
     }
 
     /// <summary>Fewer than two side groups, or a repeated group ID, is refused.</summary>

@@ -16,6 +16,7 @@ public interface IRandomSources
     /// <para>Expected outcome: A generator for the stream.</para>
     /// </remarks>
     /// <param name="stream">The purpose, seed and skipped draws.</param>
-    /// <exception cref="ArgumentException">The stream is not allowed, or a replay does not expect it.</exception>
+    /// <exception cref="ArgumentException">The seed does not fit the purpose, or the skip count is negative.</exception>
+    /// <exception cref="InvalidOperationException">A replay does not expect the stream.</exception>
     IRandomSource Open(RandomSequence stream);
 }

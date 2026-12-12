@@ -116,12 +116,12 @@ public sealed class UnitIdTests
     public void IdsSortInTheReferencesNaturalOrder()
     {
         string[] texts = ["h1-i10", "h1-i2", "a1-a10", "a1-a2", "a2-i1", "h1-a1", "a1-i1"];
-        string[] sorted = [.. texts.Select(text => UnitId.TryParse(text)!.Value).Order().Select(id => id.ToString())];
+        string[] sorted = [.. texts.Select(UnitId.TryParse).OfType<UnitId>().Order().Select(id => id.ToString())];
         Assert.Equal(["a1-a2", "a1-a10", "a1-i1", "a2-i1", "h1-a1", "h1-i2", "h1-i10"], sorted);
-        Assert.True(UnitId.TryParse("h1-i2")! < UnitId.TryParse("h1-i10")!);
-        Assert.True(UnitId.TryParse("h1-i2")! <= UnitId.TryParse("h1-i2")!);
-        Assert.True(UnitId.TryParse("h2-i1")! > UnitId.TryParse("h1-i9")!);
-        Assert.True(UnitId.TryParse("h2-i1")! >= UnitId.TryParse("h1-i9")!);
+        Assert.True(UnitId.TryParse("h1-i2") < UnitId.TryParse("h1-i10"));
+        Assert.True(UnitId.TryParse("h1-i2") <= UnitId.TryParse("h1-i2"));
+        Assert.True(UnitId.TryParse("h2-i1") > UnitId.TryParse("h1-i9"));
+        Assert.True(UnitId.TryParse("h2-i1") >= UnitId.TryParse("h1-i9"));
     }
 
     /// <summary>A side code outside 1 to 6 cannot be made.</summary>

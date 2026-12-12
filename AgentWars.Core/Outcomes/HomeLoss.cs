@@ -43,14 +43,31 @@ public static class HomeLoss
         GameLog.Debug("Measuring the loss of the home of {0} over {1} hexes", owner, homeHexes.Length);
         if (homeHexes.IsDefaultOrEmpty)
         {
-            return new HomeLossProgress(0, 0, 0, 0, 0, true, false);
+            return new HomeLossProgress
+            {
+                LostUrbanCells = 0,
+                TotalUrbanCells = 0,
+                NeededUrbanCells = 0,
+                LostHexes = 0,
+                TotalHexes = 0,
+                EveryHexRule = true,
+                HomeLost = false,
+            };
         }
 
         Owner ownerValue = Owner.Of(owner);
         (int lostCells, int totalCells, int lostHexes) = Count(homeHexes, control, originalUrbanCells, held => held != ownerValue);
-        bool everyHexRule = share is null || totalCells == 0;
-        int needed = everyHexRule ? 0 : Needed(share!.Value, totalCells);
-        return new HomeLossProgress(lostCells, totalCells, needed, lostHexes, homeHexes.Length, everyHexRule, everyHexRule ? lostHexes == homeHexes.Length : lostCells >= needed);
+        int? needed = Needed(share, totalCells);
+        return new HomeLossProgress
+        {
+            LostUrbanCells = lostCells,
+            TotalUrbanCells = totalCells,
+            NeededUrbanCells = needed ?? 0,
+            LostHexes = lostHexes,
+            TotalHexes = homeHexes.Length,
+            EveryHexRule = needed is null,
+            HomeLost = needed is { } enough ? lostCells >= enough : lostHexes == homeHexes.Length,
+        };
     }
 
     /// <summary>Measures how much of a home one seat controls.</summary>
@@ -77,9 +94,8 @@ public static class HomeLoss
 
         Owner controllerValue = Owner.Of(controller);
         (int heldCells, int totalCells, int heldHexes) = Count(homeHexes, control, originalUrbanCells, held => held == controllerValue);
-        bool everyHexRule = share is null || totalCells == 0;
-        int needed = everyHexRule ? 0 : Needed(share!.Value, totalCells);
-        return new HomeControlProgress(heldCells, totalCells, needed, everyHexRule ? heldHexes == homeHexes.Length : heldCells >= needed);
+        int? needed = Needed(share, totalCells);
+        return new HomeControlProgress(heldCells, totalCells, needed ?? 0, needed is { } enough ? heldCells >= enough : heldHexes == homeHexes.Length);
     }
 
     /// <summary>Counts the cells and hexes of a home that a test matches.</summary>
@@ -114,12 +130,13 @@ public static class HomeLoss
 
     /// <summary>Gives the number of cells that a share needs.</summary>
     /// <remarks>
-    /// <para>Purpose: The share of the total, rounded up after taking off a tiny tolerance.</para>
+    /// <para>Purpose: The share of the total, rounded up after taking off a tiny tolerance. Without a share or any urban cells, the every hex rule applies instead.</para>
     /// <para>When to use: By <see cref="Loss"/> and <see cref="Control"/>.</para>
-    /// <para>Expected outcome: The number of cells.</para>
+    /// <para>Expected outcome: The number of cells, or null under the every hex rule.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="share">The share.</param>
+    /// <param name="share">The share, or null.</param>
     /// <param name="totalCells">The total urban cells.</param>
-    private static int Needed(double share, int totalCells) => (int)Math.Ceiling((share * totalCells) - RoundingTolerance);
+    private static int? Needed(double? share, int totalCells) =>
+        share is { } part && totalCells != 0 ? (int)Math.Ceiling((part * totalCells) - RoundingTolerance) : null;
 }

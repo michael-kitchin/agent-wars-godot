@@ -86,19 +86,22 @@ public static class GameMapLoader
             originCatalog = manifest.OriginAreas;
             originUnits = PackReader.Read<OriginUnitsPackJson>(PackPaths.OriginUnits(packFolder, mapId));
             PackChecks.Envelope($"{mapId} origin units", new PackHeader(originUnits.SchemaVersion, originUnits.Resolution, originUnits.RecordCount, originUnits.Records.Length), "1.0.0", resolutions.Tactical);
+            PackChecks.DistinctCells($"{mapId} origin units", originUnits.Records.Select(record => record.H3Index), resolutions.Tactical);
         }
 
-        var sources = new MapSources(
-            profile,
-            hexes,
-            PackReader.Read<MetadataPackJson>(PackPaths.StrategicMetadata(packFolder, mapId)),
-            PackReader.Read<MetadataPackJson>(PackPaths.TacticalMetadata(packFolder, mapId)),
-            PackReader.Read<LandMassPackJson>(PackPaths.StrategicLandMass(packFolder, mapId)),
-            passages,
-            strategicNaming,
-            tacticalNaming,
-            originUnits,
-            originCatalog);
+        var sources = new MapSources
+        {
+            Profile = profile,
+            Hexes = hexes,
+            Strategic = PackReader.Read<MetadataPackJson>(PackPaths.StrategicMetadata(packFolder, mapId)),
+            Tactical = PackReader.Read<MetadataPackJson>(PackPaths.TacticalMetadata(packFolder, mapId)),
+            LandMass = PackReader.Read<LandMassPackJson>(PackPaths.StrategicLandMass(packFolder, mapId)),
+            PassageCells = passages,
+            StrategicNaming = strategicNaming,
+            TacticalNaming = tacticalNaming,
+            OriginUnits = originUnits,
+            OriginCatalog = originCatalog,
+        };
         return Build(sources, homes);
     }
 
@@ -121,7 +124,7 @@ public static class GameMapLoader
         var tactical = new Dictionary<HexCell, TacticalCell>(sources.Tactical.Records.Length);
         foreach (MetadataRecordJson record in sources.Tactical.Records)
         {
-            HexCell cell = ParseCell(record.H3Index, label);
+            HexCell cell = PackChecks.Cell($"{label} tactical metadata", record.H3Index, profile.Resolutions.Tactical);
             HexCell parent = profile.Resolutions.StrategicParentCell(cell);
             if (!parents.TryGetValue(parent, out Accumulator? accumulator))
             {
@@ -141,8 +144,8 @@ public static class GameMapLoader
             accumulator.Add(found);
         }
 
-        Dictionary<HexCell, MetadataRecordJson> strategicRecords = sources.Strategic.Records.ToDictionary(record => ParseCell(record.H3Index, label));
-        Dictionary<HexCell, LandMassRecordJson> landMassRecords = sources.LandMass.Records.ToDictionary(record => ParseCell(record.H3Index, label));
+        Dictionary<HexCell, MetadataRecordJson> strategicRecords = sources.Strategic.Records.ToDictionary(record => PackChecks.Cell(label, record.H3Index, profile.Resolutions.Strategic));
+        Dictionary<HexCell, LandMassRecordJson> landMassRecords = sources.LandMass.Records.ToDictionary(record => PackChecks.Cell(label, record.H3Index, profile.Resolutions.Strategic));
         ImmutableSortedDictionary<HexCell, StrategicHex>.Builder hexMap = ImmutableSortedDictionary.CreateBuilder<HexCell, StrategicHex>();
         foreach (RegionHex hex in sources.Hexes)
         {
@@ -156,7 +159,7 @@ public static class GameMapLoader
         FrozenDictionary<HexCell, BirthCountry> countries = sources.StrategicNaming is { } strategicNames && sources.TacticalNaming is { } tacticalNames
             ? BirthCountries.Build(strategicNames, tacticalNames)
             : FrozenDictionary<HexCell, BirthCountry>.Empty;
-        FrozenDictionary<HexCell, OriginArea> areas = OriginAreas.Build(sources.OriginUnits, sources.OriginCatalog.IsDefault ? [] : sources.OriginCatalog);
+        FrozenDictionary<HexCell, OriginArea> areas = OriginAreas.Build(sources.OriginUnits, sources.OriginCatalog);
         return new GameMap(profile, homes, hexMap.ToImmutable(), tactical.ToFrozenDictionary(), countries, areas);
     }
 
@@ -181,8 +184,8 @@ public static class GameMapLoader
             throw new InvalidDataException($"{id}: the map lists a hex twice.");
         }
 
-        CheckCover(id, "strategic metadata", expected, sources.Strategic.Records.Select(record => record.H3Index));
-        CheckCover(id, "land mass", expected, sources.LandMass.Records.Select(record => record.H3Index));
+        CheckCover($"{id} strategic metadata", expected, PackChecks.DistinctCells($"{id} strategic metadata", sources.Strategic.Records.Select(record => record.H3Index), resolutions.Strategic));
+        CheckCover($"{id} land mass", expected, PackChecks.DistinctCells($"{id} land mass", sources.LandMass.Records.Select(record => record.H3Index), resolutions.Strategic));
         foreach (LandMassRecordJson record in sources.LandMass.Records.Where(record => record.WaterPct is < 0 or > 100 || double.IsNaN(record.WaterPct)))
         {
             throw new InvalidDataException($"{id} land mass: water_pct {record.WaterPct} of {record.H3Index} is outside 0 to 100.");
@@ -191,41 +194,31 @@ public static class GameMapLoader
 
     /// <summary>Checks that a pack's cells are exactly the map's.</summary>
     /// <remarks>
-    /// <para>Purpose: Reports a duplicate, a cell that is not on the map, and a hex that the pack misses.</para>
+    /// <para>Purpose: Reports a cell that is not on the map, and a hex that the pack misses.</para>
     /// <para>When to use: By <see cref="CheckPacks"/>.</para>
     /// <para>Expected outcome: Returns when the cells match.</para>
     /// </remarks>
     /// <exception cref="InvalidDataException">The cells differ.</exception>
-    /// <param name="id">The map ID.</param>
-    /// <param name="pack">The pack name.</param>
+    /// <param name="label">The map and pack, for messages.</param>
     /// <param name="expected">The map's strategic cells.</param>
-    /// <param name="cells">The cells in the pack, as text.</param>
-    private static void CheckCover(string id, string pack, HashSet<HexCell> expected, IEnumerable<string> cells)
+    /// <param name="cells">The cells in the pack.</param>
+    private static void CheckCover(string label, HashSet<HexCell> expected, HashSet<HexCell> cells)
     {
-        HashSet<HexCell> seen = [];
-        foreach (string text in cells)
+        HexCell[] extra = [.. cells.Except(expected).Order()];
+        if (extra.Length > 0)
         {
-            HexCell cell = ParseCell(text, id);
-            if (!expected.Contains(cell))
-            {
-                throw new InvalidDataException($"{id} {pack}: {cell} is not on the map.");
-            }
-
-            if (!seen.Add(cell))
-            {
-                throw new InvalidDataException($"{id} {pack}: {cell} appears twice.");
-            }
+            throw new InvalidDataException($"{label}: {extra[0]} is not on the map.");
         }
 
-        if (seen.Count != expected.Count)
+        if (cells.Count != expected.Count)
         {
-            throw new InvalidDataException($"{id} {pack}: {expected.Count - seen.Count} hexes of the map are missing.");
+            throw new InvalidDataException($"{label}: {expected.Count - cells.Count} hexes of the map are missing.");
         }
     }
 
-    /// <summary>Reads a naming pack and checks its header.</summary>
+    /// <summary>Reads a naming pack and checks its header and cells.</summary>
     /// <remarks>
-    /// <para>Purpose: Opens the zip and applies the header checks for schema 1.2.0.</para>
+    /// <para>Purpose: Opens the zip and applies the header checks for schema 1.2.0, and refuses a cell that appears twice.</para>
     /// <para>When to use: By <see cref="Load"/>.</para>
     /// <para>Expected outcome: The parsed pack.</para>
     /// </remarks>
@@ -237,20 +230,9 @@ public static class GameMapLoader
     {
         NamingPackJson pack = PackReader.Read<NamingPackJson>(path);
         PackChecks.Envelope(label, new PackHeader(pack.SchemaVersion, pack.Resolution, pack.RecordCount, pack.Records.Length), "1.2.0", resolution);
+        PackChecks.DistinctCells(label, pack.Records.Select(record => record.H3Index), resolution);
         return pack;
     }
-
-    /// <summary>Parses a cell of a pack without logging.</summary>
-    /// <remarks>
-    /// <para>Purpose: Turns the text into a cell or fails with the map's name.</para>
-    /// <para>When to use: By the loops in this file.</para>
-    /// <para>Expected outcome: The cell.</para>
-    /// </remarks>
-    /// <exception cref="InvalidDataException">The text is not a valid cell.</exception>
-    /// <param name="text">The cell as text.</param>
-    /// <param name="label">The map ID for messages.</param>
-    private static HexCell ParseCell(string text, string label) =>
-        HexCell.ParseQuietly(text) ?? throw new InvalidDataException($"{label}: '{text}' is not a valid cell.");
 
     /// <summary>Gives the terrain that a strategic hex is stored with.</summary>
     /// <remarks>

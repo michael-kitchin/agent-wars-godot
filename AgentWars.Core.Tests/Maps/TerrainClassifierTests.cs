@@ -21,10 +21,7 @@ public sealed class TerrainClassifierTests
     /// <para>Expected outcome: A dry record whose means are null.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static MetadataRecordJson Row(
-        bool allWater = false, bool intersectsWater = false, int waterEdges = 0, double? arctic = null, double? forest = null, double? desert = null,
-        double? tri = null, double? slope = null, double? elevation = null) =>
-        new("81003ffffffffff", allWater, intersectsWater, waterEdges, arctic, forest, desert, tri, slope, elevation);
+    private static MetadataRecordJson Row() => new() { H3Index = "81003ffffffffff", AllWater = false, IntersectsWater = false, WaterEdges = 0 };
 
     /// <summary>Makes a record that has land cover data, all zero.</summary>
     /// <remarks>
@@ -34,7 +31,17 @@ public sealed class TerrainClassifierTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static MetadataRecordJson Covered(bool allWater = false, bool intersectsWater = false, int waterEdges = 0, double forest = 0, double desert = 0, double arctic = 0) =>
-        Row(allWater, intersectsWater, waterEdges, arctic, forest, desert);
+        Row() with { AllWater = allWater, IntersectsWater = intersectsWater, WaterEdges = waterEdges, ArcticMean = arctic, ForestMean = forest, DesertMean = desert };
+
+    /// <summary>Makes a dry record with zero land cover for a cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: The base of the small packs, here and in the refusal tests.</para>
+    /// <para>When to use: When a test builds a map from records.</para>
+    /// <para>Expected outcome: A record that is classified as plains.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The cell that the record describes.</param>
+    internal static MetadataRecordJson Dry(HexCell cell) => Covered() with { H3Index = cell.ToString() };
 
     /// <summary>A record with no land cover takes the no-data fallback before any water rule.</summary>
     /// <remarks>
@@ -45,7 +52,7 @@ public sealed class TerrainClassifierTests
     /// </remarks>
     [Fact]
     public void EmptyLandCoverIsNoDataBeforeCoastal() =>
-        Assert.Equal(TerrainKind.Desert, TerrainClassifier.Classify(Row(intersectsWater: true, waterEdges: 3), TerrainKind.Desert));
+        Assert.Equal(TerrainKind.Desert, TerrainClassifier.Classify(Row() with { IntersectsWater = true, WaterEdges = 3 }, TerrainKind.Desert));
 
     /// <summary>All water with land cover is water.</summary>
     /// <remarks>
@@ -83,12 +90,12 @@ public sealed class TerrainClassifierTests
     public void InteriorRulesRunInOrder()
     {
         Assert.Equal(TerrainKind.Forest, TerrainClassifier.Classify(Covered(forest: 40), TerrainKind.Water));
-        Assert.Equal(TerrainKind.Arctic, TerrainClassifier.Classify(Row(arctic: 26, forest: 90, desert: 0), TerrainKind.Water));
+        Assert.Equal(TerrainKind.Arctic, TerrainClassifier.Classify(Covered(arctic: 26, forest: 90), TerrainKind.Water));
         Assert.Equal(TerrainKind.Forest, TerrainClassifier.Classify(Covered(forest: 38, desert: 90), TerrainKind.Water));
-        Assert.Equal(TerrainKind.Mountain, TerrainClassifier.Classify(Row(arctic: 0, forest: 0, desert: 90, tri: 24), TerrainKind.Water));
-        Assert.Equal(TerrainKind.Mountain, TerrainClassifier.Classify(Row(arctic: 0, forest: 0, desert: 0, slope: 5, elevation: 700), TerrainKind.Water));
-        Assert.Equal(TerrainKind.Plains, TerrainClassifier.Classify(Row(arctic: 0, forest: 0, desert: 0, slope: 5, elevation: 699), TerrainKind.Water));
-        Assert.Equal(TerrainKind.Plains, TerrainClassifier.Classify(Row(arctic: 0, forest: 0, desert: 0, slope: 5), TerrainKind.Water));
+        Assert.Equal(TerrainKind.Mountain, TerrainClassifier.Classify(Covered(desert: 90) with { TriMean = 24 }, TerrainKind.Water));
+        Assert.Equal(TerrainKind.Mountain, TerrainClassifier.Classify(Covered() with { SlopeMean = 5, ElevationMax = 700 }, TerrainKind.Water));
+        Assert.Equal(TerrainKind.Plains, TerrainClassifier.Classify(Covered() with { SlopeMean = 5, ElevationMax = 699 }, TerrainKind.Water));
+        Assert.Equal(TerrainKind.Plains, TerrainClassifier.Classify(Covered() with { SlopeMean = 5 }, TerrainKind.Water));
         Assert.Equal(TerrainKind.Desert, TerrainClassifier.Classify(Covered(desert: 28), TerrainKind.Water));
         Assert.Equal(TerrainKind.Plains, TerrainClassifier.Classify(Covered(forest: 10), TerrainKind.Water));
     }
@@ -103,7 +110,7 @@ public sealed class TerrainClassifierTests
     [Fact]
     public void UrbanOverlayHonorsTheScalerankGate()
     {
-        MetadataRecordJson inside = Covered(forest: 10) with { IntersectsUrban = true, UrbanByScalerank = [new UrbanRowJson(5, false, true)] };
+        MetadataRecordJson inside = Covered(forest: 10) with { UrbanByScalerank = [new UrbanRowJson(5, false, true)] };
         MetadataRecordJson outside = inside with { UrbanByScalerank = [new UrbanRowJson(6, false, true)] };
         MetadataRecordJson full = inside with { UrbanByScalerank = [new UrbanRowJson(4, true, false)] };
         MetadataRecordJson water = Covered(allWater: true, intersectsWater: true) with { UrbanByScalerank = [new UrbanRowJson(4, true, true)] };
@@ -205,7 +212,7 @@ public sealed class TerrainClassifierTests
     {
         HexCell cell = HexCell.Parse("83391afffffffff");
         HexCell other = HexCell.Parse("8339adfffffffff");
-        MapSources sources = Sources(other, [new MetadataRecordJson(HexGrid.Children(other, 6)[0].ToString(), false, false, 0, 0, 0, 0)], Covered() with { H3Index = other.ToString() });
+        MapSources sources = Sources(other, [Dry(HexGrid.Children(other, 6)[0])], Dry(other));
         sources = sources with
         {
             Hexes = [.. sources.Hexes, new RegionHex(cell, HexRole.MemberLand, "a")],
@@ -248,12 +255,13 @@ public sealed class TerrainClassifierTests
     internal static MapSources Sources(HexCell cell, MetadataRecordJson[] children, MetadataRecordJson strategic)
     {
         var profile = new MapProfile("western_europe", "Test", new MapResolutions(3, 6), MapCatalog.Global.Rules, MapCatalog.Global.Scaleranks, 4);
-        return new MapSources(
-            profile,
-            [new RegionHex(cell, HexRole.MemberLand, "a")],
-            new MetadataPackJson("2.0.0", 3, 1, [strategic]),
-            new MetadataPackJson("2.0.0", 6, children.Length, [.. children]),
-            new LandMassPackJson("2.0.0", 3, 1, [new LandMassRecordJson(cell.ToString(), 10, [1], [])]),
-            []);
+        return new MapSources
+        {
+            Profile = profile,
+            Hexes = [new RegionHex(cell, HexRole.MemberLand, "a")],
+            Strategic = new MetadataPackJson("2.0.0", 3, 1, [strategic]),
+            Tactical = new MetadataPackJson("2.0.0", 6, children.Length, [.. children]),
+            LandMass = new LandMassPackJson("2.0.0", 3, 1, [new LandMassRecordJson(cell.ToString(), 10, [1], [])]),
+        };
     }
 }

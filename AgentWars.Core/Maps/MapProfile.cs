@@ -19,7 +19,7 @@ public sealed record MapProfile(
     string Id, string DisplayName, MapResolutions Resolutions,
     MapRules Rules, MapScaleranks Scaleranks, int MaxSides)
 {
-    /// <summary>The share of its home's urban cells that the global map's sides must hold.</summary>
+    /// <summary>The share of its home's urban cells that a side must lose to lose its home on the global map.</summary>
     /// <remarks>
     /// <para>Purpose: Names the reference's global value, 0.8.</para>
     /// <para>When to use: By <see cref="HomeLossShare"/>.</para>
@@ -28,7 +28,7 @@ public sealed record MapProfile(
     /// </remarks>
     private const double GlobalHomeLossShare = 0.8;
 
-    /// <summary>The share of its home's urban cells that a regional map's sides must hold.</summary>
+    /// <summary>The share of its home's urban cells that a side must lose to lose its home on a regional map.</summary>
     /// <remarks>
     /// <para>Purpose: Names the reference's regional value, 0.9.</para>
     /// <para>When to use: By <see cref="HomeLossShare"/>.</para>

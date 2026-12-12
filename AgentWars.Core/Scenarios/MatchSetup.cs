@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Outcomes;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -19,11 +20,12 @@ public static class MatchSetup
 {
     /// <summary>Creates a match.</summary>
     /// <remarks>
-    /// <para>Purpose: Draws the seed and the doctrines from the random sources in the reference's order, places the units, and copies the map's infrastructure.</para>
+    /// <para>Purpose: Draws the seed and the doctrines from the random sources in the reference's order, places the units, and copies the map's infrastructure. The turn limit goes through <see cref="VictorySettings.ForRequest"/> here, as in the reference, so a request cannot store one that is not offered.</para>
     /// <para>When to use: Once for each match.</para>
     /// <para>Expected outcome: The new state.</para>
     /// </remarks>
-    /// <exception cref="ArgumentException">The request is not valid for the map. InvalidOperationException: The opening placement could not be completed.</exception>
+    /// <exception cref="ArgumentException">The request is not valid for the map.</exception>
+    /// <exception cref="InvalidOperationException">The opening placement could not be completed.</exception>
     /// <param name="map">The loaded map.</param>
     /// <param name="request">The match request.</param>
     /// <param name="random">The random sources.</param>
@@ -37,7 +39,8 @@ public static class MatchSetup
         ImmutableArray<MatchSeat> seats = SeatResolution.Resolve(map, request, seed, random);
         ImmutableArray<ImmutableArray<PlannedUnit>> plans = OpeningPlacement.Plan(map, seats, UnitCaps.ForSize(request.Settings.Size));
         ImmutableArray<MatchUnit> units = [.. seats.SelectMany((seat, index) => FormUnits(map, seed, seat, plans[index]))];
-        return new MatchState(map.Profile.Id, seed, request.Settings, seats, units)
+        VictorySettings victory = VictorySettings.ForRequest(request.Settings.Victory.Rule, request.Settings.Victory.TurnLimit);
+        return new MatchState(map.Profile.Id, seed, request.Settings with { Victory = victory }, seats, units)
         {
             Control = OpeningControl.Build(seats, units),
             Infrastructure = map.Hexes.ToImmutableSortedDictionary(pair => pair.Key, pair => pair.Value.Infrastructure),

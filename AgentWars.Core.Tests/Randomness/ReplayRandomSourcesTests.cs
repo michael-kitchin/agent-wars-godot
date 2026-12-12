@@ -70,6 +70,7 @@ public sealed class ReplayRandomSourcesTests
     {
         Assert.Throws<FormatException>(() => RandomDrawLog.Parse("""{"streams":[{"purpose":"dice","seed":1}],"draws":[]}"""));
         Assert.Throws<FormatException>(() => RandomDrawLog.Parse("""{"streams":[],"draws":[[0,0.5]]}"""));
+        Assert.Throws<FormatException>(() => RandomDrawLog.Parse("""{"streams":[{"purpose":"combat","seed":1}],"draws":[[0]]}"""));
         Assert.Throws<FormatException>(() => RandomDrawLog.Parse("not json"));
     }
 

@@ -63,6 +63,7 @@ public static class EndOfTurnRules
     /// <param name="places">The ranked seats.</param>
     public static SeatId? SoleFirst(ImmutableArray<SeatPlace> places)
     {
+        GameLog.Trace("Looking for the sole winner among {0} places", places.Length);
         SeatPlace[] first = [.. places.Where(place => place.Place == 1)];
         return first.Length == 1 ? first[0].Seat : null;
     }

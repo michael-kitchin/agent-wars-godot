@@ -7,24 +7,110 @@ namespace AgentWars.Core.Maps;
 /// <remarks>
 /// <para>Purpose: Mirrors the manifest file, so that the serializer can check which fields are present before <see cref="RegionManifestReader"/> checks their values.</para>
 /// <para>When to use: Only by the reader and its tests.</para>
-/// <para>Expected outcome: One record for each part of the file. A parameter with a default is an optional field.</para>
+/// <para>Expected outcome: One record for each part of the file. A property that is not <c>required</c>, or a parameter with a default, is an optional field.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="SchemaVersion">The manifest schema, such as <c>1.2.0</c>.</param>
-/// <param name="RegionId">The region ID.</param>
-/// <param name="DisplayName">The name to show.</param>
-/// <param name="ResS">The strategic resolution.</param>
-/// <param name="ResT">The tactical resolution.</param>
-/// <param name="ScalerankPolicy">The scalerank limits.</param>
-/// <param name="Hexes">The strategic hexes.</param>
-/// <param name="SideGroups">The home regions.</param>
-/// <param name="Economy">The economy block.</param>
-/// <param name="NavalPassages">The named passages, which older manifests leave out.</param>
-/// <param name="OriginUnits">The places that units are born in, which a manifest may leave out.</param>
-internal sealed record RegionManifestJson(
-    string SchemaVersion, string RegionId, string DisplayName, int ResS, int ResT,
-    ScalerankPolicyJson ScalerankPolicy, ImmutableArray<HexJson> Hexes, ImmutableArray<SideGroupJson> SideGroups,
-    EconomyJson Economy, ImmutableArray<PassageJson>? NavalPassages = null, ImmutableArray<OriginUnitJson>? OriginUnits = null);
+internal sealed record RegionManifestJson
+{
+    /// <summary>The manifest schema.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the reader refuse a pack that is too old.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: A version such as <c>1.2.0</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string SchemaVersion { get; init; }
+
+    /// <summary>The region ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says which map the file is for.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: The name of the folder that holds the file.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string RegionId { get; init; }
+
+    /// <summary>The name to show.</summary>
+    /// <remarks>
+    /// <para>Purpose: Becomes the name of the map.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: A name such as <c>Western Europe</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string DisplayName { get; init; }
+
+    /// <summary>The strategic resolution.</summary>
+    /// <remarks>
+    /// <para>Purpose: The loader compares it with the catalog.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: 2 or 3.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int ResS { get; init; }
+
+    /// <summary>The tactical resolution.</summary>
+    /// <remarks>
+    /// <para>Purpose: The loader compares it with the catalog.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: Three more than the strategic resolution.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int ResT { get; init; }
+
+    /// <summary>The scalerank limits.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides which cities, airports and seaports count.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: The four limits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ScalerankPolicyJson ScalerankPolicy { get; init; }
+
+    /// <summary>The strategic hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lists the whole map with the role of each hex.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: One row for each hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<HexJson> Hexes { get; init; }
+
+    /// <summary>The home regions.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the homes that a seat can take.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: Two or more rows, once the reader has checked them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<SideGroupJson> SideGroups { get; init; }
+
+    /// <summary>The economy block.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the costs and build limits of the map.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: Eleven numbers.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required EconomyJson Economy { get; init; }
+
+    /// <summary>The named passages.</summary>
+    /// <remarks>
+    /// <para>Purpose: Marks straits and canals that ships must be able to use.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: The passages, or null when the manifest leaves them out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<PassageJson>? NavalPassages { get; init; }
+
+    /// <summary>The places that units are born in.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives names and codes to the IDs of the origin units pack.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: The places, or null when the manifest leaves them out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<OriginUnitJson>? OriginUnits { get; init; }
+}
 
 /// <summary>The scalerank limits of a manifest.</summary>
 /// <remarks>
@@ -94,18 +180,104 @@ internal sealed record OriginUnitJson(string Id, string Name, string? CountryCod
 /// <para>Expected outcome: Eleven integers.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="InfantryCost">Infantry cost.</param>
-/// <param name="ArmorCost">Armor cost.</param>
-/// <param name="NavalCost">Naval cost.</param>
-/// <param name="AirCost">Air cost.</param>
-/// <param name="MissileCost">Missile cost.</param>
-/// <param name="MissileRangeHexes">Missile range in hexes.</param>
-/// <param name="ArmorMinUrbanCells">Urban cells needed for armor.</param>
-/// <param name="AirMinUrbanCells">Urban cells needed for air units.</param>
-/// <param name="NavalMinUrbanCells">Urban cells needed for naval units.</param>
-/// <param name="AdvancedMinUrbanCells">Urban cells needed for advanced builds.</param>
-/// <param name="StrategicStrikeUrbanCells">Urban cells that a strike removes.</param>
-internal sealed record EconomyJson(
-    double InfantryCost, double ArmorCost, double NavalCost, double AirCost, double MissileCost, double MissileRangeHexes,
-    double ArmorMinUrbanCells, double AirMinUrbanCells, double NavalMinUrbanCells, double AdvancedMinUrbanCells,
-    double StrategicStrikeUrbanCells);
+internal sealed record EconomyJson
+{
+    /// <summary>The cost of infantry.</summary>
+    /// <remarks>
+    /// <para>Purpose: Mirrors the economy field behind <see cref="MapRules.InfantryCost"/>.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: A positive whole number, once the reader has checked it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double InfantryCost { get; init; }
+
+    /// <summary>The cost of armor.</summary>
+    /// <remarks>
+    /// <para>Purpose: Mirrors the economy field behind <see cref="MapRules.ArmorCost"/>.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: Twice the infantry cost, once the reader has checked it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double ArmorCost { get; init; }
+
+    /// <summary>The cost of a naval unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Mirrors the economy field behind <see cref="MapRules.NavalCost"/>.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: Five times the infantry cost, once the reader has checked it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double NavalCost { get; init; }
+
+    /// <summary>The cost of an air unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Mirrors the economy field behind <see cref="MapRules.AirCost"/>.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: Three times the infantry cost, once the reader has checked it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double AirCost { get; init; }
+
+    /// <summary>The cost of a missile.</summary>
+    /// <remarks>
+    /// <para>Purpose: Mirrors the economy field behind <see cref="MapRules.MissileCost"/>.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: Ten times the infantry cost, once the reader has checked it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double MissileCost { get; init; }
+
+    /// <summary>The range of a missile in hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Mirrors the economy field behind <see cref="MapRules.MissileRangeHexes"/>.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: A positive whole number, once the reader has checked it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double MissileRangeHexes { get; init; }
+
+    /// <summary>The urban cells that a hex needs to build armor.</summary>
+    /// <remarks>
+    /// <para>Purpose: Mirrors the economy field behind <see cref="MapRules.ArmorMinUrbanCells"/>.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: A positive whole number, once the reader has checked it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double ArmorMinUrbanCells { get; init; }
+
+    /// <summary>The urban cells that a hex needs to build air units.</summary>
+    /// <remarks>
+    /// <para>Purpose: Mirrors the economy field behind <see cref="MapRules.AirMinUrbanCells"/>.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: A positive whole number, once the reader has checked it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double AirMinUrbanCells { get; init; }
+
+    /// <summary>The urban cells that a hex needs to build naval units.</summary>
+    /// <remarks>
+    /// <para>Purpose: Mirrors the economy field behind <see cref="MapRules.NavalMinUrbanCells"/>.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: A positive whole number, once the reader has checked it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double NavalMinUrbanCells { get; init; }
+
+    /// <summary>The urban cells that a hex needs for advanced builds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Mirrors the economy field behind <see cref="MapRules.AdvancedMinUrbanCells"/>.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: A positive whole number, once the reader has checked it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double AdvancedMinUrbanCells { get; init; }
+
+    /// <summary>The urban cells that one strategic strike removes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Mirrors the economy field behind <see cref="MapRules.StrategicStrikeUrbanCells"/>.</para>
+    /// <para>When to use: By <see cref="RegionManifestReader"/>.</para>
+    /// <para>Expected outcome: A positive whole number, once the reader has checked it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required double StrategicStrikeUrbanCells { get; init; }
+}
