@@ -67,7 +67,16 @@ The Godot work uses the 4.7.2 .NET (mono) release, even when a newer one exists.
 
 Never commit a machine path. A shell started before you set the variable does not see it, so read it again with `[Environment]::GetEnvironmentVariable('GODOT_PATH', 'User')`.
 
-## Keep `doc/` Current
+### MCP Servers
+
+The repository configures two Godot MCP servers in `.cursor/mcp.json` for Cursor and `.mcp.json` for Claude Code. Both read `GODOT_PATH` from the environment.
+
+- **`godot-run`** (`@coding-solo/godot-mcp`) runs a project and returns its output and errors. Use `run_project`, wait about 20 seconds because output arrives late, then `get_debug_output` and `stop_project`.
+- **`godot-scene`** (`@tugcantopaloglu/godot-mcp`) reads and edits scenes, and can drive a running game. In its compact mode it exposes `godot_catalog`, which lists operations, and `godot_call`, which runs one by name.
+
+Both versions are pinned. Change a version on purpose, after testing the new one, and never let `npx` pick the latest. Build the C# project before `attach_script`, because it fails with "associated class could not be found" for a class that has not been built. `godot-scene` can run code in the game, so use it only on this repository, and keep `GODOT_MCP_ALLOWED_DIRS` at the repository root.
+
+
 
 `doc/` holds the living product documentation. Before you change code, read the documents that describe the behavior you are about to change. When the change makes one of those documents wrong, update it in the same change as the code.
 

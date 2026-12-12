@@ -17,3 +17,4 @@ Name a task by what it builds. Where a count is missing, write `Not recorded` an
 |---|---|---|---|---|---|
 | Toolchain setup | 0 | 0 | 0 | 0 | |
 | Project skeleton | 0 | 0 | 0 | 0 | |
+| MCP servers | 0 | 0 | 0 | 0 | |

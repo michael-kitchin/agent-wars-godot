@@ -18,6 +18,15 @@ python learning/HexToy/check_scene.py
 
 The last line is the load check. Godot exits with code 0 even when a script throws, so the check reads the output and fails on error lines or a missing `HexToy ready` line.
 
+## Cursor Checklist
+
+Only the user ticks these boxes.
+
+- [ ] Restart Cursor after `GODOT_PATH` is set, then enable both servers.
+- [ ] Ask Cursor's agent to run the toy with `godot-run` and quote the `HexToy ready` line.
+- [ ] Ask it to read `Main.tscn` with `godot-scene` and list the nodes.
+- [ ] Optional: approve both servers in Claude Code, then run `claude mcp list`.
+
 ## Controls
 
 Later changes fill this in.
