@@ -71,6 +71,30 @@ public sealed class RunnerOptionsTests
     [InlineData("local --seed 4294967296")]
     [InlineData("local --log-level 2")]
     [InlineData("local --log-level INFO")]
+    [InlineData("host --port 65536")]
+    [InlineData("host --port -1")]
+    [InlineData("join")]
+    [InlineData("join --seat 5")]
+    [InlineData("join --seat seat2")]
+    [InlineData("join --seat 2 --port 0")]
+    [InlineData("join --seat 2 --turns 3")]
     public void BadLineIsRefused(string line) =>
         Assert.Throws<FormatException>(() => RunnerOptions.Parse(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+
+    /// <summary>Host and join lines are read.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the port and the joiner's seat.</para>
+    /// <para>When to use: Runs once.</para>
+    /// <para>Expected outcome: A free-port host, and a joiner for seat2 on the default port.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void HostAndJoinLinesAreRead()
+    {
+        RunnerOptions host = RunnerOptions.Parse(["host", "--seats", "human,human", "--port", "0"]);
+        RunnerOptions join = RunnerOptions.Parse(["join", "--seat", "2"]);
+
+        Assert.Equal((RunnerMode.Host, 0, null), (host.Mode, host.Port, host.JoinSeat));
+        Assert.Equal((RunnerMode.Join, 47800, new SeatId(2)), (join.Mode, join.Port, join.JoinSeat));
+    }
 }
