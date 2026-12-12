@@ -68,3 +68,4 @@ Desktop.ini
 *.tmp
 *.swp
 *.swo
+*.csproj.old

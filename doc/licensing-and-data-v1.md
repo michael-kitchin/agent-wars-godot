@@ -69,7 +69,7 @@ pocketken.H3 implements its polygon functions with NetTopologySuite. If the port
 
 The data pipelines use psycopg (LGPL-3.0), rasterio, shapely, fiona, pyproj, the Python h3 package, PostgreSQL (PostgreSQL License) and PostGIS (GPL-2.0-or-later). None of them ships with the game, so their terms apply to the tools only. The notices file says so, as the reference's does.
 
-The development tools don't ship either. They are the two Godot MCP servers, `@coding-solo/godot-mcp` and `@tugcantopaloglu/godot-mcp` (both MIT), and the test packages of the disposable toy in `learning/HexToy/`: xUnit.net and its Visual Studio runner (Apache-2.0) and Microsoft.NET.Test.Sdk (MIT). The golden files in `reference/h3/` are output of h3-js (Apache-2.0) and are used only by tests.
+The development tools don't ship either. They are the two Godot MCP servers, `@coding-solo/godot-mcp` and `@tugcantopaloglu/godot-mcp` (both MIT), and the test packages of the disposable toy in `learning/HexToy/` and of the port's own test projects: xUnit.net and its Visual Studio runner (Apache-2.0) and Microsoft.NET.Test.Sdk (MIT). The golden files in `reference/h3/` are output of h3-js (Apache-2.0) and are used only by tests.
 
 ---
 

@@ -1,6 +1,6 @@
 # Architecture
 
-*Version 1.0, December 2026. Target design for the Godot port. Nothing here is built yet.*
+*Version 1.0, December 2026. Target design for the Godot port. The solution exists and the host loop is being built.*
 
 This document describes how the Godot port is put together: which projects exist, who owns the game state, how clients and the host talk, how work is split across threads, and how the port is checked against the reference build. The multiplayer rules that sit on top of this design are in [multiplayer-v1.md](multiplayer-v1.md). The phases that build it are in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md).
 

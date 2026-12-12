@@ -1,6 +1,6 @@
 # Multiplayer
 
-*Version 1.0, December 2026. Design intent for the Godot port. Nothing here is built yet.*
+*Version 1.0, December 2026. Design intent for the Godot port. The solution exists and the host loop is being built.*
 
 Multiplayer is designed in from the start of the port, not added later. This document says what a match with more than one human looks like, which reference rules change, and which questions must be answered before the code that depends on them. The host, seat and protocol design it rests on is in [architecture-v1.md](architecture-v1.md).
 

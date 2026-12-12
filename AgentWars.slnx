@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="AgentWars.Core.Tests/AgentWars.Core.Tests.csproj" />
+  <Project Path="AgentWars.Core/AgentWars.Core.csproj" />
+  <Project Path="AgentWars.Host.Tests/AgentWars.Host.Tests.csproj" />
+  <Project Path="AgentWars.Host/AgentWars.Host.csproj" />
+  <Project Path="AgentWars.Presentation/AgentWars.Presentation.csproj" />
+</Solution>
