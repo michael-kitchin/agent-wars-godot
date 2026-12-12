@@ -76,3 +76,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Birth country and origin area of every cell | 1 | 0 | 0 | 0 | |
 | Match state, seats and settings | 0 | 0 | 0 | 0 | |
 | Opening units, birth origins and control | 1 | 0 | 0 | 0 | |
+| Home loss, knockouts and win rules | 1 | 0 | 0 | 0 | |
