@@ -40,6 +40,18 @@ Run these from the repository root once the solution exists:
 - **All automated tests:** `dotnet test` on the whole solution, which covers the unit, ported, parity, and H3 golden tests, plus every guardrail check the repository has by then. [doc/architecture-v1.md](doc/architecture-v1.md) lists the planned ones.
 - **The Godot client:** when your work changes `AgentWars.Godot`, run the project before you finish and check its output for errors. When a skill splits the work into stages, do this in its full-test stage. A clean build does not prove that a scene loads.
 
+The disposable Godot toy in `learning/HexToy/` has its own solution, and the port's own solution does not exist yet. Run these from the repository root in PowerShell, starting with the first line, because a shell started before `GODOT_PATH` was set does not see it:
+
+```powershell
+$env:GODOT_PATH = [Environment]::GetEnvironmentVariable('GODOT_PATH', 'User')
+dotnet build learning/HexToy/HexToy.slnx
+dotnet test learning/HexToy/HexToy.Logic.Tests
+& $env:GODOT_PATH --headless --path learning/HexToy/HexToy.Client --import
+python learning/HexToy/check_scene.py
+```
+
+Build before every import, load check or scene edit, because Godot runs the last built assembly. Godot exits with code 0 even when a script fails, so `check_scene.py` reads its output instead.
+
 When a check cannot run, such as when Godot is not installed, say so in your summary. Do not report it as passed.
 
 When you add a project, script, or check, add its command to this section.

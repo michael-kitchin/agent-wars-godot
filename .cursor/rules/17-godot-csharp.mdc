@@ -7,6 +7,8 @@ alwaysApply: true
 
 These rules apply to `AgentWars.Godot`, the only project that may reference Godot. It handles presentation and input: it draws seat views and turns input into requests. Game rules, dice rolls, database access, and model calls belong on the host.
 
+The disposable toy in `learning/HexToy/` is the exception: its `HexToy.Client` project also references Godot, and these rules apply to it too.
+
 Godot examples online are often written for Godot 3 or in GDScript. Check any API you are unsure of against the Godot 4.7 documentation or the installed `GodotSharp` package. When an agent makes a Godot version mistake that this file does not cover, add it here.
 
 ## Node Scripts
