@@ -2,6 +2,8 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Mercenaries;
+using AgentWars.Core.Outcomes;
 using AgentWars.Core.Movement;
 using AgentWars.Core.Production;
 using AgentWars.Core.Randomness;
@@ -51,6 +53,8 @@ public sealed class RecordedProductionTests
 
         Assert.Equal(name == "fog-off" ? 14 : 13, turns.Count);
         Assert.Equal(name == "fog-off" ? 165 : 146, turns.Sum(turn => turn.Result.GetProperty("transitions").GetArrayLength()));
+        Assert.Equal(name == "fog-off" ? 237 : 330, turns.Sum(turn => turn.Result.GetProperty("formed").GetArrayLength()));
+        Assert.Equal(name == "fog-off" ? 79 : 84, turns.Sum(turn => turn.Result.GetProperty("formed").EnumerateArray().Count(row => row[4].GetInt32() == 1)));
         Assert.True(differences.Count == 0, $"{name}: {differences.Count} differences. First: " + string.Join("; ", differences.Take(6)));
     }
 
@@ -76,7 +80,8 @@ public sealed class RecordedProductionTests
         UnitMove[] moves = [.. result.GetProperty("moves").EnumerateArray().Select(row => new UnitMove(UnitId.TryParse(row[0].GetString()) ?? throw new InvalidDataException("Bad unit"), Cell(row[3])))];
         IReadOnlyDictionary<Owner, ImmutableSortedSet<HexCell>> traversed = Traversal.Collect(map.Hexes.Keys.ToHashSet(), planned.Units, moves);
         (MatchState controlled, ImmutableArray<ControlChange> changes) = ControlResolution.Resolve(state, traversed);
-        (MatchState after, _) = ProductionPass.Run(map, controlled, new SeededRandomSources());
+        (MatchState produced, _) = ProductionPass.Run(map, controlled, new SeededRandomSources());
+        MatchState after = PayAndHire(turn, map, produced, owners, before);
 
         HashSet<Owner> knocked = [.. result.GetProperty("knockedOut").EnumerateArray().Select(seat => owners[seat.GetString() ?? string.Empty])];
         HashSet<HexCell> knockedHexes = [.. after.Control.Where(pair => knocked.Contains(pair.Value)).Select(pair => pair.Key), .. state.Control.Where(pair => knocked.Contains(pair.Value)).Select(pair => pair.Key)];
@@ -96,8 +101,13 @@ public sealed class RecordedProductionTests
             [.. after.FortifiedCells.Where(pair => !knockedHexes.Contains(pair.Key)).SelectMany(pair => pair.Value).Select(cell => cell.ToString())]);
         HashSet<SideCode> knockedCodes = [.. after.Seats.Where(seat => knocked.Contains(Owner.Of(seat.Id))).Select(seat => seat.Code)];
         Check(differences, "new units",
-            [.. result.GetProperty("formed").EnumerateArray().Where(row => row[4].GetInt32() == 0 && !knockedCodes.Contains((UnitId.TryParse(row[0].GetString()) ?? default).Side)).Select(row => $"{row[0].GetString()}|{row[2].GetString()}|{row[3].GetInt32()}")],
-            [.. after.Units.Where(unit => !before.ContainsKey(unit.Id) && !knockedCodes.Contains(unit.Id.Side)).Select(unit => $"{unit.Id}|{unit.Cell}|{unit.DisplayOrder}")]);
+            [.. result.GetProperty("formed").EnumerateArray().Where(row => !knockedCodes.Contains((UnitId.TryParse(row[0].GetString()) ?? default).Side)).Select(row => $"{row[0].GetString()}|{row[2].GetString()}|{row[3].GetInt32()}|{row[4].GetInt32()}")],
+            [.. after.Units.Where(unit => !before.ContainsKey(unit.Id) && !knockedCodes.Contains(unit.Id.Side)).Select(unit => $"{unit.Id}|{unit.Cell}|{unit.DisplayOrder}|{(unit.IsMercenary ? 1 : 0)}")]);
+        string[] seatNames = [.. turn.Match.GetProperty("seats").EnumerateArray().Select(seat => seat[0].GetString() ?? string.Empty)];
+        Dictionary<string, int> credits = result.GetProperty("creditsAfter").EnumerateArray().ToDictionary(row => row[0].GetString() ?? string.Empty, row => row[1].GetInt32());
+        Check(differences, "credits",
+            [.. after.Seats.Select((seat, index) => (seat, name: seatNames[index])).Where(pair => pair.seat.IsActive && !knocked.Contains(Owner.Of(pair.seat.Id))).Select(pair => $"{pair.name}|{credits.GetValueOrDefault(pair.name)}")],
+            [.. after.Seats.Select((seat, index) => (seat, name: seatNames[index])).Where(pair => pair.seat.IsActive && !knocked.Contains(Owner.Of(pair.seat.Id))).Select(pair => $"{pair.name}|{pair.seat.Credits}")]);
         return differences;
     }
 
@@ -112,6 +122,38 @@ public sealed class RecordedProductionTests
     /// <param name="label">What is compared.</param>
     /// <param name="wanted">The recorded rows.</param>
     /// <param name="got">The rows of the port.</param>
+    /// <summary>Runs payroll and the hires on a state after production.</summary>
+    /// <remarks>
+    /// <para>Purpose: Doubles the upkeep of advanced units because both recorded matches had the tech bonus on, takes the intel from before the turn so that a raise can check its hex, shuffles the recorded order of placing with the hire seed, and fills it.</para>
+    /// <para>When to use: By the comparison of a recorded turn.</para>
+    /// <para>Expected outcome: The state after the hires.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turn">The recorded turn.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="produced">The state after production.</param>
+    /// <param name="owners">The owner of each seat name.</param>
+    /// <param name="before">The recorded units before the turn.</param>
+    private static MatchState PayAndHire(RecordedTurn turn, GameMap map, MatchState produced, Dictionary<string, Owner> owners, Dictionary<UnitId, JsonElement> before)
+    {
+        HashSet<UnitId> advanced = [.. before.Where(pair => pair.Value[6].GetInt32() == 1).Select(pair => pair.Key)];
+        (MatchState paid, _) = Payroll.Run(produced, new SeededRandomSources(), unit => MercenaryPrices.Upkeep(unit.Type, advanced.Contains(unit.Id)));
+        MatchState withIntel = RecordedStates.WithIntel(turn, paid, turn.HexIntelBefore, RecordedStates.UnitIntelBefore(turn));
+        List<SeatHireOrder> placed = [];
+        Dictionary<SeatId, int> numbers = [];
+        foreach (JsonElement row in turn.Result.GetProperty("hireOrders").EnumerateArray())
+        {
+            SeatId seat = owners[row[0].GetString() ?? string.Empty].Seat ?? throw new InvalidDataException("Bad seat");
+            numbers[seat] = numbers.GetValueOrDefault(seat) + 1;
+            bool raise = row[1].GetString() == "raise";
+            placed.Add(new SeatHireOrder(seat, new HireOrder(numbers[seat], raise ? HireKind.Raise : HireKind.Rehire, Cell(row[2]), Enum.Parse<UnitType>(row[3].GetString() ?? string.Empty, true), row[4].GetInt32(), row[6].GetInt32(), raise ? null : UnitId.TryParse(row[5].GetString()))));
+        }
+
+        IReadOnlyList<SeatHireOrder> active = [.. placed.Where(order => withIntel.Seats.First(seat => seat.Id == order.Seat).IsActive)];
+        SeatHireOrder[] shuffled = Payroll.Shuffle(active, HireFilling.ShuffleSeed(withIntel), new SeededRandomSources());
+        return HireFilling.FillOrdered(map, withIntel, shuffled).State;
+    }
+
     private static void Check(List<string> differences, string label, string[] wanted, string[] got)
     {
         string[] missing = [.. wanted.Except(got, StringComparer.Ordinal).Take(3)];
@@ -186,6 +228,7 @@ public sealed class RecordedProductionTests
         [
             .. start.Seats.Select((seat, index) => seat with
             {
+                Knockout = result.GetProperty("outBefore").EnumerateArray().Any(out1 => out1.GetString() == seatNames[index]) ? new SeatKnockout(1, null, []) : null,
                 Credits = result.GetProperty("creditsBefore").EnumerateArray().Where(row => row[0].GetString() == seatNames[index]).Select(row => row[1].GetInt32()).FirstOrDefault(),
                 Sequences = result.GetProperty("sequences").EnumerateArray().Where(row => row[0].GetString() == seatNames[index])
                     .ToImmutableSortedDictionary(row => Enum.Parse<UnitType>(row[1].GetString() ?? string.Empty, true), row => new UnitSequence(row[2].GetInt32(), row[3].GetInt32())),

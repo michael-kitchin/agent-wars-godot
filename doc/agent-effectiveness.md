@@ -94,3 +94,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Standing orders | 2 | 0 | 0 | 0 | |
 | Build queues | 1 | 0 | 0 | 0 | |
 | Control and production | 4 | 0 | 0 | 0 | |
+| Mercenaries and knockouts | 3 | 0 | 0 | 0 | |

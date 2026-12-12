@@ -4,6 +4,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Production;
+using AgentWars.Core.Seats;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.State;
@@ -96,6 +97,21 @@ public sealed record MatchState(string MapId, uint Seed, MatchSettings Settings,
     /// <param name="production">What the hex has in production now.</param>
     public MatchState WithProduction(HexCell cell, HexProduction production) =>
         this with { Production = production.IsEmpty ? Production.Remove(cell) : Production.SetItem(cell, production) };
+
+    /// <summary>Changes one seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Replaces the seat with the result of the change and keeps the seat order.</para>
+    /// <para>When to use: Whenever a rule changes a single seat, such as its credits or hire orders.</para>
+    /// <para>Expected outcome: A state with the changed seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat to change.</param>
+    /// <param name="change">Gives the changed seat.</param>
+    public MatchState WithSeat(SeatId seat, Func<MatchSeat, MatchSeat> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        return this with { Seats = [.. Seats.Select(candidate => candidate.Id == seat ? change(candidate) : candidate)] };
+    }
 
     /// <summary>The result of an ended match.</summary>
     /// <remarks>

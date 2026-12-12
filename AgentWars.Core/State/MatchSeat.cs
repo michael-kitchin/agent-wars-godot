@@ -92,6 +92,21 @@ public sealed record MatchSeat(SeatId Id, SeatKind Kind, SideCode Code, HomeRegi
         return (new UnitId(Code, type, next.LastOrdinal), next.LastDisplayOrder, this with { Sequences = Sequences.SetItem(type, next) });
     }
 
+    /// <summary>Gives the next display number of a type without using an ID number.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit that changes owner keeps its ID but takes the next display number of its new owner.</para>
+    /// <para>When to use: When a rehire is filled.</para>
+    /// <para>Expected outcome: The display number and the changed seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="type">The unit type.</param>
+    internal (int DisplayOrder, MatchSeat Seat) NextDisplayOrder(UnitType type)
+    {
+        UnitSequence last = Sequences.GetValueOrDefault(type);
+        var next = last with { LastDisplayOrder = last.LastDisplayOrder + 1 };
+        return (next.LastDisplayOrder, this with { Sequences = Sequences.SetItem(type, next) });
+    }
+
     /// <summary>The nickname that the player chose.</summary>
     /// <remarks>
     /// <para>Purpose: A seat with no chosen name stores none. The default text belongs to display and prompts.</para>

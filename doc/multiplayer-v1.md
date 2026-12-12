@@ -159,6 +159,15 @@ The reference assumes one human everywhere: `HUMAN_SEAT_ID` appears in 103 of it
 
 Unchanged in principle: each seat sees its own fog. The difference is enforcement. The reference's main process holds the full state and its screen draws the human's fog. The port's host sends each client only its seat's view, so a modified client cannot see through fog.
 
+### Mercenaries and Hires
+
+- **Hire numbers count for each seat.** A gap in a number shared by all seats would tell a seat that another seat had hired.
+- **The order of filling does not depend on timing.** The reference fills orders in a seeded shuffle of the orders sorted by the time of placing, which depends on network timing when several humans play. The port sorts them by seat order and then number first. All seats share the raise capacity of a hex, and the shuffle decides who gets it.
+- **A refusal never depends on what the seat cannot see.** An order is checked against the seat's own view when it is placed, and against the full state when the turn resolves, so an order may be accepted and then refunded in full when a hidden unit or fortification stands in the way.
+- **A dismissal of another seat's unit gets the text of a missing unit.** The reference has a second text for it, which would tell a seat that a hidden unit exists.
+- **The check that refuses a dismissal that would knock the seat out counts only the Neutral units in the seat's own view.** The reference counts every Neutral unit on the board, and a refusal that depends on a hidden one would reveal it. The cost is that a seat may fire a mercenary and lose a hex to a Neutral unit it could not see.
+- **The seed of a desertion names the seat as the reference does.** The first human is `human`, AI seats are `opponent`, `opponent2` and so on, and further humans are `human2`, `human3`, which the reference has no case for. A match with one human first keeps the reference's results.
+
 ### Messages
 
 In the reference, the human sees only their own messages with fog on and every message with fog off, and each AI commander sees only its own. **Decided (December 11, 2026):** humans get two kinds of message.
