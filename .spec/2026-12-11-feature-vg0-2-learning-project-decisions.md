@@ -1,0 +1,26 @@
+# Decisions: Milestone G0.2 in doc\devleopment-plan-godot-v2.md
+
+| Stage | Source | Decision | Reason |
+|-------|--------|----------|--------|
+| Write the plan | User | The throwaway toy lives in `learning/HexToy/` in this repository with its own solution, shares nothing with the `AgentWars.*` projects, carries a README that marks it disposable, and gets a one-line exception in rule 17. | User choice |
+| Write the plan | User | The project stays on Godot 4.7.2 .NET, and an agent downloads the official release, checks its SHA-512 sum, unpacks it to `E:\Tools\Godot\4.7.2` outside the repository, and finds it through a `GODOT_PATH` environment variable. | User choice |
+| Write the plan | User | Agents may install and run two MCP servers at pinned versions, `Coding-Solo/godot-mcp` to run the project and `tugcantopaloglu/godot-mcp` to read and edit scenes. | User choice |
+| Write the plan | User | The repository commits `.cursor/mcp.json` and `.mcp.json` with pinned versions and `GODOT_PATH` from the environment, agents test each server directly, and the check from inside Cursor is a user checklist reported as not done until the user does it. | User choice |
+| Write the plan | User | All coding and testing rules apply to the toy, with engine-free logic in a small `HexToy.Logic` library that has its own test project, and nothing carried into the port. | User choice |
+| Write the plan | User | Learning results go in a new `doc/agent-effectiveness.md`, listed in `doc/README.md`, with agent-filled rows per task and blank cells for the user's hours and hypothesis verdict, while version mistakes go into rule 17. | User choice |
+| Write the plan | User | The toy uses a flat plane in 3D with a tilted camera and ray selection, plain axial hex coordinates without H3, a loopback .NET TCP socket with one JSON message per line and role and port from command-line arguments, and a cancellable .NET background task that reports through `CallDeferred` beside a frame-time readout, and full and two-copy runs wait for the final review. | User choice |
+| Write the plan | Agent (opus) | The scene MCP server is pinned at 3.4.0 rather than the 3.5.0 version mentioned to the user. | Version 3.5.0 is tagged on GitHub but isn't published on npm, and 3.4.0 read and edited a C# scene in a trial. |
+| Write the plan | Agent (opus) | The toy targets `net8.0` with the installed .NET 10 SDK. | Trial builds and runs worked, and it is the target Godot 4.7.2 writes by default. |
+| Write the plan | Agent (opus) | Tests use the `xunit.v3.mtp-off` package. | The standard `xunit.v3` package fails under plain `dotnet test` on the .NET 10 SDK. |
+| Write the plan | Agent (opus) | A small `check_scene.py` in the toy reads Godot's output to decide whether the scene loaded. | Godot exits with code 0 even when a script throws. |
+| Write the plan | Agent (opus) | The toy gets its own `ToyLog` class as its only output point. | Rule 2 bans direct `GD.Print` calls, and the toy can't share the port's future logger. |
+| Write the plan | Agent (opus) | Left click selects a hex, right click moves the token one step to a neighbor, and each copy sends its ready message automatically on connecting. | The milestone doesn't define the controls, and an automatic message lets two copies be checked without a person. |
+| Write the plan | Agent (opus) | The Claude Code configuration starts `npx` through `cmd /c`, so it works only on Windows. | Windows is the only development platform today. |
+| Review the plan | Agent (opus) | The headless check that the scene loads runs while the client is being built, and only windowed and two-copy runs wait for the final review. | It proves only that scripts and scenes load, which a build can't show, and the runtime-error count the milestone asks for depends on it. |
+| Review the plan | Agent (opus) | Each task's counts go into `doc/agent-effectiveness.md` when that task is finished, instead of being collected from reports at the end. | A later agent can't see an earlier agent's counts. |
+| Review the plan | Agent (opus) | The final windowed check also covers camera panning, a rejected long token move, and cancelling the survey. | The milestone asks for panning, and the planned check left all three out. |
+| Review the plan | Agent (opus) | The headless two-copy check runs for 3600 frames instead of 1800. | Headless Godot measured about 145 frames a second, so 1800 frames leave only 12 seconds for both copies to start and connect. |
+| Review the plan | Agent (sonnet) | `doc/agent-effectiveness.md` is created in the setup phase instead of the skeleton phase. | The setup phase's counts would otherwise be lost, because a later run can't see them. |
+| Review the plan | Agent (sonnet) | Rule 2 gets a one-line exception for the toy's `ToyLog`, alongside the rule 17 exception. | Rule 2 applies to all projects and allows only the one logger, so `ToyLog` would otherwise break it. |
+| Review the plan | Agent (sonnet) | A narrow allowance for a harmless exit warning is the planned response if the load check trips on one. | The check fails on any `WARNING:` line, and an engine leak notice at quick quit is plausible. |
+| Review the plan | User | Rule 2 gets a one-line exception that names `ToyLog` as the only output point of the toy in `learning/HexToy/`. | User choice |
