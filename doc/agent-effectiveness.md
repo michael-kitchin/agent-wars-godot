@@ -21,3 +21,4 @@ Name a task by what it builds. Where a count is missing, write `Not recorded` an
 | Hex geometry | 1 | 0 | 0 | 0 | |
 | Board and camera | 0 | 0 | 0 | 0 | |
 | Selection and token | 0 | 0 | 0 | 0 | |
+| Background survey | 0 | 0 | 0 | 0 | |

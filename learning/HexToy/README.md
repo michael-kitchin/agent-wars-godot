@@ -29,4 +29,8 @@ Only the user ticks these boxes.
 
 ## Controls
 
-Later changes fill this in.
+- **W, A, S, D or the arrow keys:** pan the camera.
+- **Mouse wheel:** zoom in and out.
+- **Left click on a hex:** select it. The right-hand panel describes it.
+- **Right click on a neighboring hex:** move the token there. A distant hex is ignored.
+- **Start survey button:** runs a four-second background survey. Press it again to cancel. The top-left panel shows the longest frame of the last second, which should stay small during a survey.

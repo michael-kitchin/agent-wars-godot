@@ -17,6 +17,9 @@ public sealed partial class Main : Node3D
     /// <summary>Center-to-corner size of one hex, in world units.</summary>
     private const double HexSize = 1.0;
 
+    /// <summary>How long the survey works on each hex, so a full survey takes about four seconds.</summary>
+    private static readonly TimeSpan SurveyWorkPerHex = TimeSpan.FromMilliseconds(100);
+
     /// <summary>Layout shared by drawing and picking.</summary>
     private readonly HexLayout _layout = new(HexSize);
 
@@ -36,6 +39,12 @@ public sealed partial class Main : Node3D
             return Math.Sqrt((center.X * center.X) + (center.Z * center.Z));
         });
         GetNode<CameraRig>("CameraRig").SetBounds(extent);
+
+        var runner = GetNode<SurveyRunner>("SurveyRunner");
+        var statusPanel = GetNode<StatusPanel>("Interface/StatusPanel");
+        runner.Configure(board, SurveyWorkPerHex);
+        runner.StatusChanged += statusPanel.ShowSurvey;
+        statusPanel.SurveyToggled += runner.Toggle;
 
         // Keep this call last: the load check waits for this line.
         ToyLog.Info("HexToy ready");
