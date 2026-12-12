@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "godot-run": {
+      "command": "npx",
+      "args": ["--yes", "@coding-solo/godot-mcp@0.1.1"],
+      "env": { "GODOT_PATH": "${env:GODOT_PATH}" }
+    },
+    "godot-scene": {
+      "command": "npx",
+      "args": ["--yes", "@tugcantopaloglu/godot-mcp@3.4.0"],
+      "env": {
+        "GODOT_PATH": "${env:GODOT_PATH}",
+        "GODOT_MCP_TOOL_MODE": "compact",
+        "GODOT_MCP_ALLOWED_DIRS": "${workspaceFolder}"
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "h3JsVersion": "4.4.0",
+  "appVersion": "3.10.3",
+  "files": {
+    "cellToBoundary": {
+      "cases": 1462,
+      "sha256": "9696f957d94cb016e0fe5df570101288616f769a4759d7e82dd64e4504f1e034"
+    },
+    "cellToCenterChild": {
+      "cases": 1390,
+      "sha256": "f3ec1108c3d67d4ed18d2a72d844cfe5967025d662719a32fffa6528f2a312ad"
+    },
+    "cellToChildren": {
+      "cases": 1390,
+      "sha256": "49f14d46133969bb3ad6f6cacf197cc7f2e09aba90afb5f2eda2049f7eee738c"
+    },
+    "cellToLatLng": {
+      "cases": 1462,
+      "sha256": "131178dbc585d5d202989aa2fb1344ecdf21253d0d9d3aae400b3a9212bd111b"
+    },
+    "cellToLocalIj": {
+      "cases": 193818,
+      "sha256": "14b75af0ffb55a12e9d5ade4117ea90f6974aa5faf87ee0d24393833b3d17266"
+    },
+    "cellToParent": {
+      "cases": 2780,
+      "sha256": "c4bd3d7d9b2e792ba1464d3e41753e9c599e34531c55281befc2f84d72e645a3"
+    },
+    "directedEdgeToBoundary": {
+      "cases": 8622,
+      "sha256": "38feae23e17370749e2e5715285b374ba1c352638f4de493ac48dee4b3d06cd4"
+    },
+    "directedEdgeToCells": {
+      "cases": 8622,
+      "sha256": "d2c0287e5b2c1dfa0a6798be916a54e31f9eab509d2bea36bcaf3e18aed2dc28"
+    },
+    "getPentagons": {
+      "cases": 7,
+      "sha256": "d50c50ce26776d5be8a9d27b782bbcf78fb49413c090acfdcfa7eaea5046c4c4"
+    },
+    "getRes0Cells": {
+      "cases": 1,
+      "sha256": "7ab1387e872f89d830ae0c583c178ead260695d470b8b8b715f4583de135d979"
+    },
+    "getResolution": {
+      "cases": 1462,
+      "sha256": "fc80898186c101846ffc6b101a6a81a60547d5828f5a850d107e176b1c41b8eb"
+    },
+    "gridDisk": {
+      "cases": 5848,
+      "sha256": "dd1f4654365e5f73e2423d003f8ac4125b98e37931f833963eab5f6e9e091c6d"
+    },
+    "gridDistance": {
+      "cases": 193818,
+      "sha256": "7bf08ee97aedf5986972759131960d64fbd094dc30e94026244cd7bed5726a3b"
+    },
+    "gridPathCells": {
+      "cases": 193818,
+      "sha256": "a54dc2350ecff2e088601320163c360a6a36727ade4847fcd95f8c1d20c172f8"
+    },
+    "isPentagon": {
+      "cases": 1462,
+      "sha256": "09479c432f41596c7fae0facb2087e0e93bfd4d3df9ba3acd862c376a35a36d1"
+    },
+    "isValidCell": {
+      "cases": 1471,
+      "sha256": "f04350924305def8b205dea8cdda52732814b19a84c3c9a2f0f90e22582abf7d"
+    },
+    "latLngToCell": {
+      "cases": 1806,
+      "sha256": "2b1f661189db32d1c944a6543787646740a263f7af286ad96a67e0c99cd77aef"
+    },
+    "originToDirectedEdges": {
+      "cases": 1462,
+      "sha256": "f9db5e6d49293d06f3497135c05bd72beb4aca1bb85f3e0e3f7832de22cbfd9b"
+    }
+  }
+}

@@ -1,0 +1,75 @@
+[gd_scene format=3 uid="uid://exnfciqn2y52"]
+
+[ext_resource type="Script" path="res://Main.cs" id="1_tgy7v"]
+[ext_resource type="Script" path="res://HexBoardView.cs" id="2_edej6"]
+[ext_resource type="Script" path="res://CameraRig.cs" id="3_uk3yn"]
+[ext_resource type="Script" path="res://SelectionPanel.cs" id="4_euxtu"]
+[ext_resource type="Script" path="res://StatusPanel.cs" id="5_up4ay"]
+[ext_resource type="Script" path="res://SurveyRunner.cs" id="6_1iyun"]
+[ext_resource type="Script" path="res://PeerSession.cs" id="7_5g4ol"]
+
+[node name="Main" type="Node3D" unique_id=726687262]
+script = ExtResource("1_tgy7v")
+
+[node name="HexBoardView" type="Node3D" parent="." unique_id=2131134384]
+script = ExtResource("2_edej6")
+
+[node name="Token" type="MeshInstance3D" parent="HexBoardView" unique_id=436293001]
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=1191128749]
+script = ExtResource("3_uk3yn")
+
+[node name="Camera" type="Camera3D" parent="CameraRig" unique_id=255459432]
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=893613494]
+transform = Transform3D(0.8660254, -0.43301272, 0.24999999, 0, 0.49999997, 0.86602545, -0.5, -0.75, 0.43301266, 0, 0, 0)
+
+[node name="Interface" type="CanvasLayer" parent="." unique_id=1223947174]
+
+[node name="SelectionPanel" type="PanelContainer" parent="Interface" unique_id=1445461699]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -250.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = 110.0
+grow_horizontal = 0
+script = ExtResource("4_euxtu")
+
+[node name="Details" type="Label" parent="Interface/SelectionPanel" unique_id=1962750852]
+layout_mode = 2
+text = "No hex selected"
+
+[node name="StatusPanel" type="PanelContainer" parent="Interface" unique_id=165324585]
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 260.0
+offset_bottom = 150.0
+script = ExtResource("5_up4ay")
+
+[node name="Rows" type="VBoxContainer" parent="Interface/StatusPanel" unique_id=125041004]
+layout_mode = 2
+
+[node name="FrameLabel" type="Label" parent="Interface/StatusPanel/Rows" unique_id=1678530734]
+layout_mode = 2
+text = "Longest frame: -"
+
+[node name="SurveyLabel" type="Label" parent="Interface/StatusPanel/Rows" unique_id=535905850]
+layout_mode = 2
+text = "No survey yet"
+
+[node name="SurveyButton" type="Button" parent="Interface/StatusPanel/Rows" unique_id=1420808916]
+layout_mode = 2
+focus_mode = 0
+text = "Start survey"
+
+[node name="PeerLabel" type="Label" parent="Interface/StatusPanel/Rows" unique_id=1597669642]
+layout_mode = 2
+text = "Playing alone"
+
+[node name="SurveyRunner" type="Node" parent="." unique_id=614628049]
+script = ExtResource("6_1iyun")
+
+[node name="PeerSession" type="Node" parent="." unique_id=922011492]
+script = ExtResource("7_5g4ol")

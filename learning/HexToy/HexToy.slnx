@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="HexToy.Client/HexToy.Client.csproj" />
+  <Project Path="HexToy.Logic.Tests/HexToy.Logic.Tests.csproj" />
+  <Project Path="HexToy.Logic/HexToy.Logic.csproj" />
+</Solution>

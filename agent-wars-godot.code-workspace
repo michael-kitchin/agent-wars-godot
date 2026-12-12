@@ -1,9 +1,15 @@
 {
 	"folders": [
 		{
+			"name": "agent-wars-godot",
 			"path": "."
 		},
 		{
+			"name": "Data",
+			"path": "../../../Data"
+		},
+		{
+			"name": "agent-wars-public",
 			"path": "../agent-wars-public"
 		}
 	],

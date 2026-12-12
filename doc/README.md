@@ -2,7 +2,7 @@
 
 Product, design and mechanics documentation for the Godot port of Agent Wars. This folder starts as a high-level suite and grows into a full living suite, like the reference build's, complete enough to reimplement the game from it.
 
-**Status (December 2026):** planning. No port code exists yet. The reference build is the Electron game at **3.10.2**, tag `v3.10.2` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.2). The next step is phase G0 of the [development plan](devleopment-plan-godot-v2.md).
+**Status (December 2026):** planning. No port code exists yet. The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3). Phase G0 of the [development plan](devleopment-plan-godot-v2.md) is in progress.
 
 ---
 
@@ -18,12 +18,13 @@ Product, design and mechanics documentation for the Godot port of Agent Wars. Th
 | [ux-specification.md](ux-specification.md) | What the Godot client shows and how it behaves: modes, the screen inventory against the reference UX suite, and the surfaces for several humans. Mockups are on the [design canvas](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB), with PNG copies in [.spec/mockups](../.spec/mockups/) | **Draft (G1),** with the December 11, 2026 decisions. Reference element documents apply until port ones exist |
 | [combat-rules-v4.md](combat-rules-v4.md) | Combat, movement, production, fog, lift, missiles, economy, win rules and tactical battles | **Current rules,** carried over from the reference with port notes. Reference symbols until parity |
 | [licensing-and-data-v1.md](licensing-and-data-v1.md) | What the port takes, replaces and must credit, and the checks that enforce it | **Plan.** The notices file is written as dependencies are added |
+| [agent-effectiveness.md](agent-effectiveness.md) | Counts of build-fix loops, runtime-error loops, audit-fix cycles and correction prompts per task, so the G2 gate has numbers to compare with | **Living record.** Started in G0.2 |
 
 ---
 
 ## Which Side Wins a Disagreement
 
-- **Rules and mechanics, before the core parity gate (G3):** the reference engine at tag `v3.10.2` is first authority. When a document here disagrees with it, the reference code is right and the document is fixed.
+- **Rules and mechanics, before the core parity gate (G3):** the reference engine at tag `v3.10.3` is first authority. When a document here disagrees with it, the reference code is right and the document is fixed.
 - **Rules and mechanics, after the gate:** the C# engine in this repository is first authority, as `src/` is in the reference.
 - **User-visible behavior:** once this repository has a UX suite (phase G1), it is normative. A mismatch is either a code bug or an intended change, and the change that alters behavior updates the document.
 - **Intent:** the game vision states intent. Where it disagrees with the combat rules on a number, the combat rules win.
@@ -32,7 +33,7 @@ Product, design and mechanics documentation for the Godot port of Agent Wars. Th
 
 ## Growing the Suite
 
-The reference repository's `doc/` folder is the port's primary input. Each reference document gets a counterpart here when the phase that needs it starts. Until then, link to the reference copy at tag `v3.10.2`.
+The reference repository's `doc/` folder is the port's primary input. Each reference document gets a counterpart here when the phase that needs it starts. Until then, link to the reference copy at tag `v3.10.3`.
 
 | Reference document | Port counterpart | Created in |
 |---|---|---|

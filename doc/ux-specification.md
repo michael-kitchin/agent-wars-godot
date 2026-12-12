@@ -2,7 +2,7 @@
 
 *Version 0.2, December 2026. Milestone G1.1, with the G1.2 mockups and the December 11, 2026 decisions. Nothing here is built yet.*
 
-This document says what the Godot client shows and how it behaves. It starts from the reference build's UX suite at tag `v3.10.2` (`doc/ux-specification.md` and 33 documents in `doc/ux/`), keeps the behavior, drops the DOM, and adds the surfaces a match with several humans needs. The host, seat and view design it rests on is in [architecture-v1.md](architecture-v1.md) and [multiplayer-v1.md](multiplayer-v1.md).
+This document says what the Godot client shows and how it behaves. It starts from the reference build's UX suite at tag `v3.10.3` (`doc/ux-specification.md` and 33 documents in `doc/ux/`), keeps the behavior, drops the DOM, and adds the surfaces a match with several humans needs. The host, seat and view design it rests on is in [architecture-v1.md](architecture-v1.md) and [multiplayer-v1.md](multiplayer-v1.md).
 
 The mockups are on a public design canvas, [Agent Wars Godot UI design](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB), with PNG copies from December 11, 2026 in [.spec/mockups](../.spec/mockups/). This document cites them as boards 1 to 13:
 
@@ -28,7 +28,7 @@ The boards use the reference's sample values (dates like "October, Year 2", game
 
 ## Status and Authority
 
-Until the element documents exist in this repository's `doc/ux/`, the reference element document at tag `v3.10.2` is the requirement for each element, as changed by the tables below. When a port element document is written, it replaces the reference link in the routing table.
+Until the element documents exist in this repository's `doc/ux/`, the reference element document at tag `v3.10.3` is the requirement for each element, as changed by the tables below. When a port element document is written, it replaces the reference link in the routing table.
 
 Each port element document uses the reference's fixed heading set: Purpose, Availability, Information Displayed, Inputs and Responses, States, Invariants, Strategic and Tactical Differences, Related Documents, Known Deviations, Open Questions, Code Entry Points. It adds one heading, **Several Humans**, after Strategic and Tactical Differences.
 

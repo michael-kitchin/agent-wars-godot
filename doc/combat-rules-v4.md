@@ -1,6 +1,6 @@
 # Combat Execution and Resolution Rules
 
-*Version 4.0, December 2026. Port edition of the reference build's combat rules (version 3.2, as maintained in the reference repository at tag `v3.10.2`). The rules themselves are unchanged.*
+*Version 4.0, December 2026. Port edition of the reference build's combat rules (version 3.2, as maintained in the reference repository at tag `v3.10.3`). The rules themselves are unchanged.*
 
 This document describes combat, movement, production, fog, sealift and airlift, missiles, the economy, win conditions, and optional tactical battles. It is carried over from the reference build so the port has one complete statement of the rules from day one.
 
@@ -22,7 +22,7 @@ The stated needs this document addresses, carried over from version 3:
 
 ### Authority
 
-Until the port passes its core parity gate (G3 in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)), **the reference engine at tag `v3.10.2` is first authority.** Every code symbol and `src/` path in the sections below names a symbol in the reference repository ([michael-kitchin/agent-wars at v3.10.2](https://github.com/michael-kitchin/agent-wars/tree/v3.10.2)). When this document and that code disagree, the code is right and this document gets fixed.
+Until the port passes its core parity gate (G3 in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)), **the reference engine at tag `v3.10.3` is first authority.** Every code symbol and `src/` path in the sections below names a symbol in the reference repository ([michael-kitchin/agent-wars at v3.10.3](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3)). When this document and that code disagree, the code is right and this document gets fixed.
 
 After the gate, the C# engine becomes first authority. As each rule is ported, replace its reference symbols with the C# symbols that implement it, so the next reader can check the number against this repository.
 
@@ -75,7 +75,7 @@ The rules are unchanged, but the reference assumes exactly one human seat. In th
 
 ## 2. Unit roster (strategic level)
 
-The game has five unit types. A match has two to four sides, and each side is seeded the same way in its own home (`trySeedScenarioRegionVsRegion` in `src/main/gameDb/seeding/regionScenarioSeeding.ts`). Per-side caps scale with match size (`getMaxUnitsPerType`); the middle size is Default, stored as `medium`. Small is the baseline; Default is 2× Small; Large is 3× Small. Caps, costs, and starting armies do **not** otherwise change with size. A mercenary does not count toward those caps (`is_mercenary` is excluded from the unit-count query). See [game-size-unit-caps.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.2/doc/game-size-unit-caps.md).
+The game has five unit types. A match has two to four sides, and each side is seeded the same way in its own home (`trySeedScenarioRegionVsRegion` in `src/main/gameDb/seeding/regionScenarioSeeding.ts`). Per-side caps scale with match size (`getMaxUnitsPerType`); the middle size is Default, stored as `medium`. Small is the baseline; Default is 2× Small; Large is 3× Small. Caps, costs, and starting armies do **not** otherwise change with size. A mercenary does not count toward those caps (`is_mercenary` is excluded from the unit-count query). See [game-size-unit-caps.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/game-size-unit-caps.md).
 
 | Size | Infantry | Armor | Naval | Air | Missile |
 |------|---------|-------|-------|-----|---------|
@@ -153,11 +153,11 @@ Hires then fill in one shuffle seeded from the match seed and the turn, with no 
 
   Air strikes that destroy urban cells permanently reduce the production rate. On the global map one strategic hit destroys 9 tactical urban cells (`strategicUrbanCellsDestroyedPerHit` in `src/shared/gameRules.ts`). On a regional map the same hit destroys the strike size stored in that map's manifest.
 
-  Each new unit records where it was born: its strategic hex, and one tactical cell inside that hex when the hex has land. An intact urban cell is chosen when the hex has one; otherwise any land cell. Rubble is not intact urban. A hex with no land cell records no cell, uses that hex's own terrain, and has no country. The chosen cell also stores its terrain, whether it is intact urban, and its country from the naming data ([terrain pipeline](https://github.com/michael-kitchin/agent-wars/blob/v3.10.2/doc/terrain-pipeline.md)).
+  Each new unit records where it was born: its strategic hex, and one tactical cell inside that hex when the hex has land. An intact urban cell is chosen when the hex has one; otherwise any land cell. Rubble is not intact urban. A hex with no land cell records no cell, uses that hex's own terrain, and has no country. The chosen cell also stores its terrain, whether it is intact urban, and its country from the naming data ([terrain pipeline](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/terrain-pipeline.md)).
 
   On the global map the unit's area id and area name are that country name. On a regional map the area is the origin unit of the birth cell: the stored id, the display name, and that origin's country code. The origin bonus matches the area id, which is the country name on the global map and the origin id on a regional map. Labels show the country once when the origin is the country, and the brief area name followed by that country when the origin is a subdivision. That country is the English name of the origin's country code from the loaded map's strategic country rows, not the birth cell's naming country. A missing name leaves a subdivision as the brief area name alone.
 
-  The flag is the subdivision SVG when the origin's `iso_3166_2` has a file under `static/flags/subdivisions/`, otherwise the national flag for the country code. The origin drives the flag on unit names and the optional origin bonus and terrain bonus (§4.9). Hovering the flag lists the bonuses the unit was born with and does not repeat the birth place ([stack callout](https://github.com/michael-kitchin/agent-wars/blob/v3.10.2/doc/ux/stack-callout.md)).
+  The flag is the subdivision SVG when the origin's `iso_3166_2` has a file under `static/flags/subdivisions/`, otherwise the national flag for the country code. The origin drives the flag on unit names and the optional origin bonus and terrain bonus (§4.9). Hovering the flag lists the bonuses the unit was born with and does not repeat the birth place ([stack callout](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/stack-callout.md)).
 
   Those lines stay the same after the unit moves. With the country and terrain bonuses off, the origin has no effect on dice and AI prompts do not mention an origin bonus.
 
@@ -306,7 +306,7 @@ Within each phase, process engagements in a **deterministic order** (attacker/de
 
 - Air strike phase: each striking air unit rolls once. Counter-fire depends on target type (see §8).
 - Ranged phase: each eligible attacker rolls once per eligible target hex. **Return fire:** a defending unit returns fire only when it could legally plan the reverse shot at that attacker hex (planning parity). Each eligible defender rolls once (**attack** value).
-- Melee phase: one round of rolls, then apply hits. In a two-side melee, the side with the lower participant ID rolls **attack** values and the other side rolls **defense** values. Participant IDs are random, so which side rolls which is random each resolution and does not depend on who moved in; `estimate_combat` averages both cases ([ai-tools.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.2/doc/ai-tools.md)).
+- Melee phase: one round of rolls, then apply hits. In a two-side melee, the side with the lower participant ID rolls **attack** values and the other side rolls **defense** values. Participant IDs are random, so which side rolls which is random each resolution and does not depend on who moved in; `estimate_combat` averages both cases ([ai-tools.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ai-tools.md)).
 
 No "continue or retreat." If both sides remain in the same hex after melee, they fight again in the **next** turn's resolution.
 
@@ -341,13 +341,13 @@ The highest printed attack is 10, so origin alone reaches 14, under the cap of 1
   - Only the terrain-kind bar is lifted. Every step the existing rules price stays a normal step at its usual cost, so a road or rail through mountains still lets armor cross several cells in one beat. Urban cells, rubble, and the naval rule against stepping from one land seaport cell to another keep their own rules, and a naval unit never makes this entry onto a seaport cell.
   - A march uses these entries only when they arrive in strictly fewer beats than the best route without them. On a tie, the usual route stands. The rule is `terrainBonusMarchCategoryFor` in `src/shared/terrainBonusMarch.ts`; the route choice is `preferFasterTerrainBonusMarch` in `src/shared/tacticalMarchBeatSearch.ts`. Ready movement, hover previews, Best Options, and the battle tools all plan through it.
 
-`estimate_combat` uses the same effective values. `assess_unit`, `assess_hex`, the briefing Unit Status table, and the AI combat rules paragraph report the bonus only while a flag that applies in that mode is on ([ai-tools.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.2/doc/ai-tools.md)).
+`estimate_combat` uses the same effective values. `assess_unit`, `assess_hex`, the briefing Unit Status table, and the AI combat rules paragraph report the bonus only while a flag that applies in that mode is on ([ai-tools.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ai-tools.md)).
 
 #### Weather bonus (optional)
 
 **Weather bonus** is a new-game dropdown offering Off, Default, and High, and starts at Default. The starting month is beside Game size. The dialog opens on a random month, and the player can pick another month or draw again. A global turn is one month, shown as `November, Year 3`. A regional turn is one week, shown as `November 22nd, Year 1`, and the match starts on the 1st of the selected month in a leap year. The year advances when that start month comes around again. February has 29 days in Years 1, 5, 9, and so on, and 28 days otherwise. Weather changes when the date enters a new month. Every beat of a battle stays on that date and uses the weather of the enclosing hex. The date is shown whether or not this bonus is on.
 
-Weather is Mild, Rain, Snow, or Heat, from a fixed monthly climate, not a roll. A month is snow when its mean temperature is at or below 0°C; otherwise rain when precipitation is at least 120 mm; otherwise heat when the mean is at least 23°C; otherwise mild. A hot wet month displays as rain and still counts as heat. Every hex, land or water, uses the mean of a 10-arc-minute box around its centroid. A hex the climate raster does not cover copies the nearest sampled hex within the search radius, and is mild all year when none is that close ([terrain pipeline](https://github.com/michael-kitchin/agent-wars/blob/v3.10.2/doc/terrain-pipeline.md)).
+Weather is Mild, Rain, Snow, or Heat, from a fixed monthly climate, not a roll. A month is snow when its mean temperature is at or below 0°C; otherwise rain when precipitation is at least 120 mm; otherwise heat when the mean is at least 23°C; otherwise mild. A hot wet month displays as rain and still counts as heat. Every hex, land or water, uses the mean of a 10-arc-minute box around its centroid. A hex the climate raster does not cover copies the nearest sampled hex within the search radius, and is mild all year when none is that close ([terrain pipeline](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/terrain-pipeline.md)).
 
 A unit is tagged for rain, snow, or heat when its birth hex has that condition in at least 3 of 12 months. Mild is never a tag. At most two tags. When three qualify, the two with more months are kept; equal counts keep snow, then heat, then rain. Tags are shown in the order snow, rain, heat. No birth hex means no tags. Sub-units inherit the parent.
 
@@ -389,7 +389,7 @@ The points are added after the floor of 2, in the same place as the origin bonus
 
 The unit-flag tooltip lists Tech for a Basic or Advanced unit, with that tier's icon and word. The world-hex tooltip and the single-hex build popup use that same icon and word for the tier of units the hex produces, from the hex's generated urban count, including after its cities are destroyed. The multi-hex build popup lists each selected tier once, Basic then Advanced, with that same icon and word.
 
-A match with tech off omits the unit line, the world-hex line, and both build-popup lines. A hex that produces no units omits its line, and the multi-hex line is omitted when no selected hex produces units. A zoomed cell and a battle cell omit the world-hex line ([hex tooltips](https://github.com/michael-kitchin/agent-wars/blob/v3.10.2/doc/ux/hex-tooltips.md), [build popup](https://github.com/michael-kitchin/agent-wars/blob/v3.10.2/doc/ux/build-popup.md), [multi-hex build popup](https://github.com/michael-kitchin/agent-wars/blob/v3.10.2/doc/ux/multi-hex-build-popup.md)).
+A match with tech off omits the unit line, the world-hex line, and both build-popup lines. A hex that produces no units omits its line, and the multi-hex line is omitted when no selected hex produces units. A zoomed cell and a battle cell omit the world-hex line ([hex tooltips](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/hex-tooltips.md), [build popup](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/build-popup.md), [multi-hex build popup](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/multi-hex-build-popup.md)).
 
 With the option off, the combat paragraph does not mention tech. With it on, `assess_unit` reports `techLevel`, `estimate_combat` reports effective values plus `techBonus`, and the briefing Bonus cell names the clause.
 
@@ -417,7 +417,7 @@ Cover lowers the shooter's attack hit number based on the **target's** terrain. 
   A city hex also has cover 2 against ground and naval fire and 1 against air strikes. A rugged hex also has cover 2 against ground and naval fire. Each column uses the higher of the terrain cover and those values. The urban and rubble flags do not add cover on the strategic map.
 - **Battle source:** the target cell's effective terrain kind (a cell without its own kind takes the battle hex's kind, as movement does), plus its urban and rubble flags. When a cell has both, the larger cover applies in each column.
 
-`estimate_combat` subtracts the same cover from ranged attack values, and the AI combat rules paragraph always states it. Hex tooltips include that cover on the Effects line, with an up icon for 1 and a double up icon for 2, labeled Ground & Naval Cover and Air Cover. The effects tooltip names the cover source while aiming at covered units, and a ranged aim on that tooltip also shows the wipe chance, the chance at least one hit lands, and the chance of losing a unit ([hex tooltips](https://github.com/michael-kitchin/agent-wars/blob/v3.10.2/doc/ux/hex-tooltips.md)).
+`estimate_combat` subtracts the same cover from ranged attack values, and the AI combat rules paragraph always states it. Hex tooltips include that cover on the Effects line, with an up icon for 1 and a double up icon for 2, labeled Ground & Naval Cover and Air Cover. The effects tooltip names the cover source while aiming at covered units, and a ranged aim on that tooltip also shows the wipe chance, the chance at least one hit lands, and the chance of losing a unit ([hex tooltips](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/hex-tooltips.md)).
 
 #### Reference odds
 
@@ -652,7 +652,7 @@ Players can reassign cargo via the stack popup UI, which shows one dropdown per 
 
 ### 9.2 Embark and disembark
 
-When a strategic turn becomes ready, after fog refresh and before the save, an AI seat's sea operation, a raid or a campaign lift, embarks ground units that have reached its muster port once its muster is ready (every troop and the ships they need are there, or the muster has timed out; see [hybrid-ai.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.2/doc/hybrid-ai.md)).
+When a strategic turn becomes ready, after fog refresh and before the save, an AI seat's sea operation, a raid or a campaign lift, embarks ground units that have reached its muster port once its muster is ready (every troop and the ships they need are there, or the muster has timed out; see [hybrid-ai.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/hybrid-ai.md)).
 
 At the timeout a raid sails only when the ships at the port can carry at least `SEA_RAID_TIMEOUT_MIN_SHARE` (75%) of its remaining troops and at least `OPERATION_MIN_GROUND_UNITS`; otherwise it is called off. A campaign lift needs only its own minimum and unloads cargo whose ship has reached the landing or the home port (`advanceOperationsAfterTurn`).
 
@@ -683,7 +683,7 @@ A destroyed carrier takes the land units assigned to it. A land unit that has al
 - **Strategic terrain modifiers beyond cover:** Armor stop and strategic cover are live on both maps (§3). Tactical terrain modifiers are live (§12).
 - **Unit hit points:** Instead of one hit = one unit lost.
 - **Infrastructure rebuilding:** If permanent destruction proves too punishing.
-- **Turn replay.** Save and load are shipped. See [save-files.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.2/doc/save-files.md).
+- **Turn replay.** Save and load are shipped. See [save-files.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/save-files.md).
 - **AI-initiated tactical bail-out as a distinct order.** An AI-only battle uses the `exitBattle` flag in §12.8. A human battle has no model bail-out. The header control remains the player's.
 
 ---
@@ -858,7 +858,7 @@ When the AI plays a tactical battle, the LLM receives a tactical briefing: full 
 
 In an AI-only battle with the talk stage on, the briefing also shows each commander its own agreements with the other side, which it cannot change in battle, and from the second beat the game's count of last beat's attack shots and melee (`buildBattleTruceText`). The count leaves out return fire and anti-air, and the prompt says so. In a match that offers no agreement kind, the briefing keeps the count and shows no agreement (`sideAgreementsShownInBattle`).
 
-Standing orders do not move sub-units. Each commander in an AI-only battle is consulted at most once per beat, the lead seat first, then the other. A reply that sets `exitBattle` and carries no orders stays stored (`tacticalDraftAlreadyDecided`). Once `aiOnlyEndReason` is set, no further consult starts for that battle. See [ai-commander-prompts/tactical-prompt.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.2/doc/ai-commander-prompts/tactical-prompt.md).
+Standing orders do not move sub-units. Each commander in an AI-only battle is consulted at most once per beat, the lead seat first, then the other. A reply that sets `exitBattle` and carries no orders stays stored (`tacticalDraftAlreadyDecided`). Once `aiOnlyEndReason` is set, no further consult starts for that battle. See [ai-commander-prompts/tactical-prompt.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ai-commander-prompts/tactical-prompt.md).
 
 ---
 
@@ -885,7 +885,7 @@ Air strike overlays complete before ranged overlays begin. Ranged overlays never
 
 A unit removed during the air-strike stage, including by anti-air or infrastructure counter-fire, stays through that stage's red X and is not drawn again, including on the flight home. A unit removed by ranged fire, including return fire, stays through the ranged red X and is not drawn from movement onward. A melee victim stays through the melee red X. It is drawn moving only when it dies on the march destination, and a death on the origin does not glide. An unknown casualty hex shows the unknown-battle marker and does not gain the removed unit's icon. A survivor on that hex stays.
 
-Dice chips listing every die rolled in the air strike, ranged, and melee phases sit on top of every other playback layer. Each phase's chips appear with its lightning and stay up for twice the time from that lightning through its casualties, which can run past the other stages. They are not drawn on hexes that were outside the player's vision both before and after the turn. See [resolution-playback.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.2/doc/ux/resolution-playback.md).
+Dice chips listing every die rolled in the air strike, ranged, and melee phases sit on top of every other playback layer. Each phase's chips appear with its lightning and stay up for twice the time from that lightning through its casualties, which can run past the other stages. They are not drawn on hexes that were outside the player's vision both before and after the turn. See [resolution-playback.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/resolution-playback.md).
 
 ### 13.2 Tactical battle animation
 
@@ -897,7 +897,7 @@ The tactical battle UI displays the battlefield from the opening of §12, with e
 
 ## 14. Win conditions (live scenario)
 
-The shipped scenario id is `region_vs_region`. Details: [region-vs-region.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.2/doc/region-vs-region.md). After combat, production, and control updates, `decideEndOfTurnOutcome` in `src/main/gameActions/endOfTurnOutcomeRules.ts` knocks out every active seat that meets any of these, and stores every reason that holds:
+The shipped scenario id is `region_vs_region`. Details: [region-vs-region.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/region-vs-region.md). After combat, production, and control updates, `decideEndOfTurnOutcome` in `src/main/gameActions/endOfTurnOutcomeRules.ts` knocks out every active seat that meets any of these, and stores every reason that holds:
 
 1. **Home control.** Other seats and Neutral together hold at least 80% on the global map (`GLOBAL_HOME_CONTROL_WIN_MIN_URBAN_SHARE`) or 90% on a regional map (`REGIONAL_HOME_CONTROL_WIN_MIN_URBAN_SHARE`) of this seat's home's original urban cells (`controlWinMinUrbanShare` on the loaded map). A home hex held by another seat or by Neutral is lost, and a hex with no controller counts for no one. Bombing does not lower the target. A home with no original urban cells, or a match whose classification cache is not loaded, uses the every-hex fallback: the seat is out only when every home hex is lost. A fortified hex still counts for its current controller until `fortifiedCount` is 0 (§4.6). The seat holding the most of the home is credited as `outBy`; Neutral is never credited.
 2. **No city hexes.** The seat controls no strategic hex whose current `urbanHexCount` is greater than zero.

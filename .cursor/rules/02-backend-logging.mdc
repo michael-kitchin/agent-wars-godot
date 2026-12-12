@@ -7,6 +7,8 @@ alwaysApply: true
 
 Backend code is `AgentWars.Core` and `AgentWars.Host`. Log through the project's one logger, which lives in `AgentWars.Core` and has trace, debug, info, and error levels. `AgentWars.Godot` uses the same logger for its errors, but the call-logging levels below do not apply to it. In all projects, outside the logger and its output sinks, do not call `Console`, `Debug.WriteLine`, or `GD.Print`, and do not add another logging library.
 
+The disposable toy in `learning/HexToy/` cannot share the port's logger. Its `ToyLog` class is its only output point and stands in for the logger there.
+
 The logger does not exist yet. The first change that needs it creates it and adds its type name and path to this rule.
 
 `AgentWars.Presentation` does not log. The code that calls a presentation function logs at the boundary when the call is worth recording.

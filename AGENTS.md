@@ -20,7 +20,9 @@ The design rules in [doc/architecture-v1.md](doc/architecture-v1.md) do not bend
 
 ## The Reference Build
 
-The reference is the Electron game at tag `v3.10.2` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.2). A local clone usually sits beside this repository at `../agent-wars-public`. Its working tree may be newer than the tag, so read files at the tag, for example `git -C ../agent-wars-public show v3.10.2:doc/hybrid-ai.md`.
+The reference is the Electron game at tag `v3.10.3` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3). A local clone usually sits beside this repository at `../agent-wars-public`. Its working tree may be newer than the tag, so read files at the tag, for example `git -C ../agent-wars-public show v3.10.3:doc/hybrid-ai.md`.
+
+Golden data exported from the reference is in `reference/`, and match recordings will join it. [reference/README.md](reference/README.md) describes the formats.
 
 The reference is read-only from here. Never edit it as part of work in this repository.
 
@@ -40,9 +42,41 @@ Run these from the repository root once the solution exists:
 - **All automated tests:** `dotnet test` on the whole solution, which covers the unit, ported, parity, and H3 golden tests, plus every guardrail check the repository has by then. [doc/architecture-v1.md](doc/architecture-v1.md) lists the planned ones.
 - **The Godot client:** when your work changes `AgentWars.Godot`, run the project before you finish and check its output for errors. When a skill splits the work into stages, do this in its full-test stage. A clean build does not prove that a scene loads.
 
+The disposable Godot toy in `learning/HexToy/` has its own solution, and the port's own solution does not exist yet. Run these from the repository root in PowerShell, starting with the first line, because a shell started before `GODOT_PATH` was set does not see it:
+
+```powershell
+$env:GODOT_PATH = [Environment]::GetEnvironmentVariable('GODOT_PATH', 'User')
+dotnet build learning/HexToy/HexToy.slnx
+dotnet test learning/HexToy/HexToy.Logic.Tests
+& $env:GODOT_PATH --headless --path learning/HexToy/HexToy.Client --import
+python learning/HexToy/check_scene.py
+```
+
+Build before every import, load check or scene edit, because Godot runs the last built assembly. Godot exits with code 0 even when a script fails, so `check_scene.py` reads its output instead.
+
 When a check cannot run, such as when Godot is not installed, say so in your summary. Do not report it as passed.
 
 When you add a project, script, or check, add its command to this section.
+
+### Godot Setup
+
+The Godot work uses the 4.7.2 .NET (mono) release, even when a newer one exists. Install it like this:
+
+- Download `Godot_v4.7.2-stable_mono_win64.zip` and `SHA512-SUMS.txt` from the `4.7.2-stable` release of the Godot GitHub repository.
+- Compare the zip's SHA-512 sum with its line in the sums file before you unpack it. Stop if they differ.
+- Unpack it outside the repository, then set the user environment variable `GODOT_PATH` to the **console** program (`..._console.exe`), because that is the one that returns its output.
+- Check the install: `& $env:GODOT_PATH --version` prints a value that starts with `4.7.2.stable.mono`.
+
+Never commit a machine path. A shell started before you set the variable does not see it, so read it again with `[Environment]::GetEnvironmentVariable('GODOT_PATH', 'User')`.
+
+### MCP Servers
+
+The repository configures two Godot MCP servers in `.cursor/mcp.json` for Cursor and `.mcp.json` for Claude Code. Both read `GODOT_PATH` from the environment.
+
+- **`godot-run`** (`@coding-solo/godot-mcp`) runs a project and returns its output and errors. Use `run_project`, wait about 20 seconds because output arrives late, then `get_debug_output` and `stop_project`.
+- **`godot-scene`** (`@tugcantopaloglu/godot-mcp`) reads and edits scenes, and can drive a running game. In its compact mode it exposes `godot_catalog`, which lists operations, and `godot_call`, which runs one by name.
+
+Both versions are pinned. Change a version on purpose, after testing the new one, and never let `npx` pick the latest. Build the C# project before `attach_script`, because it fails with "associated class could not be found" for a class that has not been built. `godot-scene` can run code in the game, so use it only on this repository, and keep `GODOT_MCP_ALLOWED_DIRS` at the repository root.
 
 ## Keep `doc/` Current
 
@@ -63,7 +97,7 @@ A design note or execution plan in `.spec` does not by itself call for a `doc/` 
 
 Follow **Which Side Wins a Disagreement** in [doc/README.md](doc/README.md). In short:
 
-- **Mechanics:** the reference code at `v3.10.2` wins until the core passes its parity gate. After that, the C# engine wins. Either way, the document gets fixed.
+- **Mechanics:** the reference code at `v3.10.3` wins until the core passes its parity gate. After that, the C# engine wins. Either way, the document gets fixed.
 - **Architecture:** once code exists, the code wins over the architecture document, except on the design rules above. Code that breaks one of those is a bug.
 - **UX:** the UX documents are normative for user-visible behavior. A mismatch is either a code bug or an intended behavior change, and the change that alters behavior also updates the document.
 - **Naming:** when an identifier disagrees with rule 14, fix the identifier.
