@@ -82,9 +82,9 @@ The development tools don't ship either. They are the two Godot MCP servers, `@c
 
 ## Checks
 
-Neither check is built yet.
+The notices check is built. The release check is not.
 
-- **Notices check.** A script that compares shipped NuGet packages, vendored files and datasets against `THIRD-PARTY-NOTICES.md`, and fails the build when one is missing. It replaces the reference's npm-based `notices:check`, which cannot find a new dataset on its own either: datasets get fixed entries.
+- **Notices check.** **Built:** `dotnet test AgentWars.Guardrails.Tests`. It reads `obj/project.assets.json` of the core, host and presentation projects (indirect packages included) and the client's Godot SDK version, and requires a section in `THIRD-PARTY-NOTICES.md` for each shipped package, with its version and the word `Copyright`. It also requires the fixed credits of the datasets and the data-generation tools. It replaces the reference's npm-based `notices:check`, which cannot find a new dataset on its own either: datasets get fixed entries in the test. Build first, so that the assets files exist. A vendored file or a new dataset needs a new entry in the test, because it cannot be found by itself.
 - **Release check.** Before each release, confirm that the export folder holds Godot's notices and the .NET notices for the exact versions shipped.
 
 ---

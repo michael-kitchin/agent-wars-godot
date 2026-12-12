@@ -144,7 +144,7 @@ Follow **Which Side Wins a Disagreement** in [doc/README.md](doc/README.md). In 
 - Status lines that say nothing is built yet, in `doc/`, `README.md`, and this file, when your change makes them wrong.
 - References to TypeScript symbols in a mechanics document, when the C# symbol replaces them after parity.
 - The requirement text in the affected UX document when user-visible behavior changes. Where the spec is silent or ambiguous, add an Open Question instead of guessing a requirement.
-- `THIRD-PARTY-NOTICES.md` when you add, remove, or upgrade a NuGet package that ships, a vendored file, or a dataset behind generated data that ships. Create the file with the first such dependency, following [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md). Leave `LICENSE` as the unmodified MIT text.
+- `THIRD-PARTY-NOTICES.md` when you add, remove, or upgrade a NuGet package that ships, a vendored file, or a dataset behind generated data that ships. Create the file with the first such dependency, following [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md). A new dataset or vendored file also needs an entry in the notices check (`AgentWars.Guardrails.Tests/Notices`), and `dotnet test AgentWars.Guardrails.Tests` fails when a shipped package has no section. Leave `LICENSE` as the unmodified MIT text.
 
 ### When Nothing Covers the Change
 

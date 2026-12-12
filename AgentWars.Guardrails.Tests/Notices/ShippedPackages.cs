@@ -1,0 +1,79 @@
+using System.Collections.Immutable;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using AgentWars.Guardrails.Tests.Support;
+
+namespace AgentWars.Guardrails.Tests.Notices;
+
+/// <summary>Finds the packages that ship with the game.</summary>
+/// <remarks>
+/// <para>Purpose: Each shipped package needs a notice. The core, host and presentation projects report their packages, indirect ones included, in <c>obj/project.assets.json</c>. The client reports <c>GodotSharp</c> at the version of its SDK, plus its own package references.</para>
+/// <para>When to use: Call <see cref="Find"/> from the notices check. A project must be built (restored) first, and the check fails when its assets file is missing.</para>
+/// <para>Expected outcome: The name and version of each package, with no repeats. <c>GodotSharpEditor</c> and <c>Godot.SourceGenerators</c> do not ship.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public static partial class ShippedPackages
+{
+    /// <summary>The projects whose packages ship.</summary>
+    /// <remarks>
+    /// <para>Purpose: Test projects ship nothing, so they are left out.</para>
+    /// <para>When to use: By <see cref="Find"/>.</para>
+    /// <para>Expected outcome: Three projects.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly string[] AssetProjects = ["AgentWars.Core", "AgentWars.Host", "AgentWars.Presentation"];
+
+    /// <summary>Matches the SDK version in a project file's <c>Sdk</c> attribute.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads <c>4.7.2</c> out of <c>Godot.NET.Sdk/4.7.2</c>.</para>
+    /// <para>When to use: By <see cref="Find"/>.</para>
+    /// <para>Expected outcome: A group named <c>version</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [GeneratedRegex(@"Godot\.NET\.Sdk/(?<version>[^\s""]+)")]
+    private static partial Regex GodotSdk();
+
+    /// <summary>Lists the shipped packages of the repository.</summary>
+    /// <remarks>
+    /// <para>Purpose: The input of the notices check.</para>
+    /// <para>When to use: From the repository notices test.</para>
+    /// <para>Expected outcome: Pairs of package name and version, in ordinal order.</para>
+    /// </remarks>
+    /// <exception cref="FileNotFoundException">A project has no <c>obj/project.assets.json</c>, because it was not built.</exception>
+    /// <exception cref="InvalidDataException">The client's project file names no Godot SDK version.</exception>
+    public static ImmutableArray<(string Name, string Version)> Find()
+    {
+        string root = RepositoryFiles.Root();
+        HashSet<(string, string)> packages = [];
+        foreach (string project in AssetProjects)
+        {
+            string assets = Path.Combine(root, project, "obj", "project.assets.json");
+            using JsonDocument document = JsonDocument.Parse(File.ReadAllText(assets));
+            foreach (JsonProperty library in document.RootElement.GetProperty("libraries").EnumerateObject())
+            {
+                if (library.Value.GetProperty("type").GetString() == "package")
+                {
+                    string[] parts = library.Name.Split('/');
+                    packages.Add((parts[0], parts[1]));
+                }
+            }
+        }
+
+        string clientFile = Path.Combine(root, "AgentWars.Godot", "AgentWars.Godot.csproj");
+        string clientText = File.ReadAllText(clientFile);
+        Match sdk = GodotSdk().Match(clientText);
+        if (!sdk.Success)
+        {
+            throw new InvalidDataException($"{clientFile} names no Godot.NET.Sdk version.");
+        }
+
+        packages.Add(("GodotSharp", sdk.Groups["version"].Value));
+        foreach (XElement reference in XDocument.Parse(clientText).Descendants("PackageReference"))
+        {
+            packages.Add((reference.Attribute("Include")?.Value ?? string.Empty, reference.Attribute("Version")?.Value ?? string.Empty));
+        }
+
+        return [.. packages.OrderBy(package => package.Item1, StringComparer.Ordinal)];
+    }
+}
