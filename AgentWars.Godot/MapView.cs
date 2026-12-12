@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Elevation;
@@ -98,6 +100,51 @@ public sealed partial class MapView : Node3D
     /// </remarks>
     private LoadedMap? _loaded;
 
+    /// <summary>The label that describes the selected hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows the hex ID, its terrain and its height.</para>
+    /// <para>When to use: By <see cref="Select"/>.</para>
+    /// <para>Expected outcome: Set in <see cref="_Ready"/>, empty with no selection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private Label _info = null!;
+
+    /// <summary>The textures that hold each hex's look.</summary>
+    /// <remarks>
+    /// <para>Purpose: Updated when the selection changes.</para>
+    /// <para>When to use: By <see cref="Select"/>.</para>
+    /// <para>Expected outcome: Set when the load completes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private CellLookLayer? _looks;
+
+    /// <summary>The made-up board that gives hexes their sides and fog.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sample content until seat views drive the map.</para>
+    /// <para>When to use: By <see cref="Select"/>.</para>
+    /// <para>Expected outcome: Set when the load completes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private SampleBoard? _board;
+
+    /// <summary>The picker of the loaded map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns a click's ray into a hex.</para>
+    /// <para>When to use: By <see cref="OnClicked"/>.</para>
+    /// <para>Expected outcome: Set when the load completes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private SurfacePicker? _picker;
+
+    /// <summary>The selected hex, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Drives the selection flag.</para>
+    /// <para>When to use: By <see cref="Select"/>.</para>
+    /// <para>Expected outcome: Null at start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private HexCell? _selected;
+
     /// <summary>Tells whether the map is built and drawn.</summary>
     /// <remarks>
     /// <para>Purpose: The screenshot waits for it.</para>
@@ -147,7 +194,10 @@ public sealed partial class MapView : Node3D
         var layer = new CanvasLayer();
         _message = new Label { Text = "Loading", Position = new Vector2(16f, 12f) };
         layer.AddChild(_message);
+        _info = new Label { Position = new Vector2(16f, 40f) };
+        layer.AddChild(_info);
         AddChild(layer);
+        _rig.Clicked += OnClicked;
         StartLoad();
         if (_options.Screenshot is string path)
         {
@@ -189,6 +239,7 @@ public sealed partial class MapView : Node3D
     /// </remarks>
     public override void _ExitTree()
     {
+        _rig.Clicked -= OnClicked;
         _gate.Close();
         _cancellation.Cancel();
         _loaded?.Pack.Dispose();
@@ -254,8 +305,84 @@ public sealed partial class MapView : Node3D
             GameLog.Error(new ArgumentException(problem), "Launch option problem");
         }
 
+        _board = SampleBoard.Create(loaded.Map);
+        _picker = new SurfacePicker(loaded.Ground.Surface);
+        ImmutableArray<CellLook> looks = _board.Looks(loaded.Ground.Surface.Cells, null);
+        var offMap = new CellLook(TerrainPalette.OffMap, default, 0.0, false, false);
+        _looks = new CellLookLayer(terrain.Material!, CellLookTable.EncodeColors(looks, offMap), CellLookTable.EncodeFlags(looks));
+        if (_options.Select is string chosen)
+        {
+            SelectText(chosen);
+        }
+
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, _options.View, target, _options.Turn);
         _message.Text = string.Empty;
         GameLog.Info("Map {0} ready", _options.MapId);
+    }
+
+    /// <summary>Selects the hex under a click.</summary>
+    /// <remarks>
+    /// <para>Purpose: Casts the ray through the picker, which accepts any X on a wrapping map. A click off the map clears the selection.</para>
+    /// <para>When to use: Called by the camera rig for a press that moved less than 5 pixels.</para>
+    /// <para>Expected outcome: The selection and the label change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="screen">The pointer position in the viewport.</param>
+    private void OnClicked(Vector2 screen)
+    {
+        if (_terrain?.Ground is not DrawnGround ground || _picker is null)
+        {
+            return;
+        }
+
+        Select(_picker.CellAt(ground, _rig.RayAt(screen)));
+    }
+
+    /// <summary>Selects a hex given as text, as the <c>select</c> option does.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a launch option select a hex as a click would.</para>
+    /// <para>When to use: After the map is built.</para>
+    /// <para>Expected outcome: The hex is selected, or an error is logged when it is not on the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The H3 text.</param>
+    private void SelectText(string text)
+    {
+        try
+        {
+            var cell = HexCell.Parse(text);
+            if (_loaded?.Ground.Surface.Cells.Contains(cell) == true)
+            {
+                Select(cell);
+                return;
+            }
+        }
+        catch (ArgumentException)
+        {
+            // Reported below with the same message.
+        }
+
+        GameLog.Error(new ArgumentException(text), "The select option is not a hex of this map");
+    }
+
+    /// <summary>Selects a hex or clears the selection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Updates only the flags texture, and shows the hex ID, its terrain and its height.</para>
+    /// <para>When to use: On a click or the select option.</para>
+    /// <para>Expected outcome: The hex shows its selection band.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex, or null to clear.</param>
+    private void Select(HexCell? cell)
+    {
+        if (_board is null || _looks is null || _loaded is null)
+        {
+            return;
+        }
+
+        _selected = cell;
+        MapSurface surface = _loaded.Ground.Surface;
+        _looks.UpdateFlags(CellLookTable.EncodeFlags(_board.Looks(surface.Cells, _selected)));
+        _info.Text = cell is HexCell chosen ? CellDescription.Describe(_loaded.Map, surface, chosen) : string.Empty;
     }
 }

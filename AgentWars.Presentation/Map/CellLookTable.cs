@@ -1,0 +1,59 @@
+namespace AgentWars.Presentation.Map;
+
+/// <summary>The bytes of the two small textures that tell the shader how each hex looks.</summary>
+/// <remarks>
+/// <para>Purpose: Each texture has one column for each cell number, so column 0 is the ground off the map. <c>cell_colors</c> is RGBA with two rows: the ground color, then the side color with the tint strength as alpha. <c>cell_flags</c> is RGBA with one row: fog in red, selection in green, and 255 in blue when the cell is on the map.</para>
+/// <para>When to use: When a map loads, and again for the flags when the selection changes.</para>
+/// <para>Expected outcome: Byte arrays that upload as textures.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public static class CellLookTable
+{
+    /// <summary>Encodes the colors of every cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Row 0 holds the ground colors and row 1 the side colors with tint alpha, each with <paramref name="offMap"/> in column 0.</para>
+    /// <para>When to use: When a map loads.</para>
+    /// <para>Expected outcome: <c>(looks.Count + 1) * 8</c> bytes, row after row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="looks">The looks of the cells in cell order, so that cell number n is <c>looks[n - 1]</c>.</param>
+    /// <param name="offMap">The look of the ground off the map.</param>
+    public static byte[] EncodeColors(IReadOnlyList<CellLook> looks, CellLook offMap)
+    {
+        int width = looks.Count + 1;
+        byte[] bytes = new byte[width * 8];
+        for (int column = 0; column < width; column++)
+        {
+            CellLook look = column == 0 ? offMap : looks[column - 1];
+            int ground = column * 4;
+            int side = (width + column) * 4;
+            (bytes[ground], bytes[ground + 1], bytes[ground + 2], bytes[ground + 3]) = (look.Ground.R, look.Ground.G, look.Ground.B, 255);
+            (bytes[side], bytes[side + 1], bytes[side + 2], bytes[side + 3]) = (look.Side.R, look.Side.G, look.Side.B, (byte)Math.Round(Math.Clamp(look.Tint, 0.0, 1.0) * 255.0));
+        }
+
+        return bytes;
+    }
+
+    /// <summary>Encodes the fog and selection flags of every cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fog in red, selection in green, and 255 in blue on the map. Column 0 is off the map and has none of them.</para>
+    /// <para>When to use: When a map loads and whenever the selection changes.</para>
+    /// <para>Expected outcome: <c>(looks.Count + 1) * 4</c> bytes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="looks">The looks of the cells in cell order.</param>
+    public static byte[] EncodeFlags(IReadOnlyList<CellLook> looks)
+    {
+        byte[] bytes = new byte[(looks.Count + 1) * 4];
+        for (int index = 0; index < looks.Count; index++)
+        {
+            int at = (index + 1) * 4;
+            bytes[at] = looks[index].Fogged ? (byte)255 : (byte)0;
+            bytes[at + 1] = looks[index].Selected ? (byte)255 : (byte)0;
+            bytes[at + 2] = 255;
+            bytes[at + 3] = 255;
+        }
+
+        return bytes;
+    }
+}

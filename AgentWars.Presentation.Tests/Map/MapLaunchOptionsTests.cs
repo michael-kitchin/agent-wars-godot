@@ -36,8 +36,8 @@ public sealed class MapLaunchOptionsTests
     [Fact]
     public void EveryOptionIsRead()
     {
-        MapLaunchOptions options = MapLaunchOptions.Parse(["map=western_europe", "projection=mercator", "relief=high", "view=close", "look=831f9dfffffffff", "turn=22.5", "screenshot=a.png"]);
-        Assert.Equal(("western_europe", "mercator", "high", "close", "831f9dfffffffff", 22.5, "a.png"), (options.MapId, options.Projection, options.Relief, options.View, options.Look, options.Turn, options.Screenshot));
+        MapLaunchOptions options = MapLaunchOptions.Parse(["map=western_europe", "projection=mercator", "relief=high", "view=close", "look=831f9dfffffffff", "select=831969fffffffff", "turn=22.5", "screenshot=a.png"]);
+        Assert.Equal(("western_europe", "mercator", "high", "close", "831f9dfffffffff", 22.5, "a.png", "831969fffffffff"), (options.MapId, options.Projection, options.Relief, options.View, options.Look, options.Turn, options.Screenshot, options.Select));
         Assert.Empty(options.Problems);
     }
 

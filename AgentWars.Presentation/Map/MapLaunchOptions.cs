@@ -5,7 +5,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The options that choose what the map screen shows at start.</summary>
 /// <remarks>
-/// <para>Purpose: Parses the arguments after <c>--</c> on the command line: <c>map=</c>, <c>projection=miller|mercator</c>, <c>relief=off|default|high</c>, <c>view=wide|middle|close</c>, <c>look=&lt;cell&gt;</c>, <c>turn=&lt;degrees&gt;</c> and <c>screenshot=&lt;file&gt;</c>. A bad or unknown option is reported in <see cref="Problems"/> and its default is used, so a typo never stops the program.</para>
+/// <para>Purpose: Parses the arguments after <c>--</c> on the command line: <c>map=</c>, <c>projection=miller|mercator</c>, <c>relief=off|default|high</c>, <c>view=wide|middle|close</c>, <c>look=&lt;cell&gt;</c>, <c>select=&lt;cell&gt;</c>, <c>turn=&lt;degrees&gt;</c> and <c>screenshot=&lt;file&gt;</c>. A bad or unknown option is reported in <see cref="Problems"/> and its default is used, so a typo never stops the program.</para>
 /// <para>When to use: Once at start, with the arguments that follow <c>--</c>.</para>
 /// <para>Expected outcome: An immutable record. The defaults are the global map, Miller, Default relief and the wide view.</para>
 /// <para>Exceptions: None.</para>
@@ -65,6 +65,15 @@ public sealed record MapLaunchOptions
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public double Turn { get; init; }
+
+    /// <summary>The hex to select at start, as H3 text, or null for none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Selects a hex as a click would, so a screenshot can show it.</para>
+    /// <para>When to use: After the map loads.</para>
+    /// <para>Expected outcome: Null unless given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Select { get; init; }
 
     /// <summary>The file to save a picture to, or null for none.</summary>
     /// <remarks>
@@ -140,6 +149,8 @@ public sealed record MapLaunchOptions
                 return options with { Look = value };
             case "turn" when double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double degrees) && double.IsFinite(degrees):
                 return options with { Turn = degrees };
+            case "select" when value.Length > 0:
+                return options with { Select = value };
             case "screenshot" when value.Length > 0:
                 return options with { Screenshot = value };
             default:
