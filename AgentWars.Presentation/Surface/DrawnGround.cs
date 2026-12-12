@@ -152,6 +152,34 @@ public sealed class DrawnGround
         return _meters[(clampedRow * Mesh.VertexColumns) + wrappedColumn] * _scale;
     }
 
+    /// <summary>Gives the lowest and highest vertex in a block of the mesh.</summary>
+    /// <remarks>
+    /// <para>Purpose: The raised height range of a chunk, for its culling box.</para>
+    /// <para>When to use: When a chunk sets its custom box, and again after the exaggeration changes.</para>
+    /// <para>Expected outcome: Heights in world units, with the low value no greater than the high one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="firstColumn">The first vertex column.</param>
+    /// <param name="lastColumn">The last vertex column, included.</param>
+    /// <param name="firstRow">The first vertex row.</param>
+    /// <param name="lastRow">The last vertex row, included.</param>
+    public (double Low, double High) HeightRange(int firstColumn, int lastColumn, int firstRow, int lastRow)
+    {
+        float low = float.MaxValue;
+        float high = float.MinValue;
+        for (int row = firstRow; row <= lastRow; row++)
+        {
+            for (int column = firstColumn; column <= lastColumn; column++)
+            {
+                float meters = _meters[(row * Mesh.VertexColumns) + column];
+                low = Math.Min(low, meters);
+                high = Math.Max(high, meters);
+            }
+        }
+
+        return (low * _scale, high * _scale);
+    }
+
     /// <summary>Gives the height of the drawn triangles at a world position.</summary>
     /// <remarks>
     /// <para>Purpose: Finds the grid cell and the triangle of its diagonal split, and interpolates. A wrapping ground accepts any X. Beyond another ground's edge, the nearest edge is used.</para>

@@ -1,0 +1,278 @@
+using AgentWars.Presentation.Surface;
+using Godot;
+using GodotArray = Godot.Collections.Array;
+
+namespace AgentWars.Godot.Terrain;
+
+/// <summary>The raised ground of one map or battle.</summary>
+/// <remarks>
+/// <para>Purpose: Builds 16 columns of 16 chunks each from a surface. Each column is a <c>Node3D</c> so that anything that stands on it (trees, coins, route ribbons) can be its child and move with it. Each chunk is a plain grid mesh whose vertices the shader raises, and each has a custom box for its raised height range so that it is not culled by mistake. On a wrapping map the columns move by whole world widths to the place nearest the middle of the view, which is endless scrolling with one copy of the world.</para>
+/// <para>When to use: Add one under the map view after a load, call <see cref="Build"/> once, then <see cref="PlaceColumns"/> whenever the camera moves and <see cref="SetExaggeration"/> when the relief changes.</para>
+/// <para>Expected outcome: The ground is drawn at the frame's world position, centered on the origin.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed partial class TerrainView : Node3D
+{
+    /// <summary>The number of columns, and of chunks in each column.</summary>
+    /// <remarks>
+    /// <para>Purpose: The plan splits the mesh 16 by 16.</para>
+    /// <para>When to use: By the build.</para>
+    /// <para>Expected outcome: 16.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int Split = SurfaceMesh.Chunks;
+
+    /// <summary>The path of the terrain shader.</summary>
+    /// <remarks>
+    /// <para>Purpose: Where the shader lives in the project.</para>
+    /// <para>When to use: By the build.</para>
+    /// <para>Expected outcome: A resource path.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string ShaderPath = "res://Terrain/terrain.gdshader";
+
+    /// <summary>The 16 column nodes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the scroll move each column and lets layers add children.</para>
+    /// <para>When to use: By <see cref="PlaceColumns"/> and <see cref="ColumnAt"/>.</para>
+    /// <para>Expected outcome: Empty until <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly List<Node3D> _columns = [];
+
+    /// <summary>The chunk of each column and row, with its vertex range.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets <see cref="SetExaggeration"/> redo every custom box.</para>
+    /// <para>When to use: By the build and by <see cref="SetExaggeration"/>.</para>
+    /// <para>Expected outcome: 256 entries.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly List<(MeshInstance3D Node, int FirstColumn, int LastColumn, int FirstRow, int LastRow)> _chunks = [];
+
+    /// <summary>The offsets that the columns have now, in world widths.</summary>
+    /// <remarks>
+    /// <para>Purpose: Columns move only when their offset changes.</para>
+    /// <para>When to use: By <see cref="PlaceColumns"/>.</para>
+    /// <para>Expected outcome: Zeros after the build.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly double[] _offsets = new double[Split];
+
+    /// <summary>The material that every chunk shares.</summary>
+    /// <remarks>
+    /// <para>Purpose: One set of uniforms for the whole ground.</para>
+    /// <para>When to use: By the build and the setters.</para>
+    /// <para>Expected outcome: Null before the build.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ShaderMaterial? _material;
+
+    /// <summary>The ground that the view draws.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same triangles on the CPU, for picking and heights.</para>
+    /// <para>When to use: By picking and placement.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public DrawnGround? Ground { get; private set; }
+
+    /// <summary>Gives the shared material.</summary>
+    /// <remarks>
+    /// <para>Purpose: Later layers set their own uniforms on it.</para>
+    /// <para>When to use: After <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The material, or null before the build.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ShaderMaterial? Material => _material;
+
+    /// <summary>Builds the columns, chunks and textures.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the textures on the main thread from the worker's images, and the 256 chunk meshes.</para>
+    /// <para>When to use: Once, on the main thread, after the load.</para>
+    /// <para>Expected outcome: Sixteen column nodes under this node.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="images">The images from the worker.</param>
+    /// <param name="ground">The drawn ground.</param>
+    internal void Build(TerrainImages images, DrawnGround ground)
+    {
+        Ground = ground;
+        SurfaceFrame frame = ground.Surface.Frame;
+        _material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath) };
+        _material.SetShaderParameter("heights", ImageTexture.CreateFromImage(images.Heights));
+        _material.SetShaderParameter("cover", ImageTexture.CreateFromImage(images.Cover));
+        _material.SetShaderParameter("cell_numbers", ImageTexture.CreateFromImage(images.CellNumbers));
+        _material.SetShaderParameter("world_size", new Vector2((float)frame.WorldWidth, (float)frame.WorldDepth));
+        _material.SetShaderParameter("wraps", frame.Wraps);
+        _material.SetShaderParameter("height_scale", (float)(frame.UnitsPerMeter * ground.Exaggeration));
+        SurfaceMesh mesh = ground.Mesh;
+        int cellsAcross = mesh.Columns / Split;
+        int cellsDown = mesh.Rows / Split;
+        for (int column = 0; column < Split; column++)
+        {
+            var node = new Node3D { Name = $"Column{column}" };
+            AddChild(node);
+            _columns.Add(node);
+            for (int row = 0; row < Split; row++)
+            {
+                var chunk = new MeshInstance3D
+                {
+                    Name = $"Chunk{column}_{row}",
+                    Mesh = BuildChunk(mesh, column * cellsAcross, row * cellsDown, cellsAcross, cellsDown),
+                    MaterialOverride = _material,
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                };
+                node.AddChild(chunk);
+                _chunks.Add((chunk, column * cellsAcross, (column + 1) * cellsAcross, row * cellsDown, (row + 1) * cellsDown));
+            }
+        }
+
+        UpdateBoxes();
+    }
+
+    /// <summary>Gives the node of a column.</summary>
+    /// <remarks>
+    /// <para>Purpose: Trees, coins and ribbons are children of the column they stand on.</para>
+    /// <para>When to use: After <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The column's node.</para>
+    /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> when the index is not from 0 to 15.</para>
+    /// </remarks>
+    /// <param name="index">The column index, from the west.</param>
+    public Node3D ColumnAt(int index) => _columns[index];
+
+    /// <summary>Changes the relief factor.</summary>
+    /// <remarks>
+    /// <para>Purpose: Changes the shader's height scale, the CPU ground and every custom box together.</para>
+    /// <para>When to use: When the player picks another relief setting.</para>
+    /// <para>Expected outcome: The ground is drawn at the new height at once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="exaggeration">The new factor.</param>
+    public void SetExaggeration(double exaggeration)
+    {
+        if (Ground is null || _material is null)
+        {
+            return;
+        }
+
+        Ground = Ground.WithExaggeration(exaggeration);
+        _material.SetShaderParameter("height_scale", (float)(Ground.Surface.Frame.UnitsPerMeter * exaggeration));
+        UpdateBoxes();
+    }
+
+    /// <summary>Moves each column to the copy of the world nearest the middle of the view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Endless scrolling on a wrapping map. Only the columns whose offset changed move.</para>
+    /// <para>When to use: Whenever the camera moves, with the X halfway between the footprint's westernmost and easternmost corner.</para>
+    /// <para>Expected outcome: Each column sits at a whole number of world widths from its home. Does nothing on a map that does not wrap.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="middleX">The middle of the view.</param>
+    public void PlaceColumns(double middleX)
+    {
+        if (Ground is null || !Ground.Surface.Frame.Wraps)
+        {
+            return;
+        }
+
+        SurfaceFrame frame = Ground.Surface.Frame;
+        double columnWidth = frame.WorldWidth / Split;
+        for (int index = 0; index < Split; index++)
+        {
+            double home = (-frame.WorldWidth / 2.0) + ((index + 0.5) * columnWidth);
+            double offset = frame.WrapOffset(home, middleX);
+            if (offset != _offsets[index])
+            {
+                _offsets[index] = offset;
+                _columns[index].Position = new Vector3((float)offset, 0f, 0f);
+            }
+        }
+    }
+
+    /// <summary>Gives the current X offset of a column.</summary>
+    /// <remarks>
+    /// <para>Purpose: Layers that are not children of a column use it to follow the ground.</para>
+    /// <para>When to use: After <see cref="PlaceColumns"/>.</para>
+    /// <para>Expected outcome: A multiple of the world width.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="index">The column index.</param>
+    public double OffsetOf(int index) => _offsets[index];
+
+    /// <summary>Sets the custom box of every chunk to its raised height range.</summary>
+    /// <remarks>
+    /// <para>Purpose: The vertex shader raises vertices, so the flat box that the engine derives from the mesh would cull raised ground.</para>
+    /// <para>When to use: After the build and after an exaggeration change.</para>
+    /// <para>Expected outcome: Each box spans its chunk and its heights.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void UpdateBoxes()
+    {
+        if (Ground is null)
+        {
+            return;
+        }
+
+        SurfaceMesh mesh = Ground.Mesh;
+        foreach ((MeshInstance3D node, int firstColumn, int lastColumn, int firstRow, int lastRow) in _chunks)
+        {
+            (double low, double high) = Ground.HeightRange(firstColumn, lastColumn, firstRow, lastRow);
+            float x0 = (float)mesh.XAt(firstColumn);
+            float z0 = (float)mesh.ZAt(firstRow);
+            node.CustomAabb = new Aabb(new Vector3(x0, (float)low - 1f, z0), new Vector3((float)mesh.XAt(lastColumn) - x0, (float)(high - low) + 2f, (float)mesh.ZAt(lastRow) - z0));
+        }
+    }
+
+    /// <summary>Builds the mesh of one chunk.</summary>
+    /// <remarks>
+    /// <para>Purpose: A flat grid with texture coordinates. The shader sets the height. Each cell uses the split of <see cref="SurfaceMesh.Triangles"/>.</para>
+    /// <para>When to use: By the build.</para>
+    /// <para>Expected outcome: A mesh with one surface.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="mesh">The whole mesh's grid.</param>
+    /// <param name="firstColumn">The chunk's first grid column.</param>
+    /// <param name="firstRow">The chunk's first grid row.</param>
+    /// <param name="cellsAcross">The grid cells across the chunk.</param>
+    /// <param name="cellsDown">The grid cells down the chunk.</param>
+    private static ArrayMesh BuildChunk(SurfaceMesh mesh, int firstColumn, int firstRow, int cellsAcross, int cellsDown)
+    {
+        int stride = cellsAcross + 1;
+        var positions = new Vector3[stride * (cellsDown + 1)];
+        var coordinates = new Vector2[positions.Length];
+        for (int row = 0; row <= cellsDown; row++)
+        {
+            for (int column = 0; column <= cellsAcross; column++)
+            {
+                int index = (row * stride) + column;
+                positions[index] = new Vector3((float)mesh.XAt(firstColumn + column), 0f, (float)mesh.ZAt(firstRow + row));
+                coordinates[index] = new Vector2((float)(firstColumn + column) / mesh.Columns, (float)(firstRow + row) / mesh.Rows);
+            }
+        }
+
+        var indices = new int[cellsAcross * cellsDown * 6];
+        int next = 0;
+        for (int row = 0; row < cellsDown; row++)
+        {
+            for (int column = 0; column < cellsAcross; column++)
+            {
+                (int a, int b, int c, int d, int e, int f) = SurfaceMesh.Triangles((row * stride) + column, stride);
+                indices[next++] = a;
+                indices[next++] = b;
+                indices[next++] = c;
+                indices[next++] = d;
+                indices[next++] = e;
+                indices[next++] = f;
+            }
+        }
+
+        var arrays = new GodotArray();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = positions;
+        arrays[(int)Mesh.ArrayType.TexUV] = coordinates;
+        arrays[(int)Mesh.ArrayType.Index] = indices;
+        var result = new ArrayMesh();
+        result.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return result;
+    }
+}

@@ -127,11 +127,21 @@ public sealed class SurfaceMesh
     /// </remarks>
     /// <param name="cellColumn">The grid cell column.</param>
     /// <param name="cellRow">The grid cell row.</param>
-    public (int, int, int, int, int, int) TriangleIndices(int cellColumn, int cellRow)
+    public (int, int, int, int, int, int) TriangleIndices(int cellColumn, int cellRow) => Triangles((cellRow * VertexColumns) + cellColumn, VertexColumns);
+
+    /// <summary>Gives the six vertex indexes of a grid cell from its north-west vertex and the row stride.</summary>
+    /// <remarks>
+    /// <para>Purpose: The split rule for any vertex array, such as the one of a single chunk of the mesh, whose stride is smaller than the whole mesh's.</para>
+    /// <para>When to use: When a chunk builds its own index buffer.</para>
+    /// <para>Expected outcome: The same triangles as <see cref="TriangleIndices"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="northWest">The index of the cell's north-west vertex.</param>
+    /// <param name="stride">The number of vertices in a row of the array.</param>
+    public static (int, int, int, int, int, int) Triangles(int northWest, int stride)
     {
-        int northWest = (cellRow * VertexColumns) + cellColumn;
         int northEast = northWest + 1;
-        int southWest = northWest + VertexColumns;
+        int southWest = northWest + stride;
         int southEast = southWest + 1;
         return (northWest, northEast, southWest, northEast, southEast, southWest);
     }

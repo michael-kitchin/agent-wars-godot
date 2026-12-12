@@ -1,0 +1,359 @@
+using AgentWars.Presentation.Surface;
+using Godot;
+
+namespace AgentWars.Godot.Terrain;
+
+/// <summary>The map camera and its input.</summary>
+/// <remarks>
+/// <para>Purpose: Applies a <see cref="CameraPose"/> to a <c>Camera3D</c> and changes it from input: the wheel zooms, dragging with the left button pans so that the grabbed ground point stays under the pointer (on the plane at height 0), Q and E rotate while held, and Home resets. A press that moves less than 5 pixels is a click. The limits are worked out again whenever the viewport changes shape, and the distance is brought inside them in the same frame.</para>
+/// <para>When to use: Add one under the map view, call <see cref="Configure"/> after a map loads, and read <see cref="Pose"/> and <see cref="Aspect"/> each frame.</para>
+/// <para>Expected outcome: The camera looks at the target from the pose's distance at a tilt of 55 degrees, with a near plane of 1 unit and a far plane of 1,500.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed partial class CameraRig : Node3D
+{
+    /// <summary>The movement in pixels below which a press is a click.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a click from the start of a drag.</para>
+    /// <para>When to use: By the input handler.</para>
+    /// <para>Expected outcome: 5.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const float ClickPixels = 5f;
+
+    /// <summary>The rotation speed while Q or E is held, in degrees a second.</summary>
+    /// <remarks>
+    /// <para>Purpose: A steady turn.</para>
+    /// <para>When to use: By <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: 60.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const double TurnSpeed = 60.0;
+
+    /// <summary>The camera node.</summary>
+    /// <remarks>
+    /// <para>Purpose: The engine camera that the pose drives.</para>
+    /// <para>When to use: By the handlers.</para>
+    /// <para>Expected outcome: Set in <see cref="_Ready"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private Camera3D _camera = null!;
+
+    /// <summary>The limits for the current map and window shape.</summary>
+    /// <remarks>
+    /// <para>Purpose: Clamp the pose.</para>
+    /// <para>When to use: By every change of the pose.</para>
+    /// <para>Expected outcome: Null before <see cref="Configure"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private CameraLimits? _limits;
+
+    /// <summary>The pose that Home returns to.</summary>
+    /// <remarks>
+    /// <para>Purpose: The starting pose.</para>
+    /// <para>When to use: On Home.</para>
+    /// <para>Expected outcome: Set by <see cref="Configure"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private CameraPose _home;
+
+    /// <summary>The ground point that a drag grabbed, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps it under the pointer while dragging.</para>
+    /// <para>When to use: By the drag handler.</para>
+    /// <para>Expected outcome: Null when not dragging.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private Vector3? _grabbed;
+
+    /// <summary>Where the left button went down, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Measures how far a press moved.</para>
+    /// <para>When to use: By the click test.</para>
+    /// <para>Expected outcome: Null when the button is up.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private Vector2? _pressedAt;
+
+    /// <summary>Whether the press has moved far enough to be a drag.</summary>
+    /// <remarks>
+    /// <para>Purpose: A drag is not a click.</para>
+    /// <para>When to use: By the click test.</para>
+    /// <para>Expected outcome: False after a release.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool _moved;
+
+    /// <summary>The window's width divided by its height at the last check.</summary>
+    /// <remarks>
+    /// <para>Purpose: Detects a change of shape. Kept while the window has no size.</para>
+    /// <para>When to use: By <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: 16:9 until a size is known.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private double _aspect = 16.0 / 9.0;
+
+    /// <summary>Raised when a press ends without moving more than 5 pixels.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the map view select a hex.</para>
+    /// <para>When to use: Subscribe in the map view and unsubscribe in <c>_ExitTree</c>.</para>
+    /// <para>Expected outcome: The pointer position in the viewport.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<Vector2>? Clicked;
+
+    /// <summary>The pose now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Read by the terrain scroll and the light.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: A pose inside the limits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CameraPose Pose { get; private set; }
+
+    /// <summary>The window's width divided by its height.</summary>
+    /// <remarks>
+    /// <para>Purpose: Read by the footprint.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: A positive number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double Aspect => _aspect;
+
+    /// <summary>The limits now, or null before a map is set.</summary>
+    /// <remarks>
+    /// <para>Purpose: Read by tests and the panel.</para>
+    /// <para>When to use: After <see cref="Configure"/>.</para>
+    /// <para>Expected outcome: The limits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CameraLimits? Limits => _limits;
+
+    /// <summary>The camera node, for projecting rays.</summary>
+    /// <remarks>
+    /// <para>Purpose: Layers that need the engine camera read it here.</para>
+    /// <para>When to use: After the node is ready.</para>
+    /// <para>Expected outcome: The camera.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Camera3D Camera => _camera;
+
+    /// <summary>Creates the camera.</summary>
+    /// <remarks>
+    /// <para>Purpose: A vertical field of view of 45 degrees, a near plane of 1 unit and a far plane of 1,500, which covers the farthest ground at the widest distance in any window shape.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: A current camera under this node.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Ready()
+    {
+        _camera = new Camera3D { Name = "Camera", Near = 1f, Far = 1500f, Fov = (float)CameraPose.FieldOfViewDegrees, KeepAspect = Camera3D.KeepAspectEnum.Height, Current = true };
+        AddChild(_camera);
+    }
+
+    /// <summary>Sets the map's size and the first pose.</summary>
+    /// <remarks>
+    /// <para>Purpose: Works out the limits for the window and applies the pose.</para>
+    /// <para>When to use: After a map or battle loads.</para>
+    /// <para>Expected outcome: The pose is inside the limits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="worldWidth">The map's width in world units.</param>
+    /// <param name="worldDepth">The map's depth in world units.</param>
+    /// <param name="wraps">Whether the map wraps.</param>
+    /// <param name="view">The view name: wide, middle or close.</param>
+    /// <param name="target">The ground point to look at, X then Z.</param>
+    /// <param name="turn">The starting rotation in degrees.</param>
+    public void Configure(double worldWidth, double worldDepth, bool wraps, string view, (double X, double Z) target, double turn)
+    {
+        UpdateAspect();
+        _limits = new CameraLimits(worldWidth, worldDepth, wraps, _aspect);
+        _home = CameraPose.ForView(view, _limits, target.X, target.Z).Rotated(turn);
+        Apply(_home);
+    }
+
+    /// <summary>Handles the keys that turn the camera and the changes of the window's shape.</summary>
+    /// <remarks>
+    /// <para>Purpose: Q and E rotate while held, and a new window shape gives new limits.</para>
+    /// <para>When to use: Called by the engine each frame.</para>
+    /// <para>Expected outcome: The pose follows the keys.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public override void _Process(double delta)
+    {
+        if (_limits is null)
+        {
+            return;
+        }
+
+        double previous = _aspect;
+        UpdateAspect();
+        CameraPose pose = Pose;
+        if (Math.Abs(previous - _aspect) > 1e-9)
+        {
+            _limits = new CameraLimits(_limits.WorldWidth, _limits.WorldDepth, _limits.Wraps, _aspect);
+            pose = pose.WithDistance(pose.Distance, _limits).ClampedTo(_limits);
+        }
+
+        double turn = (Input.IsKeyPressed(Key.E) ? 1.0 : 0.0) - (Input.IsKeyPressed(Key.Q) ? 1.0 : 0.0);
+        if (turn != 0.0)
+        {
+            pose = pose.Rotated(turn * TurnSpeed * delta);
+        }
+
+        if (pose != Pose)
+        {
+            Apply(pose);
+        }
+    }
+
+    /// <summary>Handles the wheel, the drag, the click and Home.</summary>
+    /// <remarks>
+    /// <para>Purpose: The camera's input.</para>
+    /// <para>When to use: Called by the engine for input that nothing else used.</para>
+    /// <para>Expected outcome: The pose changes, or <see cref="Clicked"/> is raised.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="event">The input event.</param>
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (_limits is null)
+        {
+            return;
+        }
+
+        switch (@event)
+        {
+            case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp, Pressed: true }:
+                Apply(Pose.Zoomed(-1, _limits));
+                break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.WheelDown, Pressed: true }:
+                Apply(Pose.Zoomed(1, _limits));
+                break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
+                HandleButton(button);
+                break;
+            case InputEventMouseMotion motion when _pressedAt is Vector2 start:
+                HandleDrag(motion, start);
+                break;
+            case InputEventKey { Pressed: true, Keycode: Key.Home }:
+                Apply(_home);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>Gives the ray under a viewport position, in world space.</summary>
+    /// <remarks>
+    /// <para>Purpose: Layers pick hexes with it. The numbers are doubles, and the picker accepts any X on a wrapping map.</para>
+    /// <para>When to use: On a click.</para>
+    /// <para>Expected outcome: The ray from the camera through the position.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="screen">The position in the viewport.</param>
+    public GroundRayStart RayAt(Vector2 screen)
+    {
+        Vector3 origin = _camera.ProjectRayOrigin(screen);
+        Vector3 direction = _camera.ProjectRayNormal(screen);
+        return new GroundRayStart(origin.X, origin.Y, origin.Z, direction.X, direction.Y, direction.Z);
+    }
+
+    /// <summary>Starts or ends a press of the left button.</summary>
+    /// <remarks>
+    /// <para>Purpose: Remembers the grabbed ground point, and raises <see cref="Clicked"/> on a release that did not move.</para>
+    /// <para>When to use: By <see cref="_UnhandledInput"/>.</para>
+    /// <para>Expected outcome: The press state is updated.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="button">The button event.</param>
+    private void HandleButton(InputEventMouseButton button)
+    {
+        if (button.Pressed)
+        {
+            _pressedAt = button.Position;
+            _moved = false;
+            _grabbed = GroundUnder(button.Position);
+            return;
+        }
+
+        bool click = _pressedAt is not null && !_moved;
+        _pressedAt = null;
+        _grabbed = null;
+        _moved = false;
+        if (click)
+        {
+            Clicked?.Invoke(button.Position);
+        }
+    }
+
+    /// <summary>Pans so that the grabbed point stays under the pointer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Dragging moves the ground with the pointer.</para>
+    /// <para>When to use: By <see cref="_UnhandledInput"/> while the button is down.</para>
+    /// <para>Expected outcome: The target moves by the difference of the two ground points.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="motion">The motion event.</param>
+    /// <param name="start">Where the press began.</param>
+    private void HandleDrag(InputEventMouseMotion motion, Vector2 start)
+    {
+        if (!_moved && motion.Position.DistanceTo(start) < ClickPixels)
+        {
+            return;
+        }
+
+        _moved = true;
+        if (_grabbed is not Vector3 grabbed || GroundUnder(motion.Position) is not Vector3 now || _limits is null)
+        {
+            return;
+        }
+
+        CameraPose pose = Pose with { TargetX = Pose.TargetX + grabbed.X - now.X, TargetZ = Pose.TargetZ + grabbed.Z - now.Z };
+        Apply(pose.ClampedTo(_limits));
+    }
+
+    /// <summary>Finds the point on the plane at height 0 under a viewport position.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ground point for panning.</para>
+    /// <para>When to use: By the drag handlers.</para>
+    /// <para>Expected outcome: The point, or null when the ray misses the plane.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="screen">The viewport position.</param>
+    private Vector3? GroundUnder(Vector2 screen) =>
+        new Plane(Vector3.Up, 0f).IntersectsRay(_camera.ProjectRayOrigin(screen), _camera.ProjectRayNormal(screen));
+
+    /// <summary>Reads the viewport's shape, keeping the last one when it has no size.</summary>
+    /// <remarks>
+    /// <para>Purpose: A minimized window has no size, and the limit must not be worked out for it.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: <c>_aspect</c> holds the shape.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void UpdateAspect()
+    {
+        Vector2 size = GetViewport().GetVisibleRect().Size;
+        if (size.X > 0f && size.Y > 0f)
+        {
+            _aspect = size.X / size.Y;
+        }
+    }
+
+    /// <summary>Applies a pose to the camera node.</summary>
+    /// <remarks>
+    /// <para>Purpose: Moves the camera to the pose's position and looks at the target.</para>
+    /// <para>When to use: After every change of the pose.</para>
+    /// <para>Expected outcome: <see cref="Pose"/> equals the pose.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pose">The pose.</param>
+    private void Apply(CameraPose pose)
+    {
+        Pose = pose;
+        (double x, double y, double z) = pose.Position();
+        _camera.Position = new Vector3((float)x, (float)y, (float)z);
+        _camera.LookAt(new Vector3((float)pose.TargetX, 0f, (float)pose.TargetZ), Vector3.Up);
+    }
+}
