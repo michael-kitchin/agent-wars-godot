@@ -72,3 +72,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Random number generator for each purpose and replay | 2 | 0 | 0 | 0 | |
 | Unit types, unit IDs, side codes and nicknames | 0 | 0 | 0 | 0 | |
 | Map catalog, manifests and pack reader | 0 | 0 | 0 | 0 | |
+| Terrain, features and home regions | 1 | 0 | 0 | 0 | |
