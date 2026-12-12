@@ -38,7 +38,7 @@ The fourth audience is the reason the project exists: it is a learning and demon
 
 The Electron build serves one person at a time. Multiplayer serves a group, and AI commanders solve the usual problem of small-group strategy games: not enough players to fill a map. A match of two friends plus two AI commanders is a product no other game offers.
 
-**The risk:** grand strategy matches are long. People must be willing to schedule one. This has not been tested. Ask existing playtesters and the local user group before building networking (G6 prerequisite).
+**The risk:** grand strategy matches are long. People must be willing to schedule one. Two or three people have said they will play one (December 12, 2026). Whether they finish it is tested in G6.
 
 ### A Better Map Is a Hypothesis, Not a Given
 
@@ -67,7 +67,7 @@ The March research noted that no notable wargame had shipped on Electron, a narr
 ## Constraints on Fit
 
 - **Free forever.** A free Steam build follows the GitHub release. No signing or monetization is planned.
-- **Bring your own key.** Players need an OpenRouter account. The reference README puts a typical match with an inexpensive model at under a dollar; the host pays for every AI side in a networked match.
+- **Bring your own key.** Anyone who hosts or plays against AI commanders needs an OpenRouter account. A match with only human players needs none. The reference README puts a typical match with an inexpensive model at under a dollar; the host pays for every AI side in a networked match.
 - **Non-commercial data.** The terrain's land-cover source forbids commercial use of the application as distributed.
 - **Desktop only.** Godot's C# export does not target the web as of this writing.
 
@@ -78,7 +78,7 @@ The March research noted that no notable wargame had shipped on Electron, a narr
 | Signal | Measured at |
 |---|---|
 | Playtesters who knew the Electron build finish a full single-player match and find every function they used | End of G4 |
-| Two or three people say, before networking is built, that they will schedule a networked match | Before G6 |
+| Two or three people say, before networking is built, that they will schedule a networked match | Met December 12, 2026 |
 | Three people finish a networked match with AI commanders | End of G6 |
 | The same players, and viewers of a recorded match, prefer the Godot map | End of G7 |
 | Three people outside the project install and play on two platforms | End of G8 |

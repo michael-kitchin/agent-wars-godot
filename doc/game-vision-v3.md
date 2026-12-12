@@ -40,7 +40,7 @@ This version of the game is a port. The Electron build (3.10.3) is complete and 
 
 **Tactical level.** A battle shows the contested hex's 343 child cells (286 under one of H3's pentagons) plus three rings of neighboring cells, three resolutions finer. Terrain matters here: mountain passes, river valleys, coastal approaches, forests, roads and rails.
 
-**Presentation.** The Electron build draws a flat map over a self-hosted hillshade. The port uses a tilted 3D map with exaggerated relief, light terrain details and coin-like unit tokens, chosen in its UI design phase (December 11, 2026), and tests that choice in the foundation spike. The target is a stylized campaign map in the spirit of a Total War campaign map, not Total War fidelity.
+**Presentation.** The Electron build draws a flat map over a self-hosted hillshade. The port uses a tilted 3D map with exaggerated relief, light terrain details and coin-like unit tokens, chosen in its UI design phase (December 11, 2026), and tests that choice in G2.4, before any client is built. The target is a stylized campaign map in the spirit of a Total War campaign map, not Total War fidelity.
 
 ## Unit Roster: Design Approach
 
@@ -74,11 +74,11 @@ Dense data UI is Godot's weakest area compared with the web, and it is the port'
 
 Strategy wargame players frustrated by scripted AI opponents that cheat instead of think. The audience skews older, technical and patient: people who play Hearts of Iron IV, Strategic Command, Unity of Command or Combat Mission and wish the AI were smarter. They value transparency in game systems and find "bring your own AI" intriguing rather than intimidating.
 
-The port adds a second audience: small groups of friends who want one long match together, with AI commanders filling the empty seats. And it keeps a third: people who watch AI commanders fight on YouTube and at talks. More on fit in [market-fit-v1.md](market-fit-v1.md).
+The port adds a second audience: small groups of friends who want one long match together, with AI commanders filling the empty seats, or with no AI at all. And it keeps a third: people who watch AI commanders fight on YouTube and at talks. More on fit in [market-fit-v1.md](market-fit-v1.md).
 
 ## Multiplayer
 
-Any mix of human and AI sides, two to four in all, on any map. A single-player match is a match with one human side. The host owns the match and pays for its AI commanders. The first release supports LAN and direct connection. Matchmaking, relays and asynchronous turn exchange come later, if at all. The design is in [multiplayer-v1.md](multiplayer-v1.md).
+Any mix of human and AI sides, two to four in all, on any map, including matches with only humans or only AIs. A single-player match is a match with one human side. The host owns the match and pays for its AI commanders. The first release supports LAN and direct connection. Matchmaking, relays and asynchronous turn exchange come later, if at all. The design is in [multiplayer-v1.md](multiplayer-v1.md).
 
 ## How I'm Building It
 
@@ -100,4 +100,4 @@ Everything else, including more maps, alliances and matchmaking, is expansion on
 
 ## Development Approach
 
-The phases are in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md): close out and learn, design the UI, run a capped foundation spike with a hard gate, port the core to parity, build the client, present tactical battles, network multiplayer, a capped visual pass, and packaging. Every phase ends in something runnable or reviewable, and every phase boundary is a safe place to stop.
+The phases are in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md): the groundwork, then three steps. The first ports the core to parity, the second proves the map alongside it, and the third builds the client, tactical battles, networked multiplayer, a limited visual pass and the release. Every review point leaves something that runs, and is a safe place to stop.

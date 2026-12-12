@@ -11,6 +11,7 @@ Multiplayer is designed in from the start of the port, not added later. This doc
 **Goals:**
 
 - Any mix of human and AI seats in one match, two to four sides, on the global map or any regional map.
+- That includes matches with no AI seat at all (see Matches With No AI Seats).
 - The single-player game stays exactly as good. It is simply a match with one human seat.
 - Watching an AI-only match (the reference's Observe mode, used for the YouTube matches) keeps working.
 - LAN play, and play with a host whose port others can reach directly.
@@ -51,7 +52,30 @@ Orders a player committed before disconnecting still count for that turn, becaus
 
 A match option, "Pause and ask the host," instead pauses the match and lets the host choose: wait for the player, run standing orders, or hand the seat to an AI commander until the player rejoins and takes it back.
 
+**Pause on disconnect.** A match option for when no human is connected at all. It applies to matches that were set up with at least one human seat, so an AI-only match is never paused.
+
+| Value | What happens when every human has disconnected |
+|---|---|
+| **Any match** (the default) | The match pauses, with or without AI seats |
+| **All-human matches only** | A match with no AI seat pauses. A match with AI seats plays on, with the vacant seats on standing orders, and its model calls keep costing money |
+
+When a match pauses, the host saves it, stops the turn and beat timers, resolves nothing and starts no new AI consultation. A consultation that is already running may finish, and its orders are kept. The match resumes when any human rejoins, and the other vacant seats then follow the rules above.
+
+This option is separate from "Pause and ask the host," which covers one player dropping while others are still connected.
+
 **Turn timer.** Optional per match. When it runs out, unready human seats commit what they have. It never cuts off an AI consultation, which keeps its own deadline. When the turn timer is on, live battles also get a beat timer; when it runs out, unready beat orders commit. There's no separate option.
+
+---
+
+## Matches With No AI Seats
+
+Two to four humans can play with no AI commander, on any map and with every rule option. Such a match works like any other, with these differences:
+
+- **No key and no model calls.** Creating, hosting, joining and finishing the match needs no OpenRouter account, for anyone.
+- **Turns** resolve as soon as every human seat is Ready. There are no consultations to wait for.
+- **Tactical battles** between humans are offered by default (see Tactical Battles).
+- **Diplomacy** happens in Public and direct messages. Stances, recorded agreements and propaganda belong to AI commanders in the reference, so they do not appear, and the engine enforces no deal between humans.
+- **Neutral** plays by the engine's rules, as in any match, and never calls a model.
 
 ---
 
@@ -89,7 +113,9 @@ Options considered:
 | C. A match option | The host chooses A, B or off when creating the match | One more option to explain |
 | D. Simultaneous battles | Battles in different hexes run in parallel; the strategic turn waits for all of them | Most complex; resolution order across battles must stay deterministic |
 
-**Decided (December 11, 2026): C, with B as the default.** It keeps the single-player experience unchanged, avoids the worst waits, and leaves A available for small matches between friends.
+**Decided (December 11, 2026): C, with B as the default when the match has an AI seat. Decided (December 12, 2026): when every seat is human, A is the default,** because B would leave such a match with almost no battles. The lobby sets the default from the seats, and the host can change it before the match starts. It does not change during a match, even if a dropped player's seat is handed to an AI.
+
+B keeps the single-player experience unchanged, avoids the worst waits, and leaves A available for small matches between friends.
 
 Battles are offered after resolution, one at a time. While one is fought, the other humans wait and may watch. A player who watches a battle sees only what their own seat can see (everything, with fog off), because the host sends each client only its seat's view. Watching never shows a third party what the fighters see through fog.
 
@@ -141,7 +167,7 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 
 | Decision | Decide by | Decision or working assumption |
 |---|---|---|
-| Tactical battles with several humans | Decided December 11, 2026 | Match option, default human-against-AI only. A watcher sees only what their own seat can see |
+| Tactical battles with several humans | Decided December 11, 2026 | Match option. The default is human-against-AI only, or every battle when all seats are human (added December 12, 2026). A watcher sees only what their own seat can see |
 | What each human sees in charts, the relationship graph and replay | Decided December 11, 2026 | Only what their seat could know, until the match ends; then everything |
 | Messages between seats | Decided December 11, 2026 | Public messages to every human at once, plus direct messages to any one human or AI |
 | A disconnected human's seat | Decided December 11, 2026 | Standing orders with no pause by default. A match option pauses and asks the host: wait, standing orders, or hand the seat to an AI commander until the player rejoins |
@@ -149,5 +175,5 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 | What a knocked-out human sees | Decided December 11, 2026 | A match option while another human is still playing: own view by default, or every side |
 | Whether a knocked-out human can send messages | Decided December 11, 2026 | A second match option beside it, off by default |
 | Messages after the match | Decided December 11, 2026 | The recording opens fog-lifted to everyone; direct messages between humans stay private forever |
-| What happens when every human seat is vacant | Start of G6.1 | Not decided. The stub host plays the remaining turns without them, which with no AI seat takes no time at all |
+| What happens when every human seat is vacant | Decided December 12, 2026 | The Pause on disconnect match option: any match pauses by default, or only all-human ones. Not built yet. The stub host still plays the remaining turns without them |
 | Reclaiming or converting seats on load | Start of G3.8 | Any client may reclaim a vacant human seat; the host seat may convert it to AI |
