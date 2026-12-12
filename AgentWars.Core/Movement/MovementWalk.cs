@@ -37,7 +37,8 @@ internal static class MovementWalk
     /// <param name="maxDepth">The most steps to take.</param>
     /// <param name="rules">What may be left and what may be stepped on.</param>
     /// <param name="blocked">Hexes that may not be entered, or null.</param>
-    public static ImmutableArray<WalkStep> Run(GameMap map, HexCell origin, int maxDepth, WalkRules rules, ImmutableHashSet<HexCell>? blocked)
+    /// <param name="stopAt">A hex at which the walk ends when it is taken from the queue, or null to walk on. The steps found so far do not change, because a hex keeps the first hex it was reached from.</param>
+    public static ImmutableArray<WalkStep> Run(GameMap map, HexCell origin, int maxDepth, WalkRules rules, ImmutableHashSet<HexCell>? blocked, HexCell? stopAt = null)
     {
         if (!map.Hexes.ContainsKey(origin))
         {
@@ -49,6 +50,11 @@ internal static class MovementWalk
         for (int index = 0; index < steps.Count; index++)
         {
             WalkStep current = steps[index];
+            if (current.Cell == stopAt)
+            {
+                break;
+            }
+
             if (current.Depth >= maxDepth || !rules.CanLeave(current.Cell))
             {
                 continue;

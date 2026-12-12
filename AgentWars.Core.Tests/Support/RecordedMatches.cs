@@ -44,6 +44,14 @@ public static class RecordedMatches
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="name">The manifest name of the extract.</param>
-    private static IReadOnlyList<RecordedTurn> Read(string name) =>
-        [.. Files.Read(name).Select(entry => new RecordedTurn(entry))];
+    private static List<RecordedTurn> Read(string name)
+    {
+        List<RecordedTurn> turns = [];
+        foreach (GoldenCase entry in Files.Read(name))
+        {
+            turns.Add(new RecordedTurn(entry, turns.Count == 0 ? null : turns[^1]));
+        }
+
+        return turns;
+    }
 }

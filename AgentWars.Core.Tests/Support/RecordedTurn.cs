@@ -10,7 +10,8 @@ namespace AgentWars.Core.Tests.Support;
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Case">The case that holds <c>[match, turn]</c> and the result.</param>
-public sealed record RecordedTurn(GoldenCase Case)
+/// <param name="Previous">The turn before this one, or null for the first.</param>
+public sealed record RecordedTurn(GoldenCase Case, RecordedTurn? Previous)
 {
     /// <summary>The recorded match header.</summary>
     /// <remarks>
@@ -47,4 +48,18 @@ public sealed record RecordedTurn(GoldenCase Case)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool HasFog => Match.GetProperty("fog").GetBoolean();
+
+    /// <summary>The hex intel that each seat had while it planned this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only the first turn records it. Every later turn started with what the turn before left.</para>
+    /// <para>When to use: To rebuild what a seat could see when it chose an order.</para>
+    /// <para>Expected outcome: Rows of <c>[seat, cell, state, lastSeenTurn]</c>, or an empty list when fog is off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlyList<JsonElement> HexIntelBefore =>
+        !HasFog
+            ? []
+            : Result.TryGetProperty("hexIntelBefore", out JsonElement first)
+                ? [.. first.EnumerateArray()]
+                : Previous?.Result.GetProperty("hexIntelAfter").EnumerateArray().ToArray() ?? [];
 }

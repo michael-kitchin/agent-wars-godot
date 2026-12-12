@@ -43,6 +43,7 @@ The core builds these, and no game uses them yet. The reference symbols stay in 
 | The turn closes with the outcome and the next turn number (§14) | `TurnLifecycle.FinishTurn` in `AgentWars.Core/Turns` |
 | Rugged, arctic and city hexes, where armor must end its move, and sea access (§5) | `HexTraits`, `HexTraitRules` and `StrategicHex.HasSeaAccess` in `AgentWars.Core/Maps`, set by `GameMapLoader` |
 | Where a unit can go in one turn: land masses, armor stops, ships and land seaports (§3, movement) | `OneTurnMoves`, `MovementGround` and the internal `LandMovement`, `NavalMovement` and `MovementWalk` in `AgentWars.Core/Movement`. Weather is not ported, so a slowed unit goes as far as an unslowed one |
+| Routes over several turns, with enemy avoidance, a ship's change of destination toward water, and the split into turns (§3, movement) | `RoutePlanner`, `RouteRequest`, `Route` and `RouteResult` in `AgentWars.Core/Movement`. A route has no turn limit, and weather is not ported, so turns are those of unslowed units |
 
 ### Seats
 
