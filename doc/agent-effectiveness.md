@@ -23,7 +23,7 @@ Name a task by what it builds. Where a count is missing, write `Not recorded` an
 | Selection and token | 0 | 0 | 1 | 0 | |
 | Background survey | 0 | 0 | 2 | 0 | |
 | Peer link | 0 | 0 | 1 | 0 | |
-| Ready exchange | 0 | 1 | 2 | 0 | |
+| Ready exchange | 0 | 1 | 2 | 1 | |
 | Learning record | 0 | 0 | 0 | 0 | |
 
 ## Hypothesis

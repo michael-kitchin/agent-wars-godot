@@ -20,10 +20,23 @@ The last line is the load check. Godot exits with code 0 even when a script thro
 
 ## Two Copies
 
-Start the host first or the joiner first; the joiner keeps trying for 30 seconds. Each copy sends one ready message when it connects, and logs `HexToy peer ready:` followed by the other copy's role. The `--` is required, because Godot's user arguments are the ones after it. The port defaults to 47820, and the link accepts only connections from the same machine.
+Use two PowerShell terminals, both at the repository root. Each command holds its terminal until that copy's window closes, so pasting both into one terminal never runs them together.
+
+Start either copy first. The joiner tries for 30 seconds, then logs `No host found` and stops trying; restart it once a host is running.
+
+Each copy sends one ready message when it connects, and logs `HexToy peer ready:` followed by the other copy's role. The `--` is required, because Godot's user arguments are the ones after it. The port defaults to 47820, and the link accepts only connections from the same machine.
+
+Terminal 1, the host:
 
 ```powershell
+$env:GODOT_PATH = [Environment]::GetEnvironmentVariable('GODOT_PATH', 'User')
 & $env:GODOT_PATH --path learning/HexToy/HexToy.Client -- --role=host --port=47820
+```
+
+Terminal 2, the joiner:
+
+```powershell
+$env:GODOT_PATH = [Environment]::GetEnvironmentVariable('GODOT_PATH', 'User')
 & $env:GODOT_PATH --path learning/HexToy/HexToy.Client -- --role=join --port=47820
 ```
 

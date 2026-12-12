@@ -15,7 +15,7 @@ public sealed partial class PeerSession : Node
     /// <remarks>
     /// <para>Purpose: Ends the wait when no host ever starts.</para>
     /// <para>When to use: When a joining copy connects.</para>
-    /// <para>Expected outcome: A timeout error after 30 seconds without a host.</para>
+    /// <para>Expected outcome: A message that no host was found, after 30 seconds without one.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static readonly TimeSpan JoinTimeout = TimeSpan.FromSeconds(30);
@@ -88,7 +88,7 @@ public sealed partial class PeerSession : Node
 
     /// <summary>Runs the whole exchange on a worker thread.</summary>
     /// <remarks>
-    /// <para>Purpose: Connects, sends one ready message, then reads until the other side closes. A reset connection counts as a disconnection, cancellation on exit is silent, and any other exception is logged and shown as a failure.</para>
+    /// <para>Purpose: Connects, sends one ready message, then reads until the other side closes. A reset connection counts as a disconnection, a joiner that finds no host logs how to start one, cancellation on exit is silent, and any other exception is logged and shown as a failure.</para>
     /// <para>When to use: Only from the task started by <see cref="Start"/>.</para>
     /// <para>Expected outcome: Status and log calls are queued for the main thread, and the cancellation source is disposed on the main thread at the end. Once the node has left the tree they are dropped, and the garbage collector takes the source.</para>
     /// <para>Exceptions: None.</para>
@@ -111,6 +111,15 @@ public sealed partial class PeerSession : Node
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             // The scene is closing; nothing more to report.
+        }
+        catch (TimeoutException)
+        {
+            // Only a joiner times out, and the cure is to start a host, so a stack trace would not help.
+            _mainThread.Post(() =>
+            {
+                ToyLog.Info($"No host found on port {options.Port}. Start a copy with --role=host, then restart this one.");
+                Publish($"No host found on port {options.Port}");
+            });
         }
         catch (IOException exception)
         {
