@@ -15,4 +15,23 @@ namespace AgentWars.Core.Maps;
 /// <param name="Role">The role in a regional map, or <see cref="HexRole.None"/> on the global map.</param>
 /// <param name="LandMass">The land mass data.</param>
 /// <param name="Infrastructure">The urban cells, airports and seaports at the start.</param>
-public sealed record StrategicHex(HexCell Cell, TerrainKind Terrain, HexRole Role, LandMass LandMass, HexInfrastructure Infrastructure);
+public sealed record StrategicHex(HexCell Cell, TerrainKind Terrain, HexRole Role, LandMass LandMass, HexInfrastructure Infrastructure)
+{
+    /// <summary>The movement traits of the hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Armor must end its move on a rugged, arctic or city hex.</para>
+    /// <para>When to use: By movement and route rules.</para>
+    /// <para>Expected outcome: No traits when the hex is built by hand and the loader did not set them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HexTraits Traits { get; init; }
+
+    /// <summary>Whether the hex, or a neighbor on the map, is water or coast.</summary>
+    /// <remarks>
+    /// <para>Purpose: A ship can only be built or hired at a hex that it can sail out of.</para>
+    /// <para>When to use: By production and hiring rules.</para>
+    /// <para>Expected outcome: False when the hex is built by hand and the loader did not set it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool HasSeaAccess { get; init; }
+}

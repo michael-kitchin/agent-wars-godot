@@ -141,7 +141,7 @@ public static class GameMapLoader
                 throw new InvalidDataException($"{label}: the tactical cell {cell} appears twice.");
             }
 
-            accumulator.Add(found);
+            accumulator.Add(found, TerrainClassifier.IsMountain(record));
         }
 
         Dictionary<HexCell, MetadataRecordJson> strategicRecords = sources.Strategic.Records.ToDictionary(record => PackChecks.Cell(label, record.H3Index, profile.Resolutions.Strategic));
@@ -153,14 +153,19 @@ public static class GameMapLoader
             LandMassRecordJson landRecord = landMassRecords[hex.Cell];
             var landMass = new LandMass(landRecord.WaterPct, landRecord.ContinentIds, landRecord.IslandIds);
             TerrainKind classified = parent.Total == 0 ? TerrainClassifier.Classify(strategicRecords[hex.Cell], NoDataFallback) : parent.Dominant();
-            hexMap.Add(hex.Cell, new StrategicHex(hex.Cell, StoredKind(classified, landMass, sources.PassageCells.Contains(hex.Cell)), hex.Role, landMass, parent.Infrastructure()));
+            hexMap.Add(hex.Cell, new StrategicHex(hex.Cell, StoredKind(classified, landMass, sources.PassageCells.Contains(hex.Cell)), hex.Role, landMass, parent.Infrastructure())
+            {
+                Traits = parent.Traits(),
+            });
         }
+
+        ImmutableSortedDictionary<HexCell, StrategicHex> withSea = WithSeaAccess(hexMap.ToImmutable());
 
         FrozenDictionary<HexCell, BirthCountry> countries = sources.StrategicNaming is { } strategicNames && sources.TacticalNaming is { } tacticalNames
             ? BirthCountries.Build(strategicNames, tacticalNames)
             : FrozenDictionary<HexCell, BirthCountry>.Empty;
         FrozenDictionary<HexCell, OriginArea> areas = OriginAreas.Build(sources.OriginUnits, sources.OriginCatalog);
-        return new GameMap(profile, homes, hexMap.ToImmutable(), tactical.ToFrozenDictionary(), countries, areas);
+        return new GameMap(profile, homes, withSea, tactical.ToFrozenDictionary(), countries, areas);
     }
 
     /// <summary>Checks the headers, the water shares and that the packs cover exactly the map's hexes.</summary>
@@ -234,6 +239,28 @@ public static class GameMapLoader
         return pack;
     }
 
+    /// <summary>Marks every hex that has water or coast in it or next to it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hex has sea access when it, or a neighbor on the map, has the stored kind water or coastal. This needs the kinds of all hexes, so it runs after them.</para>
+    /// <para>When to use: By <see cref="Build"/>, once the hexes exist.</para>
+    /// <para>Expected outcome: The same hexes with <see cref="StrategicHex.HasSeaAccess"/> set where it applies.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hexes">The hexes before the pass.</param>
+    private static ImmutableSortedDictionary<HexCell, StrategicHex> WithSeaAccess(ImmutableSortedDictionary<HexCell, StrategicHex> hexes)
+    {
+        ImmutableSortedDictionary<HexCell, StrategicHex>.Builder result = hexes.ToBuilder();
+        foreach (StrategicHex hex in hexes.Values)
+        {
+            if (HexTraitRules.HasSeaAccess(hex.Cell, other => hexes.TryGetValue(other, out StrategicHex? near) ? near.Terrain : null))
+            {
+                result[hex.Cell] = hex with { HasSeaAccess = true };
+            }
+        }
+
+        return result.ToImmutable();
+    }
+
     /// <summary>Gives the terrain that a strategic hex is stored with.</summary>
     /// <remarks>
     /// <para>Purpose: A water hex becomes coastal when it has a continent or island and less than 85 percent water. Then a naval passage hex that is neither water nor coastal becomes coastal.</para>
@@ -301,6 +328,15 @@ public static class GameMapLoader
         /// </remarks>
         private int _seaports;
 
+        /// <summary>The cells that pass the mountain test.</summary>
+        /// <remarks>
+        /// <para>Purpose: Part of the hex's movement traits. A cell of any kind can pass it.</para>
+        /// <para>When to use: By <see cref="Add"/> and <see cref="Traits"/>.</para>
+        /// <para>Expected outcome: A count.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        private int _mountain;
+
         /// <summary>The number of cells counted.</summary>
         /// <remarks>
         /// <para>Purpose: Tells whether the hex has any tactical cells.</para>
@@ -318,9 +354,11 @@ public static class GameMapLoader
         /// <para>Exceptions: None.</para>
         /// </remarks>
         /// <param name="cell">The classified cell.</param>
-        public void Add(TacticalCell cell)
+        /// <param name="isMountain">Whether the cell's metadata passes the mountain test, which only the metadata record can answer.</param>
+        public void Add(TacticalCell cell, bool isMountain)
         {
             _kindCounts[(int)cell.Terrain]++;
+            _mountain += isMountain && cell.Terrain != TerrainKind.Water ? 1 : 0;
             _urban += cell.IsUrban ? 1 : 0;
             _airports += cell.IsAirport ? 1 : 0;
             _seaports += cell.IsSeaport ? 1 : 0;
@@ -353,5 +391,15 @@ public static class GameMapLoader
         /// <para>Exceptions: None.</para>
         /// </remarks>
         public HexInfrastructure Infrastructure() => new(_urban, _airports, _seaports);
+
+        /// <summary>Gives the movement traits of the hex.</summary>
+        /// <remarks>
+        /// <para>Purpose: Counts the land cells as every cell that is not water, and applies <see cref="HexTraitRules"/>.</para>
+        /// <para>When to use: By <see cref="Build"/>.</para>
+        /// <para>Expected outcome: The traits.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public HexTraits Traits() =>
+            HexTraitRules.Traits(Total - _kindCounts[(int)TerrainKind.Water], _mountain, _kindCounts[(int)TerrainKind.Arctic], _urban);
     }
 }

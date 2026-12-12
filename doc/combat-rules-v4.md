@@ -41,6 +41,7 @@ The core builds these, and no game uses them yet. The reference symbols stay in 
 | Home loss, the knockout tests, shared places, last side standing, the turn limit and mutual elimination (§14) | `HomeLoss`, `CityHexes`, `EndOfTurnRules` and `MatchOutcomeFacts` in `AgentWars.Core/Outcomes` |
 | Knockout consequences, owner and control only (§14.1) | `KnockoutConsequences` in `AgentWars.Core/Outcomes`. Standing orders, treasury, build queues, fog intel, AI memory and agreement limits wait for the systems that hold them |
 | The turn closes with the outcome and the next turn number (§14) | `TurnLifecycle.FinishTurn` in `AgentWars.Core/Turns` |
+| Rugged, arctic and city hexes, where armor must end its move, and sea access (§5) | `HexTraits`, `HexTraitRules` and `StrategicHex.HasSeaAccess` in `AgentWars.Core/Maps`, set by `GameMapLoader` |
 
 ### Seats
 
