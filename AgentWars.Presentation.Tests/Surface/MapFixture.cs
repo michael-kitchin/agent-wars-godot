@@ -1,5 +1,7 @@
 using AgentWars.Core.Maps;
 using AgentWars.Core.Tests.Support;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Tests.Surface;
 
@@ -21,6 +23,15 @@ public sealed class MapFixture
     /// </remarks>
     private readonly Dictionary<string, Lazy<GameMap>> _maps = [];
 
+    /// <summary>The Miller surfaces built so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: Building the global surface takes about 16 seconds, so tests that need one share it.</para>
+    /// <para>When to use: By <see cref="MillerSurface"/>.</para>
+    /// <para>Expected outcome: Lazy builds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Dictionary<string, Lazy<MapSurface>> _surfaces = [];
+
     /// <summary>The lock around the cache.</summary>
     /// <remarks>
     /// <para>Purpose: Tests of one collection run one after the other, but the lock keeps the fixture safe if that changes.</para>
@@ -29,6 +40,31 @@ public sealed class MapFixture
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly object _gate = new();
+
+    /// <summary>Gives the Miller surface of a map, building it the first time.</summary>
+    /// <remarks>
+    /// <para>Purpose: Real heights, cells and borders for tests of tokens, trees and routes.</para>
+    /// <para>When to use: In a test that needs a whole map's surface.</para>
+    /// <para>Expected outcome: The same surface for the same ID.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="mapId">The map ID.</param>
+    public MapSurface MillerSurface(string mapId)
+    {
+        Lazy<MapSurface> lazy;
+        lock (_gate)
+        {
+            if (!_surfaces.TryGetValue(mapId, out Lazy<MapSurface>? found))
+            {
+                found = new Lazy<MapSurface>(() => PickingChecker.BuildSurface(Map(mapId), new MillerProjection()));
+                _surfaces[mapId] = found;
+            }
+
+            lazy = found;
+        }
+
+        return lazy.Value;
+    }
 
     /// <summary>Gives a map, loading it the first time.</summary>
     /// <remarks>

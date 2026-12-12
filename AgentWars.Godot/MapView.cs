@@ -127,6 +127,33 @@ public sealed partial class MapView : Node3D
     /// </remarks>
     private SampleBoard? _board;
 
+    /// <summary>The sample coins.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hover over the highest ground within their radius.</para>
+    /// <para>When to use: By <see cref="SetRelief"/>.</para>
+    /// <para>Expected outcome: Set when the load completes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private TokenLayer? _tokens;
+
+    /// <summary>The trees on forest hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stand on the drawn ground.</para>
+    /// <para>When to use: By <see cref="SetRelief"/>.</para>
+    /// <para>Expected outcome: Set when the load completes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private TreeLayer? _trees;
+
+    /// <summary>The sample route.</summary>
+    /// <remarks>
+    /// <para>Purpose: Follows the drawn ground.</para>
+    /// <para>When to use: By <see cref="SetRelief"/>.</para>
+    /// <para>Expected outcome: Set when the load completes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private RouteLayer? _route;
+
     /// <summary>The picker of the loaded map.</summary>
     /// <remarks>
     /// <para>Purpose: Turns a click's ray into a hex.</para>
@@ -310,6 +337,13 @@ public sealed partial class MapView : Node3D
         ImmutableArray<CellLook> looks = _board.Looks(loaded.Ground.Surface.Cells, null);
         var offMap = new CellLook(TerrainPalette.OffMap, default, 0.0, false, false);
         _looks = new CellLookLayer(terrain.Material!, CellLookTable.EncodeColors(looks, offMap), CellLookTable.EncodeFlags(looks));
+        _tokens = new TokenLayer();
+        _tokens.Build(terrain, _board.Coins, _board.SideColors);
+        _trees = new TreeLayer();
+        _trees.Build(terrain, loaded.Map, _board.Coins);
+        _route = new RouteLayer { Name = "Route" };
+        AddChild(_route);
+        _route.Build(terrain, RouteLine.Build(terrain.Ground!, _board.Route));
         if (_options.Select is string chosen)
         {
             SelectText(chosen);
@@ -384,5 +418,27 @@ public sealed partial class MapView : Node3D
         MapSurface surface = _loaded.Ground.Surface;
         _looks.UpdateFlags(CellLookTable.EncodeFlags(_board.Looks(surface.Cells, _selected)));
         _info.Text = cell is HexCell chosen ? CellDescription.Describe(_loaded.Map, surface, chosen) : string.Empty;
+    }
+
+    /// <summary>Changes the relief setting.</summary>
+    /// <remarks>
+    /// <para>Purpose: Changes the terrain's height scale, and then every layer that stands on the ground, in the same frame.</para>
+    /// <para>When to use: When the player picks another relief setting.</para>
+    /// <para>Expected outcome: The ground, coins, trees and route follow the new height.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="setting">The relief setting.</param>
+    public void SetRelief(ReliefExaggeration setting)
+    {
+        if (_terrain is null || _loaded is null || _board is null)
+        {
+            return;
+        }
+
+        _terrain.SetExaggeration(ExaggerationTable.Factor(setting, _loaded.Resolution, battle: false));
+        DrawnGround ground = _terrain.Ground!;
+        _tokens?.Refresh(ground);
+        _trees?.Refresh(ground);
+        _route?.Build(_terrain, RouteLine.Build(ground, _board.Route));
     }
 }
