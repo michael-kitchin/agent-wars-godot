@@ -74,3 +74,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Map catalog, manifests and pack reader | 0 | 0 | 0 | 0 | |
 | Terrain, features and home regions | 1 | 0 | 0 | 0 | |
 | Birth country and origin area of every cell | 1 | 0 | 0 | 0 | |
+| Match state, seats and settings | 0 | 0 | 0 | 0 | |

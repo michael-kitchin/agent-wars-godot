@@ -1,0 +1,137 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Logging;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Randomness;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+
+namespace AgentWars.Core.Scenarios;
+
+/// <summary>Turns the seat requests of a new match into seats.</summary>
+/// <remarks>
+/// <para>Purpose: Checks the count, assigns each seat a home, a code, a cleaned nickname and a doctrine. Seats keep the order of the request, because every seat is a peer and the host sets the order. The reference moves its one human to the front, but its own screen always lists the human first or no human, so every match it can start gives the same seats here.</para>
+/// <para>When to use: By <c>MatchSetup.Create</c>.</para>
+/// <para>Expected outcome: The seats in seat order.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public static class SeatResolution
+{
+    /// <summary>The step between the doctrine seeds of two seats.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference seeds seat n's doctrine draw with the match seed plus n times this number.</para>
+    /// <para>When to use: By <see cref="DoctrineFor"/>.</para>
+    /// <para>Expected outcome: 104729.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const uint DoctrineSeedStep = 104729;
+
+    /// <summary>The doctrines in the order that a draw indexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Aggressive, balanced, cautious.</para>
+    /// <para>When to use: By <see cref="DoctrineFor"/>.</para>
+    /// <para>Expected outcome: Three doctrines.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly Doctrine[] Drawn = [Doctrine.Aggressive, Doctrine.Balanced, Doctrine.Cautious];
+
+    /// <summary>Resolves the seat requests.</summary>
+    /// <remarks>
+    /// <para>Purpose: Applies the count limit of the map, then goes through the seats once in order.</para>
+    /// <para>When to use: By <c>MatchSetup.Create</c>.</para>
+    /// <para>Expected outcome: One seat for each request.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentException">The count is outside the map's limits, a home is unknown or taken, or no home is left.</exception>
+    /// <param name="map">The loaded map.</param>
+    /// <param name="request">The match request.</param>
+    /// <param name="seed">The match seed.</param>
+    /// <param name="random">The random sources.</param>
+    public static ImmutableArray<MatchSeat> Resolve(GameMap map, NewMatchRequest request, uint seed, IRandomSources random)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(random);
+        GameLog.Debug("Resolving {0} seats on {1}", request.Seats.Length, map.Profile.Id);
+        int count = request.Seats.Length;
+        if (count < SeatList.MinSeats || count > map.Profile.MaxSides)
+        {
+            throw new ArgumentException($"{map.Profile.DisplayName} takes {SeatList.MinSeats} to {map.Profile.MaxSides} sides, not {count}.", nameof(request));
+        }
+
+        ImmutableArray<SideCode> codes = SideCode.ForSeats([.. request.Seats.Select(seat => seat.Kind)]);
+        HashSet<string> used = new(StringComparer.Ordinal);
+        ImmutableArray<MatchSeat>.Builder seats = ImmutableArray.CreateBuilder<MatchSeat>(count);
+        for (int index = 0; index < count; index++)
+        {
+            SeatRequest asked = request.Seats[index];
+            HomeRegion home = ChooseHome(map, asked.HomeId, used);
+            seats.Add(new MatchSeat(new SeatId(index + 1), asked.Kind, codes[index], home, DoctrineFor(asked, index + 1, seed, random))
+            {
+                Nickname = asked.Kind == SeatKind.Human
+                    ? Nicknames.Normalize(asked.Nickname) is { Length: > 0 } cleaned ? cleaned : null
+                    : Nicknames.ForAiSeat(asked.Nickname, home.DisplayName),
+            });
+        }
+
+        return seats.MoveToImmutable();
+    }
+
+    /// <summary>Picks the home of one seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A named home must exist and must not be taken. A seat with no name gets the first home that no earlier seat has.</para>
+    /// <para>When to use: By <see cref="Resolve"/>.</para>
+    /// <para>Expected outcome: The home, which is added to the used set.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentException">The home is unknown or taken, or none is left.</exception>
+    /// <param name="map">The loaded map.</param>
+    /// <param name="requested">The requested home ID, which is trimmed.</param>
+    /// <param name="used">The IDs of the homes that earlier seats hold.</param>
+    private static HomeRegion ChooseHome(GameMap map, string? requested, HashSet<string> used)
+    {
+        string id = (requested ?? string.Empty).Trim();
+        HomeRegion? chosen;
+        if (id.Length > 0)
+        {
+            chosen = map.Homes.FirstOrDefault(home => string.Equals(home.Id, id, StringComparison.Ordinal))
+                ?? throw new ArgumentException($"'{id}' is not a home region of {map.Profile.DisplayName}.");
+            if (used.Contains(chosen.Id))
+            {
+                throw new ArgumentException($"Each side needs a different home region, and '{chosen.DisplayName}' is taken.");
+            }
+        }
+        else
+        {
+            chosen = map.Homes.FirstOrDefault(home => !used.Contains(home.Id))
+                ?? throw new ArgumentException($"{map.Profile.DisplayName} has no home region left for another side.");
+        }
+
+        used.Add(chosen.Id);
+        return chosen;
+    }
+
+    /// <summary>Gives the doctrine of one seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Null for a human. For an AI the choice, and for Random a draw from a stream seeded with the match seed plus the seat number times 104729, indexing aggressive, balanced, cautious.</para>
+    /// <para>When to use: By <see cref="Resolve"/>.</para>
+    /// <para>Expected outcome: The doctrine, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="asked">The seat's request.</param>
+    /// <param name="seatNumber">The seat number from 1.</param>
+    /// <param name="seed">The match seed.</param>
+    /// <param name="random">The random sources.</param>
+    private static SeatDoctrine? DoctrineFor(SeatRequest asked, int seatNumber, uint seed, IRandomSources random)
+    {
+        if (asked.Kind == SeatKind.Human)
+        {
+            return null;
+        }
+
+        if (asked.Doctrine != DoctrineChoice.Random)
+        {
+            return new SeatDoctrine(asked.Doctrine, Enum.Parse<Doctrine>(asked.Doctrine.ToString()));
+        }
+
+        double draw = random.Open(new RandomSequence(RandomPurpose.Doctrine, unchecked(seed + ((uint)seatNumber * DoctrineSeedStep)))).NextDouble();
+        return new SeatDoctrine(DoctrineChoice.Random, Drawn[(int)Math.Floor(draw * Drawn.Length)]);
+    }
+}
