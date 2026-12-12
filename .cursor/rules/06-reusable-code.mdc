@@ -1,0 +1,12 @@
+---
+description: "06 — Prefer reusable code when it does not risk reliability, performance, or UX"
+alwaysApply: true
+---
+
+# 06 — Reusable Code
+
+Before writing new code, look for existing code you can reuse. Search `AgentWars.Core`, `AgentWars.Presentation`, and nearby files for helpers, types, and other elements that already do the job, and extend them instead of copying them.
+
+When you write logic that other places also need, make it reusable. Put it in the lowest project that needs it: rules and state in `AgentWars.Core`, and display logic with no Godot types in `AgentWars.Presentation`. Never add a project reference that `doc/architecture-v1.md` does not list just to reach a helper.
+
+Skip reuse when it would put reliability, performance, user experience, or other goals at significant risk.

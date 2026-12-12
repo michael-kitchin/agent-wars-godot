@@ -1,0 +1,56 @@
+---
+description: "17 — Godot 4.7 C# rules: 4.x APIs, node scripts, signals, and threading"
+alwaysApply: true
+---
+
+# 17 — Godot 4.7 C#
+
+These rules apply to `AgentWars.Godot`, the only project that may reference Godot. It handles presentation and input: it draws seat views and turns input into requests. Game rules, dice rolls, database access, and model calls belong on the host.
+
+Godot examples online are often written for Godot 3 or in GDScript. Check any API you are unsure of against the Godot 4.7 documentation or the installed `GodotSharp` package. When an agent makes a Godot version mistake that this file does not cover, add it here.
+
+## Node Scripts
+
+- Declare every class that derives from a Godot type `partial`, in a file with exactly the same name as the class.
+- Expose editor settings with `[Export]`. Look up child nodes in `_Ready` with `GetNode<T>`, not in the constructor.
+- `_Process` and `_PhysicsProcess` take a `double delta`.
+- Vectors, colors, and transforms are structs. `Position.X = 5` does not compile, so write `Position = Position with { X = 5 };`.
+- Free nodes with `QueueFree()`.
+- Use .NET collections. Use `Godot.Collections` types only where an engine API needs them.
+
+## Signals
+
+- Declare a signal as a `[Signal]` delegate whose name ends in `EventHandler`. Emit it with `EmitSignal(SignalName.HexSelected, ...)`.
+- Subscribe with `+=`. When the emitter outlives the subscriber, unsubscribe with `-=` in `_ExitTree`.
+- Signal parameters must be types Godot can convert to `Variant`. To pass plain C# records, use a C# `event`.
+- Refer to engine members through the generated `SignalName`, `MethodName`, and `PropertyName` classes instead of strings.
+
+## Threading
+
+- The scene tree is not thread-safe. Only the main thread may touch a node.
+- To return to the main thread from other threads, use `Callable.From(() => ApplyView(view)).CallDeferred()`.
+- Never block the main thread with file, database, network, or model work, or by waiting on a task.
+- After an `await`, a node may have been freed. Check `IsInstanceValid(this)` before using it.
+
+## Godot 3 and GDScript Idioms to Reject
+
+| Do not write | Write |
+|---|---|
+| `Spatial`, `Sprite`, `KinematicBody` | `Node3D`, `Sprite2D` or `Sprite3D`, `CharacterBody2D` or `CharacterBody3D` |
+| `scene.Instance()` | `scene.Instantiate<T>()` |
+| `Connect("pressed", this, "OnPressed")` | `button.Pressed += OnPressed` |
+| `EmitSignal("hex_selected")` | `EmitSignal(SignalName.HexSelected)` |
+| `yield` on a signal | `await ToSignal(timer, Timer.SignalName.Timeout)` |
+| A `Tween` node | `CreateTween()` |
+| `Update()` to redraw | `QueueRedraw()` |
+| `RectPosition`, `RectSize` | `Position`, `Size` |
+| `new File()`, `new Directory()` | `FileAccess.Open(...)`, `DirAccess.Open(...)` |
+| `OS.GetTicksMsec()` | `Time.GetTicksMsec()` |
+| `Engine.EditorHint` | `Engine.IsEditorHint()` |
+| `snake_case` engine calls such as `get_node` | PascalCase, such as `GetNode` |
+
+## Project Files
+
+- Keep each `.uid` and `.import` file beside its source file, and move, rename, or delete them together.
+- Never edit or commit anything in `.godot/`.
+- Prefer the Godot editor or an MCP server over hand edits to `.tscn` and `.tres` files. After a hand edit, open the project and check for load errors.

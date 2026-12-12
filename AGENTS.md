@@ -1,0 +1,91 @@
+# Agent Instructions
+
+Guidance for coding agents working in this repository.
+
+Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other agents should read each `.mdc` file there and follow it.
+
+`CLAUDE.md` imports this file and every rule file for Claude Code. When you add, rename, or remove a rule file, update that import list in the same change.
+
+## The Project
+
+This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. It is in planning, and no port code exists yet. The rules and the sections below describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
+
+The design rules in [doc/architecture-v1.md](doc/architecture-v1.md) do not bend. Read them before you write any code:
+
+- `AgentWars.Core` never references Godot. Neither do `AgentWars.Host` and `AgentWars.Presentation`.
+- One host owns the game state. Only the host changes it, rolls dice, calls models, and writes the database.
+- Every seat is a peer, human or AI. Never assume a single human seat, and never add an equivalent of the reference's `HUMAN_SEAT_ID`.
+- A client receives only what its seat may see, and the host validates every client request.
+- The Godot project is presentation and input. It holds no rules.
+
+## The Reference Build
+
+The reference is the Electron game at tag `v3.10.2` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.2). A local clone usually sits beside this repository at `../agent-wars-public`. Its working tree may be newer than the tag, so read files at the tag, for example `git -C ../agent-wars-public show v3.10.2:doc/hybrid-ai.md`.
+
+The reference is read-only from here. Never edit it as part of work in this repository.
+
+When you port behavior:
+
+- Read the reference document first, then the reference code to settle ambiguity. When the code shows a document here is wrong, correct the document.
+- Keep the behavior the same. The exceptions are the changes for several humans that [doc/multiplayer-v1.md](doc/multiplayer-v1.md) lists. Other rule changes and prompt changes wait until the core passes its parity gate ([doc/devleopment-plan-godot-v2.md](doc/devleopment-plan-godot-v2.md)).
+- Draw every random number through the host's random number interface, in the same order as the reference. Never use `Random.Shared` or Godot's random functions for game outcomes.
+- Use `CultureInfo.InvariantCulture` and `\n` line endings for any text a model, a save file, or a parity test reads. Compare strings with `StringComparison.Ordinal`.
+- Match the reference's rounding and iteration order. `Math.Round` in C# rounds halves to even by default, while JavaScript's `Math.round` rounds them toward positive infinity. JavaScript's `Map` and `Set` keep insertion order, while the order of a C# `Dictionary` or `HashSet` is not guaranteed.
+
+## Building and Testing
+
+Run these from the repository root once the solution exists:
+
+- **Targeted checks:** `dotnet build`, with no warnings, and `dotnet test` on the test project for the code you changed.
+- **All automated tests:** `dotnet test` on the whole solution, which covers the unit, ported, parity, and H3 golden tests, plus every guardrail check the repository has by then. [doc/architecture-v1.md](doc/architecture-v1.md) lists the planned ones.
+- **The Godot client:** when your work changes `AgentWars.Godot`, run the project before you finish and check its output for errors. When a skill splits the work into stages, do this in its full-test stage. A clean build does not prove that a scene loads.
+
+When a check cannot run, such as when Godot is not installed, say so in your summary. Do not report it as passed.
+
+When you add a project, script, or check, add its command to this section.
+
+## Keep `doc/` Current
+
+`doc/` holds the living product documentation. Before you change code, read the documents that describe the behavior you are about to change. When the change makes one of those documents wrong, update it in the same change as the code.
+
+A design note or execution plan in `.spec` does not by itself call for a `doc/` edit. Update `doc/` when the implementation lands.
+
+### Before You Change Code
+
+- Start at [doc/README.md](doc/README.md). Its index gives each document's role and status, and its **Growing the Suite** table says which reference documents do not have a counterpart here yet. For those, read the reference copy.
+- For projects, state ownership, threading, the protocol, and map rendering, read [doc/architecture-v1.md](doc/architecture-v1.md).
+- For anything that involves seats, views, messages, or several humans, read [doc/multiplayer-v1.md](doc/multiplayer-v1.md).
+- For game mechanics, read [doc/combat-rules-v4.md](doc/combat-rules-v4.md).
+- For user-visible behavior, start at [doc/ux-specification.md](doc/ux-specification.md), then read the element document it points to, here or in the reference.
+- For dependencies and data, read [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md).
+
+### Which Side Wins a Disagreement
+
+Follow **Which Side Wins a Disagreement** in [doc/README.md](doc/README.md). In short:
+
+- **Mechanics:** the reference code at `v3.10.2` wins until the core passes its parity gate. After that, the C# engine wins. Either way, the document gets fixed.
+- **Architecture:** once code exists, the code wins over the architecture document, except on the design rules above. Code that breaks one of those is a bug.
+- **UX:** the UX documents are normative for user-visible behavior. A mismatch is either a code bug or an intended behavior change, and the change that alters behavior also updates the document.
+- **Naming:** when an identifier disagrees with rule 14, fix the identifier.
+
+### What to Update in the Same Change
+
+- Every maintained document that describes a behavior, number, name, file path, or symbol you changed. Search `doc/` for the old value, symbol, and path.
+- Status lines that say nothing is built yet, in `doc/`, `README.md`, and this file, when your change makes them wrong.
+- References to TypeScript symbols in a mechanics document, when the C# symbol replaces them after parity.
+- The requirement text in the affected UX document when user-visible behavior changes. Where the spec is silent or ambiguous, add an Open Question instead of guessing a requirement.
+- `THIRD-PARTY-NOTICES.md` when you add, remove, or upgrade a NuGet package that ships, a vendored file, or a dataset behind generated data that ships. Create the file with the first such dependency, following [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md). Leave `LICENSE` as the unmodified MIT text.
+
+### When Nothing Covers the Change
+
+When a change adds a feature or mechanic that no document covers, extend the closest document or add a new one. Register a new document in the index table of [doc/README.md](doc/README.md), with a role and status. When it replaces a reference document, also update the **Growing the Suite** table and any links that point at the reference copy.
+
+UX element documents go in `doc/ux/`, use the heading set described in [doc/ux-specification.md](doc/ux-specification.md), and get a row in its routing table.
+
+### How to Write `doc/` Changes
+
+Follow **How to Write `doc/` Changes** in [doc/README.md](doc/README.md).
+
+### Before You Finish
+
+Apply the authority rules above and update the document that should change. In your final summary, name the documents you updated, or say that you checked and none needed changes. When you cannot tell which side of a disagreement should change, say so in that summary.

@@ -1,0 +1,26 @@
+---
+description: "05 — Dated spec filenames under .spec; living product docs under doc"
+alwaysApply: true
+---
+
+# 05 — Spec Documents
+
+## Where Specs Go
+
+Write working specs, execution plans, design proposals, and debugging notes as markdown files in the `.spec` directory.
+
+## Filename Date Prefix
+
+Start each new spec filename with the local calendar date on which you create the file, written `YYYY-MM-DD-` (example: `2026-12-14-host-loop-execution-plan.md`).
+
+Never change that prefix later. Keep it when the file is edited, committed, or moved on a later day. A filename that already starts with `YYYY-MM-DD-` keeps its existing prefix.
+
+Files that are not dated specs have no prefix: `README.md` files, the images in `.spec/mockups/`, and `.spec/known-test-failures.md`, the standing list that the `build-feature` skill keeps.
+
+## Completed Specs
+
+When a spec moves to `.spec/completed/`, it keeps its prefix and goes in the month directory `YYYY-MM` taken from that prefix (example: `.spec/completed/2026-12/2026-12-14-host-loop-execution-plan.md`).
+
+## Living Documentation
+
+Living product documentation belongs in `doc/`, not `.spec`. This includes the development plan, the architecture and multiplayer designs, the UX specification, and the other documents indexed by `doc/README.md`. Update those documents in place; do not copy them into `.spec`.

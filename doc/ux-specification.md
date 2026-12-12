@@ -1,0 +1,278 @@
+# UX Specification
+
+*Version 0.2, December 2026. Milestone G1.1, with the G1.2 mockups and the December 11, 2026 decisions. Nothing here is built yet.*
+
+This document says what the Godot client shows and how it behaves. It starts from the reference build's UX suite at tag `v3.10.2` (`doc/ux-specification.md` and 33 documents in `doc/ux/`), keeps the behavior, drops the DOM, and adds the surfaces a match with several humans needs. The host, seat and view design it rests on is in [architecture-v1.md](architecture-v1.md) and [multiplayer-v1.md](multiplayer-v1.md).
+
+The mockups are on a public design canvas, [Agent Wars Godot UI design](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB), with PNG copies from December 11, 2026 in [.spec/mockups](../.spec/mockups/). This document cites them as boards 1 to 13:
+
+| Board | Shows |
+|---|---|
+| [1](../.spec/mockups/01-title-and-join.png) | Title and join |
+| [2](../.spec/mockups/02-host-lobby.png) | Host lobby |
+| [3](../.spec/mockups/03-strategic-turn.png) | A strategic turn with three humans and one AI |
+| [4](../.spec/mockups/04-live-battle.png) | A live human-against-human battle |
+| [5](../.spec/mockups/05-players-tab.png) | The Players tab with a dropped player |
+| [6](../.spec/mockups/06-match-results.png) | Match results |
+| [7](../.spec/mockups/07-turn-states-banners-dialogs.png) | Turn states, banners and dialogs |
+| [8](../.spec/mockups/08-build-tab.png) | The Build tab |
+| [9](../.spec/mockups/09-forces-tab.png) | The Forces tab |
+| [10](../.spec/mockups/10-commanders-tab.png) | The Commanders tab, with a commander message toast and a hex tooltip |
+| [11](../.spec/mockups/11-charts.png) | The charts dialog in this seat's view |
+| [12](../.spec/mockups/12-replay-reports.png) | Replay, with the Reports tab |
+| [13](../.spec/mockups/13-game-menu-settings.png) | The game menu, with Save and Settings |
+
+The boards use the reference's sample values (dates like "October, Year 2", game size Default, victory Deathmatch). Where a board differs from this document, this document holds. Where a board differs from the reference and this document is silent, the reference holds.
+
+---
+
+## Status and Authority
+
+Until the element documents exist in this repository's `doc/ux/`, the reference element document at tag `v3.10.2` is the requirement for each element, as changed by the tables below. When a port element document is written, it replaces the reference link in the routing table.
+
+Each port element document uses the reference's fixed heading set: Purpose, Availability, Information Displayed, Inputs and Responses, States, Invariants, Strategic and Tactical Differences, Related Documents, Known Deviations, Open Questions, Code Entry Points. It adds one heading, **Several Humans**, after Strategic and Tactical Differences.
+
+What changes in every element:
+
+- **Godot, not the DOM.** Leaflet panes, CSS, z-indexes and renderer file paths go. Panels are Control nodes on CanvasLayers, popups are one shared popup layer, and the map is its own viewport. Code Entry Points name scenes and C# types once they exist.
+- **"The human" becomes "this seat."** The reference names one human seat in 103 source files and in nearly every UX document. Here every "the player", "you" and "the human seat" means the seat this client plays. Text about "the human seat" as one fixed seat is restated per element below.
+- **Views come from the host.** The client draws only the view the host sent for its seat. Fog is enforced on the host, not by the screen.
+
+---
+
+## Interaction Model
+
+One interaction mode at a time. A mode owns the keyboard and pointer until it ends, nothing stacks on top of it except the charts and replay overlays, and Escape always gets the player back toward the base map mode. This is the 2.45 lesson from the reference's development plan.
+
+### Modes
+
+| Mode | What the player can do | Enters from | Leaves to |
+|---|---|---|---|
+| Front screen | Start a match, host, join, load | App start, Leave | Lobby, Join |
+| Lobby (host) | Set map, sides, seats, options, connection; start | Front screen, Load, New match | Strategic planning |
+| Join | Enter an address, claim a seat, wait for start | Front screen | Strategic planning, Front screen |
+| Strategic planning | Select, give orders, build, hire, message, mark Ready | Lobby, Join, Playback, Battle | Waiting, Battle offer, Battle |
+| Waiting (Ready marked) | Look around, chat, take Ready back | Strategic planning | Strategic planning, Resolving |
+| Resolving | Look around; nothing else | Waiting | Battle offer, Playback |
+| Battle offer | Fight or let dice decide (the reference's Fight and Ignore) | Resolving | Battle, Playback |
+| Battle (playing) | Tactical planning and beats, Exit Battle | Battle offer, entry marker | Playback, Annihilation |
+| Battle (watching) | Look at another player's battle; no orders | Watch on the battle banner | The mode it came from |
+| Annihilation | Read the result, Exit Battle | Battle | Playback |
+| Playback | Watch this seat's resolution | Resolving, Battle | Strategic planning, Knocked out, Match over |
+| Knocked out | Read who knocked this seat out; watch the rest, or leave | Playback | Observe, Front screen |
+| Observe | Watch with no orders. Shows every side or one side's view, except while another human is still playing (see Knocked Out below) | Knocked out, an AI-only match | Match over |
+| Match over | Standings; charts and replay for every side | Playback, Observe | Front screen, Lobby (host) |
+
+Charts and replay are overlays over planning, waiting, playback, observe and match over, as in the reference. The game menu, build popup, stack callout and tooltips are transient popups inside a mode, not modes.
+
+### Escape
+
+Escape closes one thing per press, in this order: the charts overlay, then a popup (game menu, build popup, stack callout, commander popover), then replay, then a watched battle (back to the player's own map). In the Battle offer it means "let dice decide". It never closes the lobby, the knocked-out dialog, the annihilation result or the match-over screen, which need an explicit choice. The reference's precedence rules (`modes-and-transitions.md`, `input-map.md`) still apply inside a mode.
+
+### Waiting Is Never Silent
+
+Every wait names what it's waiting on: the seat chips in the top bar, the Ready button's count, and a banner for any wait longer than a turn's normal resolve. The reference waits only on AI consultations, labeled "AI: {m:ss} (x{n})". With several humans it also waits on people.
+
+### Audio
+
+Two sounds, and no others for now. A single chime plays when this seat's Ready button becomes enabled, so a player who looked away knows it's their move. A double chime plays when the match is over.
+
+---
+
+## Screen Inventory
+
+Each row is a reference element document. "Godot" says what changes in the port's terms. "Several humans" says what the multiplayer design changes, or "None".
+
+### Map
+
+| Element (reference doc) | Godot | Several humans |
+|---|---|---|
+| Map surface (`map-surface.md`) | Own viewport; basemap, hex layers and units drawn from the per-seat view. Tilted 3D camera over exaggerated relief, with terrain hints and hovering coin tokens (see Map Look and Camera below) | Camera framing and the selected hex use this seat's color and units. Last-known enemy markers come from this seat's view |
+| Map overlays (`map-overlays.md`) | Drawn in the map viewport; the 180° deviation is fixed rather than carried over | Other humans' queued orders are never drawn. Sight-cue lines only while observing |
+| Hex tooltips (`hex-tooltips.md`) | Shared tooltip layer | Control line names seats by name; "Unknown" under this seat's fog |
+| Stack callout (`stack-callout.md`) | Popup layer | Toggles only on this seat's units. Rows read "{side} · {unit}" with 3+ seats, as in the reference |
+| Build popup (`build-popup.md`) | Popup layer | This seat's production hexes only |
+| Multi-hex build popup (`multi-hex-build-popup.md`) | Popup layer | None |
+| Tactical entry markers (`tactical-entry-markers.md`) | Map viewport | Shown only on hexes holding this seat and exactly one other owner. Whether a human-against-human hex gets one follows the battle option |
+| Minimap (`minimap.md`) | A top-down render of the same relief, while the main map is tilted; it outlines the camera's footprint | None |
+| Terrain legend (`terrain-legend.md`) | Popup beside the minimap | None |
+
+### Chrome
+
+| Element (reference doc) | Godot | Several humans |
+|---|---|---|
+| Top bar (`top-bar.md`) | Fixed top panel; three forms kept (match, battle header, new-game) | Every seat gets a chip with a status: Planning, Ready, Thinking (AI, with time), Away on standing orders, Vacant, Knocked out. This seat's chip is first and marked "You". A turn-timer pill appears when the match has one |
+| Game menu (`game-menu.md`) | Popup from the menu button (board 13). Settings holds camera rotation, speed and tilt; relief exaggeration (Off, Default, High); the two chimes and their volume; display; and an AI and keys tab that only the host sees | Save is host-only. New match and End match for everyone are host-only. Leave match keeps the seat for a rejoin. Offer tactical battles becomes a per-seat preference within the host's battle option |
+| Console (`console.md`) | Docked right panel with the 56 px rail | New **Players** tab (below). Build and Forces are designed (below), not placeholders |
+| Console command bar (`console-command-bar.md`) | Ready in the console footer | Ready shows "{ready} of {humans} ready" and becomes Un-ready after it's pressed, until the turn resolves. States: Ready, Un-ready, Resolving, Playback |
+| Orders tab (`orders-tab.md`) | Console tab | None (always this seat's orders) |
+| Reports tab (`reports-tab.md`) | Console tab (board 12) | Filter lists every seat. Human-to-human messages are filed like commander messages |
+| Commanders tab (`opponent-tab-commander.md`, `opponent-tab-tool-groups.md`) | Console tab (board 10, with a commander message toast and a hex tooltip) | Host seat edits keys, models and doctrine; other humans see each AI seat's status and model, read-only, and never a key |
+| AI activity log (`ai-activity-log.md`) | Bottom of the Commanders tab | Host seat only. Other humans see status lines, not the log |
+| Selection panel (`selection-panel.md`) | Bottom-left panel | None |
+| Chat panel (`chat-panel.md`) | Bottom-right panel | Tabs replace the recipient list: a Public tab first, then one direct-message tab per other seat, human or AI, each with an unread count. Staged lines read "sent when you mark Ready" |
+| Notifications (`notifications-and-feedback.md`) | Toast layer | New **banner** channel for connection and waiting events (below). "Your Losses" means this seat's |
+| Control tooltips (`control-tooltips.md`) | Shared tooltip layer; one tip, 1 s delay | Host-only controls tip their reason when disabled ("Only the host changes match options") |
+
+### Dialogs and Overlays
+
+| Element (reference doc) | Godot | Several humans |
+|---|---|---|
+| New game dialog (`new-game-dialog.md`) | Becomes the **Lobby** for the host (below) | Seats get a "Played by" column; Observe only stays for AI-only matches |
+| Save and load (`save-and-load.md`) | Native file dialogs | Load opens the lobby with each human seat vacant; the host maps old seats to people or AI |
+| Charts dialog (`charts-dialog.md`) | Modal overlay, 90% of the window (board 11) | Shows only what this seat could know until the match ends, then everything |
+| Replay panel (`replay-panel.md`) | Takes the selection panel's place (board 12) | Each seat replays its own view until the match ends, then every view |
+| Resolution playback (`resolution-playback.md`) | Map viewport animation | Each client plays its own seat's view; nobody waits for anyone else's animation |
+| Tactical battles list (`tactical-battles-list.md`) | Becomes the **Battle offer** dialog | Names the humans who wait and can watch |
+| Tactical battle controls (`tactical-battle-controls.md`) | Battle header and annihilation dialog | Watchers get a "Watching" tag and "World map (view only)" instead of Exit Battle |
+
+### Cross-Cutting
+
+The reference's five cross-cutting documents (`modes-and-transitions.md`, `selection-model.md`, `input-map.md`, `order-lifecycle.md`, `notifications-and-feedback.md`) become port documents in G1. The Interaction Model above replaces the mode list. The selection model, input map and order lifecycle carry over unchanged except that "human units" means this seat's units.
+
+### Map Look
+
+The map has three layers, from the ground up. Boards 3 and 4 show them on the strategic map and in a battle. How they're built is in [architecture-v1.md](architecture-v1.md), Map Rendering.
+
+**Relief.** The ground is raised from real elevation and exaggerated, so mountains and valleys read at a glance. The amount differs by scale: strong on the global map, less on regional maps, and slight in battles. Hex borders, territory tint and fog lie on the raised ground.
+
+Settings has a Relief exaggeration choice with three values, under General, Display. It's each player's own display setting, not a match option. It applies at once to the strategic map, battles and the minimap, and it changes nothing about the rules or what a seat can see. Tokens hover above the ground at every setting.
+
+| Setting | What it shows |
+|---|---|
+| Off | True heights with no exaggeration, which look almost flat |
+| Default | About what boards 3 and 4 show |
+| High | Twice the Default |
+
+**Terrain hints.** Small 3D details suggest each hex's terrain. They sit on the relief, so a forested mountain is a mountain with trees on it. They're suggestive, never obscuring: sparse, low, muted, and drawn under everything the player acts on.
+
+| Terrain | Hint |
+|---|---|
+| Forest | Scattered trees |
+| Desert | Dunes and rocks |
+| Plains | Sparse grass tufts |
+| Arctic | Ice |
+| Urban | Small blocks |
+| Wetlands | Sparse reeds |
+| Coast | None |
+| Mountain | None: the relief shows it |
+
+**Tokens and stacks.** Each unit is a coin in its seat's color, with a raised rim and its type symbol in raised relief. Coins lie parallel to the map and hover just above the relief and the hints, with a shadow on the ground below. The gap keeps them visible and gives a sense of height. A stack is a slightly offset pile of coins that shows the top unit's symbol and a count badge. The selected hex's ring lies on the ground, under the token.
+
+Nothing on the map relies on relief or hints alone. The terrain legend and the hex tooltip still name the terrain.
+
+### Camera
+
+The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as in the reference, Q and E rotate the camera, and Home resets the view. The minimap stays top-down and outlines the camera's footprint. Tactical battles use the same tilted camera.
+
+### Build Tab
+
+A side-wide list of every build queue (board 8). The reference has only per-hex build popups and a placeholder tab.
+
+- A summary: production, credits, upkeep, reserved credits, and fielded units against their caps.
+- Filters: all, building, paused, idle, and hire.
+- One row per build hex: its queue, progress, Keep building, and the pause reason when it's paused.
+- Clicking a row moves the camera to that hex and opens its build popup.
+- Shift-click selects several rows. The footer's one action, Edit selected together, opens the reference's multi-hex build popup for them.
+
+### Forces Tab
+
+The order of battle (board 9). Also a placeholder in the reference.
+
+- Grouped by unit type, with counts against caps.
+- Filters: idle, moving, embarked, and mercenary. Search and sort.
+- One row per unit, with its hex and status.
+- A Next idle unit button, also on the N key.
+
+Both tabs show only this seat's hexes and units.
+
+---
+
+## New Surfaces for Several Humans
+
+### Front Screen
+
+The title screen (board 1) replaces the reference's startup setup panel. It offers Continue (the latest save), New game (solo, against AI commanders), Host multiplayer, Join multiplayer, Load game, Watch a recording (replays and observer matches), Settings and Quit, plus a list of recent games with Rejoin or Join. It says that the host's machine runs the game and every AI seat, so joining needs no OpenRouter key.
+
+Solo New game and Observe reuse the lobby screen without the invite panel. Observe means every seat is AI.
+
+### Lobby (Host)
+
+The reference's setup panel, grown into a lobby (board 2):
+
+- Map and options: Global or Regional, Forces (game size, starting month, unit caps and costs) and Game options, as in the reference. Five new match options sit with them: Turn timer, Battles offered (with several humans), Player drops, Knocked-out players see, and, right next to it, Knocked-out players can message. Board 2 was drawn before the last two.
+- Seats: up to four. Each seat is Human (open to join), AI, or closed, with its player, home region, commander and status (ready, ping, or picking a region). On each seat the host can swap Human and AI, kick a player, or keep the seat for a player who drops. Two seats can't share a home.
+- AI commanders: one note says AI seats run on the host's OpenRouter key and machine, other players never need a key, and only the host sees costs, in the Commanders tab (labeled Command on the rail) and the Players tab.
+- Invite: the host's address and port, with Copy. The first release joins by address only, with no join code. Steam invites come with the free Steam build, after the first release ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)).
+- Lobby chat for everyone connected. It doesn't carry over into the match.
+- Start game: enabled when every seat is filled or closed and every human has picked a home. The footer says what it's waiting for ("Waiting for Halyard to pick a home region").
+
+### Join
+
+From the title screen (board 1): a name and the host's address. The player lands in the lobby, takes an open human seat, and picks a home region there. Only the host changes match options. A player who drops can rejoin the same seat, from Recent games on the title screen.
+
+### Players Tab
+
+A new console tab (board 5, with a dropped player). One row per seat: name, kind, connection and ping for humans, model and consultation progress for AIs, and status. The host seat also gets the "Wait for {name} to rejoin before resolving" switch, Copy join address, and Save match. A dropped player's seat plays its standing orders with no pause, by default. Under the "Pause and ask the host" match option, the host instead chooses to wait for them, run standing orders, or hand the seat to an AI commander until they rejoin (board 5).
+
+### Banners
+
+A non-blocking strip at the top of the map, for events that concern the whole match (board 7):
+
+- A player lost connection; their side plays its standing orders.
+- Waiting for a player to rejoin, with Stop waiting for the host.
+- This client lost the host and is reconnecting, with Leave match.
+- The turn timer is almost out.
+- Another player is fighting a battle, with Watch.
+
+Banners stay until their condition ends. They don't take focus and don't go to the Reports tab, except the disconnect notice.
+
+### Watching a Battle
+
+Battles are offered after resolution, one at a time, as the match's battle option allows. While one is fought, everyone else waits (board 4 shows a live human-against-human battle). Only seated players watch: spectators who aren't seated are out of scope ([multiplayer-v1.md](multiplayer-v1.md)). The watcher's top bar becomes the battle header with a Watching tag. A note says that they see only what their own seat can see, that they can't give orders, and roughly how many beats remain.
+
+### Knocked Out
+
+A dialog tells the player who knocked them out and offers Watch the rest or Leave, as in the reference. What they can watch depends on who is left:
+
+- **No other human is still playing:** they observe every side, or one side's view, as in the reference.
+- **Another human is still playing:** the Knocked-out players see match option decides. "Own view", the default, shows only what their own seat could know, with no view picker. "Every side" lets them observe everything at once.
+
+Whether they can still write is a separate match option, Knocked-out players can message, which also applies only while another human is still playing. Off, the default, makes the chat panel read-only, as it is for an observer in the reference. On keeps the Public and direct-message tabs working as before, and staged lines go out when the turn resolves, because a knocked-out player has no Ready.
+
+### Match Over
+
+One results card for every seat (board 6): winner, how and when, and a table of side, who played it, result, cities, forces and the turn each side went out. Charts and Replay now show every side, with fog lifted. Public messages and every message to or from an AI are revealed; direct messages between humans stay private forever. The host also gets New match, which reopens the lobby with the same people.
+
+---
+
+## Decisions
+
+Decided on December 11, 2026, and recorded in [multiplayer-v1.md](multiplayer-v1.md) and the [development plan](devleopment-plan-godot-v2.md):
+
+- **Map presentation.** A tilted 3D camera (see Camera above). The minimap stays top-down. The G2 map spike still tests projection and performance.
+- **Map look.** Exaggerated relief from the elevation data behind the hillshade, subtle 3D terrain hints on top of it, and coin-like tokens and stacks that hover just above both (see Map Look above). The coins replace the upright tokens chosen earlier the same day.
+- **Relief exaggeration setting.** Three values in Settings: Off, Default and High. Default is about what the boards show, and High is twice that.
+- **Wetland and coastal hints.** Sparse reeds for wetlands, and nothing for coast.
+- **Charts, the relationship graph and replay.** Each human sees only what their seat could know until the match ends, then everything.
+- **Tactical battles with several humans.** A match option, with human against AI only as the default. Battles are offered one at a time and everyone else waits. A seated player who watches a battle sees only what their own seat can see.
+- **Turn timer.** When it runs out, unready human seats commit what they have. It never cuts off an AI consultation, which keeps its own deadline.
+- **A dropped player.** By default their seat plays its standing orders, with no pause. The "Pause and ask the host" match option pauses instead, and the host chooses: wait, standing orders, or hand the seat to an AI commander until the player rejoins and takes it back.
+- **Messages after the match.** The recording opens fog-lifted to everyone. Public messages and messages to and from AIs are revealed. Direct messages between humans stay private forever.
+- **Beat timer.** Live battles get a beat timer whenever the turn timer is on. When it runs out, unready beat orders commit. There's no separate option.
+- **The G7 fallback.** If the visual pass is cut short, it stops at a plainer 3D look, not 2D.
+- **Reserve size.** The plan's stabilization reserve is a true 20% of the phase total.
+- **Build and Forces tabs.** Designed now (boards 8 and 9), built in G4 after reference parity.
+- **Camera rotation.** Allowed, with Q and E.
+- **Tactical battles in 3D.** Battles use the same tilted camera, as board 4 shows.
+- **Next idle unit key.** N.
+- **Messages.** A human can send a public message to every other human at once, or a direct message to any one human or AI. A direct message is seen only by its sender and recipient, with fog on or off. AI commanders never see Public. In the chat panel, Public is the first tab, then one direct-message tab per other seat, with unread counts.
+- **Knocked-out humans.** A match option, Knocked-out players see, applies while another human is still playing. The default is their own view only. The other value is every side. A second option beside it, Knocked-out players can message, is Off by default.
+- **Lobby chat.** It doesn't carry over into the match chat history.
+- **Audio.** A single chime when the Ready button becomes enabled, and a double chime when the match is over (see Audio above).
+
+---
+
+## Open Questions
+
+None at present. Add one here when the spec is silent or ambiguous.

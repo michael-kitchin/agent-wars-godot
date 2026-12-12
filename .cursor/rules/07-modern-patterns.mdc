@@ -1,0 +1,19 @@
+---
+description: "07 — Use modern, language-appropriate coding patterns"
+alwaysApply: true
+---
+
+# 07 — Modern Coding Patterns
+
+Use the most reasonable, up-to-date coding patterns for the language version the project uses. The project's target framework sets the C# version, so check it before you use a recent feature.
+
+In C#, examples include:
+
+- Nullable reference types, enabled in every project. Do not use the null-forgiving `!` where a check or a better type would do.
+- File-scoped namespaces, switch expressions, and pattern matching.
+- LINQ instead of index loops. Use plain loops in code that runs every frame, such as `_Process` and `_Draw`, where LINQ's allocations cost frame time.
+- `async`/`await` with a `CancellationToken`, instead of `.Result`, `.Wait()`, or `ContinueWith`. Use `async void` only for Godot callbacks and event handlers, and catch exceptions inside it.
+
+When you port TypeScript, write the C# a C# developer would write. Keep the behavior, not the source's shape.
+
+In Python under `tools/`, examples include type hints, `pathlib`, and dataclasses.

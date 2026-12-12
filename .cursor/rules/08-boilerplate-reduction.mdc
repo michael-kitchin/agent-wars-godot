@@ -1,0 +1,12 @@
+---
+description: "08 — Use boilerplate reduction and related language features where reasonable"
+alwaysApply: true
+---
+
+# 08 — Boilerplate Reduction
+
+Use boilerplate reduction techniques and related language features where they keep the code clear.
+
+In C#, examples include records with `with` expressions, primary constructors, auto-properties, expression-bodied members, target-typed `new`, collection expressions, and `using` declarations.
+
+Classes that derive from Godot types need a parameterless constructor, because the engine creates them. Do not give them a primary constructor with parameters. Pass their dependencies in through a method or property after they are created.

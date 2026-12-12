@@ -1,0 +1,210 @@
+# Architecture
+
+*Version 1.0, December 2026. Target design for the Godot port. Nothing here is built yet.*
+
+This document describes how the Godot port is put together: which projects exist, who owns the game state, how clients and the host talk, how work is split across threads, and how the port is checked against the reference build. The multiplayer rules that sit on top of this design are in [multiplayer-v1.md](multiplayer-v1.md). The phases that build it are in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md).
+
+When this document and the code disagree after code exists, the code wins and this document is corrected ([README.md](README.md)).
+
+---
+
+## Design Rules
+
+These rules do not bend. Everything else in this document may change as the port learns.
+
+1. **`AgentWars.Core` has no reference to Godot.** It is tested with `dotnet test` and no engine in the loop.
+2. **One host owns the game.** Only the host mutates authoritative state. Only the host rolls dice, calls models, and writes the database.
+3. **Every seat is a peer.** A seat is human or AI. No code path assumes a single human seat. A single-player match is a host with one human seat.
+4. **A client sees only its seat's view.** The host never sends a client state its seat may not see. Fog of war is enforced by what is sent, not by what is drawn. The match's rules say what a seat may see: fog can be off, and a seat that is observing or whose match has ended may see every side ([multiplayer-v1.md](multiplayer-v1.md)).
+5. **The Godot project is presentation and input.** It renders seat views and turns input into requests. It holds no rules.
+
+---
+
+## Solution Layout
+
+| Project | Contents | Depends on |
+|---|---|---|
+| `AgentWars.Core` | Game state, rules, the turn lifecycle, map packs, pre-computation, the briefing generator, the AI tool services, the commander pool and OpenRouter client, persistence, recording, statistics | .NET, pocketken.H3, Microsoft.Data.Sqlite |
+| `AgentWars.Host` | The host session, seat management, the protocol, transports, the headless host entry point | `AgentWars.Core` |
+| `AgentWars.Presentation` | Presentation logic with no Godot types: labels, tooltip text, popup placement, chart series, replay stepping. The reference keeps this logic in `src/shared` | `AgentWars.Core` |
+| `AgentWars.Core.Tests` and sibling test projects | Unit tests, ported reference tests, parity tests against reference recordings, H3 golden tests | The project under test |
+| `AgentWars.Godot` | The Godot 4.7 .NET project: scenes, rendering, input, UI, camera, the client side of the protocol | `AgentWars.Host`, `AgentWars.Presentation` |
+| `tools/` | Data pipelines (terrain, regions, weather, naming, basemap), reference export helpers | Python, as in the reference |
+| `data/generated/` | Generated map, terrain, weather, naming, basemap and elevation packs | Built by `tools/` |
+| `reference/` | Recordings and golden data exported from the reference build | Built in G0.1 |
+
+The split between `Core`, `Host` and `Presentation` may collapse into fewer projects if it turns out to cost more than it saves. The rule that matters is that none of them references Godot.
+
+---
+
+## State Ownership
+
+- **Authoritative state lives in memory on the host,** owned by one game service. Only that service mutates it.
+- **Seat views are projections.** After each state change, the host builds one immutable view per seat: what that seat can see under fog, its own orders and queues, its messages, and the match facts every seat may know. A view is plain data.
+- **SQLite is persistence, not the working store.** At each turn boundary the host hands a database worker an immutable copy of the state to write behind play. AI memory, consultation logs and recordings go through the same worker.
+- **Save is flush, then copy.** Saving waits for pending writes, then copies the database with SQLite's online backup. Loading restores the file and rebuilds the in-memory state.
+- **Randomness belongs to the host.** One seeded generator, behind an interface with a seeded implementation for play and a replay implementation for tests. Clients never roll.
+
+This keeps database marshaling and model calls off the UI's critical path, which the v1.1 plan identified as the cause of UI freezes in the reference build.
+
+**Anti-pattern warning:** This needs a request queue and `async` methods, not an actor framework, a job system or a message bus. If a threading abstraction takes more than a page to explain, it is too big.
+
+---
+
+## Host, Clients and the Protocol
+
+### Sessions and Seats
+
+A match is a **host session** with a seat list of two to four sides, matching the reference's `MIN_SEATS` and `MAX_SEATS`. Each seat has a kind (human or AI), a side, a nickname, and for an AI seat its commander settings: model, key, reasoning, provider and doctrine. A human seat may be **claimed** by one connected client or be **vacant**. An AI seat is driven by the host's commander pool.
+
+### The Protocol
+
+Clients and the host exchange a small set of messages. The reference has 79 IPC channels (`src/shared/ipc/channels.ts`): 76 requests from its screen and 3 messages pushed from its main process (two deferred consultation results and the OpenRouter log). That list is the starting inventory for the protocol, regrouped by purpose rather than ported one to one. The reference's screen mostly pulls state; the port's host pushes each seat's view.
+
+| Direction | Message kinds |
+|---|---|
+| Client to host | Join and claim seat, new-game and option changes (host seat only), order edits, Ready and un-Ready, battle beat commits and exit, messages to other seats, save, commander settings (host seat only), replay and chart requests |
+| Host to client | Seat view after each change, resolution playback for the turn, consultation progress per AI seat, messages addressed to that seat, battle offers and beat playback, match end and results |
+
+Every request is validated on the host, as the reference validates IPC payloads today. A client that sends an order for a unit its seat does not own gets an error, not a state change.
+
+### Transports
+
+The protocol has two transports behind one interface:
+
+- **In-process** for single-player and for tests. The host runs in the client's process and messages are method calls on immutable records.
+- **Socket** for networked play. The host runs inside one player's game (a listen host) or as `AgentWars.Host` with no window (a dedicated host). Messages are serialized as JSON. Start with LAN and direct connection.
+
+Godot's own high-level multiplayer API targets real-time scene replication. A host-authoritative, simultaneous-turn game mostly needs plain messages, so the protocol uses its own small message layer and treats Godot networking as optional plumbing.
+
+---
+
+## Threading Model
+
+| Thread | Owns | Talks to others by |
+|---|---|---|
+| Godot main thread | Scene tree, rendering, input, UI | Sends requests through the client transport; applies received views with `CallDeferred` or signals |
+| Host game service | Turn resolution, pre-computation, briefings, view projection | `async`/`await`; returns immutable results |
+| Database worker | All SQLite access | One request queue, one writer |
+| Commander pool | OpenRouter calls for every AI seat, run concurrently | `async`/`await` with per-seat deadlines and cancellation |
+| Network I/O (socket transport only) | Reading and writing messages | Queues into the host or the client |
+
+Godot's scene tree is not thread-safe. Nothing off the main thread touches a node.
+
+**Concurrent AI planning is preserved.** As in the reference, AI consultations run while humans plan. The reference starts them once its one human's resolution playback finishes. The host can't wait on every client's playback, so it starts them when resolution and pre-computation finish. The turn resolves when every human seat is Ready and every AI consultation has settled or timed out.
+
+---
+
+## Map and Data
+
+- **Packs.** The port reads the reference's generated packs from `data/generated/`: terrain, regional manifests, weather, naming, road and rail, landmasses and the hillshade basemap. Formats change only when a pack is regenerated on purpose.
+- **H3.** pocketken.H3 replaces h3-js. It is checked against golden values exported from the reference (G0.1) for every function the reference uses.
+- **One new pack: elevation.** The hillshade basemap is a set of shaded pictures with no heights in it, so the 3D map needs elevation tiles of its own (see Map Rendering below).
+- **Rendering.** A tilted 3D map with real relief, decided December 11, 2026 and tested in G2.4 ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)). See Map Rendering below.
+- **The 180° meridian.** Draw every route, battle and selection correctly across it from the start. The reference still has two Known Deviations there.
+
+---
+
+## Map Rendering
+
+*Target design, tested in G2.4. Nothing is built yet. The look is in [ux-specification.md](ux-specification.md), Map Look.*
+
+Relief needs geometry. A shaded picture under a tilted camera has no silhouettes, and nothing for a token to hover over. The port ships heights, not meshes, and raises a plain grid when it draws.
+
+### Elevation Tiles
+
+A new step in the reference's `scripts/basemap_pipeline/` reads the GMTED2010 elevation the hillshade is built from and writes tiles of 16-bit heights in meters, in the same tile grid and zip layout as the hillshade packs. The sources never ship: they're about 30 GB.
+
+One heightmap for each map isn't enough. A battle can open on almost any land hex, and its cells are 343 times smaller than strategic ones. A 2,048-pixel heightmap of Western Europe has about 1.3 km per pixel, which is five samples across a battle cell. So each map has two levels:
+
+| Map scale | Strategic hex, flat to flat | Battle cell | Strategic level | Battle level |
+|---|---|---|---|---|
+| Global (resolution 1) | About 840 km | About 45 km (resolution 4) | Zoom 4 to 5 | Zoom 6 to 7 |
+| Larger regions (resolution 2) | About 320 km | About 17 km (resolution 5) | Zoom 5 to 6 | Zoom 7 to 8 |
+| Smaller regions (resolution 3) | About 120 km | About 6.5 km (resolution 6) | Zoom 6 | Zoom 8 to 9 |
+
+Sizes are H3 averages. Zooms are starting points for G2.4.
+
+Measured for Western Europe, losslessly compressed: 1.1 MB at zoom 6, 15 MB at zoom 8 (about 400 m per pixel, 16 samples across a battle cell) and 55 MB at zoom 9 (about 200 m). The whole world is 19 MB at zoom 5. The hillshade packs total 373 MB today, so zoom 9 for every smaller region would probably outweigh everything else the game ships. Start at zoom 8, and go finer only if a battle looks flat or blocky.
+
+- **Water comes from the water mask, not from height.** GMTED2010 has land below sea level (the Netherlands, for example), so a water plane at height zero would flood it. Water cells are set flat.
+- **Load heights as raw 16-bit values.** Godot's PNG importer keeps only 8 bits per channel, which turns slopes into steps. The client reads the tile bytes itself and builds an `Image` in a 16-bit or floating-point single-channel format.
+
+### Relief
+
+- **The mesh.** Flat grid meshes in chunks. A vertex shader raises each vertex from the heightmap and derives the normals from the same heights.
+- **Culling.** Godot culls by the flat mesh's bounds, because it doesn't know what the shader does. Each chunk sets `custom_aabb` to its raised height, or hills vanish at the screen edge.
+- **Detail.** Start with one grid of about 2,048 by 1,024 vertices and no levels of detail. If it misses the frame rate, reduce the grid, then consider levels of detail or the Terrain3D plugin (MIT). Its release v1.1.0 (October 2026) lists support for Godot 4.5 to 4.8 and C# bindings. Neither that nor a world this size has been tested here.
+- **Lighting.** The engine lights the surface, over plain terrain colors. The hillshade isn't used as the 3D map's texture, because its shadows are painted in and the surface would be shaded twice.
+
+### Exaggeration
+
+True scale looks flat: the Alps are under 5 km high, and a Western Europe hex is 120 km across. Each map scale has a Default exaggeration, set in the shader and tuned in G2.4. The prototype boards use about 30 times on the global map and about 3.5 times in its battle.
+
+| Scale | Strategic map, Default | Battle, Default |
+|---|---|---|
+| Global (resolution 1, battles at 4) | 30 | 3 to 4 |
+| Larger regions (resolution 2, battles at 5) | 15 | 2 |
+| Smaller regions (resolution 3, battles at 6) | 10 | 1 to 2 |
+
+Smaller hexes need less, because the same mountain fills more of the hex.
+
+The player's Relief exaggeration setting ([ux-specification.md](ux-specification.md), Map Look) picks the value from the Default: Off uses 1 (true heights), Default uses the table, and High doubles it. The setting belongs to the client and never reaches the host. When it changes, the shader value, the heights on the CPU and the chunks' culling bounds change together, or tokens and picking come apart from the ground. No mesh or tile is rebuilt.
+
+### Heights on the CPU
+
+The client keeps the drawn level's heights in memory as well as on the graphics card, multiplied by the same exaggeration. One function, height at a point, serves everything that isn't terrain:
+
+- **Picking.** March the mouse ray across the heights to the first hit, convert that point to latitude and longitude, and ask H3 for the cell. Intersecting a flat plane picks the wrong hex on any slope.
+- **Tokens and stacks** hover a fixed clearance above the highest ground under their footprint, so a ridge never cuts through one.
+- **Terrain hints** stand on the surface.
+- **Order arrows, ranges and labels** follow the surface with a small clearance.
+
+Hex borders, territory tint, fog and highlight are drawn by the terrain shader, from a baked cell-ID texture and a per-cell state texture, so they lie on the relief without geometry of their own.
+
+### Terrain Hints
+
+Trees, dunes, ice and the rest are instanced meshes (`MultiMesh`), one batch per hint kind and map chunk, because Godot shows or culls a batch as a whole. Positions come from a seed fixed by the cell ID, so a hex looks the same every time. The classes come from the terrain packs, as the rules see them. Hints are decoration: they never take a click, and no rule reads them.
+
+### Battles
+
+When a battle opens, the client cuts a heightmap for the battle hex and its three rings of neighbor cells out of the battle tiles, and draws it with the same shader, tokens and picking at the battle's own exaggeration.
+
+### What Stays Out of the Core
+
+Elevation is presentation only. Rugged and mountain cells still come from the terrain packs, which the rules read. `AgentWars.Core` never loads a heightmap, and a dedicated host doesn't need the elevation packs.
+
+---
+
+## AI Layer
+
+The hybrid AI is ported as it ships in the reference: pre-computation, a briefing (natural language, Markdown tables, attention flags and the ASCII hex map), event-driven or every-turn consultation, read tools during the consult, one JSON order envelope per reply, standing orders between consults, operations, postures, campaigns, messages, stances, agreements and propaganda. The reference documents for it are `doc/hybrid-ai.md`, `doc/ai-tools.md`, `doc/commander-messages.md` and `doc/ai-commander-prompts/`.
+
+Two things change with multiplayer:
+
+- **The host pays.** Every AI seat's model is called from the host with that seat's key, wherever the human players are.
+- **Messages are between any two seats.** The reference's rule that an AI commander's messages and prompts name "the player" becomes "a human seat," of which there may be several ([multiplayer-v1.md](multiplayer-v1.md)).
+
+---
+
+## Verification Against the Reference
+
+The reference build supplies data, not code.
+
+- **Recorded turns.** Each reference turn holds the starting state, each seat's view, every seat's committed orders, each consultation's briefing and reply, every random draw in order, the events and the end state (G0.1).
+- **Replay with recorded draws.** The replay RNG returns the recorded draws in order. If the port asks for a draw at a different point than the reference did, the test fails there, which exposes a step-order bug.
+- **Exact comparison.** Movement, control, production, casualties, infrastructure and briefing text are compared exactly, briefing text after whitespace normalization.
+- **Invariants.** Unit caps, casualty order, infrastructure permanence and cargo loss at sea are also tested as invariants.
+- **Ported tests.** The reference's main and shared tests are ported with the code they cover, where they test behavior. Tests that check TypeScript source text are not ported.
+
+---
+
+## Guardrails for Agents
+
+The reference's agent guardrails are specific to TypeScript and npm: custom ESLint rules, a naming check, an import-cycle check, a renderer type-check baseline and a third-party notices check. The port needs equivalents before agents write much code:
+
+- Roslyn analyzers and `.editorconfig`, with warnings as errors.
+- A naming check against a C# naming contract adapted from the reference's.
+- A project-reference check that fails the build if `AgentWars.Core` references Godot.
+- A notices check for NuGet packages, vendored files and datasets.
+- The coding rules in `.cursor/rules/`, adapted from the reference and extended with Godot 4.7 C# rules. These are in place.

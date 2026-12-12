@@ -1,0 +1,38 @@
+---
+description: "04 — Orienting comments on fields, properties, methods, and enum members"
+alwaysApply: true
+---
+
+# 04 — Orienting Comments
+
+Every new or updated field, property, event, signal delegate, constructor, method, and enum member needs an orienting comment. This covers static and instance members, members of nested types, and every access level, including private. Only members marked with the `override` keyword are exempt, which includes Godot callbacks such as `_Ready` and `_Process`.
+
+## Format
+
+Write one XML documentation comment (`///`) directly above the declaration, and above any attributes such as `[Export]`. Use this layout:
+
+1. `<summary>`: a one-line summary with no label.
+2. `<remarks>`, with one `<para>` for each of these labels, in order:
+   - `Purpose:` why the declaration exists. Interface members and abstract members use `Contract:` instead, stating what callers can rely on.
+   - `When to use:` when and how to use it.
+   - `Expected outcome:` what it returns or produces.
+3. One `<exception cref="...">` for each exception it can throw. If there are none, end `<remarks>` with `<para>Exceptions: None.</para>`.
+
+For concrete methods, summarize how they work at a high level.
+
+```csharp
+/// <summary>Builds the view of the current state that one seat may see.</summary>
+/// <remarks>
+/// <para>Purpose: Enforces fog of war by leaving hidden state out of what is sent.</para>
+/// <para>When to use: After each state change, once per seat, before sending to clients.</para>
+/// <para>Expected outcome: An immutable view holding only what the seat can see.</para>
+/// </remarks>
+/// <exception cref="ArgumentException">The seat is not part of this match.</exception>
+public SeatView ProjectFor(SeatId seat)
+```
+
+For a positional record, put the orienting comment on the record and describe each positional parameter in a `<param>` tag.
+
+## Content
+
+Write specific text for each declaration. Do not use generic filler such as "Gets or sets the value."

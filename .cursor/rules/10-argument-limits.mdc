@@ -1,0 +1,12 @@
+---
+description: "10 — Method argument limits: desirable 6, hard limit 10"
+alwaysApply: true
+---
+
+# 10 — Method Argument Limits
+
+Methods, constructors, and delegates should have at most 6 named parameters and must never have more than 10. The positional parameters of a record count, because they are its constructor's parameters.
+
+When a signature would need more than 6, split the work into smaller, well-organized helper methods, or group related parameters into a parameter object. A parameter object counts as one parameter. It must follow the other rules too, including an orienting comment on its type and each of its members.
+
+When a parameter object or other data record needs more than 6 members, declare them as `required` properties with `init` accessors instead of positional parameters.

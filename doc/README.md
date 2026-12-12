@@ -1,0 +1,66 @@
+# Living Documentation (`doc/`)
+
+Product, design and mechanics documentation for the Godot port of Agent Wars. This folder starts as a high-level suite and grows into a full living suite, like the reference build's, complete enough to reimplement the game from it.
+
+**Status (December 2026):** planning. No port code exists yet. The reference build is the Electron game at **3.10.2**, tag `v3.10.2` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.2). The next step is phase G0 of the [development plan](devleopment-plan-godot-v2.md).
+
+---
+
+## How to Read `doc/`
+
+| Document | Role | Status |
+|---|---|---|
+| [game-vision-v3.md](game-vision-v3.md) | Product intent: what the game is, why it is being ported, who it is for, and what success looks like | **Intent.** Adapted from the reference vision v2 |
+| [market-fit-v1.md](market-fit-v1.md) | Audiences, comparables, constraints, and the signals that show the port fits | **Intent, with dated claims marked for re-checking.** Based on the reference's March 2026 research |
+| [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md) | The port's phases, milestones, gates, estimates and open decisions (filename keeps the historical spelling) | **Current plan.** Supersedes the Godot plan v1.1 |
+| [architecture-v1.md](architecture-v1.md) | Projects, state ownership, host and protocol, threading, data, map rendering, the AI layer, verification and guardrails | **Target design.** Nothing built yet |
+| [multiplayer-v1.md](multiplayer-v1.md) | Human and AI seats in one match, the turn with several humans, which reference rules change, and open decisions | **Target design.** Nothing built yet |
+| [ux-specification.md](ux-specification.md) | What the Godot client shows and how it behaves: modes, the screen inventory against the reference UX suite, and the surfaces for several humans. Mockups are on the [design canvas](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB), with PNG copies in [.spec/mockups](../.spec/mockups/) | **Draft (G1),** with the December 11, 2026 decisions. Reference element documents apply until port ones exist |
+| [combat-rules-v4.md](combat-rules-v4.md) | Combat, movement, production, fog, lift, missiles, economy, win rules and tactical battles | **Current rules,** carried over from the reference with port notes. Reference symbols until parity |
+| [licensing-and-data-v1.md](licensing-and-data-v1.md) | What the port takes, replaces and must credit, and the checks that enforce it | **Plan.** The notices file is written as dependencies are added |
+
+---
+
+## Which Side Wins a Disagreement
+
+- **Rules and mechanics, before the core parity gate (G3):** the reference engine at tag `v3.10.2` is first authority. When a document here disagrees with it, the reference code is right and the document is fixed.
+- **Rules and mechanics, after the gate:** the C# engine in this repository is first authority, as `src/` is in the reference.
+- **User-visible behavior:** once this repository has a UX suite (phase G1), it is normative. A mismatch is either a code bug or an intended change, and the change that alters behavior updates the document.
+- **Intent:** the game vision states intent. Where it disagrees with the combat rules on a number, the combat rules win.
+
+---
+
+## Growing the Suite
+
+The reference repository's `doc/` folder is the port's primary input. Each reference document gets a counterpart here when the phase that needs it starts. Until then, link to the reference copy at tag `v3.10.2`.
+
+| Reference document | Port counterpart | Created in |
+|---|---|---|
+| `game-vision-v2.md` | [game-vision-v3.md](game-vision-v3.md) | Done |
+| `market-research.md` (dated) | [market-fit-v1.md](market-fit-v1.md) | Done |
+| `devleopment-plan-v3.4.md` (historical) | [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md) | Done |
+| `combat-rules-v3.md` | [combat-rules-v4.md](combat-rules-v4.md) | Done |
+| `ux-specification.md` and `ux/` (33 element documents) | [ux-specification.md](ux-specification.md) (first pass) and `ux/`, translated to Godot terms, plus multiplayer surfaces | G1 |
+| `ui-style-guide.md` | `ui-style-guide.md` | G1 |
+| `naming-conventions.md` and `naming-conventions-contract-v1.md` | A C# naming contract | G2 |
+| `terrain-pipeline.md` | `terrain-pipeline.md` | G2 |
+| `game-size-unit-caps.md`, `region-vs-region.md`, `region-summary-1.md` | Same names, or folded into the combat rules | G3 |
+| `hybrid-ai.md`, `ai-tools.md`, `ai-commander-prompts/` | Same names | G3 |
+| `commander-messages.md` | Same name, restated for several human seats | G3 |
+| `save-files.md`, `match-recording.md`, `match-statistics.md` | Same names, for the host's formats | G3 |
+| `how-to-play.md` | `how-to-play.md`, including hosting and joining | G4 |
+| `releasing.md`, `release-notes/` | Same names | G8 |
+| `match-video.md` | Only if the video tools move to this repository | When needed |
+| `poc-analysis.md` (historical) | None. Read in the reference for context | Not ported |
+
+When a document here replaces a reference link, update the links that point at the reference copy.
+
+---
+
+## How to Write `doc/` Changes
+
+- Edit documents in place. Working specs, execution plans and debugging notes go in `.spec/`, with a `YYYY-MM-DD-` filename prefix.
+- Take numbers, names and limits from the code, and name the symbol they come from. Before parity, that is a reference symbol; after, a C# symbol.
+- Keep plan identifiers from `.spec/` out of `doc/`. Phase and milestone names from the development plan (G0 to G9) are fine.
+- Use one `#` title, nest headings in order without skipping a level, and break paragraphs where the topic changes.
+- Match the voice, heading style and table layout of the document you are editing.

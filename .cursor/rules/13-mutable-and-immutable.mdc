@@ -1,0 +1,23 @@
+---
+description: "13 — Mark symbols with their intended mutability"
+alwaysApply: true
+---
+
+# 13 — Mutability Markers
+
+Mark classes, fields, properties, and other symbols to show whether they are meant to change, using the features of the language version in use.
+
+In C#:
+
+- Use `const` or `static readonly` for fixed values, and `readonly` for fields set only once.
+- Give properties no setter, or an `init` accessor, unless they are meant to change. A setter that only the owning class uses is `private set`.
+- Mark classes and records `sealed` unless they are meant to be extended. Mark methods `virtual` only when they are meant to be overridden.
+- Use `record` or `readonly record struct` for plain data.
+- Accept and return read-only collection types, such as `IReadOnlyList<T>`, for collections the receiver must not modify.
+- Mark methods and local functions `static` when they use no instance state.
+
+Data that crosses a thread or the host and client boundary, such as seat views, orders, and protocol messages, must be immutable all the way down. Use `ImmutableArray<T>` and similar types there, because `IReadOnlyList<T>` can still wrap a list that someone else is changing.
+
+Godot `[Export]` properties need a setter, so they are exempt.
+
+In Python, use `Final` for constants and frozen dataclasses for plain data.

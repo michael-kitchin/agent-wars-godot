@@ -1,0 +1,70 @@
+# .NET build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+*.binlog
+
+# NuGet
+*.nupkg
+*.snupkg
+
+# Test results and coverage
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+coverage.*.xml
+
+# Godot editor cache. It also holds export credentials.
+# Commit .uid, .import and export_presets.cfg files: they are not generated per machine.
+.godot/
+
+# Godot export output and the Android build template
+dist/
+release/
+AgentWars.Godot/android/
+
+# IDE and per-user files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+# Python tools
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Unpacked data packs. Only the zipped packs are committed, as in the reference build.
+data/generated/**/*.json
+data/generated/**/*.csv
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+appsettings.local.json
+*.pfx
+*.keystore
+
+# Logs, debug output and local test runs
+*.log
+debug-last-*.txt
+.test/
+
+# Claude Code local files
+.claude/settings.local.json
+.claude/worktrees/
+
+# OS and temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.swp
+*.swo
