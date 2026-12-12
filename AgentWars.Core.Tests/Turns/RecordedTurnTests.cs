@@ -14,11 +14,11 @@ using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Tests.Turns;
 
-/// <summary>Plays the second half of each recorded turn of the match with fog as one chain.</summary>
+/// <summary>Plays the second half of each recorded turn of both recorded matches as one chain.</summary>
 /// <remarks>
-/// <para>Purpose: Starts from the state after combat and movement, runs control, production, payroll, hires, the end of the turn and the intel refresh, each from the result of the one before, and compares the control changes, new units, queues, points, credits and the intel of every seat with the recording. The part before this, from the orders to combat, cannot be compared until combat is ported.</para>
+/// <para>Purpose: Starts from the state after combat and movement, runs control, production, payroll, hires, the end of the turn and the intel refresh, each from the result of the one before, and compares the control changes, new units, queues, points, credits and, with fog on, the intel of every seat with the recording. Then it compares the control and every unit after the turn with the state the next recorded turn started from, which holds what the knockout did to a seat's hexes, units, queues and credits. The part before this, from the orders to combat, cannot be compared until combat is ported.</para>
 /// <para>When to use: Runs with the core tests.</para>
-/// <para>Expected outcome: The recorded state after each of the 13 turns. No seat is knocked out in this match, so the end of the turn must knock out nobody.</para>
+/// <para>Expected outcome: The recorded state after each of the 13 turns with fog on and the 14 with fog off. The seat that the fog-off match knocks out in its twelfth turn is knocked out by the port in that turn and no other, and its queues, points, fortified cells, credits, control and units agree with the recording. The extract has no per-seat record of a knocked-out seat's report text, so only these values are compared.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class RecordedTurnTests
@@ -30,17 +30,22 @@ public sealed class RecordedTurnTests
     /// <para>Expected outcome: No difference.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [Fact]
-    public void EveryRecordedTurnEndsAsRecorded()
+    /// <param name="name">The recording, <c>fog-off</c> or <c>fog-on</c>.</param>
+    [Theory]
+    [InlineData("fog-off")]
+    [InlineData("fog-on")]
+    public void EveryRecordedTurnEndsAsRecorded(string name)
     {
-        IReadOnlyList<RecordedTurn> turns = RecordedMatches.FogOn();
+        IReadOnlyList<RecordedTurn> turns = name == "fog-off" ? RecordedMatches.FogOff() : RecordedMatches.FogOn();
         List<string> differences = [];
-        foreach (RecordedTurn turn in turns)
+        for (int index = 0; index < turns.Count; index++)
         {
-            differences.AddRange(Chain(turn).Select(text => $"turn {turn.Turn}: {text}"));
+            RecordedTurn turn = turns[index];
+            differences.AddRange(Chain(turn, index + 1 < turns.Count ? turns[index + 1] : null).Select(text => $"turn {turn.Turn}: {text}"));
         }
 
-        Assert.Equal(13, turns.Count);
+        Assert.Equal(name == "fog-off" ? 14 : 13, turns.Count);
+        Assert.Equal(name == "fog-off" ? 1 : 0, turns.Sum(turn => turn.Result.GetProperty("knockedOut").GetArrayLength()));
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join("; ", differences.Take(6)));
     }
 
@@ -52,7 +57,8 @@ public sealed class RecordedTurnTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="turn">The recorded turn.</param>
-    private static List<string> Chain(RecordedTurn turn)
+    /// <param name="next">The recorded turn after it, or null for the last one.</param>
+    private static List<string> Chain(RecordedTurn turn, RecordedTurn? next)
     {
         JsonElement result = turn.Result;
         GameMap map = RecordedStates.MapOf(turn.Match.GetProperty("mapId").GetString() ?? string.Empty);
@@ -73,9 +79,11 @@ public sealed class RecordedTurnTests
         MatchState known = IntelRefresh.Apply(map, finished, traversed);
 
         List<string> differences = [];
-        if (known.Seats.Any(seat => !seat.IsActive) || known.Result is not null || known.TurnNumber != turn.Turn + 1)
+        string[] wantedOut = [.. result.GetProperty("outBefore").EnumerateArray().Concat(result.GetProperty("knockedOut").EnumerateArray()).Select(seat => seat.GetString() ?? string.Empty).Order(StringComparer.Ordinal)];
+        string[] gotOut = [.. known.Seats.Select((seat, index) => (seat, name: names[index])).Where(pair => !pair.seat.IsActive).Select(pair => pair.name).Order(StringComparer.Ordinal)];
+        if (!wantedOut.SequenceEqual(gotOut, StringComparer.Ordinal) || known.Result is not null || known.TurnNumber != turn.Turn + 1)
         {
-            differences.Add("the end of the turn knocked a seat out, ended the match or numbered the next turn wrongly");
+            differences.Add($"the end of the turn knocked out [{string.Join(", ", gotOut)}] and not [{string.Join(", ", wantedOut)}], ended the match or numbered the next turn wrongly");
         }
 
         Check(differences, "queues", [.. result.GetProperty("queuesAfter").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetInt32()}")],
@@ -86,11 +94,56 @@ public sealed class RecordedTurnTests
         Check(differences, "credits", [.. names.Select(name => $"{name}|{credits.GetValueOrDefault(name)}")], [.. known.Seats.Select((seat, index) => $"{names[index]}|{seat.Credits}")]);
         Check(differences, "new units", [.. result.GetProperty("formed").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[2].GetString()}|{row[3].GetInt32()}|{row[4].GetInt32()}")],
             [.. known.Units.Where(unit => !before.ContainsKey(unit.Id)).Select(unit => $"{unit.Id}|{unit.Cell}|{unit.DisplayOrder}|{(unit.IsMercenary ? 1 : 0)}")]);
+        if (turn.HasFog)
+        {
+            CheckIntel(differences, result, known, names);
+        }
+
+        if (next is not null)
+        {
+            CheckAfterTurn(differences, known, next, owners);
+        }
+
+        return differences;
+    }
+
+    /// <summary>Compares the hex intel and unit intel of every seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the chain short.</para>
+    /// <para>When to use: By the chain, for a recording with fog on.</para>
+    /// <para>Expected outcome: Differences are added to the list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="differences">The list to add to.</param>
+    /// <param name="result">The recorded turn.</param>
+    /// <param name="known">The state at the end of the chain.</param>
+    /// <param name="names">The seat names in seat order.</param>
+    private static void CheckIntel(List<string> differences, JsonElement result, MatchState known, string[] names)
+    {
         Check(differences, "hex intel", [.. result.GetProperty("hexIntelAfter").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}|{row[3].GetInt32()}")],
             [.. known.Seats.SelectMany((seat, index) => seat.Intel.Hexes.Select(pair => $"{names[index]}|{pair.Key}|{(pair.Value.IsVisible ? "visible" : "stale")}|{pair.Value.LastSeenTurn}"))]);
         Check(differences, "unit intel", [.. result.GetProperty("unitIntelAfter").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}|{row[3].GetString()}|{row[4].GetInt32()}|{row[5].GetInt32()}")],
             [.. known.Seats.SelectMany((seat, index) => seat.Intel.Units.Values.Select(intel => $"{names[index]}|{intel.Unit}|{intel.Cell}|{(intel.IsCurrent ? "current" : "stale")}|{intel.LastSeenTurn}|{intel.StaleUntilTurn}"))]);
-        return differences;
+    }
+
+    /// <summary>Compares the control and the units after a turn with the next recorded turn's planning state.</summary>
+    /// <remarks>
+    /// <para>Purpose: The next recorded turn lists the control and the planned units as the reference left them, a knocked-out seat's neutral units and cleared hexes included.</para>
+    /// <para>When to use: By the chain, for every turn but the last.</para>
+    /// <para>Expected outcome: Differences are added to the list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="differences">The list to add to.</param>
+    /// <param name="known">The state at the end of the chain.</param>
+    /// <param name="next">The next recorded turn.</param>
+    /// <param name="owners">The owner of each recorded name.</param>
+    private static void CheckAfterTurn(List<string> differences, MatchState known, RecordedTurn next, Dictionary<string, Owner> owners)
+    {
+        string NameOf(Owner owner) => owners.First(pair => pair.Value == owner).Key;
+        Check(differences, "control after", [.. next.Result.GetProperty("control").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}")],
+            [.. known.Control.Select(pair => $"{pair.Key}|{NameOf(pair.Value)}")]);
+        Check(differences, "units after", [.. next.Result.GetProperty("plannedUnits").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}")],
+            [.. known.Units.Select(unit => $"{unit.Id}|{NameOf(unit.Owner)}|{unit.Cell}")]);
     }
 
     /// <summary>Compares two lists as sets with sizes.</summary>
