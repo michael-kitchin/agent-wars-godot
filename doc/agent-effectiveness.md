@@ -1,6 +1,6 @@
 # Agent Effectiveness Record
 
-This record holds the first set of numbers on how well coding agents do Godot .NET work in this repository. The G2 gate compares the audit-fix cycles of later milestones with the numbers here, so every milestone counts the same way.
+This record holds the first set of numbers on how well coding agents do Godot .NET work in this repository. Every milestone counts the same way, so later ones can be compared with the numbers here. A rising count on core work is a warning to make the pieces smaller. The counts do not decide whether the port continues.
 
 ## What Is Counted
 

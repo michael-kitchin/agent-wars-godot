@@ -107,7 +107,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 | Console command bar (`console-command-bar.md`) | Ready in the console footer | Ready shows "{ready} of {humans} ready" and becomes Un-ready after it's pressed, until the turn resolves. States: Ready, Un-ready, Resolving, Playback |
 | Orders tab (`orders-tab.md`) | Console tab | None (always this seat's orders) |
 | Reports tab (`reports-tab.md`) | Console tab (board 12) | Filter lists every seat. Human-to-human messages are filed like commander messages |
-| Commanders tab (`opponent-tab-commander.md`, `opponent-tab-tool-groups.md`) | Console tab (board 10, with a commander message toast and a hex tooltip) | Host seat edits keys, models and doctrine; other humans see each AI seat's status and model, read-only, and never a key |
+| Commanders tab (`opponent-tab-commander.md`, `opponent-tab-tool-groups.md`) | Console tab (board 10, with a commander message toast and a hex tooltip) | Host seat edits keys, models and doctrine; other humans see each AI seat's status and model, read-only, and never a key. With no AI seat, the tab says the match has no AI commanders |
 | AI activity log (`ai-activity-log.md`) | Bottom of the Commanders tab | Host seat only. Other humans see status lines, not the log |
 | Selection panel (`selection-panel.md`) | Bottom-left panel | None |
 | Chat panel (`chat-panel.md`) | Bottom-right panel | Tabs replace the recipient list: a Public tab first, then one direct-message tab per other seat, human or AI, each with an unread count. Staged lines read "sent when you mark Ready" |
@@ -200,20 +200,21 @@ Solo New game and Observe reuse the lobby screen without the invite panel. Obser
 
 The reference's setup panel, grown into a lobby (board 2):
 
-- Map and options: Global or Regional, Forces (game size, starting month, unit caps and costs) and Game options, as in the reference. Five new match options sit with them: Turn timer, Battles offered (with several humans), Player drops, Knocked-out players see, and, right next to it, Knocked-out players can message. Board 2 was drawn before the last two.
+- Map and options: Global or Regional, Forces (game size, starting month, unit caps and costs) and Game options, as in the reference. Six new match options sit with them: Turn timer, Battles offered (with several humans), Player drops, Pause on disconnect (Any match or All-human matches only), Knocked-out players see, and, right next to it, Knocked-out players can message. Board 2 was drawn before the last three. Battles offered starts at every battle when all seats are human, and at human against AI only otherwise, until the host picks a value.
 - Seats: up to four. Each seat is Human (open to join), AI, or closed, with its player, home region, commander and status (ready, ping, or picking a region). On each seat the host can swap Human and AI, kick a player, or keep the seat for a player who drops. Two seats can't share a home.
 - AI commanders: one note says AI seats run on the host's OpenRouter key and machine, other players never need a key, and only the host sees costs, in the Commanders tab (labeled Command on the rail) and the Players tab.
-- Invite: the host's address and port, with Copy. The first release joins by address only, with no join code. Steam invites come with the free Steam build, after the first release ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)).
+- No AI seats: every seat may be Human. The lobby then asks for no key, hides the AI note, and lets the host start without one.
+- Invite: the host's address and port, with Copy, and an optional match password. A note says that the connection isn't encrypted and that the password shouldn't be one used elsewhere. The first release joins by address only, with no join code. Steam invites come with the free Steam build, after the first release ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)).
 - Lobby chat for everyone connected. It doesn't carry over into the match.
 - Start game: enabled when every seat is filled or closed and every human has picked a home. The footer says what it's waiting for ("Waiting for Halyard to pick a home region").
 
 ### Join
 
-From the title screen (board 1): a name and the host's address. The player lands in the lobby, takes an open human seat, and picks a home region there. Only the host changes match options. A player who drops can rejoin the same seat, from Recent games on the title screen.
+From the title screen (board 1): a name, the host's address, and the match password if there is one. The player lands in the lobby, takes an open human seat, and picks a home region there. Only the host changes match options. A player who drops can rejoin the same seat, from Recent games on the title screen.
 
 ### Players Tab
 
-A new console tab (board 5, with a dropped player). One row per seat: name, kind, connection and ping for humans, model and consultation progress for AIs, and status. The host seat also gets the "Wait for {name} to rejoin before resolving" switch, Copy join address, and Save match. A dropped player's seat plays its standing orders with no pause, by default. Under the "Pause and ask the host" match option, the host instead chooses to wait for them, run standing orders, or hand the seat to an AI commander until they rejoin (board 5).
+A new console tab (board 5, with a dropped player). One row per seat: name, kind, connection and ping for humans, model and consultation progress for AIs, and status. The host seat also gets the "Wait for {name} to rejoin before resolving" switch, Copy join address, Save match, and Release seat, which lets anyone take a dropped player's seat. On a dedicated host, the first connected human seat gets these instead, except Save match, which the host does itself. A dropped player's seat plays its standing orders with no pause, by default. Under the "Pause and ask the host" match option, the host instead chooses to wait for them, run standing orders, or hand the seat to an AI commander until they rejoin (board 5).
 
 ### Banners
 
@@ -221,6 +222,7 @@ A non-blocking strip at the top of the map, for events that concern the whole ma
 
 - A player lost connection; their side plays its standing orders.
 - Waiting for a player to rejoin, with Stop waiting for the host.
+- The match was paused while nobody was connected, shown to the first player who rejoins.
 - This client lost the host and is reconnecting, with Leave match.
 - The turn timer is almost out.
 - Another player is fighting a battle, with Watch.
@@ -250,14 +252,16 @@ One results card for every seat (board 6): winner, how and when, and a table of 
 
 Decided on December 11, 2026, and recorded in [multiplayer-v1.md](multiplayer-v1.md) and the [development plan](devleopment-plan-godot-v2.md):
 
-- **Map presentation.** A tilted 3D camera (see Camera above). The minimap stays top-down. The G2 map spike still tests projection and performance.
+- **Map presentation.** A tilted 3D camera (see Camera above). The minimap stays top-down. The map work in G2.4 still tests projection and performance.
 - **Map look.** Exaggerated relief from the elevation data behind the hillshade, subtle 3D terrain hints on top of it, and coin-like tokens and stacks that hover just above both (see Map Look above). The coins replace the upright tokens chosen earlier the same day.
 - **Relief exaggeration setting.** Three values in Settings: Off, Default and High. Default is about what the boards show, and High is twice that.
 - **Wetland and coastal hints.** Sparse reeds for wetlands, and nothing for coast.
 - **Charts, the relationship graph and replay.** Each human sees only what their seat could know until the match ends, then everything.
-- **Tactical battles with several humans.** A match option, with human against AI only as the default. Battles are offered one at a time and everyone else waits. A seated player who watches a battle sees only what their own seat can see.
+- **Tactical battles with several humans.** A match option, with human against AI only as the default, or every battle when all seats are human (added December 12, 2026). Battles are offered one at a time and everyone else waits. A seated player who watches a battle sees only what their own seat can see.
 - **Turn timer.** When it runs out, unready human seats commit what they have. It never cuts off an AI consultation, which keeps its own deadline.
 - **A dropped player.** By default their seat plays its standing orders, with no pause. The "Pause and ask the host" match option pauses instead, and the host chooses: wait, standing orders, or hand the seat to an AI commander until the player rejoins and takes it back.
+- **Joining.** Added December 12, 2026: an optional match password, and a rejoin token that holds a dropped player's seat for them.
+- **Everyone disconnects.** Added December 12, 2026: the Pause on disconnect match option pauses any match by default, or only all-human ones.
 - **Messages after the match.** The recording opens fog-lifted to everyone. Public messages and messages to and from AIs are revealed. Direct messages between humans stay private forever.
 - **Beat timer.** Live battles get a beat timer whenever the turn timer is on. When it runs out, unready beat orders commit. There's no separate option.
 - **The G7 fallback.** If the visual pass is cut short, it stops at a plainer 3D look, not 2D.

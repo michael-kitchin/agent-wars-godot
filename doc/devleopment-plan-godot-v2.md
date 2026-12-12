@@ -1,6 +1,6 @@
 # Strategic Development Plan: Agent Wars Godot Port
 
-*Version 2.0, December 2026. Supersedes the Godot port plan v1.1 (September 2026). The filename keeps the project's historical spelling.*
+*Version 2.1, December 12, 2026. Reorganizes the remaining work of version 2.0 (December 10, 2026) into three steps. Version 2.0 superseded the Godot port plan v1.1 (September 2026). The filename keeps the project's historical spelling.*
 
 ---
 
@@ -13,11 +13,30 @@ Two decisions were made on December 10, 2026:
 1. **Port to Godot with C#.** Not TypeScript through a community binding, and not GDScript.
 2. **Design multiplayer in from the ground level.** Every seat, human or AI, is a peer of one authoritative host from the first line of C#. The Electron build gets no multiplayer work.
 
+A match may have any mix of two to four human and AI seats, **including no AI seat at all** (made explicit on December 12, 2026).
+
 This plan replaces v1.1 because the reference game is roughly three times the size v1.1 planned for, and because multiplayer changes who owns the game state.
+
+### What Changed in Version 2.1
+
+Version 2.0 treated the port as a series of experiments, with an hour cap and a decision to stop or go on after each one. The groundwork is now built, the reference has working code and tests for most of what is left, and the owner has decided to go ahead with the port. So the remaining work is now three steps:
+
+1. **Port the core:** the rules, the AI and the host's storage, in one continuous run.
+2. **Prove the map:** alongside step 1, because it does not depend on the rules.
+3. **Build the client and release it:** once the first two are done.
+
+The finished game has the same scope. What changed:
+
+- **The foundation spike and its gate are gone.** G2.2 is now the first slice of the core port, G2.3 joins the AI slices, and G2.4 is step 2. The spike's technical criteria moved to the checks that end steps 1 and 2. Its hour cap and its audit-cycle trend are dropped.
+- **Hour budgets no longer decide scope.** The old estimates stay only as a guide to relative size.
+- **The user reviews larger pieces, less often,** at the points listed in The Three Steps. Agents do not wait for a review before they continue.
+- **The map data and the Python pipelines move into this repository** at the start of step 1.
+
+Milestone names stay the same, because other documents refer to them.
 
 ### What Changed Since v1.1
 
-| Topic | v1.1 (September 2026) | v2.0 (this plan) |
+| Topic | v1.1 (September 2026) | v2.x (this plan) |
 |---|---|---|
 | Reference build | Milestone 2.4, about one global scenario | 3.10.3 at tag `v3.10.3`, global plus 23 regional maps, two to four sides |
 | Reference size | Not measured | About 138k lines in `src/main`, 59k in `src/renderer`, 57k in `src/shared` (TypeScript, tests excluded), plus about 730 test files |
@@ -25,15 +44,15 @@ This plan replaces v1.1 because the reference game is roughly three times the si
 | Multiplayer | Out of scope | Designed in from G2; LAN or direct-connect play in G6 |
 | Save and load | New work in the port | Exists in Electron; the port redesigns it for a host with many seats |
 | Replay and recording | Basic turn replay was new work | Recorder, replay and charts exist in Electron; the port reaches parity |
-| UI design | Done inside the presentation milestones | Its own phase (G1), before the spike, on paper |
+| UI design | Done inside the presentation milestones | Its own phase (G1), before the client, on paper |
 | pocketken.H3 | Believed unmaintained since about 2022 | Version 4.5.0.1 (July 2026), ports H3 C 4.5.0, Apache-2.0 |
 
 ### What Carries Forward
 
 - **The rules, the AI design and the prompts.** The port reproduces the reference game's behavior. Rule changes wait until the core passes its parity gate.
 - **The documentation suite.** The reference `doc/` folder is the primary input, and this repository grows its own copy of it ([README.md](README.md)).
-- **The generated data.** Terrain, region, weather, naming and basemap packs are reused as data. The Python pipelines that build them move or are referenced, not rewritten. The basemap pipeline gains one step, which writes elevation tiles for the 3D relief (G2.4, G3.1).
-- **The process.** Cursor, the four-prompt cycle, the coding rules, audits, and `.spec` execution plans.
+- **The generated data.** Terrain, region, weather, naming and basemap packs are reused as data. The packs and the Python pipelines that build them are copied into this repository, not rewritten (G2.2). The basemap pipeline gains one step, which writes elevation tiles for the 3D relief (G2.4).
+- **The process.** Coding agents, the cycle of plan, audit, implement and audit, the coding rules, and `.spec` execution plans.
 
 ### What Does Not Carry Forward
 
@@ -45,23 +64,68 @@ This plan replaces v1.1 because the reference game is roughly three times the si
 
 ## Planning Assumptions
 
-**Capacity.** 9 to 10 hours per week, with a downside case of 6.9 hours per week (the March to September 2026 average). Dips may recur without warning. Re-check these against Toggl at each gate, because they predate the October to December work.
+**Agents write the code.** No hand-authored production code. The user's time goes to recording matches, judging the map, playtesting, answering questions and reviewing pull requests.
 
-**Hour budgets, not calendar weeks.** Each milestone carries an hour estimate. If a milestone reaches 1.5 times its upper estimate, cut scope within it. Where a phase has a hard cap (G2 and G7), the cap wins. Every milestone produces something runnable or reviewable, and states a hypothesis.
+**The reference decides what is correct.** Agents can compare rules, briefings and geometry with the reference without the user. The look of the map and the feel of the client cannot be checked that way, so the user judges those.
 
-**Estimates after G2 are low confidence.** Toggl data stops in September 2026. Velocity since then looks much higher (multiple opponents took under 12 hours, the regional game about 8), but it has not been measured. The G2 gate replaces every later estimate with measured velocity.
+**Work is split into slices.** The reference is about 254,000 lines of TypeScript without its tests, far more than one agent can hold at once. A difference in rounding or iteration order compiles, looks right, and spreads into everything built on it. Each slice is therefore compared with the reference before the next one builds on it.
 
-**Pacing with uneven capacity.** Every phase ends in a runnable or reviewable state, so each phase boundary is a safe place to pause. When time gets scarce, finish the current milestone rather than starting the next.
+**No date or total is promised.** Version 2.0 estimated 515 to 920 hours for someone steering agents through small milestones. That figure does not describe this way of working, and no measured replacement exists yet. Forecast the rest after the first core review point (see Relative Size).
 
-**Stabilization is budgeted.** Fixes ran about 16% of logged time on the Electron build. This plan reserves about 20% on top of milestone estimates.
+**Every review point is a safe place to pause.** It leaves something that builds, passes its tests and can be run.
 
-**Agentic workflow.** Cursor with the four-prompt cycle: generate an execution plan in `.spec`, audit the plan, implement the phases, audit the implementation. No hand-authored production code. Godot MCP servers are part of the toolchain from G0.2.
-
-**Prompts are frozen during the core port.** The briefing format, system prompts and response contract do not change until the G3 gate passes, so AI behavior stays comparable across builds.
+**Prompts are frozen during the core port.** The briefing format, system prompts and response contract do not change until the core parity gate passes, so AI behavior stays comparable across builds.
 
 **The Electron build stays live.** It remains the build for YouTube matches and talks until the port beats it. It takes fixes only, so it stops being a moving target.
 
 **No commercial release.** The endpoint is a packaged, distributable, free build on GitHub. A free Steam build follows it. The EarthEnv non-commercial term still applies to the terrain data ([licensing-and-data-v1.md](licensing-and-data-v1.md)).
+
+---
+
+## The Three Steps
+
+| Step | Milestones | Starts when | Ends when |
+|---|---|---|---|
+| Groundwork | G0, G1 and G2.1 | Built | The reference matches are recorded and the mockups are playtested. Neither holds up the start of step 1 |
+| 1. Port the core | G2.2, G2.3 and G3 | Now | The core parity gate passes |
+| 2. Prove the map | G2.4 | G2.2 is done, then alongside the rest of step 1 | The map check passes, including the user's acceptance |
+| 3. Build the client and release it | G4 to G8 | Steps 1 and 2 have both ended, and the check that joins them passes | The first release is out and has passed its playtest (G8) |
+
+### How a Step Runs
+
+- **One execution plan per step,** in `.spec`, divided into slices. It stays open until the step's last pull request. Detail the next few slices closely and the later ones lightly, then fill those in as the earlier ones land.
+- **One slice at a time within a step.** Port the reference's tests with the code they cover, make them pass, compare with the reference, have a fresh agent audit the result, and fix what it finds. Update the documents it changes, and write the port's copy of a reference document when [README.md](README.md) says its milestone needs one. A slice with an unexplained mismatch is not done.
+- **Steps 1 and 2 run on separate branches.** They meet only in the shared hex and map code from G2.2, so port that first.
+- **No pause between slices or at core review points.** At each core review point, agents open a pull request and continue on a branch built on top of it. Fixes the user asks for go into the branch under review and are then carried into the later ones.
+- **Stop only when needed:** for a question only the user can answer, a mismatch the agents cannot explain, or work that depends on a check that has not passed. Step 3 waits for the core parity gate, the map check and the check that joins them.
+- **Real model calls need the user's go-ahead.** Develop and test with scripted commanders and recorded replies, which cost nothing. Before the first real call, the user creates a separate OpenRouter key with a spending limit. Agents read it from the environment and never log or commit it.
+- **Every pull request is checked automatically** on Windows and Linux, from the first slice of G2.2. A slice with a failing check is not done. The checks need no model key, no Godot window and no elevation sources.
+- **Commits and pull requests still need the user's permission,** given for the run. Agents never merge, so a stack of open pull requests waits for the user, who merges them in order.
+
+### Where the User Reviews
+
+| Review point | What there is to look at |
+|---|---|
+| Core 1, after G2.2 and G3.1 | The copied map data and pipelines, ported geometry, maps, scenarios and the turn lifecycle, and the first measured porting rate |
+| Core 2, after G3.2 to G3.4 | Strategic rules, with headless turns compared with the reference |
+| Core 3, after G2.3 and G3.5 | Model calls and the AI commanders, with the briefing sections built so far compared with the reference. This is the largest review: the AI is about 65,000 of the engine's 140,000 lines |
+| Core 4, after G3.6 to G3.8 | Messages, agreements, battles and saves, AI-only matches from the console, and the core parity gate |
+| Map, after G2.4 | A running map to pan, zoom, tilt and click |
+| Client, after each of G4 to G8 | A build to play |
+
+### What Only the User Can Do
+
+| Task | Needed by |
+|---|---|
+| Record the three reference matches (G0.1), read them for anything private, and add them to `reference/recordings/` | Core 2. The ported tests are enough to start without them |
+| Create an OpenRouter key with a spending limit, choose an inexpensive model, and approve the real AI-only matches | Core 4 |
+| Judge the map's look, exaggeration and projection (G2.4) | The end of step 2 |
+| Run the mockup playtest (G1.2) | The start of G4 |
+| Arrange the playtests and the people for them. Two or three have agreed to a networked match (confirmed December 12, 2026) | The end of each phase from G4 |
+| Find a macOS and a Linux machine to test the release on | The start of G8 |
+| Make the repository public | The first release (G8.2) |
+
+These are optional, and nothing waits for them: the check of the MCP servers from inside Cursor (G0.2), and the hours and hypothesis verdicts in [agent-effectiveness.md](agent-effectiveness.md).
 
 ---
 
@@ -71,19 +135,19 @@ The full design is in [architecture-v1.md](architecture-v1.md), and the multipla
 
 - **`AgentWars.Core`** is a C# class library with no Godot reference. It holds the rules, the turn lifecycle, pre-computation, the briefing generator, the AI tool services, the OpenRouter client and persistence.
 - **One host owns the game.** The host holds the only authoritative state, runs resolution and every AI consultation, and sends each seat only its own view.
-- **Every seat is a peer.** A seat is human or AI. A single-player game is a host with one human seat, running in the same process as its client.
+- **Every seat is a peer.** A seat is human or AI. A single-player game is a host with one human seat, running in the same process as its client. A match with only human seats needs no key and calls no model.
 - **Clients talk to the host through one protocol.** In-process calls for single-player, a socket for networked play. The Godot client never reads the database or the authoritative state.
 - **The Godot project is presentation and input only.**
 
 ---
 
-## Phase G0: Close-Out and Learning (Milestones G0.1 to G0.2)
+## Groundwork: Close-Out and Learning (G0)
 
 **Goal:** Freeze the reference, harvest the data only it can produce, and learn the Godot .NET toolchain on a throwaway project.
 
-**What you'll have at the end of Phase G0:** A frozen, tagged reference build with recorded reference matches and golden data; a working Godot 4.7 .NET toolchain with Cursor rules and MCP servers; and a first set of agent-effectiveness numbers.
+**What you'll have at the end of G0:** A frozen, tagged reference build with recorded reference matches and golden data; a working Godot 4.7 .NET toolchain with Cursor rules and MCP servers; and a first set of agent-effectiveness numbers.
 
-### Milestone G0.1: Reference Freeze and Golden Data (10 to 18 hours)
+### Milestone G0.1: Reference Freeze and Golden Data
 
 **Build:**
 
@@ -103,7 +167,7 @@ The full design is in [architecture-v1.md](architecture-v1.md), and the multipla
 - **Input audit.** It is the section What a Turn's Outcome Depends On in the reference's `doc/match-recording.md`. It found no unrecorded input that changes a result.
 - **Still to do.** Play the three reference matches by following the reference's `doc/reference-matches.md`, check them with `recording:coverage`, and put them in `reference/recordings/`.
 
-### Milestone G0.2: Godot .NET Learning Project (10 to 15 hours)
+### Milestone G0.2: Godot .NET Learning Project
 
 **Build:** A throwaway toy, not the real port. A flat plane with a few dozen hand-made hexes, a camera with pan and zoom, click selection, one unit token that moves hex to hex, and a side panel showing the selection. Add one background task that reports back through `CallDeferred` while the UI stays responsive. Then run two copies of the toy and pass a "ready" message between them over a socket.
 
@@ -122,7 +186,7 @@ Godot 4.8 came out on December 10, 2026, and the project stays on 4.7.2. The toy
 
 The first numbers are in [agent-effectiveness.md](agent-effectiveness.md). The windowed run and the two-copy run both passed on December 11, 2026. In the windowed run, the longest frame during a survey was about 25 ms. The two-copy run first exposed a crash on exit, when a worker thread called `CallDeferred` while Godot was shutting down. The toy is fixed, and the trap is in the Godot rules file.
 
-The check from inside Cursor, the hours and the hypothesis verdicts wait for the user.
+The check from inside Cursor, the hours and the hypothesis verdicts are optional and wait for the user.
 
 **Hypothesis:** By the end you can predict where a Godot concept lives: scene or script, node or resource, signal or direct call. Runtime-error loops per task fall between the first and last tasks.
 
@@ -130,15 +194,15 @@ The check from inside Cursor, the hours and the hypothesis verdicts wait for the
 
 ---
 
-## Phase G1: UI Design (Milestones G1.1 to G1.2)
+## Groundwork: UI Design (G1)
 
 **Goal:** Decide what the Godot client shows and how it behaves, on paper, before any client code exists. Dense data UI is Godot's weakest area and the reference's 59k-line renderer is the largest single port risk, so design it while it is still cheap to change.
 
-**What you'll have at the end of Phase G1:** A UX specification for the Godot client ([ux-specification.md](ux-specification.md)), low-fidelity mockups of the main screens, and a decision on the map's presentation (2D or tilted 3D). The element documents in `doc/ux/` come later, with the screens they describe.
+**What you'll have at the end of G1:** A UX specification for the Godot client ([ux-specification.md](ux-specification.md)), low-fidelity mockups of the main screens, and a decision on the map's presentation (2D or tilted 3D). The element documents in `doc/ux/` come later, with the screens they describe.
 
-**Why on paper first:** Everything here can be thrown away for the cost of the hours spent. It also tells the spike which UI risks to test.
+**Why on paper first:** Everything here can be thrown away for the cost of the hours spent. It also tells the map work (G2.4) which risks to test.
 
-### Milestone G1.1: Screen Inventory and Interaction Model (8 to 12 hours)
+### Milestone G1.1: Screen Inventory and Interaction Model
 
 **Build:**
 
@@ -148,31 +212,27 @@ The check from inside Cursor, the hours and the hypothesis verdicts wait for the
 
 **Outcome so far (December 11, 2026):** [ux-specification.md](ux-specification.md) has an inventory row or a named place for all 33 reference documents, the interaction modes, Escape's order, and the surfaces for several humans. It has no open questions.
 
-**Moved on December 11, 2026:** translating the 33 element documents and writing `ui-style-guide.md` moved from here to G4 and G5. Nothing in G2 needs them, the reference documents apply until they are replaced, and the G2 map spike could still change what they say. The hour estimates for G1, G4 and G5 have not changed yet. The re-estimate after the G2 gate must count this work in G4 and G5.
+**Moved on December 11, 2026:** translating the 33 element documents and writing `ui-style-guide.md` moved from here to G4 and G5. Nothing before the client needs them, the reference documents apply until they are replaced, and the map work (G2.4) could still change what they say. The old estimates for G4 and G5 do not count this work.
 
 **Hypothesis:** Every function a player uses in the reference build has a place in the inventory, and every new multiplayer surface has a screen.
 
-### Milestone G1.2: Mockups and Map Presentation Decision (7 to 13 hours)
+### Milestone G1.2: Mockups and Map Presentation Decision
 
-**Build:** Low-fidelity mockups of the main screen, the new-game and lobby flow, the console tabs, the chat panel, the charts dialog, replay, a tactical battle, and the end-of-match screen. Decide the map presentation: a flat 2D map like the reference, or the tilted, relief-shaded 3D map in the spirit of a Total War campaign map that v1.1 proposed. Record the choice and why. The G2 map spike then tests that choice.
+**Build:** Low-fidelity mockups of the main screen, the new-game and lobby flow, the console tabs, the chat panel, the charts dialog, replay, a tactical battle, and the end-of-match screen. Decide the map presentation: a flat 2D map like the reference, or the tilted, relief-shaded 3D map in the spirit of a Total War campaign map that v1.1 proposed. Record the choice and why. G2.4 then tests that choice.
 
-**Outcome so far (December 11, 2026):** Thirteen boards are drawn, on the [design canvas](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB) with PNG copies in [.spec/mockups](../.spec/mockups/), and the presentation is decided: a tilted 3D map with exaggerated relief, terrain hints and hovering coin tokens ([ux-specification.md](ux-specification.md)). The hypothesis below hasn't been tested with a playtester yet. That test is the last work in G1, and its script is in [.spec](../.spec/2026-12-11-mockup-playtest-script.md).
+**Outcome so far (December 11, 2026):** Thirteen boards are drawn, on the [design canvas](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB) with PNG copies in [.spec/mockups](../.spec/mockups/), and the presentation is decided: a tilted 3D map with exaggerated relief, terrain hints and hovering coin tokens ([ux-specification.md](ux-specification.md)). The hypothesis below hasn't been tested with a playtester yet. That test is the last work in G1 and comes before G4 starts. Its script is in [.spec](../.spec/2026-12-11-mockup-playtest-script.md).
 
 **Hypothesis:** A playtester shown the mockups can say how they would do a full turn without explanation.
 
-**Anti-pattern warning:** Mockups, not a design system. Color, type and chrome carry over from the reference `doc/ui-style-guide.md` until G8.
+**Anti-pattern warning:** Mockups, not a design system. Color, type and chrome carry over from the reference `doc/ui-style-guide.md` until this repository has its own (start of G4).
 
 ---
 
-## Phase G2: Foundation Spike (Milestones G2.1 to G2.4)
+## Groundwork: The Host Loop (G2.1)
 
-**Goal:** Prove the riskiest parts of the port in real project structure before committing to it: the host and seat model, the porting rate on real tested code, the non-blocking LLM and database path, and the map. This is a decision gate with a **hard cap of 50 hours**.
+**Goal:** Put the host and seat model in place before any rules, because everything else is built on it.
 
-**What you'll have at the end of Phase G2:** The final solution layout; a host that runs two seats through a ready-commit-resolve loop with per-seat views; a ported, tested slice of `src/shared`; a streaming LLM call and a database save that never stall the UI; the map rendered with accurate selection; and measured answers to the gate criteria.
-
-**Critical decision before starting Phase G2:** Resist porting game rules here. Each milestone ports only what it needs to answer its question.
-
-### Milestone G2.1: Solution Skeleton, Seats and the Host Loop (10 to 14 hours)
+### Milestone G2.1: Solution Skeleton, Seats and the Host Loop
 
 **Build:** The solution layout from [architecture-v1.md](architecture-v1.md). In `AgentWars.Core`, the seat list, a stub game state, turn resolution, per-seat view projection, the order envelope and the commanders. In `AgentWars.Host`, the host session, the protocol and both transports: in-process, then a socket between two processes on one machine. A console runner, which is `AgentWars.Host` itself, that plays two to four stub seats through ten turns of ready, commit and resolve.
 
@@ -180,7 +240,7 @@ The check from inside Cursor, the hours and the hypothesis verdicts wait for the
 
 **Anti-pattern warning:** No actor framework, message bus or dependency-injection container. A host class, a seat list, a transport interface with two implementations, and plain records.
 
-**Outcome so far (December 11, 2026):** The skeleton is built, and every automated test passes, including the two-process tests. The hours and the verdicts on the two claims wait for the user.
+**Outcome so far (December 11, 2026):** The skeleton is built, and every automated test passes, including the two-process tests. The hours and the verdicts on the two claims are optional and wait for the user.
 
 - **Solution.** `AgentWars.slnx` has `AgentWars.Core`, `AgentWars.Host`, `AgentWars.Presentation`, their two test projects and `AgentWars.Godot`, all on `net10.0`, with analyzers and warnings as errors. `AgentWars.Presentation` and `AgentWars.Godot` are shells. `tools/check_scene.py` loads the client headless and fails on a thrown script, which was checked once on purpose. It passed again in the final review, and so did HexToy's own build, tests and load check, so the port's root files do not affect the toy.
 - **Seats and the stub game.** The stub game ports no reference rules. Core tests cover seat counts, the generator against values from the reference's algorithm in Node, order checks, turn resolution, views and the commander deadline.
@@ -190,35 +250,102 @@ The check from inside Cursor, the hours and the hypothesis verdicts wait for the
 - **Console program.** `AgentWars.Host` has local, host and join modes. All three are tested through `MatchRunner`, with host and join playing one match over a socket in one process. Another test starts the host and its joiners as separate processes and passes for two humans, two humans with an AI, and three humans. The three modes were also run by hand, with the host started first and with the joiner started first. Every process finished ten turns and exited with code 0.
 - **Not built.** The turn timer, the pause-and-ask option, handing a seat to an AI, play between machines, sign-in, the naming check and the check that keeps Godot out of the core.
 
-Counts for the gate are in [agent-effectiveness.md](agent-effectiveness.md), with the hours left blank for the user.
+Counts are in [agent-effectiveness.md](agent-effectiveness.md), with the hours left blank for the user.
 
-### Milestone G2.2: Shared-Slice Port (8 to 11 hours)
+---
 
-**Build:** Port a slice of the reference `src/shared` that the renderer depends on, with its tests: H3 resolutions and hex geometry, map extent and terrain cover rules. Add pocketken.H3 and run the G0.1 golden tests against it. Add minimal C# guardrails: analyzers, warnings as errors, a naming check and a project reference check that keeps Godot out of the core.
+## Step 1: Port the Core (G2.2, G2.3 and G3)
 
-**Hypothesis:** Ported tests pass unchanged in meaning. pocketken.H3 matches h3-js on every golden case, or each mismatch has a verified workaround.
+**Goal:** Rebuild the complete game logic in `AgentWars.Core`, host-authoritative and multi-seat from the start, verified against the reference. By the end the core plays full matches headless.
 
-**Measure:** Lines ported per hour, tests ported per hour, and audit-fix cycles per task. These numbers re-estimate G3 and G4 at the gate.
+**What you'll have at the end of step 1:** A headless C# engine that plays every map and rule option of 3.10.3 with any mix of human and AI seats, including all human or all AI, a verification suite that passes against the reference recordings, save and load, and a console runner that plays AI-only matches end to end.
 
-**Trimmed on December 11, 2026,** from 12 to 16 hours, to make room for relief in G2.4. Range perimeters and the panel text helpers move to G4, with the rest of the presentation logic. The slice is smaller, so treat its porting rate as a rougher number.
+**Source of truth:** The reference `doc/` suite first, then the reference code to settle ambiguity. Every ambiguity found becomes a correction in this repository's documents.
 
-### Milestone G2.3: Non-Blocking LLM and Database Path (6 to 7 hours)
+**Why the core before any real UI:** Agents iterate in a `dotnet test` loop in seconds. Presentation built on a verified core is built once.
 
-**Build:** The OpenRouter client with `HttpClient`: request construction, the per-seat key, cancellation, streaming and errors. The SQLite worker with one writer. Port one briefing section that needs no rules, the ASCII hex map, and compare it with recorded reference briefings. The unit roster and the strategic overview counts wait for G3.5, which ports the whole briefing. (Trimmed from 8 to 10 hours on December 11, 2026, for the same reason as G2.2.) A stress harness: an LLM consultation and a full save run while the camera pans.
+### Slices
 
-**Hypothesis:** No frame exceeds 100 ms during a consultation plus a save. The ported briefing section matches the reference text after whitespace normalization.
+Work through these in order. A milestone may be several slices, and G3.5 will be many.
 
-### Milestone G2.4: Map Spike (18 to 24 hours)
+The reference's modules do not divide as cleanly as this table. Strategic turn code calls tactical battle code, for example, and a knockout ends agreements. When a slice needs code from a later milestone, port that piece early with its tests. Do not leave a silent stub.
+
+| Milestone | Scope |
+|---|---|
+| G2.2 Data, shared geometry and guardrails | First, copy in the reference's generated packs and all its Python pipelines (see Map Data and Pipelines). Then the parts of the reference `src/shared` that the rest builds on: H3 resolutions and hex geometry, map extent and terrain cover rules, with their tests. pocketken.H3, checked against the G0.1 golden files. The naming contract and its check, the check that keeps Godot out of the core, and the notices check. GitHub Actions that build the solution and run its tests and checks on Windows and Linux for every pull request |
+| G3.1 State, seats, turn lifecycle, maps and scenarios | Game state, the seat collection, the turn state machine, the random number interface with one generator for each purpose, as in the reference, and a replay version, map pack loading for the global and all regional maps, region-versus-region seeding, win rules and knockout |
+| G3.2 Movement, fog and production | Standing orders, routes, terrain, fog per seat, control, production, caps, credits, fortifications, mercenaries |
+| G3.3 Combat and air power | The full resolution order from embark to melee, missiles, air strikes and drops, ranged fire, head-on contact, sieges, bonuses, weather, infrastructure |
+| G3.4 Sealift and airlift | Cargo, embark and disembark, transport loss |
+| G2.3 Model calls and storage | The OpenRouter client with `HttpClient`: request construction, the per-seat key, cancellation, streaming and errors. The SQLite worker with one writer |
+| G3.5 The hybrid AI | Pre-computation, the briefing generator, callbacks and overrides, the tool services, the response envelope, memory, operations, postures, campaigns and their lifts, the commander pool and its deadlines |
+| G3.6 Commander messages and agreements | Messages between any seats, the humans' Public channel, the talk round, stances, agreements and their limits, propaganda |
+| G3.7 Tactical battle rules | Multiplication, entry-side injection, beats, ranged and melee, exit mapping, AI-only battles, battle prompts; the multi-human battle rule chosen in [multiplayer-v1.md](multiplayer-v1.md) |
+| G3.8 Save, load, recording and statistics | The host's save format, rejoin from a save, the recorder, per-turn statistics |
+
+Range perimeters and the panel text helpers are presentation logic, so they stay in G4.
+
+### Map Data and Pipelines
+
+Decided December 12, 2026: both move into this repository, as the first slice of G2.2.
+
+- **Packs.** Commit the reference's zipped packs from tag `v3.10.3` to `data/generated/`, about 474 MB. Ignore the unpacked files, as the reference does, and add a script that unpacks them and checks their checksums. No single file is larger than about 5 MB, so plain git can hold them.
+- **Pipelines.** Copy the terrain, regional, weather, naming and basemap pipelines into `tools/` with their tests, and change only what the new location requires. From then on, this repository's copies are the ones to edit. The reference stays read-only.
+- **Notices.** Add the datasets' credits and terms to `THIRD-PARTY-NOTICES.md` in the same change ([licensing-and-data-v1.md](licensing-and-data-v1.md)). The repository is private today. Making it public (G8.2) is what publishes the packs, and the credits and EarthEnv's non-commercial term must already be in place by then.
+- **Repository size.** Git keeps every version of a pack, so regenerate one only on purpose. Commit elevation tiles only after their format is settled.
+
+Art that the client needs, such as origin flags, comes over in step 3 with the screen that uses it.
+
+### How the Core Is Checked
+
+Three checks, in the order they become available:
+
+1. **Ported tests.** The reference has about 730 test files, all for its engine and shared code. Port the ones that cover a slice with that slice, unchanged in meaning. Leave one out only with a recorded reason, such as a test that reads TypeScript source text or checks an Electron detail.
+2. **Golden data.** pocketken.H3 must match h3-js on every golden case, or each mismatch needs a verified workaround.
+3. **Recorded turns.** These wait for the reference matches from G0.1. Until those exist, say that a slice passes its ported tests only. Do not report it as matching the reference.
+
+Replay each recorded reference turn with its recorded draws and compare movement, control, production, casualties, infrastructure and briefing text exactly, with briefing text compared after whitespace normalization. Briefings are compared section by section from Core 3 on, and whole at Core 4, because they also cover messages, agreements and battles. The briefing comparison is the single most important check: AI behavior depends on it, and drift there is invisible in play.
+
+**Several humans.** The recordings have at most one human seat, so they cannot check the rules that change for several. Write tests for those from [multiplayer-v1.md](multiplayer-v1.md). With one human seat or none, briefings and prompts must match the reference exactly, including its wording for "the player." Use the new wording only when a match has more than one human.
+
+**No AI seats.** No slice may assume that a match has an AI commander or a key. From G3.1 on, the test suite plays an all-human match with scripted players, with no key set, and fails if anything tries to call a model.
+
+**Learning focus:** Where C# formatting and culture settings silently change briefing text (number formats, table padding, line endings).
+
+### Core Parity Gate (G3)
+
+Step 1 ends when:
+
+1. The verification suite passes for every reference turn, or each remaining mismatch is a documented correction.
+2. pocketken.H3 matches h3-js on the golden set, or every mismatch has a verified workaround.
+3. The console runner completes AI-only matches on the global map and at least five regional maps with two to four sides. Scripted commanders must finish all of them first. The final run uses a real, inexpensive model on the user's limited key, after the user's go-ahead.
+4. A match saved at any point, including mid-battle, reloads and finishes with the same final state as an uninterrupted run, with AI replies replayed from the consultation log.
+5. All-human matches with two, three and four scripted players finish on the global map and at least one regional map, with no key and no model call.
+6. With the real game state, a three-seat match runs over the socket transport and no client receives another seat's hidden state.
+
+After this gate the C# engine becomes first authority on the rules, and prompt tuning may resume. If a criterion fails, fix it before step 3 starts.
+
+---
+
+## Step 2: Prove the Map (G2.4)
+
+**Goal:** Settle the one part the reference cannot answer. Its map is flat, so nothing in it shows that tilted 3D relief is readable, fast enough and accurate to click.
+
+**Runs alongside step 1.** It needs the hex geometry from G2.2 and the existing map packs, and none of the rules. It uses made-up units and territory.
+
+### Milestone G2.4: The Map
 
 **Build:** One regional map and the global map in the tilted 3D presentation chosen in G1.2, from the existing generated packs plus elevation. The design is in [architecture-v1.md](architecture-v1.md), Map Rendering.
 
-- **Elevation.** A script that writes elevation tiles for these two maps from GMTED2010, at a strategic level and a battle level. Measure the size of both.
+- **Elevation.** A new step in this repository's copy of the basemap pipeline that writes elevation tiles for these two maps from GMTED2010, at a strategic level and a battle level. Measure the size of both. The source files are about 30 GB and stay outside the repository, so the step takes their folder as an argument.
 - **Relief.** Grid meshes raised by a vertex shader, with the exaggeration as a live setting. Find the Default for each map scale, then check Off (true heights) and High (twice the Default).
 - **Cells.** Hex borders, territory tint and fog from a per-cell state texture or equivalent, drawn on the raised surface.
 - **Picking.** Click selection against the raised surface, from the CPU copy of the heights.
 - **Tokens.** One token and one stack that hover over the relief, on flat and on steep hexes.
 - **One battle.** Cut a battle heightmap from the battle tiles for one steep hex, and draw it.
 - **Projection.** Compare Web Mercator with one compromise projection and record the choice. Hold the final tile format until this is settled.
+- **One trial export.** Export the map build for Windows and start it outside the editor. No Godot export of a `net10.0` project has been tried yet, and G8 is too late to find out that it fails.
+- **Every map.** After the user accepts the map, run the elevation step for the other regional maps and commit the tiles.
 
 Terrain hints are represented by one instanced placeholder (trees), to measure their cost. No hint art, no token art.
 
@@ -226,72 +353,51 @@ Terrain hints are represented by one instanced placeholder (trees), to measure t
 
 **If relief fails:** lower the exaggeration and the mesh detail first. If it still hides information or misses the frame rate, keep the tilted camera over a flat map, which is the plainer 3D look the plan already accepts.
 
+**If projection or picking fails:** stop and ask the user. These decide the tile format and the client's input, so do not work around them quietly.
+
 **Anti-pattern warning:** This is a map for one game, not a terrain engine. Try the simplest mesh before adding levels of detail or a terrain plugin.
 
-### Decision Gate After G2
+### Map Check
 
-All six criteria must pass to continue:
+Step 2 ends when:
 
-1. No frame over 100 ms during a consultation plus a save.
-2. Selection and overlay agree 100% with the golden cell IDs on the sample set, picked on the raised surface.
-3. pocketken.H3 matches h3-js on the golden set, or every mismatch has a verified workaround.
-4. The host loop runs with three seats over the socket transport, and no client receives another seat's hidden state.
-5. G2 finishes within its 50-hour cap.
-6. Audit-fix cycles per task fall from G0.2 to the second half of G2.
+1. Selection and overlay agree 100% with the golden cell IDs on the sample set, picked on the raised surface. Points within one texel of a cell boundary do not count.
+2. The frame rate target in the hypothesis above is met.
+3. The user has used the running map and accepted its look, its Default exaggeration and its projection.
+4. Routes, borders and selection draw correctly across the 180° meridian.
+5. The exported Windows build starts and shows the map.
+6. The elevation tile format is recorded, and the tiles for every map are built and committed.
 
-**If any criterion fails:** stop and record why. The Electron build stays the live game. The spike, its numbers and its write-up are a legitimate "we measured and chose" outcome.
+### Check Before Step 3
 
-**If the gate passes:** re-estimate G3 to G9 from the G2.2 porting rate before starting G3.
+When G2.3 and G2.4 are both built, run a model consultation and a full save while the map's camera pans. No frame may exceed 100 ms. A scripted server that streams a reply slowly can stand in for the model.
 
----
-
-## Phase G3: Core Port to Parity (Milestones G3.1 to G3.8)
-
-**Goal:** Rebuild the complete game logic in `AgentWars.Core`, host-authoritative and multi-seat from the start, verified against the reference recordings. By the end the core plays full matches headless.
-
-**What you'll have at the end of Phase G3:** A headless C# engine that plays every map and rule option of 3.10.3 with any mix of human and AI seats, a verification suite that passes against the reference recordings, save and load, and a console runner that plays AI-only matches end to end.
-
-**Source of truth:** The reference `doc/` suite first, then the reference code to settle ambiguity. Every ambiguity found becomes a correction in this repository's documents.
-
-**Why the core before any real UI:** Agents iterate in a `dotnet test` loop in seconds. Presentation built on a verified core is built once.
-
-### Milestones
-
-| Milestone | Scope | Hours (low confidence) |
-|---|---|---|
-| G3.1 State, seats, turn lifecycle, maps and scenarios | Game state, the seat collection, the turn state machine, the RNG interface (seeded and replay), map pack loading for the global and all regional maps, region-versus-region seeding, win rules and knockout. Also the elevation tile step in the basemap pipeline, run for every map (4 to 8 of these hours) | 19 to 38 |
-| G3.2 Movement, fog and production | Standing orders, routes, terrain, fog per seat, control, production, caps, credits, fortifications, mercenaries | 20 to 40 |
-| G3.3 Combat and air power | The full resolution order from embark to melee, missiles, air strikes and drops, ranged fire, head-on contact, sieges, bonuses, weather, infrastructure | 25 to 45 |
-| G3.4 Sealift and airlift | Cargo, embark and disembark, transport loss, campaign lifts | 10 to 20 |
-| G3.5 The hybrid AI | Pre-computation, the briefing generator, callbacks and overrides, the tool services, the response envelope, memory, operations, postures, campaigns, the commander pool and its deadlines | 35 to 60 |
-| G3.6 Commander messages and agreements | Messages between any seats, the humans' Public channel, the talk round, stances, agreements and their limits, propaganda | 15 to 25 |
-| G3.7 Tactical battle rules | Multiplication, entry-side injection, beats, ranged and melee, exit mapping, AI-only battles, battle prompts; the multi-human battle rule chosen in [multiplayer-v1.md](multiplayer-v1.md) | 15 to 30 |
-| G3.8 Save, load, recording and statistics | The host's save format, rejoin from a save, the recorder, per-turn statistics | 15 to 25 |
-
-**Verification:** Replay each recorded reference turn with its recorded draws and compare movement, control, production, casualties, infrastructure and briefing text exactly. The briefing comparison is the single most important check: AI behavior depends on it, and drift there is invisible in play.
-
-**Learning focus:** Where C# formatting and culture settings silently change briefing text (number formats, table padding, line endings).
-
-### Decision Gate After G3
-
-Proceed when:
-
-1. The verification suite passes for every reference turn, or each remaining mismatch is a documented correction.
-2. The console runner completes AI-only matches on the global map and at least five regional maps with two to four sides.
-3. A match saved at any point, including mid-battle, reloads and finishes with the same final state as an uninterrupted run, with AI replies replayed from the consultation log.
-4. Cumulative hours are within 1.3 times the re-estimate made at the G2 gate.
-
-If only criterion 4 fails, the port is sound but slow: re-plan G4 to G9, most likely by deferring G7 and capping G8, rather than abandoning. Prompt tuning may resume after this gate.
+If it fails, find the work that runs on Godot's main thread and move it off. Client work does not start until this passes, because every screen would inherit the stall.
 
 ---
 
-## Phase G4: Client Parity (Milestones G4.1 to G4.4)
+## Step 3: Build the Client and Release It (G4 to G8)
+
+**Goal:** Turn the verified core and the accepted map into a game people can download and play together.
+
+The phases below run in order. Each ends with a build the user can play and review.
+
+**How the client is checked.** The reference's renderer has no tests of its own, so the client has no automatic answer key like the core's. Use four checks instead:
+
+- **Ported tests** for the presentation logic in the reference's `src/shared`.
+- **The UX documents,** requirement by requirement, for each screen.
+- **Running the game:** the load check, the engine's output, and screenshots compared with the mockups and the Electron build.
+- **The user,** who plays the build at the end of each phase.
+
+---
+
+## Step 3: Client Parity (G4)
 
 **Goal:** Make the verified core playable in Godot at parity with the reference UI, to the G1 design.
 
-**What you'll have at the end of Phase G4:** The complete strategic game playable single-player in Godot, with the console, chat panel, charts, replay, save and load, and the end-of-match screen. Then the Build and Forces tabs, which the reference only has as placeholders.
+**What you'll have at the end of G4:** The complete strategic game playable single-player in Godot, with the console, chat panel, charts, replay, save and load, and the end-of-match screen. Then the Build and Forces tabs, which the reference only has as placeholders.
 
-**Critical prerequisite:** The client needs a large part of the reference `src/shared` as presentation logic: the renderer imports about 207 shared modules directly, about 39k lines. Much of it is also used by the engine and arrives in G3. Port the rest as plain C# in `AgentWars.Core` or a presentation library with no Godot reference, so it stays testable.
+**Critical prerequisite:** The client needs a large part of the reference `src/shared` as presentation logic: the renderer imports about 207 shared modules directly, about 39k lines. Much of it is also used by the engine and arrives in step 1. Port the rest as plain C# in `AgentWars.Core` or a presentation library with no Godot reference, so it stays testable.
 
 **UX documents:** Write each element document in `doc/ux/` just before its screen is built, following [ux-specification.md](ux-specification.md).
 
@@ -299,12 +405,16 @@ If only criterion 4 fails, the port is sound but slow: re-plan G4 to G9, most li
 - **In each G4 milestone:** the documents for the elements in its scope.
 - **In G5:** the three tactical battle documents (entry markers, battles list and battle controls).
 
-| Milestone | Scope | Hours (low confidence) |
-|---|---|---|
-| G4.1 Map, units, orders and turn flow | The map scene driven by seat views, the relief from G2.4 for every map, the Relief exaggeration setting, plain coin tokens and stacks that hover over it, every order mode, Ready, resolution playback, the minimap | 30 to 55 |
-| G4.2 Console, panels and dialogs | Top bar, console tabs, selection panel, build popups, stack callout, new-game dialog, tooltips, notifications | 30 to 60 |
-| G4.3 Chat, charts, replay and results | The chat panel, the charts dialog and relationship graph, replay, the end-of-match screen, save and load screens | 20 to 35 |
-| G4.4 Build and Forces tabs | New work, not reference parity, started after G4.1 to G4.3: the side-wide Build tab and the Forces order of battle ([ux-specification.md](ux-specification.md)) | 10 to 20 |
+| Milestone | Scope |
+|---|---|
+| G4.1 Map, units, orders and turn flow | The map scene driven by seat views, the relief from G2.4 for every map, the Relief exaggeration setting, plain coin tokens and stacks that hover over it, every order mode, Ready, resolution playback, the minimap. Solo matches and Observe, where every seat is AI |
+| G4.2 Console, panels and dialogs | Top bar, console tabs, selection panel, build popups, stack callout, the title screen, the new-game screen with commander settings and keys, Settings, tooltips, notifications |
+| G4.3 Chat, charts, replay and results | The chat panel, the charts dialog and relationship graph, replay, the end-of-match screen, save and load screens |
+| G4.4 Build and Forces tabs | New work, not reference parity, started after G4.1 to G4.3: the side-wide Build tab and the Forces order of battle ([ux-specification.md](ux-specification.md)) |
+
+**Before G5 and G6.** In G4 there are no battle screens yet, so a battle that would be offered is settled by strategic dice, as when a player declines one in the reference. AI-only battles run in the engine without a screen. The title screen hides Host and Join until G6.
+
+**Keys.** Commander keys are first typed in G4.2, so they are stored safely from then on, not from G8. They never go into a save, a recording or a log.
 
 **Hypothesis:** A playtester who knew the reference build finds every function they used, and nobody reports modal lock-in.
 
@@ -312,74 +422,74 @@ If only criterion 4 fails, the port is sound but slow: re-plan G4 to G9, most li
 
 ---
 
-## Phase G5: Tactical Battle Presentation (Milestones G5.1 to G5.2)
+## Step 3: Tactical Battle Presentation (G5)
 
 **Goal:** Present the tactical layer, whose rules already run in the core from G3.7.
 
-| Milestone | Scope | Hours (low confidence) |
-|---|---|---|
-| G5.1 Zoom transition and battle rendering | The battle in the same tilted 3D camera, over a battle heightmap cut from the battle tiles, battle footprint, sub-units, entry sides, the force bar, beat playback | 15 to 25 |
-| G5.2 Battle interaction and AI play | Beat orders, ranged targeting, exit, AI-only battles to watch, battle statistics | 10 to 20 |
+| Milestone | Scope |
+|---|---|
+| G5.1 Zoom transition and battle rendering | The battle in the same tilted 3D camera, over a battle heightmap cut from the battle tiles, battle footprint, sub-units, entry sides, the force bar, beat playback |
+| G5.2 Battle interaction and AI play | Beat orders, ranged targeting, exit, AI-only battles to watch, battle statistics |
 
 **Hypothesis:** A tactical battle feels different from strategic resolution while keeping the plan-commit-resolve rhythm.
 
-If playtesters never used tactical battles in the reference build, consider deferring this phase to after G9. The rules still run in the core.
+Playtesters used tactical battles in the reference build (confirmed December 12, 2026), so this phase stays ahead of networked play.
 
 ---
 
-## Phase G6: Networked Multiplayer (Milestones G6.1 to G6.2)
+## Step 3: Networked Multiplayer (G6)
 
 **Goal:** Put the multiplayer that the core already models onto a network. Scope is LAN or a host whose port others can reach directly.
 
-**Critical prerequisite:** Confirm that two or three real people will sit down for a networked match. This was the playtesting rule for multiplayer from the start and it has not been checked yet. Ask before G6, not after.
+**Prerequisite met:** two or three real people will sit down for a networked match (confirmed by the user on December 12, 2026). Set the date with them when G6 starts.
 
-| Milestone | Scope | Hours (low confidence) |
-|---|---|---|
-| G6.1 Host and join | Host a match, join by address, claim a seat, the waiting states, disconnect and rejoin, a dedicated headless host | 15 to 25 |
-| G6.2 First networked playtest | Two or three humans plus AI seats in one match, on one regional map, start to finish | 10 to 20 |
+| Milestone | Scope |
+|---|---|
+| G6.1 Host and join | Play between machines: the listener accepts other computers, with an optional match password and a rejoin token for each player. The lobby and its chat, join by address, the Players tab, the waiting states, disconnect and rejoin. The dedicated host, which is `AgentWars.Host` running a real match with no window, set up from a settings file and environment variables. The match options for several humans: the turn and beat timers, what happens when a player drops (including Pause and ask, and handing a seat to an AI), Pause on disconnect, battles offered with its two defaults, and what knocked-out players see and send. Watching another player's battle |
+| G6.2 First networked playtest | Two matches on a regional map, start to finish: two or three humans plus AI seats, and then humans only. The second runs on the dedicated host with no key set, offers battles between humans, and includes everyone disconnecting and rejoining |
 
-**Hypothesis:** Three people finish a networked match with AI seats, and the waits for other humans and for AI consultations feel acceptable.
+**Hypothesis:** The group finishes one networked match with AI seats and one without, and the waits for other humans and for AI consultations feel acceptable.
 
-**Out of scope here:** NAT traversal, relay servers, matchmaking, accounts and asynchronous play by turn file. Each is a candidate after G9.
+**Out of scope here:** NAT traversal, relay servers, matchmaking, accounts and asynchronous play by turn file. Each is a candidate after the first release.
 
 ---
 
-## Phase G7: Visual Pass (Milestones G7.1 to G7.3)
+## Step 3: Visual Pass (G7)
 
-**Goal:** Raise the map from functional to attractive and readable, and test whether it matters to players. **Hard cap: 80 hours.** When the cap is reached, stop.
+**Goal:** Raise the map from functional to attractive and readable, and test whether it matters to players. Polish has no natural end, so this phase keeps a limit: **one review round for each of G7.1 and G7.2, then the playtester comparison.** Go further only if the user asks.
 
-| Milestone | Scope | Hours |
-|---|---|---|
-| G7.1 Terrain, lighting and camera | Materials, water, lighting, camera feel, borders, fog styling, and the terrain hints for each terrain class | 15 to 30 |
-| G7.2 Units and feedback | Final coin tokens with raised unit symbols, stacks, selection, routes, combat and destruction markers, the battle view | 15 to 30 |
-| G7.3 Playtester comparison | The same players, the same match, both builds | 10 to 20 |
+| Milestone | Scope |
+|---|---|
+| G7.1 Terrain, lighting and camera | Materials, water, lighting, camera feel, borders, fog styling, and the terrain hints for each terrain class |
+| G7.2 Units and feedback | Final coin tokens with raised unit symbols, stacks, selection, routes, combat and destruction markers, the battle view |
+| G7.3 Playtester comparison | The same players, the same match, both builds |
 
-The terrain hints and the coin tokens are new art inside the same cap, not extra hours. The hints are small low-polygon models, self-made or under a license that allows redistribution ([licensing-and-data-v1.md](licensing-and-data-v1.md)). If the cap is close, ship fewer kinds of hint rather than rougher tokens: the tokens carry information, and the hints don't.
+The terrain hints and the coin tokens are new art inside the same limit. The hints are small low-polygon models, self-made or under a license that allows redistribution ([licensing-and-data-v1.md](licensing-and-data-v1.md)). If time is short, ship fewer kinds of hint rather than rougher tokens: the tokens carry information, and the hints don't.
 
 **Playtest hypothesis:** The same playtesters find the Godot map clearly more readable and engaging than the reference map, and viewers of a recorded match say the same. If it fails, visual work stops at "good enough," and that is a finding worth recording.
 
 ---
 
-## Phase G8: Packaging and Distribution (Milestones G8.1 to G8.2)
+## Step 3: Packaging and Distribution (G8)
 
 **Goal:** A build that someone who is not you can download, configure and play, alone or with friends.
 
-| Milestone | Scope | Hours |
-|---|---|---|
-| G8.1 Settings, first run and resilience | Per-seat keys stored safely, first run, graceful failures, logs a player can find and send | 10 to 15 |
-| G8.2 Export and release | Export presets for Windows, macOS and Linux, a scripted headless export, clean-machine tests, the notices bundle, the first release | 10 to 20 |
+| Milestone | Scope |
+|---|---|
+| G8.1 Settings, first run and resilience | First run, a check of key storage on every platform, graceful failures, logs a player can find and send |
+| G8.2 Export and release | Before anything else, get the repository ready to be public: check its whole history for keys, personal data and private match recordings, and confirm the notices. The user then makes it public. Export presets for Windows, macOS and Linux, a scripted headless export, the dedicated host program inside each platform's download with instructions for running it, clean-machine tests of both programs, the notices bundle, the first release |
 
 **Playtest hypothesis:** Three people outside the project download, install and finish a match on at least two platforms, and at least one of those matches is networked.
 
 **This is the endpoint milestone.** The Godot build then replaces the Electron build as the live game.
 
-**After the endpoint:** a free Steam build, with Steam invites for joining a match. It isn't in the estimates or the timeline below. Scope and estimate it once the GitHub release is out.
+**After the endpoint:** a free Steam build, with Steam invites for joining a match. It isn't part of this plan. Scope it once the GitHub release is out.
 
 ---
 
-## Phase G9: Stabilization Reserve
+## Stabilization (G9)
 
-A true 20% of the G0 to G8 total, drawn down as needed inside each phase. Not a phase you start; a budget you spend.
+Not a phase you start. Fixes ran about 16% of logged time on the Electron build, so expect about 20% on top of any forecast, and spend it inside each phase as defects are found.
 
 ---
 
@@ -387,13 +497,13 @@ A true 20% of the G0 to G8 total, drawn down as needed inside each phase. Not a 
 
 **Playtesting** happens at every phase boundary from G4: a full single-player match at G4, a battle at G5, a networked match at G6, the comparison at G7 and clean installs at G8. Watch without helping.
 
-**Agent-effectiveness metrics** are logged per milestone: hours against estimate, audit-fix cycles, correction prompts, and runtime-error loops through the Godot MCP server. Review the trend at each gate. A rising count on core milestones is a warning; a higher count on UI milestones is expected.
+**Agent-effectiveness metrics** are logged per milestone in [agent-effectiveness.md](agent-effectiveness.md): audit-fix cycles, correction prompts, build-fix loops and runtime-error loops. They no longer decide whether the port continues. A rising count on core slices is a warning to make the slices smaller.
 
 **The Cursor rules file for Godot C#** is a living deliverable. Every Godot 3 API, GDScript idiom or off-main-thread scene access an agent produces becomes a rule.
 
 **Documents stay authoritative.** When the port finds a gap or ambiguity, correct this repository's document first, then the code. Keep a list of corrections: it is the evidence for how well the reference documents served as the port's input.
 
-**Cost and latency.** Every AI consultation logs its trigger, pre-computation time, tokens, tool calls, wall-clock time and cost, as the reference does. Compare against reference figures at G3 and G4.
+**Cost and latency.** Every AI consultation logs its trigger, pre-computation time, tokens, tool calls, wall-clock time and cost, as the reference does. Compare against reference figures at the core parity gate and in G4.
 
 **Design discipline carries over.** Features the new architecture makes easy (roads and railroads, a globe view, theatre zoom, alliances, matchmaking) stay tabled until playtesters ask for them.
 
@@ -403,46 +513,52 @@ A true 20% of the G0 to G8 total, drawn down as needed inside each phase. Not a 
 
 | Decision | Decide by | Notes |
 |---|---|---|
-| Map presentation, 2D or tilted 3D | Decided December 11, 2026 | A tilted 3D camera over exaggerated relief, with light terrain hints, coin tokens that hover over both, and a top-down minimap. G2.4 tests relief, picking, projection and performance |
+| Map presentation, 2D or tilted 3D | Decided December 11, 2026 | A tilted 3D camera over exaggerated relief, with light terrain hints, coin tokens that hover over both, and a top-down minimap. Step 2 tests relief, picking, projection and performance |
 | Relief exaggeration setting | Decided December 11, 2026 | Three values in Settings: Off, Default and High, where High is twice the Default ([ux-specification.md](ux-specification.md)) |
 | Default exaggeration for each map scale | End of G2.4 | Starting values are in [architecture-v1.md](architecture-v1.md), Map Rendering |
 | Elevation tile levels, format and size budget | End of G2.4 | Two levels for each map. Western Europe measured 15 MB or 55 MB at the battle level, depending on detail |
 | Levels of detail or a terrain plugin | End of G2.4 | Only if a plain grid mesh misses the frame rate |
-| Map projection (if 3D) | End of G2.4 | Web Mercator for continuity, or Miller or Equal Earth. Elevation tiles follow the choice |
-| How tactical battles work with more than one human | Decided December 11, 2026 | A match option, human against AI by default ([multiplayer-v1.md](multiplayer-v1.md)) |
+| Map projection | End of G2.4 | Web Mercator for continuity, or Miller or Equal Earth. Elevation tiles follow the choice |
+| How tactical battles work with more than one human | Decided December 11, 2026 | A match option. Human against AI by default, or every battle when all seats are human ([multiplayer-v1.md](multiplayer-v1.md)) |
 | What each human seat sees in charts, replay and messages | Decided December 11, 2026 | Only what that seat could know until the match ends, then everything ([multiplayer-v1.md](multiplayer-v1.md)) |
-| Save format for a multi-seat host | Start of G3.8 | Includes which seat each client may reclaim |
+| Save format for a multi-seat host | Start of G3.8 | Records which seats are human. Every human seat is open again after a load, and no token or password is saved |
 | Turn timer | Decided December 11, 2026 | Optional per match. It never cuts off an AI consultation ([multiplayer-v1.md](multiplayer-v1.md)) |
-| Repository move of the Python pipelines | Start of G3.1 | Move, vendor or reference from the original repository |
-| Target platforms and signing | Start of G8 | The reference ships unsigned side-load builds on GitHub Releases |
+| Map packs and Python pipelines | Decided December 12, 2026 | The packs are committed here, and all the pipelines are copied into `tools/`, at the start of G2.2 |
+| Whether agents wait at core review points | Decided December 12, 2026 | No. They open a pull request and continue on a branch built on top of it |
+| Who may connect to a host and claim a seat | Decided December 12, 2026 | An optional match password, and a private rejoin token for each player. No encryption in the first release ([multiplayer-v1.md](multiplayer-v1.md)) |
+| Who controls a match on a dedicated host | Decided December 12, 2026 | A settings file and environment variables set it up. The first human seat makes the in-match choices ([multiplayer-v1.md](multiplayer-v1.md)) |
+| Automatic checks on GitHub | Decided December 12, 2026 | Windows and Linux on every pull request. macOS is checked before release |
+| What the host does when every human seat is vacant | Decided December 12, 2026 | The Pause on disconnect match option: any match pauses by default, or only all-human ones. Built in G6.1 ([multiplayer-v1.md](multiplayer-v1.md)) |
+| Target platforms and signing | Decided | Windows, macOS and Linux, unsigned, as the reference ships ([game-vision-v3.md](game-vision-v3.md)) |
+| Whether the release includes the dedicated host | Decided December 12, 2026 | Yes, inside the game download for each platform |
+| How AI-only test matches call models | Decided December 12, 2026 | Scripted or recorded replies first. The final matches use an inexpensive real model on a separate key with a spending limit, after the user's go-ahead |
 | Release channels | Decided December 11, 2026 | GitHub first, then a free Steam build after G8 |
 | What a knocked-out human sees, and whether they can send messages | Decided December 11, 2026 | Two match options while another human is still playing: own view by default, or every side; and messages off by default, or on ([multiplayer-v1.md](multiplayer-v1.md)) |
-| Build and Forces console tabs | Decided December 11, 2026 | Added to G4 as G4.4, new work beyond reference parity (10 to 20 hours) |
-| Stabilization reserve size | Decided December 11, 2026 | A true 20% of the phase total, now 85 to 155 hours |
-| G7 fallback if the calendar slips | Decided December 11, 2026 | Stop at a plainer 3D look, not 2D |
+| Build and Forces console tabs | Decided December 11, 2026 | Added to G4 as G4.4, new work beyond reference parity |
+| How the remaining work is organized | Decided December 12, 2026 | Three steps: the core port, the map alongside it, then the client and release. Replaces the foundation spike, its gate and the hour caps |
+| Stabilization reserve size | Decided December 11, 2026 | About 20% on top of any forecast |
+| G7 fallback if the visual pass is cut short | Decided December 11, 2026 | Stop at a plainer 3D look, not 2D |
 
 ---
 
-## Estimated Timeline
+## Relative Size
 
-Low confidence beyond G2. The ranges below are anchored on September's measured velocity and the reference's size; they will be replaced at the G2 gate.
+These are the version 2.0 estimates. They assumed a person steering agents through each small milestone, so read them only as a guide to which parts are large. They are not a forecast.
 
-| Phase | Hours | Weeks at 9.5 h/wk | Weeks at 6.9 h/wk |
-|---|---|---|---|
-| G0: Close-Out and Learning | 20 to 33 | 2 to 4 | 3 to 5 |
-| G1: UI Design | 15 to 25 | 2 to 3 | 2 to 4 |
-| G2: Foundation Spike (gate, capped) | 42 to 50 | 5 | 6 to 7 |
-| G3: Core Port to Parity | 154 to 283 | 16 to 30 | 22 to 41 |
-| G4: Client Parity | 90 to 170 | 9 to 18 | 13 to 25 |
-| G5: Tactical Battle Presentation | 25 to 45 | 3 to 5 | 4 to 7 |
-| G6: Networked Multiplayer | 25 to 45 | 3 to 5 | 4 to 7 |
-| G7: Visual Pass (capped) | 40 to 80 | 4 to 8 | 6 to 12 |
-| G8: Packaging and Distribution | 20 to 35 | 2 to 4 | 3 to 5 |
-| G9: Stabilization reserve (20%) | 85 to 155 | 9 to 16 | 12 to 22 |
-| **Total** | **about 515 to 920** | **about 54 to 97** | **about 75 to 133** |
+| Part | Version 2.0 estimate (hours) | Share of the remaining work |
+|---|---|---|
+| Step 1: the core (G2.2, G2.3, G3) | 168 to 301 | About 43% |
+| Step 2: the map (G2.4) | 18 to 24 | About 4% |
+| Step 3: client parity (G4) | 90 to 170 | About 24% |
+| Step 3: tactical battle presentation (G5) | 25 to 45 | About 6% |
+| Step 3: networked multiplayer (G6) | 25 to 45 | About 6% |
+| Step 3: visual pass (G7) | 40 to 80 | About 11% |
+| Step 3: packaging and distribution (G8) | 20 to 35 | About 5% |
 
-**Read this honestly.** At September's pace this is one to two and a half years. It is probably too high, because velocity has risen since September, but nobody knows by how much. That is what G2 is for.
+The shares use the middle of each range and leave out the stabilization allowance.
 
-**Deferral options if the calendar slips:** G5 (tactical presentation) can follow G8; the rules still run in the core. G7 can end early at its hypothesis test, or stop at a plainer 3D look. G6 can ship after G8 as an update. G8 cannot be dropped: a distributable build is the endpoint.
+**Forecast at Core 1.** Record the lines and tests ported, the elapsed time, the user's hours and the model usage for G2.2 and G3.1. Use them to forecast the rest of step 1. Step 3 needs its own measurement, after G4.1, because UI work will not go at the same rate.
 
-**The next checkpoint that matters is the G2 gate.** If it passes, the port proceeds on measured numbers. If it fails, the Electron build stays the game and the spike is the story.
+**What can move if time runs short:** G5 can follow G8, because the battle rules still run in the core. G7 can end early at its hypothesis test, or stop at a plainer 3D look. G6 can ship after G8 as an update. G8 cannot be dropped: a distributable build is the endpoint.
+
+**The next checkpoints that matter** are Core 1, which gives the first real porting rate, and the map check, which settles the largest unknown.

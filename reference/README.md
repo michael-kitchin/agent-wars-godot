@@ -26,5 +26,3 @@ The output has no timestamps and no random values, so two runs of the same versi
 Full-detail match recordings go here. There are none yet. The matches are played by following the reference's [doc/reference-matches.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/reference-matches.md), and each one is checked with `npm run recording:coverage` before it is copied in. The format is in [doc/match-recording.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/match-recording.md).
 
 A full-detail recording holds every prompt and reply of its commanders. Read it before you commit it.
-
-Both links work only after version 3.10.3 is published and tagged.

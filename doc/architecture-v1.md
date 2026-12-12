@@ -46,7 +46,7 @@ The split between `Core`, `Host` and `Presentation` may collapse into fewer proj
 - **Seat views are projections.** After each state change, the host builds one immutable view per seat: what that seat can see under fog, its own orders and queues, its messages, and the match facts every seat may know. A view is plain data.
 - **SQLite is persistence, not the working store.** At each turn boundary the host hands a database worker an immutable copy of the state to write behind play. AI memory, consultation logs and recordings go through the same worker.
 - **Save is flush, then copy.** Saving waits for pending writes, then copies the database with SQLite's online backup. Loading restores the file and rebuilds the in-memory state.
-- **Randomness belongs to the host.** One seeded generator, behind an interface with a seeded implementation for play and a replay implementation for tests. Clients never roll. The interface is `IRandomSource`. `SeededRandomSource` is built and uses the reference's mulberry32 generator, so a seed gives the same draws in both builds. The replay implementation is not built yet.
+- **Randomness belongs to the host.** Every draw goes through one interface, with a seeded implementation for play and a replay implementation for tests. Clients never roll. The reference does not use one generator: it makes a seeded one for each purpose, such as combat, head-on contact or mercenary order, and two draws are unseeded (the match seed itself, and which agreements to store past a cap). The port keeps the same purposes and seeds, so its draws can be compared with the recordings. The interface is `IRandomSource`. `SeededRandomSource` is built and uses the reference's mulberry32 generator, so a seed gives the same draws in both builds. The replay implementation is not built yet.
 
 This keeps database marshaling and model calls off the UI's critical path, which the v1.1 plan identified as the cause of UI freezes in the reference build.
 
@@ -70,7 +70,7 @@ Built today, with a stub game and no reference rules, in `AgentWars.Host/Session
 - **One reader and one writer for each client.** The reader posts requests, then a drop event when the connection ends. The writer sends from a bounded queue of 256 messages. A client whose queue fills is cut off, so a slow client cannot stall the loop. A view that has not been sent yet is replaced by a newer one instead of taking another place in the queue, so requests from one client cannot get another client cut off. Any failure in one connection drops that client only.
 - **The commander pool.** One consultation for each AI seat runs against a deadline in `AgentWars.Core`, off the loop, and posts its answer as an event. A timeout, a failure or illegal orders count as no orders.
 - **The host decides the seat.** Only the claim request names a seat. Every other request is for the seat the connection holds.
-- **Waiting rules.** The first turn waits until every human seat has been claimed once. After that a turn resolves when every seat has committed or is a vacant human seat. If every human seat is vacant, the match plays on without them ([multiplayer-v1.md](multiplayer-v1.md), Open Decisions).
+- **Waiting rules.** The first turn waits until every human seat has been claimed once. After that a turn resolves when every seat has committed or is a vacant human seat. If every human seat is vacant, the stub match plays on without them. The Pause on disconnect match option will replace that ([multiplayer-v1.md](multiplayer-v1.md), The Turn With Several Humans).
 - **Resolution order.** Committed orders resolve in seat order, not arrival order, so the same seed and orders give the same result.
 - **The end of a match.** After the last turn, each seated client gets its final view. The host then waits up to two seconds for the clients to close before it closes the connections itself. A cancelled match does not wait.
 
@@ -80,7 +80,7 @@ Clients and the host exchange a small set of messages. The reference has 79 IPC 
 
 | Direction | Message kinds |
 |---|---|
-| Client to host | Join and claim seat, new-game and option changes (host seat only), order edits, Ready and un-Ready, battle beat commits and exit, messages to other seats, save, commander settings (host seat only), replay and chart requests |
+| Client to host | Join and claim seat, new-game and option changes (host seat only), order edits, Ready and un-Ready, battle beat commits and exit, messages to other seats, save, commander settings (host seat only, and only in-process, so no key crosses a socket), replay and chart requests |
 | Host to client | Seat view after each change, resolution playback for the turn, consultation progress per AI seat, messages addressed to that seat, battle offers and beat playback, match end and results |
 
 Every request is validated on the host, as the reference validates IPC payloads today. A client that sends an order for a unit its seat does not own gets an error, not a state change.
@@ -90,7 +90,7 @@ Every request is validated on the host, as the reference validates IPC payloads 
 The protocol has two transports behind one interface:
 
 - **In-process** for single-player and for tests. The host runs in the client's process and messages are method calls on immutable records.
-- **Socket** for networked play. The host runs inside one player's game (a listen host) or as `AgentWars.Host` with no window (a dedicated host). Messages are serialized as JSON. Start with LAN and direct connection.
+- **Socket** for networked play. The host runs inside one player's game (a listen host) or as `AgentWars.Host` with no window (a dedicated host). The release puts both programs in each platform's download. Messages are serialized as JSON. Start with LAN and direct connection.
 
 Godot's own high-level multiplayer API targets real-time scene replication. A host-authoritative, simultaneous-turn game mostly needs plain messages, so the protocol uses its own small message layer and treats Godot networking as optional plumbing.
 
@@ -115,7 +115,7 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 
 **Transports.** Both are behind `ITransport`:
 
-- **Socket.** It sends one UTF-8 JSON message per line, at most 64 KB (`SocketLimits.MaxLineBytes`). The listener accepts connections from this machine only and has no sign-in, so any local client may claim any vacant human seat.
+- **Socket.** It sends one UTF-8 JSON message per line, at most 64 KB (`SocketLimits.MaxLineBytes`). The listener accepts connections from this machine only and has no sign-in, so any local client may claim any vacant human seat. A password and rejoin tokens come with play between machines ([multiplayer-v1.md](multiplayer-v1.md), Joining and Rejoining).
 - **In-process.** It passes the same records through channels that have no limit. An in-process client that stops reading is not cut off, and its unread messages stay in memory.
 
 ---
@@ -138,7 +138,7 @@ Godot's scene tree is not thread-safe. Nothing off the main thread touches a nod
 
 ## Map and Data
 
-- **Packs.** The port reads the reference's generated packs from `data/generated/`: terrain, regional manifests, weather, naming, road and rail, landmasses and the hillshade basemap. Formats change only when a pack is regenerated on purpose.
+- **Packs.** The port reads the reference's generated packs from `data/generated/`. They are not in this repository yet. They will be committed here as zips, with the pipelines that build them in `tools/` (decided December 12, 2026). The packs are terrain, regional manifests, weather, naming, road and rail, landmasses and the hillshade basemap. Formats change only when a pack is regenerated on purpose.
 - **H3.** pocketken.H3 replaces h3-js. It is checked against golden values exported from the reference (G0.1) for every function the reference uses.
 - **One new pack: elevation.** The hillshade basemap is a set of shaded pictures with no heights in it, so the 3D map needs elevation tiles of its own (see Map Rendering below).
 - **Rendering.** A tilted 3D map with real relief, decided December 11, 2026 and tested in G2.4 ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)). See Map Rendering below.
@@ -154,7 +154,7 @@ Relief needs geometry. A shaded picture under a tilted camera has no silhouettes
 
 ### Elevation Tiles
 
-A new step in the reference's `scripts/basemap_pipeline/` reads the GMTED2010 elevation the hillshade is built from and writes tiles of 16-bit heights in meters, in the same tile grid and zip layout as the hillshade packs. The sources never ship: they're about 30 GB.
+A new step in the basemap pipeline, in this repository's copy under `tools/`, reads the GMTED2010 elevation the hillshade is built from and writes tiles of 16-bit heights in meters, in the same tile grid and zip layout as the hillshade packs. The sources never ship: they're about 30 GB.
 
 One heightmap for each map isn't enough. A battle can open on almost any land hex, and its cells are 343 times smaller than strategic ones. A 2,048-pixel heightmap of Western Europe has about 1.3 km per pixel, which is five samples across a battle cell. So each map has two levels:
 
@@ -224,7 +224,7 @@ The hybrid AI is ported as it ships in the reference: pre-computation, a briefin
 Two things change with multiplayer:
 
 - **The host pays.** Every AI seat's model is called from the host with that seat's key, wherever the human players are.
-- **Messages are between any two seats.** The reference's rule that an AI commander's messages and prompts name "the player" becomes "a human seat," of which there may be several ([multiplayer-v1.md](multiplayer-v1.md)).
+- **Messages are between any two seats.** The reference's rule that an AI commander's messages and prompts name "the player" becomes "a human seat," of which there may be several ([multiplayer-v1.md](multiplayer-v1.md)). The new wording is used only in a match with more than one human. With one human or none, prompts and briefings keep the reference's exact text, so they can be compared with the recordings.
 
 ---
 
@@ -261,4 +261,5 @@ The reference's agent guardrails are specific to TypeScript and npm: custom ESLi
 - A naming check against a C# naming contract adapted from the reference's. Not built yet.
 - A project-reference check that fails the build if `AgentWars.Core` references Godot. Not built yet. Today only the project files keep Godot out.
 - A notices check for NuGet packages, vendored files and datasets. Not built yet. `THIRD-PARTY-NOTICES.md` exists and is kept by hand.
+- GitHub Actions that build and test every pull request on Windows and Linux. Not built yet.
 - The coding rules in `.cursor/rules/`, adapted from the reference and extended with Godot 4.7 C# rules. These are in place.

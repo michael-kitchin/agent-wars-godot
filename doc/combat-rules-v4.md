@@ -34,7 +34,7 @@ The rules are unchanged, but the reference assumes exactly one human seat. In th
 
 - **Orders, production, mercenaries, missiles and fortifications** apply to every seat the same way. In the reference, a human's orders and a commander's orders reach the engine by different paths (for example, a human missile launch comes from `pending_missile_launches` and a commander's from `OwnerTurnOrders`). The port has one order path for every seat.
 - **Match options** that "the player" picks (the win rule, the starting month, bonuses) are picked by the host seat.
-- **Tactical battles** are the exception. Which battles are offered, and to whom, follow the multi-human battle rule in [multiplayer-v1.md](multiplayer-v1.md), Tactical Battles: a match option that by default offers only battles between a human and an AI or Neutral. Under that default, human-against-human contacts resolve with strategic dice. §10, §12.1, §12.3, §12.6, §12.8 and §12.9 still describe the reference's one-human behavior, so read them with the table below.
+- **Tactical battles** are the exception. Which battles are offered, and to whom, follow the multi-human battle rule in [multiplayer-v1.md](multiplayer-v1.md), Tactical Battles: a match option that by default offers only battles between a human and an AI or Neutral, or every battle when all seats are human. Under the first default, human-against-human contacts resolve with strategic dice. §10, §12.1, §12.3, §12.6, §12.8 and §12.9 still describe the reference's one-human behavior, so read them with the table below.
 
 | Section | One-human assumption in the reference | In the port |
 |---|---|---|
