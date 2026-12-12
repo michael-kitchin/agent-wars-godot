@@ -45,4 +45,4 @@ The G0.2 milestone makes two claims. Neither has a verdict yet. The user fills i
 | Host session | 3 | 0 | 0 | 0 | |
 | Console runner | 0 | 0 | 0 | 0 | |
 | Socket transport and two processes | 2 | 0 | 0 | 0 | |
-| Documentation | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Documentation | 0 | 0 | 0 | 0 | |

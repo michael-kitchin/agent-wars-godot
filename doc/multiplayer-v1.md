@@ -1,6 +1,6 @@
 # Multiplayer
 
-*Version 1.0, December 2026. Design intent for the Godot port. The solution exists and the host loop is being built.*
+*Version 1.0, December 2026. Design intent for the Godot port. A stub host loop with human and AI seats, Ready that can be taken back, and reclaimed seats is built. Everything else here is design intent.*
 
 Multiplayer is designed in from the start of the port, not added later. This document says what a match with more than one human looks like, which reference rules change, and which questions must be answered before the code that depends on them. The host, seat and protocol design it rests on is in [architecture-v1.md](architecture-v1.md).
 
@@ -42,10 +42,10 @@ The reference's WEGO turn already suits networking: everyone commits, the engine
 
 1. **Planning.** Each human plans in their own client against their own view. AI consultations run on the host at the same time.
 2. **Ready.** Each human marks Ready and may take it back until the turn resolves. Each client shows who is still planning, human or AI.
-3. **Resolve.** When every human seat is Ready and every AI consultation has settled or timed out, the host resolves the turn.
+3. **Resolve.** The first turn does not start until every human seat has been claimed once, so the turns do not run out before anyone joins. After that, when every human seat is Ready and every AI consultation has settled or timed out, the host resolves the turn.
 4. **Playback.** Each client plays back the resolution as its seat saw it.
 
-**Vacant human seats.** A human seat whose player has disconnected runs on its standing orders, like an AI seat whose consultation timed out, so the match does not stall. That is the default, with no pause. A match option, "Pause and ask the host," instead pauses the match and lets the host choose: wait for the player, run standing orders, or hand the seat to an AI commander until the player rejoins and takes it back.
+**Vacant human seats.** Orders a player committed before disconnecting still count for that turn, because marking Ready was a commitment and losing a connection does not take it back. A human seat whose player has disconnected runs on its standing orders, like an AI seat whose consultation timed out, so the match does not stall. That is the default, with no pause. A match option, "Pause and ask the host," instead pauses the match and lets the host choose: wait for the player, run standing orders, or hand the seat to an AI commander until the player rejoins and takes it back.
 
 **Turn timer.** Optional per match. When it runs out, unready human seats commit what they have. It never cuts off an AI consultation, which keeps its own deadline. When the turn timer is on, live battles also get a beat timer; when it runs out, unready beat orders commit. There's no separate option.
 
