@@ -3,7 +3,7 @@ using AgentWars.Core.Logging;
 
 namespace AgentWars.Core.Seats;
 
-/// <summary>A neutral seat identifier, <c>seat1</c> to <c>seat4</c>.</summary>
+/// <summary>A neutral seat identifier, <c>seat1</c> to <c>seat6</c>.</summary>
 /// <remarks>
 /// <para>Purpose: Names a seat without saying whether it is human or AI, so no seat is special.</para>
 /// <para>When to use: Wherever code refers to a seat. Parse text from a client with <see cref="TryParse"/>.</para>
@@ -16,7 +16,7 @@ public readonly record struct SeatId
     /// <remarks>
     /// <para>Purpose: Follows <see cref="SeatList.MaxSeats"/>, so the two limits cannot drift apart.</para>
     /// <para>When to use: Checked by the constructor and by <see cref="TryParse"/>.</para>
-    /// <para>Expected outcome: 4.</para>
+    /// <para>Expected outcome: 6.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private const int MaxNumber = SeatList.MaxSeats;
@@ -27,8 +27,8 @@ public readonly record struct SeatId
     /// <para>When to use: When building a seat list or a test fixture.</para>
     /// <para>Expected outcome: An ID whose <see cref="Number"/> is the argument.</para>
     /// </remarks>
-    /// <param name="number">The seat number, from 1 to 4.</param>
-    /// <exception cref="ArgumentOutOfRangeException">The number is below 1 or above 4.</exception>
+    /// <param name="number">The seat number, from 1 to 6.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The number is below 1 or above 6.</exception>
     public SeatId(int number)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(number, 1);
@@ -36,7 +36,7 @@ public readonly record struct SeatId
         Number = number;
     }
 
-    /// <summary>The seat's number, from 1 to 4.</summary>
+    /// <summary>The seat's number, from 1 to 6.</summary>
     /// <remarks>
     /// <para>Purpose: Orders seats and numbers their units.</para>
     /// <para>When to use: When sorting by seat or building names.</para>
@@ -45,7 +45,7 @@ public readonly record struct SeatId
     /// </remarks>
     public int Number { get; }
 
-    /// <summary>Parses exactly <c>seat1</c> to <c>seat4</c>.</summary>
+    /// <summary>Parses exactly <c>seat1</c> to <c>seat6</c>.</summary>
     /// <remarks>
     /// <para>Purpose: Turns untrusted text into an ID without throwing.</para>
     /// <para>When to use: When decoding a message or a command line.</para>

@@ -31,6 +31,13 @@ The generated packs are reused, so their terms carry over unchanged.
 
 **What the non-commercial term means for the port.** The game stays free, so the term is met. A free Steam build is planned after the GitHub release. It charges nothing, but confirm that a store release meets the term before publishing it. A paid build of any kind waits on permission from the EarthEnv authors or on replacement land-cover data.
 
+**Raw data that must not be used.** The folder of raw sources ([architecture-v1.md](architecture-v1.md), Raw Source Data) also holds data the reference has stopped using:
+
+- **WorldClim 2.1** (`worldclim/`). Its readme says "You are not allowed to redistribute these data." The reference replaced it with CHELSA for that reason. Don't build a pack from it.
+- **USGS/Esri Global Islands** (`USGSEsriWCMC_*`). The reference no longer uses it, and its terms haven't been checked here. Check them before any use.
+
+Using another field from a source already in the table adds no new terms. A new source needs a row in the table and an entry in the notices file first.
+
 **Elevation.** The 3D relief ships heights derived from GMTED2010 as a new pack ([architecture-v1.md](architecture-v1.md), Map Rendering). The source files don't ship. The design canvas's map renders used a different source, the Terrarium elevation tiles from AWS Terrain Tiles. The game doesn't use or ship those. Publishing the renders is a separate use, and that source requires attribution. The credits are in [.spec/mockups/README.md](../.spec/mockups/README.md). Show the same credits wherever else the renders are published, including the design canvas.
 
 **Map models.** Terrain hints and unit tokens are 3D models. Each must be self-made or carry a license that allows redistribution, such as CC0, with a credit in the notices file when the license asks for one.
@@ -51,7 +58,7 @@ The generated packs are reused, so their terms carry over unchanged.
 | Leaflet | BSD-2-Clause | Godot rendering | Covered by Godot |
 | uPlot | MIT | To be chosen in G4.3: Godot drawing or a chart library | To be checked when chosen |
 
-pocketken.H3 implements its polygon functions with NetTopologySuite. If the port uses those functions, NetTopologySuite (BSD-3-Clause) joins the notices.
+pocketken.H3 depends on NetTopologySuite (BSD-3-Clause), so NetTopologySuite ships with the core and has a section in the notices. The port does not use the polygon functions that need it (settled in G2.2). `AgentWars.Core/Geometry` also adapts the disk order and line algorithms of Uber's H3 C library, which is Apache-2.0 like the package, and the pocketken.H3 notice says so.
 
 ---
 
@@ -75,9 +82,9 @@ The development tools don't ship either. They are the two Godot MCP servers, `@c
 
 ## Checks
 
-Neither check is built yet.
+The notices check is built. The release check is not.
 
-- **Notices check.** A script that compares shipped NuGet packages, vendored files and datasets against `THIRD-PARTY-NOTICES.md`, and fails the build when one is missing. It replaces the reference's npm-based `notices:check`, which cannot find a new dataset on its own either: datasets get fixed entries.
+- **Notices check.** **Built:** `dotnet test AgentWars.Guardrails.Tests`. It reads `obj/project.assets.json` of the core, host and presentation projects (indirect packages included) and the client's Godot SDK version, and requires a section in `THIRD-PARTY-NOTICES.md` for each shipped package, with its version and the word `Copyright`. It also requires the fixed credits of the datasets and the data-generation tools. It replaces the reference's npm-based `notices:check`, which cannot find a new dataset on its own either: datasets get fixed entries in the test. Build first, so that the assets files exist. A vendored file or a new dataset needs a new entry in the test, because it cannot be found by itself.
 - **Release check.** Before each release, confirm that the export folder holds Godot's notices and the .NET notices for the exact versions shipped.
 
 ---
@@ -89,6 +96,5 @@ Neither check is built yet.
 | Chart library for the charts dialog, and its license | G4.3 |
 | Terrain3D, only if the plain mesh isn't fast enough. MIT, copyright Cory Petkovsek, Roope Palmroos and contributors. If it ships, the notices carry its license text. Its demo textures and models have separate terms and don't ship | G2.4 |
 | Where the terrain hint models come from | G7.1 |
-| Whether pocketken.H3's polygon functions are used | G2.2 |
 | Whether a free Steam release meets EarthEnv's non-commercial term, and how the Steamworks SDK's own terms fit an MIT-licensed repository | Before the Steam build |
 | Replacement land-cover data, if a paid build is ever wanted | Only if that changes |

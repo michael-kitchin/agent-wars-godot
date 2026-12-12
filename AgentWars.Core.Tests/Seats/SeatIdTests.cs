@@ -4,30 +4,30 @@ namespace AgentWars.Core.Tests.Seats;
 
 /// <summary>Tests seat ID parsing and range checks.</summary>
 /// <remarks>
-/// <para>Purpose: Proves that only seat1 to seat4 are valid IDs.</para>
+/// <para>Purpose: Proves that only seat1 to seat6 are valid IDs.</para>
 /// <para>When to use: Runs with the core tests.</para>
 /// <para>Expected outcome: All tests pass.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class SeatIdTests
 {
-    /// <summary>seat4 parses and its text round-trips.</summary>
+    /// <summary>seat6 parses and its text round-trips.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the top of the range is valid.</para>
     /// <para>When to use: Run it after a change to seat IDs.</para>
-    /// <para>Expected outcome: The ID with number 4.</para>
+    /// <para>Expected outcome: The ID with number 6.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void ParsesSeatFour()
+    public void ParsesSeatSix()
     {
-        SeatId? parsed = SeatId.TryParse("seat4");
+        SeatId? parsed = SeatId.TryParse("seat6");
 
-        Assert.Equal(4, parsed?.Number);
-        Assert.Equal("seat4", parsed?.ToString());
+        Assert.Equal(6, parsed?.Number);
+        Assert.Equal("seat6", parsed?.ToString());
     }
 
-    /// <summary>Anything but the four exact names is refused.</summary>
+    /// <summary>Anything but the exact names is refused.</summary>
     /// <remarks>
     /// <para>Purpose: Proves untrusted text cannot make an ID.</para>
     /// <para>When to use: Run it after a change to seat IDs.</para>
@@ -35,7 +35,7 @@ public sealed class SeatIdTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Theory]
-    [InlineData("seat5")]
+    [InlineData("seat7")]
     [InlineData("seat0")]
     [InlineData("SEAT1")]
     [InlineData(" seat1")]
@@ -43,7 +43,7 @@ public sealed class SeatIdTests
     [InlineData(null)]
     public void RejectsOtherText(string? text) => Assert.Null(SeatId.TryParse(text));
 
-    /// <summary>A number outside 1 to 4 throws.</summary>
+    /// <summary>A number outside 1 to 6 throws.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the constructor keeps IDs in range.</para>
     /// <para>When to use: Run it after a change to seat IDs.</para>
@@ -52,7 +52,7 @@ public sealed class SeatIdTests
     /// </remarks>
     [Theory]
     [InlineData(0)]
-    [InlineData(5)]
+    [InlineData(7)]
     public void ConstructorRejectsOutOfRange(int number) =>
         Assert.Throws<ArgumentOutOfRangeException>(() => new SeatId(number));
 }

@@ -1,6 +1,6 @@
 # Architecture
 
-*Version 1.0, December 2026. Target design for the Godot port. The solution and a stub host loop are built, with no reference rules yet. Sections that say "as built" describe the code, and the rest is target design.*
+*Version 1.0, December 2026. Target design for the Godot port. The solution, a stub host loop, the map packs, hex geometry, terrain cover rules and the guardrail checks are built, but no game uses the geometry yet and no other reference rules are ported. Sections that say "as built" describe the code, and the rest is target design.*
 
 This document describes how the Godot port is put together: which projects exist, who owns the game state, how clients and the host talk, how work is split across threads, and how the port is checked against the reference build. The multiplayer rules that sit on top of this design are in [multiplayer-v1.md](multiplayer-v1.md). The phases that build it are in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md).
 
@@ -26,15 +26,28 @@ These rules do not bend. Everything else in this document may change as the port
 |---|---|---|
 | `AgentWars.Core` | Game state, rules, the turn lifecycle, map packs, pre-computation, the briefing generator, the AI tool services, the commander pool and OpenRouter client, persistence, recording, statistics | .NET, pocketken.H3, Microsoft.Data.Sqlite |
 | `AgentWars.Host` | The host session, seat management, the protocol, transports, the headless host entry point. Built as an executable with three modes: local, host and join | `AgentWars.Core` |
-| `AgentWars.Presentation` | Presentation logic with no Godot types: labels, tooltip text, popup placement, chart series, replay stepping. The reference keeps this logic in `src/shared` | `AgentWars.Core` |
+| `AgentWars.Presentation` | Presentation logic with no Godot types: labels, tooltip text, popup placement, chart series, replay stepping. The reference keeps this logic in `src/shared`. | `AgentWars.Core` |
+| `AgentWars.Guardrails.Tests` | Checks over the repository itself: the naming contract, the project references, the geometry library boundary and the notices | Roslyn, not the projects it checks |
 | `AgentWars.Core.Tests` and sibling test projects | Unit tests, ported reference tests, parity tests against reference recordings, H3 golden tests | The project under test |
 | `AgentWars.Godot` | The Godot 4.7 .NET project: scenes, rendering, input, UI, camera, the client side of the protocol | `AgentWars.Host`, `AgentWars.Presentation` |
-| `tools/` | Data pipelines (terrain, regions, weather, naming, basemap), reference export helpers | Python, as in the reference. `tools/check_scene.py` is the load check of the Godot client: it runs the client headless and fails on an error line, a nonzero exit code or a missing ready line |
-| `data/generated/` | Generated map, terrain, weather, naming, basemap and elevation packs | Built by `tools/` |
+| `tools/` | Data pipelines (terrain, regions, weather, naming, basemap), reference export helpers | Python, as in the reference |
+| `data/generated/` | Generated map, terrain, weather, naming, basemap and elevation packs | Committed as zips with `SHA256SUMS`, and built by `tools/` |
 | `reference/` | Recordings and golden data exported from the reference build, described in [reference/README.md](../reference/README.md). It holds the H3 golden files; the recordings are not made yet | Built in G0.1 |
 | `learning/` | `HexToy`, a disposable Godot .NET toy that taught the toolchain in G0.2. It is not part of the port, and nothing references it | Nothing in the port |
 
-Every project targets `net10.0`, except the disposable toy in `learning/`. The solution and the strict analyzers are in place. `Core` so far holds the logger, the seat list, a stub game and the commander pool with a scripted commander. `Host` holds the session, the protocol, both transports and the console program. `Presentation` and `Godot` are shells. The rest of the contents above is target design.
+Every project targets `net10.0`, except the disposable toy in `learning/`. The solution and the strict analyzers are in place.
+
+### What Each Project Holds So Far
+
+Anything in the table above that is not listed here is target design.
+
+- **`AgentWars.Core`:** the logger, the seat list, a stub game, the commander pool with a scripted commander, `Geometry` (see Hex Geometry as Built) and `Terrain`. `Terrain` holds the cover rules of [combat-rules-v4.md](combat-rules-v4.md) §4.9. Nothing in the stub game uses `Geometry` or `Terrain` yet.
+- **`AgentWars.Host`:** the session, the protocol, both transports and the console program.
+- **`AgentWars.Presentation`:** `Map`, which is display math that no rule reads. It aligns longitudes for a flat map, finds the longitude interval and bounding box of a set of hexes across the 180° meridian, and builds the extent key that tells the camera when to refit. The reference keeps the longitude it draws around in module variables. Here it is a `DrawReference` object that its owner holds, because several clients can share one process.
+- **`AgentWars.Godot`:** a shell.
+- **`tools/`:** `generated_packs.py` checks, unpacks and zips the map packs. The five pipelines are `terrain_pipeline`, `weather_pipeline`, `regional_pipeline`, `basemap_pipeline` and `naming_pipeline`, each with its own tests and README, and [terrain-pipeline.md](terrain-pipeline.md) describes what they build. `check_scene.py` is the load check of the Godot client: it runs the client headless and fails on an error line, a nonzero exit code or a missing ready line.
+
+### Project Boundaries
 
 The split between `Core`, `Host` and `Presentation` may collapse into fewer projects if it turns out to cost more than it saves. The rule that matters is that none of them references Godot.
 
@@ -58,9 +71,9 @@ This keeps database marshaling and model calls off the UI's critical path, which
 
 ### Sessions and Seats
 
-A match is a **host session** with a seat list of two to four sides, matching the reference's `MIN_SEATS` and `MAX_SEATS`. Each seat has a kind (human or AI), a side, a nickname, and for an AI seat its commander settings: model, key, reasoning, provider and doctrine. A human seat may be **claimed** by one connected client or be **vacant**. An AI seat is driven by the host's commander pool.
+A match is a **host session** with a seat list of two sides up to the map's maximum: six on the global map and three to six on a regional map, where the reference never allows more than four ([multiplayer-v1.md](multiplayer-v1.md), How Many Sides). Each seat has a kind (human or AI), a side, a nickname, and for an AI seat its commander settings: model, key, reasoning, provider and doctrine. A human seat may be **claimed** by one connected client or be **vacant**. An AI seat is driven by the host's commander pool.
 
-**As built,** a seat has a neutral ID (`seat1` to `seat4`), a kind and a nickname. The ID never says whether the seat is human or AI. The side and the commander settings come with the code that uses them.
+**As built,** a seat has a neutral ID (`seat1` to `seat6`), a kind and a nickname. The ceiling of six, `SeatList.MaxSeats`, is shared by every map, and each map's own maximum is map data that waits for the code that loads maps. The ID never says whether the seat is human or AI. The side and the commander settings come with the code that uses them.
 
 ### The Host Session as Built
 
@@ -80,7 +93,7 @@ Clients and the host exchange a small set of messages. The reference has 79 IPC 
 
 | Direction | Message kinds |
 |---|---|
-| Client to host | Join and claim seat, new-game and option changes (host seat only), order edits, Ready and un-Ready, battle beat commits and exit, messages to other seats, save, commander settings (host seat only, and only in-process, so no key crosses a socket), replay and chart requests |
+| Client to host | Join and claim seat, new-game and option changes (host seat only), order edits, Ready and un-Ready, battle beat commits and exit, messages to other seats, save (host seat only, and the file stays on the host), commander settings (host seat only, and only in-process, so no key crosses a socket), replay and chart requests |
 | Host to client | Seat view after each change, resolution playback for the turn, consultation progress per AI seat, messages addressed to that seat, battle offers and beat playback, match end and results |
 
 Every request is validated on the host, as the reference validates IPC payloads today. A client that sends an order for a unit its seat does not own gets an error, not a state change.
@@ -138,11 +151,56 @@ Godot's scene tree is not thread-safe. Nothing off the main thread touches a nod
 
 ## Map and Data
 
-- **Packs.** The port reads the reference's generated packs from `data/generated/`. They are not in this repository yet. They will be committed here as zips, with the pipelines that build them in `tools/` (decided December 12, 2026). The packs are terrain, regional manifests, weather, naming, road and rail, landmasses and the hillshade basemap. Formats change only when a pack is regenerated on purpose.
-- **H3.** pocketken.H3 replaces h3-js. It is checked against golden values exported from the reference (G0.1) for every function the reference uses.
+- **Packs.** The port reads the reference's generated packs from `data/generated/`. They are committed here as zips, byte for byte as at `v3.10.3`, with `data/generated/SHA256SUMS` listing the checksum of each. No C# code reads them yet. `python -m tools.generated_packs verify` checks them, and `unpack` extracts the JSON, which git ignores (decided December 12, 2026). The packs are terrain, regional manifests, weather, naming, road and rail, landmasses and the hillshade basemap. Formats change only when a pack is regenerated on purpose.
+- **H3.** pocketken.H3 replaces h3-js, behind the port's own types. See Hex Geometry as Built below.
 - **One new pack: elevation.** The hillshade basemap is a set of shaded pictures with no heights in it, so the 3D map needs elevation tiles of its own (see Map Rendering below).
 - **Rendering.** A tilted 3D map with real relief, decided December 11, 2026 and tested in G2.4 ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)). See Map Rendering below.
 - **The 180° meridian.** Draw every route, battle and selection correctly across it from the start. The reference still has two Known Deviations there.
+
+### Hex Geometry as Built
+
+`AgentWars.Core/Geometry` is the only code that may use an `H3` namespace, and a guardrail test enforces it, so nobody skips a fix below by accident. Everything else uses its types: `HexCell` and `HexEdge`, which are checked when text is parsed, and the functions in `HexGrid`, `HexLines` and `HexRange`. `default(HexCell)` is not a valid cell, so use a nullable cell for "none". A resolution outside 0 to 15, or a coordinate that is not finite, throws.
+
+**Checked against h3-js.** The golden values exported from the reference (G0.1) cover the 18 functions the reference uses, and all 18 files pass. The library matches h3-js on 14 of them. `AgentWars.Core/Geometry` fixes the other four:
+
+| h3-js function | How pocketken.H3 differs | Fix |
+|---|---|---|
+| `gridDisk` | The same cells, in a different order in some disks that hold a pentagon. The order decides ties in path searches | `HexGrid.Disk` rebuilds the C library's order |
+| `gridDistance` | Returns -1 where h3-js throws | `HexLines.Distance` returns null |
+| `gridPathCells` | Gives some different paths, and an empty path where h3-js throws | `HexLines.StraightPath` does its own rounding and returns null |
+| `originToDirectedEdges` | Returns a zero entry for a pentagon's missing edge | `HexGrid.EdgesFrom` leaves it out |
+
+**One h3-js bug is copied on purpose.** Its `gridPathCells` ignores an error from the C library. A line that starts at a pentagon and crosses its missing wedge therefore ends early, in a half-built cell of base cell 0. The reference game uses that result, so `HexLines.StraightPath` gives it too. A path's last cell may not be its destination.
+
+**Distances across faces.** H3 cannot measure a pair of cells that are far apart on the icosahedron, which is most pairs on the global map. `HexRange` answers distance, path and range for any pair at one resolution:
+
+- **Order.** It asks `HexLines` first, then runs a breadth-first search from the origin. The search visits neighbors in `HexGrid` order and stops at the destination, so it gives the reference's fallback answers.
+- **Limits.** When H3 cannot measure a pair, a distance or a path ends at 64 steps, as in the reference, and is null beyond that. A range check stops at its own range, which may be more than 64, so a short range to a far cell stays cheap.
+- **Cache.** One cache of searches by origin (256 origins or 200,000 cells) replaces the reference's three. Threads can share it, and it never changes an answer.
+
+**Resolutions are a value.** `MapResolutions` carries a map's strategic and tactical resolutions, 1 and 4 on the global map. Code that needs them takes the value as a parameter. Do not add a static current map, because the host, a client and parallel tests can share one process.
+
+### Raw Source Data
+
+The raw data behind the packs is kept on the owner's machine in `F:\Data`, outside every repository. When something needs a resolution or a mix of fields that a pack does not have, look there before downloading or approximating anything.
+
+| Source | Where in the folder | What it holds | Finest grid |
+|---|---|---|---|
+| GMTED2010 | `gmted2010/` | Elevation. Mostly breakline emphasis (`bln075`), with systematic subsample (`dsc075`) where that is missing and `dsc300` for Antarctica | 7.5 arc-seconds, about 230 m. Antarctica is 30 arc-seconds |
+| EarthEnv land cover | `consensus_full_class_1.tif` to `_12.tif` | Percent cover for each of 12 classes, from 56°S to 90°N | 30 arc-seconds, about 1 km |
+| EarthEnv topography | `elevation_`, `slope_` and `tri_` files | Elevation, slope and ruggedness, as minimum and maximum, from 56°S to 84°N | 2.5 arc-minutes, about 5 km |
+| CHELSA V2.1 | `chelsea/` (spelled that way) | Monthly mean temperature and precipitation, 1981 to 2010. No other climate fields | 30 arc-seconds, about 1 km |
+| Natural Earth 10m | `ne_10m_*` | Coasts, oceans, lakes, borders, places, urban areas, roads, rails, airports, ports and named regions | Vector, for 1:10 million maps |
+
+**How the pipelines find it.** They use `F:/Data` unless told otherwise: `--data-root` for most commands, `--gmted-dir` for GMTED2010, the `CHELSA_DIR` environment variable for weather, and a field in the terrain pipeline's `config.py` for classification. The pipeline README files give the details.
+
+**Rules for using it:**
+
+- Treat the folder as read-only, and never commit anything from it.
+- The committed packs must be enough to build, test and play. A fresh clone and the automatic checks never need this folder.
+- A finer output grid than the source adds file size, not detail. GMTED2010 supports about zoom 9, and land cover stops near 1 km.
+- Data the rules read, such as terrain classes and weather, must stay as the reference generated it until the core passes its parity gate. Data that only the client draws may be regenerated at any time.
+- Some files in the folder must not be used. [licensing-and-data-v1.md](licensing-and-data-v1.md) names them.
 
 ---
 
@@ -154,7 +212,7 @@ Relief needs geometry. A shaded picture under a tilted camera has no silhouettes
 
 ### Elevation Tiles
 
-A new step in the basemap pipeline, in this repository's copy under `tools/`, reads the GMTED2010 elevation the hillshade is built from and writes tiles of 16-bit heights in meters, in the same tile grid and zip layout as the hillshade packs. The sources never ship: they're about 30 GB.
+A new step in the basemap pipeline, in this repository's copy under `tools/`, reads the GMTED2010 elevation the hillshade is built from and writes tiles of 16-bit heights in meters, in the same tile grid and zip layout as the hillshade packs. The sources never ship: they're about 30 GB (see Raw Source Data above).
 
 One heightmap for each map isn't enough. A battle can open on almost any land hex, and its cells are 343 times smaller than strategic ones. A 2,048-pixel heightmap of Western Europe has about 1.3 km per pixel, which is five samples across a battle cell. So each map has two levels:
 
@@ -258,8 +316,10 @@ The reference build supplies data, not code.
 The reference's agent guardrails are specific to TypeScript and npm: custom ESLint rules, a naming check, an import-cycle check, a renderer type-check baseline and a third-party notices check. The port needs equivalents before agents write much code:
 
 - Roslyn analyzers with warnings as errors. These are in place for every project through `Directory.Build.props`. The `.editorconfig` is not.
-- A naming check against a C# naming contract adapted from the reference's. Not built yet.
-- A project-reference check that fails the build if `AgentWars.Core` references Godot. Not built yet. Today only the project files keep Godot out.
-- A notices check for NuGet packages, vendored files and datasets. Not built yet. `THIRD-PARTY-NOTICES.md` exists and is kept by hand.
-- GitHub Actions that build and test every pull request on Windows and Linux. Not built yet.
+- A naming check against the C# naming contract in [naming-conventions.md](naming-conventions.md). **Built:** `AgentWars.Guardrails.Tests` reads every C# file with Roslyn and fails on a bad name, a banned suffix, a plan or map layer number, a namespace that differs from its folder, or a file without a type of its own name.
+- A Godot check. **Built:** `Directory.Build.targets` fails the build of every `AgentWars.*` project except the client with error `AW0001` when a Godot assembly reaches it, directly or through another project or package.
+- A project reference check. **Built:** `AgentWars.Guardrails.Tests` compares each project's project references with a fixed table, and fails when a project is not in the table.
+- A geometry library check. **Built:** `AgentWars.Guardrails.Tests` fails when a file outside `AgentWars.Core/Geometry` uses an `H3` namespace.
+- A notices check for NuGet packages, vendored files and datasets. **Built** in `AgentWars.Guardrails.Tests/Notices`, as [licensing-and-data-v1.md](licensing-and-data-v1.md) describes. `THIRD-PARTY-NOTICES.md` is still written by hand.
+- GitHub Actions that build and test every pull request on Windows and Linux. **Built:** `.github/workflows/checks.yml` builds the solution, runs every test project, verifies the map packs and runs the Python tests of `tools/`. `global.json` fixes the .NET SDK version, so it and a developer's machine apply the same analyzer rules. It does not run the Godot load check.
 - The coding rules in `.cursor/rules/`, adapted from the reference and extended with Godot 4.7 C# rules. These are in place.

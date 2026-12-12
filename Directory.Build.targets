@@ -1,0 +1,11 @@
+<Project>
+  <!-- Only the client may reference Godot. The name test leaves learning/HexToy alone, which also reads this file. -->
+  <Target Name="RejectGodotReference" AfterTargets="ResolveAssemblyReferences"
+          Condition="$(MSBuildProjectName.StartsWith('AgentWars.')) and '$(MSBuildProjectName)' != 'AgentWars.Godot'">
+    <ItemGroup>
+      <GodotReference Include="@(ReferencePath)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('Godot'))" />
+    </ItemGroup>
+    <Error Condition="'@(GodotReference)' != ''" Code="AW0001"
+           Text="$(MSBuildProjectName) must not reference Godot, directly or through another project: @(GodotReference->'%(Filename)', ', ')." />
+  </Target>
+</Project>

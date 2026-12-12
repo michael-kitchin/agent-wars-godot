@@ -9,7 +9,7 @@ namespace AgentWars.Core.State;
 /// <remarks>
 /// <para>Purpose: Gives the host loop a small game to run, with no reference rules.</para>
 /// <para>When to use: Once per match, when the session is created.</para>
-/// <para>Expected outcome: A line of six cells per seat, with three units per seat.</para>
+/// <para>Expected outcome: A line of six cells per seat, with three units per seat. It scales to the seat ceiling: six seats make a 36-cell line with 18 units.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class StubScenario

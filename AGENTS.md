@@ -8,7 +8,7 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 ## The Project
 
-This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a stub host loop and no reference rules yet, and the rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
+This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a stub host loop. The map packs, the pipelines, hex geometry and terrain cover rules are ported, but no game uses them yet, and no other reference rules are ported. The rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
 
 The design rules in [doc/architecture-v1.md](doc/architecture-v1.md) do not bend. Read them before you write any code:
 
@@ -26,6 +26,8 @@ Golden data exported from the reference is in `reference/`, and match recordings
 
 The reference is read-only from here. Never edit it as part of work in this repository.
 
+The raw data behind the map packs is on the owner's machine in `F:\Data`. When a task needs a different resolution or mix of fields, look there before you download or approximate anything. Read **Raw Source Data** in [doc/architecture-v1.md](doc/architecture-v1.md) first: the folder is read-only, builds and tests must not depend on it, and some of it must not be used.
+
 When you port behavior:
 
 - Read the reference document first, then the reference code to settle ambiguity. When the code shows a document here is wrong, correct the document.
@@ -42,12 +44,28 @@ Run these from the repository root:
 - **All automated tests:** `dotnet test` on the whole solution, which covers the unit, ported, parity, and H3 golden tests, plus every guardrail check the repository has by then. [doc/architecture-v1.md](doc/architecture-v1.md) lists the planned ones.
 - **The Godot client:** when your work changes `AgentWars.Godot`, run the project before you finish and check its output for errors. When a skill splits the work into stages, do this in its full-test stage. A clean build does not prove that a scene loads.
 
+### Pull Request Checks
+
+`.github/workflows/checks.yml` runs on every pull request, on Windows and Linux. It builds `AgentWars.slnx`, runs every test project in it (the guardrail checks and the `TwoProcess` tests included), verifies the map packs, and runs the unit tests of `tools/tests` and the five pipelines.
+
+It needs no model key, no Godot program and no raw map sources. It does not run the Godot load check, so run that by hand when you change `AgentWars.Godot`.
+
+A new test project or check must work on both systems: build paths with `Path.Combine`, match file name case exactly, and do not compare text that holds `\r\n`.
+
+### .NET SDK Version
+
+`global.json` fixes the .NET SDK to the 10.0.1xx versions, starting at 10.0.102, on every machine and in the pull request checks. Newer SDKs add analyzer rules, and this repository treats their warnings as errors. Raise the version on purpose, in its own change, and fix what the new rules report.
+
+### Commands
+
 The port's solution is `AgentWars.slnx`. The disposable Godot toy in `learning/HexToy/` has its own solution. Run these from the repository root in PowerShell, starting with the first line, because a shell started before `GODOT_PATH` was set does not see it:
 
 ```powershell
 $env:GODOT_PATH = [Environment]::GetEnvironmentVariable('GODOT_PATH', 'User')
 dotnet build
 dotnet test AgentWars.Core.Tests
+dotnet test AgentWars.Presentation.Tests
+dotnet test AgentWars.Guardrails.Tests
 dotnet test AgentWars.Host.Tests --filter "Category!=TwoProcess"
 dotnet build learning/HexToy/HexToy.slnx
 dotnet test learning/HexToy/HexToy.Logic.Tests
@@ -55,6 +73,10 @@ dotnet test learning/HexToy/HexToy.Logic.Tests
 & $env:GODOT_PATH --headless --path AgentWars.Godot --import
 python tools/check_scene.py
 python learning/HexToy/check_scene.py
+python -m tools.generated_packs verify
+python -m pip install -r tools/basemap_pipeline/requirements.txt -c tools/pipeline-constraints.txt
+python -m unittest discover -s tools/tests -t . -p "test_*.py"
+foreach ($name in 'terrain','weather','regional','basemap','naming') { python -m unittest discover -s "tools/${name}_pipeline/tests" -t . -p "test_*.py" }
 ```
 
 Tests in the `TwoProcess` category start the host program as separate operating system processes. They are slow, so targeted runs leave them out with the filter above, and a full run of the solution includes them.
@@ -64,6 +86,14 @@ Build before every import, load check or scene edit, because Godot runs the last
 When a check cannot run, such as when Godot is not installed, say so in your summary. Do not report it as passed.
 
 When you add a project, script, or check, add its command to this section.
+
+### Map Packs
+
+A fresh clone holds only the zipped map packs in `data/generated/`. Nothing builds or tests against extracted JSON. Run `python -m tools.generated_packs` with one of these:
+
+- `unpack` extracts the eight global packs, and `unpack --region ID` a region's ten.
+- `zip FILE...` or `zip --region ID` rebuilds zips from extracted JSON and updates `SHA256SUMS`.
+- `verify` checks every pack against `SHA256SUMS`.
 
 ### Playing a Stub Match
 
@@ -116,6 +146,8 @@ A design note or execution plan in `.spec` does not by itself call for a `doc/` 
 - For projects, state ownership, threading, the protocol, and map rendering, read [doc/architecture-v1.md](doc/architecture-v1.md).
 - For anything that involves seats, views, messages, or several humans, read [doc/multiplayer-v1.md](doc/multiplayer-v1.md).
 - For game mechanics, read [doc/combat-rules-v4.md](doc/combat-rules-v4.md).
+- For the generated map packs and what they hold, read [doc/terrain-pipeline.md](doc/terrain-pipeline.md), and the README of the pipeline in `tools/` before you regenerate one.
+- For the names of projects, files and symbols, read [doc/naming-conventions.md](doc/naming-conventions.md).
 - For user-visible behavior, start at [doc/ux-specification.md](doc/ux-specification.md), then read the element document it points to, here or in the reference.
 - For dependencies and data, read [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md).
 
@@ -134,7 +166,7 @@ Follow **Which Side Wins a Disagreement** in [doc/README.md](doc/README.md). In 
 - Status lines that say nothing is built yet, in `doc/`, `README.md`, and this file, when your change makes them wrong.
 - References to TypeScript symbols in a mechanics document, when the C# symbol replaces them after parity.
 - The requirement text in the affected UX document when user-visible behavior changes. Where the spec is silent or ambiguous, add an Open Question instead of guessing a requirement.
-- `THIRD-PARTY-NOTICES.md` when you add, remove, or upgrade a NuGet package that ships, a vendored file, or a dataset behind generated data that ships. Create the file with the first such dependency, following [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md). Leave `LICENSE` as the unmodified MIT text.
+- `THIRD-PARTY-NOTICES.md` when you add, remove, or upgrade a NuGet package that ships, a vendored file, or a dataset behind generated data that ships. Create the file with the first such dependency, following [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md). A new dataset or vendored file also needs an entry in the notices check (`AgentWars.Guardrails.Tests/Notices`), and `dotnet test AgentWars.Guardrails.Tests` fails when a shipped package has no section. Leave `LICENSE` as the unmodified MIT text.
 
 ### When Nothing Covers the Change
 

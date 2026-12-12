@@ -28,6 +28,15 @@ After the gate, the C# engine becomes first authority. As each rule is ported, r
 
 Links to other reference documents point at the reference repository at the same tag. As this repository grows its own copies of those documents, repoint the links.
 
+### Ported So Far
+
+No game uses these yet, and the reference symbols stay in the sections below until the gate.
+
+| Rule | C# |
+|---|---|
+| Terrain cover values (§4.9, Terrain cover) | `TerrainCoverRules` and `TerrainCategories` in `AgentWars.Core/Terrain` |
+| The two map resolutions (Scope, above) | `MapResolutions` in `AgentWars.Core/Geometry` |
+
 ### Seats
 
 The rules are unchanged, but the reference assumes exactly one human seat. In the port, every seat is human or AI and there may be several human seats ([multiplayer-v1.md](multiplayer-v1.md)). Read "the human," "the human seat," "the player" and "a commander" in the sections below as follows:
@@ -75,7 +84,7 @@ The rules are unchanged, but the reference assumes exactly one human seat. In th
 
 ## 2. Unit roster (strategic level)
 
-The game has five unit types. A match has two to four sides, and each side is seeded the same way in its own home (`trySeedScenarioRegionVsRegion` in `src/main/gameDb/seeding/regionScenarioSeeding.ts`). Per-side caps scale with match size (`getMaxUnitsPerType`); the middle size is Default, stored as `medium`. Small is the baseline; Default is 2× Small; Large is 3× Small. Caps, costs, and starting armies do **not** otherwise change with size. A mercenary does not count toward those caps (`is_mercenary` is excluded from the unit-count query). See [game-size-unit-caps.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/game-size-unit-caps.md).
+The game has five unit types. A match has two to four sides in the reference, and up to six in the port, depending on the map ([multiplayer-v1.md](multiplayer-v1.md), How Many Sides). Each side is seeded the same way in its own home (`trySeedScenarioRegionVsRegion` in `src/main/gameDb/seeding/regionScenarioSeeding.ts`). Per-side caps scale with match size (`getMaxUnitsPerType`); the middle size is Default, stored as `medium`. Small is the baseline; Default is 2× Small; Large is 3× Small. Caps, costs, and starting armies do **not** otherwise change with size. A mercenary does not count toward those caps (`is_mercenary` is excluded from the unit-count query). See [game-size-unit-caps.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/game-size-unit-caps.md).
 
 | Size | Infantry | Armor | Naval | Air | Missile |
 |------|---------|-------|-------|-----|---------|
@@ -153,7 +162,7 @@ Hires then fill in one shuffle seeded from the match seed and the turn, with no 
 
   Air strikes that destroy urban cells permanently reduce the production rate. On the global map one strategic hit destroys 9 tactical urban cells (`strategicUrbanCellsDestroyedPerHit` in `src/shared/gameRules.ts`). On a regional map the same hit destroys the strike size stored in that map's manifest.
 
-  Each new unit records where it was born: its strategic hex, and one tactical cell inside that hex when the hex has land. An intact urban cell is chosen when the hex has one; otherwise any land cell. Rubble is not intact urban. A hex with no land cell records no cell, uses that hex's own terrain, and has no country. The chosen cell also stores its terrain, whether it is intact urban, and its country from the naming data ([terrain pipeline](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/terrain-pipeline.md)).
+  Each new unit records where it was born: its strategic hex, and one tactical cell inside that hex when the hex has land. An intact urban cell is chosen when the hex has one; otherwise any land cell. Rubble is not intact urban. A hex with no land cell records no cell, uses that hex's own terrain, and has no country. The chosen cell also stores its terrain, whether it is intact urban, and its country from the naming data ([terrain pipeline](terrain-pipeline.md)).
 
   On the global map the unit's area id and area name are that country name. On a regional map the area is the origin unit of the birth cell: the stored id, the display name, and that origin's country code. The origin bonus matches the area id, which is the country name on the global map and the origin id on a regional map. Labels show the country once when the origin is the country, and the brief area name followed by that country when the origin is a subdivision. That country is the English name of the origin's country code from the loaded map's strategic country rows, not the birth cell's naming country. A missing name leaves a subdivision as the brief area name alone.
 
@@ -347,7 +356,7 @@ The highest printed attack is 10, so origin alone reaches 14, under the cap of 1
 
 **Weather bonus** is a new-game dropdown offering Off, Default, and High, and starts at Default. The starting month is beside Game size. The dialog opens on a random month, and the player can pick another month or draw again. A global turn is one month, shown as `November, Year 3`. A regional turn is one week, shown as `November 22nd, Year 1`, and the match starts on the 1st of the selected month in a leap year. The year advances when that start month comes around again. February has 29 days in Years 1, 5, 9, and so on, and 28 days otherwise. Weather changes when the date enters a new month. Every beat of a battle stays on that date and uses the weather of the enclosing hex. The date is shown whether or not this bonus is on.
 
-Weather is Mild, Rain, Snow, or Heat, from a fixed monthly climate, not a roll. A month is snow when its mean temperature is at or below 0°C; otherwise rain when precipitation is at least 120 mm; otherwise heat when the mean is at least 23°C; otherwise mild. A hot wet month displays as rain and still counts as heat. Every hex, land or water, uses the mean of a 10-arc-minute box around its centroid. A hex the climate raster does not cover copies the nearest sampled hex within the search radius, and is mild all year when none is that close ([terrain pipeline](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/terrain-pipeline.md)).
+Weather is Mild, Rain, Snow, or Heat, from a fixed monthly climate, not a roll. A month is snow when its mean temperature is at or below 0°C; otherwise rain when precipitation is at least 120 mm; otherwise heat when the mean is at least 23°C; otherwise mild. A hot wet month displays as rain and still counts as heat. Every hex, land or water, uses the mean of a 10-arc-minute box around its centroid. A hex the climate raster does not cover copies the nearest sampled hex within the search radius, and is mild all year when none is that close ([terrain pipeline](terrain-pipeline.md)).
 
 A unit is tagged for rain, snow, or heat when its birth hex has that condition in at least 3 of 12 months. Mild is never a tag. At most two tags. When three qualify, the two with more months are kept; equal counts keep snow, then heat, then rain. Tags are shown in the order snow, rain, heat. No birth hex means no tags. Sub-units inherit the parent.
 
@@ -522,7 +531,7 @@ No player input during steps 2–12 except the melee-intercept dialog at step 10
 - **Ranged vs. same hex:** A unit with range 1 or 2 can still participate in melee if it is in the same hex as the enemy. Armor in a hex with enemy infantry both (a) can be resolved in ranged phase as attacker against **other** hexes, and (b) participates in melee in its own hex. Each unit rolls at most once per phase for its declared action.
 - **Coastal bombardment:** Naval at range 2 can target land units in hexes within 2. Armor in a land hex may attack naval units in an adjacent water hex (range 1). Infantry (range 0) cannot attack naval on the strategic map.
 - **Multiple attackers on one hex:** When several hexes attack the same defender hex, resolve as one combined engagement. Assign defender return-fire hits to attacker hexes one at a time: most units remaining (ties: lowest H3 index); within that hex apply casualty priority.
-- **Arbitrary number of players:** Participant IDs are assigned once per side. Melee with three or more sides follows §4.6. A match has two to four sides.
+- **Arbitrary number of players:** Participant IDs are assigned once per side. Melee with three or more sides follows §4.6. The map sets the maximum number of sides (§2 and [multiplayer-v1.md](multiplayer-v1.md)).
 - **Line of sight / blocking (strategic):** Ranged and air strikes are not blocked by terrain or intervening units. Any enemy-occupied hex within the attacker's range is a valid target, and so is an explored enemy fortified hex that holds no units (§4.2).
 - **Cover never blocks:** terrain cover (§4.9) lowers hit numbers but never makes a shot illegal.
 - **Line of sight (tactical):** A mountain cell strictly between the shooter and the target blocks armor and naval shots. The shooter's cell and the target cell do not. Infantry is exempt. Air strikes and ferry are not blocked by mountains. The target cell still applies its cover. See §12.5.

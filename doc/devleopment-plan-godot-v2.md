@@ -13,7 +13,7 @@ Two decisions were made on December 10, 2026:
 1. **Port to Godot with C#.** Not TypeScript through a community binding, and not GDScript.
 2. **Design multiplayer in from the ground level.** Every seat, human or AI, is a peer of one authoritative host from the first line of C#. The Electron build gets no multiplayer work.
 
-A match may have any mix of two to four human and AI seats, **including no AI seat at all** (made explicit on December 12, 2026).
+A match may have any mix of human and AI seats, from two up to the map's maximum (six on the global map, three to six on a regional map), **including no AI seat at all** (made explicit on December 12, 2026).
 
 This plan replaces v1.1 because the reference game is roughly three times the size v1.1 planned for, and because multiplayer changes who owns the game state.
 
@@ -135,7 +135,7 @@ The full design is in [architecture-v1.md](architecture-v1.md), and the multipla
 
 - **`AgentWars.Core`** is a C# class library with no Godot reference. It holds the rules, the turn lifecycle, pre-computation, the briefing generator, the AI tool services, the OpenRouter client and persistence.
 - **One host owns the game.** The host holds the only authoritative state, runs resolution and every AI consultation, and sends each seat only its own view.
-- **Every seat is a peer.** A seat is human or AI. A single-player game is a host with one human seat, running in the same process as its client. A match with only human seats needs no key and calls no model.
+- **Every seat is a peer.** A seat is human or AI. A single-player game is a host with one human seat, running in the same process as its client. A match with only human seats needs no key and calls no model, unless the host sets up the optional stand-in commander.
 - **Clients talk to the host through one protocol.** In-process calls for single-player, a socket for networked play. The Godot client never reads the database or the authoritative state.
 - **The Godot project is presentation and input only.**
 
@@ -272,8 +272,8 @@ The reference's modules do not divide as cleanly as this table. Strategic turn c
 
 | Milestone | Scope |
 |---|---|
-| G2.2 Data, shared geometry and guardrails | First, copy in the reference's generated packs and all its Python pipelines (see Map Data and Pipelines). Then the parts of the reference `src/shared` that the rest builds on: H3 resolutions and hex geometry, map extent and terrain cover rules, with their tests. pocketken.H3, checked against the G0.1 golden files. The naming contract and its check, the check that keeps Godot out of the core, and the notices check. GitHub Actions that build the solution and run its tests and checks on Windows and Linux for every pull request |
-| G3.1 State, seats, turn lifecycle, maps and scenarios | Game state, the seat collection, the turn state machine, the random number interface with one generator for each purpose, as in the reference, and a replay version, map pack loading for the global and all regional maps, region-versus-region seeding, win rules and knockout |
+| G2.2 Data, shared geometry and guardrails | First, copy in the reference's generated packs and all its Python pipelines (see Map Data and Pipelines). Then the parts of the reference `src/shared` that the rest builds on: H3 resolutions and hex geometry, map extent and terrain cover rules, with their tests. pocketken.H3, checked against the G0.1 golden files. The naming contract and its check, the check that keeps Godot out of the core, and the notices check. The seat ceiling rises from four to six ([multiplayer-v1.md](multiplayer-v1.md), How Many Sides). GitHub Actions that build the solution and run its tests and checks on Windows and Linux for every pull request |
+| G3.1 State, seats, turn lifecycle, maps and scenarios | Game state, the seat collection, the turn state machine, the random number interface with one generator for each purpose, as in the reference, and a replay version, map pack loading for the global and all regional maps, each with its own maximum number of sides, region-versus-region seeding, win rules and knockout |
 | G3.2 Movement, fog and production | Standing orders, routes, terrain, fog per seat, control, production, caps, credits, fortifications, mercenaries |
 | G3.3 Combat and air power | The full resolution order from embark to melee, missiles, air strikes and drops, ranged fire, head-on contact, sieges, bonuses, weather, infrastructure |
 | G3.4 Sealift and airlift | Cargo, embark and disembark, transport loss |
@@ -292,9 +292,24 @@ Decided December 12, 2026: both move into this repository, as the first slice of
 - **Packs.** Commit the reference's zipped packs from tag `v3.10.3` to `data/generated/`, about 474 MB. Ignore the unpacked files, as the reference does, and add a script that unpacks them and checks their checksums. No single file is larger than about 5 MB, so plain git can hold them.
 - **Pipelines.** Copy the terrain, regional, weather, naming and basemap pipelines into `tools/` with their tests, and change only what the new location requires. From then on, this repository's copies are the ones to edit. The reference stays read-only.
 - **Notices.** Add the datasets' credits and terms to `THIRD-PARTY-NOTICES.md` in the same change ([licensing-and-data-v1.md](licensing-and-data-v1.md)). The repository is private today. Making it public (G8.2) is what publishes the packs, and the credits and EarthEnv's non-commercial term must already be in place by then.
+- **Raw sources.** The data behind the packs is on the owner's machine in `F:\Data`. Look there first when something needs another resolution or mix of fields ([architecture-v1.md](architecture-v1.md), Raw Source Data). G2.2 copies the packs as they are and regenerates none.
 - **Repository size.** Git keeps every version of a pack, so regenerate one only on purpose. Commit elevation tiles only after their format is settled.
 
 Art that the client needs, such as origin flags, comes over in step 3 with the screen that uses it.
+
+### Outcome of G2.2
+
+**Outcome so far (December 12, 2026):** The data, the shared geometry and the guardrails are built. The hours and the verdict on the geometry are optional and wait for the user.
+
+- **Data.** The 960 files of the reference's generated packs are committed with `SHA256SUMS`, byte for byte as at `v3.10.3`, and `tools/generated_packs.py` verifies, unpacks and zips them. The five Python pipelines are copied to `tools/` with their tests, changed only for the new paths and for the one call that used Node, and they pass. Notices for the datasets, the data tools, pocketken.H3 and NetTopologySuite are in `THIRD-PARTY-NOTICES.md`.
+- **Hex geometry.** `AgentWars.Core/Geometry` wraps pocketken.H3 4.5.0.1 behind our own types, and the 18 golden files pass with none skipped. The library differs from h3-js in four functions, each fixed, and one h3-js bug is copied on purpose ([architecture-v1.md](architecture-v1.md), Hex Geometry as Built).
+- **Distances across icosahedron faces.** One resumable search per origin in a bounded cache replaces the reference's three fallback caches. It agrees with the reference on every golden case that has an answer.
+- **Terrain cover and map extent.** The cover rules and the map extent math (with `DrawReference` held by its owner instead of module variables) are ported with their tests. The Bering Strait box values come from running the reference at the tag.
+- **Seats.** The shared seat ceiling rose from four to six. Each map's own maximum waits for G3.1.
+- **Guardrails.** The C# naming contract and its check, the check that keeps Godot out of every project but the client (error `AW0001`), a project reference table, the check that keeps the H3 namespace inside `AgentWars.Core/Geometry`, and the notices check are built and each is proved to fire.
+- **Size and tests.** About 1,700 lines of geometry and terrain code, 320 of map extent, and 1,170, 330 and 1,350 lines of tests in the core, presentation and guardrail projects. The geometry passed its ported tests and the golden files. Nothing was compared with recorded turns, because none exist yet.
+- **Pull request checks.** `.github/workflows/checks.yml` builds and tests on Windows and Linux. Its first run failed on both, because GitHub had a newer .NET SDK with an analyzer rule the development machine lacked. The flagged code is fixed, and `global.json` now fixes the SDK version.
+- **Left for later.** The map loader, per-map side limits and every rule that uses the geometry (G3), regenerating any pack (after the parity gate), and the release check for Godot's and .NET's notices.
 
 ### How the Core Is Checked
 
@@ -308,6 +323,8 @@ Replay each recorded reference turn with its recorded draws and compare movement
 
 **Several humans.** The recordings have at most one human seat, so they cannot check the rules that change for several. Write tests for those from [multiplayer-v1.md](multiplayer-v1.md). With one human seat or none, briefings and prompts must match the reference exactly, including its wording for "the player." Use the new wording only when a match has more than one human.
 
+**Five and six sides.** The reference stops at four, so these matches have no recordings either. Test them against the rules for any number of sides, and never let them change a result or a prompt for two to four.
+
 **No AI seats.** No slice may assume that a match has an AI commander or a key. From G3.1 on, the test suite plays an all-human match with scripted players, with no key set, and fails if anything tries to call a model.
 
 **Learning focus:** Where C# formatting and culture settings silently change briefing text (number formats, table padding, line endings).
@@ -318,9 +335,9 @@ Step 1 ends when:
 
 1. The verification suite passes for every reference turn, or each remaining mismatch is a documented correction.
 2. pocketken.H3 matches h3-js on the golden set, or every mismatch has a verified workaround.
-3. The console runner completes AI-only matches on the global map and at least five regional maps with two to four sides. Scripted commanders must finish all of them first. The final run uses a real, inexpensive model on the user's limited key, after the user's go-ahead.
+3. The console runner completes AI-only matches on the global map and at least five regional maps with two to four sides. They also complete with five and six sides on the global map and on one regional map that allows six. Scripted commanders must finish all of them first. The final run uses a real, inexpensive model on the user's limited key, after the user's go-ahead, and includes one six-sided match.
 4. A match saved at any point, including mid-battle, reloads and finishes with the same final state as an uninterrupted run, with AI replies replayed from the consultation log.
-5. All-human matches with two, three and four scripted players finish on the global map and at least one regional map, with no key and no model call.
+5. All-human matches finish with every number of scripted players from two to six on the global map and on one regional map that allows six, with no key and no model call.
 6. With the real game state, a three-seat match runs over the socket transport and no client receives another seat's hidden state.
 
 After this gate the C# engine becomes first authority on the rules, and prompt tuning may resume. If a criterion fails, fix it before step 3 starts.
@@ -337,7 +354,7 @@ After this gate the C# engine becomes first authority on the rules, and prompt t
 
 **Build:** One regional map and the global map in the tilted 3D presentation chosen in G1.2, from the existing generated packs plus elevation. The design is in [architecture-v1.md](architecture-v1.md), Map Rendering.
 
-- **Elevation.** A new step in this repository's copy of the basemap pipeline that writes elevation tiles for these two maps from GMTED2010, at a strategic level and a battle level. Measure the size of both. The source files are about 30 GB and stay outside the repository, so the step takes their folder as an argument.
+- **Elevation.** A new step in this repository's copy of the basemap pipeline that writes elevation tiles for these two maps from GMTED2010, at a strategic level and a battle level. Measure the size of both. The source files are about 30 GB in `F:\Data\gmted2010`, outside the repository, so the step takes their folder as an argument. Their grid is about 230 m, so tiles finer than zoom 9 would add no detail.
 - **Relief.** Grid meshes raised by a vertex shader, with the exaggeration as a live setting. Find the Default for each map scale, then check Off (true heights) and High (twice the Default).
 - **Cells.** Hex borders, territory tint and fog from a per-cell state texture or equivalent, drawn on the raised surface.
 - **Picking.** Click selection against the raised surface, from the CPU copy of the heights.
@@ -401,7 +418,7 @@ The phases below run in order. Each ends with a build the user can play and revi
 
 **UX documents:** Write each element document in `doc/ux/` just before its screen is built, following [ux-specification.md](ux-specification.md).
 
-- **At the start of G4.1:** `ui-style-guide.md` and the five cross-cutting documents (modes, selection, input, order lifecycle and notifications), because every screen depends on them.
+- **At the start of G4.1:** `ui-style-guide.md`, with colors for six seats and the numbered flag that goes with every name, and the five cross-cutting documents (modes, selection, input, order lifecycle and notifications), because every screen depends on them.
 - **In each G4 milestone:** the documents for the elements in its scope.
 - **In G5:** the three tactical battle documents (entry markers, battles list and battle controls).
 
@@ -445,8 +462,8 @@ Playtesters used tactical battles in the reference build (confirmed December 12,
 
 | Milestone | Scope |
 |---|---|
-| G6.1 Host and join | Play between machines: the listener accepts other computers, with an optional match password and a rejoin token for each player. The lobby and its chat, join by address, the Players tab, the waiting states, disconnect and rejoin. The dedicated host, which is `AgentWars.Host` running a real match with no window, set up from a settings file and environment variables. The match options for several humans: the turn and beat timers, what happens when a player drops (including Pause and ask, and handing a seat to an AI), Pause on disconnect, battles offered with its two defaults, and what knocked-out players see and send. Watching another player's battle |
-| G6.2 First networked playtest | Two matches on a regional map, start to finish: two or three humans plus AI seats, and then humans only. The second runs on the dedicated host with no key set, offers battles between humans, and includes everyone disconnecting and rejoining |
+| G6.1 Host and join | Play between machines: the listener accepts other computers, with an optional match password and a rejoin token for each player. The lobby and its chat, join by address, the Players tab, the waiting states, disconnect and rejoin. The dedicated host, which is `AgentWars.Host` running a real match with no window, set up from a settings file and environment variables. The match options for several humans: the turn and beat timers, what happens when a player drops (including Pause and ask, and handing a seat to the optional stand-in commander), Pause on disconnect, battles offered with its two defaults, and what knocked-out players see and send. Watching another player's battle |
+| G6.2 First networked playtest | Two matches on a regional map, from start to finish: two or three humans plus AI seats, and then humans only. The second runs on the dedicated host with no key set, offers battles between humans, and includes everyone disconnecting and rejoining. Then one six-sided global match, with AI commanders in the seats that people don't fill |
 
 **Hypothesis:** The group finishes one networked match with AI seats and one without, and the waits for other humans and for AI consultations feel acceptable.
 
@@ -495,6 +512,8 @@ Not a phase you start. Fixes ran about 16% of logged time on the Electron build,
 
 ## Cross-Cutting Concerns
 
+**Five and six sides** are an experiment. Play a six-sided global match at the end of G4 and again in G6.2, then decide whether the maximums stay where they are.
+
 **Playtesting** happens at every phase boundary from G4: a full single-player match at G4, a battle at G5, a networked match at G6, the comparison at G7 and clean installs at G8. Watch without helping.
 
 **Agent-effectiveness metrics** are logged per milestone in [agent-effectiveness.md](agent-effectiveness.md): audit-fix cycles, correction prompts, build-fix loops and runtime-error loops. They no longer decide whether the port continues. A rising count on core slices is a warning to make the slices smaller.
@@ -535,6 +554,8 @@ Not a phase you start. Fixes ran about 16% of logged time on the Electron build,
 | Release channels | Decided December 11, 2026 | GitHub first, then a free Steam build after G8 |
 | What a knocked-out human sees, and whether they can send messages | Decided December 11, 2026 | Two match options while another human is still playing: own view by default, or every side; and messages off by default, or on ([multiplayer-v1.md](multiplayer-v1.md)) |
 | Build and Forces console tabs | Decided December 11, 2026 | Added to G4 as G4.4, new work beyond reference parity |
+| Most sides in a match | Decided December 12, 2026 | Each map sets its own: six on the global map, three to six on a regional map. Judged by playtests in G4 and G6 ([multiplayer-v1.md](multiplayer-v1.md)) |
+| Who plays a dropped player's seat | Decided December 12, 2026 | Standing orders, or an optional stand-in commander set up on the host. Built in G6.1 ([multiplayer-v1.md](multiplayer-v1.md)) |
 | How the remaining work is organized | Decided December 12, 2026 | Three steps: the core port, the map alongside it, then the client and release. Replaces the foundation spike, its gate and the hour caps |
 | Stabilization reserve size | Decided December 11, 2026 | About 20% on top of any forecast |
 | G7 fallback if the visual pass is cut short | Decided December 11, 2026 | Stop at a plainer 3D look, not 2D |

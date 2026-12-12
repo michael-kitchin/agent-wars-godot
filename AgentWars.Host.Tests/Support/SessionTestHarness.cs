@@ -121,7 +121,7 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <para>Expected outcome: A seat list with one seat for each letter.</para>
     /// </remarks>
     /// <param name="seatCode">H for human, A for AI, in seat order.</param>
-    /// <exception cref="ArgumentException">The code does not have two to four letters.</exception>
+    /// <exception cref="ArgumentException">The code does not have two to six letters.</exception>
     public static SeatList SeatsFor(string seatCode) =>
         SeatList.Create(seatCode.Select(letter => letter == 'H' ? SeatKind.Human : SeatKind.Ai));
 

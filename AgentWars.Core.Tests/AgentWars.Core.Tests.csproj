@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\reference\h3\*" LinkBase="H3Golden" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\AgentWars.Core\AgentWars.Core.csproj" />
   </ItemGroup>
 
