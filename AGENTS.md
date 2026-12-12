@@ -52,6 +52,8 @@ dotnet test AgentWars.Host.Tests --filter "Category!=TwoProcess"
 dotnet build learning/HexToy/HexToy.slnx
 dotnet test learning/HexToy/HexToy.Logic.Tests
 & $env:GODOT_PATH --headless --path learning/HexToy/HexToy.Client --import
+& $env:GODOT_PATH --headless --path AgentWars.Godot --import
+python tools/check_scene.py
 python learning/HexToy/check_scene.py
 ```
 

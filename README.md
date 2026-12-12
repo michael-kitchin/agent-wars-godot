@@ -8,4 +8,4 @@ Start with [doc/README.md](doc/README.md). The plan is [doc/devleopment-plan-god
 
 ## License
 
-Source code written for this port is under the [MIT license](LICENSE). Data terms, including the non-commercial term on the EarthEnv land cover the terrain is derived from, are described in [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md).
+Source code written for this port is under the [MIT license](LICENSE). Data terms, including the non-commercial term on the EarthEnv land cover the terrain is derived from, are described in [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md). The packages that ship are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

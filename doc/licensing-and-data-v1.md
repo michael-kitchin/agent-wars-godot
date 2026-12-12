@@ -2,7 +2,7 @@
 
 *Version 1.0, December 2026. The licensing plan for the Godot port. The reference build's notices are in its `THIRD-PARTY-NOTICES.md`.*
 
-This document lists what the port takes from the reference build, what it replaces, and what each piece obliges a release to carry. It is a plan, not a notices file. The port's own `THIRD-PARTY-NOTICES.md` is written as dependencies are added, and a check enforces it, as `notices:check` does in the reference.
+This document lists what the port takes from the reference build, what it replaces, and what each piece obliges a release to carry. It is a plan, not a notices file. The port's own `THIRD-PARTY-NOTICES.md` exists from the first shipped package, `GodotSharp`, and grows as dependencies are added, and a check enforces it, as `notices:check` does in the reference.
 
 ---
 
