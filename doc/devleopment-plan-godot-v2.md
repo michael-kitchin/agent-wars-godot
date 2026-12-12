@@ -174,11 +174,23 @@ The check from inside Cursor, the hours and the hypothesis verdicts wait for the
 
 ### Milestone G2.1: Solution Skeleton, Seats and the Host Loop (10 to 14 hours)
 
-**Build:** The solution layout from [architecture-v1.md](architecture-v1.md). In `AgentWars.Core`, the seat collection, a stub game state, per-seat view projection, the order envelope, and the host session with an in-process transport. A console runner that plays two stub seats through ten turns of ready, commit and resolve. Then the same loop with a socket transport between two processes on one machine.
+**Build:** The solution layout from [architecture-v1.md](architecture-v1.md). In `AgentWars.Core`, the seat list, a stub game state, turn resolution, per-seat view projection, the order envelope and the commanders. In `AgentWars.Host`, the host session, the protocol and both transports: in-process, then a socket between two processes on one machine. A console runner, which is `AgentWars.Host` itself, that plays two to four stub seats through ten turns of ready, commit and resolve.
 
 **Hypothesis:** Adding a third seat, human or AI, needs no change outside the seat list. A client never receives state its seat may not see.
 
 **Anti-pattern warning:** No actor framework, message bus or dependency-injection container. A host class, a seat list, a transport interface with two implementations, and plain records.
+
+**Outcome so far (December 11, 2026):** The skeleton is built, and every automated test passes, including the two-process tests. The hours and the verdicts on the two claims wait for the user.
+
+- **Solution.** `AgentWars.slnx` has `AgentWars.Core`, `AgentWars.Host`, `AgentWars.Presentation`, their two test projects and `AgentWars.Godot`, all on `net10.0`, with analyzers and warnings as errors. `AgentWars.Presentation` and `AgentWars.Godot` are shells. `tools/check_scene.py` loads the client headless and fails on a thrown script, which was checked once on purpose. It passed again in the final review, and so did HexToy's own build, tests and load check, so the port's root files do not affect the toy.
+- **Seats and the stub game.** The stub game ports no reference rules. Core tests cover seat counts, the generator against values from the reference's algorithm in Node, order checks, turn resolution, views and the commander deadline.
+- **First claim.** One host loop plays every seat list in the host tests: human with AI, AI with AI, three humans, human with two AIs, and two humans with two AIs. Only the seat list differs. Three humans and two humans with two AIs also play over sockets.
+- **Second claim.** A hidden-state test encodes every message that three clients receive and finds no other seat's unit IDs, over both transports.
+- **Waiting rules.** The first turn waits until every human seat has been claimed once. A dropped client's seat goes vacant and can be reclaimed, and orders it had committed still count. Ready can be taken back. A commander that never finishes or gives illegal orders, a client that stops reading, a connection that fails and a client that sends a bad line each fail alone. A flood of requests from one client does not cut off another that reads slowly.
+- **Console program.** `AgentWars.Host` has local, host and join modes. All three are tested through `MatchRunner`, with host and join playing one match over a socket in one process. Another test starts the host and its joiners as separate processes and passes for two humans, two humans with an AI, and three humans. The three modes were also run by hand, with the host started first and with the joiner started first. Every process finished ten turns and exited with code 0.
+- **Not built.** The turn timer, the pause-and-ask option, handing a seat to an AI, play between machines, sign-in, the naming check and the check that keeps Godot out of the core.
+
+Counts for the gate are in [agent-effectiveness.md](agent-effectiveness.md), with the hours left blank for the user.
 
 ### Milestone G2.2: Shared-Slice Port (8 to 11 hours)
 

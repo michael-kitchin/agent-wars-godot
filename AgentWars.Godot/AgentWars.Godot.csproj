@@ -1,0 +1,13 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AgentWars.Host\AgentWars.Host.csproj" />
+    <ProjectReference Include="..\AgentWars.Presentation\AgentWars.Presentation.csproj" />
+  </ItemGroup>
+
+</Project>

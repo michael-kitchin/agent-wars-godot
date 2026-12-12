@@ -1,0 +1,16 @@
+using System.Text.Json.Serialization;
+
+namespace AgentWars.Host.Protocol;
+
+/// <summary>A message from the host to one client.</summary>
+/// <remarks>
+/// <para>Purpose: The base of every message a client may receive. The JSON <c>kind</c> field says which one it is.</para>
+/// <para>When to use: Always encode and decode as this base type, because the <c>kind</c> field is written only for the base type.</para>
+/// <para>Expected outcome: One of the three derived messages.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(SeatViewUpdate), "seatView")]
+[JsonDerivedType(typeof(RequestRejected), "rejected")]
+[JsonDerivedType(typeof(MatchEnded), "matchEnded")]
+public abstract record HostMessage;

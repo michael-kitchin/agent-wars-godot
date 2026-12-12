@@ -8,7 +8,7 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 ## The Project
 
-This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. It is in planning, and no port code exists yet. The rules and the sections below describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
+This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a stub host loop and no reference rules yet, and the rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
 
 The design rules in [doc/architecture-v1.md](doc/architecture-v1.md) do not bend. Read them before you write any code:
 
@@ -36,27 +36,53 @@ When you port behavior:
 
 ## Building and Testing
 
-Run these from the repository root once the solution exists:
+Run these from the repository root:
 
 - **Targeted checks:** `dotnet build`, with no warnings, and `dotnet test` on the test project for the code you changed.
 - **All automated tests:** `dotnet test` on the whole solution, which covers the unit, ported, parity, and H3 golden tests, plus every guardrail check the repository has by then. [doc/architecture-v1.md](doc/architecture-v1.md) lists the planned ones.
 - **The Godot client:** when your work changes `AgentWars.Godot`, run the project before you finish and check its output for errors. When a skill splits the work into stages, do this in its full-test stage. A clean build does not prove that a scene loads.
 
-The disposable Godot toy in `learning/HexToy/` has its own solution, and the port's own solution does not exist yet. Run these from the repository root in PowerShell, starting with the first line, because a shell started before `GODOT_PATH` was set does not see it:
+The port's solution is `AgentWars.slnx`. The disposable Godot toy in `learning/HexToy/` has its own solution. Run these from the repository root in PowerShell, starting with the first line, because a shell started before `GODOT_PATH` was set does not see it:
 
 ```powershell
 $env:GODOT_PATH = [Environment]::GetEnvironmentVariable('GODOT_PATH', 'User')
+dotnet build
+dotnet test AgentWars.Core.Tests
+dotnet test AgentWars.Host.Tests --filter "Category!=TwoProcess"
 dotnet build learning/HexToy/HexToy.slnx
 dotnet test learning/HexToy/HexToy.Logic.Tests
 & $env:GODOT_PATH --headless --path learning/HexToy/HexToy.Client --import
+& $env:GODOT_PATH --headless --path AgentWars.Godot --import
+python tools/check_scene.py
 python learning/HexToy/check_scene.py
 ```
 
-Build before every import, load check or scene edit, because Godot runs the last built assembly. Godot exits with code 0 even when a script fails, so `check_scene.py` reads its output instead.
+Tests in the `TwoProcess` category start the host program as separate operating system processes. They are slow, so targeted runs leave them out with the filter above, and a full run of the solution includes them.
+
+Build before every import, load check or scene edit, because Godot runs the last built assembly. Godot exits with code 0 even when a script fails, so both `check_scene.py` scripts read its output instead.
 
 When a check cannot run, such as when Godot is not installed, say so in your summary. Do not report it as passed.
 
 When you add a project, script, or check, add its command to this section.
+
+### Playing a Stub Match
+
+To play a ten-turn stub match in one process, with one scripted player for each human seat:
+
+```powershell
+dotnet run --project AgentWars.Host -- local --seats human,ai,human
+```
+
+It logs one `seatN finished 10 turns` line for each human seat and then `Match finished after 10 turns`. It exits with 0 on success, 1 on a failure or Ctrl+C, and 2 with a usage line for bad options.
+
+To play across two processes on this machine, start the host in one terminal and a joiner in another. The host plays the first human seat itself, and either process may start first because the joiner retries for 30 seconds:
+
+```powershell
+dotnet run --project AgentWars.Host -- host --seats human,human --port 47800
+dotnet run --project AgentWars.Host -- join --seat 2 --port 47800
+```
+
+The host logs `Listening on port N` (`--port 0` picks a free port), and the joiner logs `seat2 finished 10 turns`. The listener accepts connections from this machine only and has no sign-in.
 
 ### Godot Setup
 

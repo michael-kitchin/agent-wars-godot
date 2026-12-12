@@ -2,7 +2,7 @@
 
 *Version 1.0, December 2026. The licensing plan for the Godot port. The reference build's notices are in its `THIRD-PARTY-NOTICES.md`.*
 
-This document lists what the port takes from the reference build, what it replaces, and what each piece obliges a release to carry. It is a plan, not a notices file. The port's own `THIRD-PARTY-NOTICES.md` is written as dependencies are added, and a check enforces it, as `notices:check` does in the reference.
+This document lists what the port takes from the reference build, what it replaces, and what each piece obliges a release to carry. It is a plan, not a notices file. The port's own [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) started with the first shipped package, `GodotSharp`, and grows as dependencies are added. It is kept by hand until the notices check below is built.
 
 ---
 
@@ -69,11 +69,13 @@ pocketken.H3 implements its polygon functions with NetTopologySuite. If the port
 
 The data pipelines use psycopg (LGPL-3.0), rasterio, shapely, fiona, pyproj, the Python h3 package, PostgreSQL (PostgreSQL License) and PostGIS (GPL-2.0-or-later). None of them ships with the game, so their terms apply to the tools only. The notices file says so, as the reference's does.
 
-The development tools don't ship either. They are the two Godot MCP servers, `@coding-solo/godot-mcp` and `@tugcantopaloglu/godot-mcp` (both MIT), and the test packages of the disposable toy in `learning/HexToy/`: xUnit.net and its Visual Studio runner (Apache-2.0) and Microsoft.NET.Test.Sdk (MIT). The golden files in `reference/h3/` are output of h3-js (Apache-2.0) and are used only by tests.
+The development tools don't ship either. They are the two Godot MCP servers, `@coding-solo/godot-mcp` and `@tugcantopaloglu/godot-mcp` (both MIT), and the test packages of the disposable toy in `learning/HexToy/` and of the port's own test projects: xUnit.net and its Visual Studio runner (Apache-2.0) and Microsoft.NET.Test.Sdk (MIT). The golden files in `reference/h3/` are output of h3-js (Apache-2.0) and are used only by tests.
 
 ---
 
 ## Checks
+
+Neither check is built yet.
 
 - **Notices check.** A script that compares shipped NuGet packages, vendored files and datasets against `THIRD-PARTY-NOTICES.md`, and fails the build when one is missing. It replaces the reference's npm-based `notices:check`, which cannot find a new dataset on its own either: datasets get fixed entries.
 - **Release check.** Before each release, confirm that the export folder holds Godot's notices and the .NET notices for the exact versions shipped.

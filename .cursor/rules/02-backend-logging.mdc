@@ -9,7 +9,7 @@ Backend code is `AgentWars.Core` and `AgentWars.Host`. Log through the project's
 
 The disposable toy in `learning/HexToy/` cannot share the port's logger. Its `ToyLog` class is its only output point and stands in for the logger there.
 
-The logger does not exist yet. The first change that needs it creates it and adds its type name and path to this rule.
+The logger is the static class `AgentWars.Core.Logging.GameLog`, in `AgentWars.Core/Logging/GameLog.cs`. Each program calls `GameLog.Configure` once at startup to set its minimum level and its `ILogSink`. With no sink set, nothing is written.
 
 `AgentWars.Presentation` does not log. The code that calls a presentation function logs at the boundary when the call is worth recording.
 

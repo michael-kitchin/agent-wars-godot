@@ -1,6 +1,6 @@
 # Architecture
 
-*Version 1.0, December 2026. Target design for the Godot port. Nothing here is built yet.*
+*Version 1.0, December 2026. Target design for the Godot port. The solution and a stub host loop are built, with no reference rules yet. Sections that say "as built" describe the code, and the rest is target design.*
 
 This document describes how the Godot port is put together: which projects exist, who owns the game state, how clients and the host talk, how work is split across threads, and how the port is checked against the reference build. The multiplayer rules that sit on top of this design are in [multiplayer-v1.md](multiplayer-v1.md). The phases that build it are in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md).
 
@@ -25,14 +25,16 @@ These rules do not bend. Everything else in this document may change as the port
 | Project | Contents | Depends on |
 |---|---|---|
 | `AgentWars.Core` | Game state, rules, the turn lifecycle, map packs, pre-computation, the briefing generator, the AI tool services, the commander pool and OpenRouter client, persistence, recording, statistics | .NET, pocketken.H3, Microsoft.Data.Sqlite |
-| `AgentWars.Host` | The host session, seat management, the protocol, transports, the headless host entry point | `AgentWars.Core` |
+| `AgentWars.Host` | The host session, seat management, the protocol, transports, the headless host entry point. Built as an executable with three modes: local, host and join | `AgentWars.Core` |
 | `AgentWars.Presentation` | Presentation logic with no Godot types: labels, tooltip text, popup placement, chart series, replay stepping. The reference keeps this logic in `src/shared` | `AgentWars.Core` |
 | `AgentWars.Core.Tests` and sibling test projects | Unit tests, ported reference tests, parity tests against reference recordings, H3 golden tests | The project under test |
 | `AgentWars.Godot` | The Godot 4.7 .NET project: scenes, rendering, input, UI, camera, the client side of the protocol | `AgentWars.Host`, `AgentWars.Presentation` |
-| `tools/` | Data pipelines (terrain, regions, weather, naming, basemap), reference export helpers | Python, as in the reference |
+| `tools/` | Data pipelines (terrain, regions, weather, naming, basemap), reference export helpers | Python, as in the reference. `tools/check_scene.py` is the load check of the Godot client: it runs the client headless and fails on an error line, a nonzero exit code or a missing ready line |
 | `data/generated/` | Generated map, terrain, weather, naming, basemap and elevation packs | Built by `tools/` |
 | `reference/` | Recordings and golden data exported from the reference build, described in [reference/README.md](../reference/README.md). It holds the H3 golden files; the recordings are not made yet | Built in G0.1 |
 | `learning/` | `HexToy`, a disposable Godot .NET toy that taught the toolchain in G0.2. It is not part of the port, and nothing references it | Nothing in the port |
+
+Every project targets `net10.0`, except the disposable toy in `learning/`. The solution and the strict analyzers are in place. `Core` so far holds the logger, the seat list, a stub game and the commander pool with a scripted commander. `Host` holds the session, the protocol, both transports and the console program. `Presentation` and `Godot` are shells. The rest of the contents above is target design.
 
 The split between `Core`, `Host` and `Presentation` may collapse into fewer projects if it turns out to cost more than it saves. The rule that matters is that none of them references Godot.
 
@@ -44,7 +46,7 @@ The split between `Core`, `Host` and `Presentation` may collapse into fewer proj
 - **Seat views are projections.** After each state change, the host builds one immutable view per seat: what that seat can see under fog, its own orders and queues, its messages, and the match facts every seat may know. A view is plain data.
 - **SQLite is persistence, not the working store.** At each turn boundary the host hands a database worker an immutable copy of the state to write behind play. AI memory, consultation logs and recordings go through the same worker.
 - **Save is flush, then copy.** Saving waits for pending writes, then copies the database with SQLite's online backup. Loading restores the file and rebuilds the in-memory state.
-- **Randomness belongs to the host.** One seeded generator, behind an interface with a seeded implementation for play and a replay implementation for tests. Clients never roll.
+- **Randomness belongs to the host.** One seeded generator, behind an interface with a seeded implementation for play and a replay implementation for tests. Clients never roll. The interface is `IRandomSource`. `SeededRandomSource` is built and uses the reference's mulberry32 generator, so a seed gives the same draws in both builds. The replay implementation is not built yet.
 
 This keeps database marshaling and model calls off the UI's critical path, which the v1.1 plan identified as the cause of UI freezes in the reference build.
 
@@ -57,6 +59,20 @@ This keeps database marshaling and model calls off the UI's critical path, which
 ### Sessions and Seats
 
 A match is a **host session** with a seat list of two to four sides, matching the reference's `MIN_SEATS` and `MAX_SEATS`. Each seat has a kind (human or AI), a side, a nickname, and for an AI seat its commander settings: model, key, reasoning, provider and doctrine. A human seat may be **claimed** by one connected client or be **vacant**. An AI seat is driven by the host's commander pool.
+
+**As built,** a seat has a neutral ID (`seat1` to `seat4`), a kind and a nickname. The ID never says whether the seat is human or AI. The side and the commander settings come with the code that uses them.
+
+### The Host Session as Built
+
+Built today, with a stub game and no reference rules, in `AgentWars.Host/Sessions`:
+
+- **One event queue.** `HostSession.RunAsync` is the only code that touches the game state. It reads one bounded queue of events (client attached, request received, client dropped, consultation settled) and handles them one at a time, so nothing needs a lock.
+- **One reader and one writer for each client.** The reader posts requests, then a drop event when the connection ends. The writer sends from a bounded queue of 256 messages. A client whose queue fills is cut off, so a slow client cannot stall the loop. A view that has not been sent yet is replaced by a newer one instead of taking another place in the queue, so requests from one client cannot get another client cut off. Any failure in one connection drops that client only.
+- **The commander pool.** One consultation for each AI seat runs against a deadline in `AgentWars.Core`, off the loop, and posts its answer as an event. A timeout, a failure or illegal orders count as no orders.
+- **The host decides the seat.** Only the claim request names a seat. Every other request is for the seat the connection holds.
+- **Waiting rules.** The first turn waits until every human seat has been claimed once. After that a turn resolves when every seat has committed or is a vacant human seat. If every human seat is vacant, the match plays on without them ([multiplayer-v1.md](multiplayer-v1.md), Open Decisions).
+- **Resolution order.** Committed orders resolve in seat order, not arrival order, so the same seed and orders give the same result.
+- **The end of a match.** After the last turn, each seated client gets its final view. The host then waits up to two seconds for the clients to close before it closes the connections itself. A cancelled match does not wait.
 
 ### The Protocol
 
@@ -77,6 +93,30 @@ The protocol has two transports behind one interface:
 - **Socket** for networked play. The host runs inside one player's game (a listen host) or as `AgentWars.Host` with no window (a dedicated host). Messages are serialized as JSON. Start with LAN and direct connection.
 
 Godot's own high-level multiplayer API targets real-time scene replication. A host-authoritative, simultaneous-turn game mostly needs plain messages, so the protocol uses its own small message layer and treats Godot networking as optional plumbing.
+
+### The Protocol as Built
+
+The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, each is a JSON object with camelCase names, and its `kind` field says which message it is:
+
+| Direction | `kind` | Contents |
+|---|---|---|
+| Client to host | `claimSeat` | The seat to claim |
+| Client to host | `ready` | The turn number and all of the seat's orders for it |
+| Client to host | `unready` | The turn number |
+| Host to client | `seatView` | The seat's view, and the public status of every seat |
+| Host to client | `rejected` | A reason and one sentence of detail |
+| Host to client | `matchEnded` | The seat's final view |
+
+**Views.** Every seated client gets a new `seatView` after each accepted request, settled consultation, dropped player and resolved turn. Each view is complete, so a client that reads slowly may get only the newest of several. The seat statuses in it give each seat's ID, kind, nickname and phase: vacant, planning or ready. A client with no seat gets no views.
+
+**Ready.** There is no message for draft orders. A second `ready` in the same turn replaces the first. A `ready` or `unready` that names a turn other than the current one is rejected.
+
+**Rejections.** A refused request changes nothing, and the client stays connected. The reasons are in `RejectionReason`. An order for another seat's unit and an order for a unit that does not exist get the same text, so a rejection never reveals a hidden unit. A message that cannot be decoded is different: the host drops that client.
+
+**Transports.** Both are behind `ITransport`:
+
+- **Socket.** It sends one UTF-8 JSON message per line, at most 64 KB (`SocketLimits.MaxLineBytes`). The listener accepts connections from this machine only and has no sign-in, so any local client may claim any vacant human seat.
+- **In-process.** It passes the same records through channels that have no limit. An in-process client that stops reading is not cut off, and its unread messages stay in memory.
 
 ---
 
@@ -217,8 +257,8 @@ The reference build supplies data, not code.
 
 The reference's agent guardrails are specific to TypeScript and npm: custom ESLint rules, a naming check, an import-cycle check, a renderer type-check baseline and a third-party notices check. The port needs equivalents before agents write much code:
 
-- Roslyn analyzers and `.editorconfig`, with warnings as errors.
-- A naming check against a C# naming contract adapted from the reference's.
-- A project-reference check that fails the build if `AgentWars.Core` references Godot.
-- A notices check for NuGet packages, vendored files and datasets.
+- Roslyn analyzers with warnings as errors. These are in place for every project through `Directory.Build.props`. The `.editorconfig` is not.
+- A naming check against a C# naming contract adapted from the reference's. Not built yet.
+- A project-reference check that fails the build if `AgentWars.Core` references Godot. Not built yet. Today only the project files keep Godot out.
+- A notices check for NuGet packages, vendored files and datasets. Not built yet. `THIRD-PARTY-NOTICES.md` exists and is kept by hand.
 - The coding rules in `.cursor/rules/`, adapted from the reference and extended with Godot 4.7 C# rules. These are in place.

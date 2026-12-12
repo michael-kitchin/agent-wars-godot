@@ -1,0 +1,142 @@
+using AgentWars.Core.Logging;
+using AgentWars.Core.Seats;
+using AgentWars.Host.Protocol;
+
+namespace AgentWars.Host.Sessions;
+
+/// <summary>Which client holds which seat, and which seats have ever been claimed.</summary>
+/// <remarks>
+/// <para>Purpose: Applies the claim rules in one place. A human seat can be claimed, dropped and reclaimed. An AI seat can never be claimed.</para>
+/// <para>When to use: Only the session's loop touches it.</para>
+/// <para>Expected outcome: At most one holder for each seat, and at most one seat for each client.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="seats">The seats of the match.</param>
+internal sealed class SeatClaims(SeatList seats)
+{
+    /// <summary>The client that holds each claimed seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Is the only record of which connection speaks for which seat.</para>
+    /// <para>When to use: Changed only by <see cref="TryClaim"/> and <see cref="Release"/>.</para>
+    /// <para>Expected outcome: At most one client for each seat, and no AI seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Dictionary<SeatId, ClientConnection> _holders = [];
+
+    /// <summary>The seats that were claimed at least once.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a seat that nobody has joined yet from one whose client dropped. Only the first kind holds up the first turn.</para>
+    /// <para>When to use: Read by <see cref="EveryHumanSeatWasClaimed"/>.</para>
+    /// <para>Expected outcome: Grows with each first claim and never shrinks.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly HashSet<SeatId> _everClaimed = [];
+
+    /// <summary>Whether every human seat has been claimed at least once.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the first turn until every human has joined.</para>
+    /// <para>When to use: Read before each resolution.</para>
+    /// <para>Expected outcome: True when no human seat is still waiting for its first client.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool EveryHumanSeatWasClaimed => seats.Seats.Where(seat => seat.Kind == SeatKind.Human).All(seat => _everClaimed.Contains(seat.Id));
+
+    /// <summary>The current seat holders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pairs each claimed seat with the client that gets its view.</para>
+    /// <para>When to use: When sending views or the end of the match. Do not change claims while looping over it.</para>
+    /// <para>Expected outcome: A live, read-only look at the current holders.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlyCollection<KeyValuePair<SeatId, ClientConnection>> Holders => _holders;
+
+    /// <summary>Tries to give a client a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks, in order: the client holds no seat, the seat exists, the seat is human, and nobody holds it.</para>
+    /// <para>When to use: On a claim request.</para>
+    /// <para>Expected outcome: Null when the claim succeeded, or the reason it was refused.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client making the claim.</param>
+    /// <param name="seat">The seat it asks for.</param>
+    public RejectionReason? TryClaim(ClientConnection client, SeatId seat)
+    {
+        GameLog.Debug("Claim of {0}", seat);
+        if (SeatOf(client) is not null)
+        {
+            return RejectionReason.AlreadySeated;
+        }
+
+        switch (seats.Find(seat))
+        {
+            case null:
+                return RejectionReason.UnknownSeat;
+            case { Kind: not SeatKind.Human }:
+                return RejectionReason.SeatNotHuman;
+        }
+
+        if (!_holders.TryAdd(seat, client))
+        {
+            return RejectionReason.SeatTaken;
+        }
+
+        _everClaimed.Add(seat);
+        return null;
+    }
+
+    /// <summary>Frees the seat a client holds, if any.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the seat vacant when its client drops.</para>
+    /// <para>When to use: When a client's connection ends.</para>
+    /// <para>Expected outcome: The seat that became vacant, or null when the client held none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client that left.</param>
+    public SeatId? Release(ClientConnection client)
+    {
+        GameLog.Debug("Releasing the seat of a client");
+        SeatId? seat = SeatOf(client);
+        if (seat is { } held)
+        {
+            _holders.Remove(held);
+        }
+
+        return seat;
+    }
+
+    /// <summary>Finds the seat a client holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host decides which seat a request is for from the connection, never from the request.</para>
+    /// <para>When to use: On every request after a claim.</para>
+    /// <para>Expected outcome: The seat, or null when the client holds none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client to look up.</param>
+    public SeatId? SeatOf(ClientConnection client)
+    {
+        GameLog.Trace("Looking up the seat of a client");
+        foreach ((SeatId seat, ClientConnection holder) in _holders)
+        {
+            if (ReferenceEquals(holder, client))
+            {
+                return seat;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Tells whether a seat is a human seat with no client.</summary>
+    /// <remarks>
+    /// <para>Purpose: A vacant seat does not hold up a turn. An AI seat is never vacant.</para>
+    /// <para>When to use: When deciding whether the turn can resolve and what to show as a seat's phase.</para>
+    /// <para>Expected outcome: True for a human seat nobody holds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat to check.</param>
+    public bool IsVacant(Seat seat)
+    {
+        GameLog.Trace("Checking whether {0} is vacant", seat.Id);
+        return seat.Kind == SeatKind.Human && !_holders.ContainsKey(seat.Id);
+    }
+}

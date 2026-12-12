@@ -1,0 +1,212 @@
+using AgentWars.Core.Commanders;
+using AgentWars.Core.Randomness;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Views;
+using AgentWars.Host.Clients;
+using AgentWars.Host.Protocol;
+using AgentWars.Host.Sessions;
+using AgentWars.Host.Transports;
+
+namespace AgentWars.Host.Tests.Support;
+
+/// <summary>Sets up a host session and its clients for a test, and tears everything down.</summary>
+/// <remarks>
+/// <para>Purpose: Shares the setup of every session test. Every wait is bound by one timeout, so a fault cannot hang the run.</para>
+/// <para>When to use: Make one for each test with <c>await using</c>.</para>
+/// <para>Expected outcome: A running session and helpers to connect clients and players.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed class SessionTestHarness : IAsyncDisposable
+{
+    /// <summary>The longest any test may take.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns a hang into a failure.</para>
+    /// <para>When to use: When the harness makes its cancellation source.</para>
+    /// <para>Expected outcome: Thirty seconds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly TimeSpan TestLimit = TimeSpan.FromSeconds(30);
+
+    /// <summary>Cancels everything when the limit passes or the test ends.</summary>
+    /// <remarks>
+    /// <para>Purpose: Bounds every wait of a test.</para>
+    /// <para>When to use: Through <see cref="Token"/>.</para>
+    /// <para>Expected outcome: Cancelled by the limit or by disposal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly CancellationTokenSource _cancellation = new(TestLimit);
+
+    /// <summary>How clients reach the session.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the same tests run over each transport.</para>
+    /// <para>When to use: Through <see cref="ConnectAsync"/>.</para>
+    /// <para>Expected outcome: In process unless the test chose another one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly ITestTopology _topology;
+
+    /// <summary>Cancels only the session, so a test can check what clients see when the host stops.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stops the host while the test can still wait to see what its clients receive.</para>
+    /// <para>When to use: Through <see cref="CancelAsync"/> and by disposal.</para>
+    /// <para>Expected outcome: Linked to the test limit, so the limit also stops the session.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly CancellationTokenSource _sessionStop;
+
+    /// <summary>Starts a session for the seat code and runs it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives a test a running match. A commander given by the test gets a deadline of 100 ms instead of 5 seconds, so a stuck one does not slow the run.</para>
+    /// <para>When to use: At the start of each session test, with <c>await using</c>.</para>
+    /// <para>Expected outcome: The session is running when it returns.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seatCode">One letter for each seat in order: H for human, A for AI.</param>
+    /// <param name="turnLimit">The number of turns to play.</param>
+    /// <param name="seed">The seed of the random source.</param>
+    /// <param name="topology">How clients reach the session, or null for in process.</param>
+    /// <param name="commander">The commander for AI seats, or null for a quick scripted one.</param>
+    public SessionTestHarness(string seatCode, int turnLimit = 10, uint seed = 1, ITestTopology? topology = null, ICommander? commander = null)
+    {
+        Seats = SeatsFor(seatCode);
+        _topology = topology ?? new InProcessTopology();
+        var pool = new CommanderPool(commander ?? new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromMilliseconds(commander is null ? 5000 : 100));
+        Session = new HostSession(Seats, turnLimit, pool, new SeededRandomSource(seed));
+        _topology.Start(Session, Token);
+        _sessionStop = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        Running = Task.Run(() => Session.RunAsync(_sessionStop.Token));
+    }
+
+    /// <summary>The seats of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows a test the seats that were made from its seat code.</para>
+    /// <para>When to use: When a test needs a seat's kind or ID.</para>
+    /// <para>Expected outcome: The seats in the order of the code.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SeatList Seats { get; }
+
+    /// <summary>The session under test.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test attach its own transport.</para>
+    /// <para>When to use: When the topology's clients are too well behaved for the test.</para>
+    /// <para>Expected outcome: A session that is already running.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HostSession Session { get; }
+
+    /// <summary>The running match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test await the final state.</para>
+    /// <para>When to use: After the players have started, or to check a cancellation.</para>
+    /// <para>Expected outcome: Completes when the match ends or is cancelled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Task<GameState> Running { get; }
+
+    /// <summary>The test's cancellation token.</summary>
+    /// <remarks>
+    /// <para>Purpose: Passed to every wait.</para>
+    /// <para>When to use: For every wait in a test.</para>
+    /// <para>Expected outcome: Cancelled by the limit or by disposal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CancellationToken Token => _cancellation.Token;
+
+    /// <summary>Builds a seat list from a code such as HAH.</summary>
+    /// <remarks>
+    /// <para>Purpose: Writes seat lists in one short string.</para>
+    /// <para>When to use: By the constructor.</para>
+    /// <para>Expected outcome: A seat list with one seat for each letter.</para>
+    /// </remarks>
+    /// <param name="seatCode">H for human, A for AI, in seat order.</param>
+    /// <exception cref="ArgumentException">The code does not have two to four letters.</exception>
+    public static SeatList SeatsFor(string seatCode) =>
+        SeatList.Create(seatCode.Select(letter => letter == 'H' ? SeatKind.Human : SeatKind.Ai));
+
+    /// <summary>Connects a new client transport.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hides which transport the test runs over.</para>
+    /// <para>When to use: By the helpers below, or when a test needs the bare transport.</para>
+    /// <para>Expected outcome: The client's end.</para>
+    /// </remarks>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public Task<ITransport<ClientMessage, HostMessage>> ConnectAsync() => _topology.ConnectAsync(Token);
+
+    /// <summary>Connects a client that a test drives by hand.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test send requests that the scripted player never sends.</para>
+    /// <para>When to use: When the claim itself is under test.</para>
+    /// <para>Expected outcome: The client, not yet seated.</para>
+    /// </remarks>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public async Task<TestClient> ConnectClientAsync() => new(await ConnectAsync(), Token);
+
+    /// <summary>Connects a client and claims a seat for it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The common start of a hand-driven test.</para>
+    /// <para>When to use: When a test needs a seated client and the claim is not what it checks.</para>
+    /// <para>Expected outcome: The client, with its claim sent. Wait for a view to know that the host has accepted it.</para>
+    /// </remarks>
+    /// <param name="seatNumber">The seat to claim.</param>
+    /// <exception cref="IOException">The host closed the connection.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public async Task<TestClient> ConnectSeatedClientAsync(int seatNumber)
+    {
+        TestClient client = await ConnectClientAsync();
+        await client.SendAsync(new ClaimSeatRequest(new SeatId(seatNumber)));
+        return client;
+    }
+
+    /// <summary>Starts a scripted player for a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Plays a human seat to the end of the match.</para>
+    /// <para>When to use: For each human seat the test does not drive by hand.</para>
+    /// <para>Expected outcome: A task with the player's final view.</para>
+    /// </remarks>
+    /// <param name="seatNumber">The seat to claim.</param>
+    /// <exception cref="InvalidOperationException">The host rejected the player.</exception>
+    /// <exception cref="IOException">The connection ended before the match did.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public async Task<SeatView> PlayAsync(int seatNumber) =>
+        await ScriptedPlayer.PlayAsync(await ConnectAsync(), new SeatId(seatNumber), Token);
+
+    /// <summary>Finds the phase of one seat in a view update.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the conditions that tests wait for short.</para>
+    /// <para>When to use: In any test that waits for a seat to be vacant, planning or ready.</para>
+    /// <para>Expected outcome: The phase every client sees for the seat.</para>
+    /// </remarks>
+    /// <param name="update">The view update a client received.</param>
+    /// <param name="seatNumber">The seat to look up.</param>
+    /// <exception cref="InvalidOperationException">The match has no such seat.</exception>
+    public static SeatPhase PhaseOf(SeatViewUpdate update, int seatNumber) =>
+        update.Seats.Single(status => status.Seat.Number == seatNumber).Phase;
+
+    /// <summary>Cancels the session only, not the waits of the test.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test check what the clients see when the host stops.</para>
+    /// <para>When to use: In tests of cancellation.</para>
+    /// <para>Expected outcome: The session's run ends with a cancellation, while waits on <see cref="Token"/> go on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Task CancelAsync() => _sessionStop.CancelAsync();
+
+    /// <summary>Cancels everything and waits for the session to stop.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaves nothing running after a test.</para>
+    /// <para>When to use: By <c>await using</c>, at the end of each test.</para>
+    /// <para>Expected outcome: The session has ended, or ten seconds have passed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public async ValueTask DisposeAsync()
+    {
+        await _sessionStop.CancelAsync();
+        await ((Task)Running).WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await _topology.DisposeAsync();
+        await _cancellation.CancelAsync();
+        _sessionStop.Dispose();
+        _cancellation.Dispose();
+    }
+}

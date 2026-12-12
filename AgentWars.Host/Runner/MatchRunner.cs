@@ -1,0 +1,140 @@
+using AgentWars.Core.Commanders;
+using AgentWars.Core.Logging;
+using AgentWars.Core.Randomness;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Host.Sessions;
+using AgentWars.Host.Transports;
+
+namespace AgentWars.Host.Runner;
+
+/// <summary>Plays a whole match for the console program.</summary>
+/// <remarks>
+/// <para>Purpose: Wires a session, its commanders and its scripted players together for a mode, and reports how many turns were played.</para>
+/// <para>When to use: Called by the program, and by tests, with parsed options.</para>
+/// <para>Expected outcome: The match plays to its last turn and the log says so.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public static class MatchRunner
+{
+    /// <summary>How long a scripted commander thinks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes AI seats take real time, so their answers arrive while humans plan.</para>
+    /// <para>When to use: Given to the <see cref="ScriptedCommander"/>.</para>
+    /// <para>Expected outcome: Twenty milliseconds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly TimeSpan ThinkingTime = TimeSpan.FromMilliseconds(20);
+
+    /// <summary>How long a consultation may take.</summary>
+    /// <remarks>
+    /// <para>Purpose: Limits how long a stuck commander can hold up a turn.</para>
+    /// <para>When to use: Given to the <see cref="CommanderPool"/>.</para>
+    /// <para>Expected outcome: Five seconds, far above the thinking time, so it passes only on a fault.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly TimeSpan ConsultationDeadline = TimeSpan.FromSeconds(5);
+
+    /// <summary>Plays the match the options describe, in the mode they name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs the chosen mode and logs the end of a hosted match, in a line that the two-process test reads.</para>
+    /// <para>When to use: Once for each program run.</para>
+    /// <para>Expected outcome: The number of turns played. One line is logged for each player in this process, and one for the match unless this process joined it.</para>
+    /// </remarks>
+    /// <param name="options">The parsed options.</param>
+    /// <param name="cancellationToken">Ends the match early.</param>
+    /// <exception cref="ArgumentNullException">The options are null.</exception>
+    /// <exception cref="System.Net.Sockets.SocketException">A host could not open its port.</exception>
+    /// <exception cref="TimeoutException">A joiner found no host.</exception>
+    /// <exception cref="FormatException">A joiner received a line that is not a message.</exception>
+    /// <exception cref="InvalidOperationException">The host rejected a player's request.</exception>
+    /// <exception cref="IOException">A player's connection ended before the match did.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled, or a host could no longer accept clients.</exception>
+    public static async Task<int> RunAsync(RunnerOptions options, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        GameLog.Debug("Running a {0} match of {1} turns", options.Mode, options.Turns);
+        int turnsPlayed = options.Mode switch
+        {
+            RunnerMode.Local => await RunLocalAsync(options, cancellationToken).ConfigureAwait(false),
+            RunnerMode.Host => await HostMatch.RunAsync(options, cancellationToken).ConfigureAwait(false),
+            _ => await JoinMatch.RunAsync(options, cancellationToken).ConfigureAwait(false),
+        };
+        if (options.Mode != RunnerMode.Join)
+        {
+            GameLog.Info("Match finished after {0} turns", turnsPlayed);
+        }
+
+        return turnsPlayed;
+    }
+
+    /// <summary>Makes the session for a hosting mode.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives local and host mode the same seeded random source and commander pool.</para>
+    /// <para>When to use: Once for each match, before <see cref="PlayAsync"/>.</para>
+    /// <para>Expected outcome: A session that has not started.</para>
+    /// </remarks>
+    /// <param name="options">The parsed options.</param>
+    /// <param name="seats">The seat list made from the options.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The options hold a turn count below 1.</exception>
+    internal static HostSession CreateSession(RunnerOptions options, SeatList seats)
+    {
+        var pool = new CommanderPool(new ScriptedCommander(ThinkingTime), ConsultationDeadline);
+        return new HostSession(seats, options.Turns, pool, new SeededRandomSource(options.Seed));
+    }
+
+    /// <summary>Runs a session with one in-process scripted player for each given seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Awaits the session and its players in the order they finish, so the first failure is seen at once. However it ends, it cancels whatever still runs and waits for it, so a failed player never leaves the session waiting.</para>
+    /// <para>When to use: In the hosting modes, with the human seats this process plays. Other human seats wait for clients attached elsewhere.</para>
+    /// <para>Expected outcome: The number of turns played. The session and the players have ended, and <paramref name="stop"/> is cancelled.</para>
+    /// </remarks>
+    /// <param name="session">A session that has not started.</param>
+    /// <param name="ownSeats">The human seats to play in this process, possibly none.</param>
+    /// <param name="stop">Ends the match early when cancelled, and is cancelled here when the match ends.</param>
+    /// <exception cref="OperationCanceledException">The match was cancelled.</exception>
+    /// <exception cref="InvalidOperationException">The host rejected a player's request.</exception>
+    /// <exception cref="IOException">The session closed a player's connection before the match ended.</exception>
+    internal static async Task<int> PlayAsync(HostSession session, IEnumerable<Seat> ownSeats, CancellationTokenSource stop)
+    {
+        Task<GameState> running = session.RunAsync(stop.Token);
+        List<Task> tasks = [running];
+        try
+        {
+            foreach (Seat seat in ownSeats)
+            {
+                InProcessConnection connection = InProcessConnection.Create();
+                await session.AttachAsync(connection.HostEnd, stop.Token).ConfigureAwait(false);
+                tasks.Add(LoggedPlayer.PlayAsync(connection.ClientEnd, seat.Id, stop.Token));
+            }
+
+            await foreach (Task task in Task.WhenEach(tasks).ConfigureAwait(false))
+            {
+                await task.ConfigureAwait(false);
+            }
+
+            return (await running.ConfigureAwait(false)).TurnNumber - 1;
+        }
+        finally
+        {
+            await stop.CancelAsync().ConfigureAwait(false);
+            await Task.WhenAll(tasks).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+    }
+
+    /// <summary>Plays a match with every seat in this process.</summary>
+    /// <remarks>
+    /// <para>Purpose: The local mode. Every human seat gets a scripted player, so nothing waits for a joiner.</para>
+    /// <para>When to use: Through <see cref="RunAsync"/>.</para>
+    /// <para>Expected outcome: The number of turns played.</para>
+    /// </remarks>
+    /// <param name="options">The parsed options.</param>
+    /// <param name="cancellationToken">Ends the match early.</param>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    private static async Task<int> RunLocalAsync(RunnerOptions options, CancellationToken cancellationToken)
+    {
+        SeatList seats = SeatList.Create(options.Seats);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        return await PlayAsync(CreateSession(options, seats), seats.Seats.Where(seat => seat.Kind == SeatKind.Human), stop).ConfigureAwait(false);
+    }
+}

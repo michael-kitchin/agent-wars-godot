@@ -1,0 +1,92 @@
+using System.Net;
+using System.Net.Sockets;
+using AgentWars.Core.Logging;
+using AgentWars.Host.Protocol;
+
+namespace AgentWars.Host.Transports;
+
+/// <summary>Accepts client connections on this machine only.</summary>
+/// <remarks>
+/// <para>Purpose: Lets other processes on the same machine join a match. It listens on the loopback address only and has no sign-in.</para>
+/// <para>When to use: In the console program's host mode, and in tests, with port 0 to pick a free one.</para>
+/// <para>Expected outcome: Each accepted client becomes a host-side transport.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class SocketListener : IDisposable
+{
+    /// <summary>The underlying listener.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the open port.</para>
+    /// <para>When to use: Through <see cref="AcceptAsync"/> and <see cref="Port"/>.</para>
+    /// <para>Expected outcome: Listening from construction until disposal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly TcpListener _listener;
+
+    /// <summary>Starts listening on the loopback address.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opens the port at once, so a client that connects before the first accept waits instead of being refused.</para>
+    /// <para>When to use: Once for a match.</para>
+    /// <para>Expected outcome: The listener is running and <see cref="Port"/> is set.</para>
+    /// </remarks>
+    /// <param name="port">The port, or 0 for any free port.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The port is not from 0 to 65535.</exception>
+    /// <exception cref="SocketException">The port is in use or cannot be opened.</exception>
+    public SocketListener(int port)
+    {
+        GameLog.Debug("Listening on loopback port {0}", port);
+        _listener = new TcpListener(IPAddress.Loopback, port);
+        _listener.Start();
+    }
+
+    /// <summary>The port in use.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a joiner where to connect when port 0 was asked for.</para>
+    /// <para>When to use: Read after construction.</para>
+    /// <para>Expected outcome: The actual port.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
+
+    /// <summary>Waits for the next client.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client that connects and resets before it is accepted is skipped and logged, so one bad client cannot end the match.</para>
+    /// <para>When to use: In a loop, for the length of the match.</para>
+    /// <para>Expected outcome: The host's end of the new connection.</para>
+    /// </remarks>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    /// <exception cref="SocketException">The listener itself failed.</exception>
+    public async Task<ITransport<HostMessage, ClientMessage>> AcceptAsync(CancellationToken cancellationToken)
+    {
+        GameLog.Debug("Waiting for a client");
+        while (true)
+        {
+            TcpClient? client = null;
+            try
+            {
+                client = await _listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false);
+                return new SocketTransport<HostMessage, ClientMessage>(client);
+            }
+            catch (Exception exception) when (client is not null || exception is SocketException { SocketErrorCode: SocketError.ConnectionReset })
+            {
+                // Only this client is gone, so keep listening for the others.
+                GameLog.Error(exception, "A client left before its connection was set up");
+                client?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>Stops listening.</summary>
+    /// <remarks>
+    /// <para>Purpose: Frees the port.</para>
+    /// <para>When to use: When the match ends.</para>
+    /// <para>Expected outcome: A pending accept ends.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Dispose()
+    {
+        GameLog.Debug("Closing the listener");
+        _listener.Dispose();
+    }
+}
