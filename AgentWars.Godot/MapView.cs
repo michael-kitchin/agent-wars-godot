@@ -216,10 +216,7 @@ public sealed partial class MapView : Node3D
         _relief = MapLoader.ParseRelief(_options.Relief);
         _rig.Clicked += OnClicked;
         StartLoad();
-        if (_options.Screenshot is string path)
-        {
-            AddChild(new MapScreenshot { Path = path, IsReady = () => IsLoaded });
-        }
+        MapLaunchActions.Attach(this, _options);
     }
 
     /// <summary>Polls the loads and keeps the ground columns under the camera.</summary>
@@ -251,7 +248,7 @@ public sealed partial class MapView : Node3D
         }
 
         _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
-        _sun.DirectionalShadowMaxDistance = (float)(_rig.Pose.Distance * 2.5);
+        _sun.DirectionalShadowMaxDistance = (float)(_rig.Pose.Distance * 1.5);
     }
 
     /// <summary>Stops the work when the node leaves the tree.</summary>
@@ -572,7 +569,7 @@ public sealed partial class MapView : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="command">The command name: battle, back, steep, flat, meridian or widest.</param>
-    private void OnCommand(string command)
+    public void OnCommand(string command)
     {
         if (_loaded is not LoadedMap loaded || _scene is null)
         {

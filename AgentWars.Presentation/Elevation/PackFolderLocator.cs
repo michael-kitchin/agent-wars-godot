@@ -13,14 +13,14 @@ public static class PackFolderLocator
     /// <remarks>
     /// <para>Purpose: Finds the packs without a configured path. An export under <c>dist/</c> that has no packs of its own finds the repository's, so tests of an export start it outside the repository.</para>
     /// <para>When to use: Once, with the folders to try in order.</para>
-    /// <para>Expected outcome: The first match.</para>
+    /// <para>Expected outcome: The first match. A blank start folder is skipped, because an exported program has no project folder to give.</para>
     /// </remarks>
     /// <param name="startFolders">The folders to walk up from, in order of preference.</param>
     /// <exception cref="DirectoryNotFoundException">No start folder has a pack folder above it. The message lists what was tried.</exception>
     public static string Find(IEnumerable<string> startFolders)
     {
         List<string> tried = [];
-        foreach (string start in startFolders)
+        foreach (string start in startFolders.Where(folder => !string.IsNullOrWhiteSpace(folder)))
         {
             tried.Add(start);
             for (DirectoryInfo? folder = new(start); folder is not null; folder = folder.Parent)

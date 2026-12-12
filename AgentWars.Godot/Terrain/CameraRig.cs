@@ -211,6 +211,23 @@ public sealed partial class CameraRig : Node3D
         Apply(state.Pose.WithDistance(state.Pose.Distance, _limits).ClampedTo(_limits));
     }
 
+    /// <summary>Moves the camera's target on the ground.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the frame time measurement pan the view without a mouse.</para>
+    /// <para>When to use: Each frame during a measurement.</para>
+    /// <para>Expected outcome: The target moves by the amounts, kept inside the limits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="x">The world X to add.</param>
+    /// <param name="z">The world Z to add.</param>
+    public void Nudge(double x, double z)
+    {
+        if (_limits is not null)
+        {
+            Apply((Pose with { TargetX = Pose.TargetX + x, TargetZ = Pose.TargetZ + z }).ClampedTo(_limits));
+        }
+    }
+
     /// <summary>Handles the keys that turn the camera and the changes of the window's shape.</summary>
     /// <remarks>
     /// <para>Purpose: Q and E rotate while held, and a new window shape gives new limits.</para>

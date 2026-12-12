@@ -56,6 +56,83 @@ class ProblemTests(unittest.TestCase):
         self.assertEqual([], export.find_export_problems("quiet", 0, self.make_folder(True, True)))
 
 
+class MapDataTests(unittest.TestCase):
+    """Which files an export copies for each map."""
+
+    def make_generated(self, map_ids: list[str]) -> Path:
+        """Makes a small data/generated folder that has every pack of the given maps and some others."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        root = Path(holder.name)
+        (root / "SHA256SUMS").write_text("sums")
+        for name in export.GLOBAL_MAP_FILES + ("terrain_res4_weather.json.zip",):
+            (root / name).write_text("x")
+        for map_id in map_ids:
+            if map_id != export.GLOBAL_MAP_ID:
+                (root / "regions" / map_id).mkdir(parents=True)
+                for name in export.REGION_MAP_FILES + ("terrain_res_s_weather.json.zip",):
+                    (root / "regions" / map_id / name).write_text("x")
+            (root / "elevation" / map_id).mkdir(parents=True)
+            (root / "elevation" / map_id / "elevation_pack.json.zip").write_text("x")
+            (root / "elevation" / map_id / "z0_x0_y0.zip").write_text("x")
+        (root / "basemap").mkdir()
+        (root / "basemap" / "land.webp").write_text("x")
+        return root
+
+    def test_global_map_files_are_its_packs_and_its_elevation(self) -> None:
+        """The global map needs five packs and its elevation folder, and no weather or basemap."""
+        root = self.make_generated(["global"])
+        names = sorted(path.as_posix() for path in export.map_files("global", root))
+        self.assertEqual(
+            sorted([*export.GLOBAL_MAP_FILES, "elevation/global/elevation_pack.json.zip", "elevation/global/z0_x0_y0.zip"]),
+            names,
+        )
+
+    def test_region_needs_its_manifest_and_origin_units_and_no_global_pack(self) -> None:
+        """A region copies its own folder's packs and its elevation, and nothing global."""
+        root = self.make_generated(["western_europe"])
+        names = [path.as_posix() for path in export.map_files("western_europe", root)]
+        self.assertIn("regions/western_europe/region_manifest.json.zip", names)
+        self.assertIn("regions/western_europe/terrain_res_t_origin_units.json.zip", names)
+        self.assertEqual(len(export.REGION_MAP_FILES) + 2, len(names))
+        self.assertFalse(any(name.startswith("terrain_res1") for name in names))
+
+    def test_map_without_an_elevation_pack_is_an_error(self) -> None:
+        """An ID that has no elevation pack is refused, as is a missing pack."""
+        root = self.make_generated(["western_europe"])
+        with self.assertRaises(ValueError):
+            export.map_files("caribbean", root)
+        (root / "regions" / "western_europe" / "region_manifest.json.zip").unlink()
+        with self.assertRaises(ValueError):
+            export.map_files("western_europe", root)
+
+    def test_copy_puts_the_files_under_data_generated_and_none_copies_nothing(self) -> None:
+        """The copy keeps relative paths and brings SHA256SUMS, and an empty list leaves the output alone."""
+        root = self.make_generated(["global", "western_europe"])
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        output = Path(holder.name)
+        export.copy_map_data([], output, root)
+        self.assertEqual([], list(output.iterdir()))
+        export.copy_map_data(["global", "western_europe"], output, root)
+        target = output / "data" / "generated"
+        self.assertTrue((target / "SHA256SUMS").is_file())
+        self.assertTrue((target / "terrain_res1_metadata.json.zip").is_file())
+        self.assertTrue((target / "elevation" / "western_europe" / "z0_x0_y0.zip").is_file())
+        self.assertFalse((target / "basemap").exists())
+
+    def test_maps_argument_is_parsed(self) -> None:
+        """The default lists both maps, none means no map, and duplicates are dropped."""
+        self.assertEqual(["global", "western_europe"], export.parse_maps(export.DEFAULT_MAPS))
+        self.assertEqual([], export.parse_maps("none"))
+        self.assertEqual(["global"], export.parse_maps("global, global"))
+
+    def test_real_maps_list_the_packs_that_exist(self) -> None:
+        """Both shipped maps resolve against the committed data, so a renamed pack fails here."""
+        for map_id in ("global", "western_europe"):
+            self.assertGreater(len(export.map_files(map_id)), 5)
+
+
 class PrepareTests(unittest.TestCase):
     """Refusing a folder that is not empty."""
 

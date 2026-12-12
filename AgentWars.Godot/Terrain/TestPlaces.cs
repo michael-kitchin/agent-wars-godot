@@ -16,7 +16,7 @@ internal static class TestPlaces
 {
     /// <summary>Gives the camera view of a panel command.</summary>
     /// <remarks>
-    /// <para>Purpose: The steep and flat hexes use the close view, the meridian at 35 degrees north uses the middle view, and the widest view looks at the middle of the world.</para>
+    /// <para>Purpose: The steep and flat hexes use the close view, the meridian at 35 degrees north uses the middle view, and the middle and widest views look at the middle of the world.</para>
     /// <para>When to use: By <see cref="MapView"/> for a command that moves the camera.</para>
     /// <para>Expected outcome: The view name and the ground point, or null.</para>
     /// <para>Exceptions: None.</para>
@@ -32,6 +32,7 @@ internal static class TestPlaces
             "steep" => ("close", Ground(frame, HexGrid.Center(steep))),
             "flat" => ("close", Ground(frame, HexGrid.Center(flat))),
             "meridian" => ("middle", Ground(frame, new LatLng(35.0, 180.0))),
+            "middle" => ("middle", (0.0, 0.0)),
             "widest" => ("wide", (0.0, 0.0)),
             _ => null,
         };

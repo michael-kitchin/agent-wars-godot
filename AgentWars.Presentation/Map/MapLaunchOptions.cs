@@ -84,6 +84,15 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public string? Battle { get; init; }
 
+    /// <summary>The file to write a frame time measurement to, or null for none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Starts the measurement of the three views, which writes its result there and quits.</para>
+    /// <para>When to use: After the map and any battle are loaded.</para>
+    /// <para>Expected outcome: Null unless given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Measure { get; init; }
+
     /// <summary>The file to save a picture to, or null for none.</summary>
     /// <remarks>
     /// <para>Purpose: Takes a screenshot once the map is drawn, and then quits.</para>
@@ -162,6 +171,8 @@ public sealed record MapLaunchOptions
                 return options with { Select = value };
             case "battle" when value.Length > 0:
                 return options with { Battle = value };
+            case "measure" when value.Length > 0:
+                return options with { Measure = value };
             case "screenshot" when value.Length > 0:
                 return options with { Screenshot = value };
             default:

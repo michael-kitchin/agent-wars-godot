@@ -28,7 +28,7 @@ public sealed class MapLaunchOptionsTests
 
     /// <summary>Every option is read.</summary>
     /// <remarks>
-    /// <para>Purpose: Reads all nine options, with a decimal turn in the invariant culture.</para>
+    /// <para>Purpose: Reads all ten options, with a decimal turn in the invariant culture.</para>
     /// <para>When to use: Run after a change to the options.</para>
     /// <para>Expected outcome: The given values.</para>
     /// <para>Exceptions: None.</para>
@@ -36,9 +36,9 @@ public sealed class MapLaunchOptionsTests
     [Fact]
     public void EveryOptionIsRead()
     {
-        MapLaunchOptions options = MapLaunchOptions.Parse(["map=western_europe", "projection=mercator", "relief=high", "view=close", "look=831f9dfffffffff", "select=831969fffffffff", "battle=831f9dfffffffff", "turn=22.5", "screenshot=a.png"]);
+        MapLaunchOptions options = MapLaunchOptions.Parse(["map=western_europe", "projection=mercator", "relief=high", "view=close", "look=831f9dfffffffff", "select=831969fffffffff", "battle=831f9dfffffffff", "turn=22.5", "screenshot=a.png", "measure=m.json"]);
         Assert.Equal(("western_europe", "mercator", "high", "close", "831f9dfffffffff", 22.5, "a.png", "831969fffffffff"), (options.MapId, options.Projection, options.Relief, options.View, options.Look, options.Turn, options.Screenshot, options.Select));
-        Assert.Equal("831f9dfffffffff", options.Battle);
+        Assert.Equal(("831f9dfffffffff", "m.json"), (options.Battle, options.Measure));
         Assert.Empty(options.Problems);
     }
 

@@ -1,0 +1,304 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+using AgentWars.Core.Logging;
+using AgentWars.Godot.Terrain;
+using AgentWars.Presentation.Map;
+using Godot;
+
+namespace AgentWars.Godot;
+
+/// <summary>Measures the frame times of three views of the loaded map.</summary>
+/// <remarks>
+/// <para>Purpose: Sets the window to borderless at exactly 1,920 by 1,080 with V-Sync and the frame cap off, and refuses to measure when the viewport has another size. Then, for each of three views (wide, middle, and close at the steep hex), it waits 60 frames and records the time of every frame for 5 seconds from the engine clock while the camera pans and turns slowly. It writes the settings, the graphics card, the viewport and the <see cref="FrameTimeSummary"/> of each view as JSON and quits. On the global map, wide is the widest zoom that the camera allows. On a region or a battle it is the whole map.</para>
+/// <para>When to use: Started by <see cref="MapLaunchActions"/> for the <c>measure=</c> option.</para>
+/// <para>Expected outcome: A JSON file, and the exit code 0 even when a view misses the target, because the numbers are the result.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed partial class MapMeasurement : Node
+{
+    /// <summary>The viewport width that a measurement needs.</summary>
+    /// <remarks>
+    /// <para>Purpose: Frame times only compare at one size.</para>
+    /// <para>When to use: By <see cref="_Ready"/> and <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: 1920.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int Width = 1920;
+
+    /// <summary>The viewport height that a measurement needs.</summary>
+    /// <remarks>
+    /// <para>Purpose: Frame times only compare at one size.</para>
+    /// <para>When to use: By <see cref="_Ready"/> and <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: 1080.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int Height = 1080;
+
+    /// <summary>The frames to wait before a view is recorded.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets shaders, shadows and the first draws settle.</para>
+    /// <para>When to use: By <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: 60.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int WarmupFrames = 60;
+
+    /// <summary>The seconds that a view is recorded.</summary>
+    /// <remarks>
+    /// <para>Purpose: Five seconds are about 300 frames at 60 per second, or many more when faster.</para>
+    /// <para>When to use: By <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: 5.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const double RecordSeconds = 5.0;
+
+    /// <summary>The views, each with the name that goes in the result and the command that moves the camera.</summary>
+    /// <remarks>
+    /// <para>Purpose: Wide, middle and close at the steep hex, as the map view defines them.</para>
+    /// <para>When to use: By <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: Three entries.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly (string Name, string Command)[] Views = [("wide", "widest"), ("middle", "middle"), ("close", "steep")];
+
+    /// <summary>The options of the JSON writer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Indented output that a person can read, made once.</para>
+    /// <para>When to use: By <see cref="Finish"/>.</para>
+    /// <para>Expected outcome: Indentation on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    /// <summary>The summaries of the views measured so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: Written to the result.</para>
+    /// <para>When to use: By <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: One entry per finished view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Dictionary<string, object> _results = [];
+
+    /// <summary>The frame times of the view being recorded.</summary>
+    /// <remarks>
+    /// <para>Purpose: Input of <see cref="FrameTimeSummary.Of"/>.</para>
+    /// <para>When to use: By <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: Empty between views.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly List<double> _times = [];
+
+    /// <summary>The index of the view being measured.</summary>
+    /// <remarks>
+    /// <para>Purpose: Walks through <see cref="Views"/>.</para>
+    /// <para>When to use: By <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: Starts at -1, before the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private int _index = -1;
+
+    /// <summary>The frames waited in the current warm-up.</summary>
+    /// <remarks>
+    /// <para>Purpose: Counts to <see cref="WarmupFrames"/>.</para>
+    /// <para>When to use: By <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: Reset for each view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private int _warmed;
+
+    /// <summary>The engine time when recording began, in microseconds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ends the recording after <see cref="RecordSeconds"/>.</para>
+    /// <para>When to use: By <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: Zero while warming up.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ulong _started;
+
+    /// <summary>The engine time of the last frame in microseconds.</summary>
+    /// <remarks>
+    /// <para>Purpose: A frame's time is the difference.</para>
+    /// <para>When to use: By <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: Zero before the first frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ulong _last;
+
+    /// <summary>The milliseconds from the engine start to the first drawn map.</summary>
+    /// <remarks>
+    /// <para>Purpose: The start-up time, which has no target and is only reported.</para>
+    /// <para>When to use: Written to the result.</para>
+    /// <para>Expected outcome: Set when the map is loaded.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ulong _startupMilliseconds;
+
+    /// <summary>The map view that is measured.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reports that it is loaded and takes the camera commands.</para>
+    /// <para>When to use: Set by <see cref="MapLaunchActions"/>.</para>
+    /// <para>Expected outcome: A map view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapView View { get; init; } = null!;
+
+    /// <summary>The launch options of this run.</summary>
+    /// <remarks>
+    /// <para>Purpose: Their settings go into the result.</para>
+    /// <para>When to use: Set by <see cref="MapLaunchActions"/>.</para>
+    /// <para>Expected outcome: The parsed options.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapLaunchOptions Options { get; init; } = new();
+
+    /// <summary>The file that receives the result.</summary>
+    /// <remarks>
+    /// <para>Purpose: The measurement's output path.</para>
+    /// <para>When to use: Set by <see cref="MapLaunchActions"/>.</para>
+    /// <para>Expected outcome: A path.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string File { get; init; } = string.Empty;
+
+    /// <summary>Sets the window up for a measurement.</summary>
+    /// <remarks>
+    /// <para>Purpose: Borderless at 1,920 by 1,080, with V-Sync and the frame cap off.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: The window changes. The size is checked later, when the map is loaded.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Ready()
+    {
+        Engine.MaxFps = 0;
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.Borderless, true);
+        DisplayServer.WindowSetSize(new Vector2I(Width, Height));
+        DisplayServer.WindowSetPosition(Vector2I.Zero);
+    }
+
+    /// <summary>Runs the measurement one frame at a time.</summary>
+    /// <remarks>
+    /// <para>Purpose: Waits for the map, then walks through the views: move the camera, warm up, record, summarize.</para>
+    /// <para>When to use: Called by the engine each frame.</para>
+    /// <para>Expected outcome: The result is written and the program quits after the last view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame, which Godot caps and this method ignores.</param>
+    public override void _Process(double delta)
+    {
+        ulong now = Time.GetTicksUsec();
+        double milliseconds = _last == 0 ? 0.0 : (now - _last) / 1000.0;
+        _last = now;
+        if (!View.IsLoaded)
+        {
+            return;
+        }
+
+        if (_index < 0)
+        {
+            _startupMilliseconds = Time.GetTicksMsec();
+            Vector2I size = (Vector2I)GetViewport().GetVisibleRect().Size;
+            if (size != new Vector2I(Width, Height))
+            {
+                Finish($"The viewport is {size.X} by {size.Y}, not {Width} by {Height}, so nothing was measured.");
+                return;
+            }
+
+            BeginView(0);
+            return;
+        }
+
+        if (_warmed < WarmupFrames)
+        {
+            _warmed++;
+            return;
+        }
+
+        if (_started == 0)
+        {
+            _started = now;
+            Press(true);
+            return;
+        }
+
+        _times.Add(milliseconds);
+        View.GetNode<CameraRig>("CameraRig").Nudge(0.01, 0.005);
+        if ((now - _started) / 1e6 >= RecordSeconds)
+        {
+            Press(false);
+            FrameTimeSummary summary = FrameTimeSummary.Of(_times);
+            _results[Views[_index].Name] = new { frames = summary.Count, average_ms = summary.AverageMilliseconds, p99_ms = summary.Percentile99Milliseconds, worst_ms = summary.WorstMilliseconds, rotation_degrees = View.GetNode<CameraRig>("CameraRig").Pose.RotationDegrees };
+            _times.Clear();
+            if (_index + 1 < Views.Length)
+            {
+                BeginView(_index + 1);
+            }
+            else
+            {
+                Finish(null);
+            }
+        }
+    }
+
+    /// <summary>Starts a view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Moves the camera and starts the warm-up.</para>
+    /// <para>When to use: By <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: The camera is at the view and the counters are reset.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="index">The view's index.</param>
+    private void BeginView(int index)
+    {
+        _index = index;
+        _warmed = 0;
+        _started = 0;
+        _times.Clear();
+        View.OnCommand(Views[index].Command);
+    }
+
+    /// <summary>Holds or releases the E key for the camera's turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The camera turns while E is held, which is a slow turn and new ground in view.</para>
+    /// <para>When to use: At the start and the end of a recording.</para>
+    /// <para>Expected outcome: The engine's key state changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="down">Whether the key is held.</param>
+    private static void Press(bool down) =>
+        Input.ParseInputEvent(new InputEventKey { Keycode = Key.E, PhysicalKeycode = Key.E, Pressed = down });
+
+    /// <summary>Writes the result and quits.</summary>
+    /// <remarks>
+    /// <para>Purpose: The settings, the card, the viewport, the start-up time, the memory and each view's summary as JSON with invariant numbers.</para>
+    /// <para>When to use: After the last view, or when the viewport has the wrong size.</para>
+    /// <para>Expected outcome: The file exists and the program quits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="refusal">The reason that nothing was measured, or null.</param>
+    private void Finish(string? refusal)
+    {
+        SetProcess(false);
+        var result = new
+        {
+            refusal,
+            map = Options.MapId,
+            projection = Options.Projection,
+            relief = Options.Relief,
+            battle = Options.Battle,
+            viewport = new { width = (int)GetViewport().GetVisibleRect().Size.X, height = (int)GetViewport().GetVisibleRect().Size.Y },
+            vsync = DisplayServer.WindowGetVsyncMode().ToString(),
+            msaa = GetViewport().Msaa3D.ToString(),
+            graphics_card = RenderingServer.GetVideoAdapterName(),
+            startup_ms = _startupMilliseconds,
+            static_memory_mb = OS.GetStaticMemoryUsage() / 1048576.0,
+            working_set_mb = Process.GetCurrentProcess().WorkingSet64 / 1048576.0,
+            views = _results,
+        };
+        string json = JsonSerializer.Serialize(result, JsonOptions).Replace("\r\n", "\n", StringComparison.Ordinal);
+        System.IO.File.WriteAllText(File, json + "\n");
+        GameLog.Info("Measurement written to {0}: {1}", File, string.Create(CultureInfo.InvariantCulture, $"{_results.Count} views"));
+        GetTree().Quit();
+    }
+}
