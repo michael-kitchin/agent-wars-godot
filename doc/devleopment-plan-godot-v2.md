@@ -134,7 +134,7 @@ The check from inside Cursor, the hours and the hypothesis verdicts wait for the
 
 **Goal:** Decide what the Godot client shows and how it behaves, on paper, before any client code exists. Dense data UI is Godot's weakest area and the reference's 59k-line renderer is the largest single port risk, so design it while it is still cheap to change.
 
-**What you'll have at the end of Phase G1:** A UX specification for the Godot client in this repository's `doc/ux/`, low-fidelity mockups of every screen, and a decision on the map's presentation (2D or tilted 3D).
+**What you'll have at the end of Phase G1:** A UX specification for the Godot client ([ux-specification.md](ux-specification.md)), low-fidelity mockups of the main screens, and a decision on the map's presentation (2D or tilted 3D). The element documents in `doc/ux/` come later, with the screens they describe.
 
 **Why on paper first:** Everything here can be thrown away for the cost of the hours spent. It also tells the spike which UI risks to test.
 
@@ -142,9 +142,13 @@ The check from inside Cursor, the hours and the hypothesis verdicts wait for the
 
 **Build:**
 
-- **Translate the reference UX suite.** The reference `doc/ux/` holds 33 element documents (4,232 lines) with a fixed heading set. They describe behavior mixed with DOM details: Leaflet panes, CSS, z-indexes and file paths. For each document, keep the behavior, drop the DOM, and record what changes in Godot terms. Start this repository's `doc/ux-specification.md` routing table from the same element list.
+- **Inventory the reference UX suite.** The reference `doc/ux/` holds 33 element documents (4,232 lines) with a fixed heading set. They describe behavior mixed with DOM details: Leaflet panes, CSS, z-indexes and file paths. For each document, record in one inventory row what changes in Godot terms and for several humans. The full translations are written in G4 and G5. Start this repository's `doc/ux-specification.md` routing table from the same element list.
 - **Add the multiplayer surfaces.** Host or join, seat assignment, waiting on other players, a player dropping and rejoining, human-to-human messages, and what each seat sees in charts and replay ([multiplayer-v1.md](multiplayer-v1.md)).
 - **Define the interaction model.** One explicit interaction mode at a time, no stacked modals, and Escape always returns to the base map mode (the 2.45 lesson). List every mode and every transition.
+
+**Outcome so far (December 11, 2026):** [ux-specification.md](ux-specification.md) has an inventory row or a named place for all 33 reference documents, the interaction modes, Escape's order, and the surfaces for several humans. It has no open questions.
+
+**Moved on December 11, 2026:** translating the 33 element documents and writing `ui-style-guide.md` moved from here to G4 and G5. Nothing in G2 needs them, the reference documents apply until they are replaced, and the G2 map spike could still change what they say. The hour estimates for G1, G4 and G5 have not changed yet. The re-estimate after the G2 gate must count this work in G4 and G5.
 
 **Hypothesis:** Every function a player uses in the reference build has a place in the inventory, and every new multiplayer surface has a screen.
 
@@ -152,7 +156,7 @@ The check from inside Cursor, the hours and the hypothesis verdicts wait for the
 
 **Build:** Low-fidelity mockups of the main screen, the new-game and lobby flow, the console tabs, the chat panel, the charts dialog, replay, a tactical battle, and the end-of-match screen. Decide the map presentation: a flat 2D map like the reference, or the tilted, relief-shaded 3D map in the spirit of a Total War campaign map that v1.1 proposed. Record the choice and why. The G2 map spike then tests that choice.
 
-**Outcome so far (December 11, 2026):** Thirteen boards are drawn, on the [design canvas](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB) with PNG copies in [.spec/mockups](../.spec/mockups/), and the presentation is decided: a tilted 3D map with exaggerated relief, terrain hints and hovering coin tokens ([ux-specification.md](ux-specification.md)). The hypothesis below hasn't been tested with a playtester yet.
+**Outcome so far (December 11, 2026):** Thirteen boards are drawn, on the [design canvas](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB) with PNG copies in [.spec/mockups](../.spec/mockups/), and the presentation is decided: a tilted 3D map with exaggerated relief, terrain hints and hovering coin tokens ([ux-specification.md](ux-specification.md)). The hypothesis below hasn't been tested with a playtester yet. That test is the last work in G1, and its script is in [.spec](../.spec/2026-12-11-mockup-playtest-script.md).
 
 **Hypothesis:** A playtester shown the mockups can say how they would do a full turn without explanation.
 
@@ -276,6 +280,12 @@ If only criterion 4 fails, the port is sound but slow: re-plan G4 to G9, most li
 **What you'll have at the end of Phase G4:** The complete strategic game playable single-player in Godot, with the console, chat panel, charts, replay, save and load, and the end-of-match screen. Then the Build and Forces tabs, which the reference only has as placeholders.
 
 **Critical prerequisite:** The client needs a large part of the reference `src/shared` as presentation logic: the renderer imports about 207 shared modules directly, about 39k lines. Much of it is also used by the engine and arrives in G3. Port the rest as plain C# in `AgentWars.Core` or a presentation library with no Godot reference, so it stays testable.
+
+**UX documents:** Write each element document in `doc/ux/` just before its screen is built, following [ux-specification.md](ux-specification.md).
+
+- **At the start of G4.1:** `ui-style-guide.md` and the five cross-cutting documents (modes, selection, input, order lifecycle and notifications), because every screen depends on them.
+- **In each G4 milestone:** the documents for the elements in its scope.
+- **In G5:** the three tactical battle documents (entry markers, battles list and battle controls).
 
 | Milestone | Scope | Hours (low confidence) |
 |---|---|---|
