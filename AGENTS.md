@@ -44,6 +44,8 @@ Run these from the repository root:
 - **All automated tests:** `dotnet test` on the whole solution, which covers the unit, ported, parity, and H3 golden tests, plus every guardrail check the repository has by then. [doc/architecture-v1.md](doc/architecture-v1.md) lists the planned ones.
 - **The Godot client:** when your work changes `AgentWars.Godot`, run the project before you finish and check its output for errors. When a skill splits the work into stages, do this in its full-test stage. A clean build does not prove that a scene loads.
 
+**Pull request checks:** `.github/workflows/checks.yml` runs on every pull request, on Windows and Linux. It builds `AgentWars.slnx`, runs every test project in it (the guardrail checks and the `TwoProcess` tests included), verifies the map packs with `python -m tools.generated_packs verify`, and runs the unit tests of `tools/tests` and the five pipelines. It needs no model key, no Godot program and no raw map sources, and it does not run the Godot load check, so run that by hand when you change `AgentWars.Godot`. A new test project or check must work on both systems: build paths with `Path.Combine`, match file name case exactly, and do not compare text that holds `\r\n`.
+
 The port's solution is `AgentWars.slnx`. The disposable Godot toy in `learning/HexToy/` has its own solution. Run these from the repository root in PowerShell, starting with the first line, because a shell started before `GODOT_PATH` was set does not see it:
 
 ```powershell

@@ -60,3 +60,4 @@ The G0.2 milestone makes two claims. Neither has a verdict yet. The user fills i
 | Map extent and Web Mercator | 0 | 0 | 0 | 0 | |
 | Naming contract and check | 0 | 0 | 0 | 0 | |
 | Godot, project reference and notices checks | 0 | 0 | 0 | 0 | |
+| Pull request checks | 0 | 0 | 0 | 0 | |
