@@ -57,3 +57,4 @@ The G0.2 milestone makes two claims. Neither has a verdict yet. The user fills i
 | Hex cells and the golden check | 0 | 0 | 0 | 0 | |
 | Distances across faces and map resolutions | 0 | 0 | 0 | 0 | |
 | Terrain cover rules | 0 | 0 | 0 | 0 | |
+| Map extent and Web Mercator | 0 | 0 | 0 | 0 | |

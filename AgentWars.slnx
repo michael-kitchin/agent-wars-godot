@@ -6,5 +6,6 @@
   </Project>
   <Project Path="AgentWars.Host.Tests/AgentWars.Host.Tests.csproj" />
   <Project Path="AgentWars.Host/AgentWars.Host.csproj" />
+  <Project Path="AgentWars.Presentation.Tests/AgentWars.Presentation.Tests.csproj" />
   <Project Path="AgentWars.Presentation/AgentWars.Presentation.csproj" />
 </Solution>
