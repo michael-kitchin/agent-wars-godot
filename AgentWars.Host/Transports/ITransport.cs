@@ -1,0 +1,38 @@
+namespace AgentWars.Host.Transports;
+
+/// <summary>One end of a connection that carries whole messages.</summary>
+/// <remarks>
+/// <para>Contract: One task sends and one task receives at a time. <see cref="ReceiveAsync"/> returns null when the other side has closed, after everything it sent has been read. Disposing either end closes both directions.</para>
+/// <para>When to use: The host and every client talk only through this interface, so a transport can change without changing either.</para>
+/// <para>Expected outcome: Messages arrive whole and in order.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <typeparam name="TOutgoing">The base type of messages this end sends.</typeparam>
+/// <typeparam name="TIncoming">The base type of messages this end receives.</typeparam>
+public interface ITransport<in TOutgoing, TIncoming> : IAsyncDisposable
+    where TOutgoing : class
+    where TIncoming : class
+{
+    /// <summary>Sends one message.</summary>
+    /// <remarks>
+    /// <para>Contract: Returns when the message is queued or written. After an orderly close of an in-process pair it throws; a socket may accept a send or two before it notices.</para>
+    /// <para>When to use: From the one sending task.</para>
+    /// <para>Expected outcome: The other side can receive the message.</para>
+    /// </remarks>
+    /// <param name="message">The message to send.</param>
+    /// <param name="cancellationToken">Cancels the send.</param>
+    /// <exception cref="IOException">The connection is closed.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    Task SendAsync(TOutgoing message, CancellationToken cancellationToken);
+
+    /// <summary>Receives the next message.</summary>
+    /// <remarks>
+    /// <para>Contract: Waits until a message arrives or the other side closes.</para>
+    /// <para>When to use: From the one receiving task, in a loop.</para>
+    /// <para>Expected outcome: The message, or null at an orderly end.</para>
+    /// </remarks>
+    /// <param name="cancellationToken">Cancels the wait.</param>
+    /// <exception cref="FormatException">The received data is not a valid message.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    Task<TIncoming?> ReceiveAsync(CancellationToken cancellationToken);
+}
