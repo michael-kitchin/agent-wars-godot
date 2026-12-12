@@ -1,0 +1,4 @@
+<!-- Godot leaves the C# out of an export unless a solution with the assembly's name sits beside the project. Build with AgentWars.slnx. -->
+<Solution>
+  <Project Path="AgentWars.Godot.csproj" />
+</Solution>

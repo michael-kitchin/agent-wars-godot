@@ -72,6 +72,7 @@ dotnet test learning/HexToy/HexToy.Logic.Tests
 & $env:GODOT_PATH --headless --path learning/HexToy/HexToy.Client --import
 & $env:GODOT_PATH --headless --path AgentWars.Godot --import
 python tools/check_scene.py
+python -m tools.export_client --clean
 python learning/HexToy/check_scene.py
 python -m tools.generated_packs verify
 python -m pip install -r tools/basemap_pipeline/requirements.txt -c tools/pipeline-constraints.txt
@@ -126,6 +127,8 @@ The Godot work uses the 4.7.2 .NET (mono) release, even when a newer one exists.
 - Compare the zip's SHA-512 sum with its line in the sums file before you unpack it. Stop if they differ.
 - Unpack it outside the repository, then set the user environment variable `GODOT_PATH` to the **console** program (`..._console.exe`), because that is the one that returns its output.
 - Check the install: `& $env:GODOT_PATH --version` prints a value that starts with `4.7.2.stable.mono`.
+
+- Install the export templates once: download `Godot_v4.7.2-stable_mono_export_templates.tpz` and `SHA512-SUMS.txt` from the same release, compare the SHA-512 sum, unpack the zip, and move the contents of its `templates` folder to `%APPDATA%\Godot\export_templates\4.7.2.stable.mono`. Its `version.txt` must read `4.7.2.stable.mono`. `python -m tools.export_client` needs them, and exports the client to `dist/windows` and starts it headless.
 
 Never commit a machine path. A shell started before you set the variable does not see it, so read it again with `[Environment]::GetEnvironmentVariable('GODOT_PATH', 'User')`.
 
