@@ -26,6 +26,7 @@ public sealed class MatchRunnerTests
     [Theory]
     [InlineData("hh")]
     [InlineData("hah")]
+    [InlineData("hahaha")]
     public async Task LocalModePlaysTenTurns(string kinds)
     {
         var options = new RunnerOptions

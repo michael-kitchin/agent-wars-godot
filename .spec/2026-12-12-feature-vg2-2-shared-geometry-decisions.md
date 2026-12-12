@@ -1,0 +1,31 @@
+# Decisions: Milestone G2.2 in doc/devleopment-plan-godot-v2.md
+
+| Stage | Source | Decision | Reason |
+|-------|--------|----------|--------|
+| Write the plan | User | When work needs a different resolution or mix of fields than a map pack has, look first in the raw source data in `F:\Data`, and keep the relevant documents current about it. | The raw data behind the map packs is still there. |
+| Write the plan | User | Only the host saves a networked match, and the save file is never sent to a client. | User choice |
+| Write the plan | Agent (opus) | Hex cells are a validated value type in `AgentWars.Core/Geometry`, and only that folder calls the pocketken.H3 library. | The library differs from h3-js in four functions, so calling it elsewhere would skip the fixes. |
+| Write the plan | Agent (opus) | The port copies an h3-js bug in which a line from a pentagon can end early in a wrong cell. | The reference game uses that result, and its behavior must not change before the parity gate. |
+| Write the plan | Agent (opus) | One cached search from each origin replaces the reference's separate fallback caches for distance, path and range. | It gave the same answers as the reference on 11,162 pairs, and threads can share it. |
+| Write the plan | Agent (opus) | The map's resolutions are passed as a value, and there is no process-wide active map. | The host, a client and parallel tests can share one process. |
+| Write the plan | Agent (opus) | Map extent and Web Mercator code goes in `AgentWars.Presentation`, with a new test project. | It is display math that no rule reads. |
+| Write the plan | Agent (opus) | Map profiles, pack loading, hex codes, the battle footprint, battle cover lookups and tooltip text wait for the milestones that own their state. | Each needs map, battle or panel code that does not exist yet. |
+| Write the plan | Agent (opus) | The naming, project reference and notices checks are tests in a new `AgentWars.Guardrails.Tests` project, and the Godot check is a build step. | `AGENTS.md` says `dotnet test` covers the checks, and the architecture says a Godot reference must fail the build. |
+| Write the plan | Agent (opus) | Pack checksums are a `SHA256SUMS` file written from the copied packs, after proving that they match the reference's files. | The reference has no checksum list for its packs, and git ignores JSON in that folder. |
+| Write the plan | Agent (opus) | The pull request checks also run the pipeline tests with pinned package versions, and leave out HexToy and the Godot load check. | The pipelines are now edited here, the toy is disposable, and the load check needs the Godot program. |
+| Write the plan | Agent (opus) | The pipelines keep their `F:/Data` defaults, and no build, test or check reads that folder. | The raw data is there, and a fresh clone must build and test without it. |
+| Write the plan | User | An optional stand-in commander, set up on the host, takes over a dropped player's seat, and without one a seat cannot be handed to an AI. | The design did not say which model takes over. |
+| Review the plan | User | Duplicate player names are allowed, every seat shows a numbered flag wherever its name appears, and code identifies seats by ID and never by name. | The numbered flag already tells seats apart, so conflict detection is not needed. |
+| Review the plan | Agent (opus) | The shared search from an origin stops at the destination it was asked for and resumes later, instead of always running to its full depth. | A full search takes about 25 ms and the cache holds only about 16 of them, while regional maps ask from up to 514 origins. |
+| Review the plan | Agent (opus) | A guardrail test fails when code outside `AgentWars.Core/Geometry` uses the H3 library's namespace. | The package reaches every project that references the core, so the compiler does not stop a caller from skipping the fixes. |
+| Review the plan | Agent (opus) | Geometry functions throw for a resolution outside 0 to 15 and for coordinates that are not finite. | h3-js throws there, but pocketken.H3 silently returns an invalid cell. |
+| Review the plan | Agent (opus) | `HexCell` implements its comparison explicitly, so sorting does not log. | Every public method must log, and one sort would write thousands of lines. |
+| Review the plan | Agent (opus) | Zipping a region archives the files that exist and skips the rest, while a file named on the command line must exist. | The reference's regional zip command skips missing files. |
+| Review the plan | Agent (opus) | The pull request checks use the action versions that run on Node 24. | The versions first planned run on Node 20, which GitHub is retiring. |
+| Review the plan | User | Each map sets its own maximum number of sides, six on the global map and four today on regional maps, so the shared seat ceiling in the code rises from four to six in this milestone and nothing else may assume four. | The user wants to see what happens with larger matches, and scaling down should be no problem if they are unusable. |
+| Review the plan | Agent (opus) | The seat ceiling change is a separate first piece of work with its own commit, and it also carries the uncommitted edits to `AGENTS.md` and `doc/`. | It can be verified on its own, and those edits describe the same rule. |
+| Review the plan | Agent (opus) | Only `SeatList.MaxSeats` rises to six here, and the per-map maximum, map profiles and pack loading stay with the milestone that loads maps. | The per-map maximum is map data, and no map code exists yet. |
+| Review the plan | Agent (opus) | The join seat message in the runner is built from `SeatList.MaxSeats` instead of a new literal. | The user's rule is that nothing else may assume a number of sides. |
+| Review the plan | User | A regional map allows one side for each home region it has, up to six, which replaces the earlier limit of four on regional maps. | Two regional maps already have six home regions, two have five, and seven have only three. |
+| Review the plan | User | The stand-in commander has full diplomacy, so it may send messages and make agreements in the seat's name. | User choice |
+| Review the plan | Agent (opus) | The three `Agent (opus)` rows about the seat ceiling, the per-map maximum and the join seat message were made by sonnet. | They were logged under the wrong model name. |

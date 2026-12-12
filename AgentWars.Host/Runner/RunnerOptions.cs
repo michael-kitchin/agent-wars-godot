@@ -54,7 +54,7 @@ public sealed record RunnerOptions
     /// <remarks>
     /// <para>Purpose: Makes the seat list.</para>
     /// <para>When to use: In local and host mode. A joiner learns the seats from the host.</para>
-    /// <para>Expected outcome: Two to four entries, and none in join mode.</para>
+    /// <para>Expected outcome: Two to six entries, and none in join mode.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required ImmutableArray<SeatKind> Seats { get; init; }
@@ -222,10 +222,10 @@ public sealed record RunnerOptions
     /// <para>Expected outcome: The seat ID.</para>
     /// </remarks>
     /// <param name="values">The option values.</param>
-    /// <exception cref="FormatException">The option is missing or is not a number from 1 to 4.</exception>
+    /// <exception cref="FormatException">The option is missing or is not a number from 1 to <see cref="SeatList.MaxSeats"/>.</exception>
     private static SeatId ParseJoinSeat(Dictionary<string, string> values) =>
         values.TryGetValue("--seat", out string? text)
-            ? SeatId.TryParse("seat" + text) ?? throw new FormatException("--seat must be a number from 1 to 4.")
+            ? SeatId.TryParse("seat" + text) ?? throw new FormatException(string.Create(CultureInfo.InvariantCulture, $"--seat must be a number from 1 to {SeatList.MaxSeats}."))
             : throw new FormatException("The join mode needs --seat.");
 
     /// <summary>Parses the turn count.</summary>

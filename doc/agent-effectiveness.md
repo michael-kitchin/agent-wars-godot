@@ -46,3 +46,9 @@ The G0.2 milestone makes two claims. Neither has a verdict yet. The user fills i
 | Console runner | 0 | 0 | 1 | 0 | |
 | Socket transport and two processes | 2 | 0 | 1 | 0 | |
 | Documentation | 0 | 0 | 1 | 0 | |
+
+## G2.2 Map Data, Shared Geometry and Guardrails
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Seat ceiling | 0 | 0 | 0 | 0 | |

@@ -68,7 +68,7 @@ public sealed class MessageCodecTests
     [InlineData("""{"kind":"ready","turnNumber":1,"orders":[{"unitId":null,"toCell":2}]}""")]
     [InlineData("""{"kind":"explode"}""")]
     [InlineData("""{"turnNumber":1,"orders":[]}""")]
-    [InlineData("""{"kind":"claimSeat","seat":"seat5"}""")]
+    [InlineData("""{"kind":"claimSeat","seat":"seat7"}""")]
     [InlineData("""{"kind":"claimSeat"}""")]
     [InlineData("""{"kind":"claimSeat","seat":"\ud800"}""")]
     [InlineData("null")]

@@ -78,7 +78,7 @@ The port adds a second audience: small groups of friends who want one long match
 
 ## Multiplayer
 
-Any mix of human and AI sides, two to four in all, on any map, including matches with only humans or only AIs. A single-player match is a match with one human side. The host owns the match and pays for its AI commanders. The first release supports LAN and direct connection. Matchmaking, relays and asynchronous turn exchange come later, if at all. The design is in [multiplayer-v1.md](multiplayer-v1.md).
+Any mix of human and AI sides, from two up to the map's maximum (six on the global map, three to six on a regional map), including matches with only humans or only AIs. A single-player match is a match with one human side. The host owns the match and pays for its AI commanders. The first release supports LAN and direct connection. Matchmaking, relays and asynchronous turn exchange come later, if at all. The design is in [multiplayer-v1.md](multiplayer-v1.md).
 
 ## How I'm Building It
 

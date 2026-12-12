@@ -22,7 +22,7 @@ public sealed class SeatIdJsonConverter : JsonConverter<SeatId>
     /// <param name="reader">The JSON reader.</param>
     /// <param name="typeToConvert">The target type, ignored.</param>
     /// <param name="options">The options, ignored.</param>
-    /// <exception cref="JsonException">The value is not one of the four seat names.</exception>
+    /// <exception cref="JsonException">The value is not one of the seat names.</exception>
     public override SeatId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
         (reader.TokenType == JsonTokenType.String ? SeatId.TryParse(reader.GetString()) : null) ?? throw new JsonException("Not a seat ID.");
 

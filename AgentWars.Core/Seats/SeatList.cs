@@ -8,7 +8,7 @@ namespace AgentWars.Core.Seats;
 /// <remarks>
 /// <para>Purpose: The one place that says who sits in the match. Adding a seat means adding an entry here and nothing else.</para>
 /// <para>When to use: Build it once with <see cref="Create"/> and pass it to the scenario and the host.</para>
-/// <para>Expected outcome: An immutable list of two to four seats numbered from 1.</para>
+/// <para>Expected outcome: An immutable list of two to six seats numbered from 1.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class SeatList
@@ -24,12 +24,12 @@ public sealed class SeatList
 
     /// <summary>The most seats a match may have.</summary>
     /// <remarks>
-    /// <para>Purpose: Matches the most sides the reference build supports.</para>
+    /// <para>Purpose: The ceiling for every map. Each map sets its own maximum number of sides, which is map data, and may be lower.</para>
     /// <para>When to use: Wherever a seat count or a seat number is checked.</para>
-    /// <para>Expected outcome: 4.</para>
+    /// <para>Expected outcome: 6.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const int MaxSeats = 4;
+    public const int MaxSeats = 6;
 
     /// <summary>Stores the seats made by <see cref="Create"/>.</summary>
     /// <remarks>
@@ -45,7 +45,7 @@ public sealed class SeatList
     /// <remarks>
     /// <para>Purpose: Lets code loop over every seat.</para>
     /// <para>When to use: Whenever a rule applies to all seats.</para>
-    /// <para>Expected outcome: Two to four seats.</para>
+    /// <para>Expected outcome: Two to six seats.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<Seat> Seats { get; }
@@ -57,7 +57,7 @@ public sealed class SeatList
     /// <para>Expected outcome: One seat for each kind given.</para>
     /// </remarks>
     /// <param name="kinds">The kind of each seat, in seat order.</param>
-    /// <exception cref="ArgumentException">There are fewer than two or more than four seats.</exception>
+    /// <exception cref="ArgumentException">There are fewer than two or more than six seats.</exception>
     public static SeatList Create(params IEnumerable<SeatKind> kinds)
     {
         ImmutableArray<SeatKind> list = [.. kinds];

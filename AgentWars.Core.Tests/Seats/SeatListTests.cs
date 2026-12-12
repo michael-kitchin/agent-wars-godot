@@ -20,11 +20,11 @@ public sealed class SeatListTests
     /// </remarks>
     [Theory]
     [InlineData(1)]
-    [InlineData(5)]
+    [InlineData(7)]
     public void WrongSeatCountThrows(int count) =>
         Assert.Throws<ArgumentException>(() => SeatList.Create(Enumerable.Repeat(SeatKind.Human, count)));
 
-    /// <summary>Two to four seats are numbered from 1 with nicknames.</summary>
+    /// <summary>Two to six seats are numbered from 1 with nicknames.</summary>
     /// <remarks>
     /// <para>Purpose: Proves numbering, nicknames and kinds.</para>
     /// <para>When to use: Run it after a change to the seat list.</para>
@@ -35,6 +35,8 @@ public sealed class SeatListTests
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
     public void ValidCountsAreNumberedFromOne(int count)
     {
         SeatList list = SeatList.Create(Enumerable.Repeat(SeatKind.Ai, count - 1).Prepend(SeatKind.Human));

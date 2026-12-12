@@ -58,9 +58,9 @@ This keeps database marshaling and model calls off the UI's critical path, which
 
 ### Sessions and Seats
 
-A match is a **host session** with a seat list of two to four sides, matching the reference's `MIN_SEATS` and `MAX_SEATS`. Each seat has a kind (human or AI), a side, a nickname, and for an AI seat its commander settings: model, key, reasoning, provider and doctrine. A human seat may be **claimed** by one connected client or be **vacant**. An AI seat is driven by the host's commander pool.
+A match is a **host session** with a seat list of two sides up to the map's maximum: six on the global map and three to six on a regional map, where the reference never allows more than four ([multiplayer-v1.md](multiplayer-v1.md), How Many Sides). Each seat has a kind (human or AI), a side, a nickname, and for an AI seat its commander settings: model, key, reasoning, provider and doctrine. A human seat may be **claimed** by one connected client or be **vacant**. An AI seat is driven by the host's commander pool.
 
-**As built,** a seat has a neutral ID (`seat1` to `seat4`), a kind and a nickname. The ID never says whether the seat is human or AI. The side and the commander settings come with the code that uses them.
+**As built,** a seat has a neutral ID (`seat1` to `seat6`), a kind and a nickname. The ceiling of six, `SeatList.MaxSeats`, is shared by every map, and each map's own maximum is map data that waits for the code that loads maps. The ID never says whether the seat is human or AI. The side and the commander settings come with the code that uses them.
 
 ### The Host Session as Built
 
@@ -80,7 +80,7 @@ Clients and the host exchange a small set of messages. The reference has 79 IPC 
 
 | Direction | Message kinds |
 |---|---|
-| Client to host | Join and claim seat, new-game and option changes (host seat only), order edits, Ready and un-Ready, battle beat commits and exit, messages to other seats, save, commander settings (host seat only, and only in-process, so no key crosses a socket), replay and chart requests |
+| Client to host | Join and claim seat, new-game and option changes (host seat only), order edits, Ready and un-Ready, battle beat commits and exit, messages to other seats, save (host seat only, and the file stays on the host), commander settings (host seat only, and only in-process, so no key crosses a socket), replay and chart requests |
 | Host to client | Seat view after each change, resolution playback for the turn, consultation progress per AI seat, messages addressed to that seat, battle offers and beat playback, match end and results |
 
 Every request is validated on the host, as the reference validates IPC payloads today. A client that sends an order for a unit its seat does not own gets an error, not a state change.
@@ -144,6 +144,28 @@ Godot's scene tree is not thread-safe. Nothing off the main thread touches a nod
 - **Rendering.** A tilted 3D map with real relief, decided December 11, 2026 and tested in G2.4 ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)). See Map Rendering below.
 - **The 180° meridian.** Draw every route, battle and selection correctly across it from the start. The reference still has two Known Deviations there.
 
+### Raw Source Data
+
+The raw data behind the packs is kept on the owner's machine in `F:\Data`, outside every repository. When something needs a resolution or a mix of fields that a pack does not have, look there before downloading or approximating anything.
+
+| Source | Where in the folder | What it holds | Finest grid |
+|---|---|---|---|
+| GMTED2010 | `gmted2010/` | Elevation. Mostly breakline emphasis (`bln075`), with systematic subsample (`dsc075`) where that is missing and `dsc300` for Antarctica | 7.5 arc-seconds, about 230 m. Antarctica is 30 arc-seconds |
+| EarthEnv land cover | `consensus_full_class_1.tif` to `_12.tif` | Percent cover for each of 12 classes, from 56°S to 90°N | 30 arc-seconds, about 1 km |
+| EarthEnv topography | `elevation_`, `slope_` and `tri_` files | Elevation, slope and ruggedness, as minimum and maximum, from 56°S to 84°N | 2.5 arc-minutes, about 5 km |
+| CHELSA V2.1 | `chelsea/` (spelled that way) | Monthly mean temperature and precipitation, 1981 to 2010. No other climate fields | 30 arc-seconds, about 1 km |
+| Natural Earth 10m | `ne_10m_*` | Coasts, oceans, lakes, borders, places, urban areas, roads, rails, airports, ports and named regions | Vector, for 1:10 million maps |
+
+**How the pipelines find it.** They use `F:/Data` unless told otherwise: `--data-root` for most commands, `--gmted-dir` for GMTED2010, the `CHELSA_DIR` environment variable for weather, and a field in the terrain pipeline's `config.py` for classification. The pipeline README files give the details.
+
+**Rules for using it:**
+
+- Treat the folder as read-only, and never commit anything from it.
+- The committed packs must be enough to build, test and play. A fresh clone and the automatic checks never need this folder.
+- A finer output grid than the source adds file size, not detail. GMTED2010 supports about zoom 9, and land cover stops near 1 km.
+- Data the rules read, such as terrain classes and weather, must stay as the reference generated it until the core passes its parity gate. Data that only the client draws may be regenerated at any time.
+- Some files in the folder must not be used. [licensing-and-data-v1.md](licensing-and-data-v1.md) names them.
+
 ---
 
 ## Map Rendering
@@ -154,7 +176,7 @@ Relief needs geometry. A shaded picture under a tilted camera has no silhouettes
 
 ### Elevation Tiles
 
-A new step in the basemap pipeline, in this repository's copy under `tools/`, reads the GMTED2010 elevation the hillshade is built from and writes tiles of 16-bit heights in meters, in the same tile grid and zip layout as the hillshade packs. The sources never ship: they're about 30 GB.
+A new step in the basemap pipeline, in this repository's copy under `tools/`, reads the GMTED2010 elevation the hillshade is built from and writes tiles of 16-bit heights in meters, in the same tile grid and zip layout as the hillshade packs. The sources never ship: they're about 30 GB (see Raw Source Data above).
 
 One heightmap for each map isn't enough. A battle can open on almost any land hex, and its cells are 343 times smaller than strategic ones. A 2,048-pixel heightmap of Western Europe has about 1.3 km per pixel, which is five samples across a battle cell. So each map has two levels:
 

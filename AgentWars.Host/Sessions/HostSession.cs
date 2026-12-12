@@ -53,7 +53,7 @@ public sealed class HostSession
     /// <remarks>
     /// <para>Purpose: Every rule about who must commit, be consulted or be shown loops over it.</para>
     /// <para>When to use: Never compare it with a fixed seat or count, so that any seat list works.</para>
-    /// <para>Expected outcome: Two to four seats, fixed for the match.</para>
+    /// <para>Expected outcome: Two to six seats, fixed for the match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly SeatList _seats;

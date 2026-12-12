@@ -10,7 +10,7 @@ Multiplayer is designed in from the start of the port, not added later. This doc
 
 **Goals:**
 
-- Any mix of human and AI seats in one match, two to four sides, on the global map or any regional map.
+- Any mix of human and AI seats in one match, from two sides up to the map's maximum: six on the global map, and three to six on a regional map (see How Many Sides).
 - That includes matches with no AI seat at all (see Matches With No AI Seats).
 - The single-player game stays exactly as good. It is simply a match with one human seat.
 - Watching an AI-only match (the reference's Observe mode, used for the YouTube matches) keeps working.
@@ -50,14 +50,24 @@ The reference's WEGO turn already suits networking: everyone commits, the engine
 
 Orders a player committed before disconnecting still count for that turn, because marking Ready was a commitment and losing a connection does not take it back. A player who reclaims the seat before the turn resolves finds it still Ready, and may take that back or send new orders.
 
-A match option, "Pause and ask the host," instead pauses the match and lets the host choose: wait for the player, run standing orders, or hand the seat to an AI commander until the player rejoins and takes it back.
+A match option, "Pause and ask the host," instead pauses the match and lets the host choose: wait for the player, run standing orders, or hand the seat to the stand-in commander until the player rejoins and takes it back.
+
+**The stand-in commander.** Handing a seat to an AI uses one stand-in commander, set up on the host with its own model, key, reasoning, provider and doctrine, like any AI seat's commander. It is optional, in any match, including one with no AI seats. Several handed-over seats may use it at once, each with its own consultations and memory.
+
+- **Not set up.** The choice to hand over a seat is unavailable, with the reason shown. The host can still wait or run standing orders. No other commander's key is used instead.
+- **Set up.** It makes no model call, and costs nothing, until a seat is handed over.
+- **When it takes over.** It starts with the next planning phase and sees only what the seat may see. The seat still counts as a human seat for match options.
+- **Diplomacy.** It acts like any AI commander: it sends and receives messages, and makes agreements, in the seat's name. Its messages are marked as coming from the stand-in, and the AI-to-AI messages option applies to it as to any commander. It never sees Public, the player's earlier messages, or a direct message from another human, which waits for the player.
+- **When the player returns.** A consultation in progress is canceled, the player gets the seat back, and orders already given stand until the player changes them. The player can read every message the stand-in sent or received, and what it agreed to. Other commanders may still expect the seat to keep those agreements, though the engine enforces none of them on a human. The stand-in's own agreement records have no effect while the player holds the seat, because a human keeps none.
+
+Decided December 12, 2026, and built with networked play (G6.1).
 
 **Pause on disconnect.** A match option for when no human is connected at all. It applies to matches that were set up with at least one human seat, so an AI-only match is never paused.
 
 | Value | What happens when every human has disconnected |
 |---|---|
 | **Any match** (the default) | The match pauses, with or without AI seats |
-| **All-human matches only** | A match with no AI seat pauses. A match with AI seats plays on, with the vacant seats on standing orders, and its model calls keep costing money |
+| **All-human matches only** | A match with no AI seat pauses. A match with AI seats plays on, with the vacant seats on standing orders or with the stand-in if they were handed over, and its model calls keep costing money |
 
 When a match pauses, the host saves it, stops the turn and beat timers, resolves nothing and starts no new AI consultation. A consultation that is already running may finish, and its orders are kept. The match resumes when any human rejoins, and the other vacant seats then follow the rules above.
 
@@ -81,7 +91,7 @@ Decided December 12, 2026. Not built yet: today's listener accepts connections f
 
 Decided December 12, 2026. A dedicated host is `AgentWars.Host` running a match with no window and no player of its own.
 
-- **Setup.** Match options, seats and AI commanders come from a settings file on the host machine. AI keys and the match password come from environment variables, not from that file.
+- **Setup.** Match options, seats, AI commanders and the stand-in commander come from a settings file on the host machine. AI keys and the match password come from environment variables, not from that file.
 - **In-match choices.** There is no host seat, so the first human seat makes the choices the host seat would, such as what to do when a player drops, or releasing a seat. While that player is away, the next connected human seat does. Nobody can change AI commander settings or see a key from a client.
 - **When everyone leaves.** The program keeps running, and the Pause on disconnect option decides what the match does.
 
@@ -89,14 +99,47 @@ A match hosted from inside a player's game is different: the host closes with th
 
 ---
 
+## How Many Sides
+
+Decided December 12, 2026, as an experiment. The reference stops at four sides on every map. The port lets each map set its own maximum:
+
+| Map | Maximum sides |
+|---|---|
+| Global | 6 |
+| Northern America, Southern Europe | 6 |
+| Eastern Europe, South America | 5 |
+| Australia and New Zealand, Central Asia, Libya, Egypt and Sudan, Maghreb, Middle Africa South, Northern Europe, Southern Asia West | 3 |
+| The other 12 regional maps | 4 |
+
+A regional map allows one side for each home region (a side group in its manifest), up to six. The reference already has these home regions, and stops at four sides anyway.
+
+- **The limit is data.** A regional map's maximum comes from its side groups, and the global map states its own. A match can't have more sides than the map has home regions. `SeatList.MaxSeats` is the ceiling for every map. No other code, message or screen may assume a number of sides.
+- **Two to four sides stay exactly as in the reference,** including AI prompts.
+- **Five and six have nothing to be compared with.** They need their own tests, then a playtest. Watch for crowded starts where home regions are close together, side colors that are hard to tell apart, long waits while battles are played one at a time, and the cost and length of AI prompts.
+- **Scaling back** means lowering a map's maximum for new matches. Keep the ceiling at six, so that saves and recordings with five or six sides still open.
+
+---
+
+## Names
+
+Decided December 12, 2026. Two seats may have the same name, and nobody is renamed or refused. These rules keep them apart:
+
+- **Every seat has a numbered flag,** human or AI, in its color and with its seat number. It is shown wherever the name is ([ux-specification.md](ux-specification.md), Status and Authority).
+- **Code identifies a seat by its ID, never by its name.** The reference looks some seats up by name, in its loss summaries for example, so two seats with one name are both treated as the first. Don't port that.
+- **Names are cleaned as in the reference** (`normalizeSideNickname`): at most 16 characters, and no parentheses, so a player can't type a false seat number in the "Human (2)" form.
+
+AI commanders are not affected. Their prompts name sides by home region, and no two sides share one.
+
+---
+
 ## Matches With No AI Seats
 
-Two to four humans can play with no AI commander, on any map and with every rule option. Such a match works like any other, with these differences:
+From two humans up to the map's maximum can play with no AI commander, on any map and with every rule option. Such a match works like any other, with these differences:
 
-- **No key and no model calls.** Creating, hosting, joining and finishing the match needs no OpenRouter account, for anyone.
+- **No key and no model calls.** Creating, hosting, joining and finishing the match needs no OpenRouter account, for anyone. The one exception is optional: a host who sets up a stand-in commander gives it a key.
 - **Turns** resolve as soon as every human seat is Ready. There are no consultations to wait for.
 - **Tactical battles** between humans are offered by default (see Tactical Battles).
-- **Diplomacy** happens in Public and direct messages. Stances, recorded agreements and propaganda belong to AI commanders in the reference, so they do not appear, and the engine enforces no deal between humans.
+- **Diplomacy** happens in Public and direct messages. Stances, recorded agreements and propaganda belong to AI commanders in the reference, so they do not appear unless a stand-in commander is playing a seat, and the engine enforces no deal between humans.
 - **Neutral** plays by the engine's rules, as in any match, and never calls a model.
 
 ---
@@ -147,7 +190,9 @@ Only the host seat changes match options and AI commander settings, as the singl
 
 ### Save and Load
 
-The host saves. A saved match records which seats are human. When it loads, each human seat starts vacant and is reclaimed by a client. The save format must allow a seat to be reclaimed by a different person, and say whether a human seat may be turned into an AI seat on load.
+Only the host saves. In a match hosted from a player's game, the host seat saves. A dedicated host saves by itself, and no client can ask it to. A save holds every seat's units, orders and messages, so it is never sent to a client. Decided December 12, 2026: this holds for the first release, and letting other players ask the host to save waits until playtesters want it.
+
+A saved match records which seats are human. When it loads, each human seat starts vacant and is reclaimed by a client. The save format must allow a seat to be reclaimed by a different person, and say whether a human seat may be turned into an AI seat on load.
 
 ### Knocked-Out Humans
 
@@ -192,7 +237,7 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 | Tactical battles with several humans | Decided December 11, 2026 | Match option. The default is human-against-AI only, or every battle when all seats are human (added December 12, 2026). A watcher sees only what their own seat can see |
 | What each human sees in charts, the relationship graph and replay | Decided December 11, 2026 | Only what their seat could know, until the match ends; then everything |
 | Messages between seats | Decided December 11, 2026 | Public messages to every human at once, plus direct messages to any one human or AI |
-| A disconnected human's seat | Decided December 11, 2026 | Standing orders with no pause by default. A match option pauses and asks the host: wait, standing orders, or hand the seat to an AI commander until the player rejoins |
+| A disconnected human's seat | Decided December 11, 2026 | Standing orders with no pause by default. A match option pauses and asks the host: wait, standing orders, or hand the seat to the stand-in commander until the player rejoins |
 | Turn timer | Decided December 11, 2026 | Optional, off by default. Unready human seats commit what they have; it never cuts off an AI consultation. Live battles get a beat timer whenever it's on |
 | What a knocked-out human sees | Decided December 11, 2026 | A match option while another human is still playing: own view by default, or every side |
 | Whether a knocked-out human can send messages | Decided December 11, 2026 | A second match option beside it, off by default |
@@ -200,4 +245,9 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 | What happens when every human seat is vacant | Decided December 12, 2026 | The Pause on disconnect match option: any match pauses by default, or only all-human ones. Not built yet. The stub host still plays the remaining turns without them |
 | Who may connect and claim a seat | Decided December 12, 2026 | An optional password and a rejoin token for each player, with no encryption in the first release |
 | Who controls a match on a dedicated host | Decided December 12, 2026 | A settings file for setup, and the first connected human seat for in-match choices |
+| Which commander takes over a dropped seat | Decided December 12, 2026 | An optional stand-in commander set up on the host, with full diplomacy. Without one, a seat cannot be handed to an AI |
+| Whether two players may have the same name | Decided December 12, 2026 | Yes. A numbered flag goes with every name, and code identifies seats by ID |
+| How many sides a match may have | Decided December 12, 2026 | Each map sets its maximum: six on the global map, and one for each home region on a regional map, three to six today. An experiment, to be judged by playtests |
+| Who can save a match | Decided December 12, 2026 | Only the host. The file never goes to a client |
+| Side codes in unit IDs and AI prompts | Start of G3.1 | The reference has `h1` for its one human and `a1` to `a4` for AIs, and unit IDs start with them. Working assumption: `h1` to `h6` and `a1` to `a6`, each numbered in seat order, so a match the reference can play keeps its exact codes. A handed-over seat keeps its `h` code. Players see the numbered flag and name, not the code |
 | Reclaiming or converting seats on load | Start of G3.8 | Any client may reclaim a vacant human seat; the host seat may convert it to AI |

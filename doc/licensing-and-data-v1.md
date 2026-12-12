@@ -31,6 +31,13 @@ The generated packs are reused, so their terms carry over unchanged.
 
 **What the non-commercial term means for the port.** The game stays free, so the term is met. A free Steam build is planned after the GitHub release. It charges nothing, but confirm that a store release meets the term before publishing it. A paid build of any kind waits on permission from the EarthEnv authors or on replacement land-cover data.
 
+**Raw data that must not be used.** The folder of raw sources ([architecture-v1.md](architecture-v1.md), Raw Source Data) also holds data the reference has stopped using:
+
+- **WorldClim 2.1** (`worldclim/`). Its readme says "You are not allowed to redistribute these data." The reference replaced it with CHELSA for that reason. Don't build a pack from it.
+- **USGS/Esri Global Islands** (`USGSEsriWCMC_*`). The reference no longer uses it, and its terms haven't been checked here. Check them before any use.
+
+Using another field from a source already in the table adds no new terms. A new source needs a row in the table and an entry in the notices file first.
+
 **Elevation.** The 3D relief ships heights derived from GMTED2010 as a new pack ([architecture-v1.md](architecture-v1.md), Map Rendering). The source files don't ship. The design canvas's map renders used a different source, the Terrarium elevation tiles from AWS Terrain Tiles. The game doesn't use or ship those. Publishing the renders is a separate use, and that source requires attribution. The credits are in [.spec/mockups/README.md](../.spec/mockups/README.md). Show the same credits wherever else the renders are published, including the design canvas.
 
 **Map models.** Terrain hints and unit tokens are 3D models. Each must be self-made or carry a license that allows redistribution, such as CC0, with a credit in the notices file when the license asks for one.

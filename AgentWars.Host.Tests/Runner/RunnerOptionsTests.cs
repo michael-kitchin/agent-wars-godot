@@ -62,7 +62,7 @@ public sealed class RunnerOptionsTests
     [InlineData("local --turns")]
     [InlineData("local --port 5")]
     [InlineData("local --seats human")]
-    [InlineData("local --seats human,ai,ai,ai,ai")]
+    [InlineData("local --seats human,ai,ai,ai,ai,ai,ai")]
     [InlineData("local --seats human,0")]
     [InlineData("local --seats human,Ai")]
     [InlineData("local --turns 0")]
@@ -74,7 +74,7 @@ public sealed class RunnerOptionsTests
     [InlineData("host --port 65536")]
     [InlineData("host --port -1")]
     [InlineData("join")]
-    [InlineData("join --seat 5")]
+    [InlineData("join --seat 7")]
     [InlineData("join --seat seat2")]
     [InlineData("join --seat 2 --port 0")]
     [InlineData("join --seat 2 --turns 3")]
@@ -96,5 +96,22 @@ public sealed class RunnerOptionsTests
 
         Assert.Equal((RunnerMode.Host, 0, null), (host.Mode, host.Port, host.JoinSeat));
         Assert.Equal((RunnerMode.Join, 47800, new SeatId(2)), (join.Mode, join.Port, join.JoinSeat));
+    }
+
+    /// <summary>Six seats and the sixth joiner are accepted.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the command line allows the shared seat ceiling.</para>
+    /// <para>When to use: Run it after a change to the seat limits.</para>
+    /// <para>Expected outcome: Six seats in local mode, and a joiner for seat6.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void SixSeatsAreAccepted()
+    {
+        RunnerOptions local = RunnerOptions.Parse(["local", "--seats", "human,ai,human,ai,human,ai"]);
+        RunnerOptions join = RunnerOptions.Parse(["join", "--seat", "6"]);
+
+        Assert.Equal(6, local.Seats.Length);
+        Assert.Equal(new SeatId(6), join.JoinSeat);
     }
 }

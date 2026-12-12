@@ -26,6 +26,8 @@ Golden data exported from the reference is in `reference/`, and match recordings
 
 The reference is read-only from here. Never edit it as part of work in this repository.
 
+The raw data behind the map packs is on the owner's machine in `F:\Data`. When a task needs a different resolution or mix of fields, look there before you download or approximate anything. Read **Raw Source Data** in [doc/architecture-v1.md](doc/architecture-v1.md) first: the folder is read-only, builds and tests must not depend on it, and some of it must not be used.
+
 When you port behavior:
 
 - Read the reference document first, then the reference code to settle ambiguity. When the code shows a document here is wrong, correct the document.
