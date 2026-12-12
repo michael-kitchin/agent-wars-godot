@@ -74,4 +74,23 @@ public static class TestMaps
             profile, [.. homeRegions], strategic.ToImmutableSortedDictionary(), tactical.ToFrozenDictionary(),
             FrozenDictionary<HexCell, BirthCountry>.Empty, FrozenDictionary<HexCell, OriginArea>.Empty);
     }
+
+    /// <summary>Makes a copy of a map in which every home hex has one terrain.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test have a home with only land or only sea.</para>
+    /// <para>When to use: In tests.</para>
+    /// <para>Expected outcome: A map whose home hexes all have the given terrain.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map to copy.</param>
+    /// <param name="terrain">The terrain of every home hex.</param>
+    public static GameMap WithHomeTerrain(GameMap map, TerrainKind terrain)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        HashSet<HexCell> homeHexes = [.. map.Homes.SelectMany(home => home.Hexes)];
+        return map with
+        {
+            Hexes = map.Hexes.ToImmutableSortedDictionary(pair => pair.Key, pair => homeHexes.Contains(pair.Key) ? pair.Value with { Terrain = terrain } : pair.Value),
+        };
+    }
 }

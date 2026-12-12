@@ -34,4 +34,49 @@ public sealed record UnitOrigin(HexCell StrategicCell, HexCell? TacticalCell, Te
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public OriginArea? Area { get; init; }
+
+    /// <summary>The birth country's name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Read from the country.</para>
+    /// <para>When to use: For flags and display.</para>
+    /// <para>Expected outcome: The name, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? CountryName => Country?.Name;
+
+    /// <summary>The birth country's code.</summary>
+    /// <remarks>
+    /// <para>Purpose: The area's code, or else the country's.</para>
+    /// <para>When to use: For flags and bonuses.</para>
+    /// <para>Expected outcome: The code, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? CountryCode => Area?.CountryCode ?? Country?.Code;
+
+    /// <summary>The birth area's ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: The area's ID, or else the country's name.</para>
+    /// <para>When to use: For bonuses.</para>
+    /// <para>Expected outcome: The ID, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? AreaId => Area?.Id ?? Country?.Name;
+
+    /// <summary>The birth area's name.</summary>
+    /// <remarks>
+    /// <para>Purpose: The area's name, or else the country's name.</para>
+    /// <para>When to use: For display.</para>
+    /// <para>Expected outcome: The name, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? AreaName => Area?.Name ?? Country?.Name;
+
+    /// <summary>The ISO 3166-2 code of the birth area.</summary>
+    /// <remarks>
+    /// <para>Purpose: Read from the area.</para>
+    /// <para>When to use: For display.</para>
+    /// <para>Expected outcome: The code, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? SubdivisionCode => Area?.SubdivisionCode;
 }

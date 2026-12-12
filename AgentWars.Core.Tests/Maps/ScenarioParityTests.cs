@@ -53,6 +53,10 @@ public sealed class ScenarioParityTests
 
         List<string> differences = [.. ProfileDifferences(map.Profile, golden.GetProperty("profile")), .. HomeDifferences(map, golden.GetProperty("homes")),
             .. HexDifferences(map, golden.GetProperty("hexes")), .. FeatureDifferences(map, golden.GetProperty("features"))];
+        foreach (GoldenCase start in ScenarioGolden.Starts().Where(entry => entry.Text(0) == mapId))
+        {
+            differences.AddRange(ScenarioStartComparison.Differences(map, start).Select(difference => $"start {start.Args[1]}: {difference}"));
+        }
 
         Assert.True(differences.Count == 0, $"{mapId}: {differences.Count} differences. First: " + string.Join("; ", differences.Take(MaxShown)));
     }
