@@ -134,7 +134,7 @@ public sealed class RecordedProductionTests
     /// <param name="produced">The state after production.</param>
     /// <param name="owners">The owner of each seat name.</param>
     /// <param name="before">The recorded units before the turn.</param>
-    private static MatchState PayAndHire(RecordedTurn turn, GameMap map, MatchState produced, Dictionary<string, Owner> owners, Dictionary<UnitId, JsonElement> before)
+    internal static MatchState PayAndHire(RecordedTurn turn, GameMap map, MatchState produced, Dictionary<string, Owner> owners, Dictionary<UnitId, JsonElement> before)
     {
         HashSet<UnitId> advanced = [.. before.Where(pair => pair.Value[6].GetInt32() == 1).Select(pair => pair.Key)];
         (MatchState paid, _) = Payroll.Run(produced, new SeededRandomSources(), unit => MercenaryPrices.Upkeep(unit.Type, advanced.Contains(unit.Id)));
@@ -172,7 +172,7 @@ public sealed class RecordedProductionTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="value">The JSON value.</param>
-    private static HexCell Cell(JsonElement value) => HexCell.Parse(value.GetString() ?? string.Empty);
+    internal static HexCell Cell(JsonElement value) => HexCell.Parse(value.GetString() ?? string.Empty);
 
     /// <summary>Writes an owner with the name the recording uses.</summary>
     /// <remarks>
@@ -195,7 +195,7 @@ public sealed class RecordedProductionTests
     /// <param name="row">The recorded row.</param>
     /// <param name="owners">The owners by name.</param>
     /// <param name="before">The recorded rows by unit ID.</param>
-    private static MatchUnit Unit(JsonElement row, Dictionary<string, Owner> owners, Dictionary<UnitId, JsonElement> before)
+    internal static MatchUnit Unit(JsonElement row, Dictionary<string, Owner> owners, Dictionary<UnitId, JsonElement> before)
     {
         UnitId id = UnitId.TryParse(row[0].GetString()) ?? throw new InvalidDataException("Bad unit");
         JsonElement recorded = before[id];
@@ -218,7 +218,7 @@ public sealed class RecordedProductionTests
     /// <param name="start">A new match with the same seats.</param>
     /// <param name="owners">The owners by name.</param>
     /// <param name="before">The recorded rows by unit ID.</param>
-    private static MatchState Setup(RecordedTurn turn, MatchState start, Dictionary<string, Owner> owners, Dictionary<UnitId, JsonElement> before)
+    internal static MatchState Setup(RecordedTurn turn, MatchState start, Dictionary<string, Owner> owners, Dictionary<UnitId, JsonElement> before)
     {
         JsonElement result = turn.Result;
         GameMap map = RecordedStates.MapOf(turn.Match.GetProperty("mapId").GetString() ?? string.Empty);

@@ -26,9 +26,18 @@ internal static class MercenaryFixture
     /// <para>Expected outcome: The map and the opening state.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static (GameMap Map, MatchState State) Start(bool fog, params SeatKind[] kinds)
+    public static (GameMap Map, MatchState State) Start(bool fog, params SeatKind[] kinds) => StartOn("caribbean", fog, kinds);
+
+    /// <summary>Starts a match on a chosen map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Matches of five or six seats need a larger map than the Caribbean.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The map and the opening state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static (GameMap Map, MatchState State) StartOn(string mapId, bool fog, params SeatKind[] kinds)
     {
-        GameMap map = GameMapLoader.Load(PackFolder.Root(), "caribbean");
+        GameMap map = GameMapLoader.Load(PackFolder.Root(), mapId);
         var request = new NewMatchRequest(new MatchSettings(GameSize.Small, new VictorySettings(VictoryRule.LastSideStanding, null), fog), [.. kinds.Select(kind => new SeatRequest(kind))], 12345);
         return (map, MatchSetup.Create(map, request, new SeededRandomSources()));
     }

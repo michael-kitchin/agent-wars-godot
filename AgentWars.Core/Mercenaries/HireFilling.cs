@@ -31,7 +31,17 @@ public readonly record struct SeatHireOrder(SeatId Seat, HireOrder Order);
 /// <param name="Seat">The seat.</param>
 /// <param name="Hired">The units that were raised or rehired.</param>
 /// <param name="Unfilled">The orders that filled no unit.</param>
-public sealed record SeatHires(SeatId Seat, int Hired, int Unfilled);
+public sealed record SeatHires(SeatId Seat, int Hired, int Unfilled)
+{
+    /// <summary>The reserved credits that went back to the seat because orders were not filled in full.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the seat what its refused hires gave back.</para>
+    /// <para>When to use: In a turn report.</para>
+    /// <para>Expected outcome: Zero when every order was filled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int Refunded { get; init; }
+}
 
 /// <summary>The result of filling the hire orders.</summary>
 /// <remarks>
@@ -96,6 +106,7 @@ public static class HireFilling
         Dictionary<SeatId, int> hired = [];
         Dictionary<SeatId, int> unfilled = [];
         Dictionary<HexCell, int> used = [];
+        Dictionary<SeatId, int> refunded = [];
         foreach ((SeatId seat, HireOrder order) in orders)
         {
             if (!current.Seats.First(candidate => candidate.Id == seat).IsActive)
@@ -104,7 +115,8 @@ public static class HireFilling
             }
 
             (MatchState next, int filled) = order.Kind == HireKind.Raise ? Raise(map, current, seat, order, used) : Rehire(map, current, seat, order);
-            current = Refund(next, seat, order, filled);
+            (current, int back) = Refund(next, seat, order, filled);
+            refunded[seat] = refunded.GetValueOrDefault(seat) + back;
             if (filled > 0)
             {
                 hired[seat] = hired.GetValueOrDefault(seat) + filled;
@@ -116,7 +128,7 @@ public static class HireFilling
         }
 
         current = current with { Seats = [.. current.Seats.Select(seat => seat with { HireOrders = [] })] };
-        ImmutableArray<SeatHires> report = [.. current.Seats.Where(seat => hired.ContainsKey(seat.Id) || unfilled.ContainsKey(seat.Id)).Select(seat => new SeatHires(seat.Id, hired.GetValueOrDefault(seat.Id), unfilled.GetValueOrDefault(seat.Id)))];
+        ImmutableArray<SeatHires> report = [.. current.Seats.Where(seat => hired.ContainsKey(seat.Id) || unfilled.ContainsKey(seat.Id)).Select(seat => new SeatHires(seat.Id, hired.GetValueOrDefault(seat.Id), unfilled.GetValueOrDefault(seat.Id)) { Refunded = refunded.GetValueOrDefault(seat.Id) })];
         return new HireOutcome(current, report);
     }
 
@@ -210,21 +222,21 @@ public static class HireFilling
     /// <remarks>
     /// <para>Purpose: The reserved credits divided by the count, rounded down, for each unit that was not hired.</para>
     /// <para>When to use: After each order.</para>
-    /// <para>Expected outcome: The state with the refund added to the seat's credits.</para>
+    /// <para>Expected outcome: The state with the refund added to the seat's credits, and the refund.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="state">The match.</param>
     /// <param name="seat">The seat that ordered.</param>
     /// <param name="order">The order.</param>
     /// <param name="filled">The units that were hired.</param>
-    private static MatchState Refund(MatchState state, SeatId seat, HireOrder order, int filled)
+    private static (MatchState State, int Amount) Refund(MatchState state, SeatId seat, HireOrder order, int filled)
     {
         if (order.ReservedCredits <= 0 || filled >= order.Count)
         {
-            return state;
+            return (state, 0);
         }
 
         int refund = (order.Count - filled) * (order.ReservedCredits / order.Count);
-        return refund <= 0 ? state : state.WithSeat(seat, own => own with { Credits = own.Credits + refund });
+        return refund <= 0 ? (state, 0) : (state.WithSeat(seat, own => own with { Credits = own.Credits + refund }), refund);
     }
 }
