@@ -159,6 +159,12 @@ The reference assumes one human everywhere: `HUMAN_SEAT_ID` appears in 103 of it
 
 Unchanged in principle: each seat sees its own fog. The difference is enforcement. The reference's main process holds the full state and its screen draws the human's fog. The port's host sends each client only its seat's view, so a modified client cannot see through fog.
 
+**Decided (December 12, 2026): every seat, human or AI, is told the current controller and fortifications of every hex it has ever explored, even when the hex is out of sight.** The reference's data hides no control. Its screen shows its human the controller only of hexes in sight and of home regions, but its AI commanders learn the current controller and fortifications of all explored hexes. In the port every seat learns what those commanders learn, so a human sees a capture or a new fortification in a place explored earlier, out of sight, and the AI briefings stay the same. Units on such a hex are not shown. A hex that the seat has not explored and that is in no home region has no controller in its view, and a hex that the seat controls is always known. One rule in `SeatPerspective` serves the view and every refusal, so a refusal never says more than the view.
+
+**What a view holds.** `MatchViewProjection` lists each member on purpose. Public: map, turn, phase, settings, each seat's nickname, code, home and knockout, the result, the controller of every home-region hex and, in a match with a turn limit, each side's count of city hexes. The seat's own: units, standing orders, queues, stored points, credits, hire orders and last report. From its perspective: other units on visible hexes (ID, owner, hex, display number), the controllers and fortified counts it may know, and its hex and unit intel. With fog off a view holds every unit, controller and fortified count and no intel. A view never holds the seed, or another seat's orders, queues, points, credits, hires, sequences or intel. A knocked-out seat gets the same projection, which is the Own view default below.
+
+**What a refusal says.** A unit that the seat does not own gets the text of a unit that does not exist, for orders, cancellations, dismissals, rehires and moves, so a refusal never says that a hidden unit is there.
+
 ### Mercenaries and Hires
 
 - **Hire numbers count for each seat.** A gap in a number shared by all seats would tell a seat that another seat had hired.

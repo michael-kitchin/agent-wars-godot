@@ -5,6 +5,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.State;
@@ -106,6 +107,15 @@ public sealed record MatchSeat(SeatId Id, SeatKind Kind, SideCode Code, HomeRegi
         var next = last with { LastDisplayOrder = last.LastDisplayOrder + 1 };
         return (next.LastDisplayOrder, this with { Sequences = Sequences.SetItem(type, next) });
     }
+
+    /// <summary>What the last resolved turn did to the seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the seat's report in the state, so a client that joins or reconnects, and a knocked-out seat, can read what happened to it.</para>
+    /// <para>When to use: Set by <see cref="StrategicTurn"/> when a turn resolves, and shown in the seat's own view only.</para>
+    /// <para>Expected outcome: Null until the first turn resolves.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TurnReport? LastTurn { get; init; }
 
     /// <summary>The nickname that the player chose.</summary>
     /// <remarks>

@@ -54,7 +54,9 @@ public static class StrategicTurn
         HireOutcome hires = HireFilling.Fill(map, paid, random);
         MatchState finished = TurnLifecycle.FinishTurn(hires.State, map);
         MatchState known = IntelRefresh.Apply(map, finished, traversed);
-        return new TurnResult(known, Reports(map, known, resolving, built, deserted, hires, changes));
+        ImmutableArray<TurnReport> reports = Reports(map, known, resolving, built, deserted, hires, changes);
+        MatchState reported = known with { Seats = [.. known.Seats.Select(seat => seat with { LastTurn = reports.FirstOrDefault(report => report.Seat == seat.Id) })] };
+        return new TurnResult(reported, reports);
     }
 
     /// <summary>Follows the standing orders and merges the explicit moves.</summary>

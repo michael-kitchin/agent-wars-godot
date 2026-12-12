@@ -96,3 +96,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Control and production | 4 | 0 | 0 | 0 | |
 | Mercenaries and knockouts | 3 | 0 | 0 | 0 | |
 | A whole turn | 4 | 0 | 0 | 0 | |
+| Seat edits and seat views | 4 | 0 | 0 | 0 | |
