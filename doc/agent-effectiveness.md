@@ -97,3 +97,5 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Mercenaries and knockouts | 3 | 0 | 0 | 0 | |
 | A whole turn | 4 | 0 | 0 | 0 | |
 | Seat edits and seat views | 4 | 0 | 0 | 0 | |
+| The host plays the real match and the stub is deleted | 6 | 0 | 1 | 0 | |
+| The console runner plays a real map | 0 | 0 | 0 | 0 | |

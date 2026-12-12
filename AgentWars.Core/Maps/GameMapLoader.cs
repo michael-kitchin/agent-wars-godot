@@ -42,6 +42,30 @@ public static class GameMapLoader
     /// </remarks>
     private const TerrainKind NoDataFallback = TerrainKind.Water;
 
+    /// <summary>Reads how many sides a map takes, without loading the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a program refuse a seat list that is too long before it reads any large pack. The global map takes six sides. A region's limit is in its manifest, which is small.</para>
+    /// <para>When to use: Before <see cref="Load"/>, when the number of seats is known.</para>
+    /// <para>Expected outcome: The most sides a match on the map may have.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentException">The ID is not a map in the catalog, raised before any file is touched.</exception>
+    /// <exception cref="InvalidDataException">The manifest is missing or damaged.</exception>
+    /// <param name="packFolder">The folder that holds the global packs and a <c>regions</c> folder.</param>
+    /// <param name="mapId">The map ID.</param>
+    public static int ReadMaxSides(string packFolder, string mapId)
+    {
+        if (!MapCatalog.Exists(mapId))
+        {
+            throw new ArgumentException($"'{mapId}' is not a map.", nameof(mapId));
+        }
+
+        GameLog.Debug("Reading the number of sides of {0}", mapId);
+        return string.Equals(mapId, MapCatalog.GlobalId, StringComparison.Ordinal)
+            ? MapCatalog.Global.MaxSides
+            : RegionManifestReader.Read(PackPaths.Manifest(packFolder, mapId)).ToProfile().MaxSides;
+    }
+
+
     /// <summary>Loads a map by ID.</summary>
     /// <remarks>
     /// <para>Purpose: Reads the packs under the pack folder, checks them, and builds the map.</para>

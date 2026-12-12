@@ -16,10 +16,10 @@ public sealed class TwoProcessMatchTests
     /// <remarks>
     /// <para>Purpose: Turns a hang into a failure.</para>
     /// <para>When to use: Used by each test.</para>
-    /// <para>Expected outcome: Thirty seconds.</para>
+    /// <para>Expected outcome: A minute, which leaves time to load the map in each process.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly TimeSpan MatchLimit = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan MatchLimit = TimeSpan.FromSeconds(60);
 
     /// <summary>Plays three seat lists across processes.</summary>
     /// <remarks>

@@ -41,6 +41,6 @@ internal static class JoinMatch
         GameLog.Debug("Joining port {0} as {1}", options.Port, options.JoinSeat);
         SeatId seat = options.JoinSeat ?? throw new InvalidOperationException("The join mode needs a seat.");
         ITransport<ClientMessage, HostMessage> transport = await SocketConnector.ConnectAsync(options.Port, ConnectTimeout, cancellationToken).ConfigureAwait(false);
-        return await LoggedPlayer.PlayAsync(transport, seat, mapId => PackFolders.LoadAsync(options, mapId).GetAwaiter().GetResult(), cancellationToken).ConfigureAwait(false);
+        return await LoggedPlayer.PlayAsync(transport, seat, mapId => PackFolders.Load(options, mapId), cancellationToken).ConfigureAwait(false);
     }
 }

@@ -1,0 +1,61 @@
+using AgentWars.Host.Tests.Support;
+
+namespace AgentWars.Host.Tests.Transports;
+
+/// <summary>Tests the exit codes of the host program.</summary>
+/// <remarks>
+/// <para>Purpose: Proves a command line that cannot be played ends with the usage line and exit code 2, and a match that is played ends with 0.</para>
+/// <para>When to use: Runs only in the full test run, because it starts operating system processes.</para>
+/// <para>Expected outcome: The exit codes and the usage line.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+[Trait("Category", "TwoProcess")]
+public sealed class ExitCodeTests
+{
+    /// <summary>A line the program cannot play gives the usage line and exit code 2.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves bad options, an unknown map and too many seats are usage errors.</para>
+    /// <para>When to use: Run it after a change to the command line.</para>
+    /// <para>Expected outcome: Exit code 2 and a line that starts with Usage.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="arguments">The arguments, separated by spaces.</param>
+    [Theory]
+    [InlineData("local --map atlantis")]
+    [InlineData("local --seats human,ai,ai,ai,ai --map western_europe")]
+    [InlineData("local --data /no/such/folder/anywhere")]
+    [InlineData("local --turns 0")]
+    public async Task UnplayableLineGivesUsageAndCodeTwo(string arguments)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        limit.CancelAfter(TimeSpan.FromSeconds(30));
+        await using ChildProcess process = ChildProcess.Start(arguments.Split(' '));
+
+        int code = await process.WaitForExitAsync(limit.Token);
+
+        Assert.Equal(2, code);
+        Assert.Contains(process.Output, line => line.Contains("Usage:", StringComparison.Ordinal));
+    }
+
+    /// <summary>A short match on a real map exits with 0 and logs each human seat's finish.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the documented console run: one finished line for each human seat and one for the match.</para>
+    /// <para>When to use: Run it after a change to the runner.</para>
+    /// <para>Expected outcome: Exit code 0 and the log lines.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task PlayedMatchExitsWithZero()
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        limit.CancelAfter(TimeSpan.FromSeconds(60));
+        await using ChildProcess process = ChildProcess.Start("local", "--seats", "human,ai,human", "--map", "western_europe", "--turns", "3");
+
+        int code = await process.WaitForExitAsync(limit.Token);
+
+        Assert.Equal(0, code);
+        Assert.Contains(process.Output, line => line.Contains("seat1 finished 3 turns", StringComparison.Ordinal));
+        Assert.Contains(process.Output, line => line.Contains("seat3 finished 3 turns", StringComparison.Ordinal));
+        Assert.Contains(process.Output, line => line.Contains("Match finished after 3 turns", StringComparison.Ordinal));
+    }
+}

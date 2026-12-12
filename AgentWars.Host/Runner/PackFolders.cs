@@ -39,9 +39,56 @@ internal static class PackFolders
         throw new DirectoryNotFoundException("The map packs were not found. Give the folder with --data.");
     }
 
+    /// <summary>Checks the map and the seat count against the pack folder, before any large pack is read.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns a missing pack folder, a missing manifest or a seat list that is longer than the map takes into a usage error, so the program ends with the usage line and not with a failure in the middle of a match.</para>
+    /// <para>When to use: At startup, right after the command line is parsed.</para>
+    /// <para>Expected outcome: Returns when the command line can be played. A joiner is only checked for its pack folder, because it learns the map from the host.</para>
+    /// </remarks>
+    /// <param name="options">The command line.</param>
+    /// <exception cref="FormatException">The pack folder does not exist, the manifest of the map cannot be read, or the seats do not fit the map.</exception>
+    public static void Check(RunnerOptions options)
+    {
+        GameLog.Debug("Checking the map and the seats");
+        string folder;
+        try
+        {
+            folder = Find(options);
+        }
+        catch (DirectoryNotFoundException exception)
+        {
+            throw new FormatException(exception.Message, exception);
+        }
+
+        if (!Directory.Exists(folder))
+        {
+            throw new FormatException($"The map pack folder {folder} does not exist.");
+        }
+
+        if (options.Mode == RunnerMode.Join)
+        {
+            return;
+        }
+
+        int sides;
+        try
+        {
+            sides = GameMapLoader.ReadMaxSides(folder, options.MapId);
+        }
+        catch (Exception exception) when (exception is InvalidDataException or IOException)
+        {
+            throw new FormatException($"The packs of {options.MapId} cannot be read: {exception.Message}", exception);
+        }
+
+        if (options.Seats.Length > sides)
+        {
+            throw new FormatException($"{options.MapId} takes at most {sides} seats, not {options.Seats.Length}.");
+        }
+    }
+
     /// <summary>Loads one map from the pack folder of a command line.</summary>
     /// <remarks>
-    /// <para>Purpose: Reads and checks the packs off the caller's thread, because a global map takes seconds.</para>
+    /// <para>Purpose: Reads and checks the packs.</para>
     /// <para>When to use: Once for each match this process plays or joins.</para>
     /// <para>Expected outcome: The map.</para>
     /// </remarks>
@@ -49,10 +96,22 @@ internal static class PackFolders
     /// <param name="mapId">The ID of the map to load.</param>
     /// <exception cref="DirectoryNotFoundException">The pack folder was not found.</exception>
     /// <exception cref="InvalidDataException">A pack is missing or fails its checks.</exception>
-    public static Task<GameMap> LoadAsync(RunnerOptions options, string mapId)
+    public static GameMap Load(RunnerOptions options, string mapId)
     {
         string folder = Find(options);
         GameLog.Debug("Loading the map {0}", mapId);
-        return Task.Run(() => GameMapLoader.Load(folder, mapId));
+        return GameMapLoader.Load(folder, mapId);
     }
+
+    /// <summary>Loads one map off the caller's thread.</summary>
+    /// <remarks>
+    /// <para>Purpose: A global map takes seconds to read, so the host loads it without blocking its caller.</para>
+    /// <para>When to use: Once for each match this process plays.</para>
+    /// <para>Expected outcome: The map.</para>
+    /// </remarks>
+    /// <param name="options">The command line.</param>
+    /// <param name="mapId">The ID of the map to load.</param>
+    /// <exception cref="DirectoryNotFoundException">The pack folder was not found.</exception>
+    /// <exception cref="InvalidDataException">A pack is missing or fails its checks.</exception>
+    public static Task<GameMap> LoadAsync(RunnerOptions options, string mapId) => Task.Run(() => Load(options, mapId));
 }

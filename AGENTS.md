@@ -8,7 +8,7 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 ## The Project
 
-This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a stub host loop. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, and the home loss, knockout and win rules are ported, but the host does not use them yet, and the other reference rules are not ported. The rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
+This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power, weather and the AI's own order rules are not ported yet. The rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
 
 The design rules in [doc/architecture-v1.md](doc/architecture-v1.md) do not bend. Read them before you write any code:
 
@@ -103,24 +103,26 @@ A fresh clone holds only the zipped map packs in `data/generated/`. Nothing buil
 - `zip FILE...` or `zip --region ID` rebuilds zips from extracted JSON and updates `SHA256SUMS`.
 - `verify` checks every pack against `SHA256SUMS`.
 
-### Playing a Stub Match
+### Playing a Match
 
-To play a ten-turn stub match in one process, with one scripted player for each human seat:
+To play a ten-turn match in one process, with one scripted player for each human seat:
 
 ```powershell
-dotnet run --project AgentWars.Host -- local --seats human,ai,human
+dotnet run --project AgentWars.Host -- local --seats human,ai,human --map western_europe
 ```
 
-It logs one `seatN finished 10 turns` line for each human seat and then `Match finished after 10 turns`. It exits with 0 on success, 1 on a failure or Ctrl+C, and 2 with a usage line for bad options.
+`--map` is a map ID and defaults to `global`, which takes a few seconds to load and up to six seats. A region takes two to four. `--data` names the folder of the map packs, and defaults to `data/generated` beside `AgentWars.slnx`, so the packs must be unpacked first (see **Map Packs**). `--turns` and `--seed` set the length and the seed. The scripted players march infantry toward hexes they do not hold and keep one hex building, and they never fight yet.
+
+It logs one `seatN finished 10 turns` line for each human seat and then `Match finished after 10 turns`. It exits with 0 on success, 1 on a failure or Ctrl+C, and 2 with the usage line for bad options, an unknown map, a missing pack folder or more seats than the map takes.
 
 To play across two processes on this machine, start the host in one terminal and a joiner in another. The host plays the first human seat itself, and either process may start first because the joiner retries for 30 seconds:
 
 ```powershell
-dotnet run --project AgentWars.Host -- host --seats human,human --port 47800
+dotnet run --project AgentWars.Host -- host --seats human,human --map western_europe --port 47800
 dotnet run --project AgentWars.Host -- join --seat 2 --port 47800
 ```
 
-The host logs `Listening on port N` (`--port 0` picks a free port), and the joiner logs `seat2 finished 10 turns`. The listener accepts connections from this machine only and has no sign-in.
+The host logs `Listening on port N` (`--port 0` picks a free port), and the joiner logs `seat2 finished 10 turns`. The joiner needs no map option: the first view names the map, and it loads that map from its own `--data` folder. The listener accepts connections from this machine only and has no sign-in.
 
 ### Godot Setup
 
