@@ -57,6 +57,16 @@ python tools/check_scene.py
 python learning/HexToy/check_scene.py
 ```
 
+Tests in the `TwoProcess` category start the host program as separate operating system processes. They are slow, so targeted runs leave them out with the filter above, and a full run of the solution includes them.
+
+Build before every import, load check or scene edit, because Godot runs the last built assembly. Godot exits with code 0 even when a script fails, so both `check_scene.py` scripts read its output instead.
+
+When a check cannot run, such as when Godot is not installed, say so in your summary. Do not report it as passed.
+
+When you add a project, script, or check, add its command to this section.
+
+### Playing a Stub Match
+
 To play a ten-turn stub match in one process, with one scripted player for each human seat:
 
 ```powershell
@@ -73,14 +83,6 @@ dotnet run --project AgentWars.Host -- join --seat 2 --port 47800
 ```
 
 The host logs `Listening on port N` (`--port 0` picks a free port), and the joiner logs `seat2 finished 10 turns`. The listener accepts connections from this machine only and has no sign-in.
-
-Tests in the `TwoProcess` category start the host program as separate operating system processes. They are slow, so targeted runs leave them out with the filter above, and a full run of the solution includes them.
-
-Build before every import, load check or scene edit, because Godot runs the last built assembly. Godot exits with code 0 even when a script fails, so `check_scene.py` reads its output instead.
-
-When a check cannot run, such as when Godot is not installed, say so in your summary. Do not report it as passed.
-
-When you add a project, script, or check, add its command to this section.
 
 ### Godot Setup
 

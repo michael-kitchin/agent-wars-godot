@@ -19,7 +19,7 @@ public sealed class StubOrderScriptTests
     /// <summary>The script moves the unit chosen by the turn number one cell toward the middle.</summary>
     /// <remarks>
     /// <para>Purpose: Proves rotation and direction.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the stub script.</para>
     /// <para>Expected outcome: Turn 2 moves the second unit from cell 2 to 3 on a 12-cell line, and a unit past the middle moves down.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -36,7 +36,7 @@ public sealed class StubOrderScriptTests
     /// <summary>A unit already at the middle and a seat with no units give no orders.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the script never makes an illegal or empty move.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the stub script.</para>
     /// <para>Expected outcome: An empty list in both cases.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

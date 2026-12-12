@@ -34,7 +34,7 @@ These rules do not bend. Everything else in this document may change as the port
 | `reference/` | Recordings and golden data exported from the reference build, described in [reference/README.md](../reference/README.md). It holds the H3 golden files; the recordings are not made yet | Built in G0.1 |
 | `learning/` | `HexToy`, a disposable Godot .NET toy that taught the toolchain in G0.2. It is not part of the port, and nothing references it | Nothing in the port |
 
-Every project targets `net10.0`, except the disposable toy in `learning/`. The solution, the strict analyzers and the `Host`, `Presentation` and `Godot` shells are built. `Core` so far holds the seat list, a stub game and the commanders, and the rest of the contents above are target design.
+Every project targets `net10.0`, except the disposable toy in `learning/`. The solution and the strict analyzers are in place. `Core` so far holds the logger, the seat list, a stub game and the commander pool with a scripted commander. `Host` holds the session, the protocol, both transports and the console program. `Presentation` and `Godot` are shells. The rest of the contents above is target design.
 
 The split between `Core`, `Host` and `Presentation` may collapse into fewer projects if it turns out to cost more than it saves. The rule that matters is that none of them references Godot.
 
@@ -46,7 +46,7 @@ The split between `Core`, `Host` and `Presentation` may collapse into fewer proj
 - **Seat views are projections.** After each state change, the host builds one immutable view per seat: what that seat can see under fog, its own orders and queues, its messages, and the match facts every seat may know. A view is plain data.
 - **SQLite is persistence, not the working store.** At each turn boundary the host hands a database worker an immutable copy of the state to write behind play. AI memory, consultation logs and recordings go through the same worker.
 - **Save is flush, then copy.** Saving waits for pending writes, then copies the database with SQLite's online backup. Loading restores the file and rebuilds the in-memory state.
-- **Randomness belongs to the host.** One seeded generator, behind an interface with a seeded implementation for play and a replay implementation for tests. Clients never roll.
+- **Randomness belongs to the host.** One seeded generator, behind an interface with a seeded implementation for play and a replay implementation for tests. Clients never roll. The interface is `IRandomSource`. `SeededRandomSource` is built and uses the reference's mulberry32 generator, so a seed gives the same draws in both builds. The replay implementation is not built yet.
 
 This keeps database marshaling and model calls off the UI's critical path, which the v1.1 plan identified as the cause of UI freezes in the reference build.
 
@@ -60,15 +60,19 @@ This keeps database marshaling and model calls off the UI's critical path, which
 
 A match is a **host session** with a seat list of two to four sides, matching the reference's `MIN_SEATS` and `MAX_SEATS`. Each seat has a kind (human or AI), a side, a nickname, and for an AI seat its commander settings: model, key, reasoning, provider and doctrine. A human seat may be **claimed** by one connected client or be **vacant**. An AI seat is driven by the host's commander pool.
 
+**As built,** a seat has a neutral ID (`seat1` to `seat4`), a kind and a nickname. The ID never says whether the seat is human or AI. The side and the commander settings come with the code that uses them.
+
 ### The Host Session as Built
 
 Built today, with a stub game and no reference rules, in `AgentWars.Host/Sessions`:
 
 - **One event queue.** `HostSession.RunAsync` is the only code that touches the game state. It reads one bounded queue of events (client attached, request received, client dropped, consultation settled) and handles them one at a time, so nothing needs a lock.
-- **One reader and one writer for each client.** The reader posts requests, then a drop event when the connection ends. The writer sends from a bounded queue of 256 messages. A client whose queue fills is cut off, so a slow client cannot stall the loop.
+- **One reader and one writer for each client.** The reader posts requests, then a drop event when the connection ends. The writer sends from a bounded queue of 256 messages. A client whose queue fills is cut off, so a slow client cannot stall the loop. A view that has not been sent yet is replaced by a newer one instead of taking another place in the queue, so requests from one client cannot get another client cut off. Any failure in one connection drops that client only.
 - **The commander pool.** One consultation for each AI seat runs against a deadline in `AgentWars.Core`, off the loop, and posts its answer as an event. A timeout, a failure or illegal orders count as no orders.
 - **The host decides the seat.** Only the claim request names a seat. Every other request is for the seat the connection holds.
-- **Waiting rules.** The first turn waits until every human seat has been claimed once. After that a turn resolves when every seat has committed or is a vacant human seat. Committed orders resolve in seat order, so a seed gives one result.
+- **Waiting rules.** The first turn waits until every human seat has been claimed once. After that a turn resolves when every seat has committed or is a vacant human seat. If every human seat is vacant, the match plays on without them ([multiplayer-v1.md](multiplayer-v1.md), Open Decisions).
+- **Resolution order.** Committed orders resolve in seat order, not arrival order, so the same seed and orders give the same result.
+- **The end of a match.** After the last turn, each seated client gets its final view. The host then waits up to two seconds for the clients to close before it closes the connections itself. A cancelled match does not wait.
 
 ### The Protocol
 
@@ -88,9 +92,31 @@ The protocol has two transports behind one interface:
 - **In-process** for single-player and for tests. The host runs in the client's process and messages are method calls on immutable records.
 - **Socket** for networked play. The host runs inside one player's game (a listen host) or as `AgentWars.Host` with no window (a dedicated host). Messages are serialized as JSON. Start with LAN and direct connection.
 
-**As built,** both transports are behind `ITransport`. The socket transport sends one UTF-8 JSON message per line, at most 64 KB, and the listener accepts connections from this machine only and has no sign-in. The in-process transport passes the same records through channels. Of the message kinds above, the protocol so far has claim, Ready with orders, un-Ready, the seat view, rejections and match end.
-
 Godot's own high-level multiplayer API targets real-time scene replication. A host-authoritative, simultaneous-turn game mostly needs plain messages, so the protocol uses its own small message layer and treats Godot networking as optional plumbing.
+
+### The Protocol as Built
+
+The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, each is a JSON object with camelCase names, and its `kind` field says which message it is:
+
+| Direction | `kind` | Contents |
+|---|---|---|
+| Client to host | `claimSeat` | The seat to claim |
+| Client to host | `ready` | The turn number and all of the seat's orders for it |
+| Client to host | `unready` | The turn number |
+| Host to client | `seatView` | The seat's view, and the public status of every seat |
+| Host to client | `rejected` | A reason and one sentence of detail |
+| Host to client | `matchEnded` | The seat's final view |
+
+**Views.** Every seated client gets a new `seatView` after each accepted request, settled consultation, dropped player and resolved turn. Each view is complete, so a client that reads slowly may get only the newest of several. The seat statuses in it give each seat's ID, kind, nickname and phase: vacant, planning or ready. A client with no seat gets no views.
+
+**Ready.** There is no message for draft orders. A second `ready` in the same turn replaces the first. A `ready` or `unready` that names a turn other than the current one is rejected.
+
+**Rejections.** A refused request changes nothing, and the client stays connected. The reasons are in `RejectionReason`. An order for another seat's unit and an order for a unit that does not exist get the same text, so a rejection never reveals a hidden unit. A message that cannot be decoded is different: the host drops that client.
+
+**Transports.** Both are behind `ITransport`:
+
+- **Socket.** It sends one UTF-8 JSON message per line, at most 64 KB (`SocketLimits.MaxLineBytes`). The listener accepts connections from this machine only and has no sign-in, so any local client may claim any vacant human seat.
+- **In-process.** It passes the same records through channels that have no limit. An in-process client that stops reading is not cut off, and its unread messages stay in memory.
 
 ---
 

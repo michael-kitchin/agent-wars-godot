@@ -17,7 +17,7 @@ public sealed class SocketListenerTests
     /// <summary>Connecting to a port nobody listens on times out.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a joiner gives up after its limit.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to the listener or the connector.</para>
     /// <para>Expected outcome: A TimeoutException.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -37,7 +37,7 @@ public sealed class SocketListenerTests
     /// <summary>Cancelling a wait for a client ends it.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the accept loop can be stopped.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to the listener or the connector.</para>
     /// <para>Expected outcome: An OperationCanceledException.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -56,7 +56,7 @@ public sealed class SocketListenerTests
     /// <summary>A client connects and resets at once, then another connects.</summary>
     /// <remarks>
     /// <para>Purpose: Proves one bad client cannot stop the listener.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to the listener or the connector.</para>
     /// <para>Expected outcome: The next client is accepted.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

@@ -7,14 +7,14 @@ namespace AgentWars.Host.Tests.Sessions;
 
 /// <summary>Tests that one loop plays every seat list, with only the list changing.</summary>
 /// <remarks>
-/// <para>Purpose: Proves the first claim of the milestone: adding a seat, human or AI, needs no change outside the seat list.</para>
+/// <para>Purpose: Proves that adding a seat, human or AI, needs no change outside the seat list.</para>
 /// <para>When to use: Runs with the host tests.</para>
 /// <para>Expected outcome: All tests pass.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class HostSessionSeatListTests
 {
-    /// <summary>The seat lists the milestone names, written as H for human and A for AI.</summary>
+    /// <summary>Seat lists of two, three and four seats, written as H for human and A for AI.</summary>
     /// <remarks>
     /// <para>Purpose: Gives the theory below its cases.</para>
     /// <para>When to use: Read by the theory.</para>
@@ -26,7 +26,7 @@ public sealed class HostSessionSeatListTests
     /// <summary>Ten turns play to the end for each seat list.</summary>
     /// <remarks>
     /// <para>Purpose: Proves every player and the session end after ten turns.</para>
-    /// <para>When to use: Runs for each seat code.</para>
+    /// <para>When to use: Run it after a change to the session loop.</para>
     /// <para>Expected outcome: Each human's final view is turn 11, and so is the session's state.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -60,7 +60,7 @@ public sealed class HostSessionSeatListTests
     /// <summary>Two runs of the same seat list and seed end in the same state.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a seed replays a match, whatever order messages arrive in.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to the session loop.</para>
     /// <para>Expected outcome: Equal unit cells and the same last roll.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

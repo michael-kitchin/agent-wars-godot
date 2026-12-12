@@ -16,7 +16,7 @@ public sealed class InProcessTransportTests
     /// <summary>The pair carries a message each way.</summary>
     /// <remarks>
     /// <para>Purpose: Proves both directions work.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the in-process transport.</para>
     /// <para>Expected outcome: Each end receives what the other sent.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -38,7 +38,7 @@ public sealed class InProcessTransportTests
     /// <summary>A close delivers what was sent first and then reports the end.</summary>
     /// <remarks>
     /// <para>Purpose: Proves no message is lost to a close.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the in-process transport.</para>
     /// <para>Expected outcome: The queued message, then null.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -57,7 +57,7 @@ public sealed class InProcessTransportTests
     /// <summary>Sending after the other end closed fails.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a client learns that the host is gone.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the in-process transport.</para>
     /// <para>Expected outcome: An IOException.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

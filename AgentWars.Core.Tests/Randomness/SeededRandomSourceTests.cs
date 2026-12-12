@@ -14,7 +14,7 @@ public sealed class SeededRandomSourceTests
     /// <summary>Seeds 1 and 4294967295 give the reference's first four draws.</summary>
     /// <remarks>
     /// <para>Purpose: Proves parity of the generator, including the wrap-around seed.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the generator.</para>
     /// <para>Expected outcome: Each draw times 2^32 equals the recorded integer.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

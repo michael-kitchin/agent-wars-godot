@@ -2,8 +2,10 @@ using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Views;
+using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Tests.Support;
+using AgentWars.Host.Transports;
 
 namespace AgentWars.Host.Tests.Sessions;
 
@@ -19,7 +21,7 @@ public sealed class HostSessionDropTests
     /// <summary>A client drops, the other player goes on, and a new client claims the seat.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a dropped seat is vacant at once, does not hold up the turn, and can be reclaimed.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to claims, drops or client connections.</para>
     /// <para>Expected outcome: Seat1 shows Vacant, turn 2 comes, and the new client gets turn 2 with seat1 Planning.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -32,19 +34,19 @@ public sealed class HostSessionDropTests
         await second.WaitForViewAsync(update => update.Seats.Length == 2 && update.View.TurnNumber == 1);
 
         await first.DisposeAsync();
-        await second.WaitForViewAsync(update => Phase(update, 1) == SeatPhase.Vacant);
+        await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
         await second.SendAsync(new ReadyRequest(1, []));
         await second.WaitForViewAsync(update => update.View.TurnNumber == 2);
         TestClient replacement = await harness.ConnectSeatedClientAsync(1);
         SeatViewUpdate view = await replacement.WaitForViewAsync(_ => true);
 
-        Assert.Equal((2, SeatPhase.Planning), (view.View.TurnNumber, Phase(view, 1)));
+        Assert.Equal((2, SeatPhase.Planning), (view.View.TurnNumber, SessionTestHarness.PhaseOf(view, 1)));
     }
 
     /// <summary>A client readies with a move and then drops.</summary>
     /// <remarks>
     /// <para>Purpose: Proves orders committed before a disconnect still count for that turn.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to claims, drops or client connections.</para>
     /// <para>Expected outcome: After a one-turn match the first seat's unit stands on cell 4.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -58,9 +60,9 @@ public sealed class HostSessionDropTests
         await first.WaitForViewAsync(_ => true);
 
         await first.SendAsync(new ReadyRequest(1, [new MoveOrder("seat1-unit3", 4)]));
-        await second.WaitForViewAsync(update => Phase(update, 1) == SeatPhase.Ready);
+        await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Ready);
         await first.DisposeAsync();
-        await second.WaitForViewAsync(update => Phase(update, 1) == SeatPhase.Vacant);
+        await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
         await second.SendAsync(new ReadyRequest(1, []));
         GameState final = await harness.Running;
 
@@ -70,7 +72,7 @@ public sealed class HostSessionDropTests
     /// <summary>A seat that had committed is reclaimed while the other human still plans.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the new client can finish the match even though the old orders still counted.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to claims, drops or client connections.</para>
     /// <para>Expected outcome: The new player and the other human both end on turn 4.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -82,12 +84,12 @@ public sealed class HostSessionDropTests
         TestClient second = await harness.ConnectSeatedClientAsync(2);
         await first.WaitForViewAsync(_ => true);
         await first.SendAsync(new ReadyRequest(1, [new MoveOrder("seat1-unit3", 4)]));
-        await second.WaitForViewAsync(update => Phase(update, 1) == SeatPhase.Ready);
+        await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Ready);
         await first.DisposeAsync();
-        await second.WaitForViewAsync(update => Phase(update, 1) == SeatPhase.Vacant);
+        await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
 
         Task<SeatView> replacement = harness.PlayAsync(1);
-        await second.WaitForViewAsync(update => Phase(update, 1) != SeatPhase.Vacant);
+        await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) != SeatPhase.Vacant);
         MatchEnded secondEnded = await second.PlayToEndAsync();
         SeatView replacementFinal = await replacement;
 
@@ -97,7 +99,7 @@ public sealed class HostSessionDropTests
     /// <summary>A client that stops reading and floods claims is cut off.</summary>
     /// <remarks>
     /// <para>Purpose: Proves one stuck client cannot stall the match for the others.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to claims, drops or client connections.</para>
     /// <para>Expected outcome: The stuck transport is disposed and the other player finishes the match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -114,14 +116,56 @@ public sealed class HostSessionDropTests
         Assert.Equal(4, final.TurnNumber);
     }
 
-    /// <summary>Finds the phase of one seat in a view.</summary>
+    /// <summary>A client that reads slowly keeps its seat while another client sends a flood of requests.</summary>
     /// <remarks>
-    /// <para>Purpose: Keeps the waits above short.</para>
-    /// <para>When to use: Called by the tests.</para>
-    /// <para>Expected outcome: The seat's phase.</para>
+    /// <para>Purpose: Proves one client's requests cannot fill another client's queue and get it cut off.</para>
+    /// <para>When to use: Run it after a change to how messages are queued for clients.</para>
+    /// <para>Expected outcome: The slow player finishes the match, although more views were made for it than its queue holds.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="update">The view update.</param>
-    /// <param name="seatNumber">The seat number.</param>
-    private static SeatPhase Phase(SeatViewUpdate update, int seatNumber) => update.Seats.Single(status => status.Seat.Number == seatNumber).Phase;
+    [Fact]
+    public async Task SlowClientSurvivesAnotherClientsFlood()
+    {
+        await using var harness = new SessionTestHarness("HH", turnLimit: 3);
+        InProcessConnection connection = InProcessConnection.Create();
+        var slow = new GatedTransport(connection.HostEnd);
+        await harness.Session.AttachAsync(slow, harness.Token);
+        Task<SeatView> slowPlayer = ScriptedPlayer.PlayAsync(connection.ClientEnd, new SeatId(1), harness.Token);
+        TestClient flooder = await harness.ConnectSeatedClientAsync(2);
+        await flooder.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Planning);
+
+        for (int count = 0; count < 300; count++)
+        {
+            await flooder.SendAsync(new ReadyRequest(1, []));
+            await flooder.SendAsync(new UnreadyRequest(1));
+        }
+
+        // The rejection of this request shows that the host has handled the whole flood.
+        await flooder.SendAsync(new ClaimSeatRequest(new SeatId(2)));
+        await flooder.WaitForAsync<RequestRejected>(_ => true);
+        slow.Open();
+        await flooder.SendAsync(new ReadyRequest(1, []));
+        await flooder.PlayToEndAsync();
+        SeatView final = await slowPlayer;
+
+        Assert.Equal(4, final.TurnNumber);
+    }
+
+    /// <summary>A connection that fails in an unexpected way is dropped like any other.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves no kind of failure in one connection can hold a seat or end the match.</para>
+    /// <para>When to use: Run it after a change to claims, drops or client connections.</para>
+    /// <para>Expected outcome: The other player finishes the match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ConnectionThatFailsUnexpectedlyIsDropped()
+    {
+        await using var harness = new SessionTestHarness("HH", turnLimit: 3);
+        await harness.Session.AttachAsync(new FaultyTransport(new SeatId(1)), harness.Token);
+
+        SeatView final = await harness.PlayAsync(2);
+
+        Assert.Equal(4, final.TurnNumber);
+    }
 }

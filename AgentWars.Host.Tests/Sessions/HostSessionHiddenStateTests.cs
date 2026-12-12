@@ -3,7 +3,7 @@ using AgentWars.Host.Tests.Support;
 
 namespace AgentWars.Host.Tests.Sessions;
 
-/// <summary>Tests the milestone's second claim: a client never receives state its seat may not see.</summary>
+/// <summary>Tests that a client never receives state its seat may not see.</summary>
 /// <remarks>
 /// <para>Purpose: Reads every message each client receives, as encoded text, and looks for another seat's units.</para>
 /// <para>When to use: Runs with the host tests.</para>
@@ -15,7 +15,7 @@ public sealed class HostSessionHiddenStateTests
     /// <summary>Three humans ready with no orders for three turns.</summary>
     /// <remarks>
     /// <para>Purpose: Proves no message holds another seat's unit IDs. No one moves, so no one is ever in sight.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to views or host messages.</para>
     /// <para>Expected outcome: Each client's messages name its own units and never another seat's.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

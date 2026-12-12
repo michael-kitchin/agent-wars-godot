@@ -19,13 +19,16 @@ internal static class LoggedPlayer
     /// <summary>Plays the seat to the end of the match.</summary>
     /// <remarks>
     /// <para>Purpose: Counts the turns from the final view, because a joiner does not know the turn limit.</para>
-    /// <para>When to use: Called by each mode.</para>
+    /// <para>When to use: Once for each seat this process plays, in any mode.</para>
     /// <para>Expected outcome: The number of turns played.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="transport">The player's end of the connection.</param>
     /// <param name="seat">The seat to play.</param>
     /// <param name="cancellationToken">Ends the player early.</param>
+    /// <exception cref="InvalidOperationException">The host rejected a request, such as a claim for a seat that is taken.</exception>
+    /// <exception cref="IOException">The connection ended before the match did.</exception>
+    /// <exception cref="FormatException">The host sent a line that is not a message.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<int> PlayAsync(ITransport<ClientMessage, HostMessage> transport, SeatId seat, CancellationToken cancellationToken)
     {
         GameLog.Debug("Playing {0}", seat);

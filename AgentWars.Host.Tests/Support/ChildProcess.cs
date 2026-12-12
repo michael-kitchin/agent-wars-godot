@@ -16,27 +16,27 @@ internal sealed class ChildProcess : IAsyncDisposable
 {
     /// <summary>The process.</summary>
     /// <remarks>
-    /// <para>Purpose: Waited on and killed.</para>
-    /// <para>When to use: Set once.</para>
-    /// <para>Expected outcome: Started by <see cref="Start"/>.</para>
+    /// <para>Purpose: Gives the exit code, and can be killed if the test fails.</para>
+    /// <para>When to use: Through the waits and disposal of this class.</para>
+    /// <para>Expected outcome: A started process, with both output streams redirected.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly Process _process;
 
     /// <summary>New output lines, in order.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets a test wait for a line such as the listening line.</para>
-    /// <para>When to use: Written by the readers.</para>
-    /// <para>Expected outcome: A queue completed when both streams end.</para>
+    /// <para>Purpose: Lets a test wait for a line, such as the one that names the port, without sleeping.</para>
+    /// <para>When to use: Written by both stream readers and read by <see cref="WaitForLineAsync"/>.</para>
+    /// <para>Expected outcome: Completed when both streams end, so a wait for a missing line fails instead of hanging.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly Channel<string> _lines = Channel.CreateUnbounded<string>();
 
     /// <summary>The two stream readers.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the test wait until all output has been read.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
-    /// <para>Expected outcome: Set once.</para>
+    /// <para>Purpose: Lets waits and disposal know when all output has been read, which can be after the process exits.</para>
+    /// <para>When to use: Awaited by <see cref="WaitForExitAsync"/> and <see cref="DisposeAsync"/>.</para>
+    /// <para>Expected outcome: One task for standard output and one for standard error.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly Task[] _readers;
@@ -53,7 +53,7 @@ internal sealed class ChildProcess : IAsyncDisposable
     /// <summary>Wraps a started process and begins reading both streams.</summary>
     /// <remarks>
     /// <para>Purpose: Prevents either stream from filling and blocking the program.</para>
-    /// <para>When to use: Called by <see cref="Start"/>.</para>
+    /// <para>When to use: From <see cref="Start"/>, with a process that has just started.</para>
     /// <para>Expected outcome: Both streams are read at once.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -76,11 +76,12 @@ internal sealed class ChildProcess : IAsyncDisposable
     /// <summary>Starts the host program with arguments.</summary>
     /// <remarks>
     /// <para>Purpose: Runs <c>dotnet AgentWars.Host.dll</c> from the test's own folder, where the build copied it.</para>
-    /// <para>When to use: Called by the two-process test.</para>
+    /// <para>When to use: Once for the host and once for each joiner.</para>
     /// <para>Expected outcome: A running child process.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="arguments">The program's arguments, mode first.</param>
+    /// <exception cref="InvalidOperationException">The process did not start.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">The dotnet command was not found.</exception>
     public static ChildProcess Start(params string[] arguments)
     {
         var startInfo = new ProcessStartInfo("dotnet")
@@ -103,13 +104,13 @@ internal sealed class ChildProcess : IAsyncDisposable
     /// <summary>Waits for a line that starts with a prefix.</summary>
     /// <remarks>
     /// <para>Purpose: Reads the port from the listening line without sleeping.</para>
-    /// <para>When to use: Called by the two-process test.</para>
+    /// <para>When to use: For a line the test needs before it can go on. Lines before the match are consumed, but stay in <see cref="Output"/>.</para>
     /// <para>Expected outcome: The matching line.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="prefix">The start of the line.</param>
     /// <param name="cancellationToken">Ends the wait.</param>
     /// <exception cref="InvalidOperationException">The output ended without the line.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<string> WaitForLineAsync(string prefix, CancellationToken cancellationToken)
     {
         while (await _lines.Reader.WaitToReadAsync(cancellationToken))
@@ -126,11 +127,11 @@ internal sealed class ChildProcess : IAsyncDisposable
     /// <summary>Waits for the process to exit and for all output to be read.</summary>
     /// <remarks>
     /// <para>Purpose: Gives the test the exit code and the full output.</para>
-    /// <para>When to use: Called by the two-process test.</para>
+    /// <para>When to use: Before checking <see cref="Output"/>, so no line is missing.</para>
     /// <para>Expected outcome: The exit code.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cancellationToken">Ends the wait.</param>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<int> WaitForExitAsync(CancellationToken cancellationToken)
     {
         await _process.WaitForExitAsync(cancellationToken);
@@ -141,7 +142,7 @@ internal sealed class ChildProcess : IAsyncDisposable
     /// <summary>Kills the process tree if it is still running.</summary>
     /// <remarks>
     /// <para>Purpose: Leaves no program running after a test.</para>
-    /// <para>When to use: Called at the end of the test.</para>
+    /// <para>When to use: For every started process, however the test ended.</para>
     /// <para>Expected outcome: The process has ended.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

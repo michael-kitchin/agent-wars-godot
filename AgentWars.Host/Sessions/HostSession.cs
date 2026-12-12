@@ -25,43 +25,43 @@ public sealed class HostSession
     /// <summary>The most events that may wait for the loop.</summary>
     /// <remarks>
     /// <para>Purpose: Bounds memory when many clients post at once.</para>
-    /// <para>When to use: Used when the queue is made.</para>
-    /// <para>Expected outcome: A poster waits when the queue is full.</para>
+    /// <para>When to use: When the event queue is made.</para>
+    /// <para>Expected outcome: A client or consultation that posts to a full queue waits until the loop catches up.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private const int MaxQueuedEvents = 1024;
 
     /// <summary>The longest the host waits for each client to close at the end.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the last messages arrive before a socket closes.</para>
-    /// <para>When to use: Used by <see cref="RunAsync"/>.</para>
-    /// <para>Expected outcome: Two seconds.</para>
+    /// <para>Purpose: Gives clients time to read their final view, because closing a socket with unread data can discard it.</para>
+    /// <para>When to use: After a match that ended normally. A cancelled match does not wait.</para>
+    /// <para>Expected outcome: Two seconds, shared by all clients, because they are flushed at the same time.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static readonly TimeSpan FlushLimit = TimeSpan.FromSeconds(2);
 
     /// <summary>The one queue of session events.</summary>
     /// <remarks>
-    /// <para>Purpose: Makes the loop the only code that touches the state.</para>
-    /// <para>When to use: Written by clients, consultations and the attach method.</para>
-    /// <para>Expected outcome: A bounded queue read by the loop only.</para>
+    /// <para>Purpose: Makes the loop the only code that touches the state, so nothing needs a lock.</para>
+    /// <para>When to use: Clients, consultations and <see cref="AttachAsync"/> write to it. Only the loop and <see cref="CloseAsync"/> read it.</para>
+    /// <para>Expected outcome: Bounded at <see cref="MaxQueuedEvents"/>, and closed when the match ends.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly Channel<SessionEvent> _events = Channel.CreateBounded<SessionEvent>(MaxQueuedEvents);
 
     /// <summary>The seats of the match.</summary>
     /// <remarks>
-    /// <para>Purpose: Says who sits and of what kind.</para>
-    /// <para>When to use: Set once.</para>
-    /// <para>Expected outcome: An immutable list.</para>
+    /// <para>Purpose: Every rule about who must commit, be consulted or be shown loops over it.</para>
+    /// <para>When to use: Never compare it with a fixed seat or count, so that any seat list works.</para>
+    /// <para>Expected outcome: Two to four seats, fixed for the match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly SeatList _seats;
 
     /// <summary>The number of turns to play.</summary>
     /// <remarks>
-    /// <para>Purpose: Ends the match.</para>
-    /// <para>When to use: Set once.</para>
+    /// <para>Purpose: Tells the loop when to stop.</para>
+    /// <para>When to use: Compared with the state's turn number, which is one past the limit at the end.</para>
     /// <para>Expected outcome: At least 1.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -69,72 +69,72 @@ public sealed class HostSession
 
     /// <summary>The commander pool used for AI seats.</summary>
     /// <remarks>
-    /// <para>Purpose: Consults AI seats against a deadline.</para>
-    /// <para>When to use: Set once.</para>
-    /// <para>Expected outcome: A pool shared by all AI seats.</para>
+    /// <para>Purpose: Gets orders for AI seats within a deadline, whatever a commander does.</para>
+    /// <para>When to use: Once for each AI seat at the start of each turn.</para>
+    /// <para>Expected outcome: One pool serves every AI seat, with consultations running at the same time.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly CommanderPool _commanders;
 
     /// <summary>The host's random source.</summary>
     /// <remarks>
-    /// <para>Purpose: Draws every die roll in a fixed order.</para>
-    /// <para>When to use: Set once.</para>
-    /// <para>Expected outcome: A source owned by the host.</para>
+    /// <para>Purpose: Supplies every die roll, so a seed replays a match.</para>
+    /// <para>When to use: Only turn resolution draws from it.</para>
+    /// <para>Expected outcome: One draw for each turn.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly IRandomSource _random;
 
     /// <summary>Which client holds which seat.</summary>
     /// <remarks>
-    /// <para>Purpose: Applies the claim rules.</para>
-    /// <para>When to use: Set once.</para>
-    /// <para>Expected outcome: Updated by the loop only.</para>
+    /// <para>Purpose: Ties each connection to a seat, so Ready and un-Ready never say which seat they are for.</para>
+    /// <para>When to use: From the loop only.</para>
+    /// <para>Expected outcome: Changes when a client claims a seat or drops.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly SeatClaims _claims;
 
     /// <summary>The attached clients.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the end of the match flush and dispose each one.</para>
-    /// <para>When to use: Set once.</para>
-    /// <para>Expected outcome: Updated by the loop only.</para>
+    /// <para>Purpose: Includes clients that have not claimed a seat, so the end of the match closes those too.</para>
+    /// <para>When to use: From the loop only. A client is added when it attaches and removed when it drops.</para>
+    /// <para>Expected outcome: Every client that still needs disposing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly List<ClientConnection> _clients = [];
 
     /// <summary>The running consultations.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the end of the match wait for them.</para>
-    /// <para>When to use: Set once.</para>
-    /// <para>Expected outcome: Finished ones are removed when new ones start.</para>
+    /// <para>Purpose: Lets the end of the match wait for consultations that are still running.</para>
+    /// <para>When to use: From the loop only. Finished ones are removed when a turn starts new ones.</para>
+    /// <para>Expected outcome: This turn's consultations, and any of an earlier turn that had not quite finished.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly List<Task> _consultations = [];
 
     /// <summary>The whole game state, which only this loop may change.</summary>
     /// <remarks>
-    /// <para>Purpose: Holds what no client may see in full.</para>
-    /// <para>When to use: Updated by the loop only.</para>
-    /// <para>Expected outcome: Replaced by each resolution.</para>
+    /// <para>Purpose: Holds the whole truth, including what no client may see in full.</para>
+    /// <para>When to use: From the loop only. Never send it. Send a view made by <see cref="SeatViewProjection"/>.</para>
+    /// <para>Expected outcome: An immutable value, replaced by each resolution.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private GameState _state;
 
     /// <summary>The orders committed for the current turn.</summary>
     /// <remarks>
-    /// <para>Purpose: Decides when the turn can resolve.</para>
-    /// <para>When to use: Updated by the loop only.</para>
-    /// <para>Expected outcome: Replaced by each resolution.</para>
+    /// <para>Purpose: Records who is done planning, which decides when the turn can resolve.</para>
+    /// <para>When to use: From the loop only.</para>
+    /// <para>Expected outcome: Replaced by an empty one after each resolution.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private TurnCommitments _commitments = new();
 
     /// <summary>Set to 1 when the loop starts.</summary>
     /// <remarks>
-    /// <para>Purpose: Makes a second run an error.</para>
-    /// <para>When to use: Updated once.</para>
-    /// <para>Expected outcome: 0 or 1.</para>
+    /// <para>Purpose: Makes a second <see cref="RunAsync"/> an error, because the state and the queue are used up.</para>
+    /// <para>When to use: Swapped atomically at the start of <see cref="RunAsync"/>.</para>
+    /// <para>Expected outcome: 0 before the run and 1 from then on.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private int _started;
@@ -149,6 +149,7 @@ public sealed class HostSession
     /// <param name="turnLimit">The number of turns to play.</param>
     /// <param name="commanders">The commander pool for AI seats.</param>
     /// <param name="random">The host's random source.</param>
+    /// <exception cref="ArgumentNullException">The seats, the commander pool or the random source is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The turn limit is below 1.</exception>
     public HostSession(SeatList seats, int turnLimit, CommanderPool commanders, IRandomSource random)
     {
@@ -156,6 +157,7 @@ public sealed class HostSession
         ArgumentNullException.ThrowIfNull(commanders);
         ArgumentNullException.ThrowIfNull(random);
         ArgumentOutOfRangeException.ThrowIfLessThan(turnLimit, 1);
+        GameLog.Debug("Creating a session of {0} turns for {1} seats", turnLimit, seats.Seats.Length);
         _seats = seats;
         _turnLimit = turnLimit;
         _commanders = commanders;
@@ -172,7 +174,8 @@ public sealed class HostSession
     /// </remarks>
     /// <param name="transport">The host's end of the connection.</param>
     /// <param name="cancellationToken">Cancels the wait for room in the queue.</param>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    /// <exception cref="ArgumentNullException">The transport is null.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled. The transport has been disposed.</exception>
     public async Task AttachAsync(ITransport<HostMessage, ClientMessage> transport, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(transport);
@@ -234,6 +237,12 @@ public sealed class HostSession
             flushLimit = FlushLimit;
             return _state;
         }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Closing the clients below can make a player fail first and hide this cause, so log it here.
+            GameLog.Error(exception, "The session failed on turn {0}", _state.TurnNumber);
+            throw;
+        }
         finally
         {
             await stop.CancelAsync().ConfigureAwait(false);
@@ -244,7 +253,7 @@ public sealed class HostSession
     /// <summary>Tells whether the current turn can resolve.</summary>
     /// <remarks>
     /// <para>Purpose: Waits for every human seat to have joined once, then for each seat to commit or be a vacant human seat.</para>
-    /// <para>When to use: Checked before each event.</para>
+    /// <para>When to use: Before the loop reads each event.</para>
     /// <para>Expected outcome: True when the turn may resolve.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -254,8 +263,8 @@ public sealed class HostSession
     /// <summary>Resolves the turn and starts the next one.</summary>
     /// <remarks>
     /// <para>Purpose: Applies all committed orders with one die roll, then consults AI seats and sends new views.</para>
-    /// <para>When to use: Called by the loop.</para>
-    /// <para>Expected outcome: The state moves to the next turn.</para>
+    /// <para>When to use: When <see cref="CanResolve"/> is true.</para>
+    /// <para>Expected outcome: The state moves to the next turn. After the last turn no consultation starts and no view is sent, because the match-end message replaces it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="stop">Ends the new consultations when the match ends.</param>
@@ -275,9 +284,9 @@ public sealed class HostSession
 
     /// <summary>Starts one consultation for each AI seat.</summary>
     /// <remarks>
-    /// <para>Purpose: AI seats plan while humans plan.</para>
-    /// <para>When to use: Called at the start and after each resolution.</para>
-    /// <para>Expected outcome: The tasks are kept for the end of the match.</para>
+    /// <para>Purpose: Lets AI seats plan at the same time as each other and as the humans.</para>
+    /// <para>When to use: At the start of each turn, including the first.</para>
+    /// <para>Expected outcome: Each consultation posts its answer later. The tasks are kept so the end of the match can wait for them.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="stop">Cancels the consultations.</param>
@@ -292,11 +301,11 @@ public sealed class HostSession
     /// <remarks>
     /// <para>Purpose: Keeps the loop from waiting on a commander.</para>
     /// <para>When to use: Started by <see cref="StartConsultations"/>.</para>
-    /// <para>Expected outcome: A settled event is posted unless the match was cancelled.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Expected outcome: One settled event for the view's turn.</para>
     /// </remarks>
     /// <param name="view">The AI seat's view.</param>
     /// <param name="stop">Cancels the consultation.</param>
+    /// <exception cref="OperationCanceledException">The match ended first. <see cref="CloseAsync"/> ignores it.</exception>
     private async Task ConsultAsync(SeatView view, CancellationToken stop)
     {
         OrderEnvelope envelope = await _commanders.ConsultAsync(view, stop).ConfigureAwait(false);
@@ -306,8 +315,8 @@ public sealed class HostSession
     /// <summary>Posts an event and logs it if the session has already ended.</summary>
     /// <remarks>
     /// <para>Purpose: Lets clients and consultations report without caring about the end.</para>
-    /// <para>When to use: Passed to each client connection.</para>
-    /// <para>Expected outcome: A late event is dropped.</para>
+    /// <para>When to use: By client connections and consultations, which may finish after the match has ended.</para>
+    /// <para>Expected outcome: The event is queued, or dropped with a trace line when the queue is closed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="sessionEvent">The event to post.</param>
@@ -321,13 +330,13 @@ public sealed class HostSession
 
     /// <summary>Writes an event to the queue, waiting for room.</summary>
     /// <remarks>
-    /// <para>Purpose: Gives every poster the same behavior.</para>
-    /// <para>When to use: Used by posting and attaching.</para>
+    /// <para>Purpose: Waits for room instead of failing, and reports a closed queue instead of throwing.</para>
+    /// <para>When to use: Through <see cref="PostAsync"/>, or directly when the caller must know whether the event was queued.</para>
     /// <para>Expected outcome: True when queued, false when the queue is closed.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="sessionEvent">The event to post.</param>
     /// <param name="cancellationToken">Cancels the wait for room.</param>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     private async Task<bool> TryPostAsync(SessionEvent sessionEvent, CancellationToken cancellationToken)
     {
         while (await _events.Writer.WaitToWriteAsync(cancellationToken).ConfigureAwait(false))
@@ -343,12 +352,12 @@ public sealed class HostSession
 
     /// <summary>Handles one event.</summary>
     /// <remarks>
-    /// <para>Purpose: The loop's only way to act on a client, a request or a consultation.</para>
-    /// <para>When to use: Called by the loop.</para>
-    /// <para>Expected outcome: The state and views change as the event says.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Purpose: Sends each kind of event to the code that applies it.</para>
+    /// <para>When to use: By the loop, one event at a time.</para>
+    /// <para>Expected outcome: The event has been applied in full before the next one is read.</para>
     /// </remarks>
     /// <param name="sessionEvent">The event to handle.</param>
+    /// <exception cref="InvalidOperationException">The type is one the loop does not know, which means a type was added without a case here.</exception>
     private async Task HandleAsync(SessionEvent sessionEvent)
     {
         switch (sessionEvent)
@@ -375,8 +384,8 @@ public sealed class HostSession
     /// <summary>Frees a dropped client's seat.</summary>
     /// <remarks>
     /// <para>Purpose: The seat is vacant at once, and orders it already committed still count.</para>
-    /// <para>When to use: Called when a drop event arrives.</para>
-    /// <para>Expected outcome: Other seats see the seat as vacant.</para>
+    /// <para>When to use: When a client's reader reports that its connection ended.</para>
+    /// <para>Expected outcome: The client is disposed, and if it held a seat, the remaining players see that seat as vacant.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="client">The client that left.</param>
@@ -394,27 +403,32 @@ public sealed class HostSession
 
     /// <summary>Commits an AI seat's answer after checking it.</summary>
     /// <remarks>
-    /// <para>Purpose: Illegal orders count as no orders, so a faulty commander cannot stop the match.</para>
-    /// <para>When to use: Called when a consultation settles.</para>
+    /// <para>Purpose: Illegal orders are logged and count as no orders, so a faulty commander cannot stop the match.</para>
+    /// <para>When to use: When a consultation settles, including one that failed and is already empty.</para>
     /// <para>Expected outcome: The seat is Ready with legal orders or none.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="envelope">The commander's answer.</param>
     private void CommitCommanderOrders(OrderEnvelope envelope)
     {
-        bool valid = OrderGuards.FindProblem(_state, envelope) is null;
-        _commitments.Commit(valid ? envelope : OrderEnvelope.Empty(envelope.Seat, _state.TurnNumber));
+        if (OrderGuards.FindProblem(_state, envelope) is { } problem)
+        {
+            GameLog.Info("The commander of {0} gave illegal orders on turn {1}, so they count as none: {2}", envelope.Seat, _state.TurnNumber, problem);
+            envelope = OrderEnvelope.Empty(envelope.Seat, _state.TurnNumber);
+        }
+
+        _commitments.Commit(envelope);
     }
 
     /// <summary>Handles one request from a client.</summary>
     /// <remarks>
     /// <para>Purpose: Decides the seat from the connection, then claims, commits or withdraws.</para>
-    /// <para>When to use: Called for each request.</para>
-    /// <para>Expected outcome: A rejection goes back only to the sender and changes nothing.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>When to use: For each request the loop reads.</para>
+    /// <para>Expected outcome: An accepted request sends new views to every seated client. A rejection goes back only to the sender and changes nothing.</para>
     /// </remarks>
     /// <param name="client">The connection that sent the request.</param>
     /// <param name="request">The request.</param>
+    /// <exception cref="InvalidOperationException">The type is one the loop does not know, which means a type was added without a case here.</exception>
     private void HandleRequest(ClientConnection client, ClientMessage request)
     {
         RequestRejected? rejection = (request, _claims.SeatOf(client)) switch
@@ -427,7 +441,7 @@ public sealed class HostSession
         };
         if (rejection is not null)
         {
-            GameLog.Debug("Rejected a request: {0}", rejection.Reason);
+            GameLog.Debug("Rejected a {0}: {1}", request.GetType().Name, rejection.Reason);
             client.Send(rejection);
             return;
         }
@@ -439,7 +453,7 @@ public sealed class HostSession
     /// <remarks>
     /// <para>Purpose: Gives a vacant human seat to the client.</para>
     /// <para>When to use: Called by <see cref="HandleRequest"/>.</para>
-    /// <para>Expected outcome: Null on success, or a rejection.</para>
+    /// <para>Expected outcome: Null when the client now holds the seat, or the rejection to send.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="client">The claiming client.</param>
@@ -451,7 +465,7 @@ public sealed class HostSession
     /// <remarks>
     /// <para>Purpose: Checks the turn and the orders, then commits them in place of any earlier ones.</para>
     /// <para>When to use: Called by <see cref="HandleRequest"/>.</para>
-    /// <para>Expected outcome: Null on success, or a rejection.</para>
+    /// <para>Expected outcome: Null when the orders are committed, or the rejection to send. A rejection leaves earlier orders in place.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The seat of the connection.</param>
@@ -477,7 +491,7 @@ public sealed class HostSession
     /// <remarks>
     /// <para>Purpose: Checks the turn, then withdraws the seat's orders.</para>
     /// <para>When to use: Called by <see cref="HandleRequest"/>.</para>
-    /// <para>Expected outcome: Null on success, or a rejection.</para>
+    /// <para>Expected outcome: Null when the seat has no commitment any more, even if it had none before, or the rejection to send.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The seat of the connection.</param>
@@ -495,9 +509,9 @@ public sealed class HostSession
 
     /// <summary>Sends each seated client its own view.</summary>
     /// <remarks>
-    /// <para>Purpose: Fog is enforced by building each view for one seat only.</para>
-    /// <para>When to use: Called after each change.</para>
-    /// <para>Expected outcome: Each holder gets the view and every seat's public status.</para>
+    /// <para>Purpose: Builds each view for one seat only, which is how fog is enforced.</para>
+    /// <para>When to use: After every change that a player can see: a claim, a drop, a commitment, a withdrawal or a resolution.</para>
+    /// <para>Expected outcome: Every client with a seat gets its own view and the public status of all seats. A client that reads slowly may get only the newest of several views. Clients without a seat get nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private void SendViews()
@@ -512,9 +526,9 @@ public sealed class HostSession
 
     /// <summary>Ends the session.</summary>
     /// <remarks>
-    /// <para>Purpose: Closes the queue, adopts clients still waiting in it, flushes and disposes every client, and waits for consultations.</para>
-    /// <para>When to use: Called when the loop ends, however it ends.</para>
-    /// <para>Expected outcome: Nothing is left running.</para>
+    /// <para>Purpose: Closes the queue, adopts clients that attached too late to be started, then flushes and disposes every client and waits for the consultations.</para>
+    /// <para>When to use: Once, when the loop ends for any reason.</para>
+    /// <para>Expected outcome: No client task or consultation of this session is left running.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="flushLimit">How long to wait for each client to close, or zero.</param>

@@ -16,18 +16,18 @@ internal sealed class SeatClaims(SeatList seats)
 {
     /// <summary>The client that holds each claimed seat.</summary>
     /// <remarks>
-    /// <para>Purpose: Records current holders.</para>
-    /// <para>When to use: Used by every method.</para>
-    /// <para>Expected outcome: At most one entry for each seat.</para>
+    /// <para>Purpose: Is the only record of which connection speaks for which seat.</para>
+    /// <para>When to use: Changed only by <see cref="TryClaim"/> and <see cref="Release"/>.</para>
+    /// <para>Expected outcome: At most one client for each seat, and no AI seats.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly Dictionary<SeatId, ClientConnection> _holders = [];
 
     /// <summary>The seats that were claimed at least once.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the first turn wait until every human seat has been claimed once.</para>
+    /// <para>Purpose: Tells a seat that nobody has joined yet from one whose client dropped. Only the first kind holds up the first turn.</para>
     /// <para>When to use: Read by <see cref="EveryHumanSeatWasClaimed"/>.</para>
-    /// <para>Expected outcome: A set that only grows.</para>
+    /// <para>Expected outcome: Grows with each first claim and never shrinks.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly HashSet<SeatId> _everClaimed = [];
@@ -43,9 +43,9 @@ internal sealed class SeatClaims(SeatList seats)
 
     /// <summary>The current seat holders.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the session send each holder its view.</para>
-    /// <para>When to use: Read when views are sent.</para>
-    /// <para>Expected outcome: A read-only view of the holders.</para>
+    /// <para>Purpose: Pairs each claimed seat with the client that gets its view.</para>
+    /// <para>When to use: When sending views or the end of the match. Do not change claims while looping over it.</para>
+    /// <para>Expected outcome: A live, read-only look at the current holders.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public IReadOnlyCollection<KeyValuePair<SeatId, ClientConnection>> Holders => _holders;

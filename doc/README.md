@@ -17,7 +17,7 @@ Product, design and mechanics documentation for the Godot port of Agent Wars. Th
 | [multiplayer-v1.md](multiplayer-v1.md) | Human and AI seats in one match, the turn with several humans, which reference rules change, and open decisions | **Target design,** with the solution and a stub host loop built |
 | [ux-specification.md](ux-specification.md) | What the Godot client shows and how it behaves: modes, the screen inventory against the reference UX suite, and the surfaces for several humans. Mockups are on the [design canvas](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB), with PNG copies in [.spec/mockups](../.spec/mockups/) | **Draft (G1),** with the December 11, 2026 decisions. Reference element documents apply until port ones exist |
 | [combat-rules-v4.md](combat-rules-v4.md) | Combat, movement, production, fog, lift, missiles, economy, win rules and tactical battles | **Current rules,** carried over from the reference with port notes. Reference symbols until parity |
-| [licensing-and-data-v1.md](licensing-and-data-v1.md) | What the port takes, replaces and must credit, and the checks that enforce it | **Plan.** The notices file is written as dependencies are added |
+| [licensing-and-data-v1.md](licensing-and-data-v1.md) | What the port takes, replaces and must credit, and the checks that enforce it | **Plan.** [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) grows as dependencies are added. Its check is not built yet |
 | [agent-effectiveness.md](agent-effectiveness.md) | Counts of build-fix loops, runtime-error loops, audit-fix cycles and correction prompts per task, so the G2 gate has numbers to compare with | **Living record.** Started in G0.2 |
 
 ---

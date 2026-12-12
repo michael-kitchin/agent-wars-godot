@@ -14,7 +14,7 @@ public sealed class SeatListTests
     /// <summary>One seat or five seats is refused.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the seat count limits.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the seat list.</para>
     /// <para>Expected outcome: An ArgumentException.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -27,7 +27,7 @@ public sealed class SeatListTests
     /// <summary>Two to four seats are numbered from 1 with nicknames.</summary>
     /// <remarks>
     /// <para>Purpose: Proves numbering, nicknames and kinds.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the seat list.</para>
     /// <para>Expected outcome: Seats seat1 to seatN in the order given.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -48,7 +48,7 @@ public sealed class SeatListTests
     /// <summary>Find returns null for a seat that is not in the match.</summary>
     /// <remarks>
     /// <para>Purpose: Proves unknown seats are reported, not thrown.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the seat list.</para>
     /// <para>Expected outcome: Null for seat3 in a two-seat match, and the seat for seat2.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

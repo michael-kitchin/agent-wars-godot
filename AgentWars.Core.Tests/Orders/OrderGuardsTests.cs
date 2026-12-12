@@ -44,7 +44,7 @@ public sealed class OrderGuardsTests
     /// <summary>A legal move has no problem.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the happy path.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the order checks.</para>
     /// <para>Expected outcome: Null.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -55,7 +55,7 @@ public sealed class OrderGuardsTests
     /// <summary>An empty order list has no problem.</summary>
     /// <remarks>
     /// <para>Purpose: Proves that giving no orders is legal.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the order checks.</para>
     /// <para>Expected outcome: Null.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -65,7 +65,7 @@ public sealed class OrderGuardsTests
     /// <summary>A missing list and a null entry are reported before anything reads the list.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a hostile message cannot crash the host.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the order checks.</para>
     /// <para>Expected outcome: A problem for each.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -79,7 +79,7 @@ public sealed class OrderGuardsTests
     /// <summary>Orders for another turn are a problem.</summary>
     /// <remarks>
     /// <para>Purpose: Proves stale orders are caught.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the order checks.</para>
     /// <para>Expected outcome: A problem that mentions the turn.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -90,7 +90,7 @@ public sealed class OrderGuardsTests
     /// <summary>Two orders for one unit are a problem.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a unit gets at most one order each turn.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the order checks.</para>
     /// <para>Expected outcome: A problem that mentions the unit.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -101,7 +101,7 @@ public sealed class OrderGuardsTests
     /// <summary>Another seat's unit and an unknown unit give identical text that does not repeat the ID.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the host does not reveal whether a hidden unit exists.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the order checks.</para>
     /// <para>Expected outcome: Equal messages without the sent IDs.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -119,7 +119,7 @@ public sealed class OrderGuardsTests
     /// <summary>A move off the line or of the wrong length is a problem, even for extreme cells.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the step check uses wide arithmetic.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the order checks.</para>
     /// <para>Expected outcome: A problem in each case.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

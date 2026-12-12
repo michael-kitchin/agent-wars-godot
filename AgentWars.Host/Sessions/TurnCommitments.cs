@@ -16,9 +16,9 @@ internal sealed class TurnCommitments
 {
     /// <summary>The committed envelopes by seat.</summary>
     /// <remarks>
-    /// <para>Purpose: Holds each seat's latest commitment.</para>
-    /// <para>When to use: Used by every method.</para>
-    /// <para>Expected outcome: A dictionary with at most one entry for each seat.</para>
+    /// <para>Purpose: Holds what each seat will do when the turn resolves.</para>
+    /// <para>When to use: Read it through <see cref="Envelopes"/> when order matters, because a dictionary's order is not guaranteed.</para>
+    /// <para>Expected outcome: At most one entry for each seat.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly Dictionary<SeatId, OrderEnvelope> _envelopes = [];
@@ -63,7 +63,7 @@ internal sealed class TurnCommitments
     /// <summary>Tells whether a seat has committed.</summary>
     /// <remarks>
     /// <para>Purpose: Decides whether the turn can resolve and what each seat's phase is.</para>
-    /// <para>When to use: After every change.</para>
+    /// <para>When to use: Before the loop reads each event, and when statuses are sent.</para>
     /// <para>Expected outcome: True when the seat has an envelope.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

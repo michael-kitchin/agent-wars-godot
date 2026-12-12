@@ -14,7 +14,13 @@ namespace AgentWars.Host.Tests.Support;
 /// </remarks>
 internal sealed class NeverFinishingCommander : ICommander
 {
-    /// @T Returns a task nobody completes. | Makes the consultation run to its deadline. | A task that never finishes. | Called by the commander pool.
+    /// <summary>Returns a task that nobody completes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the consultation run to its deadline, even though its token is cancelled then.</para>
+    /// <para>When to use: Through the commander pool, as for any commander.</para>
+    /// <para>Expected outcome: A task that never finishes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="view">The view, ignored.</param>
     /// <param name="cancellationToken">The token, ignored on purpose.</param>
     public Task<ImmutableArray<MoveOrder>> PlanAsync(SeatView view, CancellationToken cancellationToken) =>

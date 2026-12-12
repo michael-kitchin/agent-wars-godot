@@ -25,9 +25,9 @@ public sealed class GameLogTests : IDisposable
 {
     /// <summary>Collects what the logger writes so a test can inspect it.</summary>
     /// <remarks>
-    /// <para>Purpose: Gives each test its own recording sink.</para>
-    /// <para>When to use: Used by each test.</para>
-    /// <para>Expected outcome: An empty sink.</para>
+    /// <para>Purpose: Records what the logger writes in one test.</para>
+    /// <para>When to use: Pass it to <see cref="GameLog.Configure"/> at the start of each test.</para>
+    /// <para>Expected outcome: Empty at the start, because xUnit makes a new instance of the class for each test.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly RecordingSink _sink = new();
@@ -44,7 +44,7 @@ public sealed class GameLogTests : IDisposable
     /// <summary>A line below the minimum is not written, and its arguments are never formatted.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the level check comes before formatting.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the logger.</para>
     /// <para>Expected outcome: No lines and no exception from the argument.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -61,7 +61,7 @@ public sealed class GameLogTests : IDisposable
     /// <summary>Numbers format the same under a culture that writes decimal commas.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the logger uses the invariant culture.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the logger.</para>
     /// <para>Expected outcome: The line reads roll 1.5.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -87,7 +87,7 @@ public sealed class GameLogTests : IDisposable
     /// <summary>Braces in a message with no arguments are kept as written.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a plain message is never run through the formatter.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the logger.</para>
     /// <para>Expected outcome: The braces survive.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -107,7 +107,7 @@ public sealed class GameLogTests : IDisposable
     /// <summary>An error line carries the exception's text.</summary>
     /// <remarks>
     /// <para>Purpose: Proves errors include the exception object.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the logger.</para>
     /// <para>Expected outcome: The message, then the exception text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -124,11 +124,17 @@ public sealed class GameLogTests : IDisposable
     }
 
     /// <summary>A sink that keeps every line in memory.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stands in for a real output, so a test can check exact lines.</para>
+    /// <para>When to use: As the sink of each logger test.</para>
+    /// <para>Expected outcome: Every line that passes the level check is kept.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private sealed class RecordingSink : ILogSink
     {
         /// <summary>The lines written so far.</summary>
         /// <remarks>
-        /// <para>Purpose: Lets a test read what the logger wrote.</para>
+        /// <para>Purpose: Holds the exact text the logger produced.</para>
         /// <para>When to use: Read by each test.</para>
         /// <para>Expected outcome: The recorded lines in order.</para>
         /// <para>Exceptions: None.</para>
@@ -148,6 +154,12 @@ public sealed class GameLogTests : IDisposable
     }
 
     /// <summary>An argument that fails the test if anything formats it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Detects formatting that should not happen.</para>
+    /// <para>When to use: As an argument of a log call below the minimum level.</para>
+    /// <para>Expected outcome: The test fails with an exception if the logger formats it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private sealed class ThrowingArgument
     {
         /// <summary>Always throws, to prove the logger did not format the argument.</summary>

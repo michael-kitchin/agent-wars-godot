@@ -15,9 +15,9 @@ internal interface ITestTopology : IAsyncDisposable
 {
     /// <summary>Starts accepting clients for a session.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets a topology that listens begin before the first client connects.</para>
-    /// <para>When to use: Called once by the harness.</para>
-    /// <para>Expected outcome: Returns at once.</para>
+    /// <para>Contract: A topology that listens is listening when this returns, so a client can connect at once.</para>
+    /// <para>When to use: Once, by the harness, before any client connects.</para>
+    /// <para>Expected outcome: New clients will be attached to the session.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="session">The session to attach clients to.</param>
@@ -26,11 +26,11 @@ internal interface ITestTopology : IAsyncDisposable
 
     /// <summary>Connects a new client.</summary>
     /// <remarks>
-    /// <para>Purpose: Gives a test the client end of a transport that the session has attached or will attach.</para>
-    /// <para>When to use: Called once for each client.</para>
-    /// <para>Expected outcome: The client's transport.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Contract: The session has attached the other end, or will do so without more help from the test.</para>
+    /// <para>When to use: Once for each client.</para>
+    /// <para>Expected outcome: The client's transport, with no seat claimed.</para>
     /// </remarks>
     /// <param name="cancellationToken">Cancels the connect.</param>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     Task<ITransport<ClientMessage, HostMessage>> ConnectAsync(CancellationToken cancellationToken);
 }

@@ -14,7 +14,7 @@ public sealed class SeatIdTests
     /// <summary>seat4 parses and its text round-trips.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the top of the range is valid.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to seat IDs.</para>
     /// <para>Expected outcome: The ID with number 4.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -30,7 +30,7 @@ public sealed class SeatIdTests
     /// <summary>Anything but the four exact names is refused.</summary>
     /// <remarks>
     /// <para>Purpose: Proves untrusted text cannot make an ID.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to seat IDs.</para>
     /// <para>Expected outcome: Null.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -46,7 +46,7 @@ public sealed class SeatIdTests
     /// <summary>A number outside 1 to 4 throws.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the constructor keeps IDs in range.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to seat IDs.</para>
     /// <para>Expected outcome: An ArgumentOutOfRangeException.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

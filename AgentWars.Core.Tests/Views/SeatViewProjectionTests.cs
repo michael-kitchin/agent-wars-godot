@@ -26,7 +26,7 @@ public sealed class SeatViewProjectionTests
     /// <summary>An enemy at distance 1 is visible and one at distance 2 is not.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the sight range on both sides of a unit.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to what a seat can see.</para>
     /// <para>Expected outcome: Visible for cells 4 and 6, hidden for 3 and 7.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -46,7 +46,7 @@ public sealed class SeatViewProjectionTests
     /// <summary>Sight from any own unit counts.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a second unit extends what the seat sees.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to what a seat can see.</para>
     /// <para>Expected outcome: The far enemy is visible through the second unit.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -67,7 +67,7 @@ public sealed class SeatViewProjectionTests
     /// <summary>The same state gives each of two seats only its own side of the fog.</summary>
     /// <remarks>
     /// <para>Purpose: Proves views are per seat and carry the public facts.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to what a seat can see.</para>
     /// <para>Expected outcome: Seat1 sees nothing of seat2 at distance 3 and neither sees the other's hidden unit.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

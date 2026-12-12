@@ -13,6 +13,12 @@ namespace AgentWars.Core.Tests.Support;
 internal sealed class ScriptedRandomSource(params double[] values) : IRandomSource
 {
     /// <summary>How many numbers have been drawn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves how many numbers a resolution used.</para>
+    /// <para>When to use: After the code under test has run.</para>
+    /// <para>Expected outcome: 0 at first, and one more for each draw.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public int Draws { get; private set; }
 
     /// <summary>Returns the next listed value, or the last one when the list is used up.</summary>

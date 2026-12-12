@@ -15,7 +15,7 @@ public sealed class StubScenarioTests
     /// <summary>Two seats start with three units each on a twelve-cell line.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the layout formula.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the starting layout.</para>
     /// <para>Expected outcome: Units on cells 1 to 3 and 7 to 9, and no roll.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -35,7 +35,7 @@ public sealed class StubScenarioTests
     /// <summary>Four seats make a 24-cell line and twelve units.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the layout scales with the seat list.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the starting layout.</para>
     /// <para>Expected outcome: The last unit is seat4-unit3 on cell 21.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

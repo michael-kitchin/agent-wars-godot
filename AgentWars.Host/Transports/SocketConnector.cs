@@ -16,8 +16,8 @@ public static class SocketConnector
 {
     /// <summary>How long to wait between tries.</summary>
     /// <remarks>
-    /// <para>Purpose: Avoids spinning while no host listens.</para>
-    /// <para>When to use: Used between failed tries.</para>
+    /// <para>Purpose: Keeps a joiner that started first from retrying without a pause.</para>
+    /// <para>When to use: Between a failed try and the next one.</para>
     /// <para>Expected outcome: A quarter of a second.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

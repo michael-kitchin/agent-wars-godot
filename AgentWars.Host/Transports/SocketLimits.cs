@@ -12,8 +12,8 @@ public static class SocketLimits
     /// <summary>The longest message line, in bytes, not counting the newline.</summary>
     /// <remarks>
     /// <para>Purpose: Bounds memory for each connection.</para>
-    /// <para>When to use: Checked on both ends.</para>
-    /// <para>Expected outcome: 64 KB.</para>
+    /// <para>When to use: Checked before a line is sent and while one is received.</para>
+    /// <para>Expected outcome: 64 KB. The transport refuses a longer line in either direction.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const int MaxLineBytes = 64 * 1024;

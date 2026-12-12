@@ -15,9 +15,9 @@ internal sealed class InProcessTopology : ITestTopology
 {
     /// <summary>The session clients are attached to.</summary>
     /// <remarks>
-    /// <para>Purpose: Receives each host end.</para>
+    /// <para>Purpose: Receives the host end of each new pair.</para>
     /// <para>When to use: Read by <see cref="ConnectAsync"/>.</para>
-    /// <para>Expected outcome: Set by <see cref="Start"/>.</para>
+    /// <para>Expected outcome: Null until <see cref="Start"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private HostSession? _session;
@@ -36,19 +36,26 @@ internal sealed class InProcessTopology : ITestTopology
     /// <summary>Makes a pair and attaches the host end.</summary>
     /// <remarks>
     /// <para>Purpose: Gives the test the client end.</para>
-    /// <para>When to use: Called once for each client.</para>
+    /// <para>When to use: Once for each client, after <see cref="Start"/>.</para>
     /// <para>Expected outcome: The client's transport.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cancellationToken">Cancels the attach.</param>
+    /// <exception cref="InvalidOperationException">The topology was not started.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<ITransport<ClientMessage, HostMessage>> ConnectAsync(CancellationToken cancellationToken)
     {
+        HostSession session = _session ?? throw new InvalidOperationException("The topology was not started.");
         InProcessConnection connection = InProcessConnection.Create();
-        await _session!.AttachAsync(connection.HostEnd, cancellationToken);
+        await session.AttachAsync(connection.HostEnd, cancellationToken);
         return connection.ClientEnd;
     }
 
     /// <summary>Nothing to release.</summary>
-    /// <returns>A completed task.</returns>
+    /// <remarks>
+    /// <para>Purpose: Implements the interface. The session owns the host ends, and each test client its own end.</para>
+    /// <para>When to use: By the harness.</para>
+    /// <para>Expected outcome: Nothing happens.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

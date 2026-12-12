@@ -19,7 +19,7 @@ public sealed class MessageCodecTests
     /// <summary>A ready request encodes to the documented JSON.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the field names, order and the kind field.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to a protocol message or the codec.</para>
     /// <para>Expected outcome: The exact documented line.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -36,7 +36,7 @@ public sealed class MessageCodecTests
     /// <summary>A seat view update survives encoding and decoding.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the host message carries views and statuses intact.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to a protocol message or the codec.</para>
     /// <para>Expected outcome: The same values, compared by content because arrays compare by reference.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -58,7 +58,7 @@ public sealed class MessageCodecTests
     /// <summary>Every bad line throws a format error.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a hostile client cannot crash the host with malformed input.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to a protocol message or the codec.</para>
     /// <para>Expected outcome: A FormatException for each.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -70,8 +70,24 @@ public sealed class MessageCodecTests
     [InlineData("""{"turnNumber":1,"orders":[]}""")]
     [InlineData("""{"kind":"claimSeat","seat":"seat5"}""")]
     [InlineData("""{"kind":"claimSeat"}""")]
+    [InlineData("""{"kind":"claimSeat","seat":"\ud800"}""")]
     [InlineData("null")]
     [InlineData("xx")]
     public void BadLineThrowsFormatException(string json) =>
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(json)));
+
+    /// <summary>Bytes that are not UTF-8 throw a format error.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that text the JSON reader cannot convert is refused like any other bad line.</para>
+    /// <para>When to use: Run it after a change to a protocol message or the codec.</para>
+    /// <para>Expected outcome: A FormatException.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void InvalidUtf8ThrowsFormatException()
+    {
+        byte[] line = [.. "{\"kind\":\"claimSeat\",\"seat\":\""u8, 0xFF, .. "\"}"u8];
+
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(line));
+    }
 }

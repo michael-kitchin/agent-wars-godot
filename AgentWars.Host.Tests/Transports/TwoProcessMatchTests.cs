@@ -24,7 +24,7 @@ public sealed class TwoProcessMatchTests
     /// <summary>Plays three seat lists across processes.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the host and joiners agree on a ten-turn match for two humans, two humans with an AI, and three humans with two joiners.</para>
-    /// <para>When to use: Runs for each case.</para>
+    /// <para>When to use: Run it after a change to the console program or its log lines.</para>
     /// <para>Expected outcome: Exit code 0 everywhere, with each finished line.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

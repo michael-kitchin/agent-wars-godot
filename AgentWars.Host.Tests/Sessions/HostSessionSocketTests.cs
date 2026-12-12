@@ -29,7 +29,7 @@ public sealed class HostSessionSocketTests
     /// <summary>Ten turns play to the end over sockets.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the same loop works across a socket for the chosen seat lists.</para>
-    /// <para>When to use: Runs for each seat code.</para>
+    /// <para>When to use: Run it after a change to the session loop or the socket transport.</para>
     /// <para>Expected outcome: Each human's final view is turn 11.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -42,7 +42,7 @@ public sealed class HostSessionSocketTests
     /// <summary>The hidden-state check over sockets.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the bytes on the wire hold only what each seat may see.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to the session loop or the socket transport.</para>
     /// <para>Expected outcome: No client receives another seat's units.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -53,7 +53,7 @@ public sealed class HostSessionSocketTests
     /// <summary>A client claims a seat and then sends a line that is not a message.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a bad client is dropped and the match goes on without it.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to the session loop or the socket transport.</para>
     /// <para>Expected outcome: Seat1 becomes Vacant for the others, and the other player finishes the match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -67,7 +67,7 @@ public sealed class HostSessionSocketTests
         await raw.GetStream().WriteAsync(Encoding.UTF8.GetBytes("{\"kind\":\"claimSeat\",\"seat\":\"seat1\"}\nthis is not json\n"), harness.Token);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
 
-        await second.WaitForViewAsync(update => update.Seats.Single(status => status.Seat.Number == 1).Phase == SeatPhase.Vacant);
+        await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
         await second.SendAsync(new ReadyRequest(1, []));
         MatchEnded ended = await second.PlayToEndAsync();
 

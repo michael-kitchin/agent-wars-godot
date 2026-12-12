@@ -26,8 +26,10 @@ public static class ScriptedPlayer
     /// <param name="transport">The client's end of the connection.</param>
     /// <param name="seat">The seat to claim.</param>
     /// <param name="cancellationToken">Ends the player early.</param>
+    /// <exception cref="ArgumentNullException">The transport is null.</exception>
     /// <exception cref="InvalidOperationException">The host rejected a request for any reason but a stale turn.</exception>
-    /// <exception cref="IOException">The host closed the connection before the match ended.</exception>
+    /// <exception cref="IOException">The connection failed or closed before the match ended.</exception>
+    /// <exception cref="FormatException">The host sent data that is not a message.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<SeatView> PlayAsync(ITransport<ClientMessage, HostMessage> transport, SeatId seat, CancellationToken cancellationToken)
     {

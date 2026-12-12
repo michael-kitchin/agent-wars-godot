@@ -21,7 +21,8 @@ public interface ITransport<in TOutgoing, TIncoming> : IAsyncDisposable
     /// </remarks>
     /// <param name="message">The message to send.</param>
     /// <param name="cancellationToken">Cancels the send.</param>
-    /// <exception cref="IOException">The connection is closed.</exception>
+    /// <exception cref="IOException">The connection is closed or failed.</exception>
+    /// <exception cref="InvalidOperationException">The message is too long for this transport.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     Task SendAsync(TOutgoing message, CancellationToken cancellationToken);
 
@@ -33,6 +34,7 @@ public interface ITransport<in TOutgoing, TIncoming> : IAsyncDisposable
     /// </remarks>
     /// <param name="cancellationToken">Cancels the wait.</param>
     /// <exception cref="FormatException">The received data is not a valid message.</exception>
+    /// <exception cref="IOException">The connection failed.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     Task<TIncoming?> ReceiveAsync(CancellationToken cancellationToken);
 }

@@ -9,7 +9,7 @@ try
 }
 catch (FormatException exception)
 {
-    GameLog.Info("{0}", exception.Message);
+    GameLog.Error(exception, "The command line is not valid");
     GameLog.Info("{0}", RunnerOptions.UsageText);
     return 2;
 }
@@ -31,7 +31,7 @@ catch (OperationCanceledException exception)
     GameLog.Error(exception, "The match was cancelled");
     return 1;
 }
-catch (Exception exception) when (exception is InvalidOperationException or IOException or ArgumentException or TimeoutException or System.Net.Sockets.SocketException)
+catch (Exception exception)
 {
     GameLog.Error(exception, "The match failed");
     return 1;

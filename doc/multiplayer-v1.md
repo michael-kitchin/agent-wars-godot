@@ -42,10 +42,14 @@ The reference's WEGO turn already suits networking: everyone commits, the engine
 
 1. **Planning.** Each human plans in their own client against their own view. AI consultations run on the host at the same time.
 2. **Ready.** Each human marks Ready and may take it back until the turn resolves. Each client shows who is still planning, human or AI.
-3. **Resolve.** The first turn does not start until every human seat has been claimed once, so the turns do not run out before anyone joins. After that, when every human seat is Ready and every AI consultation has settled or timed out, the host resolves the turn.
+3. **Resolve.** The first turn does not resolve until every human seat has been claimed once, so the turns do not run out before anyone joins. After that, when every human seat is Ready and every AI consultation has settled or timed out, the host resolves the turn.
 4. **Playback.** Each client plays back the resolution as its seat saw it.
 
-**Vacant human seats.** Orders a player committed before disconnecting still count for that turn, because marking Ready was a commitment and losing a connection does not take it back. A human seat whose player has disconnected runs on its standing orders, like an AI seat whose consultation timed out, so the match does not stall. That is the default, with no pause. A match option, "Pause and ask the host," instead pauses the match and lets the host choose: wait for the player, run standing orders, or hand the seat to an AI commander until the player rejoins and takes it back.
+**Vacant human seats.** A human seat whose player has disconnected runs on its standing orders, like an AI seat whose consultation timed out, so the match does not stall. That is the default, with no pause.
+
+Orders a player committed before disconnecting still count for that turn, because marking Ready was a commitment and losing a connection does not take it back. A player who reclaims the seat before the turn resolves finds it still Ready, and may take that back or send new orders.
+
+A match option, "Pause and ask the host," instead pauses the match and lets the host choose: wait for the player, run standing orders, or hand the seat to an AI commander until the player rejoins and takes it back.
 
 **Turn timer.** Optional per match. When it runs out, unready human seats commit what they have. It never cuts off an AI consultation, which keeps its own deadline. When the turn timer is on, live battles also get a beat timer; when it runs out, unready beat orders commit. There's no separate option.
 
@@ -145,4 +149,5 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 | What a knocked-out human sees | Decided December 11, 2026 | A match option while another human is still playing: own view by default, or every side |
 | Whether a knocked-out human can send messages | Decided December 11, 2026 | A second match option beside it, off by default |
 | Messages after the match | Decided December 11, 2026 | The recording opens fog-lifted to everyone; direct messages between humans stay private forever |
+| What happens when every human seat is vacant | Start of G6.1 | Not decided. The stub host plays the remaining turns without them, which with no AI seat takes no time at all |
 | Reclaiming or converting seats on load | Start of G3.8 | Any client may reclaim a vacant human seat; the host seat may convert it to AI |

@@ -2,7 +2,7 @@
 
 *Version 1.0, December 2026. The licensing plan for the Godot port. The reference build's notices are in its `THIRD-PARTY-NOTICES.md`.*
 
-This document lists what the port takes from the reference build, what it replaces, and what each piece obliges a release to carry. It is a plan, not a notices file. The port's own `THIRD-PARTY-NOTICES.md` exists from the first shipped package, `GodotSharp`, and grows as dependencies are added, and a check enforces it, as `notices:check` does in the reference.
+This document lists what the port takes from the reference build, what it replaces, and what each piece obliges a release to carry. It is a plan, not a notices file. The port's own [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) started with the first shipped package, `GodotSharp`, and grows as dependencies are added. It is kept by hand until the notices check below is built.
 
 ---
 
@@ -74,6 +74,8 @@ The development tools don't ship either. They are the two Godot MCP servers, `@c
 ---
 
 ## Checks
+
+Neither check is built yet.
 
 - **Notices check.** A script that compares shipped NuGet packages, vendored files and datasets against `THIRD-PARTY-NOTICES.md`, and fails the build when one is missing. It replaces the reference's npm-based `notices:check`, which cannot find a new dataset on its own either: datasets get fixed entries.
 - **Release check.** Before each release, confirm that the export folder holds Godot's notices and the .NET notices for the exact versions shipped.

@@ -1,5 +1,5 @@
-using System.Globalization;
 using System.Collections.Immutable;
+using System.Globalization;
 using AgentWars.Core.Logging;
 
 namespace AgentWars.Core.Seats;
@@ -14,12 +14,30 @@ namespace AgentWars.Core.Seats;
 public sealed class SeatList
 {
     /// <summary>The fewest seats a match may have.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match needs an opponent.</para>
+    /// <para>When to use: Wherever a seat count is checked, such as the command line.</para>
+    /// <para>Expected outcome: 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const int MinSeats = 2;
 
     /// <summary>The most seats a match may have.</summary>
+    /// <remarks>
+    /// <para>Purpose: Matches the most sides the reference build supports.</para>
+    /// <para>When to use: Wherever a seat count or a seat number is checked.</para>
+    /// <para>Expected outcome: 4.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const int MaxSeats = 4;
 
     /// <summary>Stores the seats made by <see cref="Create"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Is private so that no list skips the count check in <see cref="Create"/>.</para>
+    /// <para>When to use: From <see cref="Create"/>, after the count is checked.</para>
+    /// <para>Expected outcome: A list holding the given seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="seats">The seats, in order.</param>
     private SeatList(ImmutableArray<Seat> seats) => Seats = seats;
 

@@ -1,4 +1,3 @@
-using System.Net.Sockets;
 using System.Threading.Channels;
 using AgentWars.Core.Logging;
 using AgentWars.Host.Protocol;
@@ -8,9 +7,9 @@ namespace AgentWars.Host.Sessions;
 
 /// <summary>One client's connection, with its own reader, writer and outgoing queue.</summary>
 /// <remarks>
-/// <para>Purpose: Keeps a slow or broken client from stalling the loop. <see cref="Send"/> only queues, and a full queue cuts the client off.</para>
+/// <para>Purpose: Keeps a slow or broken client from stalling the loop. <see cref="Send"/> only queues, and a full queue cuts the client off. Only the newest unsent view is kept, so requests from one client cannot fill another client's queue.</para>
 /// <para>When to use: Made by <see cref="HostSession.AttachAsync"/> and started by the loop.</para>
-/// <para>Expected outcome: Requests are posted to the loop, and queued messages are written in order.</para>
+/// <para>Expected outcome: Requests are posted to the loop, and queued messages are written in order, with a newer view taking the place of an unsent one.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="transport">The connection to the client.</param>
@@ -20,44 +19,53 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     /// <summary>The most messages that may wait for one client.</summary>
     /// <remarks>
     /// <para>Purpose: Bounds memory and decides when a client has fallen too far behind.</para>
-    /// <para>When to use: Used when the queue is made.</para>
-    /// <para>Expected outcome: A client with more than this many unsent messages is cut off.</para>
+    /// <para>When to use: When the outgoing queue is made.</para>
+    /// <para>Expected outcome: The first message that does not fit cuts the client off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private const int MaxQueuedMessages = 256;
 
     /// <summary>The queue of messages for this client.</summary>
     /// <remarks>
-    /// <para>Purpose: Holds what the loop has queued until the writer sends it.</para>
+    /// <para>Purpose: Holds messages until the writer sends them, so the loop never waits for a client. A null entry marks the place of the view in <see cref="_unsentView"/>.</para>
     /// <para>When to use: Written by <see cref="Send"/>, read by the writer.</para>
-    /// <para>Expected outcome: A bounded queue.</para>
+    /// <para>Expected outcome: Bounded at <see cref="MaxQueuedMessages"/>, and closed when the match ends or the client is disposed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Channel<HostMessage> _outgoing = Channel.CreateBounded<HostMessage>(MaxQueuedMessages);
+    private readonly Channel<HostMessage?> _outgoing = Channel.CreateBounded<HostMessage?>(MaxQueuedMessages);
 
     /// <summary>Cancelled to cut this client off.</summary>
     /// <remarks>
     /// <para>Purpose: Ends the reader and the writer together.</para>
-    /// <para>When to use: Used by both tasks.</para>
-    /// <para>Expected outcome: A source that is cancelled by a failed write, a full queue or disposal.</para>
+    /// <para>When to use: Every transport call of this connection takes its token.</para>
+    /// <para>Expected outcome: Cancelled by a failed write, a full queue or disposal.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly CancellationTokenSource _stop = new();
 
+    /// <summary>The newest view that the writer has not taken yet.</summary>
+    /// <remarks>
+    /// <para>Purpose: Views are whole snapshots, so a newer one replaces an unsent one instead of taking another place in the queue.</para>
+    /// <para>When to use: Swapped atomically, because <see cref="Send"/> sets it on the loop and the writer takes it on its own task.</para>
+    /// <para>Expected outcome: Not null exactly while a null entry for it waits in <see cref="_outgoing"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private SeatViewUpdate? _unsentView;
+
     /// <summary>The reader task.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets disposal wait for the reader to end.</para>
+    /// <para>Purpose: Lets flushing and disposal wait for the reader.</para>
     /// <para>When to use: Set once by <see cref="Start"/>.</para>
-    /// <para>Expected outcome: A completed task until <see cref="Start"/>.</para>
+    /// <para>Expected outcome: A completed task until <see cref="Start"/>, so a client that never started can be disposed. It does not fail when the connection does.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private Task _reading = Task.CompletedTask;
 
     /// <summary>The writer task.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets disposal wait for the writer to end.</para>
+    /// <para>Purpose: Lets flushing and disposal wait for the writer.</para>
     /// <para>When to use: Set once by <see cref="Start"/>.</para>
-    /// <para>Expected outcome: A completed task until <see cref="Start"/>.</para>
+    /// <para>Expected outcome: A completed task until <see cref="Start"/>, so a client that never started can be disposed. It does not fail when the connection does.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private Task _writing = Task.CompletedTask;
@@ -78,16 +86,28 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
 
     /// <summary>Queues a message for the client.</summary>
     /// <remarks>
-    /// <para>Purpose: Never waits. When the queue is full or closed, the client is cut off instead.</para>
+    /// <para>Purpose: Never waits. A view replaces an unsent view in its place in the queue. When the queue is full or closed, the client is cut off instead.</para>
     /// <para>When to use: From the loop only.</para>
-    /// <para>Expected outcome: The message is queued, or the connection is cancelled.</para>
+    /// <para>Expected outcome: The message is queued, or the connection is cancelled. Nothing happens for a client that is already cut off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="message">The message to send.</param>
     public void Send(HostMessage message)
     {
         GameLog.Debug("Queueing a {0}", message.GetType().Name);
-        if (!_outgoing.Writer.TryWrite(message))
+        if (_stop.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var view = message as SeatViewUpdate;
+        if (view is not null && Interlocked.Exchange(ref _unsentView, view) is not null)
+        {
+            // The entry queued for the older view now stands for this one.
+            return;
+        }
+
+        if (!_outgoing.Writer.TryWrite(view is null ? message : null))
         {
             GameLog.Info("A client's queue is full or closed, so it is cut off");
             _stop.Cancel();
@@ -128,9 +148,9 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
 
     /// <summary>Reads requests until the connection ends.</summary>
     /// <remarks>
-    /// <para>Purpose: Posts each request to the loop, then a drop event, so the seat is freed however the connection ended.</para>
-    /// <para>When to use: Run by <see cref="Start"/>.</para>
-    /// <para>Expected outcome: A drop event is always posted.</para>
+    /// <para>Purpose: Posts each request to the loop. Every failure is caught, because a bad client must not end the match.</para>
+    /// <para>When to use: Started once by <see cref="Start"/>.</para>
+    /// <para>Expected outcome: A drop event is posted last, however the connection ended, so the seat is freed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private async Task ReadAllAsync()
@@ -142,9 +162,10 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
                 await postAsync(new RequestReceived(this, message)).ConfigureAwait(false);
             }
         }
-        catch (Exception exception) when (IsConnectionFailure(exception))
+        catch (Exception exception)
         {
-            GameLog.Error(exception, "Stopped reading");
+            // Any failure here concerns this client only, and the drop below must still be posted.
+            GameLog.Error(exception, "Stopped reading from a client");
         }
 
         await postAsync(new ClientDropped(this)).ConfigureAwait(false);
@@ -152,35 +173,28 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
 
     /// <summary>Sends queued messages until the queue is closed.</summary>
     /// <remarks>
-    /// <para>Purpose: Moves the loop's messages to the client without ever blocking the loop.</para>
-    /// <para>When to use: Run by <see cref="Start"/>.</para>
-    /// <para>Expected outcome: A failed write cancels the connection, which ends the reader.</para>
+    /// <para>Purpose: Moves the loop's messages to the client. Every failure is caught, because a bad client must not end the match.</para>
+    /// <para>When to use: Started once by <see cref="Start"/>.</para>
+    /// <para>Expected outcome: Ends when the queue is closed and empty. A failed write cancels the connection, which ends the reader too.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private async Task WriteAllAsync()
     {
         try
         {
-            await foreach (HostMessage message in _outgoing.Reader.ReadAllAsync(_stop.Token).ConfigureAwait(false))
+            await foreach (HostMessage? queued in _outgoing.Reader.ReadAllAsync(_stop.Token).ConfigureAwait(false))
             {
-                await transport.SendAsync(message, _stop.Token).ConfigureAwait(false);
+                if ((queued ?? Interlocked.Exchange(ref _unsentView, null)) is { } message)
+                {
+                    await transport.SendAsync(message, _stop.Token).ConfigureAwait(false);
+                }
             }
         }
-        catch (Exception exception) when (IsConnectionFailure(exception))
+        catch (Exception exception)
         {
-            GameLog.Error(exception, "Stopped writing");
+            // Any failure here concerns this client only. Cancelling ends the reader, which posts the drop.
+            GameLog.Error(exception, "Stopped writing to a client");
             await _stop.CancelAsync().ConfigureAwait(false);
         }
     }
-
-    /// <summary>Tells whether an exception means only this connection failed.</summary>
-    /// <remarks>
-    /// <para>Purpose: Lets a bad client end without ending the match.</para>
-    /// <para>When to use: Used by both tasks.</para>
-    /// <para>Expected outcome: True for I/O, socket, format, state and cancellation errors.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="exception">The exception to classify.</param>
-    private static bool IsConnectionFailure(Exception exception) =>
-        exception is IOException or SocketException or FormatException or InvalidOperationException or OperationCanceledException;
 }

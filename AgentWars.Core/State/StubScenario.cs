@@ -1,5 +1,5 @@
-using System.Globalization;
 using System.Collections.Immutable;
+using System.Globalization;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 
@@ -15,9 +15,21 @@ namespace AgentWars.Core.State;
 public static class StubScenario
 {
     /// <summary>How many cells each seat adds to the line.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaves three empty cells between neighboring seats, so nobody starts in sight of anybody else.</para>
+    /// <para>When to use: When placing units and sizing the line.</para>
+    /// <para>Expected outcome: 6.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int CellsPerSeat = 6;
 
     /// <summary>How many units each seat starts with.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives each seat more than one unit to move and to see from.</para>
+    /// <para>When to use: When placing units.</para>
+    /// <para>Expected outcome: 3.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int UnitsPerSeat = 3;
 
     /// <summary>Makes turn 1 for the given seats.</summary>

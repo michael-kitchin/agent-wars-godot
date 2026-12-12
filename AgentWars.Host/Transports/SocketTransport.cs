@@ -21,39 +21,40 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
 {
     /// <summary>The connected client.</summary>
     /// <remarks>
-    /// <para>Purpose: Owned by this transport and closed with it.</para>
-    /// <para>When to use: Set once.</para>
-    /// <para>Expected outcome: A TCP client with no-delay set.</para>
+    /// <para>Purpose: Owns the socket.</para>
+    /// <para>When to use: Closed by <see cref="DisposeAsync"/>, which also closes the stream.</para>
+    /// <para>Expected outcome: Connected when the transport is made.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly TcpClient _client;
 
     /// <summary>The network stream.</summary>
     /// <remarks>
-    /// <para>Purpose: Used for writes.</para>
-    /// <para>When to use: Set once.</para>
-    /// <para>Expected outcome: The client's stream.</para>
+    /// <para>Purpose: Writes outgoing lines.</para>
+    /// <para>When to use: Only <see cref="SendAsync"/> writes to it. Read through <see cref="_reader"/>, never from the stream, or buffered bytes are missed.</para>
+    /// <para>Expected outcome: The stream of <see cref="_client"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly NetworkStream _stream;
 
     /// <summary>A reader over the stream.</summary>
     /// <remarks>
-    /// <para>Purpose: Finds line ends across partial reads.</para>
-    /// <para>When to use: Set once.</para>
-    /// <para>Expected outcome: A pipe reader.</para>
+    /// <para>Purpose: Buffers incoming bytes, so a line can arrive in pieces and several lines can arrive at once.</para>
+    /// <para>When to use: Only <see cref="ReceiveAsync"/> reads from it.</para>
+    /// <para>Expected outcome: Keeps the bytes after each newline for the next call.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly PipeReader _reader;
 
     /// <summary>Wraps a connected client.</summary>
     /// <remarks>
-    /// <para>Purpose: Turns off Nagle's delay and sets up the line reader.</para>
-    /// <para>When to use: Called by the listener and the connector.</para>
+    /// <para>Purpose: Turns off the delay that groups small writes, because each message is one write that should leave at once.</para>
+    /// <para>When to use: By the listener and the connector, with a client that is already connected.</para>
     /// <para>Expected outcome: A transport ready to send and receive.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="client">The connected client, which this transport now owns.</param>
+    /// <exception cref="System.Net.Sockets.SocketException">The connection was reset before this call.</exception>
+    /// <exception cref="InvalidOperationException">The client is not connected.</exception>
     internal SocketTransport(TcpClient client)
     {
         _client = client;
@@ -72,6 +73,7 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <exception cref="InvalidOperationException">The encoded message is longer than the limit.</exception>
     /// <exception cref="IOException">The connection failed.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task SendAsync(TOutgoing message, CancellationToken cancellationToken)
     {
         GameLog.Debug("Sending a {0} over a socket", message.GetType().Name);
@@ -89,11 +91,12 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
     /// <remarks>
     /// <para>Purpose: Implements the receive of <see cref="ITransport{TOutgoing, TIncoming}"/>. Two messages in one write are read as two, and one message in two writes as one. A line over the limit fails before it is buffered further.</para>
     /// <para>When to use: From the one receiving task.</para>
-    /// <para>Expected outcome: The message, or null when the other side has closed.</para>
+    /// <para>Expected outcome: The message, or null when the other side has closed. A last line with no newline is dropped.</para>
     /// </remarks>
     /// <param name="cancellationToken">Cancels the wait.</param>
     /// <exception cref="FormatException">The line is too long or is not a message.</exception>
     /// <exception cref="IOException">The connection failed.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<TIncoming?> ReceiveAsync(CancellationToken cancellationToken)
     {
         GameLog.Debug("Receiving over a socket");

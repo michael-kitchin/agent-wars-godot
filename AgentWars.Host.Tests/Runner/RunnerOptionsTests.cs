@@ -16,7 +16,7 @@ public sealed class RunnerOptionsTests
     /// <summary>Only the mode is given.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the defaults.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the command line.</para>
     /// <para>Expected outcome: A human seat and an AI seat, ten turns, seed 1 and info level.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -33,7 +33,7 @@ public sealed class RunnerOptionsTests
     /// <summary>Every option is given.</summary>
     /// <remarks>
     /// <para>Purpose: Proves each option is read.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the command line.</para>
     /// <para>Expected outcome: The values given.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -49,7 +49,7 @@ public sealed class RunnerOptionsTests
     /// <summary>Each kind of bad line is refused.</summary>
     /// <remarks>
     /// <para>Purpose: Proves bad input ends in a format error with exit code 2 in the program.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to the command line.</para>
     /// <para>Expected outcome: A FormatException for each.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -84,7 +84,7 @@ public sealed class RunnerOptionsTests
     /// <summary>Host and join lines are read.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the port and the joiner's seat.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to the command line.</para>
     /// <para>Expected outcome: A free-port host, and a joiner for seat2 on the default port.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

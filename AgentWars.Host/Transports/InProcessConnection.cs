@@ -21,7 +21,7 @@ public sealed record InProcessConnection(
     /// <remarks>
     /// <para>Purpose: Builds the two channels and wraps them as two transports.</para>
     /// <para>When to use: Once for each client.</para>
-    /// <para>Expected outcome: Unbounded channels, so a send never waits. The host's own queue limit protects it from a slow client.</para>
+    /// <para>Expected outcome: Two open ends. The channels are unbounded, so a send never waits. A client that stops reading is therefore never cut off, and its unread messages stay in memory.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static InProcessConnection Create()

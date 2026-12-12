@@ -1,3 +1,5 @@
+using AgentWars.Core.Logging;
+
 namespace AgentWars.Core.Randomness;
 
 /// <summary>The reference build's mulberry32 generator.</summary>
@@ -11,6 +13,12 @@ namespace AgentWars.Core.Randomness;
 public sealed class SeededRandomSource(uint seed) : IRandomSource
 {
     /// <summary>The generator's 32-bit state, advanced on each draw.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fixes every later draw, so the same seed gives the same sequence.</para>
+    /// <para>When to use: Changed only by <see cref="NextDouble"/>.</para>
+    /// <para>Expected outcome: Starts as the seed and wraps around at 2^32.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private uint _state = seed;
 
     /// <summary>Draws the next number with the mulberry32 steps.</summary>
@@ -22,6 +30,7 @@ public sealed class SeededRandomSource(uint seed) : IRandomSource
     /// </remarks>
     public double NextDouble()
     {
+        GameLog.Debug("Drawing the next random number");
         unchecked
         {
             _state += 0x6D2B79F5;

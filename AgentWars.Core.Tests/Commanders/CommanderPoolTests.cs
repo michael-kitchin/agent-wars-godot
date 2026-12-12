@@ -16,18 +16,36 @@ namespace AgentWars.Core.Tests.Commanders;
 public sealed class CommanderPoolTests
 {
     /// <summary>A short deadline so the timeout test is quick.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the timeout test quick.</para>
+    /// <para>When to use: In tests where the deadline must pass.</para>
+    /// <para>Expected outcome: 50 ms.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly TimeSpan ShortDeadline = TimeSpan.FromMilliseconds(50);
 
     /// <summary>The view every consultation in these tests receives.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives every consultation a seat and a turn that its envelope must repeat.</para>
+    /// <para>When to use: As the input of each consultation.</para>
+    /// <para>Expected outcome: Seat 2 on turn 4, with no units, because the pool does not look at them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatView View = new(new SeatId(2), 4, 12, [], [], null);
 
     /// <summary>The orders a well-behaved test commander returns.</summary>
+    /// <remarks>
+    /// <para>Purpose: Is the answer the pool must pass on unchanged.</para>
+    /// <para>When to use: In the test of a commander that answers.</para>
+    /// <para>Expected outcome: One order. The pool does not check whether it is legal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly ImmutableArray<MoveOrder> Orders = [new MoveOrder("seat2-unit1", 7)];
 
     /// <summary>A commander's orders come back in an envelope for the view's seat and turn.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the happy path.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to how a consultation ends.</para>
     /// <para>Expected outcome: An envelope with the commander's orders.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -45,7 +63,7 @@ public sealed class CommanderPoolTests
     /// <summary>A commander that never finishes gives an empty envelope at the deadline.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a stuck commander cannot stall a match even when it ignores its token.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to how a consultation ends.</para>
     /// <para>Expected outcome: An empty envelope.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -63,7 +81,7 @@ public sealed class CommanderPoolTests
     /// <summary>A commander that throws gives an empty envelope.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a failing commander cannot stop a match.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to how a consultation ends.</para>
     /// <para>Expected outcome: An empty envelope for the right seat.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -81,7 +99,7 @@ public sealed class CommanderPoolTests
     /// <summary>The caller's own cancellation is thrown and not hidden.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a shutdown reaches the consultation.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to how a consultation ends.</para>
     /// <para>Expected outcome: An OperationCanceledException.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

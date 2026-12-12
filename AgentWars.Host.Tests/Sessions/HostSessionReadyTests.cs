@@ -17,7 +17,7 @@ public sealed class HostSessionReadyTests
     /// <summary>With two humans, the first readies and un-readies, then the second readies.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the turn waits for a seat that took Ready back.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to requests or rejections.</para>
     /// <para>Expected outcome: The second sees the first as Planning and turn 1, and the turn advances only when the first readies again.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -30,22 +30,22 @@ public sealed class HostSessionReadyTests
         await first.WaitForViewAsync(update => update.View.TurnNumber == 1 && update.Seats.Length == 2);
 
         await first.SendAsync(new ReadyRequest(1, []));
-        await first.WaitForViewAsync(update => Phase(update, 1) == SeatPhase.Ready);
+        await first.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Ready);
         await first.SendAsync(new UnreadyRequest(1));
-        await first.WaitForViewAsync(update => Phase(update, 1) == SeatPhase.Planning && update.View.TurnNumber == 1);
+        await first.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Planning && update.View.TurnNumber == 1);
         await second.SendAsync(new ReadyRequest(1, []));
-        SeatViewUpdate seen = await second.WaitForViewAsync(update => Phase(update, 2) == SeatPhase.Ready);
+        SeatViewUpdate seen = await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 2) == SeatPhase.Ready);
         await first.SendAsync(new ReadyRequest(1, []));
         SeatViewUpdate next = await second.WaitForViewAsync(update => update.View.TurnNumber == 2);
 
-        Assert.Equal((1, SeatPhase.Planning), (seen.View.TurnNumber, Phase(seen, 1)));
+        Assert.Equal((1, SeatPhase.Planning), (seen.View.TurnNumber, SessionTestHarness.PhaseOf(seen, 1)));
         Assert.Equal(2, next.View.TurnNumber);
     }
 
     /// <summary>Each rejection reason is sent for its own mistake.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the host names the reason and answers only the sender.</para>
-    /// <para>When to use: Runs for each case.</para>
+    /// <para>When to use: Run it after a change to requests or rejections.</para>
     /// <para>Expected outcome: The reason for each of seven mistakes.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -80,7 +80,7 @@ public sealed class HostSessionReadyTests
     /// <summary>An illegal order and a null order entry change nothing.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a rejected request leaves the turn and the seat's phase as they were, and a hostile entry cannot crash the host.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to requests or rejections.</para>
     /// <para>Expected outcome: Both are rejected, and a later client sees turn 1 with seat1 still Planning.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -99,7 +99,7 @@ public sealed class HostSessionReadyTests
         SeatViewUpdate view = await second.WaitForViewAsync(_ => true);
 
         Assert.Equal((RejectionReason.InvalidOrders, RejectionReason.InvalidOrders), (tooFar.Reason, nullEntry.Reason));
-        Assert.Equal((1, SeatPhase.Planning), (view.View.TurnNumber, Phase(view, 1)));
+        Assert.Equal((1, SeatPhase.Planning), (view.View.TurnNumber, SessionTestHarness.PhaseOf(view, 1)));
     }
 
     /// <summary>Lists the requests that make one mistake, in the order they are sent.</summary>
@@ -120,15 +120,4 @@ public sealed class HostSessionReadyTests
         "readyForOtherTurn" => [new ClaimSeatRequest(new SeatId(2)), new ReadyRequest(5, [])],
         _ => [new ClaimSeatRequest(new SeatId(2)), new ReadyRequest(1, [new MoveOrder("seat1-unit1", 2)])],
     };
-
-    /// <summary>Finds the phase of one seat in a view.</summary>
-    /// <remarks>
-    /// <para>Purpose: Keeps the waits above short.</para>
-    /// <para>When to use: Called by the tests.</para>
-    /// <para>Expected outcome: The seat's phase.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="update">The view update.</param>
-    /// <param name="seatNumber">The seat number.</param>
-    private static SeatPhase Phase(SeatViewUpdate update, int seatNumber) => update.Seats.Single(status => status.Seat.Number == seatNumber).Phase;
 }

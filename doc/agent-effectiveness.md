@@ -37,12 +37,12 @@ The G0.2 milestone makes two claims. Neither has a verdict yet. The user fills i
 
 | Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
 |---|---|---|---|---|---|
-| Solution and logger | 1 | 0 | 0 | 0 | |
+| Solution and logger | 1 | 0 | 1 | 0 | |
 | Godot shell | 0 | 0 | 0 | 0 | |
-| Seats and stub game | 2 | 0 | 0 | 0 | |
-| Views and commanders | 0 | 0 | 0 | 0 | |
-| Protocol and in-process transport | 0 | 0 | 0 | 0 | |
-| Host session | 3 | 0 | 0 | 0 | |
-| Console runner | 0 | 0 | 0 | 0 | |
-| Socket transport and two processes | 2 | 0 | 0 | 0 | |
-| Documentation | 0 | 0 | 0 | 0 | |
+| Seats and stub game | 2 | 0 | 1 | 0 | |
+| Views and commanders | 0 | 0 | 1 | 0 | |
+| Protocol and in-process transport | 1 | 0 | 1 | 0 | |
+| Host session | 3 | 0 | 2 | 0 | |
+| Console runner | 0 | 0 | 1 | 0 | |
+| Socket transport and two processes | 2 | 0 | 1 | 0 | |
+| Documentation | 0 | 0 | 1 | 0 | |

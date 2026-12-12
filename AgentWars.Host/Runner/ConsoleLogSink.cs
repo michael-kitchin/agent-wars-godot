@@ -12,6 +12,12 @@ namespace AgentWars.Host.Runner;
 public sealed class ConsoleLogSink : ILogSink
 {
     /// <summary>Held while a line is written so lines from different threads never interleave.</summary>
+    /// <remarks>
+    /// <para>Purpose: Standard output and standard error often share one window, so one lock covers both.</para>
+    /// <para>When to use: Around every write in <see cref="Write"/>.</para>
+    /// <para>Expected outcome: Static, so it also covers two sinks in one process.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly Lock WriteLock = new();
 
     /// <summary>Writes one line to standard error for errors and to standard output otherwise.</summary>

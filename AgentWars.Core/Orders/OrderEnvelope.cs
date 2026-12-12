@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 
 namespace AgentWars.Core.Orders;
@@ -24,5 +25,9 @@ public sealed record OrderEnvelope(SeatId Seat, int TurnNumber, ImmutableArray<M
     /// </remarks>
     /// <param name="seat">The seat.</param>
     /// <param name="turnNumber">The turn.</param>
-    public static OrderEnvelope Empty(SeatId seat, int turnNumber) => new(seat, turnNumber, []);
+    public static OrderEnvelope Empty(SeatId seat, int turnNumber)
+    {
+        GameLog.Debug("Making an empty envelope for {0} on turn {1}", seat, turnNumber);
+        return new OrderEnvelope(seat, turnNumber, []);
+    }
 }

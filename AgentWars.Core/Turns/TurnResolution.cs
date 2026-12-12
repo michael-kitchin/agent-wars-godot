@@ -16,9 +16,21 @@ namespace AgentWars.Core.Turns;
 public static class TurnResolution
 {
     /// <summary>The roll that brings a storm and stops every move.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the die matter, so a wrong or missing draw shows up in the result.</para>
+    /// <para>When to use: Compared with each turn's roll.</para>
+    /// <para>Expected outcome: 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int StormRoll = 1;
 
     /// <summary>The number of sides on the die.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns a draw from 0 up to 1 into a roll.</para>
+    /// <para>When to use: When the roll is computed.</para>
+    /// <para>Expected outcome: 6, so rolls run from 1 to 6.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int DieSides = 6;
 
     /// <summary>Draws one roll, then applies all moves unless the roll is a storm.</summary>

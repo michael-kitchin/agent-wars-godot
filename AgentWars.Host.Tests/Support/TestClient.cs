@@ -17,9 +17,9 @@ internal sealed class TestClient : IAsyncDisposable
 {
     /// <summary>The transport this client talks through.</summary>
     /// <remarks>
-    /// <para>Purpose: Sends requests and receives messages.</para>
-    /// <para>When to use: Set once.</para>
-    /// <para>Expected outcome: The client's end.</para>
+    /// <para>Purpose: Connects this client to the host.</para>
+    /// <para>When to use: Sent on by tests, and read only by the receive loop.</para>
+    /// <para>Expected outcome: Owned by this client and closed by its disposal.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly ITransport<ClientMessage, HostMessage> _transport;
@@ -36,25 +36,25 @@ internal sealed class TestClient : IAsyncDisposable
     /// <summary>The cancellation for every wait.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps a fault from hanging the test run.</para>
-    /// <para>When to use: Set once.</para>
-    /// <para>Expected outcome: The harness's timeout token.</para>
+    /// <para>When to use: By every wait and transport call.</para>
+    /// <para>Expected outcome: The harness's token, cancelled at the test limit.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly CancellationToken _cancellationToken;
 
     /// <summary>The receive loop.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets disposal and close checks wait for the end of the connection.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
-    /// <para>Expected outcome: Set once.</para>
+    /// <para>Purpose: Lets disposal and <see cref="Closed"/> wait for the end of the connection.</para>
+    /// <para>When to use: Started by the constructor.</para>
+    /// <para>Expected outcome: Completes when the connection ends for any expected reason.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly Task _reading;
 
     /// <summary>Starts receiving.</summary>
     /// <remarks>
-    /// <para>Purpose: Makes a client ready for a test.</para>
-    /// <para>When to use: Called by the harness.</para>
+    /// <para>Purpose: Begins to record messages at once, so none is missed.</para>
+    /// <para>When to use: Through <see cref="SessionTestHarness.ConnectClientAsync"/>.</para>
     /// <para>Expected outcome: A running receive loop.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -70,7 +70,7 @@ internal sealed class TestClient : IAsyncDisposable
     /// <summary>Every message received so far, in order.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test inspect all that crossed the boundary.</para>
-    /// <para>When to use: Read after the match.</para>
+    /// <para>When to use: When a test checks all that was sent, not one message. It also keeps what waits have consumed.</para>
     /// <para>Expected outcome: A thread-safe queue.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -79,7 +79,7 @@ internal sealed class TestClient : IAsyncDisposable
     /// <summary>Completes when the host closes the connection or the client is disposed.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test check that a client sees the end.</para>
-    /// <para>When to use: Awaited by tests.</para>
+    /// <para>When to use: With a time limit, after something that should close the connection.</para>
     /// <para>Expected outcome: A task that never throws.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -87,24 +87,25 @@ internal sealed class TestClient : IAsyncDisposable
 
     /// <summary>Sends a request.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets a test act as a client.</para>
-    /// <para>When to use: Called by tests.</para>
-    /// <para>Expected outcome: The request reaches the host.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Purpose: Sends any request, legal or not.</para>
+    /// <para>When to use: For each step a test takes as this client.</para>
+    /// <para>Expected outcome: The request is on its way. Wait for a view or a rejection to know what the host did.</para>
     /// </remarks>
     /// <param name="request">The request.</param>
+    /// <exception cref="IOException">The connection is closed.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task SendAsync(ClientMessage request) => _transport.SendAsync(request, _cancellationToken);
 
     /// <summary>Waits for the next message of a type that satisfies a condition.</summary>
     /// <remarks>
     /// <para>Purpose: Replaces sleeping: it returns when the host has said what the test expects.</para>
-    /// <para>When to use: Called by tests.</para>
-    /// <para>Expected outcome: The matching message, with earlier ones consumed.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>When to use: For a rejection or the end of the match. Use <see cref="WaitForViewAsync"/> for views.</para>
+    /// <para>Expected outcome: The first unread message that matches. Every unread message before it is consumed.</para>
     /// </remarks>
     /// <typeparam name="TMessage">The kind of message to wait for.</typeparam>
     /// <param name="condition">The condition to satisfy.</param>
     /// <exception cref="InvalidOperationException">The connection closed before a match.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<TMessage> WaitForAsync<TMessage>(Func<TMessage, bool> condition)
         where TMessage : HostMessage
     {
@@ -121,21 +122,24 @@ internal sealed class TestClient : IAsyncDisposable
 
     /// <summary>Waits for a view that satisfies a condition.</summary>
     /// <remarks>
-    /// <para>Purpose: The common wait of the session tests.</para>
-    /// <para>When to use: Called by tests.</para>
-    /// <para>Expected outcome: The matching view update.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Purpose: Waits for the host to show what a test expects.</para>
+    /// <para>When to use: After a request whose effect every player can see.</para>
+    /// <para>Expected outcome: The first unread view that matches. Every unread message before it is consumed.</para>
     /// </remarks>
     /// <param name="condition">The condition to satisfy.</param>
+    /// <exception cref="InvalidOperationException">The connection closed before a match.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<SeatViewUpdate> WaitForViewAsync(Func<SeatViewUpdate, bool> condition) => WaitForAsync(condition);
 
     /// <summary>Readies with no orders on every new turn until the match ends.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets a test hand a seat over to a simple player.</para>
-    /// <para>When to use: Called by tests.</para>
+    /// <para>Purpose: Finishes a match whose interesting part is over.</para>
+    /// <para>When to use: As the last step of a test for this client. It may ready twice for a turn the test already readied, which is harmless.</para>
     /// <para>Expected outcome: The final message.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <exception cref="InvalidOperationException">The connection closed before the match ended.</exception>
+    /// <exception cref="IOException">The connection closed during a send.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<MatchEnded> PlayToEndAsync()
     {
         int lastTurn = 0;
@@ -157,7 +161,7 @@ internal sealed class TestClient : IAsyncDisposable
     /// <summary>Closes the connection and waits for the receive loop.</summary>
     /// <remarks>
     /// <para>Purpose: Simulates a client that drops.</para>
-    /// <para>When to use: Called by tests and at cleanup.</para>
+    /// <para>When to use: When a test wants the client to drop.</para>
     /// <para>Expected outcome: Both directions are closed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -170,7 +174,7 @@ internal sealed class TestClient : IAsyncDisposable
     /// <summary>Reads messages until the connection ends.</summary>
     /// <remarks>
     /// <para>Purpose: Records and queues everything the host sends.</para>
-    /// <para>When to use: Run by the constructor.</para>
+    /// <para>When to use: Once, from the constructor.</para>
     /// <para>Expected outcome: The queue is completed at the end, so waits fail instead of hanging.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

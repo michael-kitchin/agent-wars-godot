@@ -15,12 +15,12 @@ public interface ICommander
 {
     /// <summary>Plans orders for one turn.</summary>
     /// <remarks>
-    /// <para>Contract: The result may be illegal. The host checks it and counts illegal orders as none.</para>
+    /// <para>Contract: The result may be illegal and the call may fail. Either one counts as no orders, so a commander cannot stop a match.</para>
     /// <para>When to use: Through <see cref="CommanderPool"/>, which adds the deadline.</para>
     /// <para>Expected outcome: The orders, with at most one for each unit.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="view">The seat's view.</param>
     /// <param name="cancellationToken">Cancelled at the deadline or when the match ends.</param>
+    /// <exception cref="OperationCanceledException">The token was cancelled and the commander honors it.</exception>
     Task<ImmutableArray<MoveOrder>> PlanAsync(SeatView view, CancellationToken cancellationToken);
 }

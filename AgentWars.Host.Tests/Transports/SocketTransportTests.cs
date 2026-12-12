@@ -19,7 +19,7 @@ public sealed class SocketTransportTests
     /// <summary>The socket pair carries a message each way and reports a close as null.</summary>
     /// <remarks>
     /// <para>Purpose: Proves both directions and the orderly end.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to the socket transport.</para>
     /// <para>Expected outcome: Each end receives what the other sent, then null after the close.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -44,7 +44,7 @@ public sealed class SocketTransportTests
     /// <summary>Two messages in one write are read as two, and one message in two writes as one.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the transport frames by line, not by write.</para>
-    /// <para>When to use: Runs once.</para>
+    /// <para>When to use: Run it after a change to the socket transport.</para>
     /// <para>Expected outcome: Three messages in order.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -67,7 +67,7 @@ public sealed class SocketTransportTests
     /// <summary>A line over the limit and a line that is not a message are refused.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a hostile client cannot make the host buffer without bound or crash it.</para>
-    /// <para>When to use: Runs once for each line.</para>
+    /// <para>When to use: Run it after a change to the socket transport.</para>
     /// <para>Expected outcome: A FormatException for each.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -97,9 +97,21 @@ public sealed class SocketTransportTests
     private sealed class RawPair : IAsyncDisposable
     {
         /// <summary>The listener that accepted the connection.</summary>
+        /// <remarks>
+        /// <para>Purpose: Stays open as long as the connection it accepted.</para>
+        /// <para>When to use: By disposal only.</para>
+        /// <para>Expected outcome: A listener on a free port.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         private readonly SocketListener _listener;
 
         /// <summary>Keeps the three parts together.</summary>
+        /// <remarks>
+        /// <para>Purpose: Takes parts that are already connected, because a constructor cannot await.</para>
+        /// <para>When to use: From <see cref="CreateAsync"/>.</para>
+        /// <para>Expected outcome: A pair that owns all three parts.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         /// <param name="listener">The listener.</param>
         /// <param name="host">The host's transport.</param>
         /// <param name="raw">The plain client.</param>
@@ -111,9 +123,21 @@ public sealed class SocketTransportTests
         }
 
         /// <summary>The host's end of the connection.</summary>
+        /// <remarks>
+        /// <para>Purpose: Is the transport under test.</para>
+        /// <para>When to use: To receive what <see cref="Raw"/> wrote.</para>
+        /// <para>Expected outcome: An open transport.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public ITransport<HostMessage, ClientMessage> Host { get; }
 
         /// <summary>The plain client that writes the bytes.</summary>
+        /// <remarks>
+        /// <para>Purpose: Writes exact bytes, with no framing of its own.</para>
+        /// <para>When to use: Through its stream.</para>
+        /// <para>Expected outcome: A connected client.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public TcpClient Raw { get; }
 
         /// <summary>Connects a plain client to a new listener and accepts it.</summary>
@@ -121,9 +145,9 @@ public sealed class SocketTransportTests
         /// <para>Purpose: Builds the pair for a test.</para>
         /// <para>When to use: At the start of a test.</para>
         /// <para>Expected outcome: A connected pair.</para>
-        /// <para>Exceptions: None.</para>
         /// </remarks>
         /// <param name="cancellationToken">Cancels the connect and accept.</param>
+        /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
         public static async Task<RawPair> CreateAsync(CancellationToken cancellationToken)
         {
             var listener = new SocketListener(0);
@@ -134,7 +158,12 @@ public sealed class SocketTransportTests
         }
 
         /// <summary>Closes the transport, the plain client and the listener.</summary>
-        /// <returns>A task that completes when all three are closed.</returns>
+        /// <remarks>
+        /// <para>Purpose: Leaves no socket open after a test.</para>
+        /// <para>When to use: By <c>await using</c>.</para>
+        /// <para>Expected outcome: All three parts are closed.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public async ValueTask DisposeAsync()
         {
             await Host.DisposeAsync();

@@ -14,6 +14,12 @@ namespace AgentWars.Host.Protocol;
 public static class MessageCodec
 {
     /// <summary>The serializer options shared by every call.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sets the wire format in one place: camel-case names, text for enums and seat IDs, and no missing or null fields.</para>
+    /// <para>When to use: In both <see cref="Encode"/> and <see cref="Decode"/>, so the two always agree.</para>
+    /// <para>Expected outcome: Strict options. They still accept a null entry inside a list, which the order check rejects.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,

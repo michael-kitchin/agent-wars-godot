@@ -16,17 +16,17 @@ internal sealed class SocketTopology : ITestTopology
     /// <summary>The listener on a free port.</summary>
     /// <remarks>
     /// <para>Purpose: Accepts the test clients.</para>
-    /// <para>When to use: Set once.</para>
-    /// <para>Expected outcome: Started by the constructor.</para>
+    /// <para>When to use: By the accept loop, and for its port.</para>
+    /// <para>Expected outcome: Listening on a free port from construction until disposal.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly SocketListener _listener = new(0);
 
     /// <summary>Stops the accept loop.</summary>
     /// <remarks>
-    /// <para>Purpose: Ends the loop at cleanup.</para>
-    /// <para>When to use: Set once.</para>
-    /// <para>Expected outcome: Cancelled by disposal.</para>
+    /// <para>Purpose: Ends the accept loop before the listener closes.</para>
+    /// <para>When to use: By disposal.</para>
+    /// <para>Expected outcome: Cancelled once.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly CancellationTokenSource _stop = new();
@@ -35,7 +35,7 @@ internal sealed class SocketTopology : ITestTopology
     /// <remarks>
     /// <para>Purpose: Lets disposal wait for the loop.</para>
     /// <para>When to use: Awaited by disposal.</para>
-    /// <para>Expected outcome: Set by <see cref="Start"/>.</para>
+    /// <para>Expected outcome: A completed task until <see cref="Start"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private Task _accepting = Task.CompletedTask;
@@ -43,7 +43,7 @@ internal sealed class SocketTopology : ITestTopology
     /// <summary>The port the listener uses.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test connect a raw socket.</para>
-    /// <para>When to use: Read by tests.</para>
+    /// <para>When to use: When a test sends its own bytes instead of using a transport.</para>
     /// <para>Expected outcome: A free port.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -52,30 +52,31 @@ internal sealed class SocketTopology : ITestTopology
     /// <summary>Starts the accept loop.</summary>
     /// <remarks>
     /// <para>Purpose: Attaches each client that connects.</para>
-    /// <para>When to use: Called once by the harness.</para>
-    /// <para>Expected outcome: The loop runs until disposal.</para>
+    /// <para>When to use: Once, by the harness.</para>
+    /// <para>Expected outcome: The loop runs until disposal or the end of the test limit.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="session">The session to attach clients to.</param>
     /// <param name="cancellationToken">Ends the loop with the test.</param>
     public void Start(HostSession session, CancellationToken cancellationToken) =>
-        _accepting = Task.Run(() => AcceptAllAsync(session, CancellationTokenSource.CreateLinkedTokenSource(_stop.Token, cancellationToken).Token), CancellationToken.None);
+        _accepting = Task.Run(() => AcceptAllAsync(session, cancellationToken), CancellationToken.None);
 
     /// <summary>Connects a new client socket.</summary>
     /// <remarks>
     /// <para>Purpose: Gives the test the client end of a socket pair.</para>
-    /// <para>When to use: Called once for each client.</para>
+    /// <para>When to use: Once for each client.</para>
     /// <para>Expected outcome: The client's transport.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cancellationToken">Cancels the connect.</param>
+    /// <exception cref="TimeoutException">The listener did not answer within ten seconds.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<ITransport<ClientMessage, HostMessage>> ConnectAsync(CancellationToken cancellationToken) =>
         SocketConnector.ConnectAsync(Port, TimeSpan.FromSeconds(10), cancellationToken);
 
     /// <summary>Stops the loop and closes the listener.</summary>
     /// <remarks>
     /// <para>Purpose: Leaves no socket open after a test.</para>
-    /// <para>When to use: Called by the harness.</para>
+    /// <para>When to use: By the harness, after the session has ended.</para>
     /// <para>Expected outcome: The listener is closed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -98,11 +99,12 @@ internal sealed class SocketTopology : ITestTopology
     /// <param name="cancellationToken">Ends the loop.</param>
     private async Task AcceptAllAsync(HostSession session, CancellationToken cancellationToken)
     {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token, cancellationToken);
         try
         {
             while (true)
             {
-                await session.AttachAsync(await _listener.AcceptAsync(cancellationToken), cancellationToken);
+                await session.AttachAsync(await _listener.AcceptAsync(linked.Token), linked.Token);
             }
         }
         catch (OperationCanceledException)

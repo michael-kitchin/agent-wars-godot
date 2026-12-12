@@ -14,6 +14,12 @@ namespace AgentWars.Core.Views;
 public static class SeatViewProjection
 {
     /// <summary>How many cells away an own unit can see an enemy.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sets the fog rule of the stub game in one place.</para>
+    /// <para>When to use: When deciding whether an enemy unit is visible.</para>
+    /// <para>Expected outcome: 1, so a unit sees its own cell and the cells beside it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const int SightRange = 1;
 
     /// <summary>Builds the view of the state that one seat may see.</summary>

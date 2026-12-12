@@ -13,11 +13,23 @@ namespace AgentWars.Core.Logging;
 public static class GameLog
 {
     /// <summary>The minimum level and sink, swapped as one value so a reader never sees half a change.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds both values together, so a thread that logs during a change never sees a new level with an old sink.</para>
+    /// <para>When to use: Only <see cref="Configure"/> makes one.</para>
+    /// <para>Expected outcome: An immutable pair.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="Minimum">The lowest level that is written.</param>
     /// <param name="Sink">Where lines go, or null to write nothing.</param>
     private sealed record Settings(LogLevel Minimum, ILogSink? Sink);
 
     /// <summary>The current settings, replaced whole by <see cref="Configure"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every log call reads it, from any thread, so it is volatile.</para>
+    /// <para>When to use: Replace it whole. Read it only once in a log call.</para>
+    /// <para>Expected outcome: Info level with no sink until a program calls <see cref="Configure"/>, so nothing is written.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static volatile Settings _settings = new(LogLevel.Info, null);
 
     /// <summary>Sets the minimum level and the sink for the whole program.</summary>
@@ -36,10 +48,10 @@ public static class GameLog
     /// <para>Purpose: Records frequent reads without flooding a normal log.</para>
     /// <para>When to use: In methods that only read state.</para>
     /// <para>Expected outcome: The line is formatted and written only when trace is enabled.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="format">A composite format string.</param>
     /// <param name="args">The values for the format string.</param>
+    /// <exception cref="FormatException">The line would be written and the format string does not fit its arguments.</exception>
     public static void Trace([StringSyntax(StringSyntaxAttribute.CompositeFormat)] string format, params ReadOnlySpan<object?> args) =>
         Write(LogLevel.Trace, null, format, args);
 
@@ -48,10 +60,10 @@ public static class GameLog
     /// <para>Purpose: Records calls with the IDs and counts needed to follow a match.</para>
     /// <para>When to use: At the top of each public method.</para>
     /// <para>Expected outcome: The line is formatted and written only when debug is enabled.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="format">A composite format string.</param>
     /// <param name="args">The values for the format string.</param>
+    /// <exception cref="FormatException">The line would be written and the format string does not fit its arguments.</exception>
     public static void Debug([StringSyntax(StringSyntaxAttribute.CompositeFormat)] string format, params ReadOnlySpan<object?> args) =>
         Write(LogLevel.Debug, null, format, args);
 
@@ -60,10 +72,10 @@ public static class GameLog
     /// <para>Purpose: Records events a person reading a normal log wants to see.</para>
     /// <para>When to use: For a seat going vacant, a match ending, or a listener starting.</para>
     /// <para>Expected outcome: The line is written when the minimum is info or lower.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="format">A composite format string.</param>
     /// <param name="args">The values for the format string.</param>
+    /// <exception cref="FormatException">The line would be written and the format string does not fit its arguments.</exception>
     public static void Info([StringSyntax(StringSyntaxAttribute.CompositeFormat)] string format, params ReadOnlySpan<object?> args) =>
         Write(LogLevel.Info, null, format, args);
 
@@ -72,11 +84,11 @@ public static class GameLog
     /// <para>Purpose: Records every caught exception with enough context to troubleshoot it.</para>
     /// <para>When to use: In each <c>catch</c> block.</para>
     /// <para>Expected outcome: The line holds the message, then the exception's full text.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="exception">The exception that was caught.</param>
     /// <param name="format">A composite format string.</param>
     /// <param name="args">The values for the format string.</param>
+    /// <exception cref="FormatException">The line would be written and the format string does not fit its arguments.</exception>
     public static void Error(Exception exception, [StringSyntax(StringSyntaxAttribute.CompositeFormat)] string format, params ReadOnlySpan<object?> args) =>
         Write(LogLevel.Error, exception, format, args);
 
@@ -85,8 +97,8 @@ public static class GameLog
     /// <para>Purpose: Keeps every public method cheap when its level is off, because nothing is formatted before the check.</para>
     /// <para>When to use: Only the public methods above call it.</para>
     /// <para>Expected outcome: At most one line reaches the sink. A message with no arguments is written as is, so braces in it survive.</para>
-    /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <exception cref="FormatException">The line would be written and the format string does not fit its arguments.</exception>
     private static void Write(LogLevel level, Exception? exception, string format, ReadOnlySpan<object?> args)
     {
         Settings settings = _settings;

@@ -16,20 +16,21 @@ public sealed class SocketListener : IDisposable
 {
     /// <summary>The underlying listener.</summary>
     /// <remarks>
-    /// <para>Purpose: Holds the port.</para>
-    /// <para>When to use: Set once.</para>
-    /// <para>Expected outcome: Started by the constructor.</para>
+    /// <para>Purpose: Holds the open port.</para>
+    /// <para>When to use: Through <see cref="AcceptAsync"/> and <see cref="Port"/>.</para>
+    /// <para>Expected outcome: Listening from construction until disposal.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly TcpListener _listener;
 
     /// <summary>Starts listening on the loopback address.</summary>
     /// <remarks>
-    /// <para>Purpose: Opens the port.</para>
+    /// <para>Purpose: Opens the port at once, so a client that connects before the first accept waits instead of being refused.</para>
     /// <para>When to use: Once for a match.</para>
     /// <para>Expected outcome: The listener is running and <see cref="Port"/> is set.</para>
     /// </remarks>
     /// <param name="port">The port, or 0 for any free port.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The port is not from 0 to 65535.</exception>
     /// <exception cref="SocketException">The port is in use or cannot be opened.</exception>
     public SocketListener(int port)
     {

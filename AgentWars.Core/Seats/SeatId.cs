@@ -13,7 +13,13 @@ namespace AgentWars.Core.Seats;
 public readonly record struct SeatId
 {
     /// <summary>The largest seat number, which is also the largest seat count.</summary>
-    private const int MaxNumber = 4;
+    /// <remarks>
+    /// <para>Purpose: Follows <see cref="SeatList.MaxSeats"/>, so the two limits cannot drift apart.</para>
+    /// <para>When to use: Checked by the constructor and by <see cref="TryParse"/>.</para>
+    /// <para>Expected outcome: 4.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int MaxNumber = SeatList.MaxSeats;
 
     /// <summary>Makes the ID for a seat number.</summary>
     /// <remarks>

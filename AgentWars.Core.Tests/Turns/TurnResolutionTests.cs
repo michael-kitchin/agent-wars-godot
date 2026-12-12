@@ -40,7 +40,7 @@ public sealed class TurnResolutionTests
     /// <summary>Both seats' moves apply together on a normal roll.</summary>
     /// <remarks>
     /// <para>Purpose: Proves simultaneous resolution, the roll record and the turn counter.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to turn resolution.</para>
     /// <para>Expected outcome: Both units move, the turn is 2 and the roll is 4.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -61,7 +61,7 @@ public sealed class TurnResolutionTests
     /// <summary>A roll of 1 stops every move.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the storm rule.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to turn resolution.</para>
     /// <para>Expected outcome: No unit changes cell, and the roll is 1.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -77,7 +77,7 @@ public sealed class TurnResolutionTests
     /// <summary>One number is drawn each turn, even with no orders.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the random sequence stays in step.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to turn resolution.</para>
     /// <para>Expected outcome: Exactly one draw per resolution.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -94,7 +94,7 @@ public sealed class TurnResolutionTests
     /// <summary>An envelope with a problem is refused.</summary>
     /// <remarks>
     /// <para>Purpose: Proves resolution never applies illegal orders.</para>
-    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>When to use: Run it after a change to turn resolution.</para>
     /// <para>Expected outcome: An ArgumentException.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

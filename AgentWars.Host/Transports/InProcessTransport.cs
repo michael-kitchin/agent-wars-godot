@@ -17,12 +17,30 @@ public sealed class InProcessTransport<TOutgoing, TIncoming> : ITransport<TOutgo
     where TIncoming : class
 {
     /// <summary>The channel this end writes to.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries messages away from this end.</para>
+    /// <para>When to use: Written by <see cref="SendAsync"/>, and closed by disposal.</para>
+    /// <para>Expected outcome: The same channel that the other end reads.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Channel<TOutgoing> _outgoing;
 
     /// <summary>The channel this end reads from.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries messages to this end.</para>
+    /// <para>When to use: Read by <see cref="ReceiveAsync"/>, and closed by disposal so the other end cannot keep sending.</para>
+    /// <para>Expected outcome: The same channel that the other end writes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Channel<TIncoming> _incoming;
 
     /// <summary>Joins the two channels of this end.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes the channels from outside, because both ends must share them.</para>
+    /// <para>When to use: From <see cref="InProcessConnection.Create"/>, which crosses the two channels.</para>
+    /// <para>Expected outcome: One open end of the pair.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="outgoing">The channel to write to.</param>
     /// <param name="incoming">The channel to read from.</param>
     internal InProcessTransport(Channel<TOutgoing> outgoing, Channel<TIncoming> incoming)
@@ -39,7 +57,8 @@ public sealed class InProcessTransport<TOutgoing, TIncoming> : ITransport<TOutgo
     /// </remarks>
     /// <param name="message">The message to send.</param>
     /// <param name="cancellationToken">Cancels the send.</param>
-    /// <exception cref="IOException">The other side has closed the connection.</exception>
+    /// <exception cref="IOException">Either end has closed the connection.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task SendAsync(TOutgoing message, CancellationToken cancellationToken)
     {
         GameLog.Debug("Sending a {0} in process", message.GetType().Name);
