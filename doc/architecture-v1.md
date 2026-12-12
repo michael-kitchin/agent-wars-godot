@@ -80,7 +80,7 @@ Clients and the host exchange a small set of messages. The reference has 79 IPC 
 
 | Direction | Message kinds |
 |---|---|
-| Client to host | Join and claim seat, new-game and option changes (host seat only), order edits, Ready and un-Ready, battle beat commits and exit, messages to other seats, save, commander settings (host seat only), replay and chart requests |
+| Client to host | Join and claim seat, new-game and option changes (host seat only), order edits, Ready and un-Ready, battle beat commits and exit, messages to other seats, save, commander settings (host seat only, and only in-process, so no key crosses a socket), replay and chart requests |
 | Host to client | Seat view after each change, resolution playback for the turn, consultation progress per AI seat, messages addressed to that seat, battle offers and beat playback, match end and results |
 
 Every request is validated on the host, as the reference validates IPC payloads today. A client that sends an order for a unit its seat does not own gets an error, not a state change.
@@ -115,7 +115,7 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 
 **Transports.** Both are behind `ITransport`:
 
-- **Socket.** It sends one UTF-8 JSON message per line, at most 64 KB (`SocketLimits.MaxLineBytes`). The listener accepts connections from this machine only and has no sign-in, so any local client may claim any vacant human seat.
+- **Socket.** It sends one UTF-8 JSON message per line, at most 64 KB (`SocketLimits.MaxLineBytes`). The listener accepts connections from this machine only and has no sign-in, so any local client may claim any vacant human seat. A password and rejoin tokens come with play between machines ([multiplayer-v1.md](multiplayer-v1.md), Joining and Rejoining).
 - **In-process.** It passes the same records through channels that have no limit. An in-process client that stops reading is not cut off, and its unread messages stay in memory.
 
 ---
@@ -261,4 +261,5 @@ The reference's agent guardrails are specific to TypeScript and npm: custom ESLi
 - A naming check against a C# naming contract adapted from the reference's. Not built yet.
 - A project-reference check that fails the build if `AgentWars.Core` references Godot. Not built yet. Today only the project files keep Godot out.
 - A notices check for NuGet packages, vendored files and datasets. Not built yet. `THIRD-PARTY-NOTICES.md` exists and is kept by hand.
+- GitHub Actions that build and test every pull request on Windows and Linux. Not built yet.
 - The coding rules in `.cursor/rules/`, adapted from the reference and extended with Godot 4.7 C# rules. These are in place.

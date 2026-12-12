@@ -204,17 +204,17 @@ The reference's setup panel, grown into a lobby (board 2):
 - Seats: up to four. Each seat is Human (open to join), AI, or closed, with its player, home region, commander and status (ready, ping, or picking a region). On each seat the host can swap Human and AI, kick a player, or keep the seat for a player who drops. Two seats can't share a home.
 - AI commanders: one note says AI seats run on the host's OpenRouter key and machine, other players never need a key, and only the host sees costs, in the Commanders tab (labeled Command on the rail) and the Players tab.
 - No AI seats: every seat may be Human. The lobby then asks for no key, hides the AI note, and lets the host start without one.
-- Invite: the host's address and port, with Copy. The first release joins by address only, with no join code. Steam invites come with the free Steam build, after the first release ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)).
+- Invite: the host's address and port, with Copy, and an optional match password. A note says that the connection isn't encrypted and that the password shouldn't be one used elsewhere. The first release joins by address only, with no join code. Steam invites come with the free Steam build, after the first release ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)).
 - Lobby chat for everyone connected. It doesn't carry over into the match.
 - Start game: enabled when every seat is filled or closed and every human has picked a home. The footer says what it's waiting for ("Waiting for Halyard to pick a home region").
 
 ### Join
 
-From the title screen (board 1): a name and the host's address. The player lands in the lobby, takes an open human seat, and picks a home region there. Only the host changes match options. A player who drops can rejoin the same seat, from Recent games on the title screen.
+From the title screen (board 1): a name, the host's address, and the match password if there is one. The player lands in the lobby, takes an open human seat, and picks a home region there. Only the host changes match options. A player who drops can rejoin the same seat, from Recent games on the title screen.
 
 ### Players Tab
 
-A new console tab (board 5, with a dropped player). One row per seat: name, kind, connection and ping for humans, model and consultation progress for AIs, and status. The host seat also gets the "Wait for {name} to rejoin before resolving" switch, Copy join address, and Save match. A dropped player's seat plays its standing orders with no pause, by default. Under the "Pause and ask the host" match option, the host instead chooses to wait for them, run standing orders, or hand the seat to an AI commander until they rejoin (board 5).
+A new console tab (board 5, with a dropped player). One row per seat: name, kind, connection and ping for humans, model and consultation progress for AIs, and status. The host seat also gets the "Wait for {name} to rejoin before resolving" switch, Copy join address, Save match, and Release seat, which lets anyone take a dropped player's seat. On a dedicated host, the first connected human seat gets these instead, except Save match, which the host does itself. A dropped player's seat plays its standing orders with no pause, by default. Under the "Pause and ask the host" match option, the host instead chooses to wait for them, run standing orders, or hand the seat to an AI commander until they rejoin (board 5).
 
 ### Banners
 
@@ -260,6 +260,7 @@ Decided on December 11, 2026, and recorded in [multiplayer-v1.md](multiplayer-v1
 - **Tactical battles with several humans.** A match option, with human against AI only as the default, or every battle when all seats are human (added December 12, 2026). Battles are offered one at a time and everyone else waits. A seated player who watches a battle sees only what their own seat can see.
 - **Turn timer.** When it runs out, unready human seats commit what they have. It never cuts off an AI consultation, which keeps its own deadline.
 - **A dropped player.** By default their seat plays its standing orders, with no pause. The "Pause and ask the host" match option pauses instead, and the host chooses: wait, standing orders, or hand the seat to an AI commander until the player rejoins and takes it back.
+- **Joining.** Added December 12, 2026: an optional match password, and a rejoin token that holds a dropped player's seat for them.
 - **Everyone disconnects.** Added December 12, 2026: the Pause on disconnect match option pauses any match by default, or only all-human ones.
 - **Messages after the match.** The recording opens fog-lifted to everyone. Public messages and messages to and from AIs are revealed. Direct messages between humans stay private forever.
 - **Beat timer.** Live battles get a beat timer whenever the turn timer is on. When it runs out, unready beat orders commit. There's no separate option.

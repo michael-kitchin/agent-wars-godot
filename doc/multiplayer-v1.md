@@ -30,7 +30,7 @@ Multiplayer is designed in from the start of the port, not added later. This doc
 | Role | What it means |
 |---|---|
 | Host | The process that owns the match. It runs inside one player's game or as a dedicated host with no window |
-| Host seat | The human seat whose client started the match. It controls match options and commander settings |
+| Host seat | The human seat whose client started the match. It controls match options and commander settings. A dedicated host has none (see Dedicated Hosts) |
 | Human seat | A side played by a person, claimed by one connected client or vacant |
 | AI seat | A side played by a commander through the host's commander pool |
 | Neutral | Not a seat. Units of a knocked-out side and unclaimed land, as in the reference |
@@ -64,6 +64,28 @@ When a match pauses, the host saves it, stops the turn and beat timers, resolves
 This option is separate from "Pause and ask the host," which covers one player dropping while others are still connected.
 
 **Turn timer.** Optional per match. When it runs out, unready human seats commit what they have. It never cuts off an AI consultation, which keeps its own deadline. When the turn timer is on, live battles also get a beat timer; when it runs out, unready beat orders commit. There's no separate option.
+
+---
+
+## Joining and Rejoining
+
+Decided December 12, 2026. Not built yet: today's listener accepts connections from its own machine only.
+
+- **Password.** The host may set a match password. Without the right one, a client sees nothing about the match and cannot claim a seat.
+- **Rejoin token.** When a player claims a seat, the host gives that client a random token. After a drop, only a client with the token can take the seat back, until the host seat releases it to anyone. Tokens belong to one run of the host. Loading a save makes every human seat vacant and open again.
+- **No encryption in the first release.** The password keeps strangers out, but someone who can watch the network can read it and the match. Say so on the host screen, and tell players not to reuse a password. Passwords and tokens never go into a log, a save or a recording.
+
+---
+
+## Dedicated Hosts
+
+Decided December 12, 2026. A dedicated host is `AgentWars.Host` running a match with no window and no player of its own.
+
+- **Setup.** Match options, seats and AI commanders come from a settings file on the host machine. AI keys and the match password come from environment variables, not from that file.
+- **In-match choices.** There is no host seat, so the first human seat makes the choices the host seat would, such as what to do when a player drops, or releasing a seat. While that player is away, the next connected human seat does. Nobody can change AI commander settings or see a key from a client.
+- **When everyone leaves.** The program keeps running, and the Pause on disconnect option decides what the match does.
+
+A match hosted from inside a player's game is different: the host closes with that game, and the other players are disconnected. The match continues when the host loads its save.
 
 ---
 
@@ -121,7 +143,7 @@ Battles are offered after resolution, one at a time. While one is fought, the ot
 
 ### Match Options and Commanders
 
-Only the host seat changes match options and AI commander settings, as the single human does today. Every client can see the options.
+Only the host seat changes match options and AI commander settings, as the single human does today. On a dedicated host they come from its settings file instead. Every client can see the options.
 
 ### Save and Load
 
@@ -158,7 +180,7 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 ## Cost and Trust
 
 - **The host pays for every model.** All AI consultations run on the host with each AI seat's key. Say this plainly when a match is created.
-- **Keys stay on the host.** A client never receives another seat's key, or any key except its own when editing its own commander settings as the host seat.
+- **Keys stay on the host.** Keys are only ever entered on the host's machine: in the host player's own game, or in a dedicated host's environment. No key is sent over a socket, in either direction.
 - **Clients are not trusted.** The host validates every request against the requesting seat, as the reference validates IPC payloads.
 
 ---
@@ -176,4 +198,6 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 | Whether a knocked-out human can send messages | Decided December 11, 2026 | A second match option beside it, off by default |
 | Messages after the match | Decided December 11, 2026 | The recording opens fog-lifted to everyone; direct messages between humans stay private forever |
 | What happens when every human seat is vacant | Decided December 12, 2026 | The Pause on disconnect match option: any match pauses by default, or only all-human ones. Not built yet. The stub host still plays the remaining turns without them |
+| Who may connect and claim a seat | Decided December 12, 2026 | An optional password and a rejoin token for each player, with no encryption in the first release |
+| Who controls a match on a dedicated host | Decided December 12, 2026 | A settings file for setup, and the first connected human seat for in-match choices |
 | Reclaiming or converting seats on load | Start of G3.8 | Any client may reclaim a vacant human seat; the host seat may convert it to AI |

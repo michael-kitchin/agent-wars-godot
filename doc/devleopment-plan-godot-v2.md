@@ -99,6 +99,7 @@ Milestone names stay the same, because other documents refer to them.
 - **No pause between slices or at core review points.** At each core review point, agents open a pull request and continue on a branch built on top of it. Fixes the user asks for go into the branch under review and are then carried into the later ones.
 - **Stop only when needed:** for a question only the user can answer, a mismatch the agents cannot explain, or work that depends on a check that has not passed. Step 3 waits for the core parity gate, the map check and the check that joins them.
 - **Real model calls need the user's go-ahead.** Develop and test with scripted commanders and recorded replies, which cost nothing. Before the first real call, the user creates a separate OpenRouter key with a spending limit. Agents read it from the environment and never log or commit it.
+- **Every pull request is checked automatically** on Windows and Linux, from the first slice of G2.2. A slice with a failing check is not done. The checks need no model key, no Godot window and no elevation sources.
 - **Commits and pull requests still need the user's permission,** given for the run. Agents never merge, so a stack of open pull requests waits for the user, who merges them in order.
 
 ### Where the User Reviews
@@ -122,6 +123,7 @@ Milestone names stay the same, because other documents refer to them.
 | Run the mockup playtest (G1.2) | The start of G4 |
 | Arrange the playtests and the people for them. Two or three have agreed to a networked match (confirmed December 12, 2026) | The end of each phase from G4 |
 | Find a macOS and a Linux machine to test the release on | The start of G8 |
+| Make the repository public | The first release (G8.2) |
 
 These are optional, and nothing waits for them: the check of the MCP servers from inside Cursor (G0.2), and the hours and hypothesis verdicts in [agent-effectiveness.md](agent-effectiveness.md).
 
@@ -270,7 +272,7 @@ The reference's modules do not divide as cleanly as this table. Strategic turn c
 
 | Milestone | Scope |
 |---|---|
-| G2.2 Data, shared geometry and guardrails | First, copy in the reference's generated packs and all its Python pipelines (see Map Data and Pipelines). Then the parts of the reference `src/shared` that the rest builds on: H3 resolutions and hex geometry, map extent and terrain cover rules, with their tests. pocketken.H3, checked against the G0.1 golden files. The naming contract and its check, the check that keeps Godot out of the core, and the notices check |
+| G2.2 Data, shared geometry and guardrails | First, copy in the reference's generated packs and all its Python pipelines (see Map Data and Pipelines). Then the parts of the reference `src/shared` that the rest builds on: H3 resolutions and hex geometry, map extent and terrain cover rules, with their tests. pocketken.H3, checked against the G0.1 golden files. The naming contract and its check, the check that keeps Godot out of the core, and the notices check. GitHub Actions that build the solution and run its tests and checks on Windows and Linux for every pull request |
 | G3.1 State, seats, turn lifecycle, maps and scenarios | Game state, the seat collection, the turn state machine, the random number interface with one generator for each purpose, as in the reference, and a replay version, map pack loading for the global and all regional maps, region-versus-region seeding, win rules and knockout |
 | G3.2 Movement, fog and production | Standing orders, routes, terrain, fog per seat, control, production, caps, credits, fortifications, mercenaries |
 | G3.3 Combat and air power | The full resolution order from embark to melee, missiles, air strikes and drops, ranged fire, head-on contact, sieges, bonuses, weather, infrastructure |
@@ -289,7 +291,7 @@ Decided December 12, 2026: both move into this repository, as the first slice of
 
 - **Packs.** Commit the reference's zipped packs from tag `v3.10.3` to `data/generated/`, about 474 MB. Ignore the unpacked files, as the reference does, and add a script that unpacks them and checks their checksums. No single file is larger than about 5 MB, so plain git can hold them.
 - **Pipelines.** Copy the terrain, regional, weather, naming and basemap pipelines into `tools/` with their tests, and change only what the new location requires. From then on, this repository's copies are the ones to edit. The reference stays read-only.
-- **Notices.** Add the datasets' credits and terms to `THIRD-PARTY-NOTICES.md` in the same change ([licensing-and-data-v1.md](licensing-and-data-v1.md)). Committing the packs publishes them, including EarthEnv's non-commercial term.
+- **Notices.** Add the datasets' credits and terms to `THIRD-PARTY-NOTICES.md` in the same change ([licensing-and-data-v1.md](licensing-and-data-v1.md)). The repository is private today. Making it public (G8.2) is what publishes the packs, and the credits and EarthEnv's non-commercial term must already be in place by then.
 - **Repository size.** Git keeps every version of a pack, so regenerate one only on purpose. Commit elevation tiles only after their format is settled.
 
 Art that the client needs, such as origin flags, comes over in step 3 with the screen that uses it.
@@ -443,8 +445,8 @@ Playtesters used tactical battles in the reference build (confirmed December 12,
 
 | Milestone | Scope |
 |---|---|
-| G6.1 Host and join | Play between machines: the listener accepts other computers, and the rule for who may connect and claim a seat. The lobby and its chat, join by address, the Players tab, the waiting states, disconnect and rejoin. The dedicated host, which is `AgentWars.Host` running a real match with no window, with the options it needs to start or load one. The match options for several humans: the turn and beat timers, what happens when a player drops (including Pause and ask, and handing a seat to an AI), Pause on disconnect, battles offered with its two defaults, and what knocked-out players see and send. Watching another player's battle |
-| G6.2 First networked playtest | Two matches on a regional map, start to finish: two or three humans plus AI seats, and then humans only. The second runs on a host with no key set, offers battles between humans, and includes everyone disconnecting and rejoining |
+| G6.1 Host and join | Play between machines: the listener accepts other computers, with an optional match password and a rejoin token for each player. The lobby and its chat, join by address, the Players tab, the waiting states, disconnect and rejoin. The dedicated host, which is `AgentWars.Host` running a real match with no window, set up from a settings file and environment variables. The match options for several humans: the turn and beat timers, what happens when a player drops (including Pause and ask, and handing a seat to an AI), Pause on disconnect, battles offered with its two defaults, and what knocked-out players see and send. Watching another player's battle |
+| G6.2 First networked playtest | Two matches on a regional map, start to finish: two or three humans plus AI seats, and then humans only. The second runs on the dedicated host with no key set, offers battles between humans, and includes everyone disconnecting and rejoining |
 
 **Hypothesis:** The group finishes one networked match with AI seats and one without, and the waits for other humans and for AI consultations feel acceptable.
 
@@ -475,7 +477,7 @@ The terrain hints and the coin tokens are new art inside the same limit. The hin
 | Milestone | Scope |
 |---|---|
 | G8.1 Settings, first run and resilience | First run, a check of key storage on every platform, graceful failures, logs a player can find and send |
-| G8.2 Export and release | Export presets for Windows, macOS and Linux, a scripted headless export, the dedicated host program inside each platform's download with instructions for running it, clean-machine tests of both programs, the notices bundle, the first release |
+| G8.2 Export and release | Before anything else, get the repository ready to be public: check its whole history for keys, personal data and private match recordings, and confirm the notices. The user then makes it public. Export presets for Windows, macOS and Linux, a scripted headless export, the dedicated host program inside each platform's download with instructions for running it, clean-machine tests of both programs, the notices bundle, the first release |
 
 **Playtest hypothesis:** Three people outside the project download, install and finish a match on at least two platforms, and at least one of those matches is networked.
 
@@ -519,11 +521,13 @@ Not a phase you start. Fixes ran about 16% of logged time on the Electron build,
 | Map projection | End of G2.4 | Web Mercator for continuity, or Miller or Equal Earth. Elevation tiles follow the choice |
 | How tactical battles work with more than one human | Decided December 11, 2026 | A match option. Human against AI by default, or every battle when all seats are human ([multiplayer-v1.md](multiplayer-v1.md)) |
 | What each human seat sees in charts, replay and messages | Decided December 11, 2026 | Only what that seat could know until the match ends, then everything ([multiplayer-v1.md](multiplayer-v1.md)) |
-| Save format for a multi-seat host | Start of G3.8 | Includes which seat each client may reclaim |
+| Save format for a multi-seat host | Start of G3.8 | Records which seats are human. Every human seat is open again after a load, and no token or password is saved |
 | Turn timer | Decided December 11, 2026 | Optional per match. It never cuts off an AI consultation ([multiplayer-v1.md](multiplayer-v1.md)) |
 | Map packs and Python pipelines | Decided December 12, 2026 | The packs are committed here, and all the pipelines are copied into `tools/`, at the start of G2.2 |
 | Whether agents wait at core review points | Decided December 12, 2026 | No. They open a pull request and continue on a branch built on top of it |
-| Who may connect to a host and claim a seat | Start of G6.1 | Today the listener accepts this machine only and has no sign-in ([architecture-v1.md](architecture-v1.md)) |
+| Who may connect to a host and claim a seat | Decided December 12, 2026 | An optional match password, and a private rejoin token for each player. No encryption in the first release ([multiplayer-v1.md](multiplayer-v1.md)) |
+| Who controls a match on a dedicated host | Decided December 12, 2026 | A settings file and environment variables set it up. The first human seat makes the in-match choices ([multiplayer-v1.md](multiplayer-v1.md)) |
+| Automatic checks on GitHub | Decided December 12, 2026 | Windows and Linux on every pull request. macOS is checked before release |
 | What the host does when every human seat is vacant | Decided December 12, 2026 | The Pause on disconnect match option: any match pauses by default, or only all-human ones. Built in G6.1 ([multiplayer-v1.md](multiplayer-v1.md)) |
 | Target platforms and signing | Decided | Windows, macOS and Linux, unsigned, as the reference ships ([game-vision-v3.md](game-vision-v3.md)) |
 | Whether the release includes the dedicated host | Decided December 12, 2026 | Yes, inside the game download for each platform |
