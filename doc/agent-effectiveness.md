@@ -43,6 +43,6 @@ The G0.2 milestone makes two claims. Neither has a verdict yet. The user fills i
 | Views and commanders | 0 | 0 | 0 | 0 | |
 | Protocol and in-process transport | 0 | 0 | 0 | 0 | |
 | Host session | 3 | 0 | 0 | 0 | |
-| Console runner | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Console runner | 0 | 0 | 0 | 0 | |
 | Socket transport and two processes | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Documentation | Not recorded | Not recorded | Not recorded | Not recorded | |

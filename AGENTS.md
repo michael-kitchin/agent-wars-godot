@@ -57,6 +57,14 @@ python tools/check_scene.py
 python learning/HexToy/check_scene.py
 ```
 
+To play a ten-turn stub match in one process, with one scripted player for each human seat:
+
+```powershell
+dotnet run --project AgentWars.Host -- local --seats human,ai,human
+```
+
+It logs one `seatN finished 10 turns` line for each human seat and then `Match finished after 10 turns`. It exits with 0 on success, 1 on a failure or Ctrl+C, and 2 with a usage line for bad options.
+
 Tests in the `TwoProcess` category start the host program as separate operating system processes. They are slow, so targeted runs leave them out with the filter above, and a full run of the solution includes them.
 
 Build before every import, load check or scene edit, because Godot runs the last built assembly. Godot exits with code 0 even when a script fails, so `check_scene.py` reads its output instead.
