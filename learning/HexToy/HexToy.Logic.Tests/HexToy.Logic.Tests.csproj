@@ -12,6 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="Xunit" />
     <ProjectReference Include="..\HexToy.Logic\HexToy.Logic.csproj" />
   </ItemGroup>
 
