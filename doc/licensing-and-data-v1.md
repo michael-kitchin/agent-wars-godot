@@ -58,7 +58,7 @@ Using another field from a source already in the table adds no new terms. A new 
 | Leaflet | BSD-2-Clause | Godot rendering | Covered by Godot |
 | uPlot | MIT | To be chosen in G4.3: Godot drawing or a chart library | To be checked when chosen |
 
-pocketken.H3 implements its polygon functions with NetTopologySuite. If the port uses those functions, NetTopologySuite (BSD-3-Clause) joins the notices.
+pocketken.H3 depends on NetTopologySuite (BSD-3-Clause), so NetTopologySuite ships with the core and has a section in the notices. The port does not use the polygon functions that need it (settled in G2.2). `AgentWars.Core/Geometry` also adapts the disk order and line algorithms of Uber's H3 C library, which is Apache-2.0 like the package, and the pocketken.H3 notice says so.
 
 ---
 
@@ -96,6 +96,5 @@ Neither check is built yet.
 | Chart library for the charts dialog, and its license | G4.3 |
 | Terrain3D, only if the plain mesh isn't fast enough. MIT, copyright Cory Petkovsek, Roope Palmroos and contributors. If it ships, the notices carry its license text. Its demo textures and models have separate terms and don't ship | G2.4 |
 | Where the terrain hint models come from | G7.1 |
-| Whether pocketken.H3's polygon functions are used | G2.2 |
 | Whether a free Steam release meets EarthEnv's non-commercial term, and how the Steamworks SDK's own terms fit an MIT-licensed repository | Before the Steam build |
 | Replacement land-cover data, if a paid build is ever wanted | Only if that changes |
