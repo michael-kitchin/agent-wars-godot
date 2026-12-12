@@ -24,6 +24,12 @@ public sealed class SharedLoggerGroup;
 public sealed class GameLogTests : IDisposable
 {
     /// <summary>Collects what the logger writes so a test can inspect it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives each test its own recording sink.</para>
+    /// <para>When to use: Used by each test.</para>
+    /// <para>Expected outcome: An empty sink.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly RecordingSink _sink = new();
 
     /// <summary>Restores the default settings so later tests start clean.</summary>
@@ -36,6 +42,12 @@ public sealed class GameLogTests : IDisposable
     public void Dispose() => GameLog.Configure(LogLevel.Info, null);
 
     /// <summary>A line below the minimum is not written, and its arguments are never formatted.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the level check comes before formatting.</para>
+    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>Expected outcome: No lines and no exception from the argument.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void BelowMinimumIsNotWrittenOrFormatted()
     {
@@ -47,6 +59,12 @@ public sealed class GameLogTests : IDisposable
     }
 
     /// <summary>Numbers format the same under a culture that writes decimal commas.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the logger uses the invariant culture.</para>
+    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>Expected outcome: The line reads roll 1.5.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void NumbersFormatWithInvariantCulture()
     {
@@ -67,6 +85,12 @@ public sealed class GameLogTests : IDisposable
     }
 
     /// <summary>Braces in a message with no arguments are kept as written.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a plain message is never run through the formatter.</para>
+    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>Expected outcome: The braces survive.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void BracesWithoutArgumentsAreKept()
     {
@@ -81,6 +105,12 @@ public sealed class GameLogTests : IDisposable
     }
 
     /// <summary>An error line carries the exception's text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves errors include the exception object.</para>
+    /// <para>When to use: The test runner calls it with the rest of the suite.</para>
+    /// <para>Expected outcome: The message, then the exception text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ErrorIncludesTheException()
     {
@@ -97,6 +127,12 @@ public sealed class GameLogTests : IDisposable
     private sealed class RecordingSink : ILogSink
     {
         /// <summary>The lines written so far.</summary>
+        /// <remarks>
+        /// <para>Purpose: Lets a test read what the logger wrote.</para>
+        /// <para>When to use: Read by each test.</para>
+        /// <para>Expected outcome: The recorded lines in order.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public List<string> Lines { get; } = [];
 
         /// <summary>Records one line.</summary>
@@ -115,7 +151,12 @@ public sealed class GameLogTests : IDisposable
     private sealed class ThrowingArgument
     {
         /// <summary>Always throws, to prove the logger did not format the argument.</summary>
-        /// <returns>Never returns.</returns>
+        /// <remarks>
+        /// <para>Purpose: Fails the test if the logger formats an argument below the minimum level.</para>
+        /// <para>When to use: Only the logger could call it.</para>
+        /// <para>Expected outcome: It never returns.</para>
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">Always thrown.</exception>
         public override string ToString() => throw new InvalidOperationException("The argument was formatted.");
     }
 }

@@ -39,7 +39,7 @@ The G0.2 milestone makes two claims. Neither has a verdict yet. The user fills i
 |---|---|---|---|---|---|
 | Solution and logger | 1 | 0 | 0 | 0 | |
 | Godot shell | 0 | 0 | 0 | 0 | |
-| Seats and stub game | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Seats and stub game | 2 | 0 | 0 | 0 | |
 | Views and commanders | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Protocol and in-process transport | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Host session | Not recorded | Not recorded | Not recorded | Not recorded | |
