@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Surface;
 
 /// <summary>The numbers behind the relief settings.</summary>
 /// <remarks>
-/// <para>Purpose: A map with bigger hexes needs more exaggeration to show the same relief, and a battle needs less. Off is 1 and High is twice Default. These Default numbers are proposals that wait for the user's acceptance.</para>
+/// <para>Purpose: A map with bigger hexes needs more exaggeration to show the same relief, and a battle needs less. Off is 1 and High is twice Default. The Default numbers are the ones the user accepted.</para>
 /// <para>When to use: When a surface or a test needs the factor for a setting.</para>
 /// <para>Expected outcome: A positive factor.</para>
 /// <para>Exceptions: None.</para>

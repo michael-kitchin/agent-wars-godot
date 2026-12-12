@@ -284,7 +284,7 @@ public sealed partial class MapMeasurement : Node
         {
             refusal,
             map = Options.MapId,
-            projection = Options.Projection,
+            projection = "miller",
             relief = Options.Relief,
             battle = Options.Battle,
             viewport = new { width = (int)GetViewport().GetVisibleRect().Size.X, height = (int)GetViewport().GetVisibleRect().Size.Y },

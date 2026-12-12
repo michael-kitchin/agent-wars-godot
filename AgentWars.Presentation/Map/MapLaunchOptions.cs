@@ -5,7 +5,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The options that choose what the map screen shows at start.</summary>
 /// <remarks>
-/// <para>Purpose: Parses the arguments after <c>--</c> on the command line: <c>map=</c>, <c>projection=miller|mercator</c>, <c>relief=off|default|high</c>, <c>view=wide|middle|close</c>, <c>look=&lt;cell&gt;</c>, <c>select=&lt;cell&gt;</c>, <c>battle=&lt;cell&gt;</c>, <c>turn=&lt;degrees&gt;</c> and <c>screenshot=&lt;file&gt;</c>. A bad or unknown option is reported in <see cref="Problems"/> and its default is used, so a typo never stops the program.</para>
+/// <para>Purpose: Parses the arguments after <c>--</c> on the command line: <c>map=</c>, <c>relief=off|default|high</c>, <c>view=wide|middle|close</c>, <c>look=&lt;cell&gt;</c>, <c>select=&lt;cell&gt;</c>, <c>battle=&lt;cell&gt;</c>, <c>turn=&lt;degrees&gt;</c> and <c>screenshot=&lt;file&gt;</c>. A bad or unknown option is reported in <see cref="Problems"/> and its default is used, so a typo never stops the program.</para>
 /// <para>When to use: Once at start, with the arguments that follow <c>--</c>.</para>
 /// <para>Expected outcome: An immutable record. The defaults are the global map, Miller, Default relief and the wide view.</para>
 /// <para>Exceptions: None.</para>
@@ -20,15 +20,6 @@ public sealed record MapLaunchOptions
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public string MapId { get; init; } = "global";
-
-    /// <summary>The projection name.</summary>
-    /// <remarks>
-    /// <para>Purpose: <c>miller</c> or <c>mercator</c>.</para>
-    /// <para>When to use: When choosing the projection.</para>
-    /// <para>Expected outcome: <c>miller</c> unless given.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public string Projection { get; init; } = "miller";
 
     /// <summary>The relief setting name.</summary>
     /// <remarks>
@@ -157,8 +148,6 @@ public sealed record MapLaunchOptions
         {
             case "map" when value.Length > 0:
                 return options with { MapId = value };
-            case "projection" when value is "miller" or "mercator":
-                return options with { Projection = value };
             case "relief" when value is "off" or "default" or "high":
                 return options with { Relief = value };
             case "view" when value is "wide" or "middle" or "close":

@@ -77,16 +77,6 @@ public sealed class PickingGoldenTests
     [Fact]
     public void GlobalPicksInMiller() => Check("global", new MillerProjection(), regional: false);
 
-    /// <summary>The global map in Web Mercator.</summary>
-    /// <remarks>
-    /// <para>Purpose: Resolution 1 on the whole world.</para>
-    /// <para>When to use: Run after a change to picking.</para>
-    /// <para>Expected outcome: See the class.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    [Fact]
-    public void GlobalPicksInWebMercator() => Check("global", new WebMercatorProjection(), regional: false);
-
     /// <summary>Western Europe in Miller.</summary>
     /// <remarks>
     /// <para>Purpose: Resolution 3 with steep ground.</para>
@@ -96,14 +86,4 @@ public sealed class PickingGoldenTests
     /// </remarks>
     [Fact]
     public void WesternEuropePicksInMiller() => Check("western_europe", new MillerProjection(), regional: true);
-
-    /// <summary>Western Europe in Web Mercator.</summary>
-    /// <remarks>
-    /// <para>Purpose: Resolution 3 with steep ground.</para>
-    /// <para>When to use: Run after a change to picking.</para>
-    /// <para>Expected outcome: See the class.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    [Fact]
-    public void WesternEuropePicksInWebMercator() => Check("western_europe", new WebMercatorProjection(), regional: true);
 }

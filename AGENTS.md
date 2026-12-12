@@ -8,7 +8,7 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 ## The Project
 
-This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a stub host loop. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, and the home loss, knockout and win rules are ported, but the host does not use them yet, and the other reference rules are not ported. The Godot client runs a proof of the 3D map: it draws the global map and Western Europe as raised terrain from elevation packs, with sample coins, trees and a route, and opens a battle on one hex. It uses made-up units and territory and no host state, and its look, projection and exaggerations wait for the user to accept them. The rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
+This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a stub host loop. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, and the home loss, knockout and win rules are ported, but the host does not use them yet, and the other reference rules are not ported. The Godot client runs a proof of the 3D map: it draws the global map and Western Europe as raised terrain from elevation packs, with sample coins, trees and a route, and opens a battle on one hex. It uses made-up units and territory and no host state, and its look waits for the user to accept it. The rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
 
 The design rules in [doc/architecture-v1.md](doc/architecture-v1.md) do not bend. Read them before you write any code:
 
@@ -108,7 +108,7 @@ The Godot client opens the map proof, which draws the global map or a region as 
 & $env:GODOT_PATH --path AgentWars.Godot -- map=western_europe view=close look=831f9dfffffffff
 ```
 
-Everything after `--` is an option as `name=value`: `map` (`global` or `western_europe`), `projection` (`miller` or `mercator`), `relief` (`off`, `default` or `high`), `view` (`wide`, `middle` or `close`), `look` and `select` and `battle` (an H3 cell), `turn` (degrees), `screenshot=<file>` (saves a picture and quits, and needs a window) and `measure=<file>` (measures three views at 1,920 by 1,080 and writes JSON). Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex. The global map takes 15 to 20 seconds to load.
+Everything after `--` is an option as `name=value`: `map` (`global` or `western_europe`), `relief` (`off`, `default` or `high`), `view` (`wide`, `middle` or `close`), `look` and `select` and `battle` (an H3 cell), `turn` (degrees), `screenshot=<file>` (saves a picture and quits, and needs a window) and `measure=<file>` (measures three views at 1,920 by 1,080 and writes JSON). Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex. The global map takes 15 to 20 seconds to load.
 
 A temporary panel in the top left corner switches the map, projection and relief and opens a battle. To export it with its data, run `python -m tools.export_client --clean`, which copies the packs of `--maps global,western_europe` next to the program and proves that it draws a picture.
 

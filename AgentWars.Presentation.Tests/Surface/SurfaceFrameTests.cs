@@ -38,10 +38,10 @@ public sealed class SurfaceFrameTests
     /// <remarks>
     /// <para>Purpose: Runs a test in both.</para>
     /// <para>When to use: As member data.</para>
-    /// <para>Expected outcome: Web Mercator and Miller.</para>
+    /// <para>Expected outcome: Miller.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static TheoryData<string> ProjectionNames => ["mercator", "miller"];
+    public static TheoryData<string> ProjectionNames => ["miller"];
 
     /// <summary>Makes a projection from its name.</summary>
     /// <remarks>
@@ -50,8 +50,8 @@ public sealed class SurfaceFrameTests
     /// <para>Expected outcome: The projection.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="name">The name, <c>mercator</c> or <c>miller</c>.</param>
-    internal static IMapProjection Named(string name) => name == "mercator" ? new WebMercatorProjection() : new MillerProjection();
+    /// <param name="name">The name, <c>miller</c>.</param>
+    internal static IMapProjection Named(string name) => name == "miller" ? new MillerProjection() : throw new ArgumentOutOfRangeException(nameof(name));
 
     /// <summary>The scale gives about 10 units for the average hex width at each resolution.</summary>
     /// <remarks>
@@ -83,17 +83,13 @@ public sealed class SurfaceFrameTests
         Assert.Equal(8192, miller.Columns);
         Assert.InRange(miller.Rows, 6000, 6010);
         Assert.True(miller.Wraps);
-        SurfaceFrame mercator = SurfaceFrames.ForMap(_maps.Map("global"), new WebMercatorProjection(), 5);
-        Assert.Equal(8192, mercator.Columns);
-        Assert.InRange(mercator.Rows, 8190, 8194);
-        Assert.Equal(miller.WorldWidth, mercator.WorldWidth, 6);
     }
 
     /// <summary>Texel, world and latitude conversions round trip.</summary>
     /// <remarks>
     /// <para>Purpose: Places points through <see cref="SurfaceFrame.TexelAt"/>, <see cref="SurfaceFrame.WorldAt"/> and their inverses.</para>
     /// <para>When to use: Run after a change to the frame.</para>
-    /// <para>Expected outcome: The same point within 1e-6 degrees, in both projections and on a regional and the global frame.</para>
+    /// <para>Expected outcome: The same point within 1e-6 degrees, in Miller and on a regional and the global frame.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="name">The projection name.</param>

@@ -175,7 +175,6 @@ public sealed class CameraTests
     public void GlobalLimitMatchesThePlannedNumbers()
     {
         SurfaceFrame frame = GlobalFrame(new MillerProjection());
-        Assert.Equal(frame.WorldWidth, GlobalFrame(new WebMercatorProjection()).WorldWidth, 6);
         foreach ((double aspect, double share) in new[] { (16.0 / 9.0, 0.43), (4.0 / 3.0, 0.55), (21.0 / 9.0, 0.33), (9.0 / 16.0, 0.74) })
         {
             double ratio = new CameraLimits(frame.WorldWidth, frame.WorldDepth, wraps: true, aspect).MaxDistance / frame.WorldWidth;
@@ -193,7 +192,7 @@ public sealed class CameraTests
     [Fact]
     public void ColumnsCoverTheFootprintEverywhere()
     {
-        foreach (IMapProjection projection in new IMapProjection[] { new MillerProjection(), new WebMercatorProjection() })
+        foreach (IMapProjection projection in new IMapProjection[] { new MillerProjection() })
         {
             SurfaceFrame frame = GlobalFrame(projection);
             double width = frame.WorldWidth;

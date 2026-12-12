@@ -53,10 +53,10 @@ The 3D map reads real heights from `data/generated/elevation/<map id>/`, written
 
 - **What a pack holds.** A manifest, `elevation_pack.json.zip`, and one zip for each partition of tiles. A tile is 256 by 256 heights in whole meters, delta-coded and deflated, with a mask of the pixels that are water. Sea reads 0 m, a lake keeps its height, and land below sea level stays negative. [tools/basemap_pipeline](../tools/basemap_pipeline/README.md), Elevation Packs, gives the byte layout and the commands.
 - **Two levels for each map.** A strategic level that the whole map is drawn from, and a battle level that a battle is cut from. The global map uses zooms 5 and 6, and Western Europe zooms 6 and 8.
-- **Which maps have one.** The global map and Western Europe. The other nine regional maps are not built, and the exporter and the client treat a map without a pack as an error.
+- **Which maps have one.** The global map and Western Europe. The other 22 regional maps are not built, and the exporter and the client treat a map without a pack as an error.
 - **Sources and fill.** GMTED2010 heights and Natural Earth water. The source has no heights between 56 degrees S and 70 degrees S, so land there is filled from the heights around it, in the elevation tiles only.
 - **Size.** 78 MB for the global map and 15 MB for Western Europe, in compressed zip bytes.
-- **Not yet accepted.** The zooms and the look they give are proposals that wait for the user to try the running map ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), G2.4).
+- **Accepted.** The user accepted the zooms on December 12, 2026 ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), G2.4). The other 22 maps are built after the user accepts the look.
 
 ## Resolutions
 

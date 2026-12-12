@@ -2,9 +2,9 @@ using AgentWars.Core.Terrain;
 
 namespace AgentWars.Presentation.Map;
 
-/// <summary>The muted ground colors of the terrain kinds.</summary>
+/// <summary>The ground colors of the terrain kinds.</summary>
 /// <remarks>
-/// <para>Purpose: One color for each <see cref="TerrainKind"/>, close to the strategic and battle mockups: pale green plains, deeper green forest, tan desert, gray-brown mountains, blue water. Ground off the map is gray and darker.</para>
+/// <para>Purpose: One color for each <see cref="TerrainKind"/>, close to the strategic and battle mockups: saturated green plains, deeper green forest, ochre desert, brown-gray mountains, deep blue water. Ground off the map is gray and darker.</para>
 /// <para>When to use: When building the looks of a map.</para>
 /// <para>Expected outcome: A color for every kind.</para>
 /// <para>Exceptions: None.</para>
@@ -30,14 +30,14 @@ public static class TerrainPalette
     /// <param name="kind">The terrain kind.</param>
     public static RgbColor ColorOf(TerrainKind kind) => kind switch
     {
-        TerrainKind.Arctic => RgbColor.FromHex("E1E8EB"),
-        TerrainKind.Coastal => RgbColor.FromHex("B9C7A6"),
-        TerrainKind.Desert => RgbColor.FromHex("D8BC8E"),
-        TerrainKind.Forest => RgbColor.FromHex("86A471"),
-        TerrainKind.Mountain => RgbColor.FromHex("A9A091"),
-        TerrainKind.Plains => RgbColor.FromHex("C4D1A9"),
-        TerrainKind.Water => RgbColor.FromHex("7FA7CC"),
-        TerrainKind.Wetlands => RgbColor.FromHex("9DB89C"),
+        TerrainKind.Arctic => RgbColor.FromHex("D4E3F0"),
+        TerrainKind.Coastal => RgbColor.FromHex("A3BB86"),
+        TerrainKind.Desert => RgbColor.FromHex("DBAE5E"),
+        TerrainKind.Forest => RgbColor.FromHex("4C8A43"),
+        TerrainKind.Mountain => RgbColor.FromHex("8A7B6A"),
+        TerrainKind.Plains => RgbColor.FromHex("86B05A"),
+        TerrainKind.Water => RgbColor.FromHex("2F73B3"),
+        TerrainKind.Wetlands => RgbColor.FromHex("62A383"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 }

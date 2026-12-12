@@ -6,7 +6,7 @@ namespace AgentWars.Godot;
 
 /// <summary>A temporary panel for trying the map's settings.</summary>
 /// <remarks>
-/// <para>Purpose: Lets the user switch the map and projection, change the relief, open and close a battle, jump to test places and read the frame time. It is temporary: the real screens replace it, and nothing it does is saved. It raises C# events and holds no rules, and <see cref="MapView"/> acts on them.</para>
+/// <para>Purpose: Lets the user switch the map, change the relief, open and close a battle, jump to test places and read the frame time. It is temporary: the real screens replace it, and nothing it does is saved. It raises C# events and holds no rules, and <see cref="MapView"/> acts on them.</para>
 /// <para>When to use: <see cref="MapView"/> adds it to its canvas layer. Call <see cref="Update"/> after a change of state.</para>
 /// <para>Expected outcome: A panel in the top left corner under the loading message. A click on the panel does not reach the map.</para>
 /// <para>Exceptions: None.</para>
@@ -67,15 +67,6 @@ public sealed partial class MapTestPanel : PanelContainer
     /// </remarks>
     private OptionButton _map = null!;
 
-    /// <summary>The projection picker.</summary>
-    /// <remarks>
-    /// <para>Purpose: Miller or Web Mercator.</para>
-    /// <para>When to use: By <see cref="_Ready"/> and <see cref="Update"/>.</para>
-    /// <para>Expected outcome: Set in <see cref="_Ready"/>.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private OptionButton _projection = null!;
-
     /// <summary>The relief picker.</summary>
     /// <remarks>
     /// <para>Purpose: Off, Default or High.</para>
@@ -121,14 +112,14 @@ public sealed partial class MapTestPanel : PanelContainer
     /// </remarks>
     private bool _updating;
 
-    /// <summary>Raised when the user picks another map or projection.</summary>
+    /// <summary>Raised when the user picks another map.</summary>
     /// <remarks>
     /// <para>Purpose: <see cref="MapView"/> loads the map again.</para>
     /// <para>When to use: Subscribe once.</para>
-    /// <para>Expected outcome: The map ID and the projection name.</para>
+    /// <para>Expected outcome: The map ID.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public event Action<string, string>? MapChanged;
+    public event Action<string>? MapChanged;
 
     /// <summary>Raised when the user picks a relief setting.</summary>
     /// <remarks>
@@ -169,8 +160,7 @@ public sealed partial class MapTestPanel : PanelContainer
         Position = new Vector2(16f, 72f);
         var box = new VBoxContainer();
         AddChild(box);
-        _map = Picker(box, "Map", ["Global", "Western Europe"], () => MapChanged?.Invoke(MapId, ProjectionName));
-        _projection = Picker(box, "Projection", ["Miller", "Web Mercator"], () => MapChanged?.Invoke(MapId, ProjectionName));
+        _map = Picker(box, "Map", ["Global", "Western Europe"], () => MapChanged?.Invoke(MapId));
         _relief = Picker(box, "Relief", ["Off", "Default", "High"], () => ReliefChanged?.Invoke(Setting));
         _relief.Select(1);
         _reliefText = new Label();
@@ -224,7 +214,7 @@ public sealed partial class MapTestPanel : PanelContainer
 
     /// <summary>Shows the options that the map started with.</summary>
     /// <remarks>
-    /// <para>Purpose: The pickers match a start with <c>map=</c>, <c>projection=</c> or <c>relief=</c> without raising their events.</para>
+    /// <para>Purpose: The pickers match a start with <c>map=</c> or <c>relief=</c> without raising their events.</para>
     /// <para>When to use: Once, after <see cref="MapView"/> reads its options.</para>
     /// <para>Expected outcome: The pickers show the options.</para>
     /// <para>Exceptions: None.</para>
@@ -233,13 +223,12 @@ public sealed partial class MapTestPanel : PanelContainer
     public void ShowOptions(MapLaunchOptions options)
     {
         _map.Select(options.MapId == "western_europe" ? 1 : 0);
-        _projection.Select(options.Projection == "mercator" ? 1 : 0);
         _relief.Select(options.Relief switch { "off" => 0, "high" => 2, _ => 1 });
     }
 
     /// <summary>Shows the state of the map and turns controls on or off.</summary>
     /// <remarks>
-    /// <para>Purpose: Disables everything while a map loads, the map and projection pickers while a battle is open, Open battle outside a battle, and Back to map in one.</para>
+    /// <para>Purpose: Disables everything while a map loads, the map picker while a battle is open, Open battle outside a battle, and Back to map in one.</para>
     /// <para>When to use: Each frame, or after a change.</para>
     /// <para>Expected outcome: The controls match the state, and the relief label names the number in use.</para>
     /// <para>Exceptions: None.</para>
@@ -256,7 +245,6 @@ public sealed partial class MapTestPanel : PanelContainer
         _updating = false;
         _reliefText.Text = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Relief factor in use: {factor:F1}");
         _map.Disabled = loading || inBattle;
-        _projection.Disabled = loading || inBattle;
         _relief.Disabled = loading;
         _slider.Editable = !loading;
         foreach (BaseButton button in _all)
@@ -281,15 +269,6 @@ public sealed partial class MapTestPanel : PanelContainer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private string MapId => _map.Selected == 1 ? "western_europe" : "global";
-
-    /// <summary>The projection name that the picker shows.</summary>
-    /// <remarks>
-    /// <para>Purpose: Names the projection for <see cref="MapChanged"/>.</para>
-    /// <para>When to use: By the events.</para>
-    /// <para>Expected outcome: miller or mercator.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private string ProjectionName => _projection.Selected == 1 ? "mercator" : "miller";
 
     /// <summary>The relief setting that the picker shows.</summary>
     /// <remarks>

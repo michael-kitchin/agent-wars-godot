@@ -12,20 +12,17 @@ namespace AgentWars.Presentation.Tests.Map;
 /// </remarks>
 public sealed class ProjectionTests
 {
-    /// <summary>Every projection returns the point it was given.</summary>
+    /// <summary>Miller returns the point it was given.</summary>
     /// <remarks>
     /// <para>Purpose: Project then unproject at many latitudes and longitudes, within 1e-9 degrees.</para>
     /// <para>When to use: Run after a change to a projection.</para>
     /// <para>Expected outcome: The same latitude and longitude.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="kind">0 for Web Mercator, 1 for Miller.</param>
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    public void CylindricalRoundTripsAreExact(int kind)
+    [Fact]
+    public void CylindricalRoundTripsAreExact()
     {
-        IMapProjection projection = kind == 0 ? new WebMercatorProjection() : new MillerProjection();
+        var projection = new MillerProjection();
         foreach (double latitude in new[] { -84.0, -60.0, -30.0, -1.0, 0.0, 0.5, 20.0, 45.0, 70.0, 84.0 })
         {
             foreach (double longitude in new[] { -179.5, -90.0, -10.0, 0.0, 33.3, 120.0, 179.9 })
@@ -39,7 +36,7 @@ public sealed class ProjectionTests
 
     /// <summary>The worked values at 45 degrees.</summary>
     /// <remarks>
-    /// <para>Purpose: Miller at 45 degrees gives y of about 0.8428, and Web Mercator about 0.8814.</para>
+    /// <para>Purpose: Miller at 45 degrees gives y of about 0.8428.</para>
     /// <para>When to use: Run after a change to a formula.</para>
     /// <para>Expected outcome: The values within 1e-4, and x equal to the longitude in radians.</para>
     /// <para>Exceptions: None.</para>
@@ -48,13 +45,12 @@ public sealed class ProjectionTests
     public void ValuesAt45DegreesMatchTheHandWork()
     {
         Assert.Equal(0.8428, new MillerProjection().Project(new LatLng(45, 10)).Y, 4);
-        Assert.Equal(0.8814, new WebMercatorProjection().Project(new LatLng(45, 10)).Y, 4);
         Assert.Equal(10 * Math.PI / 180.0, new MillerProjection().Project(new LatLng(45, 10)).X, 12);
     }
 
     /// <summary>Cylindrical projections clamp to their limit and wrap the longitude back.</summary>
     /// <remarks>
-    /// <para>Purpose: Web Mercator stops at 85.05 degrees and Miller reaches 90. A plane X beyond a turn comes back inside -180 to 180.</para>
+    /// <para>Purpose: Miller reaches 90 degrees. A plane X beyond a turn comes back inside -180 to 180.</para>
     /// <para>When to use: Run after a change to the limits.</para>
     /// <para>Expected outcome: Clamped latitudes and wrapped longitudes.</para>
     /// <para>Exceptions: None.</para>
@@ -62,12 +58,10 @@ public sealed class ProjectionTests
     [Fact]
     public void LimitsClampAndLongitudesWrap()
     {
-        var mercator = new WebMercatorProjection();
-        Assert.Equal(WebMercator.MaxAbsLatitude, mercator.Unproject(mercator.Project(new LatLng(89, 0))).Latitude, 9);
         var miller = new MillerProjection();
         Assert.Equal(89.9, miller.Unproject(miller.Project(new LatLng(89.9, 0))).Latitude, 9);
         Assert.Equal(90.0, miller.MaxAbsLatitude);
-        Assert.Equal(-170.0, mercator.Unproject(new PlanePoint(190 * Math.PI / 180.0, 0)).Longitude, 9);
+        Assert.Equal(-170.0, miller.Unproject(new PlanePoint(190 * Math.PI / 180.0, 0)).Longitude, 9);
         Assert.Equal(170.0, miller.Unproject(new PlanePoint(-190 * Math.PI / 180.0, 0)).Longitude, 9);
     }
 

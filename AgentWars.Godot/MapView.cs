@@ -533,16 +533,15 @@ public sealed partial class MapView : Node3D
         _info.Text = string.Empty;
     }
 
-    /// <summary>Loads another map or projection.</summary>
+    /// <summary>Loads another map.</summary>
     /// <remarks>
     /// <para>Purpose: Frees the scenes, disposes the pack and starts a load with the new settings. The controls are off while it runs, so no load or battle is under way.</para>
-    /// <para>When to use: When the user picks a map or projection.</para>
+    /// <para>When to use: When the user picks a map.</para>
     /// <para>Expected outcome: The old map is replaced by the new one, and the camera starts at the wide view.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="mapId">The map ID.</param>
-    /// <param name="projection">The projection name, miller or mercator.</param>
-    private void ReloadMap(string mapId, string projection)
+    private void ReloadMap(string mapId)
     {
         if (_load is not null || InBattle)
         {
@@ -556,7 +555,7 @@ public sealed partial class MapView : Node3D
         _loaded?.Pack.Dispose();
         _loaded = null;
         string relief = _relief switch { ReliefExaggeration.Off => "off", ReliefExaggeration.High => "high", _ => "default" };
-        _options = _options with { MapId = mapId, Projection = projection, Relief = relief, Look = null, Select = null, Battle = null, Turn = 0.0, View = "wide" };
+        _options = _options with { MapId = mapId, Relief = relief, Look = null, Select = null, Battle = null, Turn = 0.0, View = "wide" };
         _message.Text = "Loading";
         StartLoad();
     }

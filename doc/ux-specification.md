@@ -168,7 +168,7 @@ The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as i
 
 The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once, and a regional map can be seen whole. The minimap still shows the whole map. The camera's tilt is fixed, and the zoom limits are worked out again when the window changes shape.
 
-The running map is a proposal until the user accepts it: the Default exaggerations, the projection and the look of the ground, borders, tint, fog and selection are the values that were built to be judged. A temporary test panel in the client lets the user switch the map, projection and relief while judging them. It is not part of this specification.
+The user accepted the Default exaggerations, the Miller projection, the tile zooms, the widest global zoom, the visible north and south edges and the fixed tilt on December 12, 2026. The look of the ground, borders, tint, fog and selection is a proposal until the user accepts it: after trying the map, the user asked for hex edges that are less transparent and not jagged, and for bolder colors, and those were changed. A temporary test panel in the client lets the user switch the map and relief while judging them. It is not part of this specification.
 
 ### Build Tab
 
@@ -262,7 +262,7 @@ One results card for every seat (board 6): winner, how and when, and a table of 
 
 Decided on December 11, 2026, and recorded in [multiplayer-v1.md](multiplayer-v1.md) and the [development plan](devleopment-plan-godot-v2.md):
 
-- **Map presentation.** A tilted 3D camera (see Camera above). The minimap stays top-down. The map proof built in G2.4 runs Miller and Web Mercator and met its frame time target, and the user's choice of projection is still open.
+- **Map presentation.** A tilted 3D camera (see Camera above). The minimap stays top-down. The map proof built in G2.4 uses the Miller projection, which the user chose on December 12, 2026, and met its frame time target.
 - **Map look.** Exaggerated relief from the elevation data behind the hillshade, subtle 3D terrain hints on top of it, and coin-like tokens and stacks that hover just above both (see Map Look above). The coins replace the upright tokens chosen earlier the same day.
 - **Relief exaggeration setting.** Three values in Settings: Off, Default and High. Default is about what the boards show, and High is twice that.
 - **Wetland and coastal hints.** Sparse reeds for wetlands, and nothing for coast.

@@ -233,7 +233,7 @@ The raw data behind the packs is kept on the owner's machine in `F:\Data`, outsi
 
 ## Map Rendering
 
-*Built in G2.4 as a proposal. The projection, the Default exaggerations, the tile zooms and the look of the ground, borders, tint and fog wait for the user to try the running map and accept them. The other nine regional maps have no elevation pack yet. The look is in [ux-specification.md](ux-specification.md), Map Look.*
+*Built in G2.4. The user accepted the Miller projection, the Default exaggerations, the tile zooms, the widest zoom, the visible edges and the fixed tilt on December 12, 2026. The look of the ground, borders, tint and fog was changed after that trial and waits for the user to accept it. The other 22 regional maps have no elevation pack yet. The look is in [ux-specification.md](ux-specification.md), Map Look.*
 
 Relief needs geometry. A shaded picture under a tilted camera has no silhouettes, and nothing for a token to hover over. The port ships heights, not meshes, and raises a plain grid when it draws. The code is in `AgentWars.Presentation/Surface` and `Elevation`, which hold the math and no Godot types, and `AgentWars.Godot/Terrain`, which holds the nodes, the shader and the camera.
 
@@ -249,7 +249,7 @@ One level for each map is not enough, because a battle can open on almost any la
 | Larger regions (resolution 2) | About 320 km | About 17 km (resolution 5) | Zoom 5 | Zoom 7 | No |
 | Smaller regions (resolution 3) | About 120 km | About 6.5 km (resolution 6) | Zoom 6 | Zoom 8 | Western Europe, 15 MB |
 
-Sizes of hexes are H3 averages. The global map's two levels are 18.9 MB at zoom 5 and 62.3 MB at zoom 6, and Western Europe's are 1.6 MB at zoom 6 and 13.6 MB at zoom 8, in compressed zip bytes. The sizes for the maps that are not built are estimates: Western Europe is the only measured smaller region, and no larger region has been measured. The zooms are proposals. Zoom 9 would be about 55 MB for Western Europe alone, and GMTED2010 supports about zoom 9, so go finer only if a battle looks flat or blocky.
+Sizes of hexes are H3 averages. The global map's two levels are 18.9 MB at zoom 5 and 62.3 MB at zoom 6, and Western Europe's are 1.6 MB at zoom 6 and 13.6 MB at zoom 8, in compressed zip bytes. The sizes for the maps that are not built are estimates: Western Europe is the only measured smaller region, and no larger region has been measured. The user accepted these zooms on December 12, 2026. Zoom 9 would be about 55 MB for Western Europe alone, and GMTED2010 supports about zoom 9, so go finer only if a battle looks flat or blocky.
 
 - **Water comes from the water mask, not from height.** GMTED2010 has land below sea level (the Netherlands, for example), so a water plane at height zero would flood it. Water cells are set flat.
 - **Heights are read as raw 16-bit values.** Godot's PNG importer keeps only 8 bits per channel, which turns slopes into steps. The client reads the tile bytes itself and builds single-channel 16-bit images.
@@ -260,7 +260,7 @@ Sizes of hexes are H3 averages. The global map's two levels are 18.9 MB at zoom 
 The client lays everything out on one display frame, a grid of texels in a projection. `SurfaceFrame` holds the projection, the plane position of the north-west corner, the texel size, the number of columns and rows, and whether the frame wraps. `SurfaceBuilder` samples the heights, the water, the cell number of every texel and the distance to the nearest cell border once, off the main thread, and the result, `MapSurface`, is a value.
 
 - **The world unit.** A strategic hex is 10 units wide on every map, and a battle cell about 10 units wide at its own resolution, so cameras, tokens and clearances have the same sizes everywhere.
-- **Projections.** The global and regional maps use Miller or Web Mercator, and the choice is a setting while it is being judged. The frame converts between plane and world with one set of functions for both. A battle uses an azimuthal projection centered on its hex, which is true to scale at the center and has no seam anywhere.
+- **Projections.** The global and regional maps use Miller, which the user chose over Web Mercator on December 12, 2026. The frame converts between plane and world with one set of functions, so another cylindrical projection fits behind the same interface. A battle uses an azimuthal projection centered on its hex, which is true to scale at the center and has no seam anywhere.
 - **Texels.** The global frame is 8,192 by about 6,000 texels at zoom 5, and Western Europe about 1,400 by 1,500 at zoom 6. A battle frame has 1,024 texels along its longer side, cut from the battle level with smooth sampling.
 - **Cell numbers.** A texel stores the number of the cell it lies in, and a number is an index into the surface's cell list. Picking and the shader use the same texture.
 
@@ -296,7 +296,7 @@ The client keeps the drawn level's heights in memory as well as on the graphics 
 
 ### Cells, Territory and Fog
 
-Hex borders, territory tint, fog and selection are drawn by the terrain shader, from the baked cell-number texture, the border distance and a per-cell texture of colors and flags, so they lie on the relief without geometry of their own. The order in the shader is ground or water, the side tint, the border, the fog (65% toward gray, then darker) and the selection band, 1 to 4 texels inside the cell. A change of selection or fog updates only the flags texture. The territory and fog on the screen are made-up sample content, because there are no seat views yet.
+Hex borders, territory tint, fog and selection are drawn by the terrain shader, from the baked cell-number texture, the border distance and a per-cell texture of colors and flags, so they lie on the relief without geometry of their own. The order in the shader is ground or water, the side tint, the border, the fog (30% toward gray, then darker) and the selection ring, which follows the border on both sides of it. Close to the ground the shader reads the four texels around a pixel and gives the stored border distance a sign, positive in the pixel's own cell and negative in the next one, so its zero is the border and the line, the tint's edge and the ring are straight and the same width everywhere. Farther away, where a texel is smaller than a pixel, it finds the border from the cells of five points one pixel apart. Both cases cap the screen derivatives by the pixel's distance from the camera, because they jump at ridges. The line is at least a pixel and a half wide and 85% opaque. A change of selection or fog updates only the flags texture. The territory and fog on the screen are made-up sample content, because there are no seat views yet.
 
 ### Terrain Hints
 
@@ -316,22 +316,20 @@ A worker builds the map data, the surface and the images, and the main thread bu
 
 ### Measured Frame Times
 
-Measured on December 12, 2026 on the development machine (NVIDIA GeForce GTX 1060 6 GB, Windows) by `measure=<file>`: borderless at exactly 1,920 by 1,080, V-Sync and the frame cap off, no MSAA (FXAA only), three views of 5 seconds each after 60 warm-up frames while the camera pans and turns. The global map's wide view is its widest allowed zoom, and a regional map's or a battle's is the whole map. Each of the 8 configurations was run twice.
+Measured on December 12, 2026 on the development machine (NVIDIA GeForce GTX 1060 6 GB, Windows) by `measure=<file>`, after the border and color changes: borderless at exactly 1,920 by 1,080, V-Sync and the frame cap off, no MSAA (FXAA only), three views of 5 seconds each after 60 warm-up frames while the camera pans and turns. The global map's wide view is its widest allowed zoom, and a regional map's or a battle's is the whole map. Each of the 6 configurations was run twice.
 
 | Configuration | Wide, 99th percentile | Middle | Close |
 |---|---|---|---|
-| Global, Miller, Default | 11.0 to 13.2 ms | 7.8 to 8.0 ms | 5.9 to 6.7 ms |
-| Global, Web Mercator, Default | 10.5 to 11.5 ms | 7.3 to 9.0 ms | 5.4 to 5.6 ms |
-| Global, Miller, High | 10.6 to 10.7 ms | 8.8 to 9.1 ms | 5.3 to 5.5 ms |
-| Western Europe, Miller, Default | 7.0 to 8.1 ms | 8.7 ms | 6.5 ms |
-| Western Europe, Web Mercator, Default | 7.1 to 7.5 ms | 9.5 to 9.8 ms | 6.6 to 6.8 ms |
-| Western Europe, Miller, High | 7.1 to 7.3 ms | 8.7 to 8.9 ms | 6.6 to 7.0 ms |
-| Battle at the Alps (Western Europe) | 6.7 to 7.9 ms | 8.1 to 8.4 ms | 5.0 to 5.5 ms |
-| Battle at the Himalaya (global) | 6.2 to 7.5 ms | 7.9 to 9.1 ms | 4.8 to 4.9 ms |
+| Global, Default | 11.4 to 12.2 ms | 10.0 ms | 8.2 to 8.3 ms |
+| Global, High | 11.2 to 11.3 ms | 10.2 ms | 8.2 to 8.3 ms |
+| Western Europe, Default | 9.1 to 9.4 ms | 11.6 to 11.7 ms | 8.6 to 8.8 ms |
+| Western Europe, High | 9.2 to 9.3 ms | 11.6 ms | 8.5 to 8.7 ms |
+| Battle at the Alps (Western Europe) | 8.1 to 8.2 ms | 9.8 to 9.9 ms | 6.1 to 6.2 ms |
+| Battle at the Himalaya (global) | 7.9 to 8.0 ms | 9.7 ms | 6.0 ms, and 16.6 ms in one run |
 
-The target is a 99th percentile of at most 16.7 ms, and the highest value is 13.2 ms, so it is met on this machine. Single frames reached 20 ms in some views and 33 ms once. A first matrix at a shadow distance of 2.5 times the camera distance missed it: Western Europe in Web Mercator had a 99th percentile of 44 and 50 ms at its wide view, and one run of the global map in Miller at High had 55 ms at its middle view that did not come back. A shadow distance of 1.5 times removed the first, and the second was not repeated in three more runs at that setting. No other change was needed.
+The target is a 99th percentile of at most 16.7 ms. Every value meets it on this machine, but the 16.6 ms of the first Himalaya battle run, with one frame at 33 ms, is on the line, and the second run of it was 6.0 ms. Single frames reached 20 ms in some views. The new border code costs about 1.5 to 2 ms at the close view, because it reads the four texels around each pixel. Before it, the highest 99th percentile was 13.2 ms. The matrix before that, when Web Mercator was still built, missed the target with a shadow distance of 2.5 times the camera distance: Western Europe in Web Mercator had a 99th percentile of 44 and 50 ms at its wide view, and one run of the global map in Miller at High had 55 ms at its middle view that did not come back. A shadow distance of 1.5 times removed the first, and the second was not repeated in three more runs at that setting.
 
-The same program exported to a folder outside the repository drew both maps and measured Western Europe at 7.3, 9.1 and 7.0 ms.
+The same program exported to a folder outside the repository drew both maps and measured Western Europe at 7.3, 9.1 and 7.0 ms before the border and color changes.
 
 Without a target, and only reported: the time from starting the program to the first drawn map is 28 to 35 seconds for the global map and 8 seconds for Western Europe, and the memory in use (working set) is 2.2 to 2.8 GB for the global map and 0.65 to 0.75 GB for Western Europe. For the global map, about 5 seconds are map data and 16 seconds are the surface build, and none of it was optimized. A faster surface build is the first place to look if the wait matters.
 

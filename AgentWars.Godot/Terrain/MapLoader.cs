@@ -50,7 +50,7 @@ internal static class MapLoader
         ElevationPack pack = ElevationPack.Open(packFolder, options.MapId);
         try
         {
-            IMapProjection projection = options.Projection == "mercator" ? new WebMercatorProjection() : new MillerProjection();
+            IMapProjection projection = new MillerProjection();
             SurfaceFrame frame = SurfaceFrames.ForMap(map, projection, pack.Manifest.StrategicZoom);
             int resolution = map.Profile.Resolutions.Strategic;
             MapSurface surface = SurfaceBuilder.Build(

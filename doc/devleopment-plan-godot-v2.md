@@ -374,9 +374,9 @@ After this gate the C# engine becomes first authority on the rules, and prompt t
 - **Picking.** Click selection against the raised surface, from the CPU copy of the heights.
 - **Tokens.** One token and one stack that hover over the relief, on flat and on steep hexes.
 - **One battle.** Cut a battle heightmap from the battle tiles for one steep hex, and draw it.
-- **Projection.** Compare Web Mercator with one compromise projection and record the choice. Hold the final tile format until this is settled.
+- **Projection.** Compared Web Mercator with one compromise projection. The user chose Miller on December 12, 2026, and the Web Mercator display projection was removed. The tiles stay in Web Mercator tiles.
 - **One trial export.** Export the map build for Windows and start it outside the editor. No Godot export of a `net10.0` project has been tried yet, and G8 is too late to find out that it fails.
-- **Every map.** After the user accepts the map, run the elevation step for the other regional maps and commit the tiles.
+- **Every map.** After the user accepts the map, run the elevation step for the other 22 regional maps and commit the tiles.
 
 Terrain hints are represented by one instanced placeholder (trees), to measure their cost. No hint art, no token art.
 
@@ -394,25 +394,25 @@ Step 2 ends when:
 
 1. Selection and overlay agree 100% with the golden cell IDs on the sample set, picked on the raised surface. Points within one texel of a cell boundary do not count.
 2. The frame rate target in the hypothesis above is met.
-3. The user has used the running map and accepted its look, its Default exaggeration and its projection.
+3. The user has used the running map and accepted its look, its Default exaggeration and its projection. On December 12, 2026 the user accepted the Default exaggerations, Miller, the tile zooms, the widest zoom, the visible north and south edges, the drawing across 180° and the fixed 55° tilt, and asked for the hex edges and the colors to change first. The changed look has not been judged yet.
 4. Routes, borders and selection draw correctly across the 180° meridian.
 5. The exported Windows build starts and shows the map.
 6. The elevation tile format is recorded, and the tiles for every map are built and committed.
 
 ### Outcome So Far
 
-The map proof is built and measured. It is not accepted, and G2.4 is not done. The checks are listed here as they stand on December 12, 2026.
+The map proof is built and measured. Its look is not accepted, and G2.4 is not done. The checks are listed here as they stand on December 12, 2026.
 
 | Map Check point | State |
 |---|---|
-| 1. Selection and overlay agree with the golden cells on the raised surface | **Met.** On both maps in both projections at Default and High, every ray from above and every tilted ray that was kept hit the right cell. At least 96% of the tilted rays were kept. Points within 1.5 texels of a cell edge, and tilted rays whose hit was more than 0.001 units from the point, were left out and counted |
-| 2. The frame rate target | **Met on the development machine.** The highest 99th percentile of any view is 13.2 ms against 16.7 ms, for both maps, both projections, Default and High, and two battles ([architecture-v1.md](architecture-v1.md), Measured Frame Times). It was missed at first and fixed with a shorter shadow distance |
-| 3. The user has used the map and accepted its look, Default exaggeration and projection | **Waiting for the user.** Nothing is recorded as accepted |
+| 1. Selection and overlay agree with the golden cells on the raised surface | **Met.** On both maps in both projections at Default and High, measured when both projections were built, every ray from above and every tilted ray that was kept hit the right cell. At least 96% of the tilted rays were kept. Points within 1.5 texels of a cell edge, and tilted rays whose hit was more than 0.001 units from the point, were left out and counted |
+| 2. The frame rate target | **Met on the development machine.** After the border and color changes the highest 99th percentile of any view is 16.6 ms, once, in a battle's close view, and 12.2 ms for every other view, against 16.7 ms, for both maps at Default and High and two battles ([architecture-v1.md](architecture-v1.md), Measured Frame Times). It was missed at first and fixed with a shorter shadow distance |
+| 3. The user has used the map and accepted its look, Default exaggeration and projection | **Partly met.** The user accepted the Default exaggerations, Miller and the tile zooms on December 12, 2026. The hex edges were drawn less transparent and smooth, and the colors were made bolder at the user's request. **Waiting for the user** to judge that look |
 | 4. Routes, borders and selection draw correctly across 180° | **Met by tests and screenshots, and waiting for the user's eye.** A route crosses 180° with no jump, borders and a selection draw on both sides, and no end of the world shows. The user judges the look |
 | 5. The exported Windows build starts and shows the map | **Met.** The export, copied outside the repository, drew both maps and measured Western Europe |
-| 6. The tile format is recorded and the tiles of every map are built and committed | **Not met.** The format is recorded ([tools/basemap_pipeline](../tools/basemap_pipeline/README.md), Elevation Packs). Two maps have tiles, and the other nine regional maps wait for the user's acceptance |
+| 6. The tile format is recorded and the tiles of every map are built and committed | **Not met.** The format is recorded ([tools/basemap_pipeline](../tools/basemap_pipeline/README.md), Elevation Packs). Two maps have tiles, and the other 22 regional maps wait for the user to accept the look |
 
-The hypothesis holds on what was measured. What the user still has to judge: the Default exaggerations (30, 15 and 10, and 3.5, 2 and 1.5 in battles), Miller or Web Mercator, the tile zooms (a battle at zoom 8 on Western Europe looks smooth at the close view, with a slight sawtooth along terrain edges, most visible on snow), the width of borders, the selection band and the palette of the tint. The check that joins the map with model calls and saves is below and stays open.
+The hypothesis holds on what was measured. What the user still has to judge is the changed look: the hex edges, the selection band, the ground and water colors, and the palette of the tint. The Default exaggerations (30, 15 and 10, and 3.5, 2 and 1.5 in battles), Miller and the tile zooms are accepted. The check that joins the map with model calls and saves is below and stays open.
 
 ### Check Before Step 3
 
@@ -563,10 +563,10 @@ Not a phase you start. Fixes ran about 16% of logged time on the Electron build,
 |---|---|---|
 | Map presentation, 2D or tilted 3D | Decided December 11, 2026 | A tilted 3D camera over exaggerated relief, with light terrain hints, coin tokens that hover over both, and a top-down minimap. Step 2 tests relief, picking, projection and performance |
 | Relief exaggeration setting | Decided December 11, 2026 | Three values in Settings: Off, Default and High, where High is twice the Default ([ux-specification.md](ux-specification.md)) |
-| Default exaggeration for each map scale | End of G2.4 | Open. The built proposal is 30, 15 and 10 on the strategic map and 3.5, 2 and 1.5 in a battle, and waits for the user to try it ([architecture-v1.md](architecture-v1.md), Map Rendering) |
-| Elevation tile levels, format and size budget | End of G2.4 | Open. Built as two levels for each map at zooms 5 and 6 (global) and 6 and 8 (Western Europe). Measured 78 MB and 15 MB. Zoom 9 for Western Europe would be about 55 MB, and was not built |
-| Levels of detail or a terrain plugin | End of G2.4 | Open until the user accepts the map. The plain grid mesh met the frame time target on the development machine, so neither was built |
-| Map projection | End of G2.4 | Open. Miller and Web Mercator are both built, and the user chooses. Equal Earth was not built. The elevation tiles are in Web Mercator tiles and do not depend on the choice |
+| Default exaggeration for each map scale | Decided December 12, 2026 | 30, 15 and 10 on the strategic map and 3.5, 2 and 1.5 in a battle, accepted by the user after trying the running map ([architecture-v1.md](architecture-v1.md), Map Rendering) |
+| Elevation tile levels, format and size budget | Decided December 12, 2026 | Two levels for each map at zooms 5 and 6 (global) and 6 and 8 (Western Europe), accepted by the user as sharp enough. Measured 78 MB and 15 MB. Zoom 9 for Western Europe would be about 55 MB, and was not built |
+| Levels of detail or a terrain plugin | End of G2.4 | Open until the user accepts the look. The plain grid mesh met the frame time target on the development machine, so neither was built |
+| Map projection | Decided December 12, 2026 | Miller, chosen by the user. Web Mercator was built for the comparison and removed. Equal Earth was not built. The elevation tiles are in Web Mercator tiles and do not depend on the choice |
 | How tactical battles work with more than one human | Decided December 11, 2026 | A match option. Human against AI by default, or every battle when all seats are human ([multiplayer-v1.md](multiplayer-v1.md)) |
 | What each human seat sees in charts, replay and messages | Decided December 11, 2026 | Only what that seat could know until the match ends, then everything ([multiplayer-v1.md](multiplayer-v1.md)) |
 | Save format for a multi-seat host | Start of G3.8 | Records which seats are human. Every human seat is open again after a load, and no token or password is saved |

@@ -100,4 +100,4 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | The test panel | 0 | 0 | 0 | 0 | |
 | Frame time measurement and the exported map | 1 | 0 | 0 | 0 | |
 | Documents of the map proof | Not recorded | Not recorded | Not recorded | Not recorded | |
-
+| Border, color and projection changes after the first trial | 1 | 1 | 0 | 1 | |
