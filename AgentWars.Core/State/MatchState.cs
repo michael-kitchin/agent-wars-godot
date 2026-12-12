@@ -13,7 +13,7 @@ namespace AgentWars.Core.State;
 /// <remarks>
 /// <para>Purpose: Holds the map ID, seed, settings, seats and units, and the turn, phase, control, infrastructure and result. Only the host changes it. A hex that nobody controls has no entry in <see cref="Control"/>, and that is not the same as Neutral control.</para>
 /// <para>When to use: Make one with <c>MatchSetup.Create</c> and change it only through the turn lifecycle and the rules.</para>
-/// <para>Expected outcome: An immutable record. The host still plays the stub game, and this type lives beside it until orders and fog exist.</para>
+/// <para>Expected outcome: An immutable record, replaced by each edit and each turn.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="MapId">The ID of the map.</param>

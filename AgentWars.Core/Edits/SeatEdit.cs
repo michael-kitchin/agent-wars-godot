@@ -71,12 +71,12 @@ public sealed record KeepBuildingEdit(HexCell Cell, bool KeepBuilding) : SeatEdi
 /// <para>Expected outcome: The order is placed with its fee reserved, or the seat is told why not.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Kind">Raise or rehire.</param>
+/// <param name="Hiring">Raise or rehire. It is not called Kind, because that is the name of the field that tells edit types apart on the wire.</param></param>
 /// <param name="Cell">The hex where the units appear.</param>
 /// <param name="Type">The unit type to raise.</param>
 /// <param name="Count">How many to raise.</param>
 /// <param name="NeutralUnit">The Neutral unit to rehire, for a rehire.</param>
-public sealed record PlaceHireEdit(HireKind Kind, HexCell Cell, UnitType Type, int Count, UnitId? NeutralUnit) : SeatEdit;
+public sealed record PlaceHireEdit(HireKind Hiring, HexCell Cell, UnitType Type, int Count, UnitId? NeutralUnit) : SeatEdit;
 
 /// <summary>Removes a hire order.</summary>
 /// <remarks>

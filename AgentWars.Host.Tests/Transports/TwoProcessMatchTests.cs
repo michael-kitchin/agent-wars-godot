@@ -41,7 +41,7 @@ public sealed class TwoProcessMatchTests
         List<ChildProcess> processes = [];
         try
         {
-            ChildProcess host = ChildProcess.Start("host", "--port", "0", "--seats", seats);
+            ChildProcess host = ChildProcess.Start("host", "--port", "0", "--seats", seats, "--map", "western_europe");
             processes.Add(host);
             string port = (await host.WaitForLineAsync("Listening on port ", limit.Token))["Listening on port ".Length..].Trim();
             string[] seatNumbers = joiners.Split(',');

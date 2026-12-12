@@ -1,73 +1,138 @@
+using System.Collections.Immutable;
 using System.Text;
+using AgentWars.Core.Edits;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Mercenaries;
+using AgentWars.Core.Movement;
 using AgentWars.Core.Orders;
+using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
-using AgentWars.Core.State;
+using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Tests.Support;
 
 namespace AgentWars.Host.Tests.Protocol;
 
 /// <summary>Tests the JSON form of protocol messages.</summary>
 /// <remarks>
-/// <para>Purpose: Proves the wire form and that every kind of bad input becomes a format error.</para>
+/// <para>Purpose: Proves the documented wire format, that every edit kind and a real view survive a round trip, and that bad lines are refused as invalid messages.</para>
 /// <para>When to use: Runs with the host tests.</para>
 /// <para>Expected outcome: All tests pass.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-public sealed class MessageCodecTests
+public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixture>
 {
-    /// <summary>A ready request encodes to the documented JSON.</summary>
+    /// <summary>A cell that the edit tests use.</summary>
     /// <remarks>
-    /// <para>Purpose: Proves the field names, order and the kind field.</para>
-    /// <para>When to use: Run it after a change to a protocol message or the codec.</para>
-    /// <para>Expected outcome: The exact documented line.</para>
+    /// <para>Purpose: Gives the edits a hex whose text is known.</para>
+    /// <para>When to use: In the tests below.</para>
+    /// <para>Expected outcome: A resolution 3 cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly HexCell Cell = HexCell.Parse("83391afffffffff");
+
+    /// <summary>A unit that the tests use.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the edits a unit whose text is known.</para>
+    /// <para>When to use: In the tests below.</para>
+    /// <para>Expected outcome: The first infantry unit of the first human side.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly UnitId Unit = new(new SideCode(SeatKind.Human, 1), UnitType.Infantry, 1);
+
+    /// <summary>A Ready request encodes to the documented text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pins the wire format of the commonest message.</para>
+    /// <para>When to use: Run it after a change to the codec.</para>
+    /// <para>Expected outcome: Camel-case JSON with the kind first and the cell and unit as text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void ReadyRequestEncodesToTheDocumentedJson()
     {
-        ClientMessage message = new ReadyRequest(2, [new MoveOrder("seat1-unit1", 2)]);
+        ClientMessage message = new ReadyRequest(2, [new UnitMove(Unit, Cell)]);
 
         string json = Encoding.UTF8.GetString(MessageCodec.Encode(message));
 
-        Assert.Equal("""{"kind":"ready","turnNumber":2,"orders":[{"unitId":"seat1-unit1","toCell":2}]}""", json);
+        Assert.Equal("""{"kind":"ready","turnNumber":2,"moves":[{"unit":"h1-i1","to":"83391afffffffff"}]}""", json);
     }
 
-    /// <summary>A seat view update survives encoding and decoding.</summary>
+    /// <summary>Every edit kind survives a round trip.</summary>
     /// <remarks>
-    /// <para>Purpose: Proves the host message carries views and statuses intact.</para>
-    /// <para>When to use: Run it after a change to a protocol message or the codec.</para>
-    /// <para>Expected outcome: The same values, compared by content because arrays compare by reference.</para>
+    /// <para>Purpose: Proves each edit type has a kind and keeps its fields, including empty and null ones.</para>
+    /// <para>When to use: Run it after a change to the codec or to an edit type.</para>
+    /// <para>Expected outcome: The decoded edit has the same type and the same fields.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void SeatViewUpdateRoundTrips()
+    public void EveryEditKindRoundTrips()
     {
-        var seat = new SeatId(2);
-        var view = new SeatView(seat, 3, 12, [new GameUnit("seat2-unit1", seat, 7)], [new GameUnit("seat1-unit3", new SeatId(1), 6)], 4);
-        HostMessage message = new SeatViewUpdate(view, [new SeatStatus(seat, SeatKind.Human, "Player 2", SeatPhase.Ready)]);
+        SeatEdit[] edits =
+        [
+            new AssignOrderEdit(Unit, StandingOrderType.March, Cell, null, null, [Cell], true),
+            new CancelOrderEdit(Unit),
+            new SetQueueEdit(Cell, []),
+            new KeepBuildingEdit(Cell, true),
+            new PlaceHireEdit(HireKind.Raise, Cell, UnitType.Infantry, 2, null),
+            new RemoveHireEdit(3),
+            new DismissMercenaryEdit(Unit),
+        ];
 
-        var decoded = Assert.IsType<SeatViewUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode(message)));
+        foreach (SeatEdit edit in edits)
+        {
+            var decoded = Assert.IsType<EditRequest>(MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(new EditRequest(4, edit))));
 
-        Assert.Equal((seat, 3, 12, 4), (decoded.View.Seat, decoded.View.TurnNumber, decoded.View.CellCount, decoded.View.LastRoll));
-        Assert.Equal(view.OwnUnits, decoded.View.OwnUnits);
-        Assert.Equal(view.VisibleEnemyUnits, decoded.View.VisibleEnemyUnits);
-        Assert.Equal(new SeatStatus(seat, SeatKind.Human, "Player 2", SeatPhase.Ready), Assert.Single(decoded.Seats));
+            Assert.Equal(edit.GetType(), decoded.Edit.GetType());
+            Assert.Equal(4, decoded.TurnNumber);
+            Assert.Equal(Describe(edit), Describe(decoded.Edit));
+        }
     }
 
-    /// <summary>Every bad line throws a format error.</summary>
+    /// <summary>A real view and its seat statuses survive a round trip.</summary>
     /// <remarks>
-    /// <para>Purpose: Proves a hostile client cannot crash the host with malformed input.</para>
-    /// <para>When to use: Run it after a change to a protocol message or the codec.</para>
-    /// <para>Expected outcome: A FormatException for each.</para>
+    /// <para>Purpose: Proves the whole view, with its cells, units, owners and enums, has a wire form that reads back the same.</para>
+    /// <para>When to use: Run it after a change to the view or to the codec.</para>
+    /// <para>Expected outcome: The decoded view encodes to the same text, and the seat status is the same.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    [Fact]
+    public async Task SeatViewUpdateRoundTrips()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HA", turnLimit: 2);
+        TestClient client = await harness.ConnectSeatedClientAsync(1);
+        MatchView view = (await client.WaitForViewAsync(_ => true)).View;
+        HostMessage message = new SeatViewUpdate(view, [new SeatStatus(new SeatId(1), SeatKind.Human, "Player 1", SeatPhase.Ready)]);
+
+        byte[] encoded = MessageCodec.Encode(message);
+        var decoded = Assert.IsType<SeatViewUpdate>(MessageCodec.Decode<HostMessage>(encoded));
+
+        Assert.Equal(encoded, MessageCodec.Encode<HostMessage>(decoded));
+        Assert.Equal((view.Seat, view.TurnNumber), (decoded.View.Seat, decoded.View.TurnNumber));
+        Assert.Equal(view.Own.Units, decoded.View.Own.Units);
+        Assert.Equal(new SeatStatus(new SeatId(1), SeatKind.Human, "Player 1", SeatPhase.Ready), Assert.Single(decoded.Seats));
+    }
+
+    /// <summary>Lines that are not valid messages are refused with a format error.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves unknown kinds, missing fields, bad cell, unit and seat text and non-JSON lines never reach the host.</para>
+    /// <para>When to use: Run it after a change to the codec.</para>
+    /// <para>Expected outcome: Each line throws a format exception.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="json">The line.</param>
     [Theory]
     [InlineData("""{"kind":"ready","turnNumber":1}""")]
-    [InlineData("""{"kind":"ready","turnNumber":1,"orders":null}""")]
-    [InlineData("""{"kind":"ready","turnNumber":1,"orders":[{"unitId":null,"toCell":2}]}""")]
+    [InlineData("""{"kind":"ready","turnNumber":1,"moves":null}""")]
+    [InlineData("""{"kind":"ready","turnNumber":1,"moves":[{"unit":null,"to":"83391afffffffff"}]}""")]
+    [InlineData("""{"kind":"ready","turnNumber":1,"moves":[{"unit":"h1-i1","to":"nothex"}]}""")]
+    [InlineData("""{"kind":"ready","turnNumber":1,"moves":[{"unit":"h9-i1","to":"83391afffffffff"}]}""")]
+    [InlineData("""{"kind":"edit","turnNumber":1,"edit":{"kind":"explode"}}""")]
+    [InlineData("""{"kind":"edit","turnNumber":1,"edit":null}""")]
+    [InlineData("""{"kind":"edit","turnNumber":1,"edit":{"kind":"cancelOrder","unit":"zzz"}}""")]
+    [InlineData("""{"kind":"edit","turnNumber":1,"edit":{"kind":"placeHire","hiring":"raise","cell":"83391afffffffff","type":"dragon","count":1,"neutralUnit":null}}""")]
     [InlineData("""{"kind":"explode"}""")]
-    [InlineData("""{"turnNumber":1,"orders":[]}""")]
+    [InlineData("""{"turnNumber":1,"moves":[]}""")]
     [InlineData("""{"kind":"claimSeat","seat":"seat7"}""")]
     [InlineData("""{"kind":"claimSeat"}""")]
     [InlineData("""{"kind":"claimSeat","seat":"\ud800"}""")]
@@ -76,11 +141,11 @@ public sealed class MessageCodecTests
     public void BadLineThrowsFormatException(string json) =>
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(json)));
 
-    /// <summary>Bytes that are not UTF-8 throw a format error.</summary>
+    /// <summary>A line that is not valid UTF-8 is refused.</summary>
     /// <remarks>
-    /// <para>Purpose: Proves that text the JSON reader cannot convert is refused like any other bad line.</para>
-    /// <para>When to use: Run it after a change to a protocol message or the codec.</para>
-    /// <para>Expected outcome: A FormatException.</para>
+    /// <para>Purpose: Proves broken bytes cannot reach the host as text.</para>
+    /// <para>When to use: Run it after a change to the codec.</para>
+    /// <para>Expected outcome: A format exception.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -90,4 +155,13 @@ public sealed class MessageCodecTests
 
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(line));
     }
+
+    /// <summary>Writes an edit as text, so two edits can be compared by content.</summary>
+    /// <remarks>
+    /// <para>Purpose: Edit records hold arrays, which do not compare by content, so the test compares their encoded text.</para>
+    /// <para>When to use: By the round trip test.</para>
+    /// <para>Expected outcome: The encoded edit.</para>
+    /// </remarks>
+    /// <param name="edit">The edit.</param>
+    private static string Describe(SeatEdit edit) => Encoding.UTF8.GetString(MessageCodec.Encode<ClientMessage>(new EditRequest(0, edit)));
 }

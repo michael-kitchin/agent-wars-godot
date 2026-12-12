@@ -12,4 +12,4 @@ namespace AgentWars.Host.Protocol;
 /// </remarks>
 /// <param name="View">The seat's own view.</param>
 /// <param name="Seats">The public status of each seat.</param>
-public sealed record SeatViewUpdate(SeatView View, ImmutableArray<SeatStatus> Seats) : HostMessage;
+public sealed record SeatViewUpdate(MatchView View, ImmutableArray<SeatStatus> Seats) : HostMessage;

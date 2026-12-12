@@ -95,7 +95,7 @@ public static class SeatEdits
             CancelOrderEdit cancel => Orders(state, seat, () => StandingOrderAssignment.Cancel(state, Owner.Of(seat), cancel.Unit)),
             SetQueueEdit queue => Queue(BuildQueueEdits.SetQueue(map, state, seat, queue.Cell, queue.Entries, NoRubble)),
             KeepBuildingEdit keep => Queue(BuildQueueEdits.SetKeepBuilding(map, state, seat, keep.Cell, keep.KeepBuilding)),
-            PlaceHireEdit hire => Hire(HireOrders.Place(map, state, seat, new HireRequest(hire.Kind, hire.Cell, hire.Type, hire.Count, hire.NeutralUnit))),
+            PlaceHireEdit hire => Hire(HireOrders.Place(map, state, seat, new HireRequest(hire.Hiring, hire.Cell, hire.Type, hire.Count, hire.NeutralUnit))),
             RemoveHireEdit remove => Hire(HireOrders.Remove(state, seat, remove.Number)),
             DismissMercenaryEdit dismiss => Dismiss(Dismissal.Dismiss(map, state, seat, dismiss.Unit)),
             _ => throw new ArgumentOutOfRangeException(nameof(edit), edit, "Unknown edit"),

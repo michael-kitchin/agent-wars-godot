@@ -1,14 +1,14 @@
-using System.Collections.Immutable;
 using AgentWars.Core.Commanders;
-using AgentWars.Core.Orders;
+using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Tests.Fog;
 using AgentWars.Core.Views;
 
 namespace AgentWars.Core.Tests.Commanders;
 
 /// <summary>Tests how a consultation ends.</summary>
 /// <remarks>
-/// <para>Purpose: Proves a commander's orders, a timeout, a failure and the caller's cancellation are each handled as the contract says.</para>
+/// <para>Purpose: Proves a commander's plan, a timeout, a failure and the caller's cancellation are each handled as the contract says.</para>
 /// <para>When to use: Runs with the core tests.</para>
 /// <para>Expected outcome: All tests pass.</para>
 /// <para>Exceptions: None.</para>
@@ -26,74 +26,72 @@ public sealed class CommanderPoolTests
 
     /// <summary>The view every consultation in these tests receives.</summary>
     /// <remarks>
-    /// <para>Purpose: Gives every consultation a seat and a turn that its envelope must repeat.</para>
+    /// <para>Purpose: Gives every consultation a seat and a turn, because the pool only logs them.</para>
     /// <para>When to use: As the input of each consultation.</para>
-    /// <para>Expected outcome: Seat 2 on turn 4, with no units, because the pool does not look at them.</para>
+    /// <para>Expected outcome: The first seat's view of a fresh two-seat match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly SeatView View = new(new SeatId(2), 4, 12, [], [], null);
+    private static readonly MatchView View = MatchViewProjection.For(FogFixture.Map, FogFixture.Start([SeatKind.Human, SeatKind.Ai]), new SeatId(1));
 
-    /// <summary>The orders a well-behaved test commander returns.</summary>
+    /// <summary>The plan a well-behaved test commander returns.</summary>
     /// <remarks>
     /// <para>Purpose: Is the answer the pool must pass on unchanged.</para>
     /// <para>When to use: In the test of a commander that answers.</para>
-    /// <para>Expected outcome: One order. The pool does not check whether it is legal.</para>
+    /// <para>Expected outcome: A plan with one keep-building edit. The pool does not check whether it is legal.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly ImmutableArray<MoveOrder> Orders = [new MoveOrder("seat2-unit1", 7)];
+    private static readonly CommanderPlan Plan = new([new AgentWars.Core.Edits.KeepBuildingEdit(View.Own.Units[0].Cell, true)], []);
 
-    /// <summary>A commander's orders come back in an envelope for the view's seat and turn.</summary>
+    /// <summary>A commander's plan comes back unchanged.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the happy path.</para>
     /// <para>When to use: Run it after a change to how a consultation ends.</para>
-    /// <para>Expected outcome: An envelope with the commander's orders.</para>
+    /// <para>Expected outcome: The commander's plan.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public async Task ReturnsTheCommandersOrders()
+    public async Task ReturnsTheCommandersPlan()
     {
-        var pool = new CommanderPool(new TestCommander(() => Task.FromResult(Orders)), TimeSpan.FromSeconds(5));
+        var pool = new CommanderPool(new TestCommander(() => Task.FromResult(Plan)), TimeSpan.FromSeconds(5));
 
-        OrderEnvelope envelope = await pool.ConsultAsync(View, CancellationToken.None);
+        CommanderPlan plan = await pool.ConsultAsync(View, FogFixture.Map, CancellationToken.None);
 
-        Assert.Equal((new SeatId(2), 4), (envelope.Seat, envelope.TurnNumber));
-        Assert.Equal(Orders, envelope.Orders);
+        Assert.Same(Plan, plan);
     }
 
-    /// <summary>A commander that never finishes gives an empty envelope at the deadline.</summary>
+    /// <summary>A commander that never finishes gives an empty plan at the deadline.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a stuck commander cannot stall a match even when it ignores its token.</para>
     /// <para>When to use: Run it after a change to how a consultation ends.</para>
-    /// <para>Expected outcome: An empty envelope.</para>
+    /// <para>Expected outcome: An empty plan.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public async Task NeverFinishingCommanderGivesNoOrders()
+    public async Task NeverFinishingCommanderGivesNoPlan()
     {
-        TaskCompletionSource<ImmutableArray<MoveOrder>> never = new();
+        TaskCompletionSource<CommanderPlan> never = new();
         var pool = new CommanderPool(new TestCommander(() => never.Task), ShortDeadline);
 
-        OrderEnvelope envelope = await pool.ConsultAsync(View, CancellationToken.None);
+        CommanderPlan plan = await pool.ConsultAsync(View, FogFixture.Map, CancellationToken.None);
 
-        Assert.Empty(envelope.Orders);
+        Assert.Same(CommanderPlan.Empty, plan);
     }
 
-    /// <summary>A commander that throws gives an empty envelope.</summary>
+    /// <summary>A commander that throws gives an empty plan.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a failing commander cannot stop a match.</para>
     /// <para>When to use: Run it after a change to how a consultation ends.</para>
-    /// <para>Expected outcome: An empty envelope for the right seat.</para>
+    /// <para>Expected outcome: An empty plan.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public async Task ThrowingCommanderGivesNoOrders()
+    public async Task ThrowingCommanderGivesNoPlan()
     {
         var pool = new CommanderPool(new TestCommander(() => throw new InvalidOperationException("fault")), TimeSpan.FromSeconds(5));
 
-        OrderEnvelope envelope = await pool.ConsultAsync(View, CancellationToken.None);
+        CommanderPlan plan = await pool.ConsultAsync(View, FogFixture.Map, CancellationToken.None);
 
-        Assert.Empty(envelope.Orders);
-        Assert.Equal(new SeatId(2), envelope.Seat);
+        Assert.Same(CommanderPlan.Empty, plan);
     }
 
     /// <summary>The caller's own cancellation is thrown and not hidden.</summary>
@@ -106,11 +104,11 @@ public sealed class CommanderPoolTests
     [Fact]
     public async Task CallerCancellationIsThrown()
     {
-        TaskCompletionSource<ImmutableArray<MoveOrder>> never = new();
+        TaskCompletionSource<CommanderPlan> never = new();
         var pool = new CommanderPool(new TestCommander(() => never.Task), TimeSpan.FromSeconds(30));
         using var cancellation = new CancellationTokenSource();
 
-        Task<OrderEnvelope> consultation = pool.ConsultAsync(View, cancellation.Token);
+        Task<CommanderPlan> consultation = pool.ConsultAsync(View, FogFixture.Map, cancellation.Token);
         await cancellation.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => consultation);
@@ -124,7 +122,7 @@ public sealed class CommanderPoolTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="plan">Produces the answer.</param>
-    private sealed class TestCommander(Func<Task<ImmutableArray<MoveOrder>>> plan) : ICommander
+    private sealed class TestCommander(Func<Task<CommanderPlan>> plan) : ICommander
     {
         /// <summary>Returns the task from the supplied function, ignoring the token on purpose.</summary>
         /// <remarks>
@@ -134,7 +132,8 @@ public sealed class CommanderPoolTests
         /// <para>Exceptions: None.</para>
         /// </remarks>
         /// <param name="view">The view, ignored.</param>
+        /// <param name="map">The map, ignored.</param>
         /// <param name="cancellationToken">The token, ignored.</param>
-        public Task<ImmutableArray<MoveOrder>> PlanAsync(SeatView view, CancellationToken cancellationToken) => plan();
+        public Task<CommanderPlan> PlanAsync(MatchView view, GameMap map, CancellationToken cancellationToken) => plan();
     }
 }

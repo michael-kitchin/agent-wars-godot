@@ -26,7 +26,7 @@ public sealed class MatchRunnerTests
     [Theory]
     [InlineData("hh")]
     [InlineData("hah")]
-    [InlineData("hahaha")]
+    [InlineData("haha")]
     public async Task LocalModePlaysTenTurns(string kinds)
     {
         var options = new RunnerOptions
@@ -35,6 +35,7 @@ public sealed class MatchRunnerTests
             Seats = [.. kinds.Select(letter => letter == 'h' ? SeatKind.Human : SeatKind.Ai)],
             Turns = 10,
             Seed = 1,
+            MapId = "western_europe",
             LogLevel = LogLevel.Info,
         };
 
@@ -61,7 +62,7 @@ public sealed class MatchRunnerTests
         }
 
         string portText = port.ToString(CultureInfo.InvariantCulture);
-        RunnerOptions host = RunnerOptions.Parse(["host", "--seats", "human,human,ai", "--turns", "3", "--port", portText]);
+        RunnerOptions host = RunnerOptions.Parse(["host", "--seats", "human,human,ai", "--turns", "3", "--map", "western_europe", "--port", portText]);
         RunnerOptions join = RunnerOptions.Parse(["join", "--seat", "2", "--port", portText]);
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         limit.CancelAfter(TimeSpan.FromSeconds(30));

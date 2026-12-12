@@ -36,12 +36,26 @@ public static class ViewJson
     {
         var options = new JsonSerializerOptions { WriteIndented = false };
         options.Converters.Add(new JsonStringEnumConverter());
+        AddTextConverters(options);
+        return options;
+    }
+
+    /// <summary>Adds the converters that write a cell, a unit, a seat, a side code and an owner as text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets another serializer, such as the host protocol, share the same text forms without any attribute on a core type.</para>
+    /// <para>When to use: When setting up serializer options that also handle views or edits.</para>
+    /// <para>Expected outcome: The options hold five more converters. Enum handling is left to the caller.</para>
+    /// </remarks>
+    /// <param name="options">The options to add to.</param>
+    /// <exception cref="ArgumentNullException">The options are null.</exception>
+    public static void AddTextConverters(JsonSerializerOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
         options.Converters.Add(new TextConverter<HexCell>(text => HexCell.TryParse(text), value => value.ToString()));
         options.Converters.Add(new TextConverter<UnitId>(text => UnitId.TryParse(text), value => value.ToString()));
         options.Converters.Add(new TextConverter<SeatId>(text => SeatId.TryParse(text), value => value.ToString()));
         options.Converters.Add(new TextConverter<SideCode>(ParseSide, value => value.ToString()));
         options.Converters.Add(new TextConverter<Owner>(text => text == "neutral" ? Owner.Neutral : SeatId.TryParse(text) is { } seat ? Owner.Of(seat) : null, value => value.Seat?.ToString() ?? "neutral"));
-        return options;
     }
 
     /// <summary>Reads a side code such as <c>h1</c> or <c>a3</c>.</summary>
