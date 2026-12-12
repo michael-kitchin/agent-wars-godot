@@ -1,0 +1,13 @@
+{
+  "appVersion": "3.10.3",
+  "files": {
+    "maps": {
+      "cases": 24,
+      "sha256": "edb4e646e5232583217e84b3cec35a946116643bb4e3d503fc4549f17cb72d8b"
+    },
+    "starts": {
+      "cases": 35,
+      "sha256": "4cd71f0896b07f184601c962cb20a3f67948f920e73099fc54bdc0241e9b51f8"
+    }
+  }
+}

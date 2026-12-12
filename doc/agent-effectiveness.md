@@ -63,3 +63,9 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Naming contract and check | Not recorded | Not recorded | 1 | 0 | |
 | Godot, project reference and notices checks | Not recorded | Not recorded | 1 | 0 | |
 | Pull request checks | Not recorded | Not recorded | 0 | 0 | |
+
+## G3.1 Match State, Maps and Scenarios
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Golden maps and starting positions | 0 | 0 | 0 | 0 | |
