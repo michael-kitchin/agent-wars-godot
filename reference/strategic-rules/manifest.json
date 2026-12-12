@@ -1,0 +1,25 @@
+{
+  "appVersion": "3.10.3",
+  "files": {
+    "terrain": {
+      "cases": 24,
+      "sha256": "97cb8af7b070b54326a45d92b7d273a66d016cb2c374dddad18e2efe8d0b5e9a"
+    },
+    "destinations": {
+      "cases": 570,
+      "sha256": "c6c24bd395c1a8d041251654337e0402bb30afc38862838923f3ec6da7c49e80"
+    },
+    "routes": {
+      "cases": 2964,
+      "sha256": "5497607609be92cb408139043590b07df37a50f82a4abe74de1db2abfd6b3fc5"
+    },
+    "passes": {
+      "cases": 40,
+      "sha256": "4fe86c023ab60bf04f532bd5f18e73c5d224dc8c4b531cf7cee047d95ee19e40"
+    },
+    "matches": {
+      "cases": 3,
+      "sha256": "70cf8678474ddae23d3298f3637f860e4c7dd3e7f063855add7bfff033cfaffa"
+    }
+  }
+}
