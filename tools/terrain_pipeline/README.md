@@ -271,9 +271,9 @@ Override DB user only if not `postgres` (see `DbConfig.user` in `config.py`).
 
 ## Renderer overlays (city / transport display)
 
-The reference build's Electron main process loads these pipeline artifacts into a terrain classification cache, and its renderer draws city stars, labels, optional Leaflet vector lines and transport chords from them. This port draws from them in the Godot client, which does not read the packs yet. See [doc/terrain-pipeline.md](../../doc/terrain-pipeline.md). This README stays focused on offline generation.
+The reference build's Electron main process loads these pipeline artifacts into a terrain classification cache, and its renderer draws city stars, labels, optional Leaflet vector lines and transport chords from them. In this port, `GameMapLoader` in `AgentWars.Core` reads the terrain, landmass and naming packs for the rules. The Godot client will draw from the packs, and does not read them yet. See [doc/terrain-pipeline.md](../../doc/terrain-pipeline.md). This README stays focused on offline generation.
 
-Regional packs, which no C# code loads yet, are described in [../regional_pipeline/README.md](../regional_pipeline/README.md).
+`GameMapLoader` also reads the regional packs. They are described in [../regional_pipeline/README.md](../regional_pipeline/README.md).
 
 ## Troubleshooting
 

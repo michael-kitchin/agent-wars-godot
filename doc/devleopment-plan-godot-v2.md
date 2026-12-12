@@ -305,11 +305,25 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 - **Hex geometry.** `AgentWars.Core/Geometry` wraps pocketken.H3 4.5.0.1 behind our own types, and the 18 golden files pass with none skipped. The library differs from h3-js in four functions, each fixed, and one h3-js bug is copied on purpose ([architecture-v1.md](architecture-v1.md), Hex Geometry as Built).
 - **Distances across icosahedron faces.** One resumable search per origin in a bounded cache replaces the reference's three fallback caches. It agrees with the reference on every golden case that has an answer.
 - **Terrain cover and map extent.** The cover rules and the map extent math (with `DrawReference` held by its owner instead of module variables) are ported with their tests. The Bering Strait box values come from running the reference at the tag.
-- **Seats.** The shared seat ceiling rose from four to six. Each map's own maximum waits for G3.1.
+- **Seats.** The shared seat ceiling rose from four to six. Each map's own maximum came with G3.1.
 - **Guardrails.** The C# naming contract and its check, the check that keeps Godot out of every project but the client (error `AW0001`), a project reference table, the check that keeps the H3 namespace inside `AgentWars.Core/Geometry`, and the notices check are built and each is proved to fire.
 - **Size and tests.** About 1,700 lines of geometry and terrain code, 320 of map extent, and 1,170, 330 and 1,350 lines of tests in the core, presentation and guardrail projects. The geometry passed its ported tests and the golden files. Nothing was compared with recorded turns, because none exist yet.
 - **Pull request checks.** `.github/workflows/checks.yml` builds and tests on Windows and Linux. Its first run failed on both, because GitHub had a newer .NET SDK with an analyzer rule the development machine lacked. The flagged code is fixed, and `global.json` now fixes the SDK version.
 - **Left for later.** The map loader, per-map side limits and every rule that uses the geometry (G3), regenerating any pack (after the parity gate), and the release check for Godot's and .NET's notices.
+
+### Outcome of G3.1
+
+**Outcome so far (December 12, 2026):** The core can load every map, start a match on it for two to six seats, and decide at the end of each turn who is knocked out and who has won. The host still plays the stub game and does not use any of it yet. The measurements for Core 1 are under Relative Size, in Measured at Core 1.
+
+- **Maps.** `GameMapLoader` reads the global map and all 23 regions straight from the committed zips into an immutable `GameMap`: classified terrain, features, home regions, birth countries and origin areas. Each map has its own maximum number of sides, six on the global map and one for each side group on a regional map, and a new match refuses a count outside two to that maximum. Weather, road and rail are not read yet ([terrain-pipeline.md](terrain-pipeline.md)).
+- **Randomness.** `IRandomSources` gives one stream for each purpose, with seeded, unseeded and replay versions. The replay version has no recording to run with yet ([architecture-v1.md](architecture-v1.md), Randomness as Built).
+- **State and starts.** `MatchState` and `MatchSetup.Create` resolve the seats, place the opening units, pick each unit's birth cell and decide opening control. Side codes are `h1` to `h6` and `a1` to `a6`, each numbered in seat order (decided December 12, 2026, [multiplayer-v1.md](multiplayer-v1.md)). [region-vs-region.md](region-vs-region.md) describes it.
+- **Outcomes.** `HomeLoss`, `CityHexes`, `EndOfTurnRules` and `KnockoutConsequences` port the end of turn rules, and `TurnLifecycle` is the only code that changes a match's phase, turn number or result. Knockout consequences cover owner and control only. Standing orders, treasury, build queues, fog intel, AI memory and agreement limits come with the code that holds them, and the type's comment lists them.
+- **No AI seats.** A test plays an all-human session of three turns with a commander that counts its calls, and the count is 0. No test reads a key.
+- **Compared with the reference itself, not with recorded turns.** `reference/scenarios/` holds the 24 maps that the reference loads and the 35 matches it starts, exported by running its own engine. All 24 maps and all 35 starts match, hex by hex and unit by unit, with every birth field and the control map, and no case is exempt. A start has no turn in it, so this proves the start and nothing after it. One reference answer, the order of two equally distant hexes in Central Thailand, is kept as a named constant until the parity gate.
+- **Size.** About 6,350 lines of core code and 4,400 lines of tests in the core and host test projects, both including the comments that the rules require.
+- **Ported tests.** The reference tests ported are the 16 of `endOfTurnOutcomeRules`, the 10 of `homeControlProgress`, the 8 of `tacticalBirthCountry`, the 5 of `initialFlexAirSlot`, the 5 of `unitBirthCellSelection`, the 3 of `endOfTurnOutcome` and the request, share, city hex and ranking cases of `victoryRules`, with the seat and home cases of `newMatchSeats`, the placement cases of `regionScenarioSeeding` and `initialPlacementSides`, and the home spawning case of `sideGroupSeed`. The beat limit and sight cue cases and the case that refuses two humans are left out, because the beat limit and sight cues are not built and several humans are allowed.
+- **Left for later.** Moving the host onto `MatchState`, orders, movement and combat between `BeginResolution` and `FinishTurn`, fog and the views, the rest of the knockout consequences, regenerating any pack (after the parity gate), and a playtest of five and six sides.
 
 ### How the Core Is Checked
 
@@ -579,6 +593,28 @@ These are the version 2.0 estimates. They assumed a person steering agents throu
 The shares use the middle of each range and leave out the stabilization allowance.
 
 **Forecast at Core 1.** Record the lines and tests ported, the elapsed time, the user's hours and the model usage for G2.2 and G3.1. Use them to forecast the rest of step 1. Step 3 needs its own measurement, after G4.1, because UI work will not go at the same rate.
+
+### Measured at Core 1
+
+Counted on December 12, 2026 from the repository, with G3.1 still under review and its review fixes not yet committed. Recount G3.1 when it merges. A blank cell is not measured, and nothing in this table is an estimate.
+
+| Measure | G2.2 | G3.1 |
+|---|---|---|
+| C# lines added, without tests | 2,016 | 6,355 |
+| The same, without comments and blank lines | 731 | 2,321 |
+| C# test lines added | 2,879 | 4,383 |
+| Test methods added | 76 | 157 |
+| Pipeline lines copied from the reference (Python, with tests) | 28,555 | None |
+| First to last commit | 1 hour 4 minutes (13 commits) | 41 minutes (11 commits) |
+| Reference lines ported | | |
+| The user's hours | | |
+| Model usage | | |
+
+- **The commit times leave work out.** They do not cover planning before the first commit, or, for G3.1, the reviews after the last one. They are not the elapsed time of a milestone.
+- **Test methods** are the methods marked `[Fact]` or `[Theory]`. Many are new and not ports. Outcome of G3.1 lists the reference tests that were ported.
+- **No forecast follows yet.** It needs the user's hours and the model usage, which the repository does not record. The build-fix and audit counts are in [agent-effectiveness.md](agent-effectiveness.md).
+
+### What Can Move, and What Comes Next
 
 **What can move if time runs short:** G5 can follow G8, because the battle rules still run in the core. G7 can end early at its hypothesis test, or stop at a plainer 3D look. G6 can ship after G8 as an update. G8 cannot be dropped: a distributable build is the endpoint.
 

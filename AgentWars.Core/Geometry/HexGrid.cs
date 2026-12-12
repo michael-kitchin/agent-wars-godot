@@ -100,6 +100,20 @@ public static class HexGrid
     public static HexCell Parent(HexCell cell, int resolution)
     {
         GameLog.Trace("Parent of {0} at resolution {1}", cell, resolution);
+        return ParentCell(cell, resolution);
+    }
+
+    /// <summary>Finds the cell's ancestor without logging.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the map loader roll up hundreds of thousands of cells without one log line each. Same answer as <see cref="Parent"/>.</para>
+    /// <para>When to use: Only from loops in geometry code and map loading.</para>
+    /// <para>Expected outcome: The parent, or the cell itself at its own resolution.</para>
+    /// </remarks>
+    /// <param name="cell">The cell.</param>
+    /// <param name="resolution">The parent resolution, from 0 to the cell's own.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The resolution is outside 0 to the cell's resolution.</exception>
+    internal static HexCell ParentCell(HexCell cell, int resolution)
+    {
         CheckResolution(resolution);
         return resolution > cell.Resolution
             ? throw new ArgumentOutOfRangeException(nameof(resolution), "A parent cannot be finer than the cell.")

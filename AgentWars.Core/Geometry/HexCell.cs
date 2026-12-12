@@ -70,9 +70,20 @@ public readonly record struct HexCell : IComparable<HexCell>
     public static HexCell? TryParse(string? text)
     {
         GameLog.Trace("Parsing a cell of {0} characters", text?.Length);
-        return ulong.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong value)
-            && new H3Index(value).IsValidCell ? new HexCell(value) : null;
+        return ParseQuietly(text);
     }
+
+    /// <summary>Parses the hexadecimal text of a cell without logging.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the map loader parse hundreds of thousands of cells without one log line each. Same answer as <see cref="TryParse"/>.</para>
+    /// <para>When to use: Only from loops in code that reads map files.</para>
+    /// <para>Expected outcome: The cell, or null for null, empty or malformed text, and for an index that is not a valid cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text to parse.</param>
+    internal static HexCell? ParseQuietly(string? text) =>
+        ulong.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong value)
+            && new H3Index(value).IsValidCell ? new HexCell(value) : null;
 
     /// <summary>Parses the hexadecimal text of a cell and throws for bad text.</summary>
     /// <remarks>

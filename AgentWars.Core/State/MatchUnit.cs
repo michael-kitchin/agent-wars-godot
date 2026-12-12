@@ -1,0 +1,46 @@
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Units;
+
+namespace AgentWars.Core.State;
+
+/// <summary>A unit of a match.</summary>
+/// <remarks>
+/// <para>Purpose: Holds the unit's ID, owner, hex, origin and display order. The ID never changes, so after a knockout the owner is not the seat in the ID and code must read <see cref="Owner"/>.</para>
+/// <para>When to use: In the match state.</para>
+/// <para>Expected outcome: An immutable value.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Id">The unit ID.</param>
+/// <param name="Owner">Who owns the unit now.</param>
+/// <param name="Cell">The strategic hex the unit stands on.</param>
+/// <param name="Origin">Where the unit was born.</param>
+/// <param name="DisplayOrder">The unit's number among its side's units of its type.</param>
+public sealed record MatchUnit(UnitId Id, Owner Owner, HexCell Cell, UnitOrigin Origin, int DisplayOrder)
+{
+    /// <summary>The turn on which the unit was formed.</summary>
+    /// <remarks>
+    /// <para>Purpose: 1 for the opening units.</para>
+    /// <para>When to use: For rules about new units.</para>
+    /// <para>Expected outcome: A positive number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int FormedTurn { get; init; } = 1;
+
+    /// <summary>Whether the unit was hired as a mercenary.</summary>
+    /// <remarks>
+    /// <para>Purpose: False for opening units.</para>
+    /// <para>When to use: For rules about hired units.</para>
+    /// <para>Expected outcome: True for a hired unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsMercenary { get; init; }
+
+    /// <summary>The unit's type.</summary>
+    /// <remarks>
+    /// <para>Purpose: Read from the ID so the two cannot disagree.</para>
+    /// <para>When to use: By every rule that depends on type.</para>
+    /// <para>Expected outcome: The type.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public UnitType Type => Id.Type;
+}

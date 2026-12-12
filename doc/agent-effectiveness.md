@@ -63,3 +63,19 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Naming contract and check | Not recorded | Not recorded | 1 | 0 | |
 | Godot, project reference and notices checks | Not recorded | Not recorded | 1 | 0 | |
 | Pull request checks | Not recorded | Not recorded | 0 | 0 | |
+
+## G3.1 Match State, Maps and Scenarios
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Golden maps and starting positions | 0 | 0 | 0 | 0 | |
+| Random number generator for each purpose and replay | 2 | 0 | 1 | 0 | |
+| Unit types, unit IDs, side codes and nicknames | 0 | 0 | 2 | 0 | |
+| Map catalog, manifests and pack reader | 0 | 0 | 1 | 0 | |
+| Terrain, features and home regions | 1 | 0 | 1 | 0 | |
+| Birth country and origin area of every cell | 1 | 0 | 1 | 0 | |
+| Match state, seats and settings | 1 | 0 | 2 | 0 | |
+| Opening units, birth origins and control | 4 | 0 | 1 | 0 | |
+| Home loss, knockouts and win rules | 3 | 0 | 2 | 0 | |
+| Turn lifecycle and all-human matches | 3 | 0 | 1 | 0 | |
+| Remaining documents | 0 | 0 | 1 | 0 | |

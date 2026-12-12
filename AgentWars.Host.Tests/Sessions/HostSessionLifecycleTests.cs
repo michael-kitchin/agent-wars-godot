@@ -1,4 +1,5 @@
 using AgentWars.Core.State;
+using AgentWars.Core.Views;
 using AgentWars.Host.Tests.Support;
 
 namespace AgentWars.Host.Tests.Sessions;
@@ -65,5 +66,26 @@ public sealed class HostSessionLifecycleTests
 
         Assert.Equal(4, final.TurnNumber);
         Assert.Equal(StubScenario.CreateInitialState(harness.Seats).Units, final.Units.AsEnumerable());
+    }
+
+    /// <summary>A match of three human seats and no AI seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a match with no AI seat never asks a commander for anything, which also means that it needs no key.</para>
+    /// <para>When to use: Run it after a change to consultations or how a session starts.</para>
+    /// <para>Expected outcome: The match ends on turn 4 after three turns, and the commander has not been called. The count is read at the end because the commander pool catches an exception from a commander.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AllHumanMatchNeverConsultsACommander()
+    {
+        var commander = new CountingCommander();
+        await using var harness = new SessionTestHarness("HHH", turnLimit: 3, commander: commander);
+        Task<SeatView>[] players = [.. Enumerable.Range(1, 3).Select(harness.PlayAsync)];
+
+        GameState final = await harness.Running;
+        await Task.WhenAll(players);
+
+        Assert.Equal(4, final.TurnNumber);
+        Assert.Equal(0, commander.Calls);
     }
 }
