@@ -34,8 +34,18 @@ public sealed record MapResolutions(int Strategic, int Tactical)
     public HexCell StrategicParentOf(HexCell cell)
     {
         GameLog.Trace("Strategic parent of {0}", cell);
-        return HexGrid.Parent(cell, Strategic);
+        return HexGrid.ParentCell(cell, Strategic);
     }
+
+    /// <summary>Finds the strategic cell above a cell without logging.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the map loader roll up hundreds of thousands of cells without one log line each. Same answer as <see cref="StrategicParentOf"/>.</para>
+    /// <para>When to use: Only from loops in map loading.</para>
+    /// <para>Expected outcome: The parent at the strategic resolution.</para>
+    /// </remarks>
+    /// <param name="cell">The cell.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The cell is coarser than the strategic resolution.</exception>
+    internal HexCell StrategicParentCell(HexCell cell) => HexGrid.ParentCell(cell, Strategic);
 
     /// <summary>Lists the tactical cells under a strategic cell.</summary>
     /// <remarks>
