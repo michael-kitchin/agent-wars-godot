@@ -87,3 +87,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Movement, production and turn results exported from the reference | 0 | 0 | 0 | 0 | |
 | Two recorded matches and the documents that required three | 0 | 0 | 0 | 0 | |
 | Movement traits and sea access | 0 | 0 | 0 | 0 | |
+| One-turn moves | 1 | 0 | 0 | 0 | |

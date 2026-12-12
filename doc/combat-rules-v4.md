@@ -42,6 +42,7 @@ The core builds these, and no game uses them yet. The reference symbols stay in 
 | Knockout consequences, owner and control only (§14.1) | `KnockoutConsequences` in `AgentWars.Core/Outcomes`. Standing orders, treasury, build queues, fog intel, AI memory and agreement limits wait for the systems that hold them |
 | The turn closes with the outcome and the next turn number (§14) | `TurnLifecycle.FinishTurn` in `AgentWars.Core/Turns` |
 | Rugged, arctic and city hexes, where armor must end its move, and sea access (§5) | `HexTraits`, `HexTraitRules` and `StrategicHex.HasSeaAccess` in `AgentWars.Core/Maps`, set by `GameMapLoader` |
+| Where a unit can go in one turn: land masses, armor stops, ships and land seaports (§3, movement) | `OneTurnMoves`, `MovementGround` and the internal `LandMovement`, `NavalMovement` and `MovementWalk` in `AgentWars.Core/Movement`. Weather is not ported, so a slowed unit goes as far as an unslowed one |
 
 ### Seats
 

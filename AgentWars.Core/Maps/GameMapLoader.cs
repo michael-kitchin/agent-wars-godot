@@ -27,11 +27,11 @@ public static class GameMapLoader
     /// <summary>The most water that a hex may have and still hold land units.</summary>
     /// <remarks>
     /// <para>Purpose: From this share a hex stays water, whatever its land mass IDs.</para>
-    /// <para>When to use: By <see cref="StoredKind"/>.</para>
+    /// <para>When to use: By <see cref="StoredKind"/> and by the land step rule in movement.</para>
     /// <para>Expected outcome: 85.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private const double LandMaxWaterPercent = 85;
+    internal const double LandMaxWaterPercent = 85;
 
     /// <summary>The terrain of a record that has no land cover data.</summary>
     /// <remarks>
