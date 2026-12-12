@@ -89,7 +89,7 @@ public static class RecordedStates
 
     /// <summary>Builds a unit of the recording.</summary>
     /// <remarks>
-    /// <para>Purpose: Recorded rows give a unit's ID, owner and hex, which is all that fog and orders read.</para>
+    /// <para>Purpose: Recorded rows give a unit's ID, owner and hex, which is all that fog and orders read. The owner <c>neutral</c> is Neutral, whose units keep the IDs of the seat they came from.</para>
     /// <para>When to use: When replacing the units of a start with the recorded ones.</para>
     /// <para>Expected outcome: A unit with a plain origin on its hex.</para>
     /// <para>Exceptions: None.</para>
@@ -101,12 +101,13 @@ public static class RecordedStates
     {
         UnitId id = UnitId.TryParse(row[0].GetString()) ?? throw new InvalidDataException("Bad unit " + row[0]);
         HexCell cell = HexCell.Parse(row[2].GetString() ?? string.Empty);
-        return new MatchUnit(id, Owner.Of(SeatOf(turn, state, row[1].GetString() ?? string.Empty).Id), cell, new UnitOrigin(cell, null, TerrainKind.Plains, false), 1);
+        Owner owner = row[1].GetString() == "neutral" ? Owner.Neutral : Owner.Of(SeatOf(turn, state, row[1].GetString() ?? string.Empty).Id);
+        return new MatchUnit(id, owner, cell, new UnitOrigin(cell, null, TerrainKind.Plains, false), 1);
     }
 
     /// <summary>Builds the state at the start of a recorded turn.</summary>
     /// <remarks>
-    /// <para>Purpose: Gives the units of <c>plannedUnits</c> and the intel the seats held before the turn.</para>
+    /// <para>Purpose: Gives the units of <c>plannedUnits</c>, the infrastructure of the hexes in <c>damaged</c> and the intel the seats held before the turn.</para>
     /// <para>When to use: By tests that check what the seats know while they plan.</para>
     /// <para>Expected outcome: A state on the recorded turn number with the recorded units and intel.</para>
     /// <para>Exceptions: None.</para>
@@ -116,6 +117,11 @@ public static class RecordedStates
     {
         MatchState start = Start(turn);
         MatchState state = start with { TurnNumber = turn.Turn, Units = [.. turn.Result.GetProperty("plannedUnits").EnumerateArray().Select(row => UnitOf(turn, start, row))] };
+        foreach (JsonElement row in turn.Result.GetProperty("damaged").EnumerateArray())
+        {
+            state = state with { Infrastructure = state.Infrastructure.SetItem(HexCell.Parse(row[0].GetString() ?? string.Empty), new HexInfrastructure(row[1].GetInt32(), row[2].GetInt32(), row[3].GetInt32())) };
+        }
+
         return WithIntel(turn, state, turn.HexIntelBefore, UnitIntelBefore(turn));
     }
 

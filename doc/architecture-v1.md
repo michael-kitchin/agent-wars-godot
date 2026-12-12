@@ -48,7 +48,7 @@ Anything in the table above that is not listed here is target design.
   - `Units`, with the unit types, unit IDs, game sizes and unit caps, and `Seats`, with seat IDs, side codes and nickname cleaning.
   - `State`, with the `MatchState`: its seats, units, control, infrastructure, production, fortified cells, standing orders, phase, turn number and result. A seat holds its credits, hire orders, intel and unit number sequences. A hex that nobody controls has no entry in the control map, which is not the same as Neutral control.
   - `Scenarios`, where `MatchSetup.Create` is the only public way to start a match: it resolves the seats, places the opening units, picks where each unit was born, and decides who controls what.
-  - `Movement`, with the one-turn destinations of a unit and the route planner. `Production`, with the build queue data and the fortified cells of a hex. `Orders` and `Mercenaries` hold the standing order and hire data. `Fog` has what each seat sees and remembers, and the perspective that rules use in place of the whole state.
+  - `Movement`, with the one-turn destinations of a unit and the route planner. `Production`, with the build queue data and the fortified cells of a hex. `Orders` assigns, refreshes and follows standing orders, and `Mercenaries` holds the hire data. `Fog` has what each seat sees and remembers, and the perspective that rules use in place of the whole state.
   - `Outcomes`, with the home loss count, the end of turn rules, the knockout consequences and the win rules, all of them pure functions.
   - `Turns`, where `TurnLifecycle` is the only code that changes a match's phase, turn number or result.
 

@@ -91,3 +91,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Routes | 2 | 0 | 0 | 0 | |
 | Match state with orders, production and intel | 0 | 0 | 0 | 0 | |
 | Fog for each seat | 3 | 0 | 0 | 0 | |
+| Standing orders | 2 | 0 | 0 | 0 | |
