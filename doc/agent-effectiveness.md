@@ -70,3 +70,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 |---|---|---|---|---|---|
 | Golden maps and starting positions | 0 | 0 | 0 | 0 | |
 | Random number generator for each purpose and replay | 2 | 0 | 0 | 0 | |
+| Unit types, unit IDs, side codes and nicknames | 0 | 0 | 0 | 0 | |
