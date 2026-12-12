@@ -170,7 +170,7 @@ public sealed class SampleBoard
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The map.</param>
-    private static (HexCell Steep, HexCell Flat) TestHexes(GameMap map)
+    public static (HexCell Steep, HexCell Flat) TestHexes(GameMap map)
     {
         HexCell steep = HexCell.Parse(map.Profile.Resolutions.Strategic == 3 ? "831f9dfffffffff" : "813c3ffffffffff");
         HexCell flat = HexCell.Parse(map.Profile.Resolutions.Strategic == 3 ? "831969fffffffff" : "816abffffffffff");

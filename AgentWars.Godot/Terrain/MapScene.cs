@@ -139,6 +139,15 @@ internal sealed partial class MapScene : Node3D
     /// <param name="ray">The ray in world space.</param>
     public HexCell? PickAt(GroundRayStart ray) => _picker.CellAt(_terrain.Ground!, ray);
 
+    /// <summary>The selected cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the panel open a battle on it. A cell of the strategic map is a strategic hex, and of a battle a tactical cell.</para>
+    /// <para>When to use: After <see cref="Select"/>.</para>
+    /// <para>Expected outcome: Null when nothing is selected.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HexCell? Selected { get; private set; }
+
     /// <summary>Selects a cell or clears the selection.</summary>
     /// <remarks>
     /// <para>Purpose: Updates only the flags texture.</para>
@@ -149,6 +158,7 @@ internal sealed partial class MapScene : Node3D
     /// <param name="cell">The cell, or null to clear.</param>
     public string Select(HexCell? cell)
     {
+        Selected = cell;
         _looks.UpdateFlags(CellLookTable.EncodeFlags(_content.Looks(cell)));
         return cell is HexCell chosen ? _content.Describe(chosen) : string.Empty;
     }

@@ -79,6 +79,26 @@ internal static class MapLoader
         }
     }
 
+    /// <summary>Reads a hex from option text.</summary>
+    /// <remarks>
+    /// <para>Purpose: One place that turns H3 text into a cell without throwing.</para>
+    /// <para>When to use: For the select and battle options.</para>
+    /// <para>Expected outcome: The cell, or null when the text is not a hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The H3 text.</param>
+    public static HexCell? TryParseCell(string text)
+    {
+        try
+        {
+            return HexCell.Parse(text);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Turns a relief name into the setting.</summary>
     /// <remarks>
     /// <para>Purpose: The launch option holds text.</para>

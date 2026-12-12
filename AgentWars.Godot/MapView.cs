@@ -163,6 +163,15 @@ public sealed partial class MapView : Node3D
     /// </remarks>
     private ReliefExaggeration _relief;
 
+    /// <summary>The test panel.</summary>
+    /// <remarks>
+    /// <para>Purpose: Its events change the map, relief and battle.</para>
+    /// <para>When to use: By the methods below.</para>
+    /// <para>Expected outcome: Set in <see cref="_Ready"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private MapTestPanel _panel = null!;
+
     /// <summary>Tells whether the map is built and drawn.</summary>
     /// <remarks>
     /// <para>Purpose: The screenshot waits for it.</para>
@@ -188,25 +197,7 @@ public sealed partial class MapView : Node3D
         }
 
         GetViewport().ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Fxaa;
-        AddChild(new WorldEnvironment
-        {
-            Environment = new Environment
-            {
-                BackgroundMode = Environment.BGMode.Color,
-                BackgroundColor = new Color(0.07f, 0.08f, 0.10f),
-                AmbientLightSource = Environment.AmbientSource.Color,
-                AmbientLightColor = new Color(0.72f, 0.76f, 0.85f),
-                AmbientLightEnergy = 0.55f,
-            },
-        });
-        _sun = new DirectionalLight3D
-        {
-            RotationDegrees = new Vector3(-48f, 35f, 0f),
-            ShadowEnabled = true,
-            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal,
-            LightEnergy = 1.1f,
-        };
-        AddChild(_sun);
+        _sun = MapLighting.AddTo(this);
         _rig = new CameraRig { Name = "CameraRig" };
         AddChild(_rig);
         var layer = new CanvasLayer();
@@ -214,7 +205,14 @@ public sealed partial class MapView : Node3D
         layer.AddChild(_message);
         _info = new Label { Position = new Vector2(16f, 40f) };
         layer.AddChild(_info);
+        _panel = new MapTestPanel { Name = "TestPanel" };
+        _panel.MapChanged += ReloadMap;
+        _panel.ReliefChanged += SetRelief;
+        _panel.FactorChanged += factor => _scene?.SetExaggeration(factor);
+        _panel.Commanded += OnCommand;
+        layer.AddChild(_panel);
         AddChild(layer);
+        _panel.ShowOptions(_options);
         _relief = MapLoader.ParseRelief(_options.Relief);
         _rig.Clicked += OnClicked;
         StartLoad();
@@ -246,6 +244,7 @@ public sealed partial class MapView : Node3D
             FinishBattle(battle);
         }
 
+        _panel.Update(_load is not null || _battleLoad is not null, _battle is not null, SelectedCell is not null, _scene?.Ground.Exaggeration ?? 0.0, _scene?.Ground.Surface.Frame.Wraps == true);
         if (_scene is null)
         {
             return;
@@ -376,18 +375,10 @@ public sealed partial class MapView : Node3D
     /// <param name="text">The H3 text of the cell.</param>
     private void SelectText(string text)
     {
-        try
+        if (MapLoader.TryParseCell(text) is HexCell cell && _scene?.Cells.Contains(cell) == true)
         {
-            var cell = HexCell.Parse(text);
-            if (_scene?.Cells.Contains(cell) == true)
-            {
-                Select(cell);
-                return;
-            }
-        }
-        catch (ArgumentException)
-        {
-            // Reported below with the same message.
+            Select(cell);
+            return;
         }
 
         GameLog.Error(new ArgumentException(text), "The select option is not a hex of this map");
@@ -401,16 +392,7 @@ public sealed partial class MapView : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The cell, or null to clear.</param>
-    private void Select(HexCell? cell)
-    {
-        if (_scene is null)
-        {
-            return;
-        }
-
-        SelectedCell = cell;
-        _info.Text = _scene.Select(cell);
-    }
+    private void Select(HexCell? cell) => _info.Text = _scene?.Select(cell) ?? string.Empty;
 
     /// <summary>The selected cell of the scene on screen.</summary>
     /// <remarks>
@@ -419,7 +401,7 @@ public sealed partial class MapView : Node3D
     /// <para>Expected outcome: Null when nothing is selected. A cell of the strategic map is a strategic hex, and of a battle a tactical cell.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public HexCell? SelectedCell { get; private set; }
+    public HexCell? SelectedCell => _scene?.Selected;
 
     /// <summary>Tells whether a battle is open or loading.</summary>
     /// <remarks>
@@ -480,14 +462,13 @@ public sealed partial class MapView : Node3D
     /// <param name="text">The H3 text of the hex.</param>
     private void OpenBattleText(string text)
     {
-        try
+        if (MapLoader.TryParseCell(text) is HexCell cell)
         {
-            OpenBattle(HexCell.Parse(text));
+            OpenBattle(cell);
+            return;
         }
-        catch (ArgumentException)
-        {
-            GameLog.Error(new ArgumentException(text), "The battle option is not a hex of this map");
-        }
+
+        GameLog.Error(new ArgumentException(text), "The battle option is not a hex of this map");
     }
 
     /// <summary>Shows a loaded battle.</summary>
@@ -525,7 +506,6 @@ public sealed partial class MapView : Node3D
         battle.Build(content);
         _battle = battle;
         _scene = battle;
-        SelectedCell = null;
         _info.Text = string.Empty;
         SurfaceFrame frame = content.Ground.Surface.Frame;
         ((double X, double Z) target, _) = MapLoader.LookTarget(_battleHex.ToString(), frame);
@@ -553,7 +533,68 @@ public sealed partial class MapView : Node3D
         _strategic.Terrain.ProcessMode = ProcessModeEnum.Inherit;
         _scene = _strategic;
         _rig.Restore(_strategicCamera);
-        SelectedCell = null;
         _info.Text = string.Empty;
+    }
+
+    /// <summary>Loads another map or projection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Frees the scenes, disposes the pack and starts a load with the new settings. The controls are off while it runs, so no load or battle is under way.</para>
+    /// <para>When to use: When the user picks a map or projection.</para>
+    /// <para>Expected outcome: The old map is replaced by the new one, and the camera starts at the wide view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="mapId">The map ID.</param>
+    /// <param name="projection">The projection name, miller or mercator.</param>
+    private void ReloadMap(string mapId, string projection)
+    {
+        if (_load is not null || InBattle)
+        {
+            return;
+        }
+
+        _strategic?.QueueFree();
+        _strategic = null;
+        _scene = null;
+        _info.Text = string.Empty;
+        _loaded?.Pack.Dispose();
+        _loaded = null;
+        string relief = _relief switch { ReliefExaggeration.Off => "off", ReliefExaggeration.High => "high", _ => "default" };
+        _options = _options with { MapId = mapId, Projection = projection, Relief = relief, Look = null, Select = null, Battle = null, Turn = 0.0, View = "wide" };
+        _message.Text = "Loading";
+        StartLoad();
+    }
+
+    /// <summary>Acts on a command of the test panel.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opens or closes a battle, or moves the camera to a test place.</para>
+    /// <para>When to use: When the panel raises a command.</para>
+    /// <para>Expected outcome: The battle opens or closes, or the camera moves.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="command">The command name: battle, back, steep, flat, meridian or widest.</param>
+    private void OnCommand(string command)
+    {
+        if (_loaded is not LoadedMap loaded || _scene is null)
+        {
+            return;
+        }
+
+        switch (command)
+        {
+            case "battle" when SelectedCell is HexCell selected:
+                OpenBattle(selected);
+                break;
+            case "back":
+                CloseBattle();
+                break;
+            default:
+                SurfaceFrame frame = _scene.Ground.Surface.Frame;
+                if (TestPlaces.Of(command, loaded.Map, frame) is ({ } view, var target))
+                {
+                    _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, view, target, 0.0);
+                }
+
+                break;
+        }
     }
 }
