@@ -1,7 +1,5 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
-using AgentWars.Core.Maps;
-using AgentWars.Core.Terrain;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 using Godot;
@@ -43,18 +41,18 @@ internal sealed class TreeLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="terrain">The terrain view.</param>
-    /// <param name="map">The loaded map.</param>
-    /// <param name="coins">The sample coins, whose hexes keep their center free.</param>
-    public void Build(TerrainView terrain, GameMap map, ImmutableArray<SampleCoin> coins)
+    /// <param name="forestCells">The forest cells that get trees.</param>
+    /// <param name="coins">The sample coins, whose cells keep their center free.</param>
+    public void Build(TerrainView terrain, ImmutableArray<HexCell> forestCells, ImmutableArray<SampleCoin> coins)
     {
         MapSurface surface = terrain.Ground!.Surface;
         SurfaceFrame frame = surface.Frame;
         HashSet<HexCell> coinCells = [.. coins.Select(coin => coin.Cell)];
         Dictionary<(int Column, int Row), List<WorldPoint>> groups = [];
-        foreach (StrategicHex hex in map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Forest))
+        foreach (HexCell cell in forestCells)
         {
-            WorldPoint? coin = coinCells.Contains(hex.Cell) ? frame.WorldAt(HexGrid.Center(hex.Cell)) : null;
-            foreach (WorldPoint tree in TreePlacement.Place(surface, hex.Cell, coin))
+            WorldPoint? coin = coinCells.Contains(cell) ? frame.WorldAt(HexGrid.Center(cell)) : null;
+            foreach (WorldPoint tree in TreePlacement.Place(surface, cell, coin))
             {
                 int row = Math.Clamp((int)Math.Floor(((tree.Z / frame.WorldDepth) + 0.5) * TerrainColumns.Count), 0, TerrainColumns.Count - 1);
                 (int, int) key = (TerrainColumns.IndexOf(frame, tree.X), row);

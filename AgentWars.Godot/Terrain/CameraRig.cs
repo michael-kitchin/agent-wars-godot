@@ -3,6 +3,20 @@ using Godot;
 
 namespace AgentWars.Godot.Terrain;
 
+/// <summary>The camera state of a map, saved while a battle is open.</summary>
+/// <remarks>
+/// <para>Purpose: Lets the camera return to the same view of the strategic map.</para>
+/// <para>When to use: <see cref="CameraRig.Capture"/> before a battle opens and <see cref="CameraRig.Restore"/> when it closes.</para>
+/// <para>Expected outcome: An immutable record.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="WorldWidth">The map's width in world units.</param>
+/// <param name="WorldDepth">The map's depth in world units.</param>
+/// <param name="Wraps">Whether the map wraps.</param>
+/// <param name="Home">The pose that Home returns to.</param>
+/// <param name="Pose">The pose when saved.</param>
+internal readonly record struct CameraState(double WorldWidth, double WorldDepth, bool Wraps, CameraPose Home, CameraPose Pose);
+
 /// <summary>The map camera and its input.</summary>
 /// <remarks>
 /// <para>Purpose: Applies a <see cref="CameraPose"/> to a <c>Camera3D</c> and changes it from input: the wheel zooms, dragging with the left button pans so that the grabbed ground point stays under the pointer (on the plane at height 0), Q and E rotate while held, and Home resets. A press that moves less than 5 pixels is a click. The limits are worked out again whenever the viewport changes shape, and the distance is brought inside them in the same frame.</para>
@@ -170,6 +184,31 @@ public sealed partial class CameraRig : Node3D
         _limits = new CameraLimits(worldWidth, worldDepth, wraps, _aspect);
         _home = CameraPose.ForView(view, _limits, target.X, target.Z).Rotated(turn);
         Apply(_home);
+    }
+
+    /// <summary>Saves the camera state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the strategic view while a battle uses the camera.</para>
+    /// <para>When to use: Before a battle opens.</para>
+    /// <para>Expected outcome: The state of the map's limits, home and pose.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal CameraState Capture() => new(_limits!.WorldWidth, _limits.WorldDepth, _limits.Wraps, _home, Pose);
+
+    /// <summary>Restores a saved camera state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Returns to the same view of the strategic map. The limits are worked out again for the window's current shape.</para>
+    /// <para>When to use: When a battle closes.</para>
+    /// <para>Expected outcome: The saved pose, brought inside the current limits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The saved state.</param>
+    internal void Restore(CameraState state)
+    {
+        UpdateAspect();
+        _limits = new CameraLimits(state.WorldWidth, state.WorldDepth, state.Wraps, _aspect);
+        _home = state.Home;
+        Apply(state.Pose.WithDistance(state.Pose.Distance, _limits).ClampedTo(_limits));
     }
 
     /// <summary>Handles the keys that turn the camera and the changes of the window's shape.</summary>

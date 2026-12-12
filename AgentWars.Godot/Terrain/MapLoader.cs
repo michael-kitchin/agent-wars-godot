@@ -1,7 +1,9 @@
+using System.Collections.Immutable;
 using System.Diagnostics;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Terrain;
 using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
@@ -17,10 +19,8 @@ namespace AgentWars.Godot.Terrain;
 /// </remarks>
 /// <param name="Map">The loaded map.</param>
 /// <param name="Pack">The open elevation pack.</param>
-/// <param name="Ground">The drawn ground at the chosen relief.</param>
-/// <param name="Images">The images for the shader.</param>
-/// <param name="Resolution">The map's strategic resolution.</param>
-internal sealed record LoadedMap(GameMap Map, ElevationPack Pack, DrawnGround Ground, TerrainImages Images, int Resolution);
+/// <param name="Content">The content of the strategic scene.</param>
+internal sealed record LoadedMap(GameMap Map, ElevationPack Pack, SceneContent Content);
 
 /// <summary>Loads a strategic map on a worker thread.</summary>
 /// <remarks>
@@ -67,7 +67,10 @@ internal static class MapLoader
             }
 
             GameLog.Info("Map {0} loaded: map data {1} ms, surface {2} ms, ground and images {3} ms, {4} by {5} texels", options.MapId, mapMilliseconds, surfaceMilliseconds - mapMilliseconds, clock.ElapsedMilliseconds - surfaceMilliseconds, frame.Columns, frame.Rows);
-            return new LoadedMap(map, pack, ground, images, resolution);
+            var board = SampleBoard.Create(map);
+            ImmutableArray<HexCell> forests = [.. map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Forest).Select(hex => hex.Cell)];
+            var content = new SceneContent(ground, images, selected => board.Looks(surface.Cells, selected), board.Coins, board.SideColors, forests, board.Route, cell => CellDescription.Describe(map, surface, cell), resolution, false);
+            return new LoadedMap(map, pack, content);
         }
         catch
         {

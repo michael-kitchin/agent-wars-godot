@@ -82,15 +82,6 @@ public sealed partial class MapView : Node3D
     /// </remarks>
     private Task<LoadedMap?>? _load;
 
-    /// <summary>The built terrain, or null before the load ends.</summary>
-    /// <remarks>
-    /// <para>Purpose: The ground that the camera scrolls.</para>
-    /// <para>When to use: By <see cref="_Process"/>.</para>
-    /// <para>Expected outcome: Set when the load completes.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private TerrainView? _terrain;
-
     /// <summary>The loaded map, which owns the open pack.</summary>
     /// <remarks>
     /// <para>Purpose: Disposed in <see cref="_ExitTree"/>.</para>
@@ -109,68 +100,68 @@ public sealed partial class MapView : Node3D
     /// </remarks>
     private Label _info = null!;
 
-    /// <summary>The textures that hold each hex's look.</summary>
+    /// <summary>The scene that is on screen.</summary>
     /// <remarks>
-    /// <para>Purpose: Updated when the selection changes.</para>
-    /// <para>When to use: By <see cref="Select"/>.</para>
-    /// <para>Expected outcome: Set when the load completes.</para>
+    /// <para>Purpose: The strategic map or the open battle. Clicks, selection and relief act on it.</para>
+    /// <para>When to use: By the methods below.</para>
+    /// <para>Expected outcome: Null until the map loads.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private CellLookLayer? _looks;
+    private MapScene? _scene;
 
-    /// <summary>The made-up board that gives hexes their sides and fog.</summary>
+    /// <summary>The strategic map scene.</summary>
     /// <remarks>
-    /// <para>Purpose: Sample content until seat views drive the map.</para>
-    /// <para>When to use: By <see cref="Select"/>.</para>
-    /// <para>Expected outcome: Set when the load completes.</para>
+    /// <para>Purpose: Kept in memory and hidden while a battle is open.</para>
+    /// <para>When to use: By the methods below.</para>
+    /// <para>Expected outcome: Null until the map loads.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private SampleBoard? _board;
+    private MapScene? _strategic;
 
-    /// <summary>The sample coins.</summary>
+    /// <summary>The camera state of the strategic map.</summary>
     /// <remarks>
-    /// <para>Purpose: Hover over the highest ground within their radius.</para>
-    /// <para>When to use: By <see cref="SetRelief"/>.</para>
-    /// <para>Expected outcome: Set when the load completes.</para>
+    /// <para>Purpose: Saved when a battle opens and restored when it closes.</para>
+    /// <para>When to use: By <see cref="CloseBattle"/>.</para>
+    /// <para>Expected outcome: Set while a battle is open.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private TokenLayer? _tokens;
+    private CameraState _strategicCamera;
 
-    /// <summary>The trees on forest hexes.</summary>
+    /// <summary>The open battle scene.</summary>
     /// <remarks>
-    /// <para>Purpose: Stand on the drawn ground.</para>
-    /// <para>When to use: By <see cref="SetRelief"/>.</para>
-    /// <para>Expected outcome: Set when the load completes.</para>
+    /// <para>Purpose: Freed when the battle closes.</para>
+    /// <para>When to use: By the methods below.</para>
+    /// <para>Expected outcome: Null when no battle is open.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private TreeLayer? _trees;
+    private MapScene? _battle;
 
-    /// <summary>The sample route.</summary>
+    /// <summary>The battle that is loading.</summary>
     /// <remarks>
-    /// <para>Purpose: Follows the drawn ground.</para>
-    /// <para>When to use: By <see cref="SetRelief"/>.</para>
-    /// <para>Expected outcome: Set when the load completes.</para>
+    /// <para>Purpose: A worker builds the battle, and <see cref="_Process"/> polls it.</para>
+    /// <para>When to use: By the methods below.</para>
+    /// <para>Expected outcome: Null when none is loading.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private RouteLayer? _route;
+    private Task<SceneContent?>? _battleLoad;
 
-    /// <summary>The picker of the loaded map.</summary>
+    /// <summary>The hex that the loading battle opens from.</summary>
     /// <remarks>
-    /// <para>Purpose: Turns a click's ray into a hex.</para>
-    /// <para>When to use: By <see cref="OnClicked"/>.</para>
-    /// <para>Expected outcome: Set when the load completes.</para>
+    /// <para>Purpose: Names the battle camera target.</para>
+    /// <para>When to use: By <see cref="FinishBattle"/>.</para>
+    /// <para>Expected outcome: Set while a battle loads.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private SurfacePicker? _picker;
+    private HexCell _battleHex;
 
-    /// <summary>The selected hex, or null.</summary>
+    /// <summary>The relief setting in use.</summary>
     /// <remarks>
-    /// <para>Purpose: Drives the selection flag.</para>
-    /// <para>When to use: By <see cref="Select"/>.</para>
-    /// <para>Expected outcome: Null at start.</para>
+    /// <para>Purpose: A new scene starts at the same setting.</para>
+    /// <para>When to use: By the methods below.</para>
+    /// <para>Expected outcome: Starts as the launch option.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private HexCell? _selected;
+    private ReliefExaggeration _relief;
 
     /// <summary>Tells whether the map is built and drawn.</summary>
     /// <remarks>
@@ -179,7 +170,7 @@ public sealed partial class MapView : Node3D
     /// <para>Expected outcome: True once the terrain is built.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool IsLoaded => _terrain is not null;
+    public bool IsLoaded => _scene is not null && (_options.Battle is null || _battle is not null);
 
     /// <summary>Builds the scene parts and starts the load.</summary>
     /// <remarks>
@@ -224,6 +215,7 @@ public sealed partial class MapView : Node3D
         _info = new Label { Position = new Vector2(16f, 40f) };
         layer.AddChild(_info);
         AddChild(layer);
+        _relief = MapLoader.ParseRelief(_options.Relief);
         _rig.Clicked += OnClicked;
         StartLoad();
         if (_options.Screenshot is string path)
@@ -232,11 +224,11 @@ public sealed partial class MapView : Node3D
         }
     }
 
-    /// <summary>Builds the nodes when the load has completed, and follows the camera.</summary>
+    /// <summary>Polls the loads and keeps the ground columns under the camera.</summary>
     /// <remarks>
-    /// <para>Purpose: Polls the task, so that nothing posts from the worker, and scrolls the terrain and the light with the camera.</para>
+    /// <para>Purpose: Finishes a map or battle load on the main thread, then places the columns of the scene and sets the shadow distance.</para>
     /// <para>When to use: Called by the engine each frame.</para>
-    /// <para>Expected outcome: The map appears when the load ends.</para>
+    /// <para>Expected outcome: The scene follows the camera.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="delta">The seconds since the last frame.</param>
@@ -248,20 +240,26 @@ public sealed partial class MapView : Node3D
             Finish(finished);
         }
 
-        if (_terrain is null)
+        if (_battleLoad is { IsCompleted: true } battle)
+        {
+            _battleLoad = null;
+            FinishBattle(battle);
+        }
+
+        if (_scene is null)
         {
             return;
         }
 
-        _terrain.PlaceColumns(CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect));
+        _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
         _sun.DirectionalShadowMaxDistance = (float)(_rig.Pose.Distance * 2.5);
     }
 
-    /// <summary>Stops the load and frees what it holds.</summary>
+    /// <summary>Stops the work when the node leaves the tree.</summary>
     /// <remarks>
-    /// <para>Purpose: Closes the gate under its lock, then cancels the work, so no engine call starts after this. The pack is disposed once the worker is done with it.</para>
-    /// <para>When to use: Called by the engine when the node leaves the tree.</para>
-    /// <para>Expected outcome: Closing waits for at most one image.</para>
+    /// <para>Purpose: Closes the gate for engine calls, cancels the loads and disposes the elevation pack once no worker uses it.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: No worker waits on the main thread.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public override void _ExitTree()
@@ -269,8 +267,11 @@ public sealed partial class MapView : Node3D
         _rig.Clicked -= OnClicked;
         _gate.Close();
         _cancellation.Cancel();
-        _loaded?.Pack.Dispose();
+        LoadedMap? loaded = _loaded;
         _loaded = null;
+        Task?[] workers = [_load, _battleLoad];
+        _ = Task.WhenAll(workers.Where(worker => worker is not null).Select(worker => worker!.ContinueWith(_ => { }, TaskScheduler.Default)))
+            .ContinueWith(_ => loaded?.Pack.Dispose(), TaskScheduler.Default);
         if (_load is not null)
         {
             _ = _load.ContinueWith(task => task.Result?.Pack.Dispose(), TaskScheduler.Default);
@@ -292,14 +293,14 @@ public sealed partial class MapView : Node3D
         _load = Task.Run(() => MapLoader.Load(PackFolderLocator.Find(starts), options, _gate, token), token);
     }
 
-    /// <summary>Handles a finished load.</summary>
+    /// <summary>Finishes the strategic load on the main thread.</summary>
     /// <remarks>
-    /// <para>Purpose: Builds the terrain and camera, or logs the error and shows one sentence.</para>
-    /// <para>When to use: By <see cref="_Process"/> on the main thread.</para>
-    /// <para>Expected outcome: The map is drawn, or the sentence is shown.</para>
+    /// <para>Purpose: Builds the scene from the content that the worker made, points the camera and shows the selection or battle of the launch options.</para>
+    /// <para>When to use: From <see cref="_Process"/> when the load task completes.</para>
+    /// <para>Expected outcome: The map is drawn and the message is cleared, or an error is logged.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="finished">The completed task.</param>
+    /// <param name="finished">The completed load.</param>
     private void Finish(Task<LoadedMap?> finished)
     {
         if (finished.IsCanceled)
@@ -321,29 +322,18 @@ public sealed partial class MapView : Node3D
         }
 
         _loaded = loaded;
-        var terrain = new TerrainView { Name = "Terrain" };
-        AddChild(terrain);
-        terrain.Build(loaded.Images, loaded.Ground);
-        _terrain = terrain;
-        SurfaceFrame frame = loaded.Ground.Surface.Frame;
+        var scene = new MapScene { Name = "Strategic" };
+        AddChild(scene);
+        scene.Build(loaded.Content);
+        _strategic = scene;
+        _scene = scene;
+        SurfaceFrame frame = scene.Ground.Surface.Frame;
         ((double X, double Z) target, string? problem) = MapLoader.LookTarget(_options.Look, frame);
         if (problem is not null)
         {
             GameLog.Error(new ArgumentException(problem), "Launch option problem");
         }
 
-        _board = SampleBoard.Create(loaded.Map);
-        _picker = new SurfacePicker(loaded.Ground.Surface);
-        ImmutableArray<CellLook> looks = _board.Looks(loaded.Ground.Surface.Cells, null);
-        var offMap = new CellLook(TerrainPalette.OffMap, default, 0.0, false, false);
-        _looks = new CellLookLayer(terrain.Material!, CellLookTable.EncodeColors(looks, offMap), CellLookTable.EncodeFlags(looks));
-        _tokens = new TokenLayer();
-        _tokens.Build(terrain, _board.Coins, _board.SideColors);
-        _trees = new TreeLayer();
-        _trees.Build(terrain, loaded.Map, _board.Coins);
-        _route = new RouteLayer { Name = "Route" };
-        AddChild(_route);
-        _route.Build(terrain, RouteLine.Build(terrain.Ground!, _board.Route));
         if (_options.Select is string chosen)
         {
             SelectText(chosen);
@@ -352,40 +342,44 @@ public sealed partial class MapView : Node3D
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, _options.View, target, _options.Turn);
         _message.Text = string.Empty;
         GameLog.Info("Map {0} ready", _options.MapId);
+        if (_options.Battle is string battle)
+        {
+            OpenBattleText(battle);
+        }
     }
 
-    /// <summary>Selects the hex under a click.</summary>
+    /// <summary>Handles a click on the map.</summary>
     /// <remarks>
-    /// <para>Purpose: Casts the ray through the picker, which accepts any X on a wrapping map. A click off the map clears the selection.</para>
-    /// <para>When to use: Called by the camera rig for a press that moved less than 5 pixels.</para>
-    /// <para>Expected outcome: The selection and the label change.</para>
+    /// <para>Purpose: Picks the cell under the click and selects it.</para>
+    /// <para>When to use: When the camera rig reports a click that was not a drag.</para>
+    /// <para>Expected outcome: The cell is selected, or the selection is cleared on empty ground.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="screen">The pointer position in the viewport.</param>
+    /// <param name="screen">The click position in the window.</param>
     private void OnClicked(Vector2 screen)
     {
-        if (_terrain?.Ground is not DrawnGround ground || _picker is null)
+        if (_scene is null)
         {
             return;
         }
 
-        Select(_picker.CellAt(ground, _rig.RayAt(screen)));
+        Select(_scene.PickAt(_rig.RayAt(screen)));
     }
 
-    /// <summary>Selects a hex given as text, as the <c>select</c> option does.</summary>
+    /// <summary>Selects the cell named by a launch option.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets a launch option select a hex as a click would.</para>
-    /// <para>When to use: After the map is built.</para>
-    /// <para>Expected outcome: The hex is selected, or an error is logged when it is not on the map.</para>
+    /// <para>Purpose: Parses the text and selects the cell when it is on the scene.</para>
+    /// <para>When to use: At start, for the select option.</para>
+    /// <para>Expected outcome: The cell is selected, or an error is logged.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="text">The H3 text.</param>
+    /// <param name="text">The H3 text of the cell.</param>
     private void SelectText(string text)
     {
         try
         {
             var cell = HexCell.Parse(text);
-            if (_loaded?.Ground.Surface.Cells.Contains(cell) == true)
+            if (_scene?.Cells.Contains(cell) == true)
             {
                 Select(cell);
                 return;
@@ -399,46 +393,167 @@ public sealed partial class MapView : Node3D
         GameLog.Error(new ArgumentException(text), "The select option is not a hex of this map");
     }
 
-    /// <summary>Selects a hex or clears the selection.</summary>
+    /// <summary>Selects a cell or clears the selection.</summary>
     /// <remarks>
-    /// <para>Purpose: Updates only the flags texture, and shows the hex ID, its terrain and its height.</para>
-    /// <para>When to use: On a click or the select option.</para>
-    /// <para>Expected outcome: The hex shows its selection band.</para>
+    /// <para>Purpose: Updates the scene and the info label.</para>
+    /// <para>When to use: On a click and for the select option.</para>
+    /// <para>Expected outcome: The selected cell is highlighted and described.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="cell">The hex, or null to clear.</param>
+    /// <param name="cell">The cell, or null to clear.</param>
     private void Select(HexCell? cell)
     {
-        if (_board is null || _looks is null || _loaded is null)
+        if (_scene is null)
         {
             return;
         }
 
-        _selected = cell;
-        MapSurface surface = _loaded.Ground.Surface;
-        _looks.UpdateFlags(CellLookTable.EncodeFlags(_board.Looks(surface.Cells, _selected)));
-        _info.Text = cell is HexCell chosen ? CellDescription.Describe(_loaded.Map, surface, chosen) : string.Empty;
+        SelectedCell = cell;
+        _info.Text = _scene.Select(cell);
     }
+
+    /// <summary>The selected cell of the scene on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the panel open a battle on it.</para>
+    /// <para>When to use: By the test panel.</para>
+    /// <para>Expected outcome: Null when nothing is selected. A cell of the strategic map is a strategic hex, and of a battle a tactical cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HexCell? SelectedCell { get; private set; }
+
+    /// <summary>Tells whether a battle is open or loading.</summary>
+    /// <remarks>
+    /// <para>Purpose: The panel disables its map controls and enables Back to map.</para>
+    /// <para>When to use: By the test panel.</para>
+    /// <para>Expected outcome: True from the request until Back to map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool InBattle => _battle is not null || _battleLoad is not null;
 
     /// <summary>Changes the relief setting.</summary>
     /// <remarks>
-    /// <para>Purpose: Changes the terrain's height scale, and then every layer that stands on the ground, in the same frame.</para>
-    /// <para>When to use: When the player picks another relief setting.</para>
+    /// <para>Purpose: Applies it to the scene on screen at once, with no rebuild of the surface. The hidden strategic scene takes it when it returns.</para>
+    /// <para>When to use: When the player picks a setting.</para>
     /// <para>Expected outcome: The ground, coins, trees and route follow the new height.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="setting">The relief setting.</param>
     public void SetRelief(ReliefExaggeration setting)
     {
-        if (_terrain is null || _loaded is null || _board is null)
+        _relief = setting;
+        _scene?.SetRelief(setting);
+        if (_battle is not null)
+        {
+            _strategic?.SetRelief(setting);
+        }
+    }
+
+    /// <summary>Opens a battle on a strategic hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds the battle surface on a worker. When it is done, the strategic map is hidden and the battle is shown.</para>
+    /// <para>When to use: From the panel, the option or a future screen.</para>
+    /// <para>Expected outcome: The battle appears after its load, or an error is logged. Nothing happens while another battle loads or is open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hex">The strategic hex.</param>
+    public void OpenBattle(HexCell hex)
+    {
+        if (_loaded is not LoadedMap loaded || InBattle || _strategic?.Cells.Contains(hex) != true)
         {
             return;
         }
 
-        _terrain.SetExaggeration(ExaggerationTable.Factor(setting, _loaded.Resolution, battle: false));
-        DrawnGround ground = _terrain.Ground!;
-        _tokens?.Refresh(ground);
-        _trees?.Refresh(ground);
-        _route?.Build(_terrain, RouteLine.Build(ground, _board.Route));
+        _battleHex = hex;
+        _message.Text = "Loading the battle";
+        CancellationToken token = _cancellation.Token;
+        ReliefExaggeration relief = _relief;
+        _battleLoad = Task.Run(() => BattleLoader.Load(loaded.Map, loaded.Pack, hex, relief, _gate, token), token);
+    }
+
+    /// <summary>Opens the battle that a launch option names.</summary>
+    /// <remarks>
+    /// <para>Purpose: Parses the text and calls <see cref="OpenBattle"/>.</para>
+    /// <para>When to use: At start, for the battle option.</para>
+    /// <para>Expected outcome: A battle opens, or an error is logged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The H3 text of the hex.</param>
+    private void OpenBattleText(string text)
+    {
+        try
+        {
+            OpenBattle(HexCell.Parse(text));
+        }
+        catch (ArgumentException)
+        {
+            GameLog.Error(new ArgumentException(text), "The battle option is not a hex of this map");
+        }
+    }
+
+    /// <summary>Shows a loaded battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hides the strategic scene, builds the battle scene and points the camera at the hex.</para>
+    /// <para>When to use: From <see cref="_Process"/> when the battle load completes.</para>
+    /// <para>Expected outcome: The battle is on screen, or an error is logged and the map stays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="finished">The completed battle load.</param>
+    private void FinishBattle(Task<SceneContent?> finished)
+    {
+        _message.Text = string.Empty;
+        if (finished.IsCanceled)
+        {
+            return;
+        }
+
+        if (finished.IsFaulted)
+        {
+            GameLog.Error(finished.Exception?.GetBaseException() ?? new InvalidOperationException("The load failed"), "The battle {0} could not be loaded", _battleHex);
+            return;
+        }
+
+        if (finished.Result is not SceneContent content || _strategic is null)
+        {
+            return;
+        }
+
+        _strategicCamera = _rig.Capture();
+        _strategic.Visible = false;
+        _strategic.Terrain.ProcessMode = ProcessModeEnum.Disabled;
+        var battle = new MapScene { Name = "Battle" };
+        AddChild(battle);
+        battle.Build(content);
+        _battle = battle;
+        _scene = battle;
+        SelectedCell = null;
+        _info.Text = string.Empty;
+        SurfaceFrame frame = content.Ground.Surface.Frame;
+        ((double X, double Z) target, _) = MapLoader.LookTarget(_battleHex.ToString(), frame);
+        _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, _options.View, target, 0.0);
+        GameLog.Info("Battle {0} ready", _battleHex);
+    }
+
+    /// <summary>Closes the battle and shows the strategic map again.</summary>
+    /// <remarks>
+    /// <para>Purpose: Frees the battle scene and restores the map and the camera as they were.</para>
+    /// <para>When to use: From the panel.</para>
+    /// <para>Expected outcome: The strategic map is shown with its old view. Does nothing when no battle is open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void CloseBattle()
+    {
+        if (_battle is null || _strategic is null)
+        {
+            return;
+        }
+
+        _battle.QueueFree();
+        _battle = null;
+        _strategic.Visible = true;
+        _strategic.Terrain.ProcessMode = ProcessModeEnum.Inherit;
+        _scene = _strategic;
+        _rig.Restore(_strategicCamera);
+        SelectedCell = null;
+        _info.Text = string.Empty;
     }
 }

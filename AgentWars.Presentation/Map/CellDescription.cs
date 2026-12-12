@@ -25,7 +25,9 @@ public static class CellDescription
     /// <param name="cell">The hex.</param>
     public static string Describe(GameMap map, MapSurface surface, HexCell cell)
     {
-        string terrain = map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? hex.Terrain.ToString() : "Off the map";
+        string terrain = map.Hexes.TryGetValue(cell, out StrategicHex? hex)
+            ? hex.Terrain.ToString()
+            : map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) ? tactical.Terrain.ToString() : "Off the map";
         TexelPoint texel = surface.Frame.TexelAt(HexGrid.Center(cell));
         int column = (int)Math.Floor(texel.Column);
         int row = Math.Clamp((int)Math.Floor(texel.Row), 0, surface.Frame.Rows - 1);
