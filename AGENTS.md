@@ -44,6 +44,17 @@ When a check cannot run, such as when Godot is not installed, say so in your sum
 
 When you add a project, script, or check, add its command to this section.
 
+### Godot Setup
+
+The Godot work uses the 4.7.2 .NET (mono) release, even when a newer one exists. Install it like this:
+
+- Download `Godot_v4.7.2-stable_mono_win64.zip` and `SHA512-SUMS.txt` from the `4.7.2-stable` release of the Godot GitHub repository.
+- Compare the zip's SHA-512 sum with its line in the sums file before you unpack it. Stop if they differ.
+- Unpack it outside the repository, then set the user environment variable `GODOT_PATH` to the **console** program (`..._console.exe`), because that is the one that returns its output.
+- Check the install: `& $env:GODOT_PATH --version` prints a value that starts with `4.7.2.stable.mono`.
+
+Never commit a machine path. A shell started before you set the variable does not see it, so read it again with `[Environment]::GetEnvironmentVariable('GODOT_PATH', 'User')`.
+
 ## Keep `doc/` Current
 
 `doc/` holds the living product documentation. Before you change code, read the documents that describe the behavior you are about to change. When the change makes one of those documents wrong, update it in the same change as the code.
