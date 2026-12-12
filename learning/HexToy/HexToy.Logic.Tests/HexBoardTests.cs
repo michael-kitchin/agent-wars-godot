@@ -1,5 +1,3 @@
-using HexToy.Logic;
-
 namespace HexToy.Logic.Tests;
 
 /// <summary>Checks the shape and membership contract of <see cref="HexBoard"/>.</summary>
@@ -15,6 +13,7 @@ public sealed class HexBoardTests
     /// <para>Purpose: Proves the toy's board has 37 hexes ordered by Q then R.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: 37 distinct hexes, ordered, with the edge inside and the next ring outside.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void RadiusThreeHasThirtySevenOrderedHexes()
@@ -33,6 +32,7 @@ public sealed class HexBoardTests
     /// <para>Purpose: Proves the radius guard and the smallest board.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: A negative radius throws, and radius zero is the origin alone.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void NegativeRadiusThrowsAndZeroIsTheOrigin()

@@ -13,6 +13,7 @@ public sealed class PeerMessageCodecTests
     /// <para>Purpose: Proves enums travel as names and no line break appears.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: The same message after decoding, from the expected text.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void EncodesToOneLineAndRoundTrips()
@@ -30,6 +31,7 @@ public sealed class PeerMessageCodecTests
     /// <para>Purpose: Proves a peer cannot slip in broken, incomplete or numeric input.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: A <see cref="FormatException"/> for each line.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Theory]
     [InlineData("not json")]

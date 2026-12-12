@@ -8,12 +8,41 @@ namespace HexToy.Logic;
 /// </remarks>
 public sealed class HexLayout
 {
+    /// <summary>Number of corners of a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the six in the corner loop.</para>
+    /// <para>When to use: When listing corners.</para>
+    /// <para>Expected outcome: Always six.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int CornerCount = 6;
-    private const double CornerStartDegrees = -30.0;
-    private const double CornerStepDegrees = 60.0;
-    private static readonly double Sqrt3 = Math.Sqrt(3.0);
 
-    private readonly double _size;
+    /// <summary>Angle of the first corner, in degrees.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the hexes pointy-top.</para>
+    /// <para>When to use: As the start of the corner loop.</para>
+    /// <para>Expected outcome: A corner at 30 degrees before the X axis.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const double CornerStartDegrees = -30.0;
+
+    /// <summary>Angle between neighboring corners, in degrees.</summary>
+    /// <remarks>
+    /// <para>Purpose: Spreads six corners evenly around the center.</para>
+    /// <para>When to use: As the step of the corner loop.</para>
+    /// <para>Expected outcome: A full circle after six steps.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const double CornerStepDegrees = 60.0;
+
+    /// <summary>The square root of three.</summary>
+    /// <remarks>
+    /// <para>Purpose: Relates a pointy-top hex's width to its size, and is computed once.</para>
+    /// <para>When to use: In the center formula and its inverse.</para>
+    /// <para>Expected outcome: The same value in both directions, so they invert each other.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly double Sqrt3 = Math.Sqrt(3.0);
 
     /// <summary>Creates a layout for hexes of one size.</summary>
     /// <remarks>
@@ -30,25 +59,27 @@ public sealed class HexLayout
             throw new ArgumentOutOfRangeException(nameof(size), size, "The hex size must be finite and positive.");
         }
 
-        _size = size;
+        HexSize = size;
     }
 
     /// <summary>Distance from a hex center to a corner.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the display size things, such as the token, relative to a hex.</para>
-    /// <para>When to use: When drawing something that must fit inside a hex.</para>
+    /// <para>Purpose: Scales every conversion, and lets the display size things, such as the token, relative to a hex.</para>
+    /// <para>When to use: In this type's formulas, and when drawing something that must fit inside a hex.</para>
     /// <para>Expected outcome: The positive size the layout was created with.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
-    public double HexSize => _size;
+    public double HexSize { get; }
 
     /// <summary>Finds the center of a hex on the ground plane.</summary>
     /// <remarks>
     /// <para>Purpose: Places a hex for drawing.</para>
     /// <para>When to use: When building the board view or moving the token.</para>
     /// <para>Expected outcome: The point at the middle of the hex.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     public PlanePoint CenterOf(HexCoordinate hex) =>
-        new(_size * Sqrt3 * (hex.Q + (hex.R / 2.0)), _size * 1.5 * hex.R);
+        new(HexSize * Sqrt3 * (hex.Q + (hex.R / 2.0)), HexSize * 1.5 * hex.R);
 
     /// <summary>Finds the hex that contains a point on the ground plane.</summary>
     /// <remarks>
@@ -56,10 +87,11 @@ public sealed class HexLayout
     /// <para>When to use: After picking a point on the plane.</para>
     /// <para>Expected outcome: The hex whose area holds the point; the hex may be off any board.</para>
     /// </remarks>
+    /// <exception cref="OverflowException">The position is not finite, or too far away for an integer coordinate.</exception>
     public HexCoordinate HexAt(PlanePoint point)
     {
-        double q = ((Sqrt3 / 3.0 * point.X) - (point.Z / 3.0)) / _size;
-        double r = (2.0 / 3.0 * point.Z) / _size;
+        double q = ((Sqrt3 / 3.0 * point.X) - (point.Z / 3.0)) / HexSize;
+        double r = (2.0 / 3.0 * point.Z) / HexSize;
         return RoundCube(q, r);
     }
 
@@ -68,6 +100,7 @@ public sealed class HexLayout
     /// <para>Purpose: Gives the outline for drawing and for tests of the hex's area.</para>
     /// <para>When to use: When building a hex mesh.</para>
     /// <para>Expected outcome: Six points at angles of 60 * i - 30 degrees from the center, in increasing angle order.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     public IReadOnlyList<PlanePoint> CornersOf(HexCoordinate hex)
     {
@@ -76,7 +109,7 @@ public sealed class HexLayout
         for (int i = 0; i < CornerCount; i++)
         {
             double radians = (CornerStepDegrees * i + CornerStartDegrees) * Math.PI / 180.0;
-            corners[i] = new PlanePoint(center.X + (_size * Math.Cos(radians)), center.Z + (_size * Math.Sin(radians)));
+            corners[i] = new PlanePoint(center.X + (HexSize * Math.Cos(radians)), center.Z + (HexSize * Math.Sin(radians)));
         }
 
         return corners;
@@ -88,6 +121,7 @@ public sealed class HexLayout
     /// <para>When to use: Only from <see cref="HexAt"/>.</para>
     /// <para>Expected outcome: The hex nearest to the fractional position.</para>
     /// </remarks>
+    /// <exception cref="OverflowException">The position is not finite, or too far away for an integer coordinate.</exception>
     private static HexCoordinate RoundCube(double q, double r)
     {
         double s = -q - r;

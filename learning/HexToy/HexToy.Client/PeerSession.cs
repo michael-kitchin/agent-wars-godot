@@ -5,16 +5,37 @@ namespace HexToy.Client;
 
 /// <summary>Connects this copy of the toy to another and exchanges one ready message.</summary>
 /// <remarks>
-/// <para>Purpose: Joins the loopback link to the interface without blocking it. All network work runs in <c>Task.Run</c>, and every result returns through <c>CallDeferred</c>, so nothing depends on Godot's synchronization context.</para>
+/// <para>Purpose: Joins the loopback link to the interface without blocking it. All network work runs in <c>Task.Run</c>, and every result returns through <c>CallDeferred</c> by way of a <see cref="MainThreadGate"/>, so nothing depends on Godot's synchronization context.</para>
 /// <para>When to use: It is a child of the main scene; call <see cref="Start"/> once with the parsed launch options.</para>
 /// <para>Expected outcome: A host accepts one peer, a joiner connects to it, each sends one ready message and then reads until the other side closes.</para>
 /// </remarks>
 public sealed partial class PeerSession : Node
 {
     /// <summary>How long a joining copy keeps trying, so either copy may start first.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ends the wait when no host ever starts.</para>
+    /// <para>When to use: When a joining copy connects.</para>
+    /// <para>Expected outcome: A timeout error after 30 seconds without a host.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly TimeSpan JoinTimeout = TimeSpan.FromSeconds(30);
 
-    /// <summary>Cancels the network task; null before <see cref="Start"/> and after the task has ended.</summary>
+    /// <summary>Carries the worker's results to the main thread until this node leaves the tree.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a network task that is still stopping from calling the engine during shutdown.</para>
+    /// <para>When to use: For every result the worker reports.</para>
+    /// <para>Expected outcome: Closed by <c>_ExitTree</c> and open before that.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly MainThreadGate _mainThread = new();
+
+    /// <summary>Cancels the network task; null when no task is running.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets closing the scene stop the network task.</para>
+    /// <para>When to use: Only on the main thread.</para>
+    /// <para>Expected outcome: Not null exactly while a network task may be running.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private CancellationTokenSource? _cancellation;
 
     /// <summary>Raised on the main thread whenever the peer status text changes.</summary>
@@ -22,6 +43,7 @@ public sealed partial class PeerSession : Node
     /// <para>Purpose: Hands the status to the main script through a plain C# event.</para>
     /// <para>When to use: Subscribe with <c>+=</c> before <see cref="Start"/>.</para>
     /// <para>Expected outcome: Short texts such as waiting, connected, disconnected or failed.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     public event Action<string>? StatusChanged;
 
@@ -32,13 +54,13 @@ public sealed partial class PeerSession : Node
     /// <para>Expected outcome: A status text now, and more as the link progresses.</para>
     /// </remarks>
     /// <exception cref="ArgumentNullException">The options are null.</exception>
-    /// <exception cref="InvalidOperationException">The session was already started.</exception>
+    /// <exception cref="InvalidOperationException">A host or join session is still running.</exception>
     public void Start(LaunchOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
         if (_cancellation is not null)
         {
-            throw new InvalidOperationException("The session was already started.");
+            throw new InvalidOperationException("A host or join session is still running.");
         }
 
         if (options.Role == PeerRole.Solo)
@@ -57,6 +79,9 @@ public sealed partial class PeerSession : Node
 
     public override void _ExitTree()
     {
+        // Close first, so the cancelled task cannot call the engine while it shuts down.
+        _mainThread.Close();
+
         // Cancelling also ends a waiting accept, connect or read.
         _cancellation?.Cancel();
     }
@@ -65,7 +90,8 @@ public sealed partial class PeerSession : Node
     /// <remarks>
     /// <para>Purpose: Connects, sends one ready message, then reads until the other side closes. A reset connection counts as a disconnection, cancellation on exit is silent, and any other exception is logged and shown as a failure.</para>
     /// <para>When to use: Only from the task started by <see cref="Start"/>.</para>
-    /// <para>Expected outcome: Status and log calls are queued for the main thread, and the cancellation source is disposed on the main thread at the end.</para>
+    /// <para>Expected outcome: Status and log calls are queued for the main thread, and the cancellation source is disposed on the main thread at the end. Once the node has left the tree they are dropped, and the garbage collector takes the source.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private async Task RunAsync(LaunchOptions options, CancellationTokenSource cancellation)
     {
@@ -73,14 +99,14 @@ public sealed partial class PeerSession : Node
         try
         {
             using PeerLink link = await OpenLinkAsync(options, token).ConfigureAwait(false);
-            RunOnMainThread(() => Publish($"Connected as {options.Role}"));
+            _mainThread.Post(() => Publish($"Connected as {options.Role}"));
             await link.SendAsync(new PeerMessage { Kind = PeerMessageKind.Ready, Sender = options.Role }, token).ConfigureAwait(false);
             while (await link.ReceiveAsync(token).ConfigureAwait(false) is { } message)
             {
-                RunOnMainThread(() => OnMessage(message));
+                _mainThread.Post(() => OnMessage(message));
             }
 
-            RunOnMainThread(() => Publish("Peer disconnected"));
+            _mainThread.Post(() => Publish("Peer disconnected"));
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -88,7 +114,7 @@ public sealed partial class PeerSession : Node
         }
         catch (IOException exception)
         {
-            RunOnMainThread(() =>
+            _mainThread.Post(() =>
             {
                 ToyLog.Info($"Peer connection ended: {exception.Message}");
                 Publish("Peer disconnected");
@@ -96,7 +122,7 @@ public sealed partial class PeerSession : Node
         }
         catch (Exception exception)
         {
-            RunOnMainThread(() =>
+            _mainThread.Post(() =>
             {
                 ToyLog.Error("Peer session failed", exception);
                 Publish("Peer failed, see the log");
@@ -104,7 +130,7 @@ public sealed partial class PeerSession : Node
         }
         finally
         {
-            RunOnMainThread(() =>
+            _mainThread.Post(() =>
             {
                 cancellation.Dispose();
                 if (ReferenceEquals(_cancellation, cancellation))
@@ -136,9 +162,10 @@ public sealed partial class PeerSession : Node
 
     /// <summary>Logs and shows a message from the other copy.</summary>
     /// <remarks>
-    /// <para>Purpose: Writes the line the final review searches for, naming the sender.</para>
+    /// <para>Purpose: Writes the line that proves the exchange between two copies worked, naming the sender.</para>
     /// <para>When to use: As a deferred call from the worker.</para>
     /// <para>Expected outcome: <c>HexToy peer ready: Host</c> or <c>HexToy peer ready: Join</c> for a ready message.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private void OnMessage(PeerMessage message)
     {
@@ -149,19 +176,12 @@ public sealed partial class PeerSession : Node
         }
     }
 
-    /// <summary>Queues work to run later on the main thread.</summary>
-    /// <remarks>
-    /// <para>Purpose: Names the one way back to the scene tree.</para>
-    /// <para>When to use: From any thread.</para>
-    /// <para>Expected outcome: The action runs once, on the main thread, during idle time.</para>
-    /// </remarks>
-    private static void RunOnMainThread(Action action) => Callable.From(action).CallDeferred();
-
     /// <summary>Raises <see cref="StatusChanged"/> if this node is still alive.</summary>
     /// <remarks>
     /// <para>Purpose: Skips the event for a node that was freed while a deferred call waited.</para>
     /// <para>When to use: On the main thread only.</para>
     /// <para>Expected outcome: Every subscriber receives the text, or nobody does after the node is freed.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private void Publish(string text)
     {

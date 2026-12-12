@@ -15,7 +15,7 @@ Godot examples online are often written for Godot 3 or in GDScript. Check any AP
 
 - Declare every class that derives from a Godot type `partial`, in a file with exactly the same name as the class.
 - Expose editor settings with `[Export]`. Look up child nodes in `_Ready` with `GetNode<T>`, not in the constructor.
-- `_Process` and `_PhysicsProcess` take a `double delta`.
+- `_Process` and `_PhysicsProcess` take a `double delta`. Godot caps it after a long stall, so measure real frame times with `Time.GetTicksUsec()`.
 - Vectors, colors, and transforms are structs. `Position.X = 5` does not compile, so write `Position = Position with { X = 5 };`.
 - Free nodes with `QueueFree()`.
 - Use .NET collections. Use `Godot.Collections` types only where an engine API needs them.
@@ -31,6 +31,7 @@ Godot examples online are often written for Godot 3 or in GDScript. Check any AP
 
 - The scene tree is not thread-safe. Only the main thread may touch a node.
 - To return to the main thread from other threads, use `Callable.From(() => ApplyView(view)).CallDeferred()`.
+- A worker that calls `CallDeferred` while Godot shuts down crashes the process with an access violation, and cancelling the worker does not prevent it. In `_ExitTree`, first close the route that workers post through, under the same lock they post under, and then cancel the work.
 - Never block the main thread with file, database, network, or model work, or by waiting on a task.
 - After an `await`, a node may have been freed. Check `IsInstanceValid(this)` before using it.
 
@@ -53,7 +54,7 @@ Godot examples online are often written for Godot 3 or in GDScript. Check any AP
 
 ## Toolchain Traps
 
-- Godot exits with code 0 even when a script throws or cannot be loaded. Never treat the exit code as proof that a run worked. Read the standard output and standard error for `ERROR:`, `SCRIPT ERROR:` and `WARNING:` lines, and for the expected ready line.
+- Godot exits with code 0 even when a script throws or cannot be loaded. Never treat the exit code as proof that a run worked. Read the standard output and standard error for `ERROR:`, `SCRIPT ERROR:` and `WARNING:` lines, and for the expected ready line. Check the exit code too, because a nonzero code means the engine itself crashed, and a crash can leave no error line.
 - Set `TargetFramework` in the Godot project file itself, even when `Directory.Build.props` sets it too. Without it, Godot's import rewrites the file and leaves a `.csproj.old`.
 - Build before you load a scene, import, or attach a script. Godot runs the last built assembly, and attaching a script to a class that has not been built fails.
 - Name the parameter of an input override `@event`, as in `_UnhandledInput(InputEvent @event)`. The analyzers fail the build on any other name.

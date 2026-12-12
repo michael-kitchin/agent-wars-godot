@@ -9,5 +9,11 @@ namespace HexToy.Logic;
 public enum PeerMessageKind
 {
     /// <summary>The sender is connected and ready.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that the link works in this direction.</para>
+    /// <para>When to use: Send it once, right after connecting.</para>
+    /// <para>Expected outcome: The receiver logs the sender and shows it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     Ready,
 }

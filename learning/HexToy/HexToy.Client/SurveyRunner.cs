@@ -5,7 +5,7 @@ namespace HexToy.Client;
 
 /// <summary>Runs the board survey on a worker thread and reports back on the main thread.</summary>
 /// <remarks>
-/// <para>Purpose: Shows the one safe route from background work to the scene tree: the worker never touches a node, and every report returns through <c>CallDeferred</c>.</para>
+/// <para>Purpose: Shows the one safe route from background work to the scene tree: the worker never touches a node, and every report returns through <c>CallDeferred</c> by way of a <see cref="MainThreadGate"/>.</para>
 /// <para>When to use: It is a child of the main scene; call <see cref="Configure"/> once, then <see cref="Toggle"/> from the survey button.</para>
 /// <para>Expected outcome: At most one survey runs, and <see cref="StatusChanged"/> fires only on the main thread.</para>
 /// </remarks>
@@ -15,18 +15,46 @@ public sealed partial class SurveyRunner : Node
     /// <remarks>
     /// <para>Purpose: Pairs a survey with the cancellation source that stops it.</para>
     /// <para>When to use: Created by <see cref="Start"/>.</para>
-    /// <para>Expected outcome: Disposed on the main thread once its task has ended.</para>
+    /// <para>Expected outcome: Disposed on the main thread once its task has ended, or left to the garbage collector when the runner leaves the tree first.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="Source">Cancels this survey's work; it is disposed only after the worker is done with it.</param>
+    /// <param name="Source">Cancels this survey's work; it is never disposed before the worker is done with it.</param>
     private sealed record SurveyRun(CancellationTokenSource Source);
 
+    /// <summary>Carries the worker's results to the main thread until this node leaves the tree.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a survey that is still stopping from calling the engine during shutdown.</para>
+    /// <para>When to use: For every result the worker reports.</para>
+    /// <para>Expected outcome: Closed by <c>_ExitTree</c> and open before that.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly MainThreadGate _mainThread = new();
+
     /// <summary>The board to survey.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives each survey its input.</para>
+    /// <para>When to use: Set by <see cref="Configure"/>.</para>
+    /// <para>Expected outcome: Null until the runner is configured.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private HexBoard? _board;
 
     /// <summary>How long the survey works on each hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sets how long a survey lasts.</para>
+    /// <para>When to use: Set by <see cref="Configure"/>.</para>
+    /// <para>Expected outcome: Zero until the runner is configured.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private TimeSpan _workPerHex;
 
     /// <summary>The survey the player may still cancel, or null when none is running.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a current report from a late one, and gives the button something to cancel.</para>
+    /// <para>When to use: Only on the main thread.</para>
+    /// <para>Expected outcome: Null once a survey finishes, fails or is cancelled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private SurveyRun? _active;
 
     /// <summary>Raised on the main thread whenever the survey's status changes.</summary>
@@ -34,6 +62,7 @@ public sealed partial class SurveyRunner : Node
     /// <para>Purpose: Hands the status to the main script through a plain C# event, because a record cannot be a signal parameter.</para>
     /// <para>When to use: Subscribe with <c>+=</c> before the first <see cref="Toggle"/>.</para>
     /// <para>Expected outcome: Progress, then one of the finished, cancelled or failed texts.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     public event Action<SurveyStatus>? StatusChanged;
 
@@ -53,7 +82,8 @@ public sealed partial class SurveyRunner : Node
 
     public override void _ExitTree()
     {
-        // Cancel without waiting. Any deferred cleanup that arrives later still disposes the source and then skips the freed node.
+        // Close first, so the cancelled worker cannot call the engine while it shuts down. Then cancel without waiting.
+        _mainThread.Close();
         _active?.Source.Cancel();
         _active = null;
     }
@@ -88,6 +118,7 @@ public sealed partial class SurveyRunner : Node
     /// <para>Purpose: Starts the task and leaves the main thread free.</para>
     /// <para>When to use: Only from <see cref="Toggle"/>.</para>
     /// <para>Expected outcome: Progress arrives later through deferred calls.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private void Start(HexBoard board)
     {
@@ -102,7 +133,8 @@ public sealed partial class SurveyRunner : Node
     /// <remarks>
     /// <para>Purpose: The worker side of the route. It touches no node; each result is a deferred call. Cancellation is a normal result, and any other exception is queued to be logged.</para>
     /// <para>When to use: Only from the task started by <see cref="Start"/>.</para>
-    /// <para>Expected outcome: A final deferred call disposes the cancellation source on the main thread.</para>
+    /// <para>Expected outcome: A final deferred call disposes the cancellation source on the main thread, unless the runner has left the tree.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private void Execute(SurveyRun run, HexBoard board, TimeSpan workPerHex)
     {
@@ -111,9 +143,9 @@ public sealed partial class SurveyRunner : Node
             BoardSurvey.Run(
                 board,
                 workPerHex,
-                progress => RunOnMainThread(() => OnProgress(run, progress)),
+                progress => _mainThread.Post(() => OnProgress(run, progress)),
                 run.Source.Token);
-            RunOnMainThread(() => OnFinished(run));
+            _mainThread.Post(() => OnFinished(run));
         }
         catch (OperationCanceledException)
         {
@@ -121,28 +153,21 @@ public sealed partial class SurveyRunner : Node
         }
         catch (Exception exception)
         {
-            RunOnMainThread(() => OnFailed(run, exception));
+            _mainThread.Post(() => OnFailed(run, exception));
         }
         finally
         {
             // Disposed on the main thread, after the task is done, so Toggle can never cancel a disposed source.
-            RunOnMainThread(run.Source.Dispose);
+            _mainThread.Post(run.Source.Dispose);
         }
     }
-
-    /// <summary>Queues work to run later on the main thread.</summary>
-    /// <remarks>
-    /// <para>Purpose: Names the one way back to the scene tree.</para>
-    /// <para>When to use: From any thread.</para>
-    /// <para>Expected outcome: The action runs once, on the main thread, during idle time.</para>
-    /// </remarks>
-    private static void RunOnMainThread(Action action) => Callable.From(action).CallDeferred();
 
     /// <summary>Shows progress, unless the survey was cancelled or replaced.</summary>
     /// <remarks>
     /// <para>Purpose: Ignores late reports from a survey that is no longer the active one.</para>
     /// <para>When to use: As a deferred call from the worker.</para>
     /// <para>Expected outcome: A progress status for the active survey, nothing otherwise.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private void OnProgress(SurveyRun run, SurveyProgress progress)
     {
@@ -157,6 +182,7 @@ public sealed partial class SurveyRunner : Node
     /// <para>Purpose: Ends the active survey and reports it.</para>
     /// <para>When to use: As a deferred call from the worker.</para>
     /// <para>Expected outcome: A finished status, only when the survey is still the active one.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private void OnFinished(SurveyRun run)
     {
@@ -172,6 +198,7 @@ public sealed partial class SurveyRunner : Node
     /// <para>Purpose: Surfaces any exception other than cancellation, which the load check also sees.</para>
     /// <para>When to use: As a deferred call from the worker.</para>
     /// <para>Expected outcome: An error log and a failed status, the status only when the survey is still the active one.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private void OnFailed(SurveyRun run, Exception exception)
     {
@@ -188,6 +215,7 @@ public sealed partial class SurveyRunner : Node
     /// <para>Purpose: One place that builds and raises the event.</para>
     /// <para>When to use: On the main thread only.</para>
     /// <para>Expected outcome: Every subscriber receives the status.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private void Publish(string text, bool isRunning) => StatusChanged?.Invoke(new SurveyStatus(text, isRunning));
 }

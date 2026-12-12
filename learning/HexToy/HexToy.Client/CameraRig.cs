@@ -12,33 +12,87 @@ namespace HexToy.Client;
 public sealed partial class CameraRig : Node3D
 {
     /// <summary>Angle the camera looks down at, in degrees.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows the board at a slant, while every view ray still points at the ground.</para>
+    /// <para>When to use: When placing the camera.</para>
+    /// <para>Expected outcome: The same tilt at every distance.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const float TiltDegrees = 55f;
 
     /// <summary>Extra room beyond the board's extent that the rig may pan into.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the edge hexes move toward the middle of the view.</para>
+    /// <para>When to use: When the pan limit is set.</para>
+    /// <para>Expected outcome: A limit a little beyond the outermost hex center.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const float PanMargin = 2f;
 
     /// <summary>The camera that does the viewing and the picking.</summary>
+    /// <remarks>
+    /// <para>Purpose: Saves a node lookup on every zoom and click.</para>
+    /// <para>When to use: After <c>_Ready</c>, which sets it.</para>
+    /// <para>Expected outcome: The rig's <c>Camera</c> child.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private Camera3D _camera = null!;
 
     /// <summary>How far the camera sits from the rig's origin along its line of sight.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the zoom level.</para>
+    /// <para>When to use: Change it, then call <see cref="ApplyDistance"/>.</para>
+    /// <para>Expected outcome: Between the nearest and farthest distance after each change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private float _distance;
 
     /// <summary>Farthest the rig may pan from the origin along each axis.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the board in reach of the view.</para>
+    /// <para>When to use: When the rig moves.</para>
+    /// <para>Expected outcome: The margin alone until <see cref="SetBounds"/> adds the board's extent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private float _panLimit = PanMargin;
 
     /// <summary>How fast the rig pans, in units a second.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the pan speed adjustable in the editor.</para>
+    /// <para>When to use: Set it in the scene, or leave the default.</para>
+    /// <para>Expected outcome: The same speed at any frame rate.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Export]
     public float PanSpeed { get; set; } = 8f;
 
     /// <summary>How much one wheel notch changes the camera distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the zoom speed adjustable in the editor.</para>
+    /// <para>When to use: Set it in the scene, or leave the default.</para>
+    /// <para>Expected outcome: One step closer or farther for each notch.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Export]
     public float ZoomStep { get; set; } = 1f;
 
     /// <summary>Nearest the camera may come to the rig's origin.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the camera above the ground and the token.</para>
+    /// <para>When to use: Set it in the scene, below <see cref="FarthestDistance"/>.</para>
+    /// <para>Expected outcome: Zooming in stops here.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Export]
     public float NearestDistance { get; set; } = 4f;
 
     /// <summary>Farthest the camera may sit from the rig's origin.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the board from shrinking to a dot.</para>
+    /// <para>When to use: Set it in the scene, above <see cref="NearestDistance"/>.</para>
+    /// <para>Expected outcome: Zooming out stops here.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Export]
     public float FarthestDistance { get; set; } = 20f;
 
@@ -135,6 +189,7 @@ public sealed partial class CameraRig : Node3D
     /// <para>Purpose: Turns a click into a point the engine-free logic understands. It casts a ray from the camera and intersects it with the plane at height zero.</para>
     /// <para>When to use: On a mouse click, before asking the layout which hex was hit.</para>
     /// <para>Expected outcome: The plane point, or null when the ray misses the plane, such as when it points at the sky.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     public PlanePoint? PickPlane(Vector2 screenPosition)
     {
@@ -149,6 +204,7 @@ public sealed partial class CameraRig : Node3D
     /// <para>Purpose: Places the camera on its line of sight at the current distance, looking at the rig's origin.</para>
     /// <para>When to use: After the distance changes.</para>
     /// <para>Expected outcome: The camera sits between the nearest and farthest distances, tilted down.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private void ApplyDistance()
     {

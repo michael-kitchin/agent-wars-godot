@@ -6,16 +6,38 @@ namespace HexToy.Logic;
 /// <remarks>
 /// <para>Purpose: Holds the role and port after they have been checked, so later code never re-parses text.</para>
 /// <para>When to use: Build it with <see cref="Parse"/> from the arguments after <c>--</c>.</para>
-/// <para>Expected outcome: An immutable value; the port is always from 1 to 65535.</para>
+/// <para>Expected outcome: An immutable value; <see cref="Parse"/> only returns ports from 1 to 65535.</para>
+/// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Role">The part this copy plays.</param>
 /// <param name="Port">The loopback port to listen on or connect to.</param>
 public sealed record LaunchOptions(PeerRole Role, int Port)
 {
     /// <summary>The port used when none is given.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets two copies find each other without a port argument.</para>
+    /// <para>When to use: When no <c>--port=</c> argument is given.</para>
+    /// <para>Expected outcome: The fixed port 47820.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const int DefaultPort = 47820;
 
+    /// <summary>Start of the argument that sets the role.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the argument's spelling in one place.</para>
+    /// <para>When to use: Only from <see cref="Parse"/>.</para>
+    /// <para>Expected outcome: Everything after it is the role's name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string RolePrefix = "--role=";
+
+    /// <summary>Start of the argument that sets the port.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the argument's spelling in one place.</para>
+    /// <para>When to use: Only from <see cref="Parse"/>.</para>
+    /// <para>Expected outcome: Everything after it is the port number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string PortPrefix = "--port=";
 
     /// <summary>Reads the role and port from command-line arguments.</summary>

@@ -13,6 +13,7 @@ public sealed class LaunchOptionsTests
     /// <para>Purpose: Proves the defaults.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: Solo on port 47820.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void NoArgumentsMeansSoloOnDefaultPort() =>
@@ -23,6 +24,7 @@ public sealed class LaunchOptionsTests
     /// <para>Purpose: Proves the happy path of each role.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: The role and port as given.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Theory]
     [InlineData("host", PeerRole.Host)]
@@ -35,6 +37,7 @@ public sealed class LaunchOptionsTests
     /// <para>Purpose: Proves nothing invalid is silently accepted.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: An <see cref="ArgumentException"/> whose message holds the argument.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Theory]
     [InlineData("--fast")]

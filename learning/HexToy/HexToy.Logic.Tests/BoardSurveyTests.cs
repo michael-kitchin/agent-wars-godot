@@ -13,6 +13,7 @@ public sealed class BoardSurveyTests
     /// <para>Purpose: Proves the progress contract with no work time.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: Seven reports with counts one to seven out of seven.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void ReportsOnceForEachHexAndReachesTheTotal()
@@ -30,6 +31,7 @@ public sealed class BoardSurveyTests
     /// <para>Purpose: Proves cancellation is honored between hexes and raises the standard exception.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: An <see cref="OperationCanceledException"/> after exactly one report.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void CancellingInsideReportStopsReporting()

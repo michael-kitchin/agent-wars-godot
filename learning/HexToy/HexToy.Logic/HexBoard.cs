@@ -10,6 +10,13 @@ namespace HexToy.Logic;
 /// </remarks>
 public sealed class HexBoard
 {
+    /// <summary>The same hexes as <see cref="Hexes"/>, indexed for lookup.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes membership tests fast without walking the list.</para>
+    /// <para>When to use: Only from <see cref="Contains"/>.</para>
+    /// <para>Expected outcome: Never changes after construction.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly HashSet<HexCoordinate> _lookup;
 
     /// <summary>Wraps a list of hexes and indexes it for membership tests.</summary>
@@ -17,6 +24,7 @@ public sealed class HexBoard
     /// <para>Purpose: Keeps the list and the set in step, which is why construction is private.</para>
     /// <para>When to use: Only from <see cref="CreateHexagon"/>.</para>
     /// <para>Expected outcome: A board holding exactly the given hexes.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private HexBoard(ImmutableArray<HexCoordinate> hexes)
     {
@@ -29,6 +37,7 @@ public sealed class HexBoard
     /// <para>Purpose: Gives a stable order for drawing and for the survey.</para>
     /// <para>When to use: To walk the whole board.</para>
     /// <para>Expected outcome: An immutable array with no duplicates.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<HexCoordinate> Hexes { get; }
 
@@ -61,6 +70,7 @@ public sealed class HexBoard
     /// <para>Purpose: Rejects selections and moves that leave the board.</para>
     /// <para>When to use: Before trusting any hex that came from a click.</para>
     /// <para>Expected outcome: True when the hex is one of <see cref="Hexes"/>.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool Contains(HexCoordinate hex) => _lookup.Contains(hex);
 }

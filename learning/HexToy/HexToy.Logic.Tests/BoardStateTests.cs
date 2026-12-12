@@ -13,6 +13,7 @@ public sealed class BoardStateTests
     /// <para>Purpose: Shares one starting state across the tests.</para>
     /// <para>When to use: At the start of each test.</para>
     /// <para>Expected outcome: A state with no selection.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private static BoardState NewState() => BoardState.Create(HexBoard.CreateHexagon(2), new HexCoordinate(0, 0));
 
@@ -21,6 +22,7 @@ public sealed class BoardStateTests
     /// <para>Purpose: Proves selection input is validated against the board.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: Only a hex on the board stays selected.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void SelectOffBoardClearsSelection()
@@ -37,6 +39,7 @@ public sealed class BoardStateTests
     /// <para>Purpose: Proves the happy path of a move.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: The token and the selection are on the neighbor.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void MoveToNeighborMovesTokenAndSelectsIt()
@@ -52,6 +55,7 @@ public sealed class BoardStateTests
     /// <para>Purpose: Proves rejected moves return the unchanged state.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: The same state object comes back.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void MoveToDistantOrOffBoardHexChangesNothing()
@@ -68,6 +72,7 @@ public sealed class BoardStateTests
     /// <para>Purpose: Proves a state can't start invalid.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: An <see cref="ArgumentException"/>.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void CreateWithTokenOffBoardThrows() =>

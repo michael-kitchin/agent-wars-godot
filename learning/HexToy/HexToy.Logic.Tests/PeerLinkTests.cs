@@ -1,4 +1,3 @@
-
 namespace HexToy.Logic.Tests;
 
 /// <summary>Checks the loopback link and listener over real sockets.</summary>
@@ -14,6 +13,7 @@ public sealed class PeerLinkTests
     /// <para>Purpose: Proves the happy path. Both messages are read before anything closes, because closing with unread data resets the connection.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: Each side reads the other's role, and the host then reads null after the joiner closes.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public async Task ExchangesReadyMessagesThenSeesTheClose()
@@ -39,6 +39,7 @@ public sealed class PeerLinkTests
     /// <para>Purpose: Proves the retry loop ends at the timeout even in the middle of an attempt.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: A <see cref="TimeoutException"/>.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public async Task ConnectToClosedPortTimesOut()
@@ -54,6 +55,7 @@ public sealed class PeerLinkTests
     /// <para>Purpose: Proves the host can be shut down while it waits.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: An <see cref="OperationCanceledException"/>.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public async Task CancellingAcceptThrowsCancellation()
@@ -72,6 +74,7 @@ public sealed class PeerLinkTests
     /// <para>Purpose: Avoids a fixed port in tests.</para>
     /// <para>When to use: When a test needs a refused connection.</para>
     /// <para>Expected outcome: A port that was free a moment ago.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private static int GetFreePort()
     {

@@ -12,11 +12,49 @@ namespace HexToy.Logic;
 /// </remarks>
 public sealed class PeerLink : IDisposable
 {
+    /// <summary>The text encoding of the link, without a byte order mark.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a stray mark from breaking the first line of JSON.</para>
+    /// <para>When to use: For both sending and receiving.</para>
+    /// <para>Expected outcome: Both sides read exactly what was written.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
+
+    /// <summary>Pause between two connection attempts.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a waiting joiner from spinning.</para>
+    /// <para>When to use: After a refused attempt.</para>
+    /// <para>Expected outcome: Four attempts a second at most.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(250);
 
+    /// <summary>The connection this link owns.</summary>
+    /// <remarks>
+    /// <para>Purpose: Is kept so that disposing the link closes the socket.</para>
+    /// <para>When to use: Only from <see cref="Dispose"/>.</para>
+    /// <para>Expected outcome: Open until the link is disposed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly TcpClient _client;
+
+    /// <summary>The connection's byte stream.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries outgoing lines.</para>
+    /// <para>When to use: Only from <see cref="SendAsync"/>.</para>
+    /// <para>Expected outcome: Closes with the link.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly NetworkStream _stream;
+
+    /// <summary>Splits incoming bytes into lines.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps text that arrived early buffered between two receives.</para>
+    /// <para>When to use: Only from <see cref="ReceiveAsync"/>.</para>
+    /// <para>Expected outcome: Closes with the link.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly StreamReader _reader;
 
     /// <summary>Wraps an open connection.</summary>
@@ -25,6 +63,7 @@ public sealed class PeerLink : IDisposable
     /// <para>When to use: Only from this assembly's listener and connect code.</para>
     /// <para>Expected outcome: A link ready to send and receive.</para>
     /// </remarks>
+    /// <exception cref="InvalidOperationException">The client is not connected.</exception>
     internal PeerLink(TcpClient client)
     {
         _client = client;
@@ -38,6 +77,7 @@ public sealed class PeerLink : IDisposable
     /// <para>When to use: From a background task on the joining copy.</para>
     /// <para>Expected outcome: A link that the caller owns and must dispose. Every failed client is disposed.</para>
     /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The port is outside 1 to 65535, or the timeout is negative or too long for a timer.</exception>
     /// <exception cref="TimeoutException">No connection was made before the timeout.</exception>
     /// <exception cref="OperationCanceledException">The caller's token was cancelled.</exception>
     public static async Task<PeerLink> ConnectAsync(int port, TimeSpan timeout, CancellationToken cancellationToken)
@@ -115,6 +155,7 @@ public sealed class PeerLink : IDisposable
     /// <para>Purpose: Releases the socket and tells the other side that nothing more will come.</para>
     /// <para>When to use: When the exchange is over, or the copy exits.</para>
     /// <para>Expected outcome: The other side's receive returns null once it has read what was sent.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     public void Dispose()
     {

@@ -12,7 +12,7 @@ public static class ToyLog
 {
     /// <summary>Prints one informational line.</summary>
     /// <remarks>
-    /// <para>Purpose: Gives the load check and the final review text to search for.</para>
+    /// <para>Purpose: Gives the load check and the two-copy check text to search for.</para>
     /// <para>When to use: For milestones such as readiness, not for per-frame detail.</para>
     /// <para>Expected outcome: The message appears on standard output.</para>
     /// </remarks>

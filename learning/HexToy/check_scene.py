@@ -54,7 +54,13 @@ def main() -> int:
             timeout=TIME_LIMIT_SECONDS,
             check=False,
         )
-    except subprocess.TimeoutExpired:
+    except OSError as error:
+        print(f"Could not start GODOT_PATH ({godot_path}): {error}")
+        return 1
+    except subprocess.TimeoutExpired as expired:
+        # Whatever was captured before the limit usually shows why the run hung.
+        print(expired.stdout or "")
+        print(expired.stderr or "")
         print(f"Godot did not finish within {TIME_LIMIT_SECONDS} seconds.")
         return 1
 

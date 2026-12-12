@@ -1,5 +1,3 @@
-using HexToy.Logic;
-
 namespace HexToy.Logic.Tests;
 
 /// <summary>Checks the placement, picking and validation contract of <see cref="HexLayout"/>.</summary>
@@ -15,6 +13,7 @@ public sealed class HexLayoutTests
     /// <para>Purpose: Proves placement and picking invert each other over a whole board.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: Every hex of a radius-3 board maps back to itself.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void HexAtCenterReturnsTheSameHex()
@@ -30,6 +29,7 @@ public sealed class HexLayoutTests
     /// <para>Purpose: Catches rounding done on Q and R alone, which fails near corners.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: A point 90 percent of the way to each corner maps to the hex.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void PointsNearCornersStayInTheirHex()
@@ -56,6 +56,7 @@ public sealed class HexLayoutTests
     /// <para>Purpose: Proves the outline matches the layout's size.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: Six corners, each at the size from the center.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void CornersLieOneSizeFromTheCenter()
@@ -75,6 +76,7 @@ public sealed class HexLayoutTests
     /// <para>Purpose: Proves the constructor guards its one input.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: Zero, negative and non-finite sizes throw.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Theory]
     [InlineData(0.0)]

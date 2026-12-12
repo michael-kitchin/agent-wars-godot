@@ -12,6 +12,12 @@ namespace HexToy.Logic;
 public static class PeerMessageCodec
 {
     /// <summary>Settings shared by every call: camelCase names, enums as names, and no integers for enums.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes both directions use the same format.</para>
+    /// <para>When to use: In every serializer call of this class.</para>
+    /// <para>Expected outcome: Is built once, because the serializer caches its work per options object.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,

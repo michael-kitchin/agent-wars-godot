@@ -13,6 +13,7 @@ public sealed class SelectionTextTests
     /// <para>Purpose: Shares one starting state across the tests.</para>
     /// <para>When to use: At the start of each test.</para>
     /// <para>Expected outcome: A state with no selection.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private static BoardState NewState() => BoardState.Create(HexBoard.CreateHexagon(2), new HexCoordinate(0, 0));
 
@@ -21,6 +22,7 @@ public sealed class SelectionTextTests
     /// <para>Purpose: Proves the empty-selection wording.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: The fixed sentence.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void DescribeWithoutSelectionSaysSo() =>
@@ -31,6 +33,7 @@ public sealed class SelectionTextTests
     /// <para>Purpose: Proves distance zero and the token note.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: Three lines ending in the token-here line.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void DescribeTokenHexSaysTokenIsHere() =>
@@ -43,6 +46,7 @@ public sealed class SelectionTextTests
     /// <para>Purpose: Proves the distance and the token-elsewhere note.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: Three lines with the distance from the token.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void DescribeOtherHexShowsDistance() =>

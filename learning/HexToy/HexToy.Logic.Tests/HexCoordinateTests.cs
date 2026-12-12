@@ -1,5 +1,3 @@
-using HexToy.Logic;
-
 namespace HexToy.Logic.Tests;
 
 /// <summary>Checks the distance and neighbor contract of <see cref="HexCoordinate"/>.</summary>
@@ -15,6 +13,7 @@ public sealed class HexCoordinateTests
     /// <para>Purpose: Proves the formula holds across quadrants.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: Each pair has the listed distance in both directions.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Theory]
     [InlineData(0, 0, 0, 0, 0)]
@@ -36,6 +35,7 @@ public sealed class HexCoordinateTests
     /// <para>Purpose: Proves the neighbor test accepts edges and rejects the origin and farther hexes.</para>
     /// <para>When to use: Runs with the logic tests.</para>
     /// <para>Expected outcome: Six neighbors pass, and the hex itself and a hex two steps away fail.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void NeighborsAreExactlyTheSixAdjacentHexes()

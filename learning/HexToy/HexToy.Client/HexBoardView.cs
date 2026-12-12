@@ -12,34 +12,108 @@ namespace HexToy.Client;
 public sealed partial class HexBoardView : Node3D
 {
     /// <summary>Share of the full hex size that is drawn, so the gaps show as borders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Separates neighboring hexes without drawing lines.</para>
+    /// <para>When to use: When building the shared mesh.</para>
+    /// <para>Expected outcome: A thin gap around each hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const float DrawnShare = 0.95f;
 
-    /// <summary>Height of the token cylinder above the plane.</summary>
+    /// <summary>Height of the token cylinder, in world units.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sizes the token and lifts it onto the plane.</para>
+    /// <para>When to use: When building and placing the token.</para>
+    /// <para>Expected outcome: A short cylinder that stands on the ground.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const float TokenHeight = 0.5f;
 
     /// <summary>Flat color of every hex before any highlighting.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the board its look.</para>
+    /// <para>When to use: When creating the base material.</para>
+    /// <para>Expected outcome: Green hexes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly Color HexColor = new(0.35f, 0.55f, 0.4f);
 
     /// <summary>Color of the selected hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the selection stand out.</para>
+    /// <para>When to use: When creating the selected material.</para>
+    /// <para>Expected outcome: One yellow hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly Color SelectedColor = new(0.9f, 0.8f, 0.3f);
 
     /// <summary>Color of the token.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the token apart from both hex colors.</para>
+    /// <para>When to use: When creating the token's material.</para>
+    /// <para>Expected outcome: A red token.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly Color TokenColor = new(0.8f, 0.25f, 0.25f);
 
     /// <summary>The mesh instance of each hex, so a highlight can find it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Finds a hex's node without searching the tree.</para>
+    /// <para>When to use: When the highlight moves.</para>
+    /// <para>Expected outcome: One entry for each hex after <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Dictionary<HexCoordinate, MeshInstance3D> _hexNodes = [];
 
     /// <summary>The layout the board was built with, used to place the token.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the token on the same geometry as the hexes.</para>
+    /// <para>When to use: When placing the token.</para>
+    /// <para>Expected outcome: Null until <see cref="Build"/> runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private HexLayout? _layout;
 
     /// <summary>Material shared by every hex that is not selected.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the old highlight be removed by restoring it.</para>
+    /// <para>When to use: When building and when the highlight moves.</para>
+    /// <para>Expected outcome: Null until <see cref="Build"/> runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private StandardMaterial3D? _baseMaterial;
 
     /// <summary>Material of the selected hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Marks the selection without changing the shared mesh.</para>
+    /// <para>When to use: When the highlight moves.</para>
+    /// <para>Expected outcome: Null until <see cref="Build"/> runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private StandardMaterial3D? _selectedMaterial;
 
     /// <summary>The hex that currently wears the selected material, if any.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells which hex must get its normal look back.</para>
+    /// <para>When to use: When the selection changes.</para>
+    /// <para>Expected outcome: Matches the selection of the last state shown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private HexCoordinate? _highlighted;
+
+    /// <summary>The node that shows the token.</summary>
+    /// <remarks>
+    /// <para>Purpose: Saves a node lookup on every state change.</para>
+    /// <para>When to use: After <c>_Ready</c>, which sets it.</para>
+    /// <para>Expected outcome: The view's <c>Token</c> child.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private MeshInstance3D _token = null!;
+
+    public override void _Ready()
+    {
+        _token = GetNode<MeshInstance3D>("Token");
+    }
 
     /// <summary>Creates one mesh instance for each hex of the board.</summary>
     /// <remarks>
@@ -70,14 +144,13 @@ public sealed partial class HexBoardView : Node3D
             _hexNodes[hex] = node;
         }
 
-        var token = GetNode<MeshInstance3D>("Token");
-        token.Mesh = new CylinderMesh
+        _token.Mesh = new CylinderMesh
         {
             TopRadius = (float)layout.HexSize * 0.35f,
             BottomRadius = (float)layout.HexSize * 0.35f,
             Height = TokenHeight,
         };
-        token.MaterialOverride = new StandardMaterial3D { AlbedoColor = TokenColor };
+        _token.MaterialOverride = new StandardMaterial3D { AlbedoColor = TokenColor };
     }
 
     /// <summary>Shows a state: places the token and highlights the selected hex.</summary>
@@ -96,7 +169,7 @@ public sealed partial class HexBoardView : Node3D
             throw new InvalidOperationException("Build must run before ShowState.");
         }
 
-        GetNode<MeshInstance3D>("Token").Position = ToWorld(_layout.CenterOf(state.Token), TokenHeight / 2f);
+        _token.Position = ToWorld(_layout.CenterOf(state.Token), TokenHeight / 2f);
 
         if (_highlighted is { } previous)
         {
@@ -115,6 +188,7 @@ public sealed partial class HexBoardView : Node3D
     /// <para>Purpose: Bridges the engine-free point type and Godot's vector.</para>
     /// <para>When to use: Whenever a hex or the token is placed.</para>
     /// <para>Expected outcome: A vector with the point's X and Z and the given Y.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private static Vector3 ToWorld(PlanePoint point, float height) => new((float)point.X, height, (float)point.Z);
 
@@ -123,6 +197,7 @@ public sealed partial class HexBoardView : Node3D
     /// <para>Purpose: Makes the one mesh every hex reuses. Triangles run clockwise as seen from above, which Godot treats as the front face, so culling stays on.</para>
     /// <para>When to use: Only from <see cref="Build"/>.</para>
     /// <para>Expected outcome: A mesh of six upward-facing triangles at about 95 percent of the hex size.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private static ArrayMesh BuildHexMesh(HexLayout layout)
     {

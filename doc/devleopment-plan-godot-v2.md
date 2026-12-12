@@ -102,11 +102,20 @@ The full design is in [architecture-v1.md](architecture-v1.md), and the multipla
 
 **Set up the toolchain:**
 
-- **Godot 4.7.2 .NET** (current stable) and the .NET SDK it requires. Verify the SDK version at setup.
+- **Godot 4.7.2 .NET** (the project stays on 4.7.2) and the .NET SDK it requires. Verify the SDK version at setup.
 - **A Cursor rules file for Godot 4.7 C#.** `partial` classes deriving from Godot types, `[Export]` and `[Signal]`, 4.x node and method names, and a list of Godot 3 and GDScript idioms to reject. Grow it every time an agent makes a version mistake.
 - **Godot MCP servers.** One that runs the project and returns its output and errors, and one that reads and edits scenes. Confirm both work from Cursor.
 
-**Outcome so far (December 11, 2026):** The toolchain and the toy are built in `learning/HexToy/`: Godot 4.7.2 .NET installed outside the repository and found through `GODOT_PATH`, two pinned MCP servers for Cursor and Claude Code, a 37-hex board under a pan and zoom camera, selection with one token, a cancellable background survey beside a frame readout, and a loopback ready exchange between two copies, with the engine-free logic and its tests in `HexToy.Logic`. Godot 4.8 came out on December 10, 2026, and the project stays on 4.7.2. The toy targets `net8.0` and builds with SDK 10.0.102, and the engine runs it on .NET 10.0.2. A headless load check reads Godot's output, because Godot exits with code 0 even when a script fails. The first numbers are in [agent-effectiveness.md](agent-effectiveness.md). The windowed run and the two-copy run wait for the final review, and the check from inside Cursor, the hours and the first claim below wait for the user.
+**Outcome so far (December 11, 2026):** The toolchain and the toy are built.
+
+- **Toolchain.** Godot 4.7.2 .NET is installed outside the repository and found through `GODOT_PATH`. Two pinned MCP servers are configured for Cursor and Claude Code. Setup steps and commands are in [AGENTS.md](../AGENTS.md).
+- **Toy.** `learning/HexToy/` has a 37-hex board under a pan and zoom camera, selection with one token, a cancellable background survey beside a frame readout, and a loopback ready exchange between two copies. The engine-free logic and its tests are separate from the Godot project.
+
+Godot 4.8 came out on December 10, 2026, and the project stays on 4.7.2. The toy targets `net8.0` and builds with SDK 10.0.102, and the engine runs it on .NET 10.0.2. A headless load check reads Godot's output, because Godot exits with code 0 even when a script fails.
+
+The first numbers are in [agent-effectiveness.md](agent-effectiveness.md). The windowed run and the two-copy run both passed on December 11, 2026. In the windowed run, the longest frame during a survey was about 25 ms. The two-copy run first exposed a crash on exit, when a worker thread called `CallDeferred` while Godot was shutting down. The toy is fixed, and the trap is in the Godot rules file.
+
+The check from inside Cursor, the hours and the hypothesis verdicts wait for the user.
 
 **Hypothesis:** By the end you can predict where a Godot concept lives: scene or script, node or resource, signal or direct call. Runtime-error loops per task fall between the first and last tasks.
 

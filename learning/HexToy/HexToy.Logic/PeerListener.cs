@@ -11,6 +11,13 @@ namespace HexToy.Logic;
 /// </remarks>
 public sealed class PeerListener : IDisposable
 {
+    /// <summary>The socket that waits for the peer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Is kept so that it can accept once and then be stopped.</para>
+    /// <para>When to use: From this type's members only.</para>
+    /// <para>Expected outcome: Listening from construction until the listener is disposed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly TcpListener _listener;
 
     /// <summary>Starts listening on the loopback address.</summary>
@@ -32,6 +39,7 @@ public sealed class PeerListener : IDisposable
     /// <para>Purpose: Tells the caller which port zero turned into.</para>
     /// <para>When to use: After construction.</para>
     /// <para>Expected outcome: A port from 1 to 65535.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
 
@@ -54,6 +62,7 @@ public sealed class PeerListener : IDisposable
     /// <para>Purpose: Frees the port for the next run.</para>
     /// <para>When to use: When the host is done accepting.</para>
     /// <para>Expected outcome: Links already accepted stay open.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     public void Dispose() => _listener.Stop();
 }

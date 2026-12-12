@@ -76,7 +76,7 @@ The repository configures two Godot MCP servers in `.cursor/mcp.json` for Cursor
 
 Both versions are pinned. Change a version on purpose, after testing the new one, and never let `npx` pick the latest. Build the C# project before `attach_script`, because it fails with "associated class could not be found" for a class that has not been built. `godot-scene` can run code in the game, so use it only on this repository, and keep `GODOT_MCP_ALLOWED_DIRS` at the repository root.
 
-
+## Keep `doc/` Current
 
 `doc/` holds the living product documentation. Before you change code, read the documents that describe the behavior you are about to change. When the change makes one of those documents wrong, update it in the same change as the code.
 

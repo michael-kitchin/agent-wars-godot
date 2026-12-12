@@ -11,6 +11,20 @@ namespace HexToy.Client;
 /// </remarks>
 public sealed partial class SelectionPanel : PanelContainer
 {
+    /// <summary>The label that holds the description.</summary>
+    /// <remarks>
+    /// <para>Purpose: Saves a node lookup on every state change.</para>
+    /// <para>When to use: After <c>_Ready</c>, which sets it.</para>
+    /// <para>Expected outcome: The panel's <c>Details</c> child.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private Label _details = null!;
+
+    public override void _Ready()
+    {
+        _details = GetNode<Label>("Details");
+    }
+
     /// <summary>Shows the description of a state in the panel.</summary>
     /// <remarks>
     /// <para>Purpose: Refreshes the panel after a state change.</para>
@@ -21,6 +35,6 @@ public sealed partial class SelectionPanel : PanelContainer
     public void ShowState(BoardState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        GetNode<Label>("Details").Text = SelectionText.Describe(state);
+        _details.Text = SelectionText.Describe(state);
     }
 }
