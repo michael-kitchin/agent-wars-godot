@@ -246,7 +246,9 @@ public static class MoveRules
             return LandDestination;
         }
 
-        if (distance > 0)
+        // The reference refuses a human's armor move when the straight line crosses a blocked hex, even if the one-turn destinations hold the hex, while its commanders' check accepts any destination in that list. Every seat gets the commanders' rule, so a hex the list offers is never refused.
+        bool listed = unit.Type == UnitType.Armor && distance > 0 && OneTurnMoves.Destinations(ground, UnitType.Armor, unit.Cell).Contains(to);
+        if (distance > 0 && !listed)
         {
             if (HexLines.StraightPath(unit.Cell, to) is not { } path)
             {

@@ -32,12 +32,11 @@ public sealed class TurnParityTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="index">The position of the match in the export.</param>
-    /// <param name="turnsCompared">How many turns to play. The global match with three AI seats is compared for its first turn only: from the second turn the reference's AI operations, which the AI milestone ports, give the AI seats orders and moves that no rule here makes.</param>
     [Theory]
-    [InlineData(0, 1)]
-    [InlineData(1, int.MaxValue)]
-    [InlineData(2, int.MaxValue)]
-    public void AnExportedMatchPlaysTheSameTurns(int index, int turnsCompared)
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void AnExportedMatchPlaysTheSameTurns(int index)
     {
         GoldenCase recorded = StrategicRulesGolden.Matches()[index];
         JsonElement spec = recorded.Args[0];
@@ -48,14 +47,8 @@ public sealed class TurnParityTests
         Assert.Null(MatchSnapshots.FirstDifference(state, names, recorded.Answer.GetProperty("opening")));
 
         int turn = 0;
-        List<string> droppedMoves = [];
         foreach (JsonElement recordedTurn in recorded.Answer.GetProperty("turns").EnumerateArray())
         {
-            if (turn >= turnsCompared)
-            {
-                break;
-            }
-
             turn++;
             foreach (JsonElement edit in recordedTurn.GetProperty("edits").EnumerateArray())
             {
@@ -71,24 +64,14 @@ public sealed class TurnParityTests
             {
                 SeatId seat = state.Seats[Array.IndexOf(names, row[0].GetString())].Id;
                 var move = new UnitMove(UnitId.TryParse(row[1].GetString())!.Value, HexCell.Parse(row[2].GetString() ?? string.Empty));
-                if (row[0].GetString() == "human")
-                {
-                    // The exporter sent the human's scripted moves under a name that the reference's submit action does not read, so the reference never made them. Only the moves of the AI seats took part.
-                    continue;
-                }
-
-                if (MoveRules.Check(map, state, seat, move) is { } problem)
-                {
-                    droppedMoves.Add($"{label} turn {turn}: {row.GetRawText()}: {problem}");
-                    continue;
-                }
-
+                // The reference made every scripted move, so a refusal here is a difference to explain and not a move to skip.
+                Assert.True(MoveRules.Check(map, state, seat, move) is null, $"{label} turn {turn}: {row.GetRawText()} was refused with '{MoveRules.Check(map, state, seat, move)}'");
                 moves[seat] = moves.GetValueOrDefault(seat, []).Add(move);
             }
 
             state = StrategicTurn.Resolve(state, map, moves, new SeededRandomSources()).State;
             string? difference = MatchSnapshots.FirstDifference(state, names, recordedTurn.GetProperty("after"));
-            Assert.True(difference is null, $"{label} turn {turn}: {difference}. Moves the checks dropped so far: {string.Join("; ", droppedMoves)}");
+            Assert.True(difference is null, $"{label} turn {turn}: {difference}.");
         }
     }
 

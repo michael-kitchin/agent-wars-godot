@@ -27,6 +27,13 @@ const { getScenarioHomeRegionHexes, listScenarioHomeRegions } = from('main/regio
 const { REGIONAL_RULES_BY_ID } = from('shared/regionalRulesCatalog');
 const { gridDisk, gridDistance } = require(path.join(process.cwd(), 'node_modules', 'h3-js'));
 
+// The reference's AI operations give AI seats standing orders at the end of a turn. They belong to the AI milestone, so this export
+// leaves them out: the compiled caller reads the function through the module's exports, and the copy in memory does nothing.
+// Nothing else in the module's turn advance changes a rule that the exported matches hold.
+const operationTurnFlow = from('main/operations/operationTurnFlow');
+if (typeof operationTurnFlow.advanceOperationsAfterTurn !== 'function') throw new Error('The reference has no advanceOperationsAfterTurn to switch off');
+operationTurnFlow.advanceOperationsAfterTurn = () => {};
+
 const GLOBAL_HOMES = ['Northern America', 'Australia and New Zealand', 'Eastern Asia', 'Southern Africa'];
 const SEED = 12345;
 const HUMAN = 'human';
@@ -302,8 +309,14 @@ function playMatch(match) {
       order(seat, turn, seatMoves);
       moves.push(...seatMoves.map((move) => [seat.seat_id, move.unitId, move.toH3Index]));
       if (seat.seat_id === HUMAN) {
-        const result = submitOrders({ orders: seatMoves });
+        const result = submitOrders({ movementOrders: seatMoves });
         if (!result.success) throw new Error(`The reference refused the scripted moves: ${result.reason}`);
+        // The reference drops an invalid row silently and still reports success, so read back what it stored.
+        const stored = all('SELECT unit_id, to_h3_index FROM pending_orders ORDER BY rowid').map((row) => `${row.unit_id}>${row.to_h3_index}`);
+        const scripted = seatMoves.map((move) => `${move.unitId}>${move.toH3Index}`);
+        if (JSON.stringify(stored) !== JSON.stringify(scripted)) {
+          throw new Error(`The reference dropped scripted moves on turn ${turn}: stored ${JSON.stringify(stored)}, scripted ${JSON.stringify(scripted)}`);
+        }
         continue;
       }
       const generated = buildUnconsultedCommanderOrders(seat.seat_id, perspective(seat.seat_id));
