@@ -380,7 +380,7 @@ After this gate the C# engine becomes first authority on the rules, and prompt t
 
 Terrain hints are represented by one instanced placeholder (trees), to measure their cost. No hint art, no token art.
 
-**Hypothesis:** The map reads at a glance at every zoom level, and relief doesn't hide tokens, borders or tint at any camera rotation, on Default or High. It holds 60 frames per second on the development machine with every hex on screen. Selection agrees 100% with the golden `latLngToCell` values for points more than one texel from a cell boundary. The 180° meridian draws correctly (the reference still has two Known Deviations there).
+**Hypothesis:** The map reads at a glance at every zoom level, and relief doesn't hide tokens, borders or tint at any camera rotation, on Default or High. It holds 60 frames per second on the development machine: the global map at its widest allowed zoom, and a regional map or a battle with every hex on screen. The camera stops before the east and west ends of the world could show, so the whole global map is never on screen at once (the user decided this on December 12, 2026). Selection agrees 100% with the golden `latLngToCell` values for points more than one texel from a cell boundary. The 180° meridian draws correctly (the reference still has two Known Deviations there).
 
 **If relief fails:** lower the exaggeration and the mesh detail first. If it still hides information or misses the frame rate, keep the tilted camera over a flat map, which is the plainer 3D look the plan already accepts.
 
@@ -398,6 +398,21 @@ Step 2 ends when:
 4. Routes, borders and selection draw correctly across the 180° meridian.
 5. The exported Windows build starts and shows the map.
 6. The elevation tile format is recorded, and the tiles for every map are built and committed.
+
+### Outcome So Far
+
+The map proof is built and measured. It is not accepted, and G2.4 is not done. The checks are listed here as they stand on December 12, 2026.
+
+| Map Check point | State |
+|---|---|
+| 1. Selection and overlay agree with the golden cells on the raised surface | **Met.** On both maps in both projections at Default and High, every ray from above and every tilted ray that was kept hit the right cell. At least 96% of the tilted rays were kept. Points within 1.5 texels of a cell edge, and tilted rays whose hit was more than 0.001 units from the point, were left out and counted |
+| 2. The frame rate target | **Met on the development machine.** The highest 99th percentile of any view is 13.2 ms against 16.7 ms, for both maps, both projections, Default and High, and two battles ([architecture-v1.md](architecture-v1.md), Measured Frame Times). It was missed at first and fixed with a shorter shadow distance |
+| 3. The user has used the map and accepted its look, Default exaggeration and projection | **Waiting for the user.** Nothing is recorded as accepted |
+| 4. Routes, borders and selection draw correctly across 180° | **Met by tests and screenshots, and waiting for the user's eye.** A route crosses 180° with no jump, borders and a selection draw on both sides, and no end of the world shows. The user judges the look |
+| 5. The exported Windows build starts and shows the map | **Met.** The export, copied outside the repository, drew both maps and measured Western Europe |
+| 6. The tile format is recorded and the tiles of every map are built and committed | **Not met.** The format is recorded ([tools/basemap_pipeline](../tools/basemap_pipeline/README.md), Elevation Packs). Two maps have tiles, and the other nine regional maps wait for the user's acceptance |
+
+The hypothesis holds on what was measured. What the user still has to judge: the Default exaggerations (30, 15 and 10, and 3.5, 2 and 1.5 in battles), Miller or Web Mercator, the tile zooms (a battle at zoom 8 on Western Europe looks smooth at the close view, with a slight sawtooth along terrain edges, most visible on snow), the width of borders, the selection band and the palette of the tint. The check that joins the map with model calls and saves is below and stays open.
 
 ### Check Before Step 3
 
@@ -548,10 +563,10 @@ Not a phase you start. Fixes ran about 16% of logged time on the Electron build,
 |---|---|---|
 | Map presentation, 2D or tilted 3D | Decided December 11, 2026 | A tilted 3D camera over exaggerated relief, with light terrain hints, coin tokens that hover over both, and a top-down minimap. Step 2 tests relief, picking, projection and performance |
 | Relief exaggeration setting | Decided December 11, 2026 | Three values in Settings: Off, Default and High, where High is twice the Default ([ux-specification.md](ux-specification.md)) |
-| Default exaggeration for each map scale | End of G2.4 | Starting values are in [architecture-v1.md](architecture-v1.md), Map Rendering |
-| Elevation tile levels, format and size budget | End of G2.4 | Two levels for each map. Western Europe measured 15 MB or 55 MB at the battle level, depending on detail |
-| Levels of detail or a terrain plugin | End of G2.4 | Only if a plain grid mesh misses the frame rate |
-| Map projection | End of G2.4 | Web Mercator for continuity, or Miller or Equal Earth. Elevation tiles follow the choice |
+| Default exaggeration for each map scale | End of G2.4 | Open. The built proposal is 30, 15 and 10 on the strategic map and 3.5, 2 and 1.5 in a battle, and waits for the user to try it ([architecture-v1.md](architecture-v1.md), Map Rendering) |
+| Elevation tile levels, format and size budget | End of G2.4 | Open. Built as two levels for each map at zooms 5 and 6 (global) and 6 and 8 (Western Europe). Measured 78 MB and 15 MB. Zoom 9 for Western Europe would be about 55 MB, and was not built |
+| Levels of detail or a terrain plugin | End of G2.4 | Open until the user accepts the map. The plain grid mesh met the frame time target on the development machine, so neither was built |
+| Map projection | End of G2.4 | Open. Miller and Web Mercator are both built, and the user chooses. Equal Earth was not built. The elevation tiles are in Web Mercator tiles and do not depend on the choice |
 | How tactical battles work with more than one human | Decided December 11, 2026 | A match option. Human against AI by default, or every battle when all seats are human ([multiplayer-v1.md](multiplayer-v1.md)) |
 | What each human seat sees in charts, replay and messages | Decided December 11, 2026 | Only what that seat could know until the match ends, then everything ([multiplayer-v1.md](multiplayer-v1.md)) |
 | Save format for a multi-seat host | Start of G3.8 | Records which seats are human. Every human seat is open again after a load, and no token or password is saved |

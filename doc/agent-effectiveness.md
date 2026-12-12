@@ -79,3 +79,25 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Home loss, knockouts and win rules | 3 | 0 | 2 | 0 | |
 | Turn lifecycle and all-human matches | 3 | 0 | 1 | 0 | |
 | Remaining documents | 0 | 0 | 1 | 0 | |
+
+## G2.4 Map Proof
+
+Counts for the tasks that were built before the run was interrupted and resumed are not recorded, because the record of them did not survive it. The counts for the last three tasks are from their own builds and Godot runs, and no review pass or correction has touched them yet.
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Windows export of the client | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Elevation tiles in the basemap pipeline | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Map projections and the display frame | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Elevation packs for the global map and Western Europe | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Reading the elevation packs | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The laid-out surface and its border distances | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Picking on the raised ground | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Raised terrain and the scrolling camera | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Territory, fog and selection | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Coins, trees and the route across 180 degrees | Not recorded | Not recorded | Not recorded | Not recorded | |
+| A battle on the raised ground | 0 | 0 | 0 | 0 | |
+| The test panel | 0 | 0 | 0 | 0 | |
+| Frame time measurement and the exported map | 1 | 0 | 0 | 0 | |
+| Documents of the map proof | Not recorded | Not recorded | Not recorded | Not recorded | |
+
