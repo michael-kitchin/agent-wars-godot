@@ -42,7 +42,7 @@ The G0.2 milestone makes two claims. Neither has a verdict yet. The user fills i
 | Seats and stub game | 2 | 0 | 0 | 0 | |
 | Views and commanders | 0 | 0 | 0 | 0 | |
 | Protocol and in-process transport | 0 | 0 | 0 | 0 | |
-| Host session | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Host session | 3 | 0 | 0 | 0 | |
 | Console runner | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Socket transport and two processes | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Documentation | Not recorded | Not recorded | Not recorded | Not recorded | |
