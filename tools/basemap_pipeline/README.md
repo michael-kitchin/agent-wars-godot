@@ -134,6 +134,17 @@ Run the pack commands one at a time. Each works in blocks of 4 by 4 tiles in one
 
 The GMTED2010 files have no heights between 56°S and 70°S, so land there reads as sea level, with a cliff of about 2,000 m at 70°S. `polar_gap.py` copies `dem_30s.tif` to `dem_30s_filled.tif`, sets sea pixels without data to 0, and fills the remaining land with `rasterio.fill.fillnodata` (search distance 1,200 pixels, no smoothing). Only the pixels without data change. Zooms 5 and 6, and any block south of 55°S, read the filled raster. The hillshade still reads the original.
 
+### Measured Sizes
+
+The packs written for the first release, in compressed zip bytes. Both are under the 95 MB limit for one partition zip, and the largest single zip is `z0_x0_y0.zip` of the global pack at 18.9 MB.
+
+| Map | Zooms (strategic / battle) | Bytes by zoom | Folder size |
+| --- | --- | --- | --- |
+| Global | 5 / 6 | 5: 18,859,400; 6: 62,251,535 | 78 MB |
+| Western Europe | 6 / 8 | 6: 1,583,706; 8: 13,621,871 | 15 MB |
+
+Heights along 70°S on the filled raster change gradually at zoom 6 (2,527 m at 69.9°S, 2,638 m at 70°S and 2,658 m at 70.1°S on 60°E), so the cliff of the source is gone.
+
 ## After Writing Packs
 
 The pack commands write their zips and WebP files straight into `data/generated/basemap/`, so `data/generated/SHA256SUMS` is out of date afterward. Run `python -m tools.generated_packs write-checksums` and then `python -m tools.generated_packs verify`. Regenerating a pack is a deliberate act. Data that the game rules read must stay as it is until the core passes its parity gate ([doc/devleopment-plan-godot-v2.md](../../doc/devleopment-plan-godot-v2.md)). The default folder `F:/Data` is described in [Raw Source Data](../../doc/architecture-v1.md#raw-source-data), and no build, test or check may read it.
