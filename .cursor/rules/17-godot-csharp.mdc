@@ -51,6 +51,14 @@ Godot examples online are often written for Godot 3 or in GDScript. Check any AP
 | `Engine.EditorHint` | `Engine.IsEditorHint()` |
 | `snake_case` engine calls such as `get_node` | PascalCase, such as `GetNode` |
 
+## Toolchain Traps
+
+- Godot exits with code 0 even when a script throws or cannot be loaded. Never treat the exit code as proof that a run worked. Read the standard output and standard error for `ERROR:`, `SCRIPT ERROR:` and `WARNING:` lines, and for the expected ready line.
+- Set `TargetFramework` in the Godot project file itself, even when `Directory.Build.props` sets it too. Without it, Godot's import rewrites the file and leaves a `.csproj.old`.
+- Build before you load a scene, import, or attach a script. Godot runs the last built assembly, and attaching a script to a class that has not been built fails.
+- Name the parameter of an input override `@event`, as in `_UnhandledInput(InputEvent @event)`. The analyzers fail the build on any other name.
+- A namespace that ends in `.Godot`, such as `AgentWars.Godot`, hides the engine's `Godot` namespace in qualified names. Write `using Godot;` at the top of the file and avoid qualified `Godot.` names.
+
 ## Project Files
 
 - Keep each `.uid` and `.import` file beside its source file, and move, rename, or delete them together.

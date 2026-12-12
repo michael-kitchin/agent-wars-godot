@@ -32,6 +32,7 @@ These rules do not bend. Everything else in this document may change as the port
 | `tools/` | Data pipelines (terrain, regions, weather, naming, basemap), reference export helpers | Python, as in the reference |
 | `data/generated/` | Generated map, terrain, weather, naming, basemap and elevation packs | Built by `tools/` |
 | `reference/` | Recordings and golden data exported from the reference build | Built in G0.1 |
+| `learning/` | `HexToy`, a disposable Godot .NET toy that taught the toolchain in G0.2. It is not part of the port, and nothing references it | Nothing in the port |
 
 The split between `Core`, `Host` and `Presentation` may collapse into fewer projects if it turns out to cost more than it saves. The rule that matters is that none of them references Godot.
 

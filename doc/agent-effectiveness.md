@@ -24,3 +24,11 @@ Name a task by what it builds. Where a count is missing, write `Not recorded` an
 | Background survey | 0 | 0 | 0 | 0 | |
 | Peer link | 0 | 0 | 0 | 0 | |
 | Ready exchange | 0 | 0 | 0 | 0 | |
+| Learning record | 0 | 0 | 0 | 0 | |
+
+## Hypothesis
+
+The G0.2 milestone makes two claims. Neither has a verdict yet.
+
+- **Predicting where a Godot concept lives:** whether, by the end, you can predict if a concept belongs in a scene or a script, a node or a resource, a signal or a direct call. To be filled in by the user.
+- **Runtime-error loops per task fall between the first and last tasks:** the first client task, board and camera, had 0 runtime-error loops, and the last, ready exchange, had 0. No verdict is given here. The hours above are also to be filled in by the user.
