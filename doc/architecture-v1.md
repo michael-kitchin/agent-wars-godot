@@ -32,7 +32,7 @@ These rules do not bend. Everything else in this document may change as the port
 | `AgentWars.Godot` | The Godot 4.7 .NET project: scenes, rendering, input, UI, camera, the client side of the protocol | `AgentWars.Host`, `AgentWars.Presentation` |
 | `tools/` | Data pipelines (terrain, regions, weather, naming, basemap), reference export helpers | Python, as in the reference |
 | `data/generated/` | Generated map, terrain, weather, naming, basemap and elevation packs | Committed as zips with `SHA256SUMS`, and built by `tools/` |
-| `reference/` | Recordings and golden data exported from the reference build, described in [reference/README.md](../reference/README.md). It holds the H3 golden files and the reference's loaded maps and starting positions (`scenarios/`); the recordings are not made yet | Built in G0.1 |
+| `reference/` | Recordings and golden data exported from the reference build, described in [reference/README.md](../reference/README.md). It holds the H3 golden files and the reference's loaded maps and starting positions (`scenarios/`); the strategic rules exported from the running reference (`strategic-rules/`) and small extracts of two recorded matches (`recordings/`) | Built in G0.1 and G3.2 |
 | `learning/` | `HexToy`, a disposable Godot .NET toy that taught the toolchain in G0.2. It is not part of the port, and nothing references it | Nothing in the port |
 
 Every project targets `net10.0`, except the disposable toy in `learning/`. The solution and the strict analyzers are in place.
@@ -312,7 +312,7 @@ Two things change with multiplayer:
 
 The reference build supplies data, not code.
 
-- **Recorded turns.** The reference writes everything a turn needs when `AGENT_WARS_RECORD_FULL_DETAIL` is on. The flag is off by default, so only matches recorded with it count as reference matches (G0.1). The table below lists what each turn holds, and the reference's `doc/match-recording.md` at tag `v3.10.3` defines each event.
+- **Recorded turns.** The reference writes everything a turn needs when `AGENT_WARS_RECORD_FULL_DETAIL` is on. The flag is off by default, so only matches recorded with it count as reference matches (G0.1). The user chose two recorded global matches that have no end, one with fog off and one with fog on, in place of three finished ones; `reference/recordings/` holds extracts of them. The table below lists what each turn holds, and the reference's `doc/match-recording.md` at tag `v3.10.3` defines each event.
 - **Replay with recorded draws.** The replay RNG returns the recorded draws in order. If the port asks for a draw at a different point than the reference did, the test fails there, which exposes a step-order bug.
 - **Maps and starts are compared with the reference itself.** `reference/scenarios/` holds the 24 maps that the reference loads and the 35 matches that it starts, exported by running its engine. `ScenarioParityTests` loads each map and starts each recorded match, and compares the units, their birth fields and the control hex by hex. This stands before any recorded turn exists, and it covers the start, not a turn.
 - **Exact comparison.** Movement, control, production, casualties, infrastructure and briefing text are compared exactly, briefing text after whitespace normalization.

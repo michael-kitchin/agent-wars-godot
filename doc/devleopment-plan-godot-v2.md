@@ -86,7 +86,7 @@ Milestone names stay the same, because other documents refer to them.
 
 | Step | Milestones | Starts when | Ends when |
 |---|---|---|---|
-| Groundwork | G0, G1 and G2.1 | Built | The reference matches are recorded and the mockups are playtested. Neither holds up the start of step 1 |
+| Groundwork | G0, G1 and G2.1 | Built | Two recorded matches stand in for the three finished reference matches, and the mockups are playtested. Neither holds up the start of step 1 |
 | 1. Port the core | G2.2, G2.3 and G3 | Now | The core parity gate passes |
 | 2. Prove the map | G2.4 | G2.2 is done, then alongside the rest of step 1 | The map check passes, including the user's acceptance |
 | 3. Build the client and release it | G4 to G8 | Steps 1 and 2 have both ended, and the check that joins them passes | The first release is out and has passed its playtest (G8) |
@@ -117,7 +117,6 @@ Milestone names stay the same, because other documents refer to them.
 
 | Task | Needed by |
 |---|---|
-| Record the three reference matches (G0.1), read them for anything private, and add them to `reference/recordings/` | Core 2. The ported tests are enough to start without them |
 | Create an OpenRouter key with a spending limit, choose an inexpensive model, and approve the real AI-only matches | Core 4 |
 | Judge the map's look, exaggeration and projection (G2.4) | The end of step 2 |
 | Run the mockup playtest (G1.2) | The start of G4 |
@@ -145,7 +144,7 @@ The full design is in [architecture-v1.md](architecture-v1.md), and the multipla
 
 **Goal:** Freeze the reference, harvest the data only it can produce, and learn the Godot .NET toolchain on a throwaway project.
 
-**What you'll have at the end of G0:** A frozen, tagged reference build with recorded reference matches and golden data; a working Godot 4.7 .NET toolchain with Cursor rules and MCP servers; and a first set of agent-effectiveness numbers.
+**What you'll have at the end of G0:** A frozen, tagged reference build with two recorded matches and golden data; a working Godot 4.7 .NET toolchain with Cursor rules and MCP servers; and a first set of agent-effectiveness numbers.
 
 ### Milestone G0.1: Reference Freeze and Golden Data
 
@@ -154,7 +153,7 @@ The full design is in [architecture-v1.md](architecture-v1.md), and the multipla
 1. **Pin the reference.** The reference is tag `v3.10.3`, which has the same rules and prompts as 3.10.2 and adds full-detail recording. The leftover 3.10.2 execution plan has already been moved out of `.spec/`. From here on, fix Electron bugs only when they would corrupt reference data or embarrass a public match.
 2. **Extend the match recorder where parity needs it.** The recorder already writes frames per strategic turn and tactical beat, the committed orders of every owner, consultation summaries, and combat dice for playback (reference `doc/match-recording.md`). Add what the port's verification needs and the recorder lacks: every random draw in order (not only combat dice), each seat's view at the turn start, and every consultation's full briefing text and reply.
 3. **Export golden data.** From h3-js: `latLngToCell` for a few hundred sample points, and boundaries, children, rings, local IJ and grid paths for the cells of the global map and two regional maps. The reference's production code imports 18 h3-js functions, including three directed-edge functions used for range perimeters; cover each one.
-4. **Record reference matches.** At least one global and two regional matches with three or more sides, covering sealift and airlift, missiles, air strikes on each infrastructure type, fortifications, mercenaries, agreements and messages, and at least one tactical battle of each kind (human and AI-only).
+4. **Use two recorded matches.** On December 12, 2026 the user chose to use matches that don't have an end instead of recording three finished ones. There are two full-detail recordings of global matches with four AI sides: one with fog off and 14 resolved turns, and one with fog on and 13. `reference/recordings/` holds small extracts of both, with no prompt, reply or message. `recording:coverage` rejects a match without an end, so that check is no longer required. What the recordings don't cover is checked by other means: a regional map, a human seat, pursuit, desertion, rehire and dismissal by matches and passes exported from the running reference (`reference/strategic-rules/`) and by ported tests; a human battle, air strikes on airports and seaports, and an air drop under fog by ported tests and exported results, when those rules are ported; several human seats by the port's own tests. A match has no finished run, and the win rules have their own tests. A difference that nobody can explain is a bug. One that is explained and harmless may be written down and kept, because the user doesn't need the port to repeat every calculation of the Electron version. This never allows an expected value to be changed, or a comparison loosened, to hide a difference that isn't explained.
 
 **Hypothesis:** Each recorded turn holds everything the documents say a turn's outcome depends on. Check it against the reference combat rules and AI documents input by input before freezing.
 
@@ -165,7 +164,7 @@ The full design is in [architecture-v1.md](architecture-v1.md), and the multipla
 - **Reference build.** 3.10.3 adds the opt-in full-detail recording (`AGENT_WARS_RECORD_FULL_DETAIL`), the `recording:coverage` check and the `golden:h3` export, and the reference is pinned to it.
 - **Golden data.** The h3-js golden files are in `reference/h3/`, described in [reference/README.md](../reference/README.md).
 - **Input audit.** It is the section What a Turn's Outcome Depends On in the reference's `doc/match-recording.md`. It found no unrecorded input that changes a result.
-- **Still to do.** Play the three reference matches by following the reference's `doc/reference-matches.md`, check them with `recording:coverage`, and put them in `reference/recordings/`.
+- **Matches.** The user chose two recorded matches that have no end in place of three finished ones (December 12, 2026). Extracts of both are in `reference/recordings/`, and what they don't cover is listed under the fourth build item above.
 
 ### Milestone G0.2: Godot .NET Learning Project
 
@@ -331,11 +330,11 @@ Three checks, in the order they become available:
 
 1. **Ported tests.** The reference has about 730 test files, all for its engine and shared code. Port the ones that cover a slice with that slice, unchanged in meaning. Leave one out only with a recorded reason, such as a test that reads TypeScript source text or checks an Electron detail.
 2. **Golden data.** pocketken.H3 must match h3-js on every golden case, or each mismatch needs a verified workaround.
-3. **Recorded turns.** These wait for the reference matches from G0.1. Until those exist, say that a slice passes its ported tests only. Do not report it as matching the reference.
+3. **Recorded turns.** The two recorded matches in `reference/recordings/`, and the results exported from the running reference in `reference/strategic-rules/`. Where a slice has neither, say that it passes its ported tests only. Do not report it as matching the reference.
 
-Replay each recorded reference turn with its recorded draws and compare movement, control, production, casualties, infrastructure and briefing text exactly, with briefing text compared after whitespace normalization. Briefings are compared section by section from Core 3 on, and whole at Core 4, because they also cover messages, agreements and battles. The briefing comparison is the single most important check: AI behavior depends on it, and drift there is invisible in play.
+Compare each recorded reference turn with the port's result at two places, while the seats plan and after combat and movement, because units die in between until combat is ported, and compare movement, control, production, casualties, infrastructure and briefing text exactly, with briefing text compared after whitespace normalization. Briefings are compared section by section from Core 3 on, and whole at Core 4, because they also cover messages, agreements and battles. The briefing comparison is the single most important check: AI behavior depends on it, and drift there is invisible in play.
 
-**Several humans.** The recordings have at most one human seat, so they cannot check the rules that change for several. Write tests for those from [multiplayer-v1.md](multiplayer-v1.md). With one human seat or none, briefings and prompts must match the reference exactly, including its wording for "the player." Use the new wording only when a match has more than one human.
+**Several humans.** The recordings have no human seat, and the exported matches have at most one, so they cannot check the rules that change for several. Write tests for those from [multiplayer-v1.md](multiplayer-v1.md). With one human seat or none, briefings and prompts must match the reference exactly, including its wording for "the player." Use the new wording only when a match has more than one human.
 
 **Five and six sides.** The reference stops at four, so these matches have no recordings either. Test them against the rules for any number of sides, and never let them change a result or a prompt for two to four.
 
@@ -347,7 +346,7 @@ Replay each recorded reference turn with its recorded draws and compare movement
 
 Step 1 ends when:
 
-1. The verification suite passes for every reference turn, or each remaining mismatch is a documented correction.
+1. The verification suite passes for every turn of the recorded matches and every exported result, or each remaining mismatch is documented and explained.
 2. pocketken.H3 matches h3-js on the golden set, or every mismatch has a verified workaround.
 3. The console runner completes AI-only matches on the global map and at least five regional maps with two to four sides. They also complete with five and six sides on the global map and on one regional map that allows six. Scripted commanders must finish all of them first. The final run uses a real, inexpensive model on the user's limited key, after the user's go-ahead, and includes one six-sided match.
 4. A match saved at any point, including mid-battle, reloads and finishes with the same final state as an uninterrupted run, with AI replies replayed from the consultation log.

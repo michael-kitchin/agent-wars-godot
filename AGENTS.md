@@ -22,7 +22,7 @@ The design rules in [doc/architecture-v1.md](doc/architecture-v1.md) do not bend
 
 The reference is the Electron game at tag `v3.10.3` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3). A local clone usually sits beside this repository at `../agent-wars-public`. Its working tree may be newer than the tag, so read files at the tag, for example `git -C ../agent-wars-public show v3.10.3:doc/hybrid-ai.md`.
 
-Golden data exported from the reference is in `reference/`, including its loaded maps and starting positions, and match recordings will join it. [reference/README.md](reference/README.md) describes the formats.
+Golden data exported from the reference is in `reference/`, including its loaded maps and starting positions, the strategic rules exported from the running reference, and extracts of two recorded matches. [reference/README.md](reference/README.md) describes the formats.
 
 The reference is read-only from here. Never edit it as part of work in this repository.
 
@@ -87,9 +87,13 @@ When a check cannot run, such as when Godot is not installed, say so in your sum
 
 When you add a project, script, or check, add its command to this section.
 
-### Reference Scenario Data
+### Reference Data
 
 `reference/scenarios/` holds the reference's loaded maps and starting positions, and the parity tests read it. You only need to write it again when the reference tag changes. Run `node export-scenarios.cjs <output folder>` in a compiled copy of the reference at `v3.10.3`, with Node 24, and compare the hashes in the new `manifest.json` with the committed one. [reference/README.md](reference/README.md) has the steps to make the copy. The reference clone itself is only read.
+
+`reference/strategic-rules/` holds the movement, route, production and whole-turn results of the running reference. Write it again the same way, with `node export-strategic-rules.cjs <output folder>` in the same compiled copy. It takes about six minutes.
+
+`reference/recordings/` holds extracts of two recorded matches. Copy the recorded `.agentwars` files into a scratch folder first, and run `node extract-recorded-turns.cjs <output folder> <name>=<copy> ...` with Node 24 on the copies. The extractor reads no prompt, reply or message, and the matches themselves are never committed.
 
 ### Map Packs
 
