@@ -58,3 +58,4 @@ The G0.2 milestone makes two claims. Neither has a verdict yet. The user fills i
 | Distances across faces and map resolutions | 0 | 0 | 0 | 0 | |
 | Terrain cover rules | 0 | 0 | 0 | 0 | |
 | Map extent and Web Mercator | 0 | 0 | 0 | 0 | |
+| Naming contract and check | 0 | 0 | 0 | 0 | |

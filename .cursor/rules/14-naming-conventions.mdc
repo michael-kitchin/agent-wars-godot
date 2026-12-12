@@ -5,31 +5,14 @@ alwaysApply: true
 
 # 14 — Naming Conventions
 
-These are the naming rules until the C# naming contract planned in `doc/README.md` exists. When it does, follow it, and reduce this rule to its main points. When an identifier disagrees with the conventions, fix the identifier.
+The contract is `doc/naming-conventions.md`, and `AgentWars.Guardrails.Tests` checks it (`dotnet test AgentWars.Guardrails.Tests`). Read the contract before you add a project, file, type, or member. When an identifier disagrees with it, fix the identifier. Never exempt a real violation.
 
-## Casing
+## Main Points
 
-| Kind | Convention | Example |
-|---|---|---|
-| Projects and namespaces | PascalCase; the namespace matches the folder path | `AgentWars.Core.Combat` |
-| C# files and folders | PascalCase; one main type per file, with the same name | `CombatResolution.cs` |
-| Types, methods, properties, events, constants, enum members | PascalCase | `SubmitOrders`, `MaxSeats` |
-| Interfaces | `I` prefix | `ITransport` |
-| Parameters and local variables | camelCase | `seatId` |
-| Private fields | `_camelCase` | `_turnNumber` |
-| Methods that return a task | `Async` suffix | `SaveAsync` |
-| Godot scenes and the script on the scene's root | PascalCase, same name | `MapView.tscn`, `MapView.cs` |
-| Python files and functions | snake_case | `terrain_pack.py` |
-
-## Role Suffixes
-
-Use only these role suffixes: `Handler`, `Helpers`, `Guards`, `Adapter`, `Pipeline`, and `Core`. Do not use the banned suffixes `Utils`, `Impl`, `Manager`, `Service`, `Processor`, or `Controller`. Name a type after what it does or holds, such as `HostSession` or `CommanderPool`.
-
-Names that Godot, .NET, or a library requires are exempt, such as the `EventHandler` suffix on a `[Signal]` delegate.
-
-## Other Rules
-
-- Use the reference build's word for a game concept, so the two codebases can be searched side by side. Change the casing, not the word.
-- Do not put milestone or tool-group numbers in identifiers.
-- Do not rename frozen string values, such as LLM tool names, standing-order and envelope action strings, prompt headings, SQL columns, vendor JSON fields, and keys in the generated data packs. When a C# property maps to one, give the property a C# name and set the frozen name explicitly, for example with `[JsonPropertyName("max_tokens")]`.
-- Do not put plan, workflow, or spec phase identifiers into product code, comments, configuration, or analyzer messages (see rule 12).
+- PascalCase for projects, folders, namespaces, files, types, methods, properties, events, enum members, and constants. The namespace matches the folder path, and a file holds a type of its own name.
+- camelCase for parameters and locals, `_camelCase` for private fields, `I` for interfaces, and `Async` on methods that return a task.
+- Role suffixes are only `Handler`, `Helpers`, `Guards`, `Adapter`, `Pipeline`, and `Core`. The banned suffixes are `Utils`, `Impl`, `Manager`, `Service`, `Processor`, and `Controller`.
+- Use the reference build's word for a game concept. Say strategic or tactical, never `Res1` or `Res4`.
+- Do not put plan, milestone, or tool-group numbers into identifiers (see rule 12).
+- Do not rename frozen string values, such as LLM tool names, action strings, prompt headings, SQL columns, vendor JSON fields, and keys in the data packs. Give the C# property a C# name and set the frozen name explicitly, for example with `[JsonPropertyName("max_tokens")]`.
+- Names that Godot, .NET, or a library requires are exempt, such as members marked `override`.

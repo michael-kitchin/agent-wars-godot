@@ -18,6 +18,7 @@ Product, design and mechanics documentation for the Godot port of Agent Wars. Th
 | [ux-specification.md](ux-specification.md) | What the Godot client shows and how it behaves: modes, the screen inventory against the reference UX suite, and the surfaces for several humans. Mockups are on the [design canvas](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB), with PNG copies in [.spec/mockups](../.spec/mockups/) | **Draft (G1),** with the December 11, 2026 decisions. Reference element documents apply until port ones exist |
 | [combat-rules-v4.md](combat-rules-v4.md) | Combat, movement, production, fog, lift, missiles, economy, win rules and tactical battles | **Current rules,** carried over from the reference with port notes. Reference symbols until parity |
 | [licensing-and-data-v1.md](licensing-and-data-v1.md) | What the port takes, replaces and must credit, and the checks that enforce it | **Plan.** [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) grows as dependencies are added. Its check is not built yet |
+| [naming-conventions.md](naming-conventions.md) | How projects, files, namespaces and symbols are named in C#, the role suffixes, the frozen names, and the check that enforces them | **Current.** Enforced by `dotnet test AgentWars.Guardrails.Tests` |
 | [terrain-pipeline.md](terrain-pipeline.md) | What the generated map packs hold, the resolutions, the regional packs and the rules for them. No C# code reads them yet | **Current,** until the map loader replaces it with what the code does |
 | [agent-effectiveness.md](agent-effectiveness.md) | Counts of build-fix loops, runtime-error loops, audit-fix cycles and correction prompts per task, so later milestones have numbers to compare with | **Living record.** Started in G0.2 |
 
@@ -45,7 +46,7 @@ The reference repository's `doc/` folder is the port's primary input. Each refer
 | `ux-specification.md` | [ux-specification.md](ux-specification.md), with the screen inventory and the multiplayer surfaces | Draft done (G1) |
 | `ux/` (33 element documents) | `ux/`, translated to Godot terms, each one just before its screen is built | G4, and G5 for the three tactical battle documents |
 | `ui-style-guide.md` | `ui-style-guide.md` | Start of G4 |
-| `naming-conventions.md` and `naming-conventions-contract-v1.md` | A C# naming contract | G2 |
+| `naming-conventions.md` and `naming-conventions-contract-v1.md` | [naming-conventions.md](naming-conventions.md), one C# naming contract, checked by `AgentWars.Guardrails.Tests` | Done (G2.2) |
 | `terrain-pipeline.md` | [terrain-pipeline.md](terrain-pipeline.md), without the Electron parts | Done (G2.2) |
 | `game-size-unit-caps.md`, `region-vs-region.md`, `region-summary-1.md` | Same names, or folded into the combat rules | G3 |
 | `hybrid-ai.md`, `ai-tools.md`, `ai-commander-prompts/` | Same names | G3 |

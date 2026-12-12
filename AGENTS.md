@@ -51,6 +51,7 @@ $env:GODOT_PATH = [Environment]::GetEnvironmentVariable('GODOT_PATH', 'User')
 dotnet build
 dotnet test AgentWars.Core.Tests
 dotnet test AgentWars.Presentation.Tests
+dotnet test AgentWars.Guardrails.Tests
 dotnet test AgentWars.Host.Tests --filter "Category!=TwoProcess"
 dotnet build learning/HexToy/HexToy.slnx
 dotnet test learning/HexToy/HexToy.Logic.Tests
