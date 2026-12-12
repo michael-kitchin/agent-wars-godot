@@ -1,6 +1,19 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://exnfciqn2y52"]
 
-[ext_resource type="Script" path="res://Main.cs" id="1_main"]
+[ext_resource type="Script" path="res://Main.cs" id="1_5o6dl"]
+[ext_resource type="Script" path="res://HexBoardView.cs" id="2_ip4k7"]
+[ext_resource type="Script" path="res://CameraRig.cs" id="3_aly7h"]
 
-[node name="Main" type="Node3D"]
-script = ExtResource("1_main")
+[node name="Main" type="Node3D" unique_id=726687262]
+script = ExtResource("1_5o6dl")
+
+[node name="HexBoardView" type="Node3D" parent="." unique_id=2131134384]
+script = ExtResource("2_ip4k7")
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=1191128749]
+script = ExtResource("3_aly7h")
+
+[node name="Camera" type="Camera3D" parent="CameraRig" unique_id=255459432]
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=893613494]
+transform = Transform3D(0.8660254, -0.43301272, 0.24999999, 0, 0.49999997, 0.86602545, -0.5, -0.75, 0.43301266, 0, 0, 0)

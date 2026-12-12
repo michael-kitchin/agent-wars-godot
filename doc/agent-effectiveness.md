@@ -19,3 +19,4 @@ Name a task by what it builds. Where a count is missing, write `Not recorded` an
 | Project skeleton | 0 | 0 | 0 | 0 | |
 | MCP servers | 0 | 0 | 0 | 0 | |
 | Hex geometry | 1 | 0 | 0 | 0 | |
+| Board and camera | 0 | 0 | 0 | 0 | |

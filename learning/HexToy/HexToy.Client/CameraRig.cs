@@ -1,0 +1,160 @@
+using Godot;
+using HexToy.Logic;
+
+namespace HexToy.Client;
+
+/// <summary>A tilted camera on a rig that pans over the ground plane and zooms with the wheel.</summary>
+/// <remarks>
+/// <para>Purpose: Gives the player a view of the board and turns screen positions into plane positions.</para>
+/// <para>When to use: It is a child of the main scene, with a <c>Camera</c> child; call <see cref="SetBounds"/> once the board size is known.</para>
+/// <para>Expected outcome: WASD or the arrow keys pan the rig, the wheel zooms, and the rig never leaves the bounds.</para>
+/// </remarks>
+public sealed partial class CameraRig : Node3D
+{
+    /// <summary>Angle the camera looks down at, in degrees.</summary>
+    private const float TiltDegrees = 55f;
+
+    /// <summary>Extra room beyond the board's extent that the rig may pan into.</summary>
+    private const float PanMargin = 2f;
+
+    /// <summary>The camera that does the viewing and the picking.</summary>
+    private Camera3D _camera = null!;
+
+    /// <summary>How far the camera sits from the rig's origin along its line of sight.</summary>
+    private float _distance;
+
+    /// <summary>Farthest the rig may pan from the origin along each axis.</summary>
+    private float _panLimit = PanMargin;
+
+    /// <summary>How fast the rig pans, in units a second.</summary>
+    [Export]
+    public float PanSpeed { get; set; } = 8f;
+
+    /// <summary>How much one wheel notch changes the camera distance.</summary>
+    [Export]
+    public float ZoomStep { get; set; } = 1f;
+
+    /// <summary>Nearest the camera may come to the rig's origin.</summary>
+    [Export]
+    public float NearestDistance { get; set; } = 4f;
+
+    /// <summary>Farthest the camera may sit from the rig's origin.</summary>
+    [Export]
+    public float FarthestDistance { get; set; } = 20f;
+
+    public override void _Ready()
+    {
+        _camera = GetNode<Camera3D>("Camera");
+        _camera.Current = true;
+        _distance = (NearestDistance + FarthestDistance) / 2f;
+        ApplyDistance();
+    }
+
+    public override void _Process(double delta)
+    {
+        Vector2 direction = Vector2.Zero;
+        if (Input.IsKeyPressed(Key.W) || Input.IsKeyPressed(Key.Up))
+        {
+            direction.Y -= 1f;
+        }
+
+        if (Input.IsKeyPressed(Key.S) || Input.IsKeyPressed(Key.Down))
+        {
+            direction.Y += 1f;
+        }
+
+        if (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left))
+        {
+            direction.X -= 1f;
+        }
+
+        if (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right))
+        {
+            direction.X += 1f;
+        }
+
+        if (direction == Vector2.Zero)
+        {
+            return;
+        }
+
+        Vector2 step = direction.Normalized() * PanSpeed * (float)delta;
+        Position = new Vector3(
+            Mathf.Clamp(Position.X + step.X, -_panLimit, _panLimit),
+            Position.Y,
+            Mathf.Clamp(Position.Z + step.Y, -_panLimit, _panLimit));
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (@event is not InputEventMouseButton { Pressed: true } click)
+        {
+            return;
+        }
+
+        if (click.ButtonIndex == MouseButton.WheelUp)
+        {
+            _distance -= ZoomStep;
+        }
+        else if (click.ButtonIndex == MouseButton.WheelDown)
+        {
+            _distance += ZoomStep;
+        }
+        else
+        {
+            return;
+        }
+
+        ApplyDistance();
+        GetViewport().SetInputAsHandled();
+    }
+
+    /// <summary>Limits how far the rig may pan.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the player from panning away from the board without the rig knowing the board.</para>
+    /// <para>When to use: Once after the board is built, with the largest distance of a hex center from the origin.</para>
+    /// <para>Expected outcome: The rig clamps to the extent plus a fixed margin on each axis.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The extent is negative or not finite.</exception>
+    public void SetBounds(double extent)
+    {
+        if (!double.IsFinite(extent) || extent < 0.0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(extent), extent, "The extent must be finite and not negative.");
+        }
+
+        _panLimit = (float)extent + PanMargin;
+        Position = new Vector3(
+            Mathf.Clamp(Position.X, -_panLimit, _panLimit),
+            Position.Y,
+            Mathf.Clamp(Position.Z, -_panLimit, _panLimit));
+    }
+
+    /// <summary>Finds where a screen position meets the ground plane.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns a click into a point the engine-free logic understands. It casts a ray from the camera and intersects it with the plane at height zero.</para>
+    /// <para>When to use: On a mouse click, before asking the layout which hex was hit.</para>
+    /// <para>Expected outcome: The plane point, or null when the ray misses the plane, such as when it points at the sky.</para>
+    /// </remarks>
+    public PlanePoint? PickPlane(Vector2 screenPosition)
+    {
+        Vector3 origin = _camera.ProjectRayOrigin(screenPosition);
+        Vector3 direction = _camera.ProjectRayNormal(screenPosition);
+        Vector3? hit = new Plane(Vector3.Up, 0f).IntersectsRay(origin, direction);
+        return hit is { } point ? new PlanePoint(point.X, point.Z) : null;
+    }
+
+    /// <summary>Clamps the distance and moves the camera to match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Places the camera on its line of sight at the current distance, looking at the rig's origin.</para>
+    /// <para>When to use: After the distance changes.</para>
+    /// <para>Expected outcome: The camera sits between the nearest and farthest distances, tilted down.</para>
+    /// </remarks>
+    private void ApplyDistance()
+    {
+        _distance = Mathf.Clamp(_distance, NearestDistance, FarthestDistance);
+        float tilt = Mathf.DegToRad(TiltDegrees);
+        _camera.Position = new Vector3(0f, _distance * Mathf.Sin(tilt), _distance * Mathf.Cos(tilt));
+        _camera.RotationDegrees = new Vector3(-TiltDegrees, 0f, 0f);
+    }
+}
