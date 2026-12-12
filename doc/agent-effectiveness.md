@@ -53,3 +53,4 @@ The G0.2 milestone makes two claims. Neither has a verdict yet. The user fills i
 |---|---|---|---|---|---|
 | Seat ceiling | 0 | 0 | 0 | 0 | |
 | Map packs and checksums | 0 | 0 | 0 | 0 | |
+| Data pipelines | 0 | 0 | 0 | 0 | |

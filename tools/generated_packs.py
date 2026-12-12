@@ -23,7 +23,7 @@ PACK_SUFFIXES: Final[tuple[str, ...]] = (".zip", ".webp")
 REGIONS_FOLDER: Final[str] = "regions"
 QA_FOLDER: Final[str] = "qa"
 
-# From scripts/generated-data-manifest.cjs at the reference tag v3.10.3.
+# From the reference build's global generated-data manifest at tag v3.10.3.
 GLOBAL_JSON_FILES: Final[tuple[str, ...]] = (
     "terrain_res1_metadata.json",
     "terrain_res4_metadata.json",
@@ -35,7 +35,7 @@ GLOBAL_JSON_FILES: Final[tuple[str, ...]] = (
     "terrain_res4_road_rail_vectors.json",
 )
 
-# From scripts/generated-regional-manifest.cjs at the reference tag v3.10.3.
+# From the reference build's regional manifest at tag v3.10.3.
 REGIONAL_JSON_FILES: Final[tuple[str, ...]] = (
     "region_manifest.json",
     "terrain_res_s_metadata.json",

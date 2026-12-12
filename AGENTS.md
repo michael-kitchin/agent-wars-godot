@@ -58,7 +58,9 @@ dotnet test learning/HexToy/HexToy.Logic.Tests
 python tools/check_scene.py
 python learning/HexToy/check_scene.py
 python -m tools.generated_packs verify
+python -m pip install -r tools/basemap_pipeline/requirements.txt -c tools/pipeline-constraints.txt
 python -m unittest discover -s tools/tests -t . -p "test_*.py"
+foreach ($name in 'terrain','weather','regional','basemap','naming') { python -m unittest discover -s "tools/${name}_pipeline/tests" -t . -p "test_*.py" }
 ```
 
 A fresh clone holds only the zipped map packs in `data/generated/`. `python -m tools.generated_packs unpack` extracts the eight global ones, and `unpack --region ID` a region's ten. `python -m tools.generated_packs zip` rebuilds a zip and updates `SHA256SUMS`, and `verify` checks them all. Nothing builds or tests against extracted JSON.
