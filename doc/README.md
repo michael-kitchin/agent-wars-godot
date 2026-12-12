@@ -26,7 +26,7 @@ Product, design and mechanics documentation for the Godot port of Agent Wars. Th
 
 - **Rules and mechanics, before the core parity gate (G3):** the reference engine at tag `v3.10.3` is first authority. When a document here disagrees with it, the reference code is right and the document is fixed.
 - **Rules and mechanics, after the gate:** the C# engine in this repository is first authority, as `src/` is in the reference.
-- **User-visible behavior:** once this repository has a UX suite (phase G1), it is normative. A mismatch is either a code bug or an intended change, and the change that alters behavior updates the document.
+- **User-visible behavior:** [ux-specification.md](ux-specification.md) is normative. For an element with no document in `ux/` yet, the reference element document applies, as changed by the specification. A mismatch is either a code bug or an intended change, and the change that alters behavior updates the document.
 - **Intent:** the game vision states intent. Where it disagrees with the combat rules on a number, the combat rules win.
 
 ---
@@ -41,8 +41,9 @@ The reference repository's `doc/` folder is the port's primary input. Each refer
 | `market-research.md` (dated) | [market-fit-v1.md](market-fit-v1.md) | Done |
 | `devleopment-plan-v3.4.md` (historical) | [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md) | Done |
 | `combat-rules-v3.md` | [combat-rules-v4.md](combat-rules-v4.md) | Done |
-| `ux-specification.md` and `ux/` (33 element documents) | [ux-specification.md](ux-specification.md) (first pass) and `ux/`, translated to Godot terms, plus multiplayer surfaces | G1 |
-| `ui-style-guide.md` | `ui-style-guide.md` | G1 |
+| `ux-specification.md` | [ux-specification.md](ux-specification.md), with the screen inventory and the multiplayer surfaces | Draft done (G1) |
+| `ux/` (33 element documents) | `ux/`, translated to Godot terms, each one just before its screen is built | G4, and G5 for the three tactical battle documents |
+| `ui-style-guide.md` | `ui-style-guide.md` | Start of G4 |
 | `naming-conventions.md` and `naming-conventions-contract-v1.md` | A C# naming contract | G2 |
 | `terrain-pipeline.md` | `terrain-pipeline.md` | G2 |
 | `game-size-unit-caps.md`, `region-vs-region.md`, `region-summary-1.md` | Same names, or folded into the combat rules | G3 |

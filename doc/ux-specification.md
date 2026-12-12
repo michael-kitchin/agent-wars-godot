@@ -28,7 +28,7 @@ The boards use the reference's sample values (dates like "October, Year 2", game
 
 ## Status and Authority
 
-Until the element documents exist in this repository's `doc/ux/`, the reference element document at tag `v3.10.3` is the requirement for each element, as changed by the tables below. When a port element document is written, it replaces the reference link in the routing table.
+Until the element documents exist in this repository's `doc/ux/`, the reference element document at tag `v3.10.3` is the requirement for each element, as changed by the tables below. When a port element document is written, it replaces the reference link in the routing table. Each one is written just before its screen is built, in G4 or G5 of the [development plan](devleopment-plan-godot-v2.md).
 
 Each port element document uses the reference's fixed heading set: Purpose, Availability, Information Displayed, Inputs and Responses, States, Invariants, Strategic and Tactical Differences, Related Documents, Known Deviations, Open Questions, Code Entry Points. It adds one heading, **Several Humans**, after Strategic and Tactical Differences.
 
@@ -128,7 +128,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 
 ### Cross-Cutting
 
-The reference's five cross-cutting documents (`modes-and-transitions.md`, `selection-model.md`, `input-map.md`, `order-lifecycle.md`, `notifications-and-feedback.md`) become port documents in G1. The Interaction Model above replaces the mode list. The selection model, input map and order lifecycle carry over unchanged except that "human units" means this seat's units.
+The reference's five cross-cutting documents (`modes-and-transitions.md`, `selection-model.md`, `input-map.md`, `order-lifecycle.md`, `notifications-and-feedback.md`) become port documents at the start of G4, before the first screen is built. Until then the reference documents apply. The Interaction Model above replaces the mode list. The selection model, input map and order lifecycle carry over unchanged except that "human units" means this seat's units.
 
 ### Map Look
 
