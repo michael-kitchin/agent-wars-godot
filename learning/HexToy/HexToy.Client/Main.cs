@@ -46,6 +46,10 @@ public sealed partial class Main : Node3D
         runner.StatusChanged += statusPanel.ShowSurvey;
         statusPanel.SurveyToggled += runner.Toggle;
 
+        var session = GetNode<PeerSession>("PeerSession");
+        session.StatusChanged += statusPanel.ShowPeer;
+        session.Start(ReadLaunchOptions(statusPanel));
+
         // Keep this call last: the load check waits for this line.
         ToyLog.Info("HexToy ready");
     }
@@ -64,6 +68,26 @@ public sealed partial class Main : Node3D
         else if (click.ButtonIndex == MouseButton.Right && HexUnder(click.Position) is { } target)
         {
             ApplyState(_state.MoveToken(target));
+        }
+    }
+
+    /// <summary>Reads the launch options from the arguments after <c>--</c>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a typo from stopping the toy: a bad argument is logged and shown, and the copy plays alone.</para>
+    /// <para>When to use: Once at startup.</para>
+    /// <para>Expected outcome: The parsed options, or solo options after a bad argument.</para>
+    /// </remarks>
+    private static LaunchOptions ReadLaunchOptions(StatusPanel statusPanel)
+    {
+        try
+        {
+            return LaunchOptions.Parse(OS.GetCmdlineUserArgs());
+        }
+        catch (ArgumentException exception)
+        {
+            ToyLog.Error("Bad launch argument", exception);
+            statusPanel.ShowPeer(exception.Message);
+            return new LaunchOptions(PeerRole.Solo, LaunchOptions.DefaultPort);
         }
     }
 

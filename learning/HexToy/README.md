@@ -18,6 +18,15 @@ python learning/HexToy/check_scene.py
 
 The last line is the load check. Godot exits with code 0 even when a script throws, so the check reads the output and fails on error lines or a missing `HexToy ready` line.
 
+## Two Copies
+
+Start the host first or the joiner first; the joiner keeps trying for 30 seconds. Each copy sends one ready message when it connects, and logs `HexToy peer ready:` followed by the other copy's role. The `--` is required, because Godot's user arguments are the ones after it. The port defaults to 47820, and the link accepts only connections from the same machine.
+
+```powershell
+& $env:GODOT_PATH --path learning/HexToy/HexToy.Client -- --role=host --port=47820
+& $env:GODOT_PATH --path learning/HexToy/HexToy.Client -- --role=join --port=47820
+```
+
 ## Cursor Checklist
 
 Only the user ticks these boxes.
