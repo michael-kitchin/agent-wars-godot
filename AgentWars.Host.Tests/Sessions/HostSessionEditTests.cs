@@ -1,7 +1,10 @@
 using AgentWars.Core.Edits;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Movement;
 using AgentWars.Core.Orders;
+using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
+using AgentWars.Core.State;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Tests.Support;
@@ -112,6 +115,33 @@ public sealed class HostSessionEditTests(MapFixture maps) : IClassFixture<MapFix
         RequestRejected refused = await first.WaitForAsync<RequestRejected>(_ => true);
 
         Assert.Equal(RejectionReason.StaleTurn, refused.Reason);
+    }
+
+    /// <summary>A queue edit that applies in part gives the reason and then the new queue.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rules keep the entries that fit, so a rejection alone would leave the client with a queue it no longer has.</para>
+    /// <para>When to use: Run it after a change to how edits are answered.</para>
+    /// <para>Expected outcome: A rejection for the ship, and after it a view whose queue holds the infantry only.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task PartlyAppliedQueueEditIsExplainedAndShown()
+    {
+        HexCell hex = default;
+        await using var harness = new SessionTestHarness(maps.Map, "HH", prepare: state =>
+        {
+            hex = state.Control.First(pair => pair.Value == Owner.Of(new SeatId(1)) && BuildRules.AvailableItems(maps.Map, state, pair.Key, new HashSet<HexCell>()) is var items && items.Contains(QueueItem.Infantry) && !items.Contains(QueueItem.Naval)).Key;
+            return state;
+        });
+        TestClient first = await harness.ConnectSeatedClientAsync(1);
+        await first.WaitForViewAsync(_ => true);
+
+        await first.SendAsync(new EditRequest(1, new SetQueueEdit(hex, [new QueueEntry(QueueItem.Infantry, 7), new QueueEntry(QueueItem.Naval, 1)])));
+        RequestRejected refusal = await first.WaitForAsync<RequestRejected>(_ => true);
+        SeatViewUpdate after = await first.WaitForViewAsync(_ => true);
+
+        Assert.Equal(RejectionReason.InvalidEdit, refusal.Reason);
+        Assert.Equal([new QueueEntry(QueueItem.Infantry, 7)], after.View.Own.Queues.Single(plan => plan.Cell == hex).Queue);
     }
 
     /// <summary>Makes an edit that the rules accept on turn 1: a march of the first unit to its first step.</summary>

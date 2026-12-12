@@ -154,7 +154,8 @@ public static class MoveRules
             return UnitOffMap;
         }
 
-        int? distance = HexLines.Distance(unit.Cell, move.To);
+        // HexLines has no answer for some pairs near a pentagon. The reference falls back to a search there, and so does HexRange.
+        int? distance = HexRange.Distance(unit.Cell, move.To);
         if (distance is null)
         {
             return NoDistance;
@@ -250,7 +251,7 @@ public static class MoveRules
         bool listed = unit.Type == UnitType.Armor && distance > 0 && OneTurnMoves.Destinations(ground, UnitType.Armor, unit.Cell).Contains(to);
         if (distance > 0 && !listed)
         {
-            if (HexLines.StraightPath(unit.Cell, to) is not { } path)
+            if (HexRange.Path(unit.Cell, to) is not { } path)
             {
                 return NoDistance;
             }
@@ -267,6 +268,6 @@ public static class MoveRules
             }
         }
 
-        return unit.Type == UnitType.Armor && distance > 0 && !OneTurnMoves.Destinations(ground, UnitType.Armor, unit.Cell).Contains(to) ? ArmorMoveEnds : null;
+        return unit.Type == UnitType.Armor && distance > 0 && !listed ? ArmorMoveEnds : null;
     }
 }

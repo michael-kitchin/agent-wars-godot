@@ -401,13 +401,14 @@ public sealed class HostSession
     /// <remarks>
     /// <para>Purpose: Decides the seat from the connection, then claims, edits, commits or withdraws.</para>
     /// <para>When to use: For each request the loop reads.</para>
-    /// <para>Expected outcome: An accepted request sends new views to every seated client, except an edit that only its own seat hears about. A rejection goes back only to the sender and changes nothing.</para>
+    /// <para>Expected outcome: An accepted request sends new views to every seated client, except an edit that only its own seat hears about. A rejection goes back only to the sender. It changes nothing, except that a queue edit may apply in part: its seat then gets the rejection and after it a new view.</para>
     /// </remarks>
     /// <param name="client">The connection that sent the request.</param>
     /// <param name="request">The request.</param>
     /// <exception cref="InvalidOperationException">The type is one the loop does not know, which means a type was added without a case here.</exception>
     private void HandleRequest(ClientConnection client, ClientMessage request)
     {
+        MatchState before = _match.State;
         RequestRejected? rejection = (request, _claims.SeatOf(client)) switch
         {
             (ClaimSeatRequest claim, _) => _claims.TryClaim(client, claim.Seat) is { } reason ? new RequestRejected(reason, $"{claim.Seat} cannot be claimed.") : null,
@@ -421,6 +422,12 @@ public sealed class HostSession
         {
             GameLog.Debug("Rejected a {0}: {1}", request.GetType().Name, rejection.Reason);
             client.Send(rejection);
+            if (!ReferenceEquals(before, _match.State) && _claims.SeatOf(client) is { } partlyApplied)
+            {
+                // A queue edit keeps the entries that fit and refuses the rest, so the seat must see the queue it now has.
+                client.Send(new SeatViewUpdate(_match.ViewFor(partlyApplied), Statuses()));
+            }
+
             return;
         }
 
@@ -470,7 +477,7 @@ public sealed class HostSession
     /// <remarks>
     /// <para>Purpose: Checks the turn and that the seat is not Ready, then applies the edit to the state. Only the edit rules decide whether it is legal.</para>
     /// <para>When to use: Called by <see cref="HandleRequest"/>.</para>
-    /// <para>Expected outcome: Null when the edit was applied, or the rejection to send with the reason text. A rejection changes nothing.</para>
+    /// <para>Expected outcome: Null when the edit was applied in full, or the rejection to send with the reason text. A rejection changes nothing, except that a queue edit keeps the entries that fit.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The seat of the connection.</param>
@@ -487,7 +494,7 @@ public sealed class HostSession
             return new RequestRejected(RejectionReason.SeatReady, "Withdraw your Ready before you edit.");
         }
 
-        string? refusal = edit.Edit is null ? "The edit is empty." : _match.ApplyEdit(seat, edit.Edit);
+        string? refusal = _match.ApplyEdit(seat, edit.Edit);
         return refusal is null ? null : new RequestRejected(RejectionReason.InvalidEdit, refusal);
     }
 

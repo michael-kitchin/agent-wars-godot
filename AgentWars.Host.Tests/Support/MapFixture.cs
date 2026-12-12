@@ -6,7 +6,7 @@ namespace AgentWars.Host.Tests.Support;
 /// <remarks>
 /// <para>Purpose: Loading a map reads and checks several packs, so a class shares one loaded map through xUnit instead of a static field.</para>
 /// <para>When to use: Declare <c>IClassFixture&lt;MapFixture&gt;</c> on a test class and take the fixture in its constructor.</para>
-/// <para>Expected outcome: The Western Europe map, a land map with room to march, which takes up to six sides.</para>
+/// <para>Expected outcome: The Western Europe map, a land map with room to march, which takes up to four sides.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class MapFixture

@@ -127,7 +127,7 @@ public static class ProductionPass
         /// <para>Expected outcome: One tally for each seat.</para>
         /// <para>Exceptions: None.</para>
         /// </remarks>
-        private readonly Dictionary<SeatId, Tally> _tallies = [];
+        private readonly Dictionary<SeatId, ProductionTally> _tallies = [];
 
         /// <summary>The units to create after the last hex.</summary>
         /// <remarks>
@@ -156,7 +156,7 @@ public static class ProductionPass
             _caps = UnitCaps.ForSize(state.Settings.Size);
             foreach (MatchSeat seat in state.Seats)
             {
-                _tallies[seat.Id] = new Tally();
+                _tallies[seat.Id] = new ProductionTally();
                 _unitHexes[seat.Id] = [.. state.Units.Where(unit => unit.Owner == Owner.Of(seat.Id)).Select(unit => unit.Cell)];
             }
 
@@ -347,7 +347,7 @@ public static class ProductionPass
 
             int cost = BuildRules.ItemCost(rules, keep);
             int count = cost <= 0 ? 1 : Math.Clamp(run.Points / cost, 1, BuildRules.MaxEntryCount);
-            run.Queue.Add(new Entry(keep, count));
+            run.Queue.Add(new HexRunEntry(keep, count));
             return true;
         }
 
@@ -363,7 +363,7 @@ public static class ProductionPass
         /// <param name="simulated">The unit counts of the seat as this hex sees them.</param>
         private bool SpendFirst(HexRun run, MapRules rules, Dictionary<UnitType, int> simulated)
         {
-            Entry entry = run.Queue[0];
+            HexRunEntry entry = run.Queue[0];
             int cost = BuildRules.ItemCost(rules, entry.Item);
             int built;
             switch (entry.Item)
@@ -442,7 +442,7 @@ public static class ProductionPass
             QueueItem? keep = run.Keep is null ? null : run.Queue.Count > 0 ? run.Queue[^1].Item : run.LastDepleted ?? run.Keep;
             ImmutableArray<QueueEntry> queue = [.. run.Queue.Select(entry => new QueueEntry(entry.Item, entry.Count))];
             _state = _state.WithProduction(hex, new HexProduction(queue, reasons.Count > 0 ? 0 : Math.Max(0, run.Points), keep));
-            Tally tally = _tallies[seat];
+            ProductionTally tally = _tallies[seat];
             if (run.Fortifications > 0)
             {
                 ImmutableArray<HexCell> picked = FortificationPlacement.Pick(_random, _state.Seed, _state.TurnNumber, hex, fortifiable, run.Fortifications);
@@ -476,7 +476,7 @@ public static class ProductionPass
         /// <param name="seat">The seat.</param>
         /// <param name="run">The run of the hex.</param>
         /// <param name="tally">What the seat has built.</param>
-        private void Spawn(HexCell hex, SeatId seat, HexRun run, Tally tally)
+        private void Spawn(HexCell hex, SeatId seat, HexRun run, ProductionTally tally)
         {
             foreach (UnitType type in run.Spawned)
             {
@@ -523,7 +523,7 @@ public static class ProductionPass
             ImmutableArray<MatchSeat>.Builder seats = ImmutableArray.CreateBuilder<MatchSeat>();
             foreach (MatchSeat seat in current.Seats)
             {
-                Tally tally = _tallies[seat.Id];
+                ProductionTally tally = _tallies[seat.Id];
                 ImmutableArray<QueuePause> pauses = [.. tally.Pauses.OrderBy(pause => pause.Cell)];
                 reports.Add(new ProductionReport(
                     seat.Id,
@@ -537,189 +537,5 @@ public static class ProductionPass
 
             return (current with { Seats = seats.ToImmutable() }, reports.ToImmutable());
         }
-    }
-
-    /// <summary>One line of a queue as it is worked on.</summary>
-    /// <remarks>
-    /// <para>Purpose: Lets the loop change a count in place.</para>
-    /// <para>When to use: By the build loop.</para>
-    /// <para>Expected outcome: An immutable value that the loop replaces.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="Item">The item.</param>
-    /// <param name="Count">How many are left.</param>
-    private readonly record struct Entry(QueueItem Item, int Count);
-
-    /// <summary>The working data of one hex.</summary>
-    /// <remarks>
-    /// <para>Purpose: Collects what the build loop changes for the hex.</para>
-    /// <para>When to use: By the build loop and the step that settles a hex.</para>
-    /// <para>Expected outcome: A mutable object that lives for one hex.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private sealed class HexRun
-    {
-        /// <summary>Starts the working data of a hex.</summary>
-        /// <remarks>
-        /// <para>Purpose: Copies the queue and the kept item.</para>
-        /// <para>When to use: At the start of the build loop.</para>
-        /// <para>Expected outcome: Working data equal to what the hex had.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        /// <param name="production">What the hex had in production.</param>
-        /// <param name="points">The points available.</param>
-        /// <param name="fortifiableLeft">The cells that can still be fortified.</param>
-        public HexRun(HexProduction production, int points, int fortifiableLeft)
-        {
-            Queue = [.. production.Queue.Select(entry => new Entry(entry.Item, entry.Count))];
-            Keep = production.KeepBuilding;
-            Points = points;
-            FortifiableLeft = fortifiableLeft;
-        }
-
-        /// <summary>The entries still to build.</summary>
-        /// <remarks>
-        /// <para>Purpose: The queue as the loop works on it.</para>
-        /// <para>When to use: By the build loop.</para>
-        /// <para>Expected outcome: The entries in order.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        public List<Entry> Queue { get; }
-
-        /// <summary>The kept item.</summary>
-        /// <remarks>
-        /// <para>Purpose: Refills the queue, and is cleared when the hex cannot build it.</para>
-        /// <para>When to use: By the build loop.</para>
-        /// <para>Expected outcome: The item or null.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        public QueueItem? Keep { get; set; }
-
-        /// <summary>The points left.</summary>
-        /// <remarks>
-        /// <para>Purpose: Goes down as items are built.</para>
-        /// <para>When to use: By the build loop.</para>
-        /// <para>Expected outcome: A number that is not negative.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        public int Points { get; set; }
-
-        /// <summary>The cells that can still be fortified.</summary>
-        /// <remarks>
-        /// <para>Purpose: Limits fortifications.</para>
-        /// <para>When to use: By the build loop.</para>
-        /// <para>Expected outcome: A number that is not negative.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        public int FortifiableLeft { get; set; }
-
-        /// <summary>The cells to fortify.</summary>
-        /// <remarks>
-        /// <para>Purpose: Counts the fortifications that were paid for.</para>
-        /// <para>When to use: By the build loop.</para>
-        /// <para>Expected outcome: A number.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        public int Fortifications { get; set; }
-
-        /// <summary>The credits to add.</summary>
-        /// <remarks>
-        /// <para>Purpose: Counts the credits that were paid for.</para>
-        /// <para>When to use: By the build loop.</para>
-        /// <para>Expected outcome: A number.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        public int Credits { get; set; }
-
-        /// <summary>The unit types to build, in order.</summary>
-        /// <remarks>
-        /// <para>Purpose: Becomes the new units.</para>
-        /// <para>When to use: By the build loop.</para>
-        /// <para>Expected outcome: One entry for each unit.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        public List<UnitType> Spawned { get; } = [];
-
-        /// <summary>The last item that was used up.</summary>
-        /// <remarks>
-        /// <para>Purpose: Confirms the kept item when the queue ends empty.</para>
-        /// <para>When to use: By the build loop.</para>
-        /// <para>Expected outcome: The item or null.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        public QueueItem? LastDepleted { get; set; }
-
-        /// <summary>Whether a fortification found no cell left.</summary>
-        /// <remarks>
-        /// <para>Purpose: Pauses the queue.</para>
-        /// <para>When to use: By the build loop.</para>
-        /// <para>Expected outcome: True after such a step.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        public bool FortificationPaused { get; set; }
-
-        /// <summary>The unit type whose cap stopped the loop.</summary>
-        /// <remarks>
-        /// <para>Purpose: Pauses the queue.</para>
-        /// <para>When to use: By the build loop.</para>
-        /// <para>Expected outcome: The type or null.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        public UnitType? CapBlocked { get; set; }
-    }
-
-    /// <summary>What one seat built in the pass.</summary>
-    /// <remarks>
-    /// <para>Purpose: Becomes the seat's report.</para>
-    /// <para>When to use: By the run.</para>
-    /// <para>Expected outcome: A mutable object that lives for one pass.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private sealed class Tally
-    {
-        /// <summary>Units built by type.</summary>
-        /// <remarks>
-        /// <para>Purpose: Counts the built units.</para>
-        /// <para>When to use: By the spawn step.</para>
-        /// <para>Expected outcome: One entry for each type built.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        public Dictionary<UnitType, int> Built { get; } = [];
-
-        /// <summary>Types stopped by a cap.</summary>
-        /// <remarks>
-        /// <para>Purpose: Reports the caps that were reached.</para>
-        /// <para>When to use: By the build loop.</para>
-        /// <para>Expected outcome: A set of types.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        public HashSet<UnitType> Caps { get; } = [];
-
-        /// <summary>Cells fortified.</summary>
-        /// <remarks>
-        /// <para>Purpose: Counts fortifications.</para>
-        /// <para>When to use: When a hex fortifies.</para>
-        /// <para>Expected outcome: A number.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        public int Fortifications { get; set; }
-
-        /// <summary>Credits added.</summary>
-        /// <remarks>
-        /// <para>Purpose: Counts credits.</para>
-        /// <para>When to use: When a hex adds credits.</para>
-        /// <para>Expected outcome: A number.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        public int Credits { get; set; }
-
-        /// <summary>The queues that paused.</summary>
-        /// <remarks>
-        /// <para>Purpose: Becomes the new pause list and the seat's paused queues.</para>
-        /// <para>When to use: When a queue pauses.</para>
-        /// <para>Expected outcome: One entry for each paused hex.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        public List<QueuePause> Pauses { get; } = [];
     }
 }

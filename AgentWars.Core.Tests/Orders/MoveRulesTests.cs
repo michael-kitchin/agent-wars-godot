@@ -74,6 +74,44 @@ public sealed class MoveRulesTests
         Assert.Fail("The map has no chain of three land hexes with a stop in the middle.");
     }
 
+    /// <summary>Every hex in the one-turn destinations is a legal move, on the whole global map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that the check never refuses a hex that the destinations list offers, including armor moves whose straight line crosses a blocked hex. The global map holds pentagons, where a straight distance or line does not exist for some pairs.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: No refusal for infantry, armor and ships, and at least one armor move whose straight line is blocked, so the departure from the reference's human check is really covered.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EveryListedDestinationIsLegal()
+    {
+        (GameMap map, MatchState opening) = MercenaryFixture.StartOn("global", false, SeatKind.Human, SeatKind.Ai);
+        var ground = new MovementGround(map, opening.Infrastructure);
+        List<string> refused = [];
+        int blockedLines = 0;
+        foreach (UnitType type in new[] { UnitType.Infantry, UnitType.Armor, UnitType.Naval })
+        {
+            foreach (HexCell origin in map.Hexes.Keys)
+            {
+                (MatchState state, MatchUnit unit) = With(opening with { Units = [] }, type, origin);
+                foreach (HexCell to in OneTurnMoves.Destinations(ground, type, origin).Where(to => to != origin))
+                {
+                    if (MoveRules.Check(map, state, One, new UnitMove(unit.Id, to)) is { } refusal)
+                    {
+                        refused.Add($"{type} {origin} to {to}: {refusal}");
+                    }
+
+                    if (type == UnitType.Armor && HexRange.Path(origin, to) is { } line && line.Zip(line.Skip(1)).Any(step => !LandMovement.CanStep(ground, step.First, step.Second)))
+                    {
+                        blockedLines++;
+                    }
+                }
+            }
+        }
+
+        Assert.True(refused.Count == 0, $"{refused.Count} listed moves were refused. First: " + string.Join("; ", refused.Take(5)));
+        Assert.True(blockedLines > 0, "No listed armor move has a blocked straight line, so the rule is not covered.");
+    }
+
     /// <summary>The checks run in the reference's order and use its texts.</summary>
     /// <remarks>
     /// <para>Purpose: Covers the owner, the map, the range, the hold and the air refusals.</para>

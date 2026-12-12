@@ -48,7 +48,7 @@ public enum RejectionReason
     /// <summary>The client asked for something before it claimed a seat.</summary>
     /// <remarks>
     /// <para>Purpose: Reports a request that the host cannot tie to a seat.</para>
-    /// <para>When to use: On Ready or un-Ready from a connection that holds no seat.</para>
+    /// <para>When to use: On Ready, edit or un-Ready from a connection that holds no seat.</para>
     /// <para>Expected outcome: The client can claim a seat and send the request again.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -76,7 +76,7 @@ public enum RejectionReason
     /// <remarks>
     /// <para>Purpose: Reports an edit that the edit rules refused, with their text in the detail.</para>
     /// <para>When to use: On an edit that cannot be applied, such as a hire without credits.</para>
-    /// <para>Expected outcome: The seat's plan is unchanged.</para>
+    /// <para>Expected outcome: The seat's plan is unchanged, except after a queue edit with some entries that cannot be built. The other entries of that queue apply, and the seat's new view follows the rejection.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     InvalidEdit,

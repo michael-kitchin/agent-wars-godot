@@ -111,7 +111,13 @@ To play a ten-turn match in one process, with one scripted player for each human
 dotnet run --project AgentWars.Host -- local --seats human,ai,human --map western_europe
 ```
 
-`--map` is a map ID and defaults to `global`, which takes a few seconds to load and up to six seats. A region takes two to four. `--data` names the folder of the map packs, and defaults to `data/generated` beside `AgentWars.slnx`, so the packs must be unpacked first (see **Map Packs**). `--turns` and `--seed` set the length and the seed. The scripted players march infantry toward hexes they do not hold and keep one hex building, and they never fight yet.
+The options:
+
+- `--map` is a map ID and defaults to `global`, which takes a few seconds to load. The global map takes two to six seats. Each region has its own maximum, from three to six ([doc/multiplayer-v1.md](doc/multiplayer-v1.md), How Many Sides).
+- `--data` names the folder of the map packs, and defaults to `data/generated` beside `AgentWars.slnx`. The loader reads the committed zips, so there is nothing to unpack.
+- `--turns` and `--seed` set the length and the seed.
+
+The scripted players march infantry toward hexes they do not hold and keep one hex building. They never fight yet.
 
 It logs one `seatN finished 10 turns` line for each human seat and then `Match finished after 10 turns`. It exits with 0 on success, 1 on a failure or Ctrl+C, and 2 with the usage line for bad options, an unknown map, a missing pack folder or more seats than the map takes.
 

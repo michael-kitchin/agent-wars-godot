@@ -4,7 +4,7 @@
 
 Deliver Milestone G3.2 of `doc/devleopment-plan-godot-v2.md`: standing orders, routes, terrain, fog for each seat, control, production, caps, credits, fortifications and mercenaries. At the end, the host plays a real `MatchState` on a real map, each client gets only its seat's view, and the stub game is gone.
 
-Read the decisions log (`.spec/2026-12-12-feature-vg3-2-movement-and-fog-decisions.md`) first. Its `User` rows are binding, and so are the `User` rows of the earlier logs in `.spec/completed/2026-12/`.
+Read the decisions log (`.spec/completed/2026-12/2026-12-12-feature-vg3-2-movement-and-fog-decisions.md`) first. Its `User` rows are binding, and so are the `User` rows of the earlier logs in `.spec/completed/2026-12/`.
 
 | Phase | Result | Depends on |
 |---|---|---|

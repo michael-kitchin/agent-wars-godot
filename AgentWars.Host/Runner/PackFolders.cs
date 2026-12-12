@@ -75,7 +75,7 @@ internal static class PackFolders
         {
             sides = GameMapLoader.ReadMaxSides(folder, options.MapId);
         }
-        catch (Exception exception) when (exception is InvalidDataException or IOException)
+        catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException)
         {
             throw new FormatException($"The packs of {options.MapId} cannot be read: {exception.Message}", exception);
         }

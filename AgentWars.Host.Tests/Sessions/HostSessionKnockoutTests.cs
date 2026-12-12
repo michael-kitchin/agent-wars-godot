@@ -70,7 +70,7 @@ public sealed class HostSessionKnockoutTests(MapFixture maps) : IClassFixture<Ma
     /// <remarks>
     /// <para>Purpose: Proves a faulty row cannot spoil a seat's whole plan, unlike a human's Ready, which is refused as a whole.</para>
     /// <para>When to use: Run it after a change to how an AI plan is applied.</para>
-    /// <para>Expected outcome: Each seat's legal move is made, though the same plan also holds a second move of the same unit, a move of a unit that does not exist and a bad edit.</para>
+    /// <para>Expected outcome: Each seat's legal move is made, though the same plan also holds a second move of the same unit, a move of a unit that does not exist, a bad edit and an edit that is null.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]

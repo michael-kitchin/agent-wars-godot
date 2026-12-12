@@ -159,7 +159,7 @@ public sealed class StandingOrderAssignmentTests
 
     /// <summary>A human march does not avoid enemies unless asked, and an AI or Neutral march does.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports the human default case and the plan's rule for the default.</para>
+    /// <para>Purpose: Ports the human default case, and proves that an AI seat and Neutral go around enemies.</para>
     /// <para>When to use: Runs with the core tests.</para>
     /// <para>Expected outcome: The stored flag follows the owner and the request.</para>
     /// <para>Exceptions: None.</para>

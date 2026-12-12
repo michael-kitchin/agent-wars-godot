@@ -112,6 +112,7 @@ public sealed class ProductionPassParityTests
     /// <param name="label">A label for failures.</param>
     private static void CompareReports(JsonElement result, ImmutableArray<ProductionReport> reports, string[] names, string label)
     {
+        Assert.Equal(names.Length, reports.Length);
         for (int index = 0; index < reports.Length; index++)
         {
             ProductionReport report = reports[index];

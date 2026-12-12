@@ -10,7 +10,7 @@ namespace AgentWars.Core.Scenarios;
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Kind">Whether a person or a commander plays the seat.</param>
-/// <param name="HomeId">The home ID, or null or blank to take the first free home.</param>
+/// <param name="HomeId">The home ID, or null or blank to take the first free home other than Antarctica.</param>
 /// <param name="Doctrine">The doctrine choice, used by AI seats.</param>
 /// <param name="Nickname">The nickname that the player typed, or null.</param>
 public sealed record SeatRequest(SeatKind Kind, string? HomeId = null, DoctrineChoice Doctrine = DoctrineChoice.Balanced, string? Nickname = null);

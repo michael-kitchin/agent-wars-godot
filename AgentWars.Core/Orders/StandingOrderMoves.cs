@@ -191,6 +191,6 @@ public static class StandingOrderMoves
         int next = route.Turns <= 1 ? (index + 1) % order.Waypoints.Length : index;
         (StandingOrder? moved, HexCell? move) = route.Turns > 0 ? Moving(patrolling with { WaypointIndex = next }, route) : (OrderRoutes.WithoutRoute(patrolling with { WaypointIndex = next }), null);
         bool contact = routes.Others.Any(other => HexRange.Distance(unit.Cell, other.Cell) == 1);
-        return (contact ? moved! with { Status = StandingOrderStatus.Contact } : moved, move);
+        return (contact && moved is not null ? moved with { Status = StandingOrderStatus.Contact } : moved, move);
     }
 }

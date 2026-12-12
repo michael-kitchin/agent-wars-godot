@@ -91,12 +91,12 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Routes | 2 | 0 | 0 | 0 | |
 | Match state with orders, production and intel | 0 | 0 | 0 | 0 | |
 | Fog for each seat | 3 | 0 | 0 | 0 | |
-| Standing orders | 2 | 0 | 0 | 0 | |
+| Standing orders | 2 | 0 | 1 | 0 | |
 | Build queues | 1 | 0 | 0 | 0 | |
-| Control and production | 4 | 0 | 0 | 0 | |
+| Control and production | 4 | 0 | 1 | 0 | |
 | Mercenaries and knockouts | 3 | 0 | 0 | 0 | |
-| A whole turn | 4 | 0 | 0 | 0 | |
+| A whole turn | 4 | 0 | 1 | 0 | |
 | Seat edits and seat views | 4 | 0 | 0 | 0 | |
-| The host plays the real match and the stub is deleted | 6 | 0 | 1 | 0 | |
+| The host plays the real match and the stub is deleted | 6 | 0 | 2 | 0 | |
 | The console runner plays a real map | 0 | 0 | 0 | 0 | |
 | Remaining documents | 0 | 0 | 0 | 0 | |

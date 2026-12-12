@@ -13,7 +13,7 @@ public static class SocketLimits
     /// <remarks>
     /// <para>Purpose: Bounds memory for each connection.</para>
     /// <para>When to use: Checked before a line is sent and while one is received.</para>
-    /// <para>Expected outcome: 1 MB, because a view of a global match is larger than 64 KB. The transport refuses a longer line in either direction.</para>
+    /// <para>Expected outcome: 1 MB. An opening view is about 10 KB, but a late view of the global map, with every hex explored and every unit on a long march, can reach about 0.4 MB. The transport refuses a longer line in either direction.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const int MaxLineBytes = 1024 * 1024;

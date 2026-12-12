@@ -126,7 +126,7 @@ Decided December 12, 2026. Two seats may have the same name, and nobody is renam
 
 - **Every seat has a numbered flag,** human or AI, in its color and with its seat number. It is shown wherever the name is ([ux-specification.md](ux-specification.md), Status and Authority).
 - **Code identifies a seat by its ID, never by its name.** The reference looks some seats up by name, in its loss summaries for example, so two seats with one name are both treated as the first. Don't port that.
-- **Names are cleaned as in the reference** (`Nicknames.Normalize`, the reference's `normalizeSideNickname`; built in the core, not used by the host yet): at most 16 characters, and no parentheses, so a player can't type a false seat number in the "Human (2)" form.
+- **Names are cleaned as in the reference** (`Nicknames.Normalize`, the reference's `normalizeSideNickname`, applied when a match is created): at most 16 characters, and no parentheses, so a player can't type a false seat number in the "Human (2)" form.
 
 AI commanders are not affected. Their prompts name sides by home region, and no two sides share one.
 
@@ -153,15 +153,25 @@ The reference assumes one human everywhere: `HUMAN_SEAT_ID` appears in 103 of it
 - **Seats keep the order the host gives.** The reference moves its one human to the front. A match that lists its one human first, as the reference always does, gives the same seats in both, and only such a match can be compared with a recording.
 - **Codes follow the kinds.** Humans are `h1` to `h6` and AIs are `a1` to `a6`, each numbered in seat order, so a match with several humans has `h1`, `a1`, `h2`.
 - **An unknown home is refused on every map.** The reference quietly picks another home on the global map, and refuses on a regional map. A home that another seat has taken is refused on both.
-- **A seat with no home named takes the first home that no earlier seat holds.**
+- **A seat with no home named takes the first home that no earlier seat holds.** Antarctica comes last, because it has no cities and its seat would be knocked out on turn 1. The reference leaves it out too when a match starts without chosen homes. A seat may still name it.
 
 ### Fog of War and Views
 
 Unchanged in principle: each seat sees its own fog. The difference is enforcement. The reference's main process holds the full state and its screen draws the human's fog. The port's host sends each client only its seat's view, so a modified client cannot see through fog.
 
-**Decided (December 12, 2026): every seat, human or AI, is told the current controller and fortifications of every hex it has ever explored, even when the hex is out of sight.** The reference's data hides no control. Its screen shows its human the controller only of hexes in sight and of home regions, but its AI commanders learn the current controller and fortifications of all explored hexes. In the port every seat learns what those commanders learn, so a human sees a capture or a new fortification in a place explored earlier, out of sight, and the AI briefings stay the same. Units on such a hex are not shown. A hex that the seat has not explored and that is in no home region has no controller in its view, and a hex that the seat controls is always known. One rule in `SeatPerspective` serves the view and every refusal, so a refusal never says more than the view.
+**Decided (December 12, 2026): every seat, human or AI, is told the current controller and fortifications of every hex it has ever explored, even when the hex is out of sight.**
 
-**What a view holds.** `MatchViewProjection` lists each member on purpose. Public: map, turn, phase, settings, each seat's nickname, code, home and knockout, the result, the controller of every home-region hex and, in a match with a turn limit, each side's count of city hexes. The seat's own: units, standing orders, queues, stored points, credits, hire orders and last report. From its perspective: other units on visible hexes (ID, owner, hex, display number), the controllers and fortified counts it may know, and its hex and unit intel. With fog off a view holds every unit, controller and fortified count and no intel. A view never holds the seed, or another seat's orders, queues, points, credits, hires, sequences or intel. A knocked-out seat gets the same projection, which is the Own view default below.
+The reference's data hides no control. Its screen shows its human the controller only of hexes in sight and of home regions, but its AI commanders learn the current controller and fortifications of all explored hexes. In the port every seat learns what those commanders learn, so a human sees a capture or a new fortification in a place explored earlier, out of sight, and the AI briefings stay the same. Units on such a hex are not shown.
+
+A hex that the seat has not explored and that is in no home region has no controller in its view, and a hex that the seat controls is always known. One rule in `SeatPerspective` serves the view and every refusal, so a refusal never says more than the view.
+
+**What a view holds.** `MatchViewProjection` lists each member on purpose:
+
+- **Public:** the map, turn, phase, settings and result, each seat's kind, nickname, code, home, knockout and place, the controller of every home-region hex and, in a match with a turn limit, each side's count of city hexes.
+- **The seat's own:** units, standing orders, queues, stored points, credits, hire orders and last report.
+- **From its perspective:** other units on visible hexes (ID, owner, hex, display number), the controllers and fortified counts it may know, and its hex and unit intel.
+
+With fog off a view holds every unit, controller and fortified count and no intel. A view never holds the seed, or another seat's orders, queues, points, credits, hires, sequences or intel. A knocked-out seat gets the same projection, which is the Own view default below.
 
 **What a refusal says.** A unit that the seat does not own gets the text of a unit that does not exist, for orders, cancellations, dismissals, rehires and moves, so a refusal never says that a hidden unit is there.
 
@@ -169,7 +179,7 @@ Unchanged in principle: each seat sees its own fog. The difference is enforcemen
 
 - **A human's Ready is refused as a whole when it holds a bad move.** A move that is not legal, or two moves for one unit, refuses the whole Ready with the reason of the first bad move, and the seat stays as it was, so the player can fix the plan. The reference drops bad rows silently and refuses the whole plan only for two moves of one unit.
 - **The host drops the bad rows of an AI plan one by one.** A bad edit or a bad move is logged with its seat, turn and reason and nothing else, and the good rows stand. A commander that times out or fails gives an empty plan.
-- **Edits change the state at once and are refused while the seat is Ready.** Ready commits a plan, and the player takes it back first. An edit is answered to its own seat. Only a dismissal can change what other seats may see, so only it sends them a new view. An edit for another turn is refused as a stale turn.
+- **Edits change the state at once and are refused while the seat is Ready.** Ready commits a plan, and the player takes it back first. An edit is answered to its own seat. A queue edit may apply in part: the entries that can't be built are skipped, and the seat gets the reason for the first one and then its new view. Only a dismissal can change what other seats may see, so only it sends them a new view. An edit for another turn is refused as a stale turn.
 - **A seat that is out is not waited for.** The turn does not wait for it, its commander is not consulted, its edits are refused, and a Ready from it commits nothing. It still gets its view and the final view.
 - **Hosted matches are small, fog on, and end by one side left or the turn limit.** The host takes no match options yet.
 

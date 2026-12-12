@@ -160,9 +160,15 @@ internal sealed class HostedMatch
     /// <para>Expected outcome: Null when the edit was applied in full, or the reason text. An edit that was only partly applied keeps the part and still gives the reason.</para>
     /// </remarks>
     /// <param name="seat">The seat that edits.</param>
-    /// <param name="edit">The edit.</param>
-    public string? ApplyEdit(SeatId seat, SeatEdit edit)
+    /// <param name="edit">The edit. Null, which a faulty client or commander can send, is refused.</param>
+    public string? ApplyEdit(SeatId seat, SeatEdit? edit)
     {
+        if (edit is null)
+        {
+            GameLog.Debug("{0} sent an empty edit", seat);
+            return "The edit is empty.";
+        }
+
         GameLog.Debug("{0} edits with {1}", seat, edit.GetType().Name);
         try
         {

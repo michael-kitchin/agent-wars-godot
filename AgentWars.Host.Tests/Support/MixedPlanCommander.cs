@@ -13,7 +13,7 @@ namespace AgentWars.Host.Tests.Support;
 /// <remarks>
 /// <para>Purpose: Proves the host drops bad rows one by one and keeps the good ones.</para>
 /// <para>When to use: Pass it to a harness of AI seats.</para>
-/// <para>Expected outcome: Each seat plans one legal move, a second move for the same unit, a move for a unit it does not have, and a cancel of an order it never gave. <see cref="Legal"/> holds the legal move of each seat.</para>
+/// <para>Expected outcome: Each seat plans one legal move, a second move for the same unit, a move for a unit it does not have, a cancel of an order it never gave, and an edit that is null. <see cref="Legal"/> holds the legal move of each seat.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class MixedPlanCommander : ICommander
@@ -31,7 +31,7 @@ internal sealed class MixedPlanCommander : ICommander
     /// <remarks>
     /// <para>Purpose: Implements <see cref="ICommander"/> for the drop test.</para>
     /// <para>When to use: Only the commander pool calls it.</para>
-    /// <para>Expected outcome: A plan with one good move and three bad rows.</para>
+    /// <para>Expected outcome: A plan with one good move and four bad rows.</para>
     /// </remarks>
     /// <param name="view">The seat's view.</param>
     /// <param name="map">The map.</param>
@@ -42,6 +42,6 @@ internal sealed class MixedPlanCommander : ICommander
         Legal.TryAdd(view.Seat, legal);
         UnitMove again = legal with { To = map.Hexes.Keys.First() };
         var missing = new UnitMove(new UnitId(view.Seats[0].Code, UnitType.Naval, 99), legal.To);
-        return Task.FromResult(new CommanderPlan([new CancelOrderEdit(new UnitId(view.Seats[0].Code, UnitType.Naval, 99))], [legal, again, missing]));
+        return Task.FromResult(new CommanderPlan([null!, new CancelOrderEdit(new UnitId(view.Seats[0].Code, UnitType.Naval, 99))], [legal, again, missing]));
     }
 }

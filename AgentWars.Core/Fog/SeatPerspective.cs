@@ -50,11 +50,11 @@ public sealed record SeatPerspective(MatchState State, SeatId Seat, ImmutableArr
         return new SeatPerspective(state, seat, [.. state.Units.Where(unit => unit.Owner.Seat == seat || visible.Contains(unit.Cell))], visible, explored);
     }
 
-    /// <summary>Tells whether the seat knows who holds a hex.</summary>
+    /// <summary>Tells whether the seat knows the fortifications of a hex.</summary>
     /// <remarks>
     /// <para>Purpose: The seat knows when it has explored the hex or controls it.</para>
     /// <para>When to use: By views and by refusals, so the rule is in one place.</para>
-    /// <para>Expected outcome: True when the controller of the hex is known.</para>
+    /// <para>Expected outcome: True when the fortifications of the hex are known.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The hex.</param>

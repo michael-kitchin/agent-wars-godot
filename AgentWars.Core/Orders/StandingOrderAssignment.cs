@@ -248,13 +248,16 @@ public static class StandingOrderAssignment
         };
         if (request.Type == StandingOrderType.March)
         {
-            return Route(map, state, (unit, order, routes), unit.Cell == request.Target);
+            return request.Target is { } destination
+                ? Route(map, state, (unit, order, routes), unit.Cell == destination, destination)
+                : StateChange.Refused(StandingOrderMessages.MarchNeedsDestination);
         }
 
         if (request.Type == StandingOrderType.Pursue)
         {
-            MatchUnit target = routes.Find(request.TargetUnit!.Value)!;
-            return Route(map, state, (unit, order, routes), false, target.Cell);
+            return request.TargetUnit is { } pursued && routes.Find(pursued) is { } target
+                ? Route(map, state, (unit, order, routes), false, target.Cell)
+                : StateChange.Refused(StandingOrderMessages.PursueNeedsTarget);
         }
 
         return StateChange.Applied(state with { StandingOrders = state.StandingOrders.SetItem(unit.Id, order) });
@@ -271,11 +274,11 @@ public static class StandingOrderAssignment
     /// <param name="state">The match state.</param>
     /// <param name="parts">The unit, the order and the owner's routes.</param>
     /// <param name="arrived">Whether the unit is already at the destination of a march.</param>
-    /// <param name="goal">Where to route to, or null for the order's target.</param>
-    private static StateChange Route(GameMap map, MatchState state, (MatchUnit Unit, StandingOrder Order, OrderRoutes Routes) parts, bool arrived, HexCell? goal = null)
+    /// <param name="goal">Where to route to: a march's destination or the hex of a pursued unit.</param>
+    private static StateChange Route(GameMap map, MatchState state, (MatchUnit Unit, StandingOrder Order, OrderRoutes Routes) parts, bool arrived, HexCell goal)
     {
         (MatchUnit unit, StandingOrder order, OrderRoutes routes) = parts;
-        if (!map.Hexes.ContainsKey(goal ?? order.Target!.Value))
+        if (!map.Hexes.ContainsKey(goal))
         {
             return StateChange.Refused(StandingOrderMessages.MarchOffMap);
         }
@@ -285,7 +288,7 @@ public static class StandingOrderAssignment
             return StateChange.Applied(state with { StandingOrders = state.StandingOrders.Remove(unit.Id) });
         }
 
-        RouteResult result = routes.Plan(unit, goal ?? order.Target!.Value, order.AvoidsEnemies);
+        RouteResult result = routes.Plan(unit, goal, order.AvoidsEnemies);
         return result.Route is { } route
             ? StateChange.Applied(state with { StandingOrders = state.StandingOrders.SetItem(unit.Id, OrderRoutes.WithRoute(order, route, route.Turns)) })
             : StateChange.Refused(result.Problem ?? string.Empty);
