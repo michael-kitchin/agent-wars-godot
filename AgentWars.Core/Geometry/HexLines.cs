@@ -94,7 +94,7 @@ public static class HexLines
 
     /// <summary>Measures a distance without logging.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the other functions here and the search in <see cref="HexRange"/> measure without one log line each.</para>
+    /// <para>Purpose: Lets the other functions here and the range functions in <see cref="HexRange"/> measure without one log line each.</para>
     /// <para>When to use: Only from other geometry code.</para>
     /// <para>Expected outcome: The distance, or null where h3-js throws.</para>
     /// <para>Exceptions: None.</para>
@@ -155,7 +155,7 @@ public static class HexLines
     /// <remarks>
     /// <para>Purpose: h3-js ignores the C library's error code, so it returns the index as far as the library had built it: base cell 0, with the digits of the local coordinates. Copying it keeps the reference's results.</para>
     /// <para>When to use: In <see cref="StraightPath"/>, when the library cannot place a step.</para>
-    /// <para>Expected outcome: An index that is usually not a valid cell, in base cell 0.</para>
+    /// <para>Expected outcome: An index in base cell 0 that is a valid cell and not a pentagon, but is not a cell on the line.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="resolution">The resolution of the origin.</param>

@@ -86,10 +86,10 @@ public static partial class NamingRules
     /// <remarks>
     /// <para>Purpose: Identifiers say strategic or tactical, never <c>Res1</c> or <c>Res4</c>, and never <c>Phase</c>, <c>Step</c>, <c>Tool</c> or <c>Milestone</c> followed by a digit.</para>
     /// <para>When to use: By the walker.</para>
-    /// <para>Expected outcome: A match for <c>Tool2Names</c> and <c>Res4Cells</c>.</para>
+    /// <para>Expected outcome: A match for <c>Tool2Names</c>, <c>Res4Cells</c> and <c>res1Cells</c>, where the word starts the name or a capital starts it. None for <c>scores1</c>, which only ends in the letters.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [GeneratedRegex("(Tool|Milestone|Phase|Step)[0-9]|Res[14]", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("(Tool|Milestone|Phase|Step)[0-9]|Res[14]|(?<![A-Za-z])((tool|milestone|phase|step)[0-9]|res[14])")]
     internal static partial Regex NumberedName();
 
     /// <summary>Finds the violations in one file.</summary>

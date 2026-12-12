@@ -29,8 +29,8 @@ public sealed class DrawReference
 
     /// <summary>Whether the battle reference is set aside for now.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the strategic map draw in its own frame while a battle is open but hidden.</para>
-    /// <para>When to use: Set it while the battle view is suspended.</para>
+    /// <para>Purpose: Lets the new-game preview draw another map in its own frame while a battle waits underneath.</para>
+    /// <para>When to use: Set it when the preview opens over a battle, and clear it when the battle view returns.</para>
     /// <para>Expected outcome: False by default.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

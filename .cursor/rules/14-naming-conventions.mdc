@@ -11,6 +11,7 @@ The contract is `doc/naming-conventions.md`, and `AgentWars.Guardrails.Tests` ch
 
 - PascalCase for projects, folders, namespaces, files, types, methods, properties, events, enum members, and constants. The namespace matches the folder path, and a file holds a type of its own name.
 - camelCase for parameters and locals, `_camelCase` for private fields, `I` for interfaces, and `Async` on methods that return a task.
+- PascalCase for a Godot scene and the script on its root, with the same name. snake_case for Python files and functions.
 - Role suffixes are only `Handler`, `Helpers`, `Guards`, `Adapter`, `Pipeline`, and `Core`. The banned suffixes are `Utils`, `Impl`, `Manager`, `Service`, `Processor`, and `Controller`.
 - Use the reference build's word for a game concept. Say strategic or tactical, never `Res1` or `Res4`.
 - Do not put plan, milestone, or tool-group numbers into identifiers (see rule 12).

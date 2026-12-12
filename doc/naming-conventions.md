@@ -49,6 +49,14 @@ The suffixes `Utils`, `Impl`, `Manager`, `Service`, `Processor` and `Controller`
 - **Short names.** Prefer the shorter name when both mean the same. Do not strip the word that tells tactical from strategic. A name is wrong when a new developer who searches for the concept cannot find it.
 - **Placeholders.** Do not use `foo`, `temp`, `data2` or a name that repeats its own meaning.
 
+## What the Check Covers
+
+The check covers the casing table for C#, the `Async` suffix, the namespace, the file name, the banned suffixes, any number after `Tool`, `Milestone`, `Phase` or `Step`, and the map layer numbers `Res1` and `Res4`.
+
+The numbers count only where the word starts the name or begins with a capital, so `scores1` passes.
+
+The check does not cover role suffixes outside the allowlist, reference words, abbreviations, short names, placeholders, frozen strings, type parameters, or the names of scenes and Python code. A reviewer checks those.
+
 ## Frozen Names
 
 An identifier may be renamed. A string value may not. When a C# property maps to a frozen name, give the property a C# name and set the frozen name explicitly, for example with `[JsonPropertyName("max_tokens")]`.

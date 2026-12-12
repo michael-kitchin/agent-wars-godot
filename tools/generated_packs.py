@@ -155,10 +155,14 @@ def extract_zip(zip_path: Path, json_name: str, expected_hash: str | None) -> No
             raise PackError(f"{zip_path} must hold exactly {json_name}, not {names}")
         target = zip_path.with_name(json_name)
         temporary = zip_path.with_name(json_name + ".part")
-        with archive.open(json_name) as source, temporary.open("wb") as destination:
-            for block in iter(lambda: source.read(1 << 20), b""):
-                destination.write(block)
-    temporary.replace(target)
+        try:
+            with archive.open(json_name) as source, temporary.open("wb") as destination:
+                for block in iter(lambda: source.read(1 << 20), b""):
+                    destination.write(block)
+            temporary.replace(target)
+        finally:
+            # Git does not ignore this name, so a failed extraction must not leave it behind.
+            temporary.unlink(missing_ok=True)
 
 
 def unpack(generated_root: Path = DEFAULT_GENERATED_ROOT, regions: Sequence[str] = (), all_regions: bool = False) -> list[Path]:

@@ -28,6 +28,15 @@ After the gate, the C# engine becomes first authority. As each rule is ported, r
 
 Links to other reference documents point at the reference repository at the same tag. As this repository grows its own copies of those documents, repoint the links.
 
+### Ported So Far
+
+No game uses these yet, and the reference symbols stay in the sections below until the gate.
+
+| Rule | C# |
+|---|---|
+| Terrain cover values (§4.9, Terrain cover) | `TerrainCoverRules` and `TerrainCategories` in `AgentWars.Core/Terrain` |
+| The two map resolutions (Scope, above) | `MapResolutions` in `AgentWars.Core/Geometry` |
+
 ### Seats
 
 The rules are unchanged, but the reference assumes exactly one human seat. In the port, every seat is human or AI and there may be several human seats ([multiplayer-v1.md](multiplayer-v1.md)). Read "the human," "the human seat," "the player" and "a commander" in the sections below as follows:

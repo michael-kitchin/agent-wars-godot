@@ -1,6 +1,6 @@
 # Terrain Pipeline
 
-Offline EarthEnv-to-H3 terrain generation for milestone 1.2.
+Offline EarthEnv-to-H3 terrain generation.
 
 ## What this generates
 
@@ -183,12 +183,6 @@ Corridor QA after export:
 
 ```powershell
 python tools/terrain_pipeline/qa_landmass_corridor.py
-```
-
-Or with the module command:
-
-```powershell
-python -m tools.terrain_pipeline.landmass_cli run --verbose
 ```
 
 QA summary: `data/generated/qa/terrain_res1_landmass_qa.json`.

@@ -216,7 +216,11 @@ From the title screen (board 1): a name, the host's address, and the match passw
 
 ### Players Tab
 
-A new console tab (board 5, with a dropped player). One row per seat: name, kind, connection and ping for humans, model and consultation progress for AIs, and status. The host seat also gets the "Wait for {name} to rejoin before resolving" switch, Copy join address, Save match, and Release seat, which lets anyone take a dropped player's seat. On a dedicated host, the first connected human seat gets these instead, except Save match, which the host does itself. A dropped player's seat plays its standing orders with no pause, by default. Under the "Pause and ask the host" match option, the host instead chooses to wait for them, run standing orders, or hand the seat to the stand-in commander until they rejoin (board 5). While the stand-in plays, the row and its messages say so. With no stand-in set up, that last choice is disabled, and its tip says "No stand-in commander is set up".
+A new console tab (board 5, with a dropped player). One row per seat: name, kind, connection and ping for humans, model and consultation progress for AIs, and status.
+
+The host seat also gets the "Wait for {name} to rejoin before resolving" switch, Copy join address, Save match, and Release seat, which lets anyone take a dropped player's seat. On a dedicated host, the first connected human seat gets these instead, except Save match, which the host does itself.
+
+A dropped player's seat plays its standing orders with no pause, by default. Under the "Pause and ask the host" match option, the host instead chooses to wait for them, run standing orders, or hand the seat to the stand-in commander until they rejoin (board 5). While the stand-in plays, the row and its messages say so. With no stand-in set up, that last choice is disabled, and its tip says "No stand-in commander is set up".
 
 ### Banners
 

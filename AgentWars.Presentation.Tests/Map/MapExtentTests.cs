@@ -57,7 +57,7 @@ public sealed class MapExtentTests
     [Fact]
     public void BattleFootprintAcrossTheMeridianKeepsOneShortSpan()
     {
-        double reference = MapExtent.BattleReferenceLongitude(BeringStraitFootprint, null)!.Value;
+        double reference = Assert.NotNull(MapExtent.BattleReferenceLongitude(BeringStraitFootprint, null));
 
         double[] aligned = [.. BeringStraitFootprint.Select(cell => WebMercator.AlignLongitude(HexGrid.Center(cell).Longitude, reference))];
 
@@ -74,8 +74,8 @@ public sealed class MapExtentTests
     [Fact]
     public void BattleReferenceMovesIntoTheRegionalFrame()
     {
-        double global = MapExtent.BattleReferenceLongitude(BeringStraitFootprint, null)!.Value;
-        double regional = MapExtent.BattleReferenceLongitude(BeringStraitFootprint, -100)!.Value;
+        double global = Assert.NotNull(MapExtent.BattleReferenceLongitude(BeringStraitFootprint, null));
+        double regional = Assert.NotNull(MapExtent.BattleReferenceLongitude(BeringStraitFootprint, -100));
 
         Assert.True(Math.Abs(regional - -100) <= 180);
         Assert.True(Math.Abs(global - 360 - regional) < 1e-9);
@@ -123,7 +123,7 @@ public sealed class MapExtentTests
     [Fact]
     public void IntervalSpansTheShortWay()
     {
-        LongitudeInterval interval = MapExtent.IntervalFromCenters([170, -170])!.Value;
+        LongitudeInterval interval = Assert.NotNull(MapExtent.IntervalFromCenters([170, -170]));
 
         Assert.True(Math.Abs(interval.East - interval.West - 20) < 0.001);
         Assert.True(interval.CrossesAntimeridian);
@@ -139,7 +139,7 @@ public sealed class MapExtentTests
     [Fact]
     public void ShortEasternSpanStaysOnOneSide()
     {
-        LongitudeInterval interval = MapExtent.IntervalFromCenters([10, 30])!.Value;
+        LongitudeInterval interval = Assert.NotNull(MapExtent.IntervalFromCenters([10, 30]));
 
         Assert.Equal((10.0, 30.0, false), (interval.West, interval.East, interval.CrossesAntimeridian));
     }
@@ -154,7 +154,7 @@ public sealed class MapExtentTests
     [Fact]
     public void SpanRunsEastPastTheMeridian()
     {
-        LongitudeInterval interval = MapExtent.IntervalFromCenters([-175, 30, 170])!.Value;
+        LongitudeInterval interval = Assert.NotNull(MapExtent.IntervalFromCenters([-175, 30, 170]));
 
         Assert.Equal((30.0, 185.0), (interval.West, interval.East));
     }
@@ -171,7 +171,7 @@ public sealed class MapExtentTests
     {
         Assert.Null(MapExtent.IntervalFromCenters([]));
         Assert.Null(MapExtent.IntervalFromCenters([double.NaN]));
-        Assert.Equal(10.0, MapExtent.IntervalFromCenters([double.NaN, 10])!.Value.West);
+        Assert.Equal(10.0, Assert.NotNull(MapExtent.IntervalFromCenters([double.NaN, 10])).West);
     }
 
     /// <summary>The key marks an empty list and uses the count and the end cells.</summary>
@@ -219,8 +219,8 @@ public sealed class MapExtentTests
     [Fact]
     public void BoxForTheBeringStraitFootprintMatchesTheReference()
     {
-        LongitudeInterval interval = MapExtent.IntervalFromCenters(BeringStraitFootprint.Select(cell => HexGrid.Center(cell).Longitude))!.Value;
-        MapExtentBox box = MapExtent.BoxForHexes(interval, BeringStraitFootprint)!.Value;
+        LongitudeInterval interval = Assert.NotNull(MapExtent.IntervalFromCenters(BeringStraitFootprint.Select(cell => HexGrid.Center(cell).Longitude)));
+        MapExtentBox box = Assert.NotNull(MapExtent.BoxForHexes(interval, BeringStraitFootprint));
 
         Assert.Equal(607, BeringStraitFootprint.Length);
         Assert.Equal(169.54567230385237, interval.West, 1e-9);

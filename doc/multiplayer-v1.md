@@ -1,6 +1,6 @@
 # Multiplayer
 
-*Version 1.0, December 2026. Design intent for the Godot port. A stub host loop with human and AI seats, Ready that can be taken back, and reclaimed seats is built. Everything else here is design intent.*
+*Version 1.0, December 2026. Design intent for the Godot port. A stub host loop with human and AI seats, Ready that can be taken back, and reclaimed seats is built, for two to six seats. Everything else here is design intent.*
 
 Multiplayer is designed in from the start of the port, not added later. This document says what a match with more than one human looks like, which reference rules change, and which questions must be answered before the code that depends on them. The host, seat and protocol design it rests on is in [architecture-v1.md](architecture-v1.md).
 
@@ -113,7 +113,7 @@ Decided December 12, 2026, as an experiment. The reference stops at four sides o
 
 A regional map allows one side for each home region (a side group in its manifest), up to six. The reference already has these home regions, and stops at four sides anyway.
 
-- **The limit is data.** A regional map's maximum comes from its side groups, and the global map states its own. A match can't have more sides than the map has home regions. `SeatList.MaxSeats` is the ceiling for every map. No other code, message or screen may assume a number of sides.
+- **The limit is data.** A regional map's maximum comes from its side groups, and the global map states its own. A match can't have more sides than the map has home regions. `SeatList.MaxSeats` is the ceiling for every map, and is built. Each map's own maximum comes with the code that loads maps (G3.1). No other code, message or screen may assume a number of sides.
 - **Two to four sides stay exactly as in the reference,** including AI prompts.
 - **Five and six have nothing to be compared with.** They need their own tests, then a playtest. Watch for crowded starts where home regions are close together, side colors that are hard to tell apart, long waits while battles are played one at a time, and the cost and length of AI prompts.
 - **Scaling back** means lowering a map's maximum for new matches. Keep the ceiling at six, so that saves and recordings with five or six sides still open.

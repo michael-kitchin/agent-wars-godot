@@ -13,23 +13,6 @@ namespace AgentWars.Core.Tests.Geometry;
 /// </remarks>
 public sealed class HexRangeTests
 {
-    /// <summary>Picks pairs of cells that H3 cannot measure, from the recorded <c>gridDistance</c> errors.</summary>
-    /// <remarks>
-    /// <para>Purpose: Gives the tests real far-apart pairs, in a fixed order.</para>
-    /// <para>When to use: By the tests below.</para>
-    /// <para>Expected outcome: Up to <paramref name="count"/> pairs, spread through the file.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="count">How many pairs to return.</param>
-    private static List<(HexCell Origin, HexCell Destination)> UnmeasurablePairs(int count)
-    {
-        List<(HexCell, HexCell)> all = [.. H3GoldenFile.Read("gridDistance")
-            .Where(golden => golden.ErrorCode is not null)
-            .Select(golden => (HexCell.Parse(golden.Text(0)), HexCell.Parse(golden.Text(1))))];
-        int stride = Math.Max(1, all.Count / count);
-        return [.. all.Where((_, index) => index % stride == 0).Take(count)];
-    }
-
     /// <summary>Four values from the reference match, for distance and path.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the copied pentagon bug, a pair across faces, a short pair at resolution 4 and a 24-cell path.</para>
@@ -55,7 +38,7 @@ public sealed class HexRangeTests
 
         Assert.Equal(straight < 0 ? null : straight, HexLines.Distance(from, to));
         Assert.Equal(distance, HexRange.Distance(from, to));
-        ImmutableArray<HexCell> path = HexRange.Path(from, to)!.Value;
+        ImmutableArray<HexCell> path = Assert.NotNull(HexRange.Path(from, to));
         Assert.Equal(pathLength, path.Length);
         Assert.Equal(pathStart.Split(','), path.Take(pathStart.Split(',').Length).Select(cell => cell.ToString()));
     }
@@ -74,7 +57,7 @@ public sealed class HexRangeTests
         {
             HexCell from = HexCell.Parse(golden.Text(0));
             HexCell to = HexCell.Parse(golden.Text(1));
-            Assert.Equal(golden.Result!.Value.GetInt32(), HexRange.Distance(from, to));
+            Assert.Equal(golden.Answer.GetInt32(), HexRange.Distance(from, to));
         }
     }
 
@@ -110,7 +93,7 @@ public sealed class HexRangeTests
 
     /// <summary>The range check agrees with a fresh disk.</summary>
     /// <remarks>
-    /// <para>Purpose: Proves <c>IsWithin</c> against the reference's disk membership, which is the same set up to range 64.</para>
+    /// <para>Purpose: Proves <c>IsWithin</c> against the reference's disk membership, which is the same set at any range.</para>
     /// <para>When to use: Run it after a change to the range functions.</para>
     /// <para>Expected outcome: Equal answers for ranges 3, 6 and 10 on 20 pairs.</para>
     /// <para>Exceptions: None.</para>
@@ -118,13 +101,33 @@ public sealed class HexRangeTests
     [Fact]
     public void IsWithinAgreesWithADisk()
     {
-        foreach ((HexCell origin, HexCell destination) in UnmeasurablePairs(20))
+        foreach ((HexCell origin, HexCell destination) in UnmeasurablePairs.Take(20))
         {
             foreach (int range in new[] { 3, 6, 10 })
             {
                 Assert.Equal(HexGrid.Disk(origin, range).Contains(destination), HexRange.IsWithin(origin, destination, range));
             }
         }
+    }
+
+    /// <summary>A range above 64 reaches farther than a distance does, and does not change later distances.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that the limit of 64 steps holds for distance and path only, as in the reference, even when a range check has already searched farther.</para>
+    /// <para>When to use: Run it after a change to the search's limits.</para>
+    /// <para>Expected outcome: In range at 100 steps, not at 64, and no distance or path.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void LongRangesReachPastTheDistanceLimit()
+    {
+        HexCell origin = HexGrid.CellAt(new LatLng(0, 0), 3);
+        HexCell destination = HexGrid.CellAt(new LatLng(0, 75), 3);
+        Assert.Null(HexLines.Distance(origin, destination));
+
+        Assert.False(HexRange.IsWithin(origin, destination, 64));
+        Assert.True(HexRange.IsWithin(origin, destination, 100));
+        Assert.Null(HexRange.Distance(origin, destination));
+        Assert.Null(HexRange.Path(origin, destination));
     }
 
     /// <summary>Every step of a path across faces is one hex.</summary>
@@ -137,9 +140,9 @@ public sealed class HexRangeTests
     [Fact]
     public void FallbackPathStepsAreNeighbors()
     {
-        foreach ((HexCell origin, HexCell destination) in UnmeasurablePairs(20))
+        foreach ((HexCell origin, HexCell destination) in UnmeasurablePairs.Take(20))
         {
-            ImmutableArray<HexCell> path = HexRange.Path(origin, destination)!.Value;
+            ImmutableArray<HexCell> path = Assert.NotNull(HexRange.Path(origin, destination));
 
             Assert.Equal(origin, path[0]);
             Assert.Equal(destination, path[^1]);

@@ -26,16 +26,28 @@ These rules do not bend. Everything else in this document may change as the port
 |---|---|---|
 | `AgentWars.Core` | Game state, rules, the turn lifecycle, map packs, pre-computation, the briefing generator, the AI tool services, the commander pool and OpenRouter client, persistence, recording, statistics | .NET, pocketken.H3, Microsoft.Data.Sqlite |
 | `AgentWars.Host` | The host session, seat management, the protocol, transports, the headless host entry point. Built as an executable with three modes: local, host and join | `AgentWars.Core` |
-| `AgentWars.Presentation` | Presentation logic with no Godot types: labels, tooltip text, popup placement, chart series, replay stepping. The reference keeps this logic in `src/shared`. **As built,** it holds `Map`: Web Mercator longitude alignment, the longitude interval and bounding box of a set of hexes across the 180 degree meridian, the extent key that tells the camera when to refit, and a `DrawReference` object that its owner holds in place of the reference's module variables. It has its own test project, `AgentWars.Presentation.Tests` | `AgentWars.Core` |
+| `AgentWars.Presentation` | Presentation logic with no Godot types: labels, tooltip text, popup placement, chart series, replay stepping. The reference keeps this logic in `src/shared`. | `AgentWars.Core` |
 | `AgentWars.Guardrails.Tests` | Checks over the repository itself: the naming contract, the project references, the geometry library boundary and the notices | Roslyn, not the projects it checks |
 | `AgentWars.Core.Tests` and sibling test projects | Unit tests, ported reference tests, parity tests against reference recordings, H3 golden tests | The project under test |
 | `AgentWars.Godot` | The Godot 4.7 .NET project: scenes, rendering, input, UI, camera, the client side of the protocol | `AgentWars.Host`, `AgentWars.Presentation` |
-| `tools/` | Data pipelines (terrain, regions, weather, naming, basemap), reference export helpers | Python, as in the reference. `tools/generated_packs.py` checks, unpacks and zips the packs. The five pipelines are `tools/terrain_pipeline`, `weather_pipeline`, `regional_pipeline`, `basemap_pipeline` and `naming_pipeline`, each with its own tests and README, and `doc/terrain-pipeline.md` describes what they build. `tools/check_scene.py` is the load check of the Godot client: it runs the client headless and fails on an error line, a nonzero exit code or a missing ready line |
+| `tools/` | Data pipelines (terrain, regions, weather, naming, basemap), reference export helpers | Python, as in the reference |
 | `data/generated/` | Generated map, terrain, weather, naming, basemap and elevation packs | Committed as zips with `SHA256SUMS`, and built by `tools/` |
 | `reference/` | Recordings and golden data exported from the reference build, described in [reference/README.md](../reference/README.md). It holds the H3 golden files; the recordings are not made yet | Built in G0.1 |
 | `learning/` | `HexToy`, a disposable Godot .NET toy that taught the toolchain in G0.2. It is not part of the port, and nothing references it | Nothing in the port |
 
-Every project targets `net10.0`, except the disposable toy in `learning/`. The solution and the strict analyzers are in place. `Core` so far holds the logger, the seat list, a stub game and the commander pool with a scripted commander. `Host` holds the session, the protocol, both transports and the console program. `Presentation` and `Godot` are shells. The rest of the contents above is target design.
+Every project targets `net10.0`, except the disposable toy in `learning/`. The solution and the strict analyzers are in place.
+
+### What Each Project Holds So Far
+
+Anything in the table above that is not listed here is target design.
+
+- **`AgentWars.Core`:** the logger, the seat list, a stub game, the commander pool with a scripted commander, `Geometry` (see Hex Geometry as Built) and `Terrain`. `Terrain` holds the cover rules of [combat-rules-v4.md](combat-rules-v4.md) §4.9. Nothing in the stub game uses `Geometry` or `Terrain` yet.
+- **`AgentWars.Host`:** the session, the protocol, both transports and the console program.
+- **`AgentWars.Presentation`:** `Map`, which is display math that no rule reads. It aligns longitudes for a flat map, finds the longitude interval and bounding box of a set of hexes across the 180° meridian, and builds the extent key that tells the camera when to refit. The reference keeps the longitude it draws around in module variables. Here it is a `DrawReference` object that its owner holds, because several clients can share one process.
+- **`AgentWars.Godot`:** a shell.
+- **`tools/`:** `generated_packs.py` checks, unpacks and zips the map packs. The five pipelines are `terrain_pipeline`, `weather_pipeline`, `regional_pipeline`, `basemap_pipeline` and `naming_pipeline`, each with its own tests and README, and [terrain-pipeline.md](terrain-pipeline.md) describes what they build. `check_scene.py` is the load check of the Godot client: it runs the client headless and fails on an error line, a nonzero exit code or a missing ready line.
+
+### Project Boundaries
 
 The split between `Core`, `Host` and `Presentation` may collapse into fewer projects if it turns out to cost more than it saves. The rule that matters is that none of them references Godot.
 
@@ -140,11 +152,33 @@ Godot's scene tree is not thread-safe. Nothing off the main thread touches a nod
 ## Map and Data
 
 - **Packs.** The port reads the reference's generated packs from `data/generated/`. They are committed here as zips, byte for byte as at `v3.10.3`, with `data/generated/SHA256SUMS` listing the checksum of each. No C# code reads them yet. `python -m tools.generated_packs verify` checks them, and `unpack` extracts the JSON, which git ignores (decided December 12, 2026). The packs are terrain, regional manifests, weather, naming, road and rail, landmasses and the hillshade basemap. Formats change only when a pack is regenerated on purpose.
-- **H3.** pocketken.H3 replaces h3-js. It is checked against golden values exported from the reference (G0.1) for every function the reference uses, and all 18 golden files pass. The library matches h3-js as it is on 14 of them. Four functions differ, and `AgentWars.Core/Geometry` fixes each: `gridDisk` returns the same cells in a different order near pentagons, so `HexGrid.Disk` rebuilds the C library's order, and the order decides ties in path searches. `gridDistance` returns -1 where h3-js throws, so `HexLines.Distance` returns null. `gridPathCells` gives different paths and an empty path where h3-js throws, so `HexLines.StraightPath` has its own rounding. `originToDirectedEdges` returns a zero entry for a pentagon's missing edge, which `HexGrid.EdgesFrom` filters out. The port also copies an h3-js bug on purpose: its `gridPathCells` ignores an error from the C library, so a line that starts at a pentagon and crosses its missing wedge ends early in a half-built cell of base cell 0, and the reference game uses that result. Only `AgentWars.Core/Geometry` may call the library, and nothing else may use an `H3` namespace, so nobody skips a fix by accident. A `HexCell` is always a valid cell.
-- **Distances across faces.** H3 cannot measure a pair of cells that are far apart on the icosahedron, which is most pairs on the global map. `HexRange` answers distance, path and range for any pair: it asks `HexLines` first, then a breadth-first search from the origin that visits each disk in `HexGrid` order and stops at the destination, so it gives the reference's fallback answers. One cache of searches by origin (256 origins or 200,000 cells) replaces the reference's three caches and is safe to share between threads. A search ends at depth 64. `MapResolutions` carries a map's strategic and tactical resolutions as a value, 1 and 4 on the global map, and there is no static current map.
+- **H3.** pocketken.H3 replaces h3-js, behind the port's own types. See Hex Geometry as Built below.
 - **One new pack: elevation.** The hillshade basemap is a set of shaded pictures with no heights in it, so the 3D map needs elevation tiles of its own (see Map Rendering below).
 - **Rendering.** A tilted 3D map with real relief, decided December 11, 2026 and tested in G2.4 ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)). See Map Rendering below.
 - **The 180° meridian.** Draw every route, battle and selection correctly across it from the start. The reference still has two Known Deviations there.
+
+### Hex Geometry as Built
+
+`AgentWars.Core/Geometry` is the only code that may use an `H3` namespace, and a guardrail test enforces it, so nobody skips a fix below by accident. Everything else uses its types: `HexCell` and `HexEdge`, which are checked when text is parsed, and the functions in `HexGrid`, `HexLines` and `HexRange`. `default(HexCell)` is not a valid cell, so use a nullable cell for "none". A resolution outside 0 to 15, or a coordinate that is not finite, throws.
+
+**Checked against h3-js.** The golden values exported from the reference (G0.1) cover the 18 functions the reference uses, and all 18 files pass. The library matches h3-js on 14 of them. `AgentWars.Core/Geometry` fixes the other four:
+
+| h3-js function | How pocketken.H3 differs | Fix |
+|---|---|---|
+| `gridDisk` | The same cells, in a different order in some disks that hold a pentagon. The order decides ties in path searches | `HexGrid.Disk` rebuilds the C library's order |
+| `gridDistance` | Returns -1 where h3-js throws | `HexLines.Distance` returns null |
+| `gridPathCells` | Gives some different paths, and an empty path where h3-js throws | `HexLines.StraightPath` does its own rounding and returns null |
+| `originToDirectedEdges` | Returns a zero entry for a pentagon's missing edge | `HexGrid.EdgesFrom` leaves it out |
+
+**One h3-js bug is copied on purpose.** Its `gridPathCells` ignores an error from the C library. A line that starts at a pentagon and crosses its missing wedge therefore ends early, in a half-built cell of base cell 0. The reference game uses that result, so `HexLines.StraightPath` gives it too. A path's last cell may not be its destination.
+
+**Distances across faces.** H3 cannot measure a pair of cells that are far apart on the icosahedron, which is most pairs on the global map. `HexRange` answers distance, path and range for any pair at one resolution:
+
+- **Order.** It asks `HexLines` first, then runs a breadth-first search from the origin. The search visits neighbors in `HexGrid` order and stops at the destination, so it gives the reference's fallback answers.
+- **Limits.** When H3 cannot measure a pair, a distance or a path ends at 64 steps, as in the reference, and is null beyond that. A range check stops at its own range, which may be more than 64, so a short range to a far cell stays cheap.
+- **Cache.** One cache of searches by origin (256 origins or 200,000 cells) replaces the reference's three. Threads can share it, and it never changes an answer.
+
+**Resolutions are a value.** `MapResolutions` carries a map's strategic and tactical resolutions, 1 and 4 on the global map. Code that needs them takes the value as a parameter. Do not add a static current map, because the host, a client and parallel tests can share one process.
 
 ### Raw Source Data
 
@@ -282,8 +316,10 @@ The reference build supplies data, not code.
 The reference's agent guardrails are specific to TypeScript and npm: custom ESLint rules, a naming check, an import-cycle check, a renderer type-check baseline and a third-party notices check. The port needs equivalents before agents write much code:
 
 - Roslyn analyzers with warnings as errors. These are in place for every project through `Directory.Build.props`. The `.editorconfig` is not.
-- A naming check against the C# naming contract in [naming-conventions.md](naming-conventions.md). **Built:** `AgentWars.Guardrails.Tests` reads every C# file with Roslyn and fails on a bad name, a banned suffix, a plan number, a namespace that differs from its folder, or a file without a type of its own name.
-- A Godot check. **Built:** `Directory.Build.targets` fails the build of every `AgentWars.*` project except the client with error `AW0001` when a Godot assembly reaches it, directly or through another project or package. `AgentWars.Guardrails.Tests` also compares each project's project references with a fixed table, and fails when a project is not in it, and when a file outside `AgentWars.Core/Geometry` uses the `H3` namespace.
+- A naming check against the C# naming contract in [naming-conventions.md](naming-conventions.md). **Built:** `AgentWars.Guardrails.Tests` reads every C# file with Roslyn and fails on a bad name, a banned suffix, a plan or map layer number, a namespace that differs from its folder, or a file without a type of its own name.
+- A Godot check. **Built:** `Directory.Build.targets` fails the build of every `AgentWars.*` project except the client with error `AW0001` when a Godot assembly reaches it, directly or through another project or package.
+- A project reference check. **Built:** `AgentWars.Guardrails.Tests` compares each project's project references with a fixed table, and fails when a project is not in the table.
+- A geometry library check. **Built:** `AgentWars.Guardrails.Tests` fails when a file outside `AgentWars.Core/Geometry` uses an `H3` namespace.
 - A notices check for NuGet packages, vendored files and datasets. **Built** in `AgentWars.Guardrails.Tests/Notices`, as [licensing-and-data-v1.md](licensing-and-data-v1.md) describes. `THIRD-PARTY-NOTICES.md` is still written by hand.
 - GitHub Actions that build and test every pull request on Windows and Linux. **Built:** `.github/workflows/checks.yml` builds the solution, runs every test project, verifies the map packs and runs the Python tests of `tools/`. It has not run yet: the first pull request is its first run, and its first run on Linux is the solution's first on Linux. It does not run the Godot load check.
 - The coding rules in `.cursor/rules/`, adapted from the reference and extended with Godot 4.7 C# rules. These are in place.

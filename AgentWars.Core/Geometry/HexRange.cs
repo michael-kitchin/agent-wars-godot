@@ -7,7 +7,7 @@ namespace AgentWars.Core.Geometry;
 /// <remarks>
 /// <para>Purpose: Counterpart of the reference's <c>computeGridDistanceWithPathFallbackPure</c>, <c>computeGridPathCellsPure</c>, <c>isWithinGridRangePure</c> and <c>isWithinGridRangeSafe</c>. The reference keeps separate caches for distance, path and range, and the port keeps one: a search from each origin answers all three. A shared cache is safe, because H3 geometry never changes and the cache never affects an answer.</para>
 /// <para>When to use: For any rule that needs a distance, a route or a range. Use <see cref="HexLines.Distance"/> where the reference calls <c>computeGridDistancePure</c> on purpose, without the search.</para>
-/// <para>Expected outcome: Null when the cells have different resolutions, or when the destination is more than 64 steps away.</para>
+/// <para>Expected outcome: No distance or path when the cells have different resolutions, or when H3 cannot measure the pair and the destination is more than 64 steps away.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class HexRange
@@ -33,7 +33,9 @@ public static class HexRange
     public static int? Distance(HexCell origin, HexCell destination)
     {
         GameLog.Trace("Range distance from {0} to {1}", origin, destination);
-        return MeasureDistance(origin, destination);
+        return origin.Resolution != destination.Resolution
+            ? null
+            : HexLines.MeasureDistance(origin, destination) ?? Cache.Distance(origin, destination);
     }
 
     /// <summary>Finds a route of single steps between two cells.</summary>
@@ -59,7 +61,7 @@ public static class HexRange
 
     /// <summary>Tells whether a destination is within a number of steps of an origin.</summary>
     /// <remarks>
-    /// <para>Purpose: Compares <see cref="Distance"/> with the range. The reference falls back to disk membership when the distance is unknown, which is the same set for ranges up to 64, so this does the same for larger ranges.</para>
+    /// <para>Purpose: Compares the H3 distance with the range. When H3 cannot measure the pair, the reference looks in a disk of that size, and the shared search gives the same answer by going no farther than the range.</para>
     /// <para>When to use: For attack, move and lift ranges.</para>
     /// <para>Expected outcome: True when the destination is within the range. False when it is not, including when the cells differ in resolution.</para>
     /// <para>Exceptions: None.</para>
@@ -75,25 +77,8 @@ public static class HexRange
             return false;
         }
 
-        if (MeasureDistance(origin, destination) is int distance)
-        {
-            return distance <= maxRange;
-        }
-
-        return maxRange > HexSearch.MaxDepth && HexGrid.DiskCells(origin, maxRange).Contains(destination);
+        return HexLines.MeasureDistance(origin, destination) is int distance
+            ? distance <= maxRange
+            : Cache.IsWithin(origin, destination, maxRange);
     }
-
-    /// <summary>Measures a distance without logging.</summary>
-    /// <remarks>
-    /// <para>Purpose: Lets the public methods share one measurement.</para>
-    /// <para>When to use: Only inside this class.</para>
-    /// <para>Expected outcome: The distance, or null.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="origin">The first cell.</param>
-    /// <param name="destination">The second cell.</param>
-    private static int? MeasureDistance(HexCell origin, HexCell destination) =>
-        origin.Resolution != destination.Resolution
-            ? null
-            : HexLines.MeasureDistance(origin, destination) ?? Cache.Distance(origin, destination);
 }

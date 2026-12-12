@@ -10,7 +10,7 @@ namespace AgentWars.Core.Geometry;
 
 /// <summary>Functions on cells and edges that answer the same as the reference's h3-js calls.</summary>
 /// <remarks>
-/// <para>Purpose: The one place that calls the pocketken.H3 library, and so the place that fixes its four differences from h3-js. Only <c>AgentWars.Core/Geometry</c> may use an <c>H3</c> namespace, and a guardrail test checks it.</para>
+/// <para>Purpose: Wraps the pocketken.H3 library together with <see cref="HexLines"/>, and the two fix its four differences from h3-js. Only <c>AgentWars.Core/Geometry</c> may use an <c>H3</c> namespace, and a guardrail test checks it.</para>
 /// <para>When to use: For centers, boundaries, parents, children, disks and edges of cells.</para>
 /// <para>Expected outcome: Arrays keep the order h3-js gives them. Bad input throws, where the library would quietly return an invalid index.</para>
 /// <para>Exceptions: None.</para>
@@ -142,7 +142,7 @@ public static class HexGrid
     /// <remarks>
     /// <para>Purpose: Counterpart of <c>gridDisk</c>. The library gives the same cells but a different order in some disks that hold a pentagon, so this rebuilds the C library's order there.</para>
     /// <para>When to use: For neighbors and ranges at a single resolution.</para>
-    /// <para>Expected outcome: The origin first, then the other cells in h3-js's order.</para>
+    /// <para>Expected outcome: The cells in h3-js's order, the origin included. The origin comes first unless the disk holds a pentagon, so find it by value and not by position.</para>
     /// </remarks>
     /// <param name="origin">The center cell.</param>
     /// <param name="distance">The number of steps, zero or more.</param>
@@ -228,7 +228,7 @@ public static class HexGrid
     /// <remarks>
     /// <para>Purpose: Lets the distance search call the disk thousands of times without one log line each. Same answer as <see cref="Disk"/>.</para>
     /// <para>When to use: Only from other geometry code that loops.</para>
-    /// <para>Expected outcome: The origin first, then the other cells in h3-js's order.</para>
+    /// <para>Expected outcome: The cells in h3-js's order, as <see cref="Disk"/> returns them.</para>
     /// </remarks>
     /// <param name="origin">The center cell.</param>
     /// <param name="distance">The number of steps, zero or more.</param>
@@ -297,10 +297,10 @@ public static class HexGrid
     /// </remarks>
     /// <param name="resolution">The resolution to check.</param>
     /// <exception cref="ArgumentOutOfRangeException">The resolution is outside 0 to 15.</exception>
-    private static void CheckResolution(int resolution, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(resolution))] string? name = null)
+    private static void CheckResolution(int resolution)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(resolution, name);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(resolution, MaxResolution, name);
+        ArgumentOutOfRangeException.ThrowIfNegative(resolution);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(resolution, MaxResolution);
     }
 
     /// <summary>Checks a child resolution against its cell.</summary>

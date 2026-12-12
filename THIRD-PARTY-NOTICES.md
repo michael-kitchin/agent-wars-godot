@@ -1,6 +1,10 @@
 # Third-Party Notices
 
-This file lists the third-party software that ships with Agent Wars (Godot port), and the datasets behind the map packs in `data/generated/`. Source code written for this project is under the MIT license in `LICENSE`. The software part starts with the first shipped package and grows as dependencies are added. The test packages and development tools do not ship, and [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md) lists them. EarthEnv consensus land cover is CC BY-NC 4.0. That term prevents commercial use of anything that carries the packs.
+This file lists the third-party software that ships with Agent Wars (Godot port), and the datasets behind the map packs in `data/generated/`. Source code written for this project is under the MIT license in `LICENSE`.
+
+The software part starts with the first shipped package and grows as dependencies are added. The test packages and development tools do not ship, and [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md) lists them.
+
+EarthEnv consensus land cover is CC BY-NC 4.0. That term prevents commercial use of anything that carries the packs.
 
 ## GodotSharp
 

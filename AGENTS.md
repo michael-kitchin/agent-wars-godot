@@ -8,7 +8,7 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 ## The Project
 
-This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a stub host loop, the map packs, the pipelines, hex geometry and terrain cover rules, but no game uses them yet and no other reference rules are ported, and the rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
+This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a stub host loop. The map packs, the pipelines, hex geometry and terrain cover rules are ported, but no game uses them yet, and no other reference rules are ported. The rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
 
 The design rules in [doc/architecture-v1.md](doc/architecture-v1.md) do not bend. Read them before you write any code:
 
@@ -44,7 +44,15 @@ Run these from the repository root:
 - **All automated tests:** `dotnet test` on the whole solution, which covers the unit, ported, parity, and H3 golden tests, plus every guardrail check the repository has by then. [doc/architecture-v1.md](doc/architecture-v1.md) lists the planned ones.
 - **The Godot client:** when your work changes `AgentWars.Godot`, run the project before you finish and check its output for errors. When a skill splits the work into stages, do this in its full-test stage. A clean build does not prove that a scene loads.
 
-**Pull request checks:** `.github/workflows/checks.yml` runs on every pull request, on Windows and Linux. It builds `AgentWars.slnx`, runs every test project in it (the guardrail checks and the `TwoProcess` tests included), verifies the map packs with `python -m tools.generated_packs verify`, and runs the unit tests of `tools/tests` and the five pipelines. It needs no model key, no Godot program and no raw map sources, and it does not run the Godot load check, so run that by hand when you change `AgentWars.Godot`. A new test project or check must work on both systems: build paths with `Path.Combine`, match file name case exactly, and do not compare text that holds `\r\n`.
+### Pull Request Checks
+
+`.github/workflows/checks.yml` runs on every pull request, on Windows and Linux. It builds `AgentWars.slnx`, runs every test project in it (the guardrail checks and the `TwoProcess` tests included), verifies the map packs, and runs the unit tests of `tools/tests` and the five pipelines.
+
+It needs no model key, no Godot program and no raw map sources. It does not run the Godot load check, so run that by hand when you change `AgentWars.Godot`.
+
+A new test project or check must work on both systems: build paths with `Path.Combine`, match file name case exactly, and do not compare text that holds `\r\n`.
+
+### Commands
 
 The port's solution is `AgentWars.slnx`. The disposable Godot toy in `learning/HexToy/` has its own solution. Run these from the repository root in PowerShell, starting with the first line, because a shell started before `GODOT_PATH` was set does not see it:
 
@@ -67,8 +75,6 @@ python -m unittest discover -s tools/tests -t . -p "test_*.py"
 foreach ($name in 'terrain','weather','regional','basemap','naming') { python -m unittest discover -s "tools/${name}_pipeline/tests" -t . -p "test_*.py" }
 ```
 
-A fresh clone holds only the zipped map packs in `data/generated/`. `python -m tools.generated_packs unpack` extracts the eight global ones, and `unpack --region ID` a region's ten. `python -m tools.generated_packs zip` rebuilds a zip and updates `SHA256SUMS`, and `verify` checks them all. Nothing builds or tests against extracted JSON.
-
 Tests in the `TwoProcess` category start the host program as separate operating system processes. They are slow, so targeted runs leave them out with the filter above, and a full run of the solution includes them.
 
 Build before every import, load check or scene edit, because Godot runs the last built assembly. Godot exits with code 0 even when a script fails, so both `check_scene.py` scripts read its output instead.
@@ -76,6 +82,14 @@ Build before every import, load check or scene edit, because Godot runs the last
 When a check cannot run, such as when Godot is not installed, say so in your summary. Do not report it as passed.
 
 When you add a project, script, or check, add its command to this section.
+
+### Map Packs
+
+A fresh clone holds only the zipped map packs in `data/generated/`. Nothing builds or tests against extracted JSON. Run `python -m tools.generated_packs` with one of these:
+
+- `unpack` extracts the eight global packs, and `unpack --region ID` a region's ten.
+- `zip FILE...` or `zip --region ID` rebuilds zips from extracted JSON and updates `SHA256SUMS`.
+- `verify` checks every pack against `SHA256SUMS`.
 
 ### Playing a Stub Match
 
@@ -128,6 +142,8 @@ A design note or execution plan in `.spec` does not by itself call for a `doc/` 
 - For projects, state ownership, threading, the protocol, and map rendering, read [doc/architecture-v1.md](doc/architecture-v1.md).
 - For anything that involves seats, views, messages, or several humans, read [doc/multiplayer-v1.md](doc/multiplayer-v1.md).
 - For game mechanics, read [doc/combat-rules-v4.md](doc/combat-rules-v4.md).
+- For the generated map packs and what they hold, read [doc/terrain-pipeline.md](doc/terrain-pipeline.md), and the README of the pipeline in `tools/` before you regenerate one.
+- For the names of projects, files and symbols, read [doc/naming-conventions.md](doc/naming-conventions.md).
 - For user-visible behavior, start at [doc/ux-specification.md](doc/ux-specification.md), then read the element document it points to, here or in the reference.
 - For dependencies and data, read [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md).
 

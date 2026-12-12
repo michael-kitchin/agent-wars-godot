@@ -16,7 +16,7 @@ public sealed class ProjectReferenceTests
     /// <remarks>
     /// <para>Purpose: The fixed table of the architecture. Each other test project references only the project it tests. A new project must be added here on purpose.</para>
     /// <para>When to use: By the tests below.</para>
-    /// <para>Expected outcome: Ten projects.</para>
+    /// <para>Expected outcome: One row for each project of the solution.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static readonly Dictionary<string, string[]> Allowed = new(StringComparer.Ordinal)
@@ -33,14 +33,14 @@ public sealed class ProjectReferenceTests
 
     /// <summary>Reads the project references of every project file.</summary>
     /// <remarks>
-    /// <para>Purpose: Gives the table and the real files something to compare.</para>
+    /// <para>Purpose: Reads only the <c>AgentWars.*</c> folders of the root, so a second checkout below the root, such as a worktree, does not count.</para>
     /// <para>When to use: By the tests below.</para>
     /// <para>Expected outcome: The project name and the sorted names of the projects it references.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static Dictionary<string, string[]> Actual() =>
-        Directory.EnumerateFiles(RepositoryFiles.Root(), "AgentWars.*.csproj", SearchOption.AllDirectories)
-            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+        Directory.EnumerateDirectories(RepositoryFiles.Root(), "AgentWars.*")
+            .SelectMany(folder => Directory.EnumerateFiles(folder, "*.csproj"))
             .ToDictionary(
                 path => Path.GetFileNameWithoutExtension(path),
                 path => XDocument.Load(path).Descendants("ProjectReference")

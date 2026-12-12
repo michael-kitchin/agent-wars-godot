@@ -293,11 +293,15 @@ internal sealed class NamingWalker : CSharpSyntaxWalker
             if (isConstant || isStaticReadonly || isVisible)
             {
                 CheckPascal(variable.Identifier);
+                continue;
             }
-            else if (!NamingRules.UnderscoreCamelCase().IsMatch(variable.Identifier.ValueText))
+
+            if (!NamingRules.UnderscoreCamelCase().IsMatch(variable.Identifier.ValueText))
             {
                 Add(variable.Identifier, "Casing", $"{variable.Identifier.ValueText}, expected _camelCase");
             }
+
+            CheckNumbers(variable.Identifier);
         }
 
         base.VisitFieldDeclaration(node);

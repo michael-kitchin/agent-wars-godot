@@ -89,6 +89,9 @@ public sealed class NamingRulesTests
         Assert.Equal(["BannedSuffix"], Rules("public class SeatManager { }"));
         Assert.Equal(["Numbers"], Rules("public int Tool2Names;"));
         Assert.Equal(["Numbers"], Rules("public int Res4Cells;"));
+        Assert.Equal(["Numbers"], Rules("private int _res1Cells;"));
+        Assert.Equal(["Numbers"], Rules("public int FirstStep2;"));
+        Assert.Empty(Rules("private int _scores1;"));
         Assert.Equal(["Interface"], Rules("public interface Transport { }"));
     }
 

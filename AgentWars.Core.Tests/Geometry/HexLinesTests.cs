@@ -23,7 +23,7 @@ public sealed class HexLinesTests
     public void DistanceMatches() => GoldenCheck.Run("gridDistance", golden =>
     {
         int? distance = HexLines.Distance(HexCell.Parse(golden.Text(0)), HexCell.Parse(golden.Text(1)));
-        int? expected = golden.ErrorCode is null ? golden.Result!.Value.GetInt32() : null;
+        int? expected = golden.ErrorCode is null ? golden.Answer.GetInt32() : null;
         return distance == expected ? null : $"got {distance}";
     });
 
@@ -60,7 +60,7 @@ public sealed class HexLinesTests
     {
         LocalIj? local = HexLines.ToLocalIj(HexCell.Parse(golden.Text(0)), HexCell.Parse(golden.Text(1)));
         LocalIj? expected = golden.ErrorCode is null
-            ? new LocalIj(golden.Result!.Value.GetProperty("i").GetInt32(), golden.Result!.Value.GetProperty("j").GetInt32())
+            ? new LocalIj(golden.Answer.GetProperty("i").GetInt32(), golden.Answer.GetProperty("j").GetInt32())
             : null;
         return local == expected ? null : $"got {local}";
     });
@@ -79,6 +79,6 @@ public sealed class HexLinesTests
         HexCell destination = HexCell.Parse("81013ffffffffff");
 
         Assert.Equal(2, HexLines.Distance(origin, destination));
-        Assert.Equal(["81083ffffffffff", "81007ffffffffff"], HexLines.StraightPath(origin, destination)!.Value.Select(cell => cell.ToString()));
+        Assert.Equal(["81083ffffffffff", "81007ffffffffff"], Assert.NotNull(HexLines.StraightPath(origin, destination)).Select(cell => cell.ToString()));
     }
 }

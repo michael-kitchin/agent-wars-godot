@@ -14,6 +14,15 @@ namespace AgentWars.Core.Tests.Support;
 /// <param name="ErrorCode">The h3-js error code when the call threw, otherwise null.</param>
 public sealed record GoldenCase(JsonElement Args, JsonElement? Result, int? ErrorCode)
 {
+    /// <summary>The answer of a call that did not throw.</summary>
+    /// <remarks>
+    /// <para>Purpose: Spares each test a null check.</para>
+    /// <para>When to use: For a case with no <see cref="ErrorCode"/>.</para>
+    /// <para>Expected outcome: The recorded answer.</para>
+    /// </remarks>
+    /// <exception cref="InvalidDataException">The case has no answer, because the call threw.</exception>
+    public JsonElement Answer => Result ?? throw new InvalidDataException("The recorded call has no answer.");
+
     /// <summary>Reads one argument as text.</summary>
     /// <remarks>
     /// <para>Purpose: Most arguments are cells, which are text.</para>
@@ -41,5 +50,5 @@ public sealed record GoldenCase(JsonElement Args, JsonElement? Result, int? Erro
     /// <para>Expected outcome: The strings in order.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public string[] ResultTexts() => [.. Result!.Value.EnumerateArray().Select(item => item.GetString() ?? string.Empty)];
+    public string[] ResultTexts() => [.. Answer.EnumerateArray().Select(item => item.GetString() ?? string.Empty)];
 }

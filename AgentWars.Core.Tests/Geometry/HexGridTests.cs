@@ -36,7 +36,7 @@ public sealed class HexGridTests
     /// </remarks>
     [Fact]
     public void CenterMatches() => GoldenCheck.Run("cellToLatLng", golden =>
-        GoldenCheck.SameLatLng(HexGrid.Center(HexCell.Parse(golden.Text(0))), GoldenCheck.ToLatLng(golden.Result!.Value)) ? null : "center differs");
+        GoldenCheck.SameLatLng(HexGrid.Center(HexCell.Parse(golden.Text(0))), GoldenCheck.ToLatLng(golden.Answer)) ? null : "center differs");
 
     /// <summary>The boundary of every recorded cell matches.</summary>
     /// <remarks>
@@ -47,7 +47,7 @@ public sealed class HexGridTests
     /// </remarks>
     [Fact]
     public void BoundaryMatches() => GoldenCheck.Run("cellToBoundary", golden =>
-        GoldenCheck.SameBoundary(HexGrid.Boundary(HexCell.Parse(golden.Text(0))), golden.Result!.Value) ? null : "boundary differs");
+        GoldenCheck.SameBoundary(HexGrid.Boundary(HexCell.Parse(golden.Text(0))), golden.Answer) ? null : "boundary differs");
 
     /// <summary>The cell at every recorded point matches.</summary>
     /// <remarks>
@@ -60,7 +60,7 @@ public sealed class HexGridTests
     public void CellAtMatches() => GoldenCheck.Run("latLngToCell", golden =>
     {
         HexCell cell = HexGrid.CellAt(new LatLng(golden.Args[0].GetDouble(), golden.Args[1].GetDouble()), golden.Number(2));
-        return cell.ToString() == golden.Result!.Value.GetString() ? null : $"got {cell}";
+        return cell.ToString() == golden.Answer.GetString() ? null : $"got {cell}";
     });
 
     /// <summary>A coordinate that is not finite, or resolution 16, throws.</summary>
@@ -88,7 +88,7 @@ public sealed class HexGridTests
     /// </remarks>
     [Fact]
     public void ParentMatches() => GoldenCheck.Run("cellToParent", golden =>
-        HexGrid.Parent(HexCell.Parse(golden.Text(0)), golden.Number(1)).ToString() == golden.Result!.Value.GetString() ? null : "parent differs");
+        HexGrid.Parent(HexCell.Parse(golden.Text(0)), golden.Number(1)).ToString() == golden.Answer.GetString() ? null : "parent differs");
 
     /// <summary>The center child of every recorded cell matches.</summary>
     /// <remarks>
@@ -99,7 +99,7 @@ public sealed class HexGridTests
     /// </remarks>
     [Fact]
     public void CenterChildMatches() => GoldenCheck.Run("cellToCenterChild", golden =>
-        HexGrid.CenterChild(HexCell.Parse(golden.Text(0)), golden.Number(1)).ToString() == golden.Result!.Value.GetString() ? null : "child differs");
+        HexGrid.CenterChild(HexCell.Parse(golden.Text(0)), golden.Number(1)).ToString() == golden.Answer.GetString() ? null : "child differs");
 
     /// <summary>The children of every recorded cell match, in order.</summary>
     /// <remarks>
@@ -197,5 +197,5 @@ public sealed class HexGridTests
     /// </remarks>
     [Fact]
     public void EdgeBoundaryMatches() => GoldenCheck.Run("directedEdgeToBoundary", golden =>
-        GoldenCheck.SameBoundary(HexGrid.EdgeBoundary(HexEdge.TryParse(golden.Text(0)) ?? throw new InvalidDataException("bad edge")), golden.Result!.Value) ? null : "boundary differs");
+        GoldenCheck.SameBoundary(HexGrid.EdgeBoundary(HexEdge.TryParse(golden.Text(0)) ?? throw new InvalidDataException("bad edge")), golden.Answer) ? null : "boundary differs");
 }

@@ -21,7 +21,7 @@ public sealed class HexCellTests
     /// </remarks>
     [Fact]
     public void ValidityMatchesTheReference() => GoldenCheck.Run("isValidCell", golden =>
-        (HexCell.TryParse(golden.Text(0)) is not null) == golden.Result!.Value.GetBoolean() ? null : "validity differs");
+        (HexCell.TryParse(golden.Text(0)) is not null) == golden.Answer.GetBoolean() ? null : "validity differs");
 
     /// <summary>Every recorded <c>getResolution</c> case matches.</summary>
     /// <remarks>
@@ -32,7 +32,7 @@ public sealed class HexCellTests
     /// </remarks>
     [Fact]
     public void ResolutionMatchesTheReference() => GoldenCheck.Run("getResolution", golden =>
-        HexCell.Parse(golden.Text(0)).Resolution == golden.Result!.Value.GetInt32() ? null : "resolution differs");
+        HexCell.Parse(golden.Text(0)).Resolution == golden.Answer.GetInt32() ? null : "resolution differs");
 
     /// <summary>Every recorded <c>isPentagon</c> case matches.</summary>
     /// <remarks>
@@ -43,7 +43,7 @@ public sealed class HexCellTests
     /// </remarks>
     [Fact]
     public void PentagonFlagMatchesTheReference() => GoldenCheck.Run("isPentagon", golden =>
-        HexCell.Parse(golden.Text(0)).IsPentagon == golden.Result!.Value.GetBoolean() ? null : "flag differs");
+        HexCell.Parse(golden.Text(0)).IsPentagon == golden.Answer.GetBoolean() ? null : "flag differs");
 
     /// <summary>An upper-case valid cell parses and prints in lower case.</summary>
     /// <remarks>

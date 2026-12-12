@@ -105,6 +105,23 @@ internal sealed class HexSearchCache
         return distance;
     }
 
+    /// <summary>Asks the origin's search whether a destination is in range.</summary>
+    /// <remarks>
+    /// <para>Purpose: Answers a range check and then trims the cache.</para>
+    /// <para>When to use: When H3 cannot measure the pair.</para>
+    /// <para>Expected outcome: True when the destination is at most that many steps away.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="origin">The origin cell.</param>
+    /// <param name="destination">The destination cell.</param>
+    /// <param name="maxRange">The largest number of steps.</param>
+    internal bool IsWithin(HexCell origin, HexCell destination, int maxRange)
+    {
+        bool isWithin = Find(origin).IsWithin(destination, maxRange);
+        Trim();
+        return isWithin;
+    }
+
     /// <summary>Asks the origin's search for a path.</summary>
     /// <remarks>
     /// <para>Purpose: Answers a path and then trims the cache.</para>
