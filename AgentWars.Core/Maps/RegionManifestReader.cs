@@ -116,7 +116,9 @@ public static class RegionManifestReader
             hexes,
             groups,
             [.. (document.NavalPassages ?? []).Select(passage => ReadPassage(passage, onMap, label))],
-            [.. (document.OriginUnits ?? []).Select(unit => new OriginArea(unit.Id, unit.Name, unit.CountryCode, unit.Iso31662))]);
+            [.. (document.OriginUnits ?? []).Where(unit => !string.IsNullOrEmpty(unit.Id)).Select(unit => new OriginArea(
+                unit.Id, string.IsNullOrEmpty(unit.Name) ? unit.Id : unit.Name,
+                string.IsNullOrEmpty(unit.CountryCode) ? null : unit.CountryCode, string.IsNullOrEmpty(unit.Iso31662) ? null : unit.Iso31662))]);
     }
 
     /// <summary>Tells whether a schema version is at least the minimum.</summary>

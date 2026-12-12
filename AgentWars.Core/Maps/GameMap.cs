@@ -15,8 +15,12 @@ namespace AgentWars.Core.Maps;
 /// <param name="Homes">The home regions, in manifest order on a region and in ordinal order on the global map.</param>
 /// <param name="Hexes">The strategic hexes in cell order.</param>
 /// <param name="TacticalCells">Every tactical cell of every strategic hex.</param>
+/// <param name="BirthCountries">The birth country of each tactical cell that has one. Equal countries share one object.</param>
+/// <param name="OriginAreas">The origin area of each tactical cell that has one, which is empty on the global map.</param>
 public sealed record GameMap(
     MapProfile Profile,
     ImmutableArray<HomeRegion> Homes,
     ImmutableSortedDictionary<HexCell, StrategicHex> Hexes,
-    FrozenDictionary<HexCell, TacticalCell> TacticalCells);
+    FrozenDictionary<HexCell, TacticalCell> TacticalCells,
+    FrozenDictionary<HexCell, BirthCountry> BirthCountries,
+    FrozenDictionary<HexCell, OriginArea> OriginAreas);

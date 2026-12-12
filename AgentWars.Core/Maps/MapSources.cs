@@ -15,10 +15,18 @@ namespace AgentWars.Core.Maps;
 /// <param name="Tactical">The tactical metadata pack.</param>
 /// <param name="LandMass">The strategic land mass pack.</param>
 /// <param name="PassageCells">The hexes of the naval passages, which a region may have.</param>
+/// <param name="StrategicNaming">The strategic naming pack, or null in a test that has no names.</param>
+/// <param name="TacticalNaming">The tactical naming pack, or null in a test that has no names.</param>
+/// <param name="OriginUnits">The origin units pack of a region, or null.</param>
+/// <param name="OriginCatalog">The manifest's origin areas.</param>
 internal sealed record MapSources(
     MapProfile Profile,
     ImmutableArray<RegionHex> Hexes,
     MetadataPackJson Strategic,
     MetadataPackJson Tactical,
     LandMassPackJson LandMass,
-    ImmutableHashSet<AgentWars.Core.Geometry.HexCell> PassageCells);
+    ImmutableHashSet<AgentWars.Core.Geometry.HexCell> PassageCells,
+    NamingPackJson? StrategicNaming = null,
+    NamingPackJson? TacticalNaming = null,
+    OriginUnitsPackJson? OriginUnits = null,
+    ImmutableArray<OriginArea> OriginCatalog = default);

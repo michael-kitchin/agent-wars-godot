@@ -62,10 +62,14 @@ public static class GameMapLoader
         ImmutableArray<RegionHex> hexes;
         ImmutableArray<HomeRegion> homes;
         ImmutableHashSet<HexCell> passages = [];
+        ImmutableArray<OriginArea> originCatalog = [];
+        OriginUnitsPackJson? originUnits = null;
+        NamingPackJson strategicNaming = ReadNaming(PackPaths.StrategicNaming(packFolder, mapId), $"{mapId} strategic naming", resolutions.Strategic);
+        NamingPackJson tacticalNaming = ReadNaming(PackPaths.TacticalNaming(packFolder, mapId), $"{mapId} tactical naming", resolutions.Tactical);
         if (isGlobal)
         {
             hexes = [.. resolutions.AllStrategicCells().Select(cell => new RegionHex(cell, HexRole.None, null))];
-            homes = HomeRegions.ForGlobal(ReadNaming(PackPaths.StrategicNaming(packFolder, mapId), $"{mapId} strategic naming", resolutions.Strategic));
+            homes = HomeRegions.ForGlobal(strategicNaming);
         }
         else
         {
@@ -79,6 +83,9 @@ public static class GameMapLoader
             hexes = manifest.Hexes;
             homes = HomeRegions.ForRegion(manifest);
             passages = [.. manifest.NavalPassages.SelectMany(passage => passage.Hexes)];
+            originCatalog = manifest.OriginAreas;
+            originUnits = PackReader.Read<OriginUnitsPackJson>(PackPaths.OriginUnits(packFolder, mapId));
+            PackChecks.Envelope($"{mapId} origin units", new PackHeader(originUnits.SchemaVersion, originUnits.Resolution, originUnits.RecordCount, originUnits.Records.Length), "1.0.0", resolutions.Tactical);
         }
 
         var sources = new MapSources(
@@ -87,7 +94,11 @@ public static class GameMapLoader
             PackReader.Read<MetadataPackJson>(PackPaths.StrategicMetadata(packFolder, mapId)),
             PackReader.Read<MetadataPackJson>(PackPaths.TacticalMetadata(packFolder, mapId)),
             PackReader.Read<LandMassPackJson>(PackPaths.StrategicLandMass(packFolder, mapId)),
-            passages);
+            passages,
+            strategicNaming,
+            tacticalNaming,
+            originUnits,
+            originCatalog);
         return Build(sources, homes);
     }
 
@@ -142,7 +153,11 @@ public static class GameMapLoader
             hexMap.Add(hex.Cell, new StrategicHex(hex.Cell, StoredKind(classified, landMass, sources.PassageCells.Contains(hex.Cell)), hex.Role, landMass, parent.Infrastructure()));
         }
 
-        return new GameMap(profile, homes, hexMap.ToImmutable(), tactical.ToFrozenDictionary());
+        FrozenDictionary<HexCell, BirthCountry> countries = sources.StrategicNaming is { } strategicNames && sources.TacticalNaming is { } tacticalNames
+            ? BirthCountries.Build(strategicNames, tacticalNames)
+            : FrozenDictionary<HexCell, BirthCountry>.Empty;
+        FrozenDictionary<HexCell, OriginArea> areas = OriginAreas.Build(sources.OriginUnits, sources.OriginCatalog.IsDefault ? [] : sources.OriginCatalog);
+        return new GameMap(profile, homes, hexMap.ToImmutable(), tactical.ToFrozenDictionary(), countries, areas);
     }
 
     /// <summary>Checks the headers, the water shares and that the packs cover exactly the map's hexes.</summary>
