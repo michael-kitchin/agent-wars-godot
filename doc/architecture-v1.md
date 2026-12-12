@@ -1,6 +1,6 @@
 # Architecture
 
-*Version 1.0, December 2026. Target design for the Godot port. The solution, a stub host loop, the map packs, hex geometry, terrain cover rules and the guardrail checks are built, but no game uses the geometry yet and no other reference rules are ported. Sections that say "as built" describe the code, and the rest is target design.*
+*Version 1.0, December 2026. Target design for the Godot port. The solution, a stub host loop, the map packs and their loader, hex geometry, terrain cover rules, the match state with its opening units, the end of turn rules and the guardrail checks are built. The host still plays the stub game, so no match that a player sees uses the maps yet, and the rest of the reference rules are not ported. Sections that say "as built" describe the code, and the rest is target design.*
 
 This document describes how the Godot port is put together: which projects exist, who owns the game state, how clients and the host talk, how work is split across threads, and how the port is checked against the reference build. The multiplayer rules that sit on top of this design are in [multiplayer-v1.md](multiplayer-v1.md). The phases that build it are in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md).
 
@@ -32,7 +32,7 @@ These rules do not bend. Everything else in this document may change as the port
 | `AgentWars.Godot` | The Godot 4.7 .NET project: scenes, rendering, input, UI, camera, the client side of the protocol | `AgentWars.Host`, `AgentWars.Presentation` |
 | `tools/` | Data pipelines (terrain, regions, weather, naming, basemap), reference export helpers | Python, as in the reference |
 | `data/generated/` | Generated map, terrain, weather, naming, basemap and elevation packs | Committed as zips with `SHA256SUMS`, and built by `tools/` |
-| `reference/` | Recordings and golden data exported from the reference build, described in [reference/README.md](../reference/README.md). It holds the H3 golden files; the recordings are not made yet | Built in G0.1 |
+| `reference/` | Recordings and golden data exported from the reference build, described in [reference/README.md](../reference/README.md). It holds the H3 golden files and the reference's loaded maps and starting positions (`scenarios/`); the recordings are not made yet | Built in G0.1 |
 | `learning/` | `HexToy`, a disposable Godot .NET toy that taught the toolchain in G0.2. It is not part of the port, and nothing references it | Nothing in the port |
 
 Every project targets `net10.0`, except the disposable toy in `learning/`. The solution and the strict analyzers are in place.
@@ -41,7 +41,17 @@ Every project targets `net10.0`, except the disposable toy in `learning/`. The s
 
 Anything in the table above that is not listed here is target design.
 
-- **`AgentWars.Core`:** the logger, the seat list, a stub game, the commander pool with a scripted commander, `Geometry` (see Hex Geometry as Built) and `Terrain`. `Terrain` holds the cover rules of [combat-rules-v4.md](combat-rules-v4.md) §4.9. Nothing in the stub game uses `Geometry` or `Terrain` yet.
+- **`AgentWars.Core`:** the logger, the seat list, a stub game, the commander pool with a scripted commander, and these folders:
+  - `Geometry` (see Hex Geometry as Built) and `Terrain`, which holds the cover rules of [combat-rules-v4.md](combat-rules-v4.md) §4.9 and the terrain kinds.
+  - `Randomness`, with one random source for each purpose, a replay version and the stable hash (see State Ownership).
+  - `Maps`, which loads a map from the packs into an immutable `GameMap` (see Map and Data).
+  - `Units`, with the unit types, unit IDs, game sizes and unit caps, and `Seats`, with seat IDs, side codes and nickname cleaning.
+  - `State`, with the `MatchState`: its seats, units, control, infrastructure, phase, turn number and result. A hex that nobody controls has no entry in the control map, which is not the same as Neutral control.
+  - `Scenarios`, where `MatchSetup.Create` is the only public way to start a match: it resolves the seats, places the opening units, picks where each unit was born, and decides who controls what.
+  - `Outcomes`, with the home loss count, the end of turn rules, the knockout consequences and the win rules, all of them pure functions.
+  - `Turns`, where `TurnLifecycle` is the only code that changes a match's phase, turn number or result.
+
+  The host still plays the stub game and does not use `MatchState` yet. The stub game has no orders, movement or combat to put on a map, and the real turn needs resolution, fog and views, which later milestones build. Moving the host onto `MatchState` is then one change, not a rewrite.
 - **`AgentWars.Host`:** the session, the protocol, both transports and the console program.
 - **`AgentWars.Presentation`:** `Map`, which is display math that no rule reads. It aligns longitudes for a flat map, finds the longitude interval and bounding box of a set of hexes across the 180° meridian, and builds the extent key that tells the camera when to refit. The reference keeps the longitude it draws around in module variables. Here it is a `DrawReference` object that its owner holds, because several clients can share one process.
 - **`AgentWars.Godot`:** a shell.
@@ -59,7 +69,7 @@ The split between `Core`, `Host` and `Presentation` may collapse into fewer proj
 - **Seat views are projections.** After each state change, the host builds one immutable view per seat: what that seat can see under fog, its own orders and queues, its messages, and the match facts every seat may know. A view is plain data.
 - **SQLite is persistence, not the working store.** At each turn boundary the host hands a database worker an immutable copy of the state to write behind play. AI memory, consultation logs and recordings go through the same worker.
 - **Save is flush, then copy.** Saving waits for pending writes, then copies the database with SQLite's online backup. Loading restores the file and rebuilds the in-memory state.
-- **Randomness belongs to the host.** Every draw goes through one interface, with a seeded implementation for play and a replay implementation for tests. Clients never roll. The reference does not use one generator: it makes a seeded one for each purpose, such as combat, head-on contact or mercenary order, and two draws are unseeded (the match seed itself, and which agreements to store past a cap). The port keeps the same purposes and seeds, so its draws can be compared with the recordings. The interface is `IRandomSource`. `SeededRandomSource` is built and uses the reference's mulberry32 generator, so a seed gives the same draws in both builds. The replay implementation is not built yet.
+- **Randomness belongs to the host.** Every draw goes through one interface, with a seeded implementation for play and a replay implementation for tests. Clients never roll. The reference does not use one generator: it makes a seeded one for each purpose, such as combat, head-on contact or mercenary order, and two draws are unseeded (the match seed itself, and which agreements to store past a cap). The port keeps the same purposes and seeds, so its draws can be compared with the recordings. As built, `IRandomSource` is one stream of draws, and `IRandomSources` opens a stream for a purpose (`RandomPurpose`: combat, head-on contact, fortification placement, mercenary order, doctrine, battle placement, the game seed and agreement limits) and a seed. `SeededRandomSources` gives play its streams, with the reference's mulberry32 generator, so a seed gives the same draws in both builds, and the two unseeded purposes use `UnseededRandomSource`. `ReplayRandomSources` plays a `RandomDrawLog` back, and fails when the code opens streams or draws in another order than the log. It is built, and no recording exists yet to run it with.
 
 This keeps database marshaling and model calls off the UI's critical path, which the v1.1 plan identified as the cause of UI freezes in the reference build.
 
@@ -73,7 +83,7 @@ This keeps database marshaling and model calls off the UI's critical path, which
 
 A match is a **host session** with a seat list of two sides up to the map's maximum: six on the global map and three to six on a regional map, where the reference never allows more than four ([multiplayer-v1.md](multiplayer-v1.md), How Many Sides). Each seat has a kind (human or AI), a side, a nickname, and for an AI seat its commander settings: model, key, reasoning, provider and doctrine. A human seat may be **claimed** by one connected client or be **vacant**. An AI seat is driven by the host's commander pool.
 
-**As built,** a seat has a neutral ID (`seat1` to `seat6`), a kind and a nickname. The ceiling of six, `SeatList.MaxSeats`, is shared by every map, and each map's own maximum is map data that waits for the code that loads maps. The ID never says whether the seat is human or AI. The side and the commander settings come with the code that uses them.
+**As built,** a seat has a neutral ID (`seat1` to `seat6`), a kind and a nickname. The ceiling of six, `SeatList.MaxSeats`, is shared by every map, and each map's own maximum is `MapProfile.MaxSides`, checked when a match is created. The ID never says whether the seat is human or AI. A match's seat (`MatchSeat`) also has a side code, a home region, a doctrine for an AI seat and its knockout state, and keeps the order that the host gives. Side codes are `h1` to `h6` for humans and `a1` to `a6` for AIs, each numbered in seat order. The host session's own seats do not carry these yet.
 
 ### The Host Session as Built
 
@@ -151,7 +161,8 @@ Godot's scene tree is not thread-safe. Nothing off the main thread touches a nod
 
 ## Map and Data
 
-- **Packs.** The port reads the reference's generated packs from `data/generated/`. They are committed here as zips, byte for byte as at `v3.10.3`, with `data/generated/SHA256SUMS` listing the checksum of each. No C# code reads them yet. `python -m tools.generated_packs verify` checks them, and `unpack` extracts the JSON, which git ignores (decided December 12, 2026). The packs are terrain, regional manifests, weather, naming, road and rail, landmasses and the hillshade basemap. Formats change only when a pack is regenerated on purpose.
+- **Packs.** The port reads the reference's generated packs from `data/generated/`. They are committed here as zips, byte for byte as at `v3.10.3`, with `data/generated/SHA256SUMS` listing the checksum of each. `GameMapLoader` reads the zips directly, and [terrain-pipeline.md](terrain-pipeline.md) says how. `python -m tools.generated_packs verify` checks them, and `unpack` extracts the JSON, which git ignores (decided December 12, 2026). The packs are terrain, regional manifests, weather, naming, road and rail, landmasses and the hillshade basemap. Formats change only when a pack is regenerated on purpose.
+- **A loaded map is a value.** `GameMapLoader.Load` returns an immutable `GameMap`, and code receives the map as a parameter. Nothing holds a current map, because several matches can share one process. The weather, road and rail packs and the hillshade are not read yet.
 - **H3.** pocketken.H3 replaces h3-js, behind the port's own types. See Hex Geometry as Built below.
 - **One new pack: elevation.** The hillshade basemap is a set of shaded pictures with no heights in it, so the 3D map needs elevation tiles of its own (see Map Rendering below).
 - **Rendering.** A tilted 3D map with real relief, decided December 11, 2026 and tested in G2.4 ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)). See Map Rendering below.
@@ -292,6 +303,7 @@ The reference build supplies data, not code.
 
 - **Recorded turns.** The reference writes everything a turn needs when `AGENT_WARS_RECORD_FULL_DETAIL` is on. The flag is off by default, so only matches recorded with it count as reference matches (G0.1). The table below lists what each turn holds, and the reference's `doc/match-recording.md` at tag `v3.10.3` defines each event.
 - **Replay with recorded draws.** The replay RNG returns the recorded draws in order. If the port asks for a draw at a different point than the reference did, the test fails there, which exposes a step-order bug.
+- **Maps and starts are compared with the reference itself.** `reference/scenarios/` holds the 24 maps that the reference loads and the 35 matches that it starts, exported by running its engine. `ScenarioParityTests` loads each map and starts each recorded match, and compares the units, their birth fields and the control hex by hex. This stands before any recorded turn exists, and it covers the start, not a turn.
 - **Exact comparison.** Movement, control, production, casualties, infrastructure and briefing text are compared exactly, briefing text after whitespace normalization.
 - **Invariants.** Unit caps, casualty order, infrastructure permanence and cargo loss at sea are also tested as invariants.
 - **Ported tests.** The reference's main and shared tests are ported with the code they cover, where they test behavior. Tests that check TypeScript source text are not ported.

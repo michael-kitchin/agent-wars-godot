@@ -1,10 +1,10 @@
 # Terrain Pipeline
 
-What the generated map packs in `data/generated/` hold, and how they get there. This is the port's copy of the reference build's `terrain-pipeline.md`, without its Electron parts. **How to regenerate a pack** (Python, source data, settings) is in the pipeline README files in `tools/`, and this document does not copy those runbooks. No C# code reads the packs yet. Loading them is the work of the map milestone (G3.1), so this document describes the files and the rules for them, not a reader.
+What the generated map packs in `data/generated/` hold, and how they get there. This is the port's copy of the reference build's `terrain-pipeline.md`, without its Electron parts. **How to regenerate a pack** (Python, source data, settings) is in the pipeline README files in `tools/`, and this document does not copy those runbooks. `GameMapLoader` in `AgentWars.Core/Maps` reads them, and **How the Loader Reads the Packs** below says what it does with them.
 
 EarthEnv consensus land cover is CC BY-NC 4.0, and CHELSA V2.1 is CC0 1.0. The EarthEnv term prevents commercial use of anything that carries the packs. Credits are in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), and [licensing-and-data-v1.md](licensing-and-data-v1.md) says what the data terms mean for the port.
 
-Once the engine reads a pack, the engine wins if this document drifts. Until then, the pipeline code in `tools/` wins.
+The engine now reads every pack that it needs, so the engine wins if this document drifts from what the loader does. The pipeline code in `tools/` still wins for what a pack holds.
 
 ## What the Packs Hold
 
@@ -61,6 +61,19 @@ Regional maps live under `data/generated/regions/<region_id>/`. Each folder hold
 Every region keeps at least two rings of sea around its member land. Every map is one connected set of hexes, because units never leave the footprint. Maps also carry named naval passages (straits and canals) that ships can cross. The manifest records the fill constants under `footprint.rules` and each passage under `naval_passages`, with an id, a display name and its hexes in path order. A reader must refuse a pack whose passage entry is malformed or names a hex that is not on the map. A passage hex that is neither water nor coastal is stored as `coastal`.
 
 The runbook is [tools/regional_pipeline/README.md](../tools/regional_pipeline/README.md). The side counts a map allows, one for each home region, are in [multiplayer-v1.md](multiplayer-v1.md) (How Many Sides).
+
+## How the Loader Reads the Packs
+
+`GameMapLoader.Load(packFolder, mapId)` reads the zips straight from `data/generated/` with `System.Text.Json`, checks them, and returns a `GameMap`: a value that holds the `MapProfile`, the home regions, the strategic hexes, the tactical cells, and the birth countries and origin areas. Nothing holds a current map. The map ID is `global` or one of the 23 region IDs of `MapCatalog`.
+
+- **Reading.** The global map reads `terrain_res1_*` and `terrain_res4_*`. A region reads its own `regions/<id>/terrain_res_s_*`, `terrain_res_t_*`, the naming packs, `region_manifest.json.zip` and the origin units pack. The loader reads only the schema that it knows: 2.0.0 for the metadata and land mass packs, 1.0.0 for the origin units pack, and 1.2.0 for the manifest and the naming packs. It checks each pack's resolution and record count, that the packs cover exactly the map's hexes, and that no cell appears twice, and it refuses a pack that fails a check with a message that names the map and the cell. Weather, road and rail, and the hillshade are not read yet.
+- **Classifying a tactical cell** (`TerrainClassifier`), in this order. A record with no land cover data gets the no-data fallback, water. `all_water` is water. A cell that intersects water is wetlands when it has at most two water edges, and coastal otherwise. Then the arctic mean at 26 or more is arctic, forest at 38 or more is forest, mountain is a ruggedness mean of 24 or more or a slope mean of 5 or more with a top elevation of 700 or more, desert at 28 or more is desert, and anything else is plains. An urban cell, an airport and a seaport each depend on the map's scalerank limits.
+- **A strategic hex** takes the terrain that most of its tactical cells have, and a tie goes to the first name in alphabetical order, as `TerrainKind` is declared. Its infrastructure counts the urban, airport and seaport cells below it. A water hex that has a continent or island ID and less than 85 percent water is stored as coastal, and then a naval passage hex that is neither water nor coastal is stored as coastal.
+- **Home regions.** A regional map has one for each side group of its manifest, made of that group's member land hexes. The global map's homes come from the `region` of each country row of the strategic naming pack. A home's hexes are in cell order.
+- **Birth countries** (`BirthCountries`). A tactical cell's country is that of its first city that has one, ordered by population, then scalerank with none last, then name. Without a city it is the country row with the most states that carry its code, and then the country of its first state. The name is replaced by the name that the code has most often in the strategic naming pack, and an equal count goes to the first name in ordinal order. Equal countries share one object. A regional map also has **origin areas** from its origin units pack, joined with the manifest's catalog.
+- **Profile.** `MapProfile` holds the map's rules, scalerank limits, resolutions, its maximum number of sides, and the share of urban cells at which a home counts as lost: 0.8 on the global map and 0.9 on a regional map.
+
+`ScenarioParityTests` loads all 24 maps and compares them with the reference's own loaded maps, which `reference/scenarios/` records ([reference/README.md](../reference/README.md)).
 
 ## What This Is Not
 

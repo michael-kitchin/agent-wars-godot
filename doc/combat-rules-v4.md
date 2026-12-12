@@ -30,12 +30,17 @@ Links to other reference documents point at the reference repository at the same
 
 ### Ported So Far
 
-No game uses these yet, and the reference symbols stay in the sections below until the gate.
+The core builds these, and no game uses them yet. The reference symbols stay in the sections below until the gate.
 
 | Rule | C# |
 |---|---|
 | Terrain cover values (§4.9, Terrain cover) | `TerrainCoverRules` and `TerrainCategories` in `AgentWars.Core/Terrain` |
 | The two map resolutions (Scope, above) | `MapResolutions` in `AgentWars.Core/Geometry` |
+| Unit caps by game size (§2) | `UnitCaps` in `AgentWars.Core/Units`, see [region-vs-region.md](region-vs-region.md) |
+| Opening units, where each is born and opening control (§2, seeding) | `OpeningPlacement`, `BirthOriginSelection` and `OpeningControl` in `AgentWars.Core/Scenarios` |
+| Home loss, the knockout tests, shared places, last side standing, the turn limit and mutual elimination (§14) | `HomeLoss`, `CityHexes`, `EndOfTurnRules` and `MatchOutcomeFacts` in `AgentWars.Core/Outcomes` |
+| Knockout consequences, owner and control only (§14.1) | `KnockoutConsequences` in `AgentWars.Core/Outcomes`. Standing orders, treasury, build queues, fog intel, AI memory and agreement limits wait for the systems that hold them |
+| The turn closes with the outcome and the next turn number (§14) | `TurnLifecycle.FinishTurn` in `AgentWars.Core/Turns` |
 
 ### Seats
 
@@ -84,7 +89,7 @@ The rules are unchanged, but the reference assumes exactly one human seat. In th
 
 ## 2. Unit roster (strategic level)
 
-The game has five unit types. A match has two to four sides in the reference, and up to six in the port, depending on the map ([multiplayer-v1.md](multiplayer-v1.md), How Many Sides). Each side is seeded the same way in its own home (`trySeedScenarioRegionVsRegion` in `src/main/gameDb/seeding/regionScenarioSeeding.ts`). Per-side caps scale with match size (`getMaxUnitsPerType`); the middle size is Default, stored as `medium`. Small is the baseline; Default is 2× Small; Large is 3× Small. Caps, costs, and starting armies do **not** otherwise change with size. A mercenary does not count toward those caps (`is_mercenary` is excluded from the unit-count query). See [game-size-unit-caps.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/game-size-unit-caps.md).
+The game has five unit types. A match has two to four sides in the reference, and up to six in the port, depending on the map ([multiplayer-v1.md](multiplayer-v1.md), How Many Sides). Each side is seeded the same way in its own home (`trySeedScenarioRegionVsRegion` in `src/main/gameDb/seeding/regionScenarioSeeding.ts`). Per-side caps scale with match size (`getMaxUnitsPerType`); the middle size is Default, stored as `medium`. Small is the baseline; Default is 2× Small; Large is 3× Small. Caps, costs, and starting armies do **not** otherwise change with size. A mercenary does not count toward those caps (`is_mercenary` is excluded from the unit-count query). See [region-vs-region.md](region-vs-region.md), Game Size and Unit Caps.
 
 | Size | Infantry | Armor | Naval | Air | Missile |
 |------|---------|-------|-------|-----|---------|
@@ -906,7 +911,7 @@ The tactical battle UI displays the battlefield from the opening of §12, with e
 
 ## 14. Win conditions (live scenario)
 
-The shipped scenario id is `region_vs_region`. Details: [region-vs-region.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/region-vs-region.md). After combat, production, and control updates, `decideEndOfTurnOutcome` in `src/main/gameActions/endOfTurnOutcomeRules.ts` knocks out every active seat that meets any of these, and stores every reason that holds:
+The shipped scenario id is `region_vs_region`. Details: [region-vs-region.md](region-vs-region.md). The port keeps seats in the order the host gives, and its opening hexes tie-break on the lower cell with one reference answer kept (Opening Units and Ties Between Two Opening Hexes there). After combat, production, and control updates, `decideEndOfTurnOutcome` in `src/main/gameActions/endOfTurnOutcomeRules.ts` knocks out every active seat that meets any of these, and stores every reason that holds:
 
 1. **Home control.** Other seats and Neutral together hold at least 80% on the global map (`GLOBAL_HOME_CONTROL_WIN_MIN_URBAN_SHARE`) or 90% on a regional map (`REGIONAL_HOME_CONTROL_WIN_MIN_URBAN_SHARE`) of this seat's home's original urban cells (`controlWinMinUrbanShare` on the loaded map). A home hex held by another seat or by Neutral is lost, and a hex with no controller counts for no one. Bombing does not lower the target. A home with no original urban cells, or a match whose classification cache is not loaded, uses the every-hex fallback: the seat is out only when every home hex is lost. A fortified hex still counts for its current controller until `fortifiedCount` is 0 (§4.6). The seat holding the most of the home is credited as `outBy`; Neutral is never credited.
 2. **No city hexes.** The seat controls no strategic hex whose current `urbanHexCount` is greater than zero.

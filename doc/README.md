@@ -2,7 +2,7 @@
 
 Product, design and mechanics documentation for the Godot port of Agent Wars. This folder starts as a high-level suite and grows into a full living suite, like the reference build's, complete enough to reimplement the game from it.
 
-**Status (December 2026):** early build. The port's solution and a stub host loop exist. The map packs, the pipelines, the hex geometry and the terrain cover rules are ported, but no game uses them yet, and there are no other reference rules. The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3). The [development plan](devleopment-plan-godot-v2.md) has three steps left: port the core, prove the map alongside it, then build the client and release it. Milestone G2.1 built the skeleton they start from, and G2.2 is the first slice of the core.
+**Status (December 2026):** early build. The port's solution and a stub host loop exist. The map packs and their loader, the pipelines, the hex geometry, the terrain cover rules, the match state with its opening units, and the home loss, knockout and win rules are ported. The host still plays the stub game, so no match a player sees uses them yet, and the rest of the reference rules are not ported. The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3). The [development plan](devleopment-plan-godot-v2.md) has three steps left: port the core, prove the map alongside it, then build the client and release it. Milestone G2.1 built the skeleton they start from, G2.2 was the first slice of the core, and G3.1 added the match state and the maps.
 
 ---
 
@@ -19,7 +19,8 @@ Product, design and mechanics documentation for the Godot port of Agent Wars. Th
 | [combat-rules-v4.md](combat-rules-v4.md) | Combat, movement, production, fog, lift, missiles, economy, win rules and tactical battles | **Current rules,** carried over from the reference with port notes. Reference symbols until parity |
 | [licensing-and-data-v1.md](licensing-and-data-v1.md) | What the port takes, replaces and must credit, and the checks that enforce it | **Plan.** [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) grows as dependencies are added. Its check is built (`AgentWars.Guardrails.Tests`) |
 | [naming-conventions.md](naming-conventions.md) | How projects, files, namespaces and symbols are named in C#, the role suffixes, the frozen names, and the check that enforces them | **Current.** Enforced by `dotnet test AgentWars.Guardrails.Tests` |
-| [terrain-pipeline.md](terrain-pipeline.md) | What the generated map packs hold, the resolutions, the regional packs and the rules for them. No C# code reads them yet | **Current,** until the map loader replaces it with what the code does |
+| [terrain-pipeline.md](terrain-pipeline.md) | What the generated map packs hold, the resolutions, the regional packs, the rules for them, and how `GameMapLoader` reads them | **Current** |
+| [region-vs-region.md](region-vs-region.md) | How a new match is set up (seed, seats, homes, doctrine, unit caps, opening units, birth origins and control) and when it ends | **Current.** Folds in the reference's game size and region summary documents |
 | [agent-effectiveness.md](agent-effectiveness.md) | Counts of build-fix loops, runtime-error loops, audit-fix cycles and correction prompts per task, so later milestones have numbers to compare with | **Living record.** Started in G0.2 |
 
 ---
@@ -48,7 +49,7 @@ The reference repository's `doc/` folder is the port's primary input. Each refer
 | `ui-style-guide.md` | `ui-style-guide.md` | Start of G4 |
 | `naming-conventions.md` and `naming-conventions-contract-v1.md` | [naming-conventions.md](naming-conventions.md), one C# naming contract, checked by `AgentWars.Guardrails.Tests` | Done (G2.2) |
 | `terrain-pipeline.md` | [terrain-pipeline.md](terrain-pipeline.md), without the Electron parts | Done (G2.2) |
-| `game-size-unit-caps.md`, `region-vs-region.md`, `region-summary-1.md` | Same names, or folded into the combat rules | G3 |
+| `game-size-unit-caps.md`, `region-vs-region.md`, `region-summary-1.md` | [region-vs-region.md](region-vs-region.md), with the caps and the regional map facts folded in | Done (G3.1) |
 | `hybrid-ai.md`, `ai-tools.md`, `ai-commander-prompts/` | Same names | G3 |
 | `commander-messages.md` | Same name, restated for several human seats | G3 |
 | `save-files.md`, `match-recording.md`, `match-statistics.md` | Same names, for the host's formats | G3 |

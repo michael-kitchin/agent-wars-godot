@@ -1,6 +1,6 @@
 # Multiplayer
 
-*Version 1.0, December 2026. Design intent for the Godot port. A stub host loop with human and AI seats, Ready that can be taken back, and reclaimed seats is built, for two to six seats. Everything else here is design intent.*
+*Version 1.0, December 2026. Design intent for the Godot port. A stub host loop with human and AI seats, Ready that can be taken back, and reclaimed seats is built, for two to six seats. The core also builds a match for any mix of seats on any map: seat order, side codes, each map's maximum, opening units, home loss, knockouts and the win rules, with a lifecycle that never consults a commander in an all-human match. The host does not play it yet. Everything else here is design intent.*
 
 Multiplayer is designed in from the start of the port, not added later. This document says what a match with more than one human looks like, which reference rules change, and which questions must be answered before the code that depends on them. The host, seat and protocol design it rests on is in [architecture-v1.md](architecture-v1.md).
 
@@ -113,7 +113,7 @@ Decided December 12, 2026, as an experiment. The reference stops at four sides o
 
 A regional map allows one side for each home region (a side group in its manifest), up to six. The reference already has these home regions, and stops at four sides anyway.
 
-- **The limit is data.** A regional map's maximum comes from its side groups, and the global map states its own. A match can't have more sides than the map has home regions. `SeatList.MaxSeats` is the ceiling for every map, and is built. Each map's own maximum comes with the code that loads maps (G3.1). No other code, message or screen may assume a number of sides.
+- **The limit is data.** A regional map's maximum comes from its side groups, and the global map states its own. A match can't have more sides than the map has home regions. `SeatList.MaxSeats` is the ceiling for every map, and is built. Each map's own maximum is built too: `MapProfile.MaxSides` comes from the manifest's side groups, or is 6 for the global map, and creating a match refuses a seat count outside two to that maximum. No other code, message or screen may assume a number of sides.
 - **Two to four sides stay exactly as in the reference,** including AI prompts.
 - **Five and six have nothing to be compared with.** They need their own tests, then a playtest. Watch for crowded starts where home regions are close together, side colors that are hard to tell apart, long waits while battles are played one at a time, and the cost and length of AI prompts.
 - **Scaling back** means lowering a map's maximum for new matches. Keep the ceiling at six, so that saves and recordings with five or six sides still open.
@@ -147,6 +147,13 @@ From two humans up to the map's maximum can play with no AI commander, on any ma
 ## Reference Rules That Change
 
 The reference assumes one human everywhere: `HUMAN_SEAT_ID` appears in 103 of its source files. Each assumption below must be restated for many human seats. The rest of the rules carry over unchanged ([combat-rules-v4.md](combat-rules-v4.md)).
+
+### Seats in a New Match
+
+- **Seats keep the order the host gives.** The reference moves its one human to the front. A match that lists its one human first, as the reference always does, gives the same seats in both, and only such a match can be compared with a recording.
+- **Codes follow the kinds.** Humans are `h1` to `h6` and AIs are `a1` to `a6`, each numbered in seat order, so a match with several humans has `h1`, `a1`, `h2`.
+- **An unknown home is refused on every map.** The reference quietly picks another home on the global map, and refuses on a regional map. A home that another seat has taken is refused on both.
+- **A seat with no home named takes the first home that no earlier seat holds.**
 
 ### Fog of War and Views
 
@@ -249,5 +256,5 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 | Whether two players may have the same name | Decided December 12, 2026 | Yes. A numbered flag goes with every name, and code identifies seats by ID |
 | How many sides a match may have | Decided December 12, 2026 | Each map sets its maximum: six on the global map, and one for each home region on a regional map, three to six today. An experiment, to be judged by playtests |
 | Who can save a match | Decided December 12, 2026 | Only the host. The file never goes to a client |
-| Side codes in unit IDs and AI prompts | Start of G3.1 | The reference has `h1` for its one human and `a1` to `a4` for AIs, and unit IDs start with them. Working assumption: `h1` to `h6` and `a1` to `a6`, each numbered in seat order, so a match the reference can play keeps its exact codes. A handed-over seat keeps its `h` code. Players see the numbered flag and name, not the code |
+| Side codes in unit IDs and AI prompts | Decided December 12, 2026 | The reference has `h1` for its one human and `a1` to `a4` for AIs, and unit IDs start with them. The port uses `h1` to `h6` and `a1` to `a6`, each numbered in seat order, so a match the reference can play keeps its exact codes. A handed-over seat keeps its `h` code. Players see the numbered flag and name, not the code |
 | Reclaiming or converting seats on load | Start of G3.8 | Any client may reclaim a vacant human seat; the host seat may convert it to AI |
