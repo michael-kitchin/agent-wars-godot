@@ -2,7 +2,7 @@
 
 Product, design and mechanics documentation for the Godot port of Agent Wars. This folder starts as a high-level suite and grows into a full living suite, like the reference build's, complete enough to reimplement the game from it.
 
-**Status (December 2026):** planning. No port code exists yet. The reference build is the Electron game at **3.10.2**, tag `v3.10.2` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.2). The next step is phase G0 of the [development plan](devleopment-plan-godot-v2.md).
+**Status (December 2026):** planning. No port code exists yet. The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3). Phase G0 of the [development plan](devleopment-plan-godot-v2.md) is in progress.
 
 ---
 
@@ -24,7 +24,7 @@ Product, design and mechanics documentation for the Godot port of Agent Wars. Th
 
 ## Which Side Wins a Disagreement
 
-- **Rules and mechanics, before the core parity gate (G3):** the reference engine at tag `v3.10.2` is first authority. When a document here disagrees with it, the reference code is right and the document is fixed.
+- **Rules and mechanics, before the core parity gate (G3):** the reference engine at tag `v3.10.3` is first authority. When a document here disagrees with it, the reference code is right and the document is fixed.
 - **Rules and mechanics, after the gate:** the C# engine in this repository is first authority, as `src/` is in the reference.
 - **User-visible behavior:** once this repository has a UX suite (phase G1), it is normative. A mismatch is either a code bug or an intended change, and the change that alters behavior updates the document.
 - **Intent:** the game vision states intent. Where it disagrees with the combat rules on a number, the combat rules win.
@@ -33,7 +33,7 @@ Product, design and mechanics documentation for the Godot port of Agent Wars. Th
 
 ## Growing the Suite
 
-The reference repository's `doc/` folder is the port's primary input. Each reference document gets a counterpart here when the phase that needs it starts. Until then, link to the reference copy at tag `v3.10.2`.
+The reference repository's `doc/` folder is the port's primary input. Each reference document gets a counterpart here when the phase that needs it starts. Until then, link to the reference copy at tag `v3.10.3`.
 
 | Reference document | Port counterpart | Created in |
 |---|---|---|

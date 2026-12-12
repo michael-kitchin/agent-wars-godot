@@ -6,7 +6,7 @@
 
 ## Status and Context
 
-The Electron build is at **3.10.2** and is feature complete for what it set out to do, with one exception: it has no multiplayer. Since the v1.1 plan was written at milestone 2.4, that build has added regional maps, two to four sides with one commander each, save and load, missiles, fortifications, credits and mercenaries, weather, origin and tech bonuses, commander messages, agreements and propaganda, engine-run operations and postures, match recording, replay, charts, a self-hosted hillshade basemap, and a docked-console UI.
+The Electron build is at **3.10.3** and is feature complete for what it set out to do, with one exception: it has no multiplayer. Since the v1.1 plan was written at milestone 2.4, that build has added regional maps, two to four sides with one commander each, save and load, missiles, fortifications, credits and mercenaries, weather, origin and tech bonuses, commander messages, agreements and propaganda, engine-run operations and postures, match recording, replay, charts, a self-hosted hillshade basemap, and a docked-console UI.
 
 Two decisions were made on December 10, 2026:
 
@@ -19,7 +19,7 @@ This plan replaces v1.1 because the reference game is roughly three times the si
 
 | Topic | v1.1 (September 2026) | v2.0 (this plan) |
 |---|---|---|
-| Reference build | Milestone 2.4, about one global scenario | 3.10.2 at tag `v3.10.2`, global plus 23 regional maps, two to four sides |
+| Reference build | Milestone 2.4, about one global scenario | 3.10.3 at tag `v3.10.3`, global plus 23 regional maps, two to four sides |
 | Reference size | Not measured | About 138k lines in `src/main`, 59k in `src/renderer`, 57k in `src/shared` (TypeScript, tests excluded), plus about 730 test files |
 | Specs | Game vision v2, combat rules v3, MCP tools spec v6 | The maintained `doc/` suite of the reference repository, which is current with the code |
 | Multiplayer | Out of scope | Designed in from G2; LAN or direct-connect play in G6 |
@@ -87,7 +87,7 @@ The full design is in [architecture-v1.md](architecture-v1.md), and the multipla
 
 **Build:**
 
-1. **Pin the reference.** The reference is tag `v3.10.2`. Move the leftover 3.10.2 execution plan in `.spec/` to `.spec/completed/`. From here on, fix Electron bugs only when they would corrupt reference data or embarrass a public match.
+1. **Pin the reference.** The reference is tag `v3.10.3`, which has the same rules and prompts as 3.10.2 and adds full-detail recording. The leftover 3.10.2 execution plan has already been moved out of `.spec/`. From here on, fix Electron bugs only when they would corrupt reference data or embarrass a public match.
 2. **Extend the match recorder where parity needs it.** The recorder already writes frames per strategic turn and tactical beat, the committed orders of every owner, consultation summaries, and combat dice for playback (reference `doc/match-recording.md`). Add what the port's verification needs and the recorder lacks: every random draw in order (not only combat dice), each seat's view at the turn start, and every consultation's full briefing text and reply.
 3. **Export golden data.** From h3-js: `latLngToCell` for a few hundred sample points, and boundaries, children, rings, local IJ and grid paths for the cells of the global map and two regional maps. The reference's production code imports 18 h3-js functions, including three directed-edge functions used for range perimeters; cover each one.
 4. **Record reference matches.** At least one global and two regional matches with three or more sides, covering sealift and airlift, missiles, air strikes on each infrastructure type, fortifications, mercenaries, agreements and messages, and at least one tactical battle of each kind (human and AI-only).
@@ -95,6 +95,13 @@ The full design is in [architecture-v1.md](architecture-v1.md), and the multipla
 **Hypothesis:** Each recorded turn holds everything the documents say a turn's outcome depends on. Check it against the reference combat rules and AI documents input by input before freezing.
 
 **Learning focus:** What counts as observable behavior. The recording format is the contract the port must meet.
+
+**Outcome so far (December 11, 2026):** Not complete.
+
+- **Reference build.** 3.10.3 adds the opt-in full-detail recording (`AGENT_WARS_RECORD_FULL_DETAIL`), the `recording:coverage` check and the `golden:h3` export, and the reference is pinned to it.
+- **Golden data.** The h3-js golden files are in `reference/h3/`, described in [reference/README.md](../reference/README.md).
+- **Input audit.** It is the section What a Turn's Outcome Depends On in the reference's `doc/match-recording.md`. It found no unrecorded input that changes a result.
+- **Still to do.** Play the three reference matches by following the reference's `doc/reference-matches.md`, check them with `recording:coverage`, and put them in `reference/recordings/`.
 
 ### Milestone G0.2: Godot .NET Learning Project (10 to 15 hours)
 
@@ -226,7 +233,7 @@ All six criteria must pass to continue:
 
 **Goal:** Rebuild the complete game logic in `AgentWars.Core`, host-authoritative and multi-seat from the start, verified against the reference recordings. By the end the core plays full matches headless.
 
-**What you'll have at the end of Phase G3:** A headless C# engine that plays every map and rule option of 3.10.2 with any mix of human and AI seats, a verification suite that passes against the reference recordings, save and load, and a console runner that plays AI-only matches end to end.
+**What you'll have at the end of Phase G3:** A headless C# engine that plays every map and rule option of 3.10.3 with any mix of human and AI seats, a verification suite that passes against the reference recordings, save and load, and a console runner that plays AI-only matches end to end.
 
 **Source of truth:** The reference `doc/` suite first, then the reference code to settle ambiguity. Every ambiguity found becomes a correction in this repository's documents.
 

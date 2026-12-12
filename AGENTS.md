@@ -20,7 +20,9 @@ The design rules in [doc/architecture-v1.md](doc/architecture-v1.md) do not bend
 
 ## The Reference Build
 
-The reference is the Electron game at tag `v3.10.2` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.2). A local clone usually sits beside this repository at `../agent-wars-public`. Its working tree may be newer than the tag, so read files at the tag, for example `git -C ../agent-wars-public show v3.10.2:doc/hybrid-ai.md`.
+The reference is the Electron game at tag `v3.10.3` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3). A local clone usually sits beside this repository at `../agent-wars-public`. Its working tree may be newer than the tag, so read files at the tag, for example `git -C ../agent-wars-public show v3.10.3:doc/hybrid-ai.md`.
+
+Golden data exported from the reference is in `reference/`, and match recordings will join it. [reference/README.md](reference/README.md) describes the formats.
 
 The reference is read-only from here. Never edit it as part of work in this repository.
 
@@ -95,7 +97,7 @@ A design note or execution plan in `.spec` does not by itself call for a `doc/` 
 
 Follow **Which Side Wins a Disagreement** in [doc/README.md](doc/README.md). In short:
 
-- **Mechanics:** the reference code at `v3.10.2` wins until the core passes its parity gate. After that, the C# engine wins. Either way, the document gets fixed.
+- **Mechanics:** the reference code at `v3.10.3` wins until the core passes its parity gate. After that, the C# engine wins. Either way, the document gets fixed.
 - **Architecture:** once code exists, the code wins over the architecture document, except on the design rules above. Code that breaks one of those is a bug.
 - **UX:** the UX documents are normative for user-visible behavior. A mismatch is either a code bug or an intended behavior change, and the change that alters behavior also updates the document.
 - **Naming:** when an identifier disagrees with rule 14, fix the identifier.

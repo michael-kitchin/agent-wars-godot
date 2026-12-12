@@ -1,6 +1,6 @@
 # Game Vision Document
 
-*Version 3.0, December 2026. The Godot port's product intent, adapted from the reference build's `game-vision-v2.md` (its internal version 3.1, August 2026), with implementation facts brought up to 3.10.2.*
+*Version 3.0, December 2026. The Godot port's product intent, adapted from the reference build's `game-vision-v2.md` (its internal version 3.1, August 2026), with implementation facts brought up to 3.10.3.*
 
 This is the product intent document. **Where a roster, number, cap or phase claim here disagrees with [combat-rules-v4.md](combat-rules-v4.md), the combat rules win, and until the port passes parity, the reference build wins over both** ([README.md](README.md)).
 
@@ -12,7 +12,7 @@ A turn-based grand strategy wargame on a real-Earth hex map, where every side, h
 
 The game plays like Axis & Allies at its core: a small, diverse unit mix, straightforward economics, and decisions driven by geography rather than spreadsheet optimization. It does so on a detailed global or regional map derived from real geospatial data, with fog of war that makes every side's view subjective and incomplete. Think "Axis & Allies meets Diplomacy, with a software referee."
 
-This version of the game is a port. The Electron build (3.10.2) is complete and playable, and it remains the live game until this one beats it. The port keeps the game's rules and its AI and changes three things: the engine (Godot with C#), who can play (multiplayer from the ground up), and how the map looks (a tilted 3D map).
+This version of the game is a port. The Electron build (3.10.3) is complete and playable, and it remains the live game until this one beats it. The port keeps the game's rules and its AI and changes three things: the engine (Godot with C#), who can play (multiplayer from the ground up), and how the map looks (a tilted 3D map).
 
 ## Why Port It
 

@@ -31,7 +31,7 @@ These rules do not bend. Everything else in this document may change as the port
 | `AgentWars.Godot` | The Godot 4.7 .NET project: scenes, rendering, input, UI, camera, the client side of the protocol | `AgentWars.Host`, `AgentWars.Presentation` |
 | `tools/` | Data pipelines (terrain, regions, weather, naming, basemap), reference export helpers | Python, as in the reference |
 | `data/generated/` | Generated map, terrain, weather, naming, basemap and elevation packs | Built by `tools/` |
-| `reference/` | Recordings and golden data exported from the reference build | Built in G0.1 |
+| `reference/` | Recordings and golden data exported from the reference build, described in [reference/README.md](../reference/README.md). It holds the H3 golden files; the recordings are not made yet | Built in G0.1 |
 | `learning/` | `HexToy`, a disposable Godot .NET toy that taught the toolchain in G0.2. It is not part of the port, and nothing references it | Nothing in the port |
 
 The split between `Core`, `Host` and `Presentation` may collapse into fewer projects if it turns out to cost more than it saves. The rule that matters is that none of them references Godot.
@@ -192,11 +192,24 @@ Two things change with multiplayer:
 
 The reference build supplies data, not code.
 
-- **Recorded turns.** Each reference turn holds the starting state, each seat's view, every seat's committed orders, each consultation's briefing and reply, every random draw in order, the events and the end state (G0.1).
+- **Recorded turns.** The reference writes everything a turn needs when `AGENT_WARS_RECORD_FULL_DETAIL` is on. The flag is off by default, so only matches recorded with it count as reference matches (G0.1). The table below lists what each turn holds, and the reference's `doc/match-recording.md` at tag `v3.10.3` defines each event.
 - **Replay with recorded draws.** The replay RNG returns the recorded draws in order. If the port asks for a draw at a different point than the reference did, the test fails there, which exposes a step-order bug.
 - **Exact comparison.** Movement, control, production, casualties, infrastructure and briefing text are compared exactly, briefing text after whitespace normalization.
 - **Invariants.** Unit caps, casualty order, infrastructure permanence and cargo loss at sea are also tested as invariants.
 - **Ported tests.** The reference's main and shared tests are ported with the code they cover, where they test behavior. Tests that check TypeScript source text are not ported.
+
+### What a Recorded Turn Holds
+
+| Part of the turn | Recorded as |
+|---|---|
+| Starting state | `resolution_input`, read just before the turn or beat resolves |
+| Random draws | `random_draws`: one list in call order across all of the reference's generators, with each draw marked by its generator |
+| Each seat's view | After each frame, `seat_view` for an AI seat and `view_snapshot` for the human one |
+| Consultations | `consultation_exchange`: the state the briefing was built from, every request and every reply |
+| Strategic orders | `orders_committed`, one for each seat that has orders |
+| Battle orders | `tactical_orders_committed` for the human, and `storedDrafts` in that beat's `resolution_input` for a commander |
+| What happened | The other events |
+| End state | The next frame |
 
 ---
 
