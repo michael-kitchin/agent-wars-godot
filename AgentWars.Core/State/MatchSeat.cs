@@ -1,6 +1,11 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Fog;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Seats;
-using AgentWars.Core.Maps;
+using AgentWars.Core.Units;
 
 namespace AgentWars.Core.State;
 
@@ -18,6 +23,75 @@ namespace AgentWars.Core.State;
 /// <param name="Doctrine">The doctrine of an AI seat, or null for a human seat.</param>
 public sealed record MatchSeat(SeatId Id, SeatKind Kind, SideCode Code, HomeRegion Home, SeatDoctrine? Doctrine)
 {
+    /// <summary>The credits the seat holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pays for mercenaries and is raised by credit items in the build queues.</para>
+    /// <para>When to use: By the production and hire rules.</para>
+    /// <para>Expected outcome: A number of credits, never negative.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int Credits { get; init; }
+
+    /// <summary>The number that the next hire order of the seat takes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hire numbers count for each seat and not for the match, because a gap in a shared number would tell a seat that another seat has hired.</para>
+    /// <para>When to use: When the seat places a hire order.</para>
+    /// <para>Expected outcome: 1 for a new seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int NextHireNumber { get; init; } = 1;
+
+    /// <summary>The hire orders that the seat has placed this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds what the end of the turn fills.</para>
+    /// <para>When to use: By the hire rules.</para>
+    /// <para>Expected outcome: The orders in the order that they were placed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<HireOrder> HireOrders { get; init; } = [];
+
+    /// <summary>What the seat knows of the map and of other units.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps fog of war for the seat. Only the host and this seat may read it.</para>
+    /// <para>When to use: By the fog rules and by the view of the seat.</para>
+    /// <para>Expected outcome: Empty when fog is off or nothing has been seen.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SeatIntel Intel { get; init; } = SeatIntel.Empty;
+
+    /// <summary>The unit numbers that the seat has used.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives each new unit the next number of its type, so no ID is used twice.</para>
+    /// <para>When to use: When the seat forms a unit.</para>
+    /// <para>Expected outcome: One entry for each type that the seat has formed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableSortedDictionary<UnitType, UnitSequence> Sequences { get; init; } = ImmutableSortedDictionary<UnitType, UnitSequence>.Empty;
+
+    /// <summary>The hexes whose build queue is paused for this seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Remembers a pause so that the seat is told once.</para>
+    /// <para>When to use: By the production rules.</para>
+    /// <para>Expected outcome: A sorted set of hexes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableSortedSet<HexCell> PausedQueues { get; init; } = [];
+
+    /// <summary>Gives the next unit ID and display number of a type, and the seat that has used them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes the next number of the type, so the number of a lost unit is never used again.</para>
+    /// <para>When to use: When the seat forms a unit, from setup, production or a hire.</para>
+    /// <para>Expected outcome: The new ID, its display number and the changed seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="type">The unit type.</param>
+    internal (UnitId Id, int DisplayOrder, MatchSeat Seat) NextUnit(UnitType type)
+    {
+        UnitSequence last = Sequences.GetValueOrDefault(type);
+        var next = new UnitSequence(last.LastOrdinal + 1, last.LastDisplayOrder + 1);
+        return (new UnitId(Code, type, next.LastOrdinal), next.LastDisplayOrder, this with { Sequences = Sequences.SetItem(type, next) });
+    }
+
     /// <summary>The nickname that the player chose.</summary>
     /// <remarks>
     /// <para>Purpose: A seat with no chosen name stores none. The default text belongs to display and prompts.</para>
