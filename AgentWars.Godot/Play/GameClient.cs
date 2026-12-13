@@ -2,14 +2,19 @@ using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Views;
 using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Terrain;
 using AgentWars.Host.Clients;
+using AgentWars.Host.Protocol;
 using AgentWars.Host.Runner;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Orders;
+using AgentWars.Presentation.Panels;
 using Godot;
 
 namespace AgentWars.Godot.Play;
@@ -40,6 +45,9 @@ public sealed partial class GameClient : Node
     /// <summary>The new-game screen.</summary>
     private LobbyScreen _lobby = null!;
 
+    /// <summary>The root of the interface.</summary>
+    private Control _lobbyRoot = null!;
+
     /// <summary>The loading screen.</summary>
     private LoadingScreen _loading = null!;
 
@@ -69,6 +77,12 @@ public sealed partial class GameClient : Node
 
     /// <summary>The match on screen, or null.</summary>
     private MatchSession? _session;
+
+    /// <summary>The interface over the match.</summary>
+    private MatchChrome? _chrome;
+
+    /// <summary>The statuses of the last view that had them.</summary>
+    private ImmutableArray<SeatStatus> _lastSeats = [];
 
     /// <summary>The first-view target of the <c>look</c> option.</summary>
     private HexCell? _look;
@@ -117,6 +131,7 @@ public sealed partial class GameClient : Node
         _lobby.StartRequested += Start;
         _loading = new LoadingScreen { Name = "Loading", Visible = false };
         _loading.Cancelled += Cancel;
+        _lobbyRoot = root;
         root.AddChild(_lobby);
         root.AddChild(_loading);
         layer.AddChild(root);
@@ -374,6 +389,9 @@ public sealed partial class GameClient : Node
         _map = new MatchMap { Name = "Match" };
         AddChild(_map);
         _map.Build(started.Loaded.Content, _options.View, _options.Turn);
+        _chrome = new MatchChrome { Name = "MatchChrome" };
+        _chrome.ReadyChosen += OnReadyChosen;
+        _lobbyRoot.AddChild(_chrome);
         _loading.Visible = false;
         GameLog.Info("Match on {0} started", started.Loaded.Map.Profile.Id);
     }
@@ -388,18 +406,25 @@ public sealed partial class GameClient : Node
     private void ReadUpdates()
     {
         MapBoard? board = null;
+        MatchView? lastView = null;
+        ImmutableArray<SeatStatus> seats = [];
+        SeatId? viewer = null;
         while (_session!.TryRead(out ClientUpdate? update))
         {
             switch (update)
             {
                 case ViewArrived arrived:
                     board = MapBoard.Create(_loaded!.Map, arrived.View, arrived.Viewer);
+                    (lastView, seats, viewer) = (arrived.View, arrived.Seats, arrived.Viewer);
                     break;
                 case MatchFinished finished:
                     board = MapBoard.Create(_loaded!.Map, finished.View, finished.Viewer);
+                    (lastView, viewer) = (finished.View, finished.Viewer);
+                    seats = _lastSeats;
                     break;
                 case RequestRefused refused:
                     GameLog.Info("A request was refused: {0}", refused.Detail);
+                    _chrome?.Toast(refused.Detail);
                     break;
                 case ConnectionClosed:
                     GameLog.Info("The match connection closed");
@@ -412,6 +437,36 @@ public sealed partial class GameClient : Node
         if (board is not null)
         {
             _map!.Show(board, _look);
+        }
+
+        if (lastView is not null)
+        {
+            _lastSeats = seats;
+            _chrome?.Update(_loaded!.Map, lastView, seats, viewer);
+        }
+    }
+
+    /// <summary>Sends what the Ready button asks for.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ready sends the drafts, which are empty for now, Un-ready takes it back, and an observer's Next turn is a Ready too.</para>
+    /// <para>When to use: When the button is clicked.</para>
+    /// <para>Expected outcome: The request is on its way. The host answers with a view or a refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="press">What the click means.</param>
+    /// <param name="turn">The turn that the view shows.</param>
+    private void OnReadyChosen(ReadyPress press, int turn)
+    {
+        switch (press)
+        {
+            case ReadyPress.SendReady or ReadyPress.NextTurn:
+                _session?.Ready(turn, OrderDrafts.Empty.ToOrderSet());
+                break;
+            case ReadyPress.TakeBack:
+                _session?.Unready(turn);
+                break;
+            default:
+                break;
         }
     }
 

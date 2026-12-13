@@ -1,0 +1,92 @@
+using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Style;
+using Godot;
+
+namespace AgentWars.Godot.Chrome;
+
+/// <summary>The bar along the top of a match.</summary>
+/// <remarks>
+/// <para>Purpose: Shows the date and turn, a chip for each seat with its flag, name and status, and the Ready button. It draws a <see cref="TopBarModel"/> and decides nothing.</para>
+/// <para>When to use: Add it to the interface, call <see cref="Show"/> when a view or a status changes.</para>
+/// <para>Expected outcome: One row of controls, the viewer's chip first.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed partial class TopBar : PanelContainer
+{
+    /// <summary>The date.</summary>
+    private readonly Label _date = new();
+
+    /// <summary>The turn and mode.</summary>
+    private readonly Label _turn = new();
+
+    /// <summary>The box that holds the seat chips.</summary>
+    private readonly HBoxContainer _chips = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+
+    /// <summary>Gets the Ready button.</summary>
+    /// <remarks>
+    /// <para>Purpose: The game client listens to its presses.</para>
+    /// <para>When to use: After the bar is created.</para>
+    /// <para>Expected outcome: The one button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ReadyButton ReadyControl { get; } = new() { Name = "Ready" };
+
+    /// <summary>Builds the row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lays the parts out once.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: A bar across the top.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Ready()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 16);
+        var when = new VBoxContainer();
+        when.AddChild(_date);
+        when.AddChild(_turn);
+        row.AddChild(when);
+        row.AddChild(_chips);
+        row.AddChild(ReadyControl);
+        AddChild(row);
+    }
+
+    /// <summary>Draws a model.</summary>
+    /// <remarks>
+    /// <para>Purpose: Replaces the chips and texts and the Ready button's state.</para>
+    /// <para>When to use: When a view or a seat's status changes, and once a second while a time runs.</para>
+    /// <para>Expected outcome: The bar shows the model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The bar's model.</param>
+    /// <param name="ready">The Ready button's state.</param>
+    public void Show(TopBarModel model, ReadyState ready)
+    {
+        _date.Text = model.Date;
+        _turn.Text = model.Turn;
+        foreach (Node child in _chips.GetChildren())
+        {
+            _chips.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        foreach (TopBarChip chip in model.Chips)
+        {
+            var box = new HBoxContainer();
+            box.AddThemeConstantOverride("separation", 6);
+            var badge = new SeatBadge();
+            badge.Show(chip.Seat.Number);
+            box.AddChild(badge);
+            var text = new VBoxContainer();
+            text.AddChild(new Label { Text = chip.IsYou ? $"{chip.Name} (You)" : chip.Name });
+            var status = new Label { Text = chip.StatusText };
+            status.AddThemeColorOverride("font_color", ChromeTheme.ToColor(chip.IsMuted ? ChromeColors.DisabledText : ChromeColors.MutedText));
+            text.AddChild(status);
+            box.AddChild(text);
+            _chips.AddChild(box);
+        }
+
+        ReadyControl.Show(ready);
+    }
+}
