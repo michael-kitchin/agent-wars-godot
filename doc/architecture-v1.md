@@ -198,6 +198,7 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 | Client to host | `unready` | The turn number |
 | Host to client | `seatView` | The seat's `MatchView`, and the public status of every seat |
 | Host to client | `rejected` | A reason and one sentence of detail |
+| Host to client | `turnPlayed` | What the seat may watch of the turn that just resolved: launches, flights, shots, moves, losses by stage, and the dice, as `TurnPlayback`. Sent before the new `seatView` or the `matchEnded`, once for each resolved turn. It is not saved with the match |
 | Host to client | `matchEnded` | The seat's final `MatchView` |
 
 **Edits.** The `kind` of the edit inside an `edit` message is one of these, and each is a record in `AgentWars.Core/Edits`:

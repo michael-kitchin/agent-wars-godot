@@ -10,6 +10,7 @@ using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
+using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Transports;
@@ -269,6 +270,7 @@ public sealed class HostSession
     {
         _match.Resolve(_commitments.Orders);
         _commitments = new TurnCommitments();
+        SendPlaybacks();
         if (!_match.IsEnded && _match.State.TurnNumber > _turnLimit)
         {
             _match.EndByHost();
@@ -529,6 +531,29 @@ public sealed class HostSession
     private ImmutableArray<SeatStatus> Statuses() =>
         [.. _seats.Seats.Select(seat => new SeatStatus(
             seat.Id, seat.Kind, seat.Nickname, _claims.IsVacant(seat) ? SeatPhase.Vacant : _commitments.HasCommitted(seat.Id) ? SeatPhase.Ready : SeatPhase.Planning))];
+
+    /// <summary>Sends each seated client what it may watch of the turn that resolved.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each seat gets its own playback, which hides what fog hides.</para>
+    /// <para>When to use: Right after a turn resolves, before the new views and before the end of the match.</para>
+    /// <para>Expected outcome: Every client with a seat gets one <see cref="TurnPlayed"/>. A seat with no playback gets nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void SendPlaybacks()
+    {
+        if (_match.LastResult is not { } result)
+        {
+            return;
+        }
+
+        foreach ((SeatId seat, ClientConnection client) in _claims.Holders)
+        {
+            foreach (SeatPlayback playback in result.Playbacks.Where(row => row.Seat == seat))
+            {
+                client.Send(new TurnPlayed(playback.Playback));
+            }
+        }
+    }
 
     /// <summary>Sends each seated client its own view.</summary>
     /// <remarks>

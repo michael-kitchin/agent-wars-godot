@@ -129,6 +129,15 @@ internal sealed class HostedMatch
     /// </remarks>
     public MatchState State { get; private set; }
 
+    /// <summary>The result of the turn that resolved last.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the playbacks until the session has sent them.</para>
+    /// <para>When to use: After <see cref="Resolve"/>.</para>
+    /// <para>Expected outcome: Null before the first turn resolves.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TurnResult? LastResult { get; private set; }
+
     /// <summary>Tells whether the match has ended.</summary>
     /// <remarks>
     /// <para>Purpose: Stops the session's loop.</para>
@@ -241,7 +250,9 @@ internal sealed class HostedMatch
     public void Resolve(IReadOnlyDictionary<SeatId, OrderSet> orders)
     {
         GameLog.Debug("Resolving turn {0}", State.TurnNumber);
-        State = StrategicTurn.Resolve(State, _map, orders, _random).State;
+        TurnResult result = StrategicTurn.Resolve(State, _map, orders, _random);
+        LastResult = result;
+        State = result.State;
     }
 
     /// <summary>Ends the match at the host's turn limit.</summary>
