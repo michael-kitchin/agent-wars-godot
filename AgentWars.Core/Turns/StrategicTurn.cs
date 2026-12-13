@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
+using AgentWars.Core.Combat;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
@@ -26,82 +27,60 @@ public static class StrategicTurn
 {
     /// <summary>Resolves the turn.</summary>
     /// <remarks>
-    /// <para>Purpose: Follows the reference's order. Each seat's standing orders see the same positions because nothing has moved yet, an explicit move replaces the generated one for its unit, all units move at once, and then control, production, payroll, hires, the outcome and the intel follow. Combat belongs between the moves and control and is not ported yet.</para>
-    /// <para>When to use: Once per turn.</para>
-    /// <para>Expected outcome: The new state and one report for each seat.</para>
+    /// <para>Purpose: Merges each seat's orders with the orders its standing orders give, then resolves the turn in the reference's order: missiles, strikes, drops, ranged fire, head-on contact, moves and ferries, melee and sieges, control, the loss of air units without a base, production, payroll, hires, the outcome and the intel.</para>
+    /// <para>When to use: Once per turn, when the host has the orders of every seat.</para>
+    /// <para>Expected outcome: The new state and one report for each seat. The same result for the same state, orders and random sources, whatever the order in which the seats' orders or their rows arrived.</para>
     /// <para>Exceptions: <see cref="InvalidOperationException"/> when the match is not planning, as <see cref="TurnLifecycle.BeginResolution"/> says.</para>
     /// </remarks>
     /// <param name="state">The match, in planning.</param>
     /// <param name="map">The map being played.</param>
-    /// <param name="moves">The explicit moves of each seat. A seat that sent none has no entry.</param>
+    /// <param name="orders">The explicit orders of each seat. A seat that sent none has no entry.</param>
     /// <param name="random">The random sources.</param>
-    public static TurnResult Resolve(MatchState state, GameMap map, IReadOnlyDictionary<SeatId, ImmutableArray<UnitMove>> moves, IRandomSources random)
+    public static TurnResult Resolve(MatchState state, GameMap map, IReadOnlyDictionary<SeatId, OrderSet> orders, IRandomSources random)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(map);
-        ArgumentNullException.ThrowIfNull(moves);
+        ArgumentNullException.ThrowIfNull(orders);
         ArgumentNullException.ThrowIfNull(random);
         GameLog.Debug("Resolving turn {0}", state.TurnNumber);
-        MatchState resolving = TurnLifecycle.BeginResolution(state);
-        (MatchState followed, Dictionary<UnitId, UnitMove> chosen) = ChooseMoves(map, resolving, moves);
-        IReadOnlyDictionary<Owner, ImmutableSortedSet<HexCell>> traversed = Traversal.Collect(map.Hexes.Keys.ToFrozenSet(), followed.Units, chosen.Values);
-        MatchState moved = followed with { Units = [.. followed.Units.Select(unit => chosen.TryGetValue(unit.Id, out UnitMove move) ? unit with { Cell = move.To } : unit)] };
+        if (state.Phase != MatchPhase.Planning)
+        {
+            _ = TurnLifecycle.BeginResolution(state);
+        }
 
-        // Combat will resolve here, after the moves and before control, once it is ported.
-        (MatchState controlled, ImmutableArray<ControlChange> changes) = ControlResolution.Resolve(moved, traversed);
-        (MatchState produced, ImmutableArray<ProductionReport> built) = ProductionPass.Run(map, controlled, random);
-        (MatchState paid, ImmutableArray<Desertion> deserted) = Payroll.Run(produced, random);
-        HireOutcome hires = HireFilling.Fill(map, paid, random);
-        MatchState finished = TurnLifecycle.FinishTurn(hires.State, map);
-        MatchState known = IntelRefresh.Apply(map, finished, traversed);
-        ImmutableArray<TurnReport> reports = Reports(map, known, resolving, built, deserted, hires, changes);
-        MatchState reported = known with { Seats = [.. known.Seats.Select(seat => seat with { LastTurn = reports.FirstOrDefault(report => report.Seat == seat.Id) })] };
-        return new TurnResult(reported, reports);
+        (MatchState followed, List<(Owner Owner, OrderSet Orders)> merged) = OrderMerge.Merge(map, state, orders);
+        return ResolveMerged(followed, map, merged, new HashSet<HexCell>(), random);
     }
 
-    /// <summary>Follows the standing orders and merges the explicit moves.</summary>
+    /// <summary>Resolves a turn whose orders are already merged.</summary>
     /// <remarks>
-    /// <para>Purpose: Goes through the seats that are still in, in seat order, and then Neutral. Each follows its orders from the same positions, and an explicit move of the seat replaces the generated move of its unit. A move of a unit that the seat does not own, or of an air unit or a missile, is dropped, and so is a move that stays on the unit's hex.</para>
-    /// <para>When to use: By <see cref="Resolve"/>.</para>
-    /// <para>Expected outcome: The state with the orders' progress, and the move for each unit that changes hex.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Purpose: The steps of the turn after the merge, with the hexes whose melee and siege are left to a tactical battle given as an argument. Tests that replay recorded turns call it with the recorded orders in their recorded order.</para>
+    /// <para>When to use: By <see cref="Resolve"/> and by the replay tests.</para>
+    /// <para>Expected outcome: The new state and one report for each seat.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the match is not planning, as <see cref="TurnLifecycle.BeginResolution"/> says.</para>
     /// </remarks>
+    /// <param name="state">The match, in planning, after the standing orders were followed.</param>
     /// <param name="map">The map being played.</param>
-    /// <param name="state">The match, resolving.</param>
-    /// <param name="moves">The explicit moves of each seat.</param>
-    private static (MatchState State, Dictionary<UnitId, UnitMove> Moves) ChooseMoves(GameMap map, MatchState state, IReadOnlyDictionary<SeatId, ImmutableArray<UnitMove>> moves)
+    /// <param name="merged">The orders of each owner, in resolution order.</param>
+    /// <param name="hexesLeftToBattle">The hexes whose melee and siege are left to a tactical battle.</param>
+    /// <param name="random">The random sources.</param>
+    /// <param name="hiresInOrder">The hire orders in the order they were placed across seats, which a recording gives, or null to sort them by seat and number.</param>
+    internal static TurnResult ResolveMerged(MatchState state, GameMap map, IReadOnlyList<(Owner Owner, OrderSet Orders)> merged, IReadOnlySet<HexCell> hexesLeftToBattle, IRandomSources random, IReadOnlyList<SeatHireOrder>? hiresInOrder = null)
     {
-        MatchState current = state;
-        Dictionary<UnitId, UnitMove> chosen = [];
-        IEnumerable<Owner> owners = state.Seats.Where(seat => seat.IsActive).Select(seat => Owner.Of(seat.Id)).Append(Owner.Neutral);
-        foreach (Owner owner in owners)
-        {
-            GeneratedMoves generated = StandingOrderMoves.Generate(map, current, owner);
-            current = generated.State;
-            foreach (UnitMove move in generated.Moves)
-            {
-                chosen[move.Unit] = move;
-            }
-
-            if (owner.Seat is { } seat && moves.TryGetValue(seat, out ImmutableArray<UnitMove> explicitMoves) && !explicitMoves.IsDefault)
-            {
-                foreach (UnitMove move in explicitMoves.Where(move => current.Units.Any(unit => unit.Id == move.Unit && unit.Owner == owner)))
-                {
-                    chosen[move.Unit] = move;
-                }
-            }
-        }
-
-        Dictionary<UnitId, MatchUnit> byId = current.Units.ToDictionary(unit => unit.Id);
-        foreach (UnitMove move in chosen.Values.ToArray())
-        {
-            if (byId[move.Unit].Cell == move.To || byId[move.Unit].Type is UnitType.Air or UnitType.Missile)
-            {
-                chosen.Remove(move.Unit);
-            }
-        }
-
-        return (current, chosen);
+        MatchState resolving = TurnLifecycle.BeginResolution(state);
+        CombatLedger ledger = TurnCombat.Resolve(map, resolving, merged, random, hexesLeftToBattle);
+        ImmutableArray<FortificationReport> fortifications = FortificationCombat.Reports(ledger);
+        (MatchState controlled, ImmutableArray<ControlChange> changes) = ControlResolution.Resolve(ledger.State, ledger.Traversed);
+        ledger.State = controlled;
+        InvalidAirBase.Remove(ledger);
+        (MatchState produced, ImmutableArray<ProductionReport> built) = ProductionPass.Run(map, ledger.State, random);
+        (MatchState paid, ImmutableArray<Desertion> deserted) = Payroll.Run(map, produced, random);
+        HireOutcome hires = HireFilling.Fill(map, paid, random, hiresInOrder);
+        MatchState finished = TurnLifecycle.FinishTurn(hires.State, map);
+        MatchState known = IntelRefresh.Apply(map, finished, ledger.Traversed);
+        ImmutableArray<TurnReport> reports = Reports(map, known, new TurnParts(built, deserted, hires, changes, [.. known.Seats.Select(seat => (seat.Id, CombatReports.For(map, ledger, fortifications, resolving, known, seat.Id)))]));
+        MatchState reported = known with { Seats = [.. known.Seats.Select(seat => seat with { LastTurn = reports.FirstOrDefault(report => report.Seat == seat.Id) })] };
+        return new TurnResult(reported, reports);
     }
 
     /// <summary>Builds the report of each seat.</summary>
@@ -113,30 +92,43 @@ public static class StrategicTurn
     /// </remarks>
     /// <param name="map">The map being played.</param>
     /// <param name="after">The state after the turn.</param>
-    /// <param name="before">The state when the turn began.</param>
-    /// <param name="built">The production reports.</param>
-    /// <param name="deserted">The desertions.</param>
-    /// <param name="hires">The hires.</param>
-    /// <param name="changes">The control changes.</param>
-    private static ImmutableArray<TurnReport> Reports(GameMap map, MatchState after, MatchState before, ImmutableArray<ProductionReport> built, ImmutableArray<Desertion> deserted, HireOutcome hires, ImmutableArray<ControlChange> changes)
+    /// <param name="parts">The production reports, desertions, hires, control changes and combat reports of the turn.</param>
+    private static ImmutableArray<TurnReport> Reports(GameMap map, MatchState after, TurnParts parts)
     {
         ImmutableArray<TurnReport>.Builder reports = ImmutableArray.CreateBuilder<TurnReport>();
-        foreach (MatchSeat seat in before.Seats)
+        foreach (MatchSeat seat in after.Seats)
         {
             Owner owner = Owner.Of(seat.Id);
             SeatPerspective perspective = SeatPerspective.For(map, after, seat.Id);
-            SeatHires? hired = hires.Seats.FirstOrDefault(row => row.Seat == seat.Id);
+            SeatHires? hired = parts.Hires.Seats.FirstOrDefault(row => row.Seat == seat.Id);
             reports.Add(new TurnReport(
                 seat.Id,
-                built.FirstOrDefault(row => row.Seat == seat.Id) ?? new ProductionReport(seat.Id, ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []),
+                parts.Built.FirstOrDefault(row => row.Seat == seat.Id) ?? new ProductionReport(seat.Id, ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []),
                 hired?.Hired ?? 0,
                 hired?.Unfilled ?? 0,
                 hired?.Refunded ?? 0,
-                deserted.FirstOrDefault(row => row.Seat == seat.Id)?.Units ?? [],
-                [.. changes.Where(change => change.To == owner).Select(change => change.Cell).Order()],
-                [.. changes.Where(change => change.From == owner && change.To != owner).OrderBy(change => change.Cell).Select(change => new LostHex(change.Cell, perspective.KnowsController(change.Cell) ? change.To : null))]));
+                parts.Deserted.FirstOrDefault(row => row.Seat == seat.Id)?.Units ?? [],
+                [.. parts.Changes.Where(change => change.To == owner).Select(change => change.Cell).Order()],
+                [.. parts.Changes.Where(change => change.From == owner && change.To != owner).OrderBy(change => change.Cell).Select(change => new LostHex(change.Cell, perspective.KnowsController(change.Cell) ? change.To : null))])
+            {
+                Combat = parts.Combat.First(row => row.Seat == seat.Id).Report,
+            });
         }
 
         return reports.ToImmutable();
     }
 }
+
+/// <summary>What the turn's steps produced, for the seats' reports.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps the report builder's argument list short.</para>
+/// <para>When to use: By <see cref="StrategicTurn"/> only.</para>
+/// <para>Expected outcome: An immutable value.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Built">The production reports.</param>
+/// <param name="Deserted">The desertions.</param>
+/// <param name="Hires">The hires.</param>
+/// <param name="Changes">The control changes.</param>
+/// <param name="Combat">The combat report of each seat.</param>
+internal sealed record TurnParts(ImmutableArray<ProductionReport> Built, ImmutableArray<Desertion> Deserted, HireOutcome Hires, ImmutableArray<ControlChange> Changes, ImmutableArray<(SeatId Seat, CombatReport Report)> Combat);

@@ -45,7 +45,7 @@ public sealed class MovementParityTests
             UnitType type = Enum.Parse<UnitType>(entry.Text(1), ignoreCase: true);
             HexCell origin = HexCell.Parse(entry.Text(2));
             string[] expected = [.. entry.Answer.EnumerateArray().Select(cell => cell.GetString() ?? "")];
-            string[] actual = [.. OneTurnMoves.Destinations(ground, type, origin).Select(cell => cell.ToString())];
+            string[] actual = [.. OneTurnMoves.Destinations(ground, type, origin, OneTurnMoves.RangeOf(type)).Select(cell => cell.ToString())];
             if (!expected.SequenceEqual(actual, StringComparer.Ordinal))
             {
                 differences.Add($"{type} {origin}: {actual.Length} found, {expected.Length} expected");

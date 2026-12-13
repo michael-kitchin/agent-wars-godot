@@ -21,7 +21,7 @@ public sealed record DismissResult(MatchState State, string? Refusal, ImmutableA
 
 /// <summary>Dismisses a mercenary during planning.</summary>
 /// <remarks>
-/// <para>Purpose: Turns one of the seat's mercenaries Neutral at once, so that it can be rehired. Cargo rules are not ported yet.</para>
+/// <para>Purpose: Turns one of the seat's mercenaries Neutral at once, so that it can be rehired. A carrier goes with its cargo, and cargo cannot be dismissed on its own.</para>
 /// <para>When to use: When a seat fires a mercenary.</para>
 /// <para>Expected outcome: A <see cref="DismissResult"/>.</para>
 /// <para>Exceptions: None.</para>
@@ -63,6 +63,15 @@ public static class Dismissal
     /// <para>Exceptions: None.</para>
     /// </remarks>
     internal const string NotMercenary = "Only a mercenary can be dismissed.";
+
+    /// <summary>The refusal for a mercenary that is aboard a ship or an air unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: A passenger leaves with its carrier or not at all.</para>
+    /// <para>When to use: By <see cref="Dismiss"/>.</para>
+    /// <para>Expected outcome: The reference's text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal const string Aboard = "A mercenary aboard a ship cannot be dismissed.";
 
     /// <summary>Refusal for a dismissal that would knock the seat out.</summary>
     /// <remarks>
@@ -110,12 +119,18 @@ public static class Dismissal
             return Refused(state, NotMercenary);
         }
 
+        if (found.Carrier is not null)
+        {
+            return Refused(state, Aboard);
+        }
+
         if (FireRisk.WouldKnockOut(map, state, seat, found.Cell))
         {
             return Refused(state, Knockout);
         }
 
-        return new DismissResult(UnitTransfer.ToNeutral(state, [unit]), null, [unit]);
+        ImmutableArray<UnitId> units = [unit, .. Cargo.Passengers(state, unit).Select(passenger => passenger.Id).OrderBy(id => id.ToString(), StringComparer.Ordinal)];
+        return new DismissResult(UnitTransfer.ToNeutral(state, units), null, units);
     }
 
     /// <summary>Builds a refusal.</summary>

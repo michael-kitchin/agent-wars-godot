@@ -87,3 +87,42 @@ Each file is gzip-compressed JSON lines. `args` is `[match, turn]`, where `match
 | `hexIntelBefore`, `unitIntelBefore` | Only in the first turn of `fog-on`: what each seat knew while it planned, in the `hexIntel` and `unitIntel` formats of `strategic-rules/`. On every later turn it's the `...After` of the turn before |
 | `hexIntelAfter`, `unitIntelAfter` | Only in `fog-on`: what each seat knew after the turn, with the new turn number |
 | `views` | Only in `fog-on`: `[seat, unit IDs]`, the units of other owners that the seat's recorded view had while it planned. The rest of a view adds nothing: its visible and explored hexes and its intel equal the two intel tables, and it has every controller on the map |
+
+## `recordings/combat/`
+
+Extracts of the combat facts of the same two recordings, written by `extract-recorded-combat.cjs`: `fog-off` (14 cases) and `fog-on` (13). Each case is one resolved turn, from the units and orders it started with to the first state of the next turn. The files are new, and the extracts above stay as they are. The extractor reads only the record types `match_started`, `resolution_input`, `state`, `orders_committed`, `random_draws` and `strategic_resolution`, so it reads no prompt, reply or message. `RecordedCombatFileTests` checks the totals and that no forbidden text is in the files.
+
+To write them again, copy the two `.agentwars` files into a scratch folder and run `node extract-recorded-combat.cjs <output folder> fog-off=<copy> fog-on=<copy>` with Node 24. It needs no copy of the reference and no packages. It stops on an embark order or an unknown order list.
+
+Each file is gzip-compressed JSON lines. `args` is `[match, turn]`, where `match` has the four bonus levels (`origin`, `terrain`, `weather`, `tech`, each `off`, `low` or `high`) and `startMonth`. `result` has:
+
+| Field | Contents |
+|---|---|
+| `units` | Before the turn, in creation order: `[id, owner, cell, displayOrder, formedTurn, isMercenary, birthCell, birthTacticalCell]` |
+| `cargo`, `cargoAfter` | `[landUnit, carrier]` |
+| `rubble`, `rubbleAfter` | `[cell, isUrban, isAirport, isSeaport]`, with the features that the cell still has |
+| `fortified`, `fortifiedAfter` | Tactical cells |
+| `queues`, `progress` | Before the turn's bombing, in the formats of `strategic-rules/` |
+| `neutralOrders` | Neutral's standing orders: `[unit, type, defendCell or null]` |
+| `orders` | `[owner, {moves, ranged, strikes, ferries, launches, drops}]`, each row `[unit, cell]`, and `[unit, cell, targetType]` for strikes |
+| `battleHex` | The hex left to a battle, or null |
+| `combatSeed`, `combatDraws` | The combat stream of the turn |
+| `headOnDraws` | `[seed, value]` for each head-on contact |
+| `dice` | Air, ranged and melee dice: `[kind, owner, unitType or targetType, threshold, face, cell]` |
+| `launches` | `[unit, target, urban, airports, seaports, fortifications, [airUnits]]` destroyed |
+| `destroyed` | `[cell, targetType, rubbleCount, airUnits]` |
+| `strikeLosses`, `rangedLosses`, `meleeLosses` | `[unit, owner, cell]`. `strikeLosses` holds the losses of the strikes and then those of the drops. Cargo is left out, except the infantry of a drop that was shot down |
+| `ferries`, `drops` | `[unit, path]` and `[unit, target, returns, [infantry]]` |
+| `fortificationLosses` | `[cell, owner, lost, remaining]` |
+| `unitsAfter` | `[id, owner, cell]` at the start of the next turn |
+
+## `combat-rules/`
+
+Single turns full of combat, automatic fire and weather, exported from the running reference by `export-combat.cjs`. The recordings have no human seat, no regional map and no strike on an airport or seaport, so this folder fills those gaps. The script plays in a compiled copy of the reference at `v3.10.3` with Node 24, switches off `advanceOperationsAfterTurn`, and stops when the reference stored anything other than the orders it was given. Write it again the same way as `strategic-rules/`, with `node export-combat.cjs <output folder>`. It takes about 12 minutes.
+
+Each file is gzip-compressed JSON lines, and `manifest.json` has the case counts and the `sha256` of each file's text. `ExportedCombatFileTests` checks the totals.
+
+- **`turns`** (60 cases): `args` is `[match, seed]`. `match` has `mapId`, `homes`, `kinds`, `levels` (`[origin, terrain, weather, tech]`) and `startMonth`. The game seed is `seed`, the turn is 1, the size is small and fog is off. `result` has `before`, `orders`, `after`, `combatDraws`, `headOnDraws`, `dice`, `launches`, `destroyed`, `strikeLosses`, `rangedLosses`, `meleeLosses`, `ferries`, `drops` and `fortificationLosses`, in the formats of `recordings/combat/`.
+- **A state** (`before`, `after`) has `turn`, `units`, `cargo`, `control`, `rubble`, `damaged` (`[cell, urban, airports, seaports]` left in hexes with rubble), `fortified` (cells), `queues`, `progress`, `credits` and `out`.
+- **`fire`** (15 cases): standing orders of one AI seat and what they generate. `result` has `before`, `owner`, `given` (`[unit, type, hex or unit or null, engageEnRoute or null]`), `moves`, `ranged` and `strikes`. Nothing is resolved.
+- **`weather`** (18 cases): `args` is `[mapId, level, startMonth, turn]`. The level is of both weather and tech. `result` has `weather` (one state for each hex of the map in cell order), `tags` (`[cell, tags, techLevel]` for a birth in that cell) and `moves` (`[unitType, cell, destinations, target, turns or error]` for a unit without a birth cell).

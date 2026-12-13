@@ -51,7 +51,10 @@ public static class MatchViewProjection
             [.. state.FortifiedCells.Where(pair => pair.Value.Count > 0 && perspective.KnowsFortifications(pair.Key)).Select(pair => new HexFortification(pair.Key, pair.Value.Count))],
             [.. perspective.Units.Where(unit => unit.Owner != viewer).Select(unit => new SeenUnit(unit.Id, unit.Owner, unit.Cell, unit.DisplayOrder))],
             fog ? [.. own.Intel.Hexes.Select(pair => new HexSighting(pair.Key, pair.Value.IsVisible, pair.Value.LastSeenTurn))] : [],
-            fog ? [.. own.Intel.Units.Values] : []);
+            fog ? [.. own.Intel.Units.Values] : [])
+        {
+            Damage = [.. state.Infrastructure.Where(pair => perspective.KnowsFortifications(pair.Key) && map.Hexes.TryGetValue(pair.Key, out StrategicHex? hex) && hex.Infrastructure != pair.Value).Select(pair => new HexDamage(pair.Key, pair.Value))],
+        };
     }
 
     /// <summary>Counts each seat's city hexes in a match with a turn limit.</summary>
@@ -85,8 +88,8 @@ public static class MatchViewProjection
     /// <param name="viewer">The seat as an owner.</param>
     private static OwnView OwnData(MatchState state, MatchSeat own, Owner viewer) =>
         new(
-            [.. state.Units.Where(unit => unit.Owner == viewer).Select(unit => new OwnUnit(unit.Id, unit.Cell, unit.DisplayOrder, unit.FormedTurn, unit.IsMercenary))],
-            [.. state.StandingOrders.Values.Where(order => order.Owner == viewer)],
+            [.. state.Units.Where(unit => unit.Owner == viewer).Select(unit => new OwnUnit(unit.Id, unit.Cell, unit.DisplayOrder, unit.FormedTurn, unit.IsMercenary, unit.Carrier))],
+            [.. state.StandingOrders.Values.Where(order => order.Owner == viewer && state.Units.Any(unit => unit.Id == order.Unit))],
             [.. state.Production.Where(pair => state.Control.GetValueOrDefault(pair.Key) == viewer).Select(pair => new HexBuildPlan(pair.Key, pair.Value.Queue, pair.Value.StoredPoints, pair.Value.KeepBuilding))],
             own.Credits,
             own.HireOrders,

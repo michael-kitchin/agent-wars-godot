@@ -240,6 +240,7 @@ public static class StandingOrderAssignment
             TargetUnit = request.Type == StandingOrderType.Pursue ? request.TargetUnit : null,
             MaxDistance = request.Type == StandingOrderType.Pursue ? request.MaxDistance : null,
             AvoidsEnemies = avoids,
+            EngagesEnRoute = request.Type == StandingOrderType.March && request.EngagesEnRoute == true,
             Waypoints = request.Type == StandingOrderType.Patrol ? request.Waypoints : [],
             WaypointIndex = 0,
             TurnEnds = [],

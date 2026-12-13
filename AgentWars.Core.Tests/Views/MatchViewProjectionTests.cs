@@ -10,6 +10,7 @@ using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Fog;
+using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 
@@ -76,6 +77,20 @@ public sealed class MatchViewProjectionTests
         return FogFixture.Map.Hexes.Keys.Where(cell => !perspective.KnowsController(cell) && !perspective.Visible.Contains(cell) && !state.Units.Any(unit => unit.Cell == cell)).Skip(skip).First();
     }
 
+    /// <summary>Gives a hex counts that differ from the printed ones.</summary>
+    /// <remarks>
+    /// <para>Purpose: A view that read the true counts of an unexplored hex would change with it.</para>
+    /// <para>When to use: By <see cref="ChangeWhatIsHidden"/>.</para>
+    /// <para>Expected outcome: The printed counts with one more urban cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    private static HexInfrastructure FogFixtureDamage(HexCell cell)
+    {
+        HexInfrastructure printed = FogFixture.Map.Hexes[cell].Infrastructure;
+        return printed with { UrbanCells = printed.UrbanCells + 1 };
+    }
+
     /// <summary>Changes everything that seat 1 cannot see.</summary>
     /// <remarks>
     /// <para>Purpose: The second state of the hidden state test.</para>
@@ -99,6 +114,7 @@ public sealed class MatchViewProjectionTests
             Units = [.. with.Units.Select(unit => unit.Id == hidden.Id ? unit with { Cell = hiddenC } : unit)],
             Control = with.Control.SetItem(hiddenB, Owner.Of(state.Seats[^1].Id)),
             FortifiedCells = with.FortifiedCells.SetItem(hiddenB, [hiddenB]),
+            Infrastructure = with.Infrastructure.SetItem(hiddenC, FogFixtureDamage(hiddenC)),
             Production = with.Production.SetItem(hiddenB, new HexProduction([new QueueEntry(QueueItem.Armor, 3)], 7, QueueItem.Armor)),
             StandingOrders = with.StandingOrders.SetItem(hidden.Id, new StandingOrder
             {
@@ -111,6 +127,10 @@ public sealed class MatchViewProjectionTests
             Credits = seat.Credits + 123,
             HireOrders = [new HireOrder(1, HireKind.Raise, hiddenB, UnitType.Infantry, 2, 50, null)],
             NextHireNumber = 2,
+            LastTurn = new TurnReport(other.Id, new ProductionReport(other.Id, ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []), 0, 0, 0, [], [], [])
+            {
+                Combat = new CombatReport { MissileStrikes = [new MissileStrikeReport(Owner.Of(other.Id), hiddenB, 1, 0, 0, 0, new UnitId(other.Code, UnitType.Missile, 1), hiddenA)] },
+            },
             Intel = new SeatIntel(seat.Intel.Hexes.SetItem(hiddenC, new HexIntel(false, 1)), seat.Intel.Units),
         });
     }
@@ -265,5 +285,48 @@ public sealed class MatchViewProjectionTests
         AgentWars.Core.Edits.EditResult missing = AgentWars.Core.Edits.SeatEdits.Apply(FogFixture.Map, state, new SeatId(1), edit);
         Assert.NotNull(shown.Refusal);
         Assert.Equal(missing.Refusal, shown.Refusal);
+    }
+
+    /// <summary>A standing order of a unit that no longer exists is left out of the view.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit lost in combat keeps its standing order in the state until its owner's next refresh, and the seat must not see it.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The view lists the order only while the unit exists.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AStandingOrderOfALostUnitIsNotShown()
+    {
+        MatchState state = Start(2, SeatKind.Human, fog: false);
+        MatchUnit unit = state.Units.First(candidate => candidate.Owner == Owner.Of(new SeatId(1)));
+        state = state with
+        {
+            StandingOrders = state.StandingOrders.SetItem(unit.Id, new StandingOrder
+            {
+                Unit = unit.Id, Owner = unit.Owner, Type = StandingOrderType.HoldFire, Status = StandingOrderStatus.Holding, Origin = unit.Cell, CreatedTurn = 1,
+                Target = null, TargetUnit = null, MaxDistance = null, AvoidsEnemies = false, Waypoints = [], WaypointIndex = 0, TurnEnds = [], TurnsRemaining = 0, NextMove = null,
+            }),
+        };
+        Assert.Single(MatchViewProjection.For(FogFixture.Map, state, new SeatId(1)).Own.StandingOrders);
+        MatchState lost = state with { Units = [.. state.Units.Where(candidate => candidate.Id != unit.Id)] };
+        Assert.Empty(MatchViewProjection.For(FogFixture.Map, lost, new SeatId(1)).Own.StandingOrders);
+    }
+
+    /// <summary>A hex whose counts differ from the printed ones shows as damage only where the seat has explored it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Damage follows the rule for the controller and the fortifications of a hex.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: An unexplored hex shows no damage, and an explored one shows its current counts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void DamageShowsOnlyWhereTheSeatHasExplored()
+    {
+        MatchState state = Start(2, SeatKind.Human);
+        HexCell hidden = Unknown(state, new SeatId(1));
+        MatchState damaged = state with { Infrastructure = state.Infrastructure.SetItem(hidden, FogFixtureDamage(hidden)) };
+        Assert.DoesNotContain(MatchViewProjection.For(FogFixture.Map, damaged, new SeatId(1)).Damage, row => row.Cell == hidden);
+        MatchState explored = damaged.WithSeat(new SeatId(1), seat => seat with { Intel = new SeatIntel(seat.Intel.Hexes.SetItem(hidden, new HexIntel(false, 1)), seat.Intel.Units) });
+        Assert.Equal(FogFixtureDamage(hidden), Assert.Single(MatchViewProjection.For(FogFixture.Map, explored, new SeatId(1)).Damage, row => row.Cell == hidden).Infrastructure);
     }
 }

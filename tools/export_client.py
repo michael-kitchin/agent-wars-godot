@@ -38,6 +38,7 @@ GLOBAL_MAP_FILES: Final[tuple[str, ...]] = (
     "terrain_res1_naming.json.zip",
     "terrain_res4_naming.json.zip",
     "terrain_res1_landmass.json.zip",
+    "terrain_res1_weather.json.zip",
 )
 # Packs that GameMapLoader reads for a region, relative to data/generated/regions/<id>.
 REGION_MAP_FILES: Final[tuple[str, ...]] = (
@@ -47,6 +48,7 @@ REGION_MAP_FILES: Final[tuple[str, ...]] = (
     "terrain_res_s_naming.json.zip",
     "terrain_res_t_naming.json.zip",
     "terrain_res_s_landmass.json.zip",
+    "terrain_res_s_weather.json.zip",
     "terrain_res_t_origin_units.json.zip",
 )
 

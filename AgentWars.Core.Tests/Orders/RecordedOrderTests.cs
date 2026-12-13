@@ -71,10 +71,10 @@ public sealed class RecordedOrderTests
 
             foreach (Owner owner in paths.Keys.Select(unit => state.Units.First(candidate => candidate.Id == unit).Owner).Distinct())
             {
-                GeneratedMoves generated = StandingOrderMoves.Generate(map, state, owner);
+                GeneratedOrders generated = StandingOrderActions.Generate(map, state, owner);
                 foreach (UnitId unit in paths.Keys.Where(unit => state.StandingOrders[unit].Owner == owner))
                 {
-                    UnitMove[] moves = [.. generated.Moves.Where(move => move.Unit == unit)];
+                    UnitMove[] moves = [.. generated.Orders.Moves.Where(move => move.Unit == unit)];
                     if (moves.Length != 1 || !paths[unit].Contains(moves[0].To) || generated.State.StandingOrders[unit].Status != StandingOrderStatus.EnRoute)
                     {
                         differences.Add($"turn {turn.Turn} {unit}: {moves.Length} moves, status {generated.State.StandingOrders.GetValueOrDefault(unit)?.Status}");

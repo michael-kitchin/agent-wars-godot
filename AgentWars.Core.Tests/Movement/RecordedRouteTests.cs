@@ -12,7 +12,7 @@ namespace AgentWars.Core.Tests.Movement;
 /// <remarks>
 /// <para>Purpose: Takes each march that the recorded commanders planned, avoids the units that stood on other hexes while they planned, and with fog on only those that the owner could see.</para>
 /// <para>When to use: Runs with the core tests.</para>
-/// <para>Expected outcome: Every route has the recorded hexes. Turns are not compared, because weather slowed some armor and weather is not ported.</para>
+/// <para>Expected outcome: Every route has the recorded hexes. Turns are not compared, because weather slowed some armor and this test plans without weather.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class RecordedRouteTests
@@ -63,7 +63,7 @@ public sealed class RecordedRouteTests
                 ImmutableHashSet<HexCell> avoided = avoid
                     ? [.. planned.Where(row => row[1].GetString() != owner && (!turn.HasFog || seen.Contains(row[2].GetString() ?? ""))).Select(row => HexCell.Parse(row[2].GetString() ?? ""))]
                     : [];
-                RouteResult result = RoutePlanner.Plan(ground, new RouteRequest(unit.Type, origin, path[^1]) { Avoided = avoided });
+                RouteResult result = RoutePlanner.Plan(ground, new RouteRequest(unit.Type, origin, path[^1]) { Range = OneTurnMoves.RangeOf(unit.Type), Avoided = avoided });
                 if (result.Route is null)
                 {
                     differences.Add($"turn {turn.Turn} {unitText}: {result.Problem}");

@@ -1,6 +1,6 @@
 # Multiplayer
 
-*Version 1.0, December 2026. Design intent for the Godot port. The host plays the real match for human and AI seats, with Ready that can be taken back, reclaimed seats, edits, views that hold only what a seat may know, and seats that are knocked out, for two to six seats on any map, in one process or across several. Movement, standing orders, fog, control, production, fortifications, credits and mercenaries are built, and units do not fight yet. Everything else here is design intent.*
+*Version 1.0, December 2026. Design intent for the Godot port. The host plays the real match for human and AI seats, with Ready that can be taken back, reclaimed seats, edits, views that hold only what a seat may know, and seats that are knocked out, for two to six seats on any map, in one process or across several. Movement, standing orders, fog, control, production, fortifications, credits, mercenaries, combat, air power and weather are built, with every kind of order in one order set, and units fight. Cargo orders and tactical battles are not. Everything else here is design intent.*
 
 Multiplayer is designed in from the start of the port, not added later. This document says what a match with more than one human looks like, which reference rules change, and which questions must be answered before the code that depends on them. The host, seat and protocol design it rests on is in [architecture-v1.md](architecture-v1.md).
 
@@ -161,6 +161,8 @@ Unchanged in principle: each seat sees its own fog. The difference is enforcemen
 
 **Decided (December 12, 2026): every seat, human or AI, is told the current controller and fortifications of every hex it has ever explored, even when the hex is out of sight.**
 
+**Extended (December 12, 2026) to damage:** every seat also knows the current city, airport and seaport counts of every hex it has explored. For any other hex it knows only the map's printed counts.
+
 The reference's data hides no control. Its screen shows its human the controller only of hexes in sight and of home regions, but its AI commanders learn the current controller and fortifications of all explored hexes. In the port every seat learns what those commanders learn, so a human sees a capture or a new fortification in a place explored earlier, out of sight, and the AI briefings stay the same. Units on such a hex are not shown.
 
 A hex that the seat has not explored and that is in no home region has no controller in its view, and a hex that the seat controls is always known. One rule in `SeatPerspective` serves the view and every refusal, so a refusal never says more than the view.
@@ -168,20 +170,31 @@ A hex that the seat has not explored and that is in no home region has no contro
 **What a view holds.** `MatchViewProjection` lists each member on purpose:
 
 - **Public:** the map, turn, phase, settings and result, each seat's kind, nickname, code, home, knockout and place, the controller of every home-region hex and, in a match with a turn limit, each side's count of city hexes.
-- **The seat's own:** units, standing orders, queues, stored points, credits, hire orders and last report.
-- **From its perspective:** other units on visible hexes (ID, owner, hex, display number), the controllers and fortified counts it may know, and its hex and unit intel.
+- **The seat's own:** units (with the carrier of a passenger), standing orders of units that still exist, queues, stored points, credits, hire orders and last report.
+- **From its perspective:** other units on visible hexes (ID, owner, hex, display number, never a carrier), the controllers and fortified counts it may know, the current counts of damaged hexes it has explored, and its hex and unit intel.
 
-With fog off a view holds every unit, controller and fortified count and no intel. A view never holds the seed, or another seat's orders, queues, points, credits, hires, sequences or intel. A knocked-out seat gets the same projection, which is the Own view default below.
+With fog off a view holds every unit, controller, fortified count and damaged hex, and no intel. A view never holds the seed, or another seat's orders, queues, points, credits, hires, sequences or intel. A knocked-out seat gets the same projection, which is the Own view default below.
 
-**What a refusal says.** A unit that the seat does not own gets the text of a unit that does not exist, for orders, cancellations, dismissals, rehires and moves, so a refusal never says that a hidden unit is there.
+**What a combat report holds.** `TurnReport.Combat` is built in one place, `CombatReports`, from the seat's perspective before and after the turn. A seat sees a hex when it is visible before or after the turn, and with fog off every hex is:
+
+- **Its own losses:** always, with the owner responsible, whatever fog hides. Return fire names the owner of the unit that hit, also when several seats defend one hex, and cargo lost with its carrier names the owner that destroyed the carrier. Never the ID or hex of a hidden attacker.
+- **An enemy loss:** when the seat had a unit in that hex, sees the hex, or destroyed the unit with its own missile. Causing the loss in another way is not enough, so a seat is not told of a unit that it destroyed out of its sight. Return fire can destroy an attacker in such a hex, and the infantry of a drop that was shot down is recorded at its base.
+- **An infrastructure loss:** when the seat caused it, controlled the hex before the turn, or sees the hex.
+- **A missile strike:** when the seat launched it, controlled the target, or sees the target. Only the launching seat gets the missile's ID and origin. Others get the owner and the target.
+- **A fortification loss:** when the seat owns the hex or has explored it.
+- **Ferries, air drops and head-on holds:** the seat's own only.
+
+A seat that is knocked out this turn still gets this turn's report.
+
+**What a refusal says.** A unit that the seat does not own gets the text of a unit that does not exist, for orders, cancellations, dismissals, rehires and moves, so a refusal never says that a hidden unit is there. A ship's route is planned on the seaports that the seat knows, so neither the route nor a refusal shows that a seaport in an unexplored hex was destroyed. The reference plans on the true counts.
 
 ### Plans and Ready
 
-- **A human's Ready is refused as a whole when it holds a bad move.** A move that is not legal, or two moves for one unit, refuses the whole Ready with the reason of the first bad move, and the seat stays as it was, so the player can fix the plan. The reference drops bad rows silently and refuses the whole plan only for two moves of one unit.
-- **The host drops the bad rows of an AI plan one by one.** A bad edit or a bad move is logged with its seat, turn and reason and nothing else, and the good rows stand. A commander that times out or fails gives an empty plan.
+- **A human's Ready is refused as a whole when it holds a bad order.** An order of any kind (a move, ranged attack, air strike, ferry, air drop or missile launch) that is not legal, or two orders of one kind for one unit, refuses the whole Ready with the reason of the first bad order, and the seat stays as it was, so the player can fix the plan. A target under fog gets the same answer whether or not a hidden unit stands there. A Ready without a set of orders does not decode and is refused. The reference drops bad rows silently and refuses the whole plan only for two moves of one unit.
+- **The host drops the bad rows of an AI plan one by one.** A bad edit or a bad order of any kind is logged with its seat, turn and reason and nothing else, and the good rows stand. A commander that times out or fails gives an empty plan.
 - **Edits change the state at once and are refused while the seat is Ready.** Ready commits a plan, and the player takes it back first. An edit is answered to its own seat. A queue edit may apply in part: the entries that can't be built are skipped, and the seat gets the reason for the first one and then its new view. Only a dismissal can change what other seats may see, so only it sends them a new view. An edit for another turn is refused as a stale turn.
 - **A seat that is out is not waited for.** The turn does not wait for it, its commander is not consulted, its edits are refused, and a Ready from it commits nothing. It still gets its view and the final view.
-- **Hosted matches are small, fog on, and end by one side left or the turn limit.** The host takes no match options yet.
+- **Every hosted match has the same starting settings.** It is small, has fog on, has all four bonuses low (the reference's Default level), starts in January, and ends when one side is left or the turn limit passes. The host takes no match options yet. Choosing them comes with the client.
 
 ### Mercenaries and Hires
 

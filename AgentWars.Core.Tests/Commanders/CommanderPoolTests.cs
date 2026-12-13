@@ -1,4 +1,5 @@
 using AgentWars.Core.Commanders;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Tests.Fog;
@@ -40,7 +41,7 @@ public sealed class CommanderPoolTests
     /// <para>Expected outcome: A plan with one keep-building edit. The pool does not check whether it is legal.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly CommanderPlan Plan = new([new AgentWars.Core.Edits.KeepBuildingEdit(View.Own.Units[0].Cell, true)], []);
+    private static readonly CommanderPlan Plan = new([new AgentWars.Core.Edits.KeepBuildingEdit(View.Own.Units[0].Cell, true)], OrderSet.Empty);
 
     /// <summary>A commander's plan comes back unchanged.</summary>
     /// <remarks>

@@ -84,15 +84,15 @@ public sealed class MovementRuleTests
             MovementBoard.Land(far),
         ]);
 
-        ImmutableArray<HexCell> armor = OneTurnMoves.Destinations(ground, UnitType.Armor, origin);
+        ImmutableArray<HexCell> armor = OneTurnMoves.Destinations(ground, UnitType.Armor, origin, OneTurnMoves.RangeOf(UnitType.Armor));
         Assert.Contains(mid, armor);
         Assert.DoesNotContain(far, armor);
-        Assert.Contains(origin, OneTurnMoves.Destinations(ground, UnitType.Armor, mid));
-        Assert.Contains(far, OneTurnMoves.Destinations(ground, UnitType.Armor, mid));
+        Assert.Contains(origin, OneTurnMoves.Destinations(ground, UnitType.Armor, mid, OneTurnMoves.RangeOf(UnitType.Armor)));
+        Assert.Contains(far, OneTurnMoves.Destinations(ground, UnitType.Armor, mid, OneTurnMoves.RangeOf(UnitType.Armor)));
 
         MovementGround open = MovementBoard.Create([MovementBoard.Land(origin), MovementBoard.Land(mid), MovementBoard.Land(far)]);
-        Assert.Contains(far, OneTurnMoves.Destinations(open, UnitType.Armor, origin));
-        Assert.DoesNotContain(far, OneTurnMoves.Destinations(open, UnitType.Infantry, origin));
+        Assert.Contains(far, OneTurnMoves.Destinations(open, UnitType.Armor, origin, OneTurnMoves.RangeOf(UnitType.Armor)));
+        Assert.DoesNotContain(far, OneTurnMoves.Destinations(open, UnitType.Infantry, origin, OneTurnMoves.RangeOf(UnitType.Infantry)));
     }
 
     /// <summary>Arctic and city hexes stop armor as well.</summary>
@@ -109,7 +109,7 @@ public sealed class MovementRuleTests
         foreach (HexTraits traits in new[] { new HexTraits(false, true, false), new HexTraits(false, false, true) })
         {
             MovementGround ground = MovementBoard.Create([MovementBoard.Land(origin), MovementBoard.Land(mid, traits), MovementBoard.Land(far)]);
-            Assert.DoesNotContain(far, OneTurnMoves.Destinations(ground, UnitType.Armor, origin));
+            Assert.DoesNotContain(far, OneTurnMoves.Destinations(ground, UnitType.Armor, origin, OneTurnMoves.RangeOf(UnitType.Armor)));
         }
     }
 
@@ -171,10 +171,10 @@ public sealed class MovementRuleTests
         Assert.False(NavalMovement.CanStep(ground, port, plains));
         Assert.False(NavalMovement.CanStep(ground, sea, plains));
 
-        Assert.Equal([port, sea], OneTurnMoves.Destinations(ground, UnitType.Naval, port).Order().Where(cell => cell == port || cell == sea).ToImmutableArray());
-        Assert.DoesNotContain(farSea, OneTurnMoves.Destinations(ground, UnitType.Naval, port));
-        Assert.Contains(farSea, OneTurnMoves.Destinations(ground, UnitType.Naval, sea));
-        Assert.Empty(OneTurnMoves.Destinations(ground, UnitType.Naval, plains));
+        Assert.Equal([port, sea], OneTurnMoves.Destinations(ground, UnitType.Naval, port, OneTurnMoves.RangeOf(UnitType.Naval)).Order().Where(cell => cell == port || cell == sea).ToImmutableArray());
+        Assert.DoesNotContain(farSea, OneTurnMoves.Destinations(ground, UnitType.Naval, port, OneTurnMoves.RangeOf(UnitType.Naval)));
+        Assert.Contains(farSea, OneTurnMoves.Destinations(ground, UnitType.Naval, sea, OneTurnMoves.RangeOf(UnitType.Naval)));
+        Assert.Empty(OneTurnMoves.Destinations(ground, UnitType.Naval, plains, OneTurnMoves.RangeOf(UnitType.Naval)));
     }
 
     /// <summary>A seaport that was destroyed no longer lets a ship stand on its hex.</summary>
@@ -205,8 +205,8 @@ public sealed class MovementRuleTests
     public void AirAndMissileUnitsDoNotChangeHex()
     {
         MovementGround ground = MovementBoard.Create([MovementBoard.Land(MovementBoard.Center)]);
-        Assert.Equal([MovementBoard.Center], OneTurnMoves.Destinations(ground, UnitType.Air, MovementBoard.Center));
-        Assert.Equal([MovementBoard.Center], OneTurnMoves.Destinations(ground, UnitType.Missile, MovementBoard.Center));
-        Assert.Empty(OneTurnMoves.Destinations(ground, UnitType.Air, HexCell.Parse("83391bfffffffff")));
+        Assert.Equal([MovementBoard.Center], OneTurnMoves.Destinations(ground, UnitType.Air, MovementBoard.Center, OneTurnMoves.RangeOf(UnitType.Air)));
+        Assert.Equal([MovementBoard.Center], OneTurnMoves.Destinations(ground, UnitType.Missile, MovementBoard.Center, OneTurnMoves.RangeOf(UnitType.Missile)));
+        Assert.Empty(OneTurnMoves.Destinations(ground, UnitType.Air, HexCell.Parse("83391bfffffffff"), OneTurnMoves.RangeOf(UnitType.Air)));
     }
 }

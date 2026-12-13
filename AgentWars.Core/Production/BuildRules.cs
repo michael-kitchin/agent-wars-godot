@@ -153,12 +153,10 @@ public static class BuildRules
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The match state.</param>
     /// <param name="hex">The strategic hex.</param>
-    /// <param name="rubble">The tactical cells that are rubble.</param>
-    public static ImmutableArray<QueueItem> AvailableItems(GameMap map, MatchState state, HexCell hex, IReadOnlySet<HexCell> rubble)
+    public static ImmutableArray<QueueItem> AvailableItems(GameMap map, MatchState state, HexCell hex)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(rubble);
         GameLog.Trace("Listing what {0} can build", hex);
         if (!map.Hexes.TryGetValue(hex, out StrategicHex? strategic) || strategic.Role == HexRole.NeutralBorder)
         {
@@ -171,17 +169,33 @@ public static class BuildRules
             return [];
         }
 
-        bool seaAccess = infra.Seaports > 0 && strategic.HasSeaAccess;
+        int intactCityCells = Fortifications.FortifiedCount(state, hex) + Fortifications.FortifiableCells(map, state, hex).Length;
+        return ItemsFor(map.Profile.Rules, infra, strategic.HasSeaAccess, intactCityCells);
+    }
+
+    /// <summary>Lists the items that a hex with the given counts can build.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shares the item rules between the edit check and the pruning of a queue after damage, which treats sea access as present.</para>
+    /// <para>When to use: By <see cref="AvailableItems"/> and the queue pruning.</para>
+    /// <para>Expected outcome: The unit items the counts allow, a fortification when an intact city cell is left, and credits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rules">The map's rules.</param>
+    /// <param name="infra">The hex's current counts.</param>
+    /// <param name="hasSeaAccess">Whether a ship can leave the hex's seaport.</param>
+    /// <param name="intactCityCells">The fortified cells plus the cells that can still be fortified.</param>
+    internal static ImmutableArray<QueueItem> ItemsFor(MapRules rules, HexInfrastructure infra, bool hasSeaAccess, int intactCityCells)
+    {
+        bool seaAccess = infra.Seaports > 0 && hasSeaAccess;
         ImmutableArray<QueueItem>.Builder items = ImmutableArray.CreateBuilder<QueueItem>();
         foreach (QueueItem item in new[] { QueueItem.Infantry, QueueItem.Armor, QueueItem.Naval, QueueItem.Air, QueueItem.Missile })
         {
-            if (CanBuildUnit(map.Profile.Rules, UnitTypeOf(item) ?? UnitType.Infantry, infra, seaAccess))
+            if (CanBuildUnit(rules, UnitTypeOf(item) ?? UnitType.Infantry, infra, seaAccess))
             {
                 items.Add(item);
             }
         }
 
-        int intactCityCells = Fortifications.FortifiedCount(state, hex) + Fortifications.FortifiableCells(map, state, hex, rubble).Length;
         if (intactCityCells > 0)
         {
             items.Add(QueueItem.Fortification);

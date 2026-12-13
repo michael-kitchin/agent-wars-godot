@@ -197,7 +197,7 @@ public sealed class StandingOrderAssignmentTests
         UnitId theirs = state.Units[1].Id;
         HexCell far = OrderBoard.Ring(4)[0];
         StandingOrder order = OrderBoard.OrderOf(StandingOrderAssignment.Assign(map, state, human, new StandingOrderRequest(mine, StandingOrderType.March) { Target = far }).State!, mine);
-        Route route = RoutePlanner.Plan(new MovementGround(map, state.Infrastructure), new RouteRequest(UnitType.Infantry, center, far)).Route!;
+        Route route = RoutePlanner.Plan(new MovementGround(map, state.Infrastructure), new RouteRequest(UnitType.Infantry, center, far) { Range = OneTurnMoves.RangeOf(UnitType.Infantry) }).Route!;
         Assert.Equal(route.TurnEnds, order.TurnEnds);
         Assert.Equal(route.NextMove, order.NextMove);
         Assert.Equal(route.Turns, order.TurnsRemaining);
@@ -292,7 +292,7 @@ public sealed class StandingOrderAssignmentTests
     {
         GameMap map = OrderBoard.Map();
         HexCell far = OrderBoard.Ring(4)[0];
-        HexCell[] direct = RoutePlanner.Plan(new MovementGround(map, ImmutableSortedDictionary<HexCell, HexInfrastructure>.Empty), new RouteRequest(UnitType.Infantry, OrderBoard.Center, far)).Route!.Cells.ToArray();
+        HexCell[] direct = RoutePlanner.Plan(new MovementGround(map, ImmutableSortedDictionary<HexCell, HexInfrastructure>.Empty), new RouteRequest(UnitType.Infantry, OrderBoard.Center, far) { Range = OneTurnMoves.RangeOf(UnitType.Infantry) }).Route!.Cells.ToArray();
         HexCell blocker = direct[3];
         MatchState alone = OrderBoard.With(true, (1, UnitType.Infantry, 1, OrderBoard.Center));
         MatchState hidden = OrderBoard.With(true, (1, UnitType.Infantry, 1, OrderBoard.Center), (2, UnitType.Infantry, 1, blocker));

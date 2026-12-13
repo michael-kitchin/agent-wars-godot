@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Commanders;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Logging;
@@ -51,7 +52,7 @@ public static class ScriptedPlayer
                     // The turn resolved first and the newer view has arrived, or an edit of the script did not fit the state.
                     break;
                 case RequestRejected { Reason: RejectionReason.InvalidOrders } when lastPlannedTurn > 0:
-                    await transport.SendAsync(new ReadyRequest(lastPlannedTurn, []), cancellationToken).ConfigureAwait(false);
+                    await transport.SendAsync(new ReadyRequest(lastPlannedTurn, OrderSet.Empty), cancellationToken).ConfigureAwait(false);
                     break;
                 case RequestRejected rejected:
                     throw new InvalidOperationException($"The host rejected a request: {rejected.Reason}. {rejected.Detail}");
@@ -64,7 +65,7 @@ public static class ScriptedPlayer
                         await transport.SendAsync(new EditRequest(lastPlannedTurn, edit), cancellationToken).ConfigureAwait(false);
                     }
 
-                    await transport.SendAsync(new ReadyRequest(lastPlannedTurn, plan.Moves), cancellationToken).ConfigureAwait(false);
+                    await transport.SendAsync(new ReadyRequest(lastPlannedTurn, plan.Orders), cancellationToken).ConfigureAwait(false);
                     break;
             }
         }

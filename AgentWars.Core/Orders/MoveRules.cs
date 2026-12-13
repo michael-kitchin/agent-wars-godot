@@ -54,6 +54,15 @@ public static class MoveRules
     /// </remarks>
     public const string NotYours = "Only your own units can receive orders";
 
+    /// <summary>The text for a move of a unit that rides in a carrier.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's text for a land unit aboard a ship or air unit. It refuses the move for its human, and here every seat gets the same answer.</para>
+    /// <para>When to use: In <see cref="Check"/>.</para>
+    /// <para>Expected outcome: A fixed sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string Embarked = "Embarked land units cannot receive independent movement orders. Debark first.";
+
     /// <summary>The text for a ship that cannot reach the destination.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's text.</para>
@@ -110,7 +119,7 @@ public static class MoveRules
 
     /// <summary>The text for an air unit or missile that is told to move.</summary>
     /// <remarks>
-    /// <para>Purpose: Air and missile units change hex by ferry and launch orders, which the port does not have yet, so a move order may only hold them.</para>
+    /// <para>Purpose: Air and missile units change hex by ferry and launch orders, so a move order may only hold them.</para>
     /// <para>When to use: In <see cref="Check"/>.</para>
     /// <para>Expected outcome: A fixed sentence.</para>
     /// <para>Exceptions: None.</para>
@@ -144,6 +153,11 @@ public static class MoveRules
             return NotYours;
         }
 
+        if (unit.Carrier is not null && move.To != unit.Cell)
+        {
+            return Embarked;
+        }
+
         if (!map.Hexes.ContainsKey(move.To))
         {
             return DestinationOffMap;
@@ -161,7 +175,7 @@ public static class MoveRules
             return NoDistance;
         }
 
-        int range = OneTurnMoves.RangeOf(unit.Type);
+        int range = MovementPace.Of(map, state).RangeOf(unit);
         if (distance > range && unit.Type is not (UnitType.Air or UnitType.Missile))
         {
             return string.Create(CultureInfo.InvariantCulture, $"{unit.Type.ToString().ToLowerInvariant()} can move at most {range} hex(es)");
@@ -169,34 +183,10 @@ public static class MoveRules
 
         return unit.Type switch
         {
-            UnitType.Naval => CheckShip(map, state, unit, move.To, distance.Value),
-            UnitType.Infantry or UnitType.Armor => CheckLand(map, state, unit, move.To, distance.Value),
+            UnitType.Naval => CheckShip(map, state, unit, move.To, distance.Value, range),
+            UnitType.Infantry or UnitType.Armor => CheckLand(map, state, unit, move.To, distance.Value, range),
             _ => distance > 0 ? CannotMove : null,
         };
-    }
-
-    /// <summary>Finds a unit that has two moves in a list.</summary>
-    /// <remarks>
-    /// <para>Purpose: A repeated unit is a hard error, not a silent drop.</para>
-    /// <para>When to use: Before the moves of one seat are checked one by one.</para>
-    /// <para>Expected outcome: Null when every unit appears once, otherwise <c>Duplicate order for</c> and the label of the first repeated unit.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="moves">The moves of one seat.</param>
-    public static string? DuplicateProblem(IEnumerable<UnitMove> moves)
-    {
-        ArgumentNullException.ThrowIfNull(moves);
-        GameLog.Trace("Looking for repeated units in the moves");
-        HashSet<UnitId> seen = [];
-        foreach (UnitMove move in moves)
-        {
-            if (!seen.Add(move.Unit))
-            {
-                return $"Duplicate order for {UnitLabels.Of(move.Unit)}";
-            }
-        }
-
-        return null;
     }
 
     /// <summary>Checks a ship's move.</summary>
@@ -211,10 +201,11 @@ public static class MoveRules
     /// <param name="unit">The ship.</param>
     /// <param name="to">The destination.</param>
     /// <param name="distance">The distance to it.</param>
-    private static string? CheckShip(GameMap map, MatchState state, MatchUnit unit, HexCell to, int distance)
+    /// <param name="range">The hexes the unit may move this turn.</param>
+    private static string? CheckShip(GameMap map, MatchState state, MatchUnit unit, HexCell to, int distance, int range)
     {
         var ground = new MovementGround(map, state.Infrastructure);
-        if (OneTurnMoves.Destinations(ground, UnitType.Naval, unit.Cell).Contains(to))
+        if (OneTurnMoves.Destinations(ground, UnitType.Naval, unit.Cell, range).Contains(to))
         {
             return null;
         }
@@ -239,7 +230,8 @@ public static class MoveRules
     /// <param name="unit">The unit.</param>
     /// <param name="to">The destination.</param>
     /// <param name="distance">The distance to it.</param>
-    private static string? CheckLand(GameMap map, MatchState state, MatchUnit unit, HexCell to, int distance)
+    /// <param name="range">The hexes the unit may move this turn.</param>
+    private static string? CheckLand(GameMap map, MatchState state, MatchUnit unit, HexCell to, int distance, int range)
     {
         var ground = new MovementGround(map, state.Infrastructure);
         if (!LandMovement.CanOccupy(ground, to))
@@ -248,7 +240,7 @@ public static class MoveRules
         }
 
         // The reference refuses a human's armor move when the straight line crosses a blocked hex, even if the one-turn destinations hold the hex, while its commanders' check accepts any destination in that list. Every seat gets the commanders' rule, so a hex the list offers is never refused.
-        bool listed = unit.Type == UnitType.Armor && distance > 0 && OneTurnMoves.Destinations(ground, UnitType.Armor, unit.Cell).Contains(to);
+        bool listed = unit.Type == UnitType.Armor && distance > 0 && OneTurnMoves.Destinations(ground, UnitType.Armor, unit.Cell, range).Contains(to);
         if (distance > 0 && !listed)
         {
             if (HexRange.Path(unit.Cell, to) is not { } path)

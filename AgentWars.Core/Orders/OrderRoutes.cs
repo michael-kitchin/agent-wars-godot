@@ -12,16 +12,56 @@ namespace AgentWars.Core.Orders;
 
 /// <summary>Plans the routes of one owner's orders.</summary>
 /// <remarks>
-/// <para>Purpose: Holds what the owner may know and the ground it moves on, once, so many orders share them. Enemy units are the other owners' units in the owner's own view, so a hidden unit can change neither a route nor a refusal.</para>
+/// <para>Purpose: Holds what the owner may know and the ground it moves on, once, so many orders share them. Enemy units are the other owners' units in the owner's own view, so a hidden unit can change neither a route nor a refusal. The same holds for a seaport that was destroyed where the owner has never been.</para>
 /// <para>When to use: By assignment, refresh and the generation of moves.</para>
 /// <para>Expected outcome: An object that lives for one pass over an owner's orders.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class OrderRoutes
 {
+    /// <summary>How far each unit may move this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Routes use the range of the unit's own hex and turn, which weather may shorten.</para>
+    /// <para>When to use: By <see cref="Plan"/>.</para>
+    /// <para>Expected outcome: The pace of the state the routes are made for.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly MovementPace _pace;
+
+    /// <summary>The ground that routes are planned on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the seaports the owner may know, so a route cannot tell a seat that a seaport in an unexplored hex was destroyed.</para>
+    /// <para>When to use: By <see cref="Plan"/>.</para>
+    /// <para>Expected outcome: The current counts where the seat has explored or controls, and the printed counts elsewhere. Neutral has the current counts everywhere.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly MovementGround _ground;
+
+    /// <summary>The units that the owner may know of.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a hidden unit out of every route, pursuit and automatic shot.</para>
+    /// <para>When to use: By <see cref="Find"/> and <see cref="Others"/>.</para>
+    /// <para>Expected outcome: The units of the seat's view, or every unit for Neutral.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ImmutableArray<MatchUnit> _visible;
+
+    /// <summary>The owner whose orders are followed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the owner's units from the others.</para>
+    /// <para>When to use: By <see cref="Others"/>.</para>
+    /// <para>Expected outcome: A seat or Neutral.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Owner _owner;
+
+    /// <summary>The hexes with a known unit of another owner.</summary>
+    /// <remarks>
+    /// <para>Purpose: A route that avoids enemies goes around them.</para>
+    /// <para>When to use: By <see cref="Plan"/>.</para>
+    /// <para>Expected outcome: The hexes, or none for Neutral with fog on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ImmutableHashSet<HexCell> _enemyCells;
 
     /// <summary>Makes the routes of an owner.</summary>
@@ -38,9 +78,11 @@ internal sealed class OrderRoutes
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
-        _ground = new MovementGround(map, state.Infrastructure);
+        SeatPerspective? view = owner.Seat is { } seat ? SeatPerspective.For(map, state, seat) : null;
+        _ground = new MovementGround(map, view?.KnownDamage() ?? state.Infrastructure);
+        _pace = MovementPace.Of(map, state);
         _owner = owner;
-        _visible = owner.Seat is { } seat ? SeatPerspective.For(map, state, seat).Units : state.Units;
+        _visible = view?.Units ?? state.Units;
         _enemyCells = owner.Seat is null && state.Settings.FogOfWar ? [] : [.. _visible.Where(unit => unit.Owner != owner).Select(unit => unit.Cell)];
     }
 
@@ -75,7 +117,7 @@ internal sealed class OrderRoutes
     /// <param name="avoidEnemies">Whether to go around enemies.</param>
     public RouteResult Plan(MatchUnit unit, HexCell destination, bool avoidEnemies)
     {
-        var request = new RouteRequest(unit.Type, unit.Cell, destination);
+        var request = new RouteRequest(unit.Type, unit.Cell, destination) { Range = _pace.RangeOf(unit) };
         return RoutePlanner.Plan(_ground, avoidEnemies ? request with { Avoided = _enemyCells.Remove(unit.Cell) } : request);
     }
 

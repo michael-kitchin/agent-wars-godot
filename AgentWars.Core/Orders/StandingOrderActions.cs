@@ -15,7 +15,7 @@ namespace AgentWars.Core.Orders;
 /// <para>Expected outcome: A new state and the moves of the owner's units.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-public static class StandingOrderMoves
+public static class StandingOrderActions
 {
     /// <summary>Makes the moves of an owner's standing orders.</summary>
     /// <remarks>
@@ -27,7 +27,7 @@ public static class StandingOrderMoves
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The match state.</param>
     /// <param name="owner">The owner whose orders to follow.</param>
-    public static GeneratedMoves Generate(GameMap map, MatchState state, Owner owner)
+    public static GeneratedOrders Generate(GameMap map, MatchState state, Owner owner)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
@@ -36,15 +36,18 @@ public static class StandingOrderMoves
         var routes = new OrderRoutes(map, fresh, owner);
         ImmutableSortedDictionary<UnitId, StandingOrder> orders = fresh.StandingOrders;
         List<UnitMove> moves = [];
+        var fireContext = new FireContext(map, fresh, routes);
+        var fire = new FireLists();
         foreach (StandingOrder order in fresh.StandingOrders.Values.Where(candidate => candidate.Owner == owner).OrderBy(candidate => candidate.Unit.ToString(), StringComparer.Ordinal))
         {
             MatchUnit? unit = fresh.Units.FirstOrDefault(candidate => candidate.Id == order.Unit && candidate.Owner == owner);
-            if (unit is null || order.Type == StandingOrderType.HoldFire)
+            if (unit is null || order.Type == StandingOrderType.HoldFire || unit.Carrier is not null)
             {
                 continue;
             }
 
-            (StandingOrder? next, HexCell? move) = Follow(order, unit, routes);
+            (StandingOrder? next, HexCell? move, FireKind kind, HexCell? target) = Follow(order, unit, routes);
+            AutomaticFire.Add(fireContext, unit, kind, target, fire);
             orders = next is null ? orders.Remove(order.Unit) : orders.SetItem(order.Unit, next);
             if (move is { } to)
             {
@@ -52,7 +55,7 @@ public static class StandingOrderMoves
             }
         }
 
-        return new GeneratedMoves(fresh with { StandingOrders = orders }, [.. moves]);
+        return new GeneratedOrders(fresh with { StandingOrders = orders }, new OrderSet { Moves = [.. moves], RangedAttacks = [.. fire.Ranged], AirStrikes = [.. fire.Strikes] });
     }
 
     /// <summary>Follows one order.</summary>
@@ -65,7 +68,7 @@ public static class StandingOrderMoves
     /// <param name="order">The order.</param>
     /// <param name="unit">The unit.</param>
     /// <param name="routes">The owner's routes.</param>
-    private static (StandingOrder? Order, HexCell? Move) Follow(StandingOrder order, MatchUnit unit, OrderRoutes routes) =>
+    private static (StandingOrder? Order, HexCell? Move, FireKind Fire, HexCell? Target) Follow(StandingOrder order, MatchUnit unit, OrderRoutes routes) =>
         order.Type switch
         {
             StandingOrderType.Defend => FollowDefend(order, unit, routes),
@@ -83,8 +86,8 @@ public static class StandingOrderMoves
     /// </remarks>
     /// <param name="order">The order.</param>
     /// <param name="route">The route.</param>
-    private static (StandingOrder? Order, HexCell? Move) Moving(StandingOrder order, Route route) =>
-        (OrderRoutes.WithRoute(order, route, Math.Max(0, route.Turns - 1)), route.NextMove);
+    private static (StandingOrder? Order, HexCell? Move, FireKind Fire, HexCell? Target) Moving(StandingOrder order, Route route, FireKind fire = FireKind.None, HexCell? target = null) =>
+        (OrderRoutes.WithRoute(order, route, Math.Max(0, route.Turns - 1)), route.NextMove, fire, target);
 
     /// <summary>Follows a defend order.</summary>
     /// <remarks>
@@ -96,15 +99,15 @@ public static class StandingOrderMoves
     /// <param name="order">The order.</param>
     /// <param name="unit">The unit.</param>
     /// <param name="routes">The owner's routes.</param>
-    private static (StandingOrder? Order, HexCell? Move) FollowDefend(StandingOrder order, MatchUnit unit, OrderRoutes routes)
+    private static (StandingOrder? Order, HexCell? Move, FireKind Fire, HexCell? Target) FollowDefend(StandingOrder order, MatchUnit unit, OrderRoutes routes)
     {
         HexCell post = order.Target ?? unit.Cell;
         if (post == unit.Cell || unit.Type == UnitType.Air)
         {
-            return (OrderRoutes.WithoutRoute(order), null);
+            return (OrderRoutes.WithoutRoute(order), null, FireKind.Defend, null);
         }
 
-        return routes.Plan(unit, post, false).Route is { Turns: > 0 } route ? Moving(order, route) : (order, null);
+        return routes.Plan(unit, post, false).Route is { Turns: > 0 } route ? Moving(order, route, FireKind.Defend) : (order, null, FireKind.Defend, null);
     }
 
     /// <summary>Follows a march order.</summary>
@@ -117,20 +120,20 @@ public static class StandingOrderMoves
     /// <param name="order">The order.</param>
     /// <param name="unit">The unit.</param>
     /// <param name="routes">The owner's routes.</param>
-    private static (StandingOrder? Order, HexCell? Move) FollowMarch(StandingOrder order, MatchUnit unit, OrderRoutes routes)
+    private static (StandingOrder? Order, HexCell? Move, FireKind Fire, HexCell? Target) FollowMarch(StandingOrder order, MatchUnit unit, OrderRoutes routes)
     {
         if (order.Status == StandingOrderStatus.Blocked || order.Target is not { } destination)
         {
-            return (order, null);
+            return (order, null, FireKind.None, null);
         }
 
         RouteResult result = routes.Plan(unit, destination, order.AvoidsEnemies);
         if (result.Route is not { } route)
         {
-            return (OrderRoutes.WithoutRoute(order with { Status = StandingOrderStatus.Blocked }), null);
+            return (OrderRoutes.WithoutRoute(order with { Status = StandingOrderStatus.Blocked }), null, FireKind.None, null);
         }
 
-        return route.Turns == 0 ? (null, null) : Moving(order, route);
+        return route.Turns == 0 ? (null, null, FireKind.None, null) : Moving(order, route, order.EngagesEnRoute ? FireKind.March : FireKind.None);
     }
 
     /// <summary>Follows a pursuit.</summary>
@@ -143,25 +146,25 @@ public static class StandingOrderMoves
     /// <param name="order">The order.</param>
     /// <param name="unit">The unit.</param>
     /// <param name="routes">The owner's routes.</param>
-    private static (StandingOrder? Order, HexCell? Move) FollowPursuit(StandingOrder order, MatchUnit unit, OrderRoutes routes)
+    private static (StandingOrder? Order, HexCell? Move, FireKind Fire, HexCell? Target) FollowPursuit(StandingOrder order, MatchUnit unit, OrderRoutes routes)
     {
         if (order.TargetUnit is not { } targetId || routes.Find(targetId) is not { } target || target.Owner == order.Owner)
         {
-            return (order, null);
+            return (order, null, FireKind.None, null);
         }
 
         if (order.MaxDistance is { } leash && HexRange.Distance(order.Origin, target.Cell) is { } away && away > leash)
         {
-            return (order with { Status = StandingOrderStatus.TargetOutOfRange }, null);
+            return (order with { Status = StandingOrderStatus.TargetOutOfRange }, null, FireKind.None, null);
         }
 
         if (routes.Plan(unit, target.Cell, true).Route is not { } route)
         {
-            return (order, null);
+            return (order, null, FireKind.None, null);
         }
 
         StandingOrder closing = order with { Status = StandingOrderStatus.Closing };
-        return route.Turns > 0 ? Moving(closing, route) : (OrderRoutes.WithoutRoute(closing), null);
+        return route.Turns > 0 ? Moving(closing, route, FireKind.Pursue, target.Cell) : (OrderRoutes.WithoutRoute(closing), null, FireKind.Pursue, target.Cell);
     }
 
     /// <summary>Follows a patrol.</summary>
@@ -174,23 +177,23 @@ public static class StandingOrderMoves
     /// <param name="order">The order.</param>
     /// <param name="unit">The unit.</param>
     /// <param name="routes">The owner's routes.</param>
-    private static (StandingOrder? Order, HexCell? Move) FollowPatrol(StandingOrder order, MatchUnit unit, OrderRoutes routes)
+    private static (StandingOrder? Order, HexCell? Move, FireKind Fire, HexCell? Target) FollowPatrol(StandingOrder order, MatchUnit unit, OrderRoutes routes)
     {
         if (order.Waypoints.Length < 2)
         {
-            return (order, null);
+            return (order, null, FireKind.None, null);
         }
 
         int index = order.WaypointIndex % order.Waypoints.Length;
         if (routes.Plan(unit, order.Waypoints[index], false).Route is not { } route)
         {
-            return (order, null);
+            return (order, null, FireKind.None, null);
         }
 
         StandingOrder patrolling = order with { Status = StandingOrderStatus.Patrolling };
         int next = route.Turns <= 1 ? (index + 1) % order.Waypoints.Length : index;
-        (StandingOrder? moved, HexCell? move) = route.Turns > 0 ? Moving(patrolling with { WaypointIndex = next }, route) : (OrderRoutes.WithoutRoute(patrolling with { WaypointIndex = next }), null);
+        (StandingOrder? moved, HexCell? move, _, _) = route.Turns > 0 ? Moving(patrolling with { WaypointIndex = next }, route) : (OrderRoutes.WithoutRoute(patrolling with { WaypointIndex = next }), null, FireKind.None, null);
         bool contact = routes.Others.Any(other => HexRange.Distance(unit.Cell, other.Cell) == 1);
-        return (contact && moved is not null ? moved with { Status = StandingOrderStatus.Contact } : moved, move);
+        return (contact && moved is not null ? moved with { Status = StandingOrderStatus.Contact } : moved, move, FireKind.None, null);
     }
 }

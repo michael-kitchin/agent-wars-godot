@@ -1,4 +1,5 @@
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Movement;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Units;
@@ -32,13 +33,13 @@ public sealed class HostSessionReadyTests(MapFixture maps) : IClassFixture<MapFi
         TestClient second = await harness.ConnectSeatedClientAsync(2);
         await first.WaitForViewAsync(update => update.View.TurnNumber == 1 && update.Seats.Length == 2);
 
-        await first.SendAsync(new ReadyRequest(1, []));
+        await first.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await first.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Ready);
         await first.SendAsync(new UnreadyRequest(1));
         await first.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Planning && update.View.TurnNumber == 1);
-        await second.SendAsync(new ReadyRequest(1, []));
+        await second.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         SeatViewUpdate seen = await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 2) == SeatPhase.Ready);
-        await first.SendAsync(new ReadyRequest(1, []));
+        await first.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         SeatViewUpdate next = await second.WaitForViewAsync(update => update.View.TurnNumber == 2);
 
         Assert.Equal((1, SeatPhase.Planning), (seen.View.TurnNumber, SessionTestHarness.PhaseOf(seen, 1)));
@@ -96,13 +97,13 @@ public sealed class HostSessionReadyTests(MapFixture maps) : IClassFixture<MapFi
         UnitMove good = TestPlans.FirstMove(opening, maps.Map);
         UnitMove tooFar = good with { To = maps.Map.Hexes.Keys.First(cell => HexLines.Distance(opening.Own.Units.First(unit => unit.Id == good.Unit).Cell, cell) is > 3) };
 
-        await first.SendAsync(new ReadyRequest(1, [good, tooFar]));
+        await first.SendAsync(new ReadyRequest(1, OrderSet.Empty with { Moves = [good, tooFar] }));
         RequestRejected badMove = await first.WaitForAsync<RequestRejected>(_ => true);
-        await first.SendAsync(new ReadyRequest(1, [good, good]));
+        await first.SendAsync(new ReadyRequest(1, OrderSet.Empty with { Moves = [good, good] }));
         RequestRejected twice = await first.WaitForAsync<RequestRejected>(_ => true);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
         SeatViewUpdate view = await second.WaitForViewAsync(_ => true);
-        await first.SendAsync(new ReadyRequest(1, [good]));
+        await first.SendAsync(new ReadyRequest(1, OrderSet.Empty with { Moves = [good] }));
         SeatViewUpdate ready = await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Ready);
 
         Assert.Equal((RejectionReason.InvalidOrders, RejectionReason.InvalidOrders), (badMove.Reason, twice.Reason));
@@ -125,10 +126,10 @@ public sealed class HostSessionReadyTests(MapFixture maps) : IClassFixture<MapFi
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
         UnitMove good = TestPlans.FirstMove((await first.WaitForViewAsync(_ => true)).View, maps.Map);
-        await first.SendAsync(new ReadyRequest(1, [good]));
+        await first.SendAsync(new ReadyRequest(1, OrderSet.Empty with { Moves = [good] }));
         await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Ready);
 
-        await first.SendAsync(new ReadyRequest(1, [good, good]));
+        await first.SendAsync(new ReadyRequest(1, OrderSet.Empty with { Moves = [good, good] }));
         await first.WaitForAsync<RequestRejected>(_ => true);
         await second.SendAsync(new ClaimSeatRequest(new SeatId(2)));
         await second.WaitForAsync<RequestRejected>(_ => true);
@@ -152,8 +153,8 @@ public sealed class HostSessionReadyTests(MapFixture maps) : IClassFixture<MapFi
         "claimAiSeat" => [new ClaimSeatRequest(new SeatId(2))],
         "claimTakenSeat" => [new ClaimSeatRequest(new SeatId(1))],
         "claimSecondSeat" => [new ClaimSeatRequest(new SeatId(2)), new ClaimSeatRequest(new SeatId(2))],
-        "readyWithoutSeat" => [new ReadyRequest(1, [])],
-        "readyForOtherTurn" => [new ClaimSeatRequest(new SeatId(2)), new ReadyRequest(5, [])],
-        _ => [new ClaimSeatRequest(new SeatId(2)), new ReadyRequest(1, [new UnitMove(new UnitId(new SideCode(SeatKind.Human, 1), UnitType.Infantry, 1), maps.Map.Hexes.Keys.First())])],
+        "readyWithoutSeat" => [new ReadyRequest(1, OrderSet.Empty)],
+        "readyForOtherTurn" => [new ClaimSeatRequest(new SeatId(2)), new ReadyRequest(5, OrderSet.Empty)],
+        _ => [new ClaimSeatRequest(new SeatId(2)), new ReadyRequest(1, OrderSet.Empty with { Moves = [new UnitMove(new UnitId(new SideCode(SeatKind.Human, 1), UnitType.Infantry, 1), maps.Map.Hexes.Keys.First())] })],
     };
 }

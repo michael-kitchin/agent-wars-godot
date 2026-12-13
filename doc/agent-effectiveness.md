@@ -122,3 +122,30 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | The host plays the real match and the stub is deleted | 6 | 0 | 2 | 0 | |
 | The console runner plays a real map | 0 | 0 | 0 | 0 | |
 | Remaining documents | 0 | 0 | 0 | 0 | |
+
+## G3.3 Combat and Air Power
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Combat facts of the two recorded matches | 0 | 0 | 0 | 0 | |
+| Exported combat turns, fire and weather | 0 | 0 | 0 | 0 | |
+| Bonuses, the calendar, weather and majority areas | 2 | 0 | 0 | 0 | |
+| Weather in moves and routes, tech in mercenary prices | 1 | 0 | 0 | 0 | |
+| Rubble, damage and queue pruning | 1 | 0 | 0 | 0 | |
+| Carriers and their effect on orders, pay and hires | 2 | 0 | 0 | 0 | |
+| The order set and the check of fire, strikes and drops | 3 | 0 | 0 | 0 | |
+| Ferry routes and whole order sets | 2 | 0 | 0 | 0 | |
+| Automatic fire from standing orders | 2 | 0 | 0 | 0 | |
+| Hit numbers, dice and fortification losses | 0 | 0 | 0 | 0 | |
+| Missile launches and the replay of reference turns | 4 | 0 | 0 | 0 | |
+| Air strikes with anti-air and counter-fire | 3 | 0 | 0 | 0 | |
+| Air drops | 0 | 0 | 0 | 0 | |
+| Ranged fire and return fire | 2 | 0 | 0 | 0 | |
+| Head-on contact, moves and ferries | 3 | 0 | 0 | 0 | |
+| Melee and sieges | 3 | 0 | 0 | 0 | |
+| The whole turn | 3 | 0 | 0 | 0 | |
+| Recorded turns compared whole | 2 | 0 | 0 | 0 | |
+| Combat reports and views | 3 | 0 | 0 | 0 | |
+| Order sets in the host and commanders | 3 | 0 | 0 | 0 | |
+| Scripted seats fight | 1 | 0 | 0 | 0 | |
+| Remaining documents | 0 | 0 | 0 | 0 | |

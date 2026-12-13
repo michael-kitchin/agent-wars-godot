@@ -37,6 +37,11 @@ public static class MatchSetup
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(random);
         GameLog.Debug("Creating a match on {0} with {1} seats", map.Profile.Id, request.Seats.Length);
+        if (request.Settings.Bonuses.StartMonth is < 1 or > 12)
+        {
+            throw new ArgumentException($"The start month {request.Settings.Bonuses.StartMonth} is not from 1 to 12.", nameof(request));
+        }
+
         uint seed = MatchSeed.Resolve(request.Seed, random);
         ImmutableArray<MatchSeat> seats = SeatResolution.Resolve(map, request, seed, random);
         ImmutableArray<ImmutableArray<PlannedUnit>> plans = OpeningPlacement.Plan(map, seats, UnitCaps.ForSize(request.Settings.Size));

@@ -60,6 +60,34 @@ public sealed record SeatPerspective(MatchState State, SeatId Seat, ImmutableArr
     /// <param name="cell">The hex.</param>
     public bool KnowsFortifications(HexCell cell) => Explored.Contains(cell) || State.Control.GetValueOrDefault(cell) == Owner.Of(Seat);
 
+    /// <summary>Lists the current infrastructure counts of the hexes that the seat may know.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same rule as <see cref="KnownInfrastructure"/> for a whole map, for a rule that takes every hex at once, such as route planning.</para>
+    /// <para>When to use: As the infrastructure of the ground a seat's routes are planned on, which falls back to the printed counts for a hex that is not listed.</para>
+    /// <para>Expected outcome: The counts of the state without the hexes the seat has neither explored nor controls. With fog off, every hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlyDictionary<HexCell, HexInfrastructure> KnownDamage()
+    {
+        GameLog.Trace("Listing the infrastructure {0} knows", Seat);
+        return State.Settings.FogOfWar ? State.Infrastructure.Where(pair => KnowsFortifications(pair.Key)).ToFrozenDictionary() : State.Infrastructure;
+    }
+
+    /// <summary>Gives the infrastructure counts of a hex that the seat may know.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat knows the current counts of hexes it controls or has explored, and only the printed counts of the rest, so a refusal cannot tell it that an unseen airport was bombed.</para>
+    /// <para>When to use: When an order check judges a city, airport or seaport that the seat cannot see.</para>
+    /// <para>Expected outcome: The current counts, or the map's printed counts, or none for a hex that is not on the map.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the map is null.</para>
+    /// </remarks>
+    /// <param name="map">The loaded map.</param>
+    /// <param name="cell">The hex.</param>
+    public HexInfrastructure KnownInfrastructure(GameMap map, HexCell cell)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        return KnowsFortifications(cell) ? State.Infrastructure.GetValueOrDefault(cell) : map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? hex.Infrastructure : default;
+    }
+
     /// <summary>Tells whether the seat knows who controls a hex.</summary>
     /// <remarks>
     /// <para>Purpose: The seat knows when it has explored the hex or controls it, and every hex of any seat's home region is known too.</para>
