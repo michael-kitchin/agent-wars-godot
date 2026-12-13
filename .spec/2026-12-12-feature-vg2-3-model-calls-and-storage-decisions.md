@@ -53,3 +53,7 @@
 | Implement the plan | Agent (sonnet) | The once-for-each-model notice that a model cannot call tools is ported with the capabilities. | The reference tests it, and the AI commander will need it. |
 | Implement the plan | Agent (sonnet) | The reference cases for effort labels on screen, stored seat records and the structured outputs environment variable are not ported. | They belong to screens, to the seat roster and to a manual testing switch that is already out of scope. |
 | Implement the plan | Agent (sonnet) | A price that arrives as a JSON number with an exponent is written in plain digits. | JavaScript writes such a number without an exponent, and the reference test expects that text. |
+| Implement the plan | Agent (sonnet) | The model list call has its own short error texts for a timeout, a stall, an unreachable server and a body that is not JSON. | The plan asked for texts of its own and gave only the 401 and other status texts. |
+| Implement the plan | Agent (sonnet) | The one-time resends are sent by an internal exchange class, and `RequestFallbacks` only decides. | It follows the plan's split and keeps the client file small. |
+| Implement the plan | Agent (sonnet) | `ChatResult` also carries the HTTP status of a failed reply. | The AI commander will need the status to tell a credit failure from another failure. |
+| Implement the plan | Agent (sonnet) | The client exposes `FindModel` so the caller can read a listed model without owning the capabilities. | The profile of a seat needs the model's reasoning and parameters. |

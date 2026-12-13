@@ -64,6 +64,33 @@ public sealed class KeyStaysHiddenTests : IDisposable
         Assert.NotEmpty(_sink.Lines);
     }
 
+    /// <summary>The repeated key does not reach the client's results, lines or logs.</summary>
+    /// <remarks><para>Purpose: Repeats the key test for a send and a model list call.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: No text holds the key.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task ARepeatedKeyIsHiddenFromTheClientOutputs()
+    {
+        await using var server = new ScriptedModelServer();
+        string error = JsonSerializer.Serialize(new { error = new { message = $"Bad key {FakeKey}", metadata = new { raw = $"raw {FakeKey}" } } });
+        server.Enqueue(ScriptedReply.Text(400, error));
+        server.Enqueue(ScriptedReply.Text(401, error));
+        server.Enqueue(ScriptedReply.Text(500, error));
+        using var client = new OpenRouterClient(server.Address, new ModelCallTimings { Request = TimeSpan.FromSeconds(5) });
+        var observer = new RecordingModelCallObserver();
+        var key = new ApiKey(FakeKey);
+        var request = new ChatRequest { Messages = [new JsonObject { ["role"] = "user", ["content"] = "hi" }], Label = "test", Observer = observer };
+
+        ChatResult sent = await client.SendAsync(new SeatModel(key, "m/x", null, ProviderSort.Throughput), request, TestContext.Current.CancellationToken);
+        ModelListResult listed = await client.ListModelsAsync(key, TestContext.Current.CancellationToken);
+        ModelListResult failed = await client.ListModelsAsync(key, TestContext.Current.CancellationToken);
+
+        foreach (string? text in new[] { sent.Error, listed.Error, failed.Error }.Concat(observer.LineTexts))
+        {
+            Assert.DoesNotContain(FakeKey, text, StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain(_sink.Lines, l => l.Contains(FakeKey, StringComparison.Ordinal));
+    }
+
     /// <summary>A sink that keeps every line.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test search the log.</para>

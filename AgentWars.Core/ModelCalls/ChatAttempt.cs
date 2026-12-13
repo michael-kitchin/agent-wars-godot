@@ -27,26 +27,24 @@ internal sealed record AttemptResult(ModelCallOutcome Outcome, int? Status, stri
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="http">The client made by <see cref="OpenRouterHttp.CreateClient"/>.</param>
-/// <param name="address">Where to post.</param>
 /// <param name="timings">The limits.</param>
-internal sealed class ChatAttempt(HttpClient http, Uri address, ModelCallTimings timings)
+internal sealed class ChatAttempt(HttpClient http, ModelCallTimings timings)
 {
     /// <summary>The size of one read.</summary>
     private const int PieceSize = 16 * 1024;
 
     /// <summary>Posts the body and reads the reply.</summary>
     /// <remarks>
-    /// <para>Purpose: One send. When a read or send is cancelled the caller's token is checked first, then the request limit, then the other two.</para>
+    /// <para>Purpose: One send of any request, a chat post or a list get. When a read or send is cancelled the caller's token is checked first, then the request limit, then the other two.</para>
     /// <para>When to use: For every send, including a resend.</para>
     /// <para>Expected outcome: Ok for 2xx, Http for another status, Timeout, StreamStall, Network or Cancelled.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="key">The key to send.</param>
-    /// <param name="body">The UTF-8 JSON body.</param>
+    /// <param name="request">The request to send. The caller disposes it.</param>
     /// <param name="caller">The caller's token.</param>
-    public async Task<AttemptResult> RunAsync(ApiKey key, byte[] body, CancellationToken caller)
+    public async Task<AttemptResult> RunAsync(HttpRequestMessage request, CancellationToken caller)
     {
-        GameLog.Debug("Sending a chat request of {0} bytes", body.Length);
+        GameLog.Debug("Sending a request to {0}", request.RequestUri?.AbsolutePath);
         var clock = Stopwatch.StartNew();
         using var requestLimit = new CancellationTokenSource(timings.Request);
         using var idleLimit = new CancellationTokenSource();
@@ -55,7 +53,6 @@ internal sealed class ChatAttempt(HttpClient http, Uri address, ModelCallTimings
         using var readToken = CancellationTokenSource.CreateLinkedTokenSource(caller, requestLimit.Token, idleLimit.Token, totalLimit.Token);
         try
         {
-            using HttpRequestMessage request = OpenRouterHeaders.ChatRequest(address, key, body);
             using HttpResponseMessage response = await http
                 .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, headerToken.Token)
                 .ConfigureAwait(false);

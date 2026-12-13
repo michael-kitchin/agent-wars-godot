@@ -26,7 +26,7 @@ public sealed class ChatTransport(HttpClient http, Uri chatAddress, ModelCallTim
     private static readonly int[] RetryableStatuses = [408, 429, 502, 503, 504];
 
     /// <summary>Sends one attempt at a time.</summary>
-    private readonly ChatAttempt _attempt = new(http, chatAddress, timings);
+    private readonly ChatAttempt _attempt = new(http, timings);
 
     /// <summary>Sends the body and applies the retry rules.</summary>
     /// <remarks>
@@ -52,9 +52,8 @@ public sealed class ChatTransport(HttpClient http, Uri chatAddress, ModelCallTim
                 cancellationToken.ThrowIfCancellationRequested();
                 sendCount++;
                 ApplyKeyLimits(body, call.Limits);
-                AttemptResult result = await _attempt
-                    .RunAsync(call.Key, JsonSerializer.SerializeToUtf8Bytes(body), cancellationToken)
-                    .ConfigureAwait(false);
+                using HttpRequestMessage request = OpenRouterHeaders.ChatRequest(chatAddress, call.Key, JsonSerializer.SerializeToUtf8Bytes(body));
+                AttemptResult result = await _attempt.RunAsync(request, cancellationToken).ConfigureAwait(false);
                 if (result.Outcome == ModelCallOutcome.Ok)
                 {
                     Record(call, sendCount, result, false);
