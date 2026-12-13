@@ -173,7 +173,7 @@ Each column runs from top to bottom, and the two run at the same time. A milesto
 | G3.4 Sealift and airlift | G4.1 Map, units, orders and turn flow |
 | G3.5 The hybrid AI | G4.5 Electron match replay. The side-by-side video can be filmed once it is merged |
 | | G4.2 Console, panels and dialogs, then G8.4 Signed builds |
-| G3.6 Commander messages and agreements | G7.4 Short visual pass. Drop it if time is short |
+| G3.6 Commander messages and agreements | G7.4 Short visual pass |
 | Review of the combined build | G4.6 Chat panel and simple results, once G3.6 is merged. Then G8.5 Public source and preview |
 
 The new-game screen in G4.2 can be built with scripted commanders, and is joined to the real ones once G3.5 is merged.
@@ -683,7 +683,7 @@ Playtesters used tactical battles in the reference build (confirmed December 12,
 | G7.1 Terrain, lighting and camera | Materials, water, lighting, camera feel, borders, fog styling, and the terrain hints for each terrain class |
 | G7.2 Units and feedback | Final coin tokens with raised unit symbols, stacks, selection, routes, combat and destruction markers, the battle view |
 | G7.3 Playtester comparison | The same players, the same match, both builds |
-| G7.4 Short visual pass | Built before the preview, and dropped if time is short: a first version of the light, water and unit tokens, and place names, borders, roads and rails on the map. G7.1 and G7.2 finish the rest after the preview |
+| G7.4 Short visual pass | Built before the preview, and required for it: a first version of the light, water and unit tokens, and place and city names, coastlines, national and state borders, roads and railways on the map. G7.1 and G7.2 finish the rest after the preview |
 
 The terrain hints and the coin tokens are new art inside the same limit. The hints are small low-polygon models, self-made or under a license that allows redistribution ([licensing-and-data-v1.md](licensing-and-data-v1.md)). If time is short, ship fewer kinds of hint rather than rougher tokens: the tokens carry information, and the hints don't.
 
@@ -870,4 +870,4 @@ Counted on December 12, 2026 from the repository, with G3.1 still under review a
 
 **What can move if time runs short:** G5 can follow G8, because the battle rules still run in the core. G7 can end early at its hypothesis test, or stop at a plainer 3D look. G6 can ship after G8 as an update. G8 cannot be dropped: a distributable build is the endpoint.
 
-**What comes next** is G3.5 in the core and G4.1 in the client, at the same time. **The next checkpoint that matters** is the preview. The short visual pass (G7.4) and the Linux and macOS downloads are the first things to drop if it runs late.
+**What comes next** is G3.5 in the core and G4.1 in the client, at the same time. **The next checkpoint that matters** is the preview. If it runs late, the Linux and macOS downloads are the first things to drop. The short visual pass (G7.4) stays.
