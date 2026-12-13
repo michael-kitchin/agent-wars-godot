@@ -241,6 +241,52 @@ SOFTWARE.
    limitations under the License.
 ```
 
+## Microsoft.Data.Sqlite
+
+`AgentWars.Core` references the `Microsoft.Data.Sqlite` 10.0.16 package, the ADO.NET provider that writes the match files. The package's `nuspec` names the MIT license and gives the copyright line "© Microsoft Corporation. All rights reserved.". The package carries no license file, so the text below is the standard MIT license with that line.
+
+```text
+Copyright © Microsoft Corporation. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Microsoft.Data.Sqlite.Core
+
+`Microsoft.Data.Sqlite` depends on `Microsoft.Data.Sqlite.Core` 10.0.16, the provider's code, which ships with the core. It has the same license and copyright line as `Microsoft.Data.Sqlite` above: MIT, with the copyright line "© Microsoft Corporation. All rights reserved.". Copyright and license text are those of the previous section.
+
+## SQLitePCLRaw.bundle_e_sqlite3
+
+`Microsoft.Data.Sqlite` depends on the `SQLitePCLRaw.bundle_e_sqlite3` 2.1.14 package, which bundles SQLite for each platform. Its `nuspec` names the Apache License 2.0 and gives the copyright line: Copyright 2014-2024 SourceGear, LLC. The license text is the Apache License 2.0 under the `pocketken.H3` section above.
+
+## SQLitePCLRaw.core
+
+`SQLitePCLRaw.core` 2.1.14 is the raw binding layer under the provider. Its `nuspec` names the Apache License 2.0 and gives the copyright line: Copyright 2014-2024 SourceGear, LLC. The license text is the Apache License 2.0 under the `pocketken.H3` section above.
+
+## SQLitePCLRaw.lib.e_sqlite3
+
+`SQLitePCLRaw.lib.e_sqlite3` 2.1.14 holds the compiled SQLite library for each platform. Its `nuspec` names the Apache License 2.0 and gives the copyright line: Copyright 2014-2024 SourceGear, LLC. The license text is the Apache License 2.0 under the `pocketken.H3` section above. SQLite itself is in the public domain: <https://www.sqlite.org/copyright.html>.
+
+## SQLitePCLRaw.provider.e_sqlite3
+
+`SQLitePCLRaw.provider.e_sqlite3` 2.1.14 connects the binding layer to the bundled SQLite library. Its `nuspec` names the Apache License 2.0 and gives the copyright line: Copyright 2014-2024 SourceGear, LLC. The license text is the Apache License 2.0 under the `pocketken.H3` section above.
+
 ## NetTopologySuite
 
 `pocketken.H3` depends on `NetTopologySuite` 2.6.0, so it ships with the core. This work does not call its polygon functions. The package's copyright line is: Copyright © 2006 - 2025 NetTopologySuite - Team, Diego Guidi, John Diss (www.newgrove.com), Felix Obermaier (www.ivv-aachen.de), Todd Jackson, Joe Amenta. It is licensed under the BSD 3-Clause license. The text below is `License.md` at tag `v2.6.0` of <https://github.com/NetTopologySuite/NetTopologySuite>, which also states the licensing of the JTS Topology Suite that NTS derives from.
