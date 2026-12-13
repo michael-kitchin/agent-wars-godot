@@ -1,0 +1,17 @@
+{
+  "appVersion": "3.10.3",
+  "files": {
+    "turns": {
+      "cases": 60,
+      "sha256": "b6bd4ff822a28879b6c7066825b28fc16531cd86d6d4e0e8277d87f26cbac813"
+    },
+    "fire": {
+      "cases": 15,
+      "sha256": "d8b8203077dd90f63beec66e603e1b2f2511af5e6f61ae3958061bacf9e482e6"
+    },
+    "weather": {
+      "cases": 18,
+      "sha256": "031b1f4274fb115439ec6d46169509f342ef7aab12a8d6c7cd5d28aff1ad173d"
+    }
+  }
+}

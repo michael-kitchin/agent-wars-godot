@@ -91,7 +91,7 @@ When you add a project, script, or check, add its command to this section.
 
 `reference/scenarios/` holds the reference's loaded maps and starting positions, and the parity tests read it. You only need to write it again when the reference tag changes. Run `node export-scenarios.cjs <output folder>` in a compiled copy of the reference at `v3.10.3`, with Node 24, and compare the hashes in the new `manifest.json` with the committed one. [reference/README.md](reference/README.md) has the steps to make the copy. The reference clone itself is only read.
 
-`reference/strategic-rules/` holds the movement, route, production and whole-turn results of the running reference. Write it again the same way, with `node export-strategic-rules.cjs <output folder>` in the same compiled copy. It takes about six minutes.
+`reference/strategic-rules/` holds the movement, route, production and whole-turn results of the running reference. Write it again the same way, with `node export-strategic-rules.cjs <output folder>` in the same compiled copy. It takes about six minutes. `reference/combat-rules/` holds crowded single turns, automatic fire and weather: run `node export-combat.cjs <output folder>` in the same copy, which takes about 12 minutes.
 
 `reference/recordings/` holds extracts of two recorded matches. Copy the recorded `.agentwars` files into a scratch folder first, and run `node extract-recorded-turns.cjs <output folder> <name>=<copy> ...` with Node 24 on the copies. The extractor reads no prompt, reply or message, and the matches themselves are never committed. `reference/recordings/combat/` holds their combat facts: run `node extract-recorded-combat.cjs <output folder> <name>=<copy> ...` the same way.
 

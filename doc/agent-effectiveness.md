@@ -106,3 +106,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
 |---|---|---|---|---|---|
 | Combat facts of the two recorded matches | 0 | 0 | 0 | 0 | |
+| Exported combat turns, fire and weather | 0 | 0 | 0 | 0 | |

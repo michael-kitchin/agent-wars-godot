@@ -115,3 +115,14 @@ Each file is gzip-compressed JSON lines. `args` is `[match, turn]`, where `match
 | `ferries`, `drops` | `[unit, path]` and `[unit, target, returns, [infantry]]` |
 | `fortificationLosses` | `[cell, owner, lost, remaining]` |
 | `unitsAfter` | `[id, owner, cell]` at the start of the next turn |
+
+## `combat-rules/`
+
+Single turns full of combat, automatic fire and weather, exported from the running reference by `export-combat.cjs`. The recordings have no human seat, no regional map and no strike on an airport or seaport, so this folder fills those gaps. The script plays in a compiled copy of the reference at `v3.10.3` with Node 24, switches off `advanceOperationsAfterTurn`, and stops when the reference stored anything other than the orders it was given. Write it again the same way as `strategic-rules/`, with `node export-combat.cjs <output folder>`. It takes about 12 minutes.
+
+Each file is gzip-compressed JSON lines, and `manifest.json` has the case counts and the `sha256` of each file's text. `ExportedCombatFileTests` checks the totals.
+
+- **`turns`** (60 cases): `args` is `[match, seed]`. `match` has `mapId`, `homes`, `kinds`, `levels` (`[origin, terrain, weather, tech]`) and `startMonth`. The game seed is `seed`, the turn is 1, the size is small and fog is off. `result` has `before`, `orders`, `after`, `combatDraws`, `headOnDraws`, `dice`, `launches`, `destroyed`, `strikeLosses`, `rangedLosses`, `meleeLosses`, `ferries`, `drops` and `fortificationLosses`, in the formats of `recordings/combat/`.
+- **A state** (`before`, `after`) has `turn`, `units`, `cargo`, `control`, `rubble`, `damaged` (`[cell, urban, airports, seaports]` left in hexes with rubble), `fortified` (cells), `queues`, `progress`, `credits` and `out`.
+- **`fire`** (15 cases): standing orders of one AI seat and what they generate. `result` has `before`, `owner`, `given` (`[unit, type, hex or unit or null, engageEnRoute or null]`), `moves`, `ranged` and `strikes`. Nothing is resolved.
+- **`weather`** (18 cases): `args` is `[mapId, level, startMonth, turn]`. The level is of both weather and tech. `result` has `weather` (one state for each hex of the map in cell order), `tags` (`[cell, tags, techLevel]` for a birth in that cell) and `moves` (`[unitType, cell, destinations, target, turns or error]` for a unit without a birth cell).
