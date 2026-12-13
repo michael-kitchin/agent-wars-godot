@@ -173,18 +173,18 @@ Each column runs from top to bottom, and the two run at the same time. A milesto
 | G3.4 Sealift and airlift | G4.1 Map, units, orders and turn flow |
 | G3.5 The hybrid AI | G4.5 Electron match replay. The side-by-side video can be filmed once it is merged |
 | | G4.2 Console, panels and dialogs, then G8.4 Signed builds |
-| G3.6 Commander messages and agreements | A short visual pass, from G7.1 and G7.2: light, water, unit tokens, place names, borders, roads and rails. Drop it if time is short |
-| Review of the combined build | The chat panel, from G4.3, once G3.6 is merged. Then G8.5 Public source and preview |
+| G3.6 Commander messages and agreements | G7.4 Short visual pass |
+| Review of the combined build | G4.6 Chat panel and simple results, once G3.6 is merged. Then G8.5 Public source and preview |
 
 The new-game screen of G4.1 uses scripted commanders, and is joined to the real ones once G3.5 is merged. The rules behind the stack callout's Transport tab came with G3.4, and G4.2 adds the tab itself.
 
-G3.5 is much the largest piece, so the client column will probably wait for it. The chat panel's layout, G8.4 and the preparation in G8.5 can all fill that time. Signing the Electron build needs nothing from the port, so it can start as soon as the Windows account is open.
+G3.5 is much the largest piece, so the client column will probably wait for it. The layout of the chat panel (G4.6), G8.4 and the preparation in G8.5 can all fill that time. Signing the Electron build needs nothing from the port, so it can start as soon as the Windows account is open.
 
 **After the preview:** G3.7, G3.8 and the core parity gate, then the rest of G4, G5, G6, the rest of G7, and last G8.1 to G8.3 in order.
 
 ### The Video
 
-Both games replay the same Electron recording, so the matches are identical and no model is called. It can be filmed as soon as G4.5 is merged, long before the preview is published, and filmed again at no cost after the visual pass.
+Both games replay the same Electron recording, so the matches are identical and no model is called. It can be filmed as soon as G4.5 is merged, long before the preview is published, and filmed again at no cost after the short visual pass (G7.4).
 
 The video says that the match was played in the Electron build and is replayed in both. It shows the port's map, and not its AI. A short clip of the port's own commanders can be added once G3.6 is merged.
 
@@ -444,13 +444,16 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 
 ### To Settle in G3.5
 
-These points from G3.2 to G3.4 wait for the AI commanders:
+These points wait for the AI commanders. Most come from G3.2 to G3.4:
 
 - **Two orders of one kind for one unit in an AI plan.** The reference keeps the last one when it reads a reply (`dedupeByUnitKeepLast`), also for boardings. The port's `OrderRules.KeepLegal` keeps the first legal one of every kind. Settle this for all kinds together when a model's reply is parsed.
 - **AI operations need their own comparison.** The exported global match in `reference/strategic-rules/` was made with the reference's end-of-turn AI operations (`advanceOperationsAfterTurn`) switched off, so it says nothing about them. Export or record turns that have operations when they are ported.
 - **Boardings and landings at the end of recorded turns.** In the two recorded matches the AI's operations boarded 48 units and landed 15 after a turn was resolved. `RecordedTurnTests` counts these 63 differences in cargo and accepts them. When operations are ported, both counts must fall to zero.
 - **Owners that an AI spares.** An AI can hold its automatic fire against chosen owners (`holdAutomaticFireAgainst` in the reference), a list that only its memory fills. `AutomaticFire` spares nobody yet.
 - **Dismissing a loaded ship.** The reference refuses this to a commander (`executeCommanderDismissMercenary`) but not to its human. Today every seat may do it, and the cargo turns Neutral with the ship.
+- **AI moves that are too long for one turn.** With standing orders on, the reference turns such a move into a march and takes its first step the same turn (`convertOverBudgetExplicitMoveToMarch`). It does so only when the route takes at least two turns and the first step is legal. The port does not do this yet.
+- **What a knockout clears.** A knockout deletes the seat's AI memory in the reference, and takes the seat off the automatic-fire lists of the others. The port keeps no AI memory yet, so port both together. Ending the seat's agreements belongs to G3.6.
+- **What the prompts say about battles.** Tactical battles come in G3.7, so until then every match plays as the reference does with Offer tactical battles unchecked and AI-only battles set to None. Check what the commanders' prompts say in that case, and match it.
 
 ### How the Core Is Checked
 
@@ -574,7 +577,7 @@ If a later run fails, find the work that runs on Godot's main thread and move it
 
 **Goal:** Turn the verified core and the accepted map into a game people can download and play together.
 
-The phases below run in order, except for the parts that The Preview Release takes first: G4.1, G4.5, G4.2, the chat panel of G4.3, a short visual pass, G8.4 and G8.5. Each phase ends with a build the user can play and review.
+The phases below run in order, except for the parts that The Preview Release takes first: G4.1, G4.5, G4.2, G8.4, G7.4, G4.6 and G8.5. Each phase ends with a build the user can play and review.
 
 **How the client is checked.** The reference's renderer has no tests of its own, so the client has no automatic answer key like the core's. Use four checks instead:
 
@@ -603,9 +606,10 @@ The phases below run in order, except for the parts that The Preview Release tak
 |---|---|
 | G4.1 Map, units, orders and turn flow | **Built, with the interface to be compared with the reference's look before the preview. Left over: hex tooltips and the Transport tab (G4.2), place names and borders (the visual pass), a measured 99th percentile of 17 to 19 ms in the wide and middle views of the global map with six sides against a target of 16.7 ms, and the dialogs for a knocked-out seat and the end of a match, which only a call from a script could show because scripted commanders never end a match.** The map scene driven by seat views, the relief from G2.4 for every map, the Relief exaggeration setting, plain coin tokens and stacks that hover over it, every order mode, Ready, resolution playback, the minimap. Solo matches and Observe, where every seat is AI. Also moved here from G4.2: the selection panel and the stack callout (without its Transport tab, which G4.2 adds), the console frame with its Orders tab and Ready, the top bar's side chips, date, View as and Settings button, the Settings dialog with the relief setting only, the map toast for errors, the new-game screen with the map, sides, homes and Observe, the short knocked-out and end-of-match dialogs, and unit origin flags |
 | G4.2 Console, panels and dialogs | What G4.1 leaves of each: the other console tabs, build popups, the Transport tab of the stack callout, the title screen, the new-game screen's commander settings, keys and map preview, the full Settings and game menu, tooltips, the rest of the notifications, turn summaries, production labels, weather and tech icons on the map, the minimap's tabs, the legend, and the two chimes |
-| G4.3 Chat, charts, replay and results | The chat panel, which is built first and on its own for the preview, and a plain end-of-match screen with it. After the preview: the charts dialog and relationship graph, replay, the end-of-match screen, save and load screens |
-| G4.4 Build and Forces tabs | New work, not reference parity, started after G4.1 to G4.3 and G4.5: the side-wide Build tab and the Forces order of battle ([ux-specification.md](ux-specification.md)) |
+| G4.3 Charts, replay and results | After the preview: the charts dialog and relationship graph, replay, the full end-of-match screen, save and load screens |
+| G4.4 Build and Forces tabs | New work, not reference parity, started after G4.1 to G4.3, G4.5 and G4.6: the side-wide Build tab and the Forces order of battle ([ux-specification.md](ux-specification.md)) |
 | G4.5 Electron match replay | Built right after G4.1, for the video: open an Electron `.agentwars` recording and replay its turns on the 3D map, below |
+| G4.6 Chat panel and simple results | Built before the preview, once G3.6 is merged: the chat panel, and a plain end-of-match screen that G4.3 later replaces with the full one |
 
 **Before G5 and G6.** In G4 there are no battle screens yet, so a battle that would be offered is settled by strategic dice, as when a player declines one in the reference. From G3.7 on, AI-only battles run in the engine without a screen. The title screen hides what does not work yet: Host and Join until G6, and Continue and Load game until the save screens exist. Watch a recording opens Electron recordings from G4.5 on.
 
@@ -672,13 +676,14 @@ Playtesters used tactical battles in the reference build (confirmed December 12,
 
 ## Step 3: Visual Pass (G7)
 
-**Goal:** Raise the map from functional to attractive and readable, and test whether it matters to players. Polish has no natural end, so this phase keeps a limit: **one review round for each of G7.1 and G7.2, then the playtester comparison.** Go further only if the user asks.
+**Goal:** Raise the map from functional to attractive and readable, and test whether it matters to players. Polish has no natural end, so this phase keeps a limit: **one review round for each of G7.4, G7.1 and G7.2, then the playtester comparison.** Go further only if the user asks.
 
 | Milestone | Scope |
 |---|---|
 | G7.1 Terrain, lighting and camera | Materials, water, lighting, camera feel, borders, fog styling, and the terrain hints for each terrain class |
 | G7.2 Units and feedback | Final coin tokens with raised unit symbols, stacks, selection, routes, combat and destruction markers, the battle view |
 | G7.3 Playtester comparison | The same players, the same match, both builds |
+| G7.4 Short visual pass | Built before the preview, and required for it: a first version of the light, water and unit tokens, and place and city names, coastlines, national and state borders, roads and railways on the map. G7.1 and G7.2 finish the rest after the preview |
 
 The terrain hints and the coin tokens are new art inside the same limit. The hints are small low-polygon models, self-made or under a license that allows redistribution ([licensing-and-data-v1.md](licensing-and-data-v1.md)). If time is short, ship fewer kinds of hint rather than rougher tokens: the tokens carry information, and the hints don't.
 
@@ -865,4 +870,4 @@ Counted on December 12, 2026 from the repository, with G3.1 still under review a
 
 **What can move if time runs short:** G5 can follow G8, because the battle rules still run in the core. G7 can end early at its hypothesis test, or stop at a plainer 3D look. G6 can ship after G8 as an update. G8 cannot be dropped: a distributable build is the endpoint.
 
-**What comes next** is G3.5 in the core and G4.1 in the client, at the same time. **The next checkpoint that matters** is the preview. The short visual pass and the Linux and macOS downloads are the first things to drop if it runs late.
+**What comes next** is G3.5 in the core and G4.1 in the client, at the same time. **The next checkpoint that matters** is the preview. If it runs late, the Linux and macOS downloads are the first things to drop. The short visual pass (G7.4) stays.
