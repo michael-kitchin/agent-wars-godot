@@ -107,3 +107,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 |---|---|---|---|---|---|
 | Combat facts of the two recorded matches | 0 | 0 | 0 | 0 | |
 | Exported combat turns, fire and weather | 0 | 0 | 0 | 0 | |
+| Bonuses, the calendar, weather and majority areas | 2 | 0 | 0 | 0 | |

@@ -101,4 +101,13 @@ internal sealed record MapSources
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<OriginArea> OriginCatalog { get; init; } = [];
+
+    /// <summary>The weather pack, or null for a map built without one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Feeds the weather of each hex into the map.</para>
+    /// <para>When to use: Set by the loader.</para>
+    /// <para>Expected outcome: Null means every hex is mild.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public WeatherPackJson? Weather { get; init; }
 }

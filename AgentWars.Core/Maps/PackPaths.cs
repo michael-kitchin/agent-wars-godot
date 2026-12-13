@@ -117,6 +117,17 @@ internal static class PackPaths
     /// <param name="mapId">A map ID that the catalog knows.</param>
     public static string TacticalNaming(string packFolder, string mapId) => Path.Combine(Folder(packFolder, mapId), TacticalPrefix(mapId) + "naming.json.zip");
 
+    /// <summary>The path of the strategic weather pack.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the pack file, <c>terrain_res1_weather.json.zip</c> for the global map and <c>terrain_res_s_weather.json.zip</c> for a region.</para>
+    /// <para>When to use: By the map loader.</para>
+    /// <para>Expected outcome: A path that may not exist.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="packFolder">The folder of the packs.</param>
+    /// <param name="mapId">The map's ID.</param>
+    public static string StrategicWeather(string packFolder, string mapId) => Path.Combine(Folder(packFolder, mapId), StrategicPrefix(mapId) + "weather.json.zip");
+
     /// <summary>Gives the path of the origin unit pack of a region.</summary>
     /// <remarks>
     /// <para>Purpose: Names <c>terrain_res_t_origin_units.json.zip</c>.</para>

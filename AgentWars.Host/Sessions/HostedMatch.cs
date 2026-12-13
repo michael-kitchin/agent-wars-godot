@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Bonuses;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
@@ -28,10 +29,13 @@ internal sealed class HostedMatch
     /// <remarks>
     /// <para>Purpose: The session takes no settings, so every match is small, has fog of war and ends when one side is left or the host's turn limit passes.</para>
     /// <para>When to use: When the opening state is built.</para>
-    /// <para>Expected outcome: Small size, last side standing, fog on.</para>
+    /// <para>Expected outcome: Small size, last side standing, fog on, and every bonus low from January.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly MatchSettings Settings = new(GameSize.Small, new VictorySettings(VictoryRule.LastSideStanding, null), true);
+    private static readonly MatchSettings Settings = new(GameSize.Small, new VictorySettings(VictoryRule.LastSideStanding, null), true)
+    {
+        Bonuses = MatchBonuses.Default,
+    };
 
     /// <summary>The match's map.</summary>
     /// <remarks>

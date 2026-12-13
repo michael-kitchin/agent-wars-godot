@@ -54,6 +54,7 @@ What works differently from the reference, or is still missing from a ported rul
 | The check of explicit moves, the duplicate check, and unit labels in refusals (§3) | `MoveRules` in `AgentWars.Core/Orders` and `UnitLabels` in `AgentWars.Core/Units` |
 | A whole strategic turn: standing orders, explicit moves, control, production, payroll, hires, the outcome and the intel refresh (§2, §3, §13, §14) | `StrategicTurn`, `TurnResult` and `TurnReport` in `AgentWars.Core/Turns`. How it is compared with the reference is in [architecture-v1.md](architecture-v1.md), Verification Against the Reference |
 | A seat's planning edits and what a seat is shown: orders, queues, hires, dismissals, and the view of a match for one seat ([multiplayer-v1.md](multiplayer-v1.md)) | `SeatEdit` and `SeatEdits` in `AgentWars.Core/Edits`, and `MatchView`, `MatchViewProjection` and `ViewJson` in `AgentWars.Core/Views` |
+| The four bonus levels and the start month, the calendar, monthly weather and acclimation tags, slowing and attack penalties from weather, the tech level and bonuses, and the majority area of each hex (§4.9) | `MatchBonuses` in `AgentWars.Core/Bonuses` and `MatchSettings.Bonuses`, `GameCalendar`, `WeatherRules` and `TechRules` in `AgentWars.Core/Bonuses`, and `GameMap.Weather` and `GameMap.MajorityAreas`. Nothing reads them in a fight or a move yet |
 
 ### Differences From the Reference
 
