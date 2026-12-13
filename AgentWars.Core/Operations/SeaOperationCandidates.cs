@@ -32,13 +32,14 @@ public static class SeaOperationCandidates
         GameLog.Debug("Building a sea lift force for {0}", input.View.Seat);
         MatchState state = input.View.State;
         var seat = input.View.Seat;
-        MatchUnit[] own = [.. state.Units.Where(unit => unit.Owner.Seat == seat)];
+        ImmutableArray<MatchUnit> units = input.Terrain.Units;
+        MatchUnit[] own = [.. units.Where(unit => unit.Owner.Seat == seat)];
         HashSet<UnitId> busy = [.. input.Active.SelectMany(operation => operation.Units.Concat(operation.Carriers))];
         MatchUnit[] freeShips = [.. own
             .Where(unit => unit.Type == UnitType.Naval
                 && !busy.Contains(unit.Id)
                 && !input.ProtectedUnitIds.Contains(unit.Id)
-                && !state.Units.Any(cargo => cargo.Carrier == unit.Id)
+                && !units.Any(cargo => cargo.Carrier == unit.Id)
                 && input.Terrain.EnemyUnitsWithin(unit.Cell, CombatValues.WeaponRange(UnitType.Naval)) == 0)
             .OrderBy(unit => unit.Id.ToString(), StringComparer.Ordinal)];
         if (freeShips.Length == 0)
@@ -139,7 +140,7 @@ public static class SeaOperationCandidates
                 InEnemyHome = city.InEnemyHome,
                 KnownFortifiedCount = city.KnownFortifiedCount,
                 Defenders = defenders,
-                Reinforcers = LiftRules.CountObjectiveReinforcers(input.View.State.Units, input.View.Seat, city.Cell, eta),
+                Reinforcers = LiftRules.CountObjectiveReinforcers(input.Terrain.Units, input.View.Seat, city.Cell, eta),
                 Clear = defenders == 0,
             });
         }

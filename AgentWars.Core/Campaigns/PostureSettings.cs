@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Operations;
+using AgentWars.Core.State;
 
 namespace AgentWars.Core.Campaigns;
 
@@ -83,6 +84,20 @@ public sealed record PostureSettings
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required double CampaignAssaultFactor { get; init; }
+
+    /// <summary>Returns the settings of a seat's posture.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>postureSettingsForSeat</c>: the stored posture, or the default for a seat with none.</para>
+    /// <para>When to use: When a decision needs the settings of a seat.</para>
+    /// <para>Expected outcome: The row for the seat's posture.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public static PostureSettings ForSeat(MatchSeat seat)
+    {
+        ArgumentNullException.ThrowIfNull(seat);
+        return For(seat.Memory.Posture?.Posture ?? Postures.Default);
+    }
 
     /// <summary>Returns the settings of one posture.</summary>
     /// <remarks>

@@ -26,26 +26,38 @@ public sealed class LiftTerrain
     private readonly MovementGround _sea;
     private readonly MovementGround _land;
     private readonly ImmutableHashSet<HexCell> _otherSideCells;
+    private readonly ImmutableArray<MatchUnit> _units;
     private int _routeChecks;
 
     /// <summary>Builds the terrain a seat plans its lifts on.</summary>
     /// <remarks>
-    /// <para>Purpose: Takes the seaports and control that the seat knows, and every unit on the map. The reference passes all units to its lift planning, so a sailing avoids hexes where a seat has never seen an enemy. That is kept until the end of the port.</para>
+    /// <para>Purpose: Takes the seaports and control that the seat knows, and the units the caller names. Sea and air planning name every unit on the map, as the reference does, so a sailing avoids hexes where the seat has never seen an enemy. That is kept until the end of the port. Land planning names the units the seat sees.</para>
     /// <para>When to use: Once for each consultation.</para>
     /// <para>Expected outcome: The terrain.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="view">The commander's view, which holds the map and the match.</param>
-    public LiftTerrain(CommanderView view)
+    /// <param name="units">The units that count as enemies and blockers.</param>
+    public LiftTerrain(CommanderView view, ImmutableArray<MatchUnit> units)
     {
         ArgumentNullException.ThrowIfNull(view);
+        _units = units;
         _map = view.Map;
         _state = view.State;
         _seat = view.Seat;
         _sea = new MovementGround(_map, view.Perspective.KnownDamage());
         _land = new MovementGround(_map, new Dictionary<HexCell, HexInfrastructure>());
-        _otherSideCells = [.. _state.Units.Where(unit => unit.Owner.Seat != _seat).Select(unit => unit.Cell)];
+        _otherSideCells = [.. units.Where(unit => unit.Owner.Seat != _seat).Select(unit => unit.Cell)];
     }
+
+    /// <summary>The units that count as enemies and blockers</summary>
+    /// <remarks>
+    /// <para>Purpose: One list for every rule that reads units, so the force, the reinforcers and the protection agree with the terrain.</para>
+    /// <para>When to use: Read by the lift rules and the candidate lists.</para>
+    /// <para>Expected outcome: The units named when the terrain was built.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<MatchUnit> Units => _units;
 
     /// <summary>Counts the sailings measured so far.</summary>
     /// <remarks>
@@ -123,13 +135,24 @@ public sealed class LiftTerrain
 
     /// <summary>Tells whether a land unit can stand on a hex.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports <c>landUnitCanEnterHex</c> on the map's own terrain.</para>
+    /// <para>Purpose: Ports <c>landUnitCanEnterHex</c> on the map's own terrain: a hex a land unit may occupy whose water share is under the limit.</para>
     /// <para>When to use: When a port is checked for units that muster there.</para>
     /// <para>Expected outcome: True when a land unit may occupy the hex.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The hex.</param>
-    public bool LandUnitCanEnter(HexCell cell) => LandMovement.CanOccupy(_land, cell);
+    public bool LandUnitCanEnter(HexCell cell) =>
+        LandMovement.CanOccupy(_land, cell) && _map.Hexes[cell].LandMass.WaterPercent < GameMapLoader.LandMaxWaterPercent;
+
+    /// <summary>Tells whether a land unit can end its move on a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>landUnitCanOccupyHex</c> on the map's own terrain.</para>
+    /// <para>When to use: When an air operation checks that its infantry can hold the city.</para>
+    /// <para>Expected outcome: True when a land unit may occupy the hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    public bool LandUnitCanOccupy(HexCell cell) => LandMovement.CanOccupy(_land, cell);
 
     /// <summary>Counts the units of other sides within a radius of a hex.</summary>
     /// <remarks>
@@ -141,7 +164,7 @@ public sealed class LiftTerrain
     /// <param name="cell">The hex.</param>
     /// <param name="radius">The radius in hexes.</param>
     public int EnemyUnitsWithin(HexCell cell, int radius) =>
-        _state.Units.Count(unit => unit.Owner.Seat != _seat && HexRange.IsWithin(cell, unit.Cell, radius));
+        _units.Count(unit => unit.Owner.Seat != _seat && HexRange.IsWithin(cell, unit.Cell, radius));
 
     /// <summary>Measures a sailing around blocked hexes.</summary>
     /// <remarks>

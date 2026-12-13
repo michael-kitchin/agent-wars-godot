@@ -36,7 +36,7 @@ public static class CampaignSeaFlow
         }
 
         CommanderView view = CommanderView.For(input.Map, state, input.Seat);
-        var terrain = new LiftTerrain(view);
+        var terrain = new LiftTerrain(view, state.Units);
         ImmutableArray<CampaignSeaPort> ports = [.. state.Control
             .Where(pair => pair.Value.Seat == input.Seat && input.Map.Hexes.ContainsKey(pair.Key) && view.KnownInfrastructure(pair.Key).Seaports > 0
                 && terrain.EmbarkLegal(pair.Key) && terrain.ShipCanEnter(pair.Key)

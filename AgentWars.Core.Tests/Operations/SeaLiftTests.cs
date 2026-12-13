@@ -34,7 +34,7 @@ public sealed class SeaLiftTests
     public void BoardingAndLandingFollowTheTransportHexes()
     {
         (GameMap map, MatchState state, SeatId seat) = Start();
-        var terrain = new LiftTerrain(CommanderView.For(map, state, seat));
+        var terrain = AllUnits(map, state, seat);
         HexCell coast = map.Hexes.Values.First(hex => hex.Terrain == TerrainKind.Coastal).Cell;
         HexCell plains = map.Hexes.Values.First(hex => hex.Terrain == TerrainKind.Plains && hex.Infrastructure.Seaports == 0).Cell;
 
@@ -58,7 +58,7 @@ public sealed class SeaLiftTests
     public void ASailingCountsTheTurnsOfATwoHexShip()
     {
         (GameMap map, MatchState state, SeatId seat) = Start();
-        var terrain = new LiftTerrain(CommanderView.For(map, state, seat));
+        var terrain = AllUnits(map, state, seat);
         (HexCell from, HexCell to) = TwoSeaHexes(map, 4);
         HexCell plains = map.Hexes.Values.First(hex => hex.Terrain == TerrainKind.Plains && hex.Infrastructure.Seaports == 0).Cell;
 
@@ -85,9 +85,9 @@ public sealed class SeaLiftTests
         HexCell middle = HexGrid.Disk(from, 1).First(cell => cell != from && map.Hexes.TryGetValue(cell, out StrategicHex? hex) && hex.Terrain == TerrainKind.Water);
         MatchState atEnd = WithEnemy(state, seat, to);
         MatchState inTheWay = WithEnemy(state, seat, middle);
-        var plain = new LiftTerrain(CommanderView.For(map, state, seat));
-        var ends = new LiftTerrain(CommanderView.For(map, atEnd, seat));
-        var blocked = new LiftTerrain(CommanderView.For(map, inTheWay, seat));
+        var plain = AllUnits(map, state, seat);
+        var ends = AllUnits(map, atEnd, seat);
+        var blocked = AllUnits(map, inTheWay, seat);
 
         Assert.Equal(plain.SailTurns(from, to), ends.ArrivalSailTurns(from, to));
         Assert.Equal(plain.SailTurns(from, to), blocked.SailTurns(from, to));
@@ -108,7 +108,7 @@ public sealed class SeaLiftTests
     public void LandingHexesAreOpenToUnloadingAndToShips()
     {
         (GameMap map, MatchState state, SeatId seat) = Start();
-        var terrain = new LiftTerrain(CommanderView.For(map, state, seat));
+        var terrain = AllUnits(map, state, seat);
         int checkedCities = 0;
         foreach (HexCell city in state.Seats.Where(candidate => candidate.Id != seat).SelectMany(candidate => candidate.Home.Hexes).Take(200))
         {
@@ -136,7 +136,7 @@ public sealed class SeaLiftTests
             .First(cell => map.Hexes[cell].Infrastructure.Seaports > 0 && map.Hexes[cell].Terrain != TerrainKind.Water);
         MatchState staged = Staged(state, seat, port, 4);
         CommanderView view = CommanderView.For(map, staged, seat);
-        var terrain = new LiftTerrain(view);
+        var terrain = new LiftTerrain(view, view.State.Units);
         SeaLiftForceInput input = new()
         {
             View = view,
@@ -223,7 +223,7 @@ public sealed class SeaLiftTests
         SeaLiftForceInput input = new()
         {
             View = view,
-            Terrain = new LiftTerrain(view),
+            Terrain = new LiftTerrain(view, view.State.Units),
             Active = [],
             ProtectedUnitIds = new HashSet<UnitId>(),
             GroundShare = new SeaLiftGroundShare(false, null, false),
@@ -233,6 +233,18 @@ public sealed class SeaLiftTests
         SeaLiftForce? rest = SeaOperationCandidates.BuildForce(input with { Active = [Claim([infantry[0].Id], [])] });
         Assert.True(rest is null || !rest.Units.Any(unit => unit.Id == infantry[0].Id));
     }
+
+    /// <summary>Builds the terrain that reads every unit of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The terrain the sea planning uses.</para>
+    /// <para>When to use: By the cases of this class.</para>
+    /// <para>Expected outcome: The terrain of the seat's view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="seat">The seat that plans.</param>
+    private static LiftTerrain AllUnits(GameMap map, MatchState state, SeatId seat) => new(CommanderView.For(map, state, seat), state.Units);
 
     /// <summary>Builds the start of the Western Europe match.</summary>
     /// <remarks>
