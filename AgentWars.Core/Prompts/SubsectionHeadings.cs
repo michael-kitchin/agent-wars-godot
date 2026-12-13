@@ -242,4 +242,13 @@ public static class SubsectionHeadings
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const string MemoryAndCallbacks = "Memory and Callbacks";
+
+    /// <summary>The title <c>Messages and Rounds</c>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the heading text in one place, because prompts and tests name it. The reference calls it by this title even when messages are off, because it also holds the tool budget bullet.</para>
+    /// <para>When to use: Wherever a section or subsection heading is written or looked up.</para>
+    /// <para>Expected outcome: The exact text <c>Messages and Rounds</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string MessagesAndRounds = "Messages and Rounds";
 }

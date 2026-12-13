@@ -46,7 +46,13 @@ internal static class AiStates
     {
         JsonElement setup = match.Setup;
         GameSize size = Enum.Parse<GameSize>(setup.GetProperty("size").GetString() ?? string.Empty, true);
-        return CombatStates.Start(setup, setup.GetProperty("seed").GetUInt32(), size, setup.GetProperty("fog").GetBoolean());
+        (GameMap map, MatchState start) = CombatStates.Start(setup, setup.GetProperty("seed").GetUInt32(), size, setup.GetProperty("fog").GetBoolean());
+        if (setup.TryGetProperty("turnLimit", out JsonElement limit) && limit.ValueKind == JsonValueKind.Number)
+        {
+            start = start with { Settings = start.Settings with { Victory = new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, limit.GetInt32()) } };
+        }
+
+        return (map, start);
     }
 
     /// <summary>Builds the state that a set of exported tables describes.</summary>

@@ -1,0 +1,89 @@
+using AgentWars.Core.Logging;
+
+namespace AgentWars.Core.Prompts;
+
+/// <summary>The text that teaches a commander to copy rows of the Best Options table.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps the copy rules in one wording for the coaching and the tools introduction.</para>
+/// <para>When to use: Read by the coaching builders and the tools introduction.</para>
+/// <para>Expected outcome: Static methods.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public static class OptionCopyText
+{
+    /// <summary>The number of infantry an air unit carries.</summary>
+    /// <remarks>
+    /// <para>Purpose: Quotes the airlift capacity in the copy rules.</para>
+    /// <para>When to use: Read by the copy text and the tools block.</para>
+    /// <para>Expected outcome: Two.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int AirliftInfantryCapacity = 2;
+
+    /// <summary>Writes the clause that maps option rows to envelope fields.</summary>
+    /// <remarks>
+    /// <para>Purpose: Teaches which field each kind of row goes into.</para>
+    /// <para>When to use: Called by the copy or routing bullet.</para>
+    /// <para>Expected outcome: The clause, with its three paragraphs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hasAirUnits">Whether the seat has an air unit</param>
+    /// <param name="includeFerryMapping">Whether the ferry mapping is written</param>
+    public static string MappingClause(bool hasAirUnits, bool includeFerryMapping)
+    {
+        GameLog.Debug("Writing the option copy mapping clause");
+        string ferry = includeFerryMapping ? "; copy a ferry Target Hex into ferryOrders" : string.Empty;
+        string air = hasAirUnits ? "; copy an air strike Target Hex into airStrikes; copy an air drop Target Hex into airDrops" : string.Empty;
+        string airChoice = hasAirUnits
+            ? $" An air unit picks only one of air strike, air drop, and ferry. When its Aboard column lists fewer than {AirliftInfantryCapacity} infantry, embark infantry units from its hex in the same orders list, one embark row each."
+            : string.Empty;
+        return "Copy a Target Hex from a row listing that unit into explicit_move.destination (approach, advance, or move/melee); copy a ranged Target Hex or Target Unit into a ranged_attack entry"
+            + ferry + air
+            + ".\n\n  Each unit gets at most one move and one shot: pick one row per action type and copy its Unit IDs into one unitIds array; do not copy overlapping rows that relist the same unit."
+            + airChoice
+            + "\n\n  Never copy a Target Hex from a row that does not list that unit; if that unit has no row, call plan_route or leave it idle.";
+    }
+
+    /// <summary>Writes the bullet that says how to find a destination.</summary>
+    /// <remarks>
+    /// <para>Purpose: Teaches copying a listed row before routing.</para>
+    /// <para>When to use: Called when the using the briefing coaching is written.</para>
+    /// <para>Expected outcome: One bullet.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="gates">The coaching gates</param>
+    public static string CopyOrRoutingBullet(CoachingGates gates)
+    {
+        ArgumentNullException.ThrowIfNull(gates);
+        GameLog.Debug("Writing the copy or routing bullet, planning {0}", gates.PlanningEnabled);
+        if (!gates.PlanningEnabled)
+        {
+            return "- Destinations come only from the adjacent-cell listing; the unit's own cell means hold.";
+        }
+
+        return "- When Best Options This Turn lists a target for a unit, copy it and do not call plan_route for it. When it lists none, call plan_route or leave the unit idle. "
+            + "Best Options This Turn Target Hexes are already this-turn legal destinations. "
+            + MappingClause(gates.HasAirUnits, gates.HasAirUnits);
+    }
+
+    /// <summary>Writes the copy sentence of the tools introduction.</summary>
+    /// <remarks>
+    /// <para>Purpose: Teaches the copy rules in the introduction of the tool list.</para>
+    /// <para>When to use: Called when the tools introduction is written.</para>
+    /// <para>Expected outcome: One sentence run, which begins with the copy rule and ends with the never copy rule.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hasAirUnits">Whether the seat has an air unit</param>
+    public static string ToolsIntroCopySentence(bool hasAirUnits)
+    {
+        GameLog.Debug("Writing the tools introduction copy sentence");
+        string ferry = hasAirUnits ? "; copy ferry Target Hexes into ferryOrders and air drop Target Hexes into airDrops" : string.Empty;
+        string air = hasAirUnits ? "; copy air strike Target Hexes into airStrikes" : string.Empty;
+        string airChoice = hasAirUnits ? " An air unit picks only one of air strike, air drop, and ferry." : string.Empty;
+        return "Copy Best Options This Turn approach, advance, and move/melee Target Hexes into explicit_move when you need a one-step move; "
+            + $"copy ranged Target Hexes or Target Units into ranged_attack{ferry}{air}; "
+            + "pick one row per unit per action."
+            + airChoice
+            + " Never copy a Target Hex from a row that does not list that unit.";
+    }
+}
