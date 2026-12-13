@@ -8,7 +8,7 @@ Give the port two new abilities, and prove that neither one slows the map:
 2. **Storage.** `AgentWars.Core` can write a whole match to an SQLite file from one background writer, and read it back. The host writes one file for every match.
 3. **The check before Step 3.** No frame takes more than 100 ms while the map's camera moves during a model call and a full save.
 
-The source is the G2.3 row and **Check Before Step 3** in [the development plan](../doc/devleopment-plan-godot-v2.md). The choices behind this plan are in [the decisions log](2026-12-12-feature-vg2-3-model-calls-and-storage-decisions.md). Read its `User` rows before you start, because they are binding.
+The source is the G2.3 row and **Check Before Step 3** in [the development plan](../../../doc/devleopment-plan-godot-v2.md). The choices behind this plan are in [the decisions log](2026-12-12-feature-vg2-3-model-calls-and-storage-decisions.md). Read its `User` rows before you start, because they are binding.
 
 ## Scope
 
