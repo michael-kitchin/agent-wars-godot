@@ -250,7 +250,7 @@ public sealed class CrowdedTurnTests
             Ferries = [.. own.Where(_ => pick(3) == 0).Select(unit => new FerryOrder(unit.Id, airports.Length > 0 ? airports[pick(airports.Length)] : Near(unit)))],
             AirDrops = [.. own.Where(_ => pick(3) == 0).Select(unit => new AirDropOrder(unit.Id, Near(unit)))],
             MissileLaunches = [.. own.Where(_ => pick(2) == 0).Select(unit => new MissileLaunch(unit.Id, EnemyNear(unit)))],
-            Boardings = [.. own.Where(unit => unit.Type is UnitType.Infantry or UnitType.Armor && pick(3) == 0).Select(unit => new BoardingOrder(unit.Id, CarrierFor(own, unit, pick)))],
+            Boardings = [.. own.Where(unit => unit.Type is UnitType.Infantry or UnitType.Armor && pick(2) == 0).Select(unit => new BoardingOrder(unit.Id, CarrierFor(own, unit, pick)))],
         };
     }
 

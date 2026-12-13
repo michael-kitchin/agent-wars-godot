@@ -101,7 +101,7 @@ public sealed class BoardingTurnTests
         Assert.Null(ledger.State.Units.First(unit => unit.Id == infantry.Id).Carrier);
     }
 
-    /// <summary>A unit that boards a ship destroyed by an air strike on the same turn is lost with it.</summary>
+    /// <summary>A unit that boards an air carrier destroyed by an air strike on the same turn is lost with it.</summary>
     /// <remarks>
     /// <para>Purpose: Boarding comes before missiles and strikes, so the cargo is lost as cargo of the carrier and not as a defender.</para>
     /// <para>When to use: Runs with the core tests.</para>
@@ -109,28 +109,27 @@ public sealed class BoardingTurnTests
     /// <para>Exceptions: An assertion failure.</para>
     /// </remarks>
     [Fact]
-    public void AUnitThatBoardsAShipDestroyedByAStrikeIsLostWithIt()
+    public void AUnitThatBoardsACarrierDestroyedByAStrikeIsLostWithIt()
     {
         var scene = new CombatScene(2);
-        HexCell water = scene.Map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Water).Select(hex => hex.Cell).Order().First();
-        HexCell airfield = scene.Land(5);
-        MatchUnit ship = scene.Place(1, UnitType.Naval, water);
-        MatchUnit infantry = scene.Place(1, UnitType.Infantry, water);
-        MatchUnit striker = scene.Place(2, UnitType.Air, airfield);
+        HexCell target = scene.Map.FeatureCells.Keys.Order().First(cell => CellFeatures.Count(scene.Map, scene.State, cell) is { UrbanCells: > 0, Airports: > 0 });
+        HexCell from = HexGrid.Disk(target, 1).First(cell => cell != target && scene.Map.Hexes.ContainsKey(cell));
+        MatchUnit carrier = scene.Place(1, UnitType.Air, target);
+        MatchUnit infantry = scene.Place(1, UnitType.Infantry, target);
+        MatchUnit striker = scene.Place(2, UnitType.Air, from);
         MatchState state = scene.State with
         {
-            Infrastructure = scene.State.Infrastructure.SetItem(water, new HexInfrastructure(0, 0, 1)).SetItem(airfield, new HexInfrastructure(1, 1, 1)),
-            Control = scene.State.Control.SetItem(water, scene.OwnerOf(1)),
+            Infrastructure = scene.State.Infrastructure.SetItem(target, CellFeatures.Count(scene.Map, scene.State, target)).SetItem(from, new HexInfrastructure(1, 1, 1)),
         };
         var orders = new List<(Owner Owner, OrderSet Orders)>
         {
-            (scene.OwnerOf(1), new OrderSet { Boardings = [new BoardingOrder(infantry.Id, ship.Id)] }),
-            (scene.OwnerOf(2), new OrderSet { AirStrikes = [new AirStrike(striker.Id, water, StrikeTarget.Units)] }),
+            (scene.OwnerOf(1), new OrderSet { Boardings = [new BoardingOrder(infantry.Id, carrier.Id)] }),
+            (scene.OwnerOf(2), new OrderSet { AirStrikes = [new AirStrike(striker.Id, target, StrikeTarget.Units)] }),
         };
 
         CombatLedger ledger = TurnCombat.Resolve(scene.Map, state, orders, new LowestFaces());
 
-        Assert.DoesNotContain(ledger.State.Units, unit => unit.Id == ship.Id);
+        Assert.DoesNotContain(ledger.State.Units, unit => unit.Id == carrier.Id);
         Assert.Equal(LossCause.CarrierLost, Assert.Single(ledger.Losses, loss => loss.Unit == infantry.Id).Cause);
     }
 }
