@@ -122,3 +122,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Head-on contact, moves and ferries | 3 | 0 | 0 | 0 | |
 | Melee and sieges | 3 | 0 | 0 | 0 | |
 | The whole turn | 3 | 0 | 0 | 0 | |
+| Recorded turns compared whole | 2 | 0 | 0 | 0 | |

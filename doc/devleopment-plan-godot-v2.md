@@ -360,7 +360,7 @@ Three checks, in the order they become available:
 2. **Golden data.** pocketken.H3 must match h3-js on every golden case, or each mismatch needs a verified workaround.
 3. **Recorded and exported turns.** The port must reach the results of the two recorded matches in `reference/recordings/` and those exported from the running reference in `reference/strategic-rules/`. Where a slice has neither, say that it passes its ported tests only. Do not report it as matching the reference.
 
-Compare movement, control, production, casualties, infrastructure and briefing text exactly, with briefing text compared after whitespace normalization. Until combat is ported (G3.3), compare a recorded turn in two parts: while the seats plan, and after combat and movement. Units die between the two.
+Compare movement, control, production, casualties, infrastructure and briefing text exactly, with briefing text compared after whitespace normalization. A recorded turn is compared whole, from its orders to the intel refresh, with the recorded battle hex as an input.
 
 Briefings are compared section by section from Core 3 on, and whole at Core 4, because they also cover messages, agreements and battles. The briefing comparison is the single most important check: AI behavior depends on it, and drift there is invisible in play.
 

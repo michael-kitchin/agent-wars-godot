@@ -64,7 +64,8 @@ public static class StrategicTurn
     /// <param name="merged">The orders of each owner, in resolution order.</param>
     /// <param name="hexesLeftToBattle">The hexes whose melee and siege are left to a tactical battle.</param>
     /// <param name="random">The random sources.</param>
-    internal static TurnResult ResolveMerged(MatchState state, GameMap map, IReadOnlyList<(Owner Owner, OrderSet Orders)> merged, IReadOnlySet<HexCell> hexesLeftToBattle, IRandomSources random)
+    /// <param name="hiresInOrder">The hire orders in the order they were placed across seats, which a recording gives, or null to sort them by seat and number.</param>
+    internal static TurnResult ResolveMerged(MatchState state, GameMap map, IReadOnlyList<(Owner Owner, OrderSet Orders)> merged, IReadOnlySet<HexCell> hexesLeftToBattle, IRandomSources random, IReadOnlyList<SeatHireOrder>? hiresInOrder = null)
     {
         MatchState resolving = TurnLifecycle.BeginResolution(state);
         CombatLedger ledger = TurnCombat.Resolve(map, resolving, merged, random, hexesLeftToBattle);
@@ -73,7 +74,7 @@ public static class StrategicTurn
         InvalidAirBase.Remove(ledger);
         (MatchState produced, ImmutableArray<ProductionReport> built) = ProductionPass.Run(map, ledger.State, random);
         (MatchState paid, ImmutableArray<Desertion> deserted) = Payroll.Run(map, produced, random);
-        HireOutcome hires = HireFilling.Fill(map, paid, random);
+        HireOutcome hires = HireFilling.Fill(map, paid, random, hiresInOrder);
         MatchState finished = TurnLifecycle.FinishTurn(hires.State, map);
         MatchState known = IntelRefresh.Apply(map, finished, ledger.Traversed);
         ImmutableArray<TurnReport> reports = Reports(map, known, resolving, built, deserted, hires, changes);

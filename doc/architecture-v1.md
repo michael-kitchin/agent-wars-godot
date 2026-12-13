@@ -356,11 +356,10 @@ The reference build supplies data, not code.
 Every turn of the three exported matches and of the two recorded ones agrees with the port. That comparison has these limits:
 
 - **Turn report texts are not compared.** The state after a turn is. The committed reference data holds no report texts, so only the port's own tests check `TurnReport`.
-- **Individual random draws are not compared.** The results that depend on them are, such as which cells are fortified and which hire order is filled first. A different draw that gave the same result would not be noticed.
-- **A recorded turn is compared in two parts:** while the seats plan, and from the units left after combat and movement to the end of the turn. The combat between them is not ported.
-- **The recorded production test starts from the fortifications that survived the turn.** It takes the fortified cells from before the turn and leaves out the ones that combat destroyed, because the port cannot destroy them yet. This stays until combat is ported (G3.3).
-- **Weather is not ported.** Recorded march routes are compared by their hexes, not by where each turn ends, because weather slowed some armor in both recordings.
-- **The exported matches have no combat and no AI operations.** Operations need their own comparison ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), To Settle in G3.5).
+- **Individual random draws are compared in the replay tests.** Every combat draw of the 87 reference turns, the head-on draws and the melee dice match in order. The draws of production, payroll and hires are compared through their results, such as which cells are fortified and which hire order is filled first.
+- **A recorded turn is compared whole.** It starts from the recorded state with the recorded orders, hire orders and intel, and runs from combat to the intel refresh with the recorded battle hex. The surviving fortifications and weather no longer limit it.
+- **The battle and cargo boundary.** A hex that the recording fought out in a tactical battle is left to that battle, so the port keeps its units and the comparison takes the recorded hex as an input. The recorded hire orders are fed in the order the reference placed them across seats, because the port sorts them by seat and number. Cargo is compared by the pairs only one side has: 48 pairs over both matches only in the recording, which the AI's operations boarded at the end of a turn, and 15 only in the port, which they landed. For each pair, both units live and stand on the same hex.
+- **The exported turns hold no AI operations.** Operations need their own comparison ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), To Settle in G3.5).
 
 ### What a Recorded Turn Holds
 

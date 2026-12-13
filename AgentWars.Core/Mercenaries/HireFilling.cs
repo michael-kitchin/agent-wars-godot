@@ -73,16 +73,19 @@ public static class HireFilling
     /// <param name="map">The map being played.</param>
     /// <param name="state">The match.</param>
     /// <param name="random">The random sources.</param>
-    public static HireOutcome Fill(GameMap map, MatchState state, IRandomSources random)
+    /// <param name="placed">The orders in the order they were placed across seats, which replay tests take from a recording, or null to sort by seat and number.</param>
+    public static HireOutcome Fill(GameMap map, MatchState state, IRandomSources random, IReadOnlyList<SeatHireOrder>? placed = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(random);
         GameLog.Debug("Filling the hire orders of turn {0}", state.TurnNumber);
-        IReadOnlyList<SeatHireOrder> sorted =
-        [
-            .. state.Seats.Where(seat => seat.IsActive).SelectMany(seat => seat.HireOrders.OrderBy(order => order.Number).Select(order => new SeatHireOrder(seat.Id, order))),
-        ];
+        IReadOnlyList<SeatHireOrder> sorted = placed is null
+            ?
+            [
+                .. state.Seats.Where(seat => seat.IsActive).SelectMany(seat => seat.HireOrders.OrderBy(order => order.Number).Select(order => new SeatHireOrder(seat.Id, order))),
+            ]
+            : [.. placed.Where(order => state.Seats.First(seat => seat.Id == order.Seat).IsActive)];
         return FillOrdered(map, state, Payroll.Shuffle(sorted, ShuffleSeed(state), random));
     }
 
