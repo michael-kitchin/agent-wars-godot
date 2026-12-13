@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
-using AgentWars.Core.Orders;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Transports;
 

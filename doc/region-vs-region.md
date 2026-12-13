@@ -87,7 +87,7 @@ The resolutions are strategic, then tactical. The number after each home is its 
 
 ### Homes
 
-A home is a **side group** on a regional map and a **region** of the global map, and `HomeRegion` holds its ID, display name and hexes in cell order. A seat names its home by ID. A seat that names no home takes the first one that no earlier seat holds. An unknown ID, and an ID that another seat holds, are refused with a message that says which.
+A home is a **side group** on a regional map and a **region** of the global map, and `HomeRegion` holds its ID, display name and hexes in cell order. A seat names its home by ID. A seat that names no home takes the first one that no earlier seat holds, and Antarctica only when nothing else is left, because it has no cities. An unknown ID, and an ID that another seat holds, are refused with a message that says which.
 
 On a regional map the homes are the side groups of the map's manifest, and on the global map they come from the naming pack (see [terrain-pipeline.md](terrain-pipeline.md)). Global homes may share hexes.
 

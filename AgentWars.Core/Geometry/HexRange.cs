@@ -33,10 +33,22 @@ public static class HexRange
     public static int? Distance(HexCell origin, HexCell destination)
     {
         GameLog.Trace("Range distance from {0} to {1}", origin, destination);
-        return origin.Resolution != destination.Resolution
+        return MeasureDistance(origin, destination);
+    }
+
+    /// <summary>Counts the steps between two cells without logging.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a rule that measures many cells in a loop, such as the nearest water search, avoid one log line for each pair. Same answer as <see cref="Distance"/>.</para>
+    /// <para>When to use: Only from code that loops over hexes.</para>
+    /// <para>Expected outcome: The distance, or null when the cells differ in resolution or are more than 64 steps apart.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="origin">The first cell.</param>
+    /// <param name="destination">The second cell.</param>
+    internal static int? MeasureDistance(HexCell origin, HexCell destination) =>
+        origin.Resolution != destination.Resolution
             ? null
             : HexLines.MeasureDistance(origin, destination) ?? Cache.Distance(origin, destination);
-    }
 
     /// <summary>Finds a route of single steps between two cells.</summary>
     /// <remarks>

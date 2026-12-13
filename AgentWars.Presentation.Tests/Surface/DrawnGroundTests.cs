@@ -46,7 +46,7 @@ public sealed class DrawnGroundTests
 
     /// <summary>The exaggeration table has the planned numbers and High is twice Default.</summary>
     /// <remarks>
-    /// <para>Purpose: Guards the proposed numbers.</para>
+    /// <para>Purpose: Guards the numbers that the user accepted.</para>
     /// <para>When to use: Run after a change to the table.</para>
     /// <para>Expected outcome: 30, 15 and 10 for maps and 3.5, 2 and 1.5 for battles.</para>
     /// <para>Exceptions: None.</para>

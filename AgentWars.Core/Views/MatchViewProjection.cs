@@ -1,0 +1,94 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Fog;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Logging;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Outcomes;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+
+namespace AgentWars.Core.Views;
+
+/// <summary>Builds the view of a match for one seat.</summary>
+/// <remarks>
+/// <para>Purpose: The one place that decides what a seat may know. A view and a refusal both use <see cref="SeatPerspective"/>, so a refusal never says more than the view does. A knocked-out seat gets the same projection as any other seat, so it has little to see once its units and intel are gone, and its last report tells it what happened.</para>
+/// <para>When to use: By the host each time it sends a seat its state.</para>
+/// <para>Expected outcome: A <see cref="MatchView"/> built from the listed members only.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public static class MatchViewProjection
+{
+    /// <summary>Projects the match for a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Copies each allowed value into the view and nothing else.</para>
+    /// <para>When to use: Once per seat and update.</para>
+    /// <para>Expected outcome: The seat's view.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the match has no such seat.</para>
+    /// </remarks>
+    /// <param name="map">The map being played.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="seat">The seat to project for.</param>
+    public static MatchView For(GameMap map, MatchState state, SeatId seat)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(state);
+        GameLog.Debug("Projecting the view of {0} for turn {1}", seat, state.TurnNumber);
+        MatchSeat own = state.Seats.FirstOrDefault(candidate => candidate.Id == seat) ?? throw new InvalidOperationException($"The match has no {seat}.");
+        SeatPerspective perspective = SeatPerspective.For(map, state, seat);
+        Owner viewer = Owner.Of(seat);
+        bool fog = state.Settings.FogOfWar;
+        return new MatchView(
+            seat,
+            state.MapId,
+            state.TurnNumber,
+            state.Phase,
+            state.Settings,
+            [.. state.Seats.Select(candidate => new SeatSummary(candidate.Id, candidate.Kind, candidate.Code, candidate.Home.Id, candidate.Nickname, candidate.Knockout, candidate.Place))],
+            state.Result,
+            CityCounts(state),
+            OwnData(state, own, viewer),
+            [.. state.Control.Where(pair => perspective.KnowsController(pair.Key)).Select(pair => new HexControl(pair.Key, pair.Value))],
+            [.. state.FortifiedCells.Where(pair => pair.Value.Count > 0 && perspective.KnowsFortifications(pair.Key)).Select(pair => new HexFortification(pair.Key, pair.Value.Count))],
+            [.. perspective.Units.Where(unit => unit.Owner != viewer).Select(unit => new SeenUnit(unit.Id, unit.Owner, unit.Cell, unit.DisplayOrder))],
+            fog ? [.. own.Intel.Hexes.Select(pair => new HexSighting(pair.Key, pair.Value.IsVisible, pair.Value.LastSeenTurn))] : [],
+            fog ? [.. own.Intel.Units.Values] : []);
+    }
+
+    /// <summary>Counts each seat's city hexes in a match with a turn limit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The counts are public in that kind of match, and a match without a limit does not use them.</para>
+    /// <para>When to use: By <see cref="For"/>.</para>
+    /// <para>Expected outcome: One count for each seat in seat order, or null when the match has no turn limit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    private static ImmutableArray<SeatCityCount>? CityCounts(MatchState state)
+    {
+        if (state.Settings.Victory.TurnLimit is null)
+        {
+            return null;
+        }
+
+        ImmutableDictionary<SeatId, int> counts = CityHexes.Count(state.Control, state.Infrastructure);
+        return [.. state.Seats.Select(candidate => new SeatCityCount(candidate.Id, counts.GetValueOrDefault(candidate.Id)))];
+    }
+
+    /// <summary>Collects the seat's private data.</summary>
+    /// <remarks>
+    /// <para>Purpose: Units, orders, queues, credits, hires and the last report of the seat itself.</para>
+    /// <para>When to use: By <see cref="For"/>.</para>
+    /// <para>Expected outcome: The seat's own values only.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="own">The seat.</param>
+    /// <param name="viewer">The seat as an owner.</param>
+    private static OwnView OwnData(MatchState state, MatchSeat own, Owner viewer) =>
+        new(
+            [.. state.Units.Where(unit => unit.Owner == viewer).Select(unit => new OwnUnit(unit.Id, unit.Cell, unit.DisplayOrder, unit.FormedTurn, unit.IsMercenary))],
+            [.. state.StandingOrders.Values.Where(order => order.Owner == viewer)],
+            [.. state.Production.Where(pair => state.Control.GetValueOrDefault(pair.Key) == viewer).Select(pair => new HexBuildPlan(pair.Key, pair.Value.Queue, pair.Value.StoredPoints, pair.Value.KeepBuilding))],
+            own.Credits,
+            own.HireOrders,
+            own.LastTurn);
+}

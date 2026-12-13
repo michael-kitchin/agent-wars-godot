@@ -28,6 +28,7 @@ public sealed class RunnerOptionsTests
         Assert.Equal(RunnerMode.Local, options.Mode);
         Assert.Equal([SeatKind.Human, SeatKind.Ai], options.Seats);
         Assert.Equal((10, 1u, LogLevel.Info), (options.Turns, options.Seed, options.LogLevel));
+        Assert.Equal(("global", null), (options.MapId, options.DataFolder));
     }
 
     /// <summary>Every option is given.</summary>
@@ -40,10 +41,11 @@ public sealed class RunnerOptionsTests
     [Fact]
     public void FullValidLineIsRead()
     {
-        RunnerOptions options = RunnerOptions.Parse(["local", "--seats", "human,ai,human", "--turns", "3", "--seed", "4294967295", "--log-level", "debug"]);
+        RunnerOptions options = RunnerOptions.Parse(["local", "--seats", "human,ai,human", "--turns", "3", "--seed", "4294967295", "--map", "caribbean", "--data", "packs", "--log-level", "debug"]);
 
         Assert.Equal([SeatKind.Human, SeatKind.Ai, SeatKind.Human], options.Seats);
         Assert.Equal((3, 4294967295u, LogLevel.Debug), (options.Turns, options.Seed, options.LogLevel));
+        Assert.Equal(("caribbean", "packs"), (options.MapId, options.DataFolder));
     }
 
     /// <summary>Each kind of bad line is refused.</summary>
@@ -78,6 +80,10 @@ public sealed class RunnerOptionsTests
     [InlineData("join --seat seat2")]
     [InlineData("join --seat 2 --port 0")]
     [InlineData("join --seat 2 --turns 3")]
+    [InlineData("join --seat 2 --map caribbean")]
+    [InlineData("local --map atlantis")]
+    [InlineData("local --map Caribbean")]
+    [InlineData("local --data")]
     public void BadLineIsRefused(string line) =>
         Assert.Throws<FormatException>(() => RunnerOptions.Parse(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)));
 
@@ -92,10 +98,11 @@ public sealed class RunnerOptionsTests
     public void HostAndJoinLinesAreRead()
     {
         RunnerOptions host = RunnerOptions.Parse(["host", "--seats", "human,human", "--port", "0"]);
-        RunnerOptions join = RunnerOptions.Parse(["join", "--seat", "2"]);
+        RunnerOptions join = RunnerOptions.Parse(["join", "--seat", "2", "--data", "packs"]);
 
         Assert.Equal((RunnerMode.Host, 0, null), (host.Mode, host.Port, host.JoinSeat));
         Assert.Equal((RunnerMode.Join, 47800, new SeatId(2)), (join.Mode, join.Port, join.JoinSeat));
+        Assert.Equal("packs", join.DataFolder);
     }
 
     /// <summary>Six seats and the sixth joiner are accepted.</summary>

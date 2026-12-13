@@ -1,76 +1,77 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Logging;
-using AgentWars.Core.Orders;
+using AgentWars.Core.Movement;
 using AgentWars.Core.Seats;
 
 namespace AgentWars.Host.Sessions;
 
-/// <summary>The orders committed for the current turn, one envelope for each seat.</summary>
+/// <summary>The moves committed for the current turn, one list for each seat.</summary>
 /// <remarks>
-/// <para>Purpose: Remembers who is Ready and what they ordered until the turn resolves. Only the session's loop touches it.</para>
+/// <para>Purpose: Remembers who is Ready and what moves they chose until the turn resolves. Only the session's loop touches it.</para>
 /// <para>When to use: A new one is made for each turn.</para>
-/// <para>Expected outcome: At most one envelope for each seat. A later commit replaces an earlier one.</para>
+/// <para>Expected outcome: At most one list for each seat. A later commit replaces an earlier one.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class TurnCommitments
 {
-    /// <summary>The committed envelopes by seat.</summary>
+    /// <summary>The committed moves by seat.</summary>
     /// <remarks>
     /// <para>Purpose: Holds what each seat will do when the turn resolves.</para>
-    /// <para>When to use: Read it through <see cref="Envelopes"/> when order matters, because a dictionary's order is not guaranteed.</para>
+    /// <para>When to use: Read it through <see cref="Moves"/>.</para>
     /// <para>Expected outcome: At most one entry for each seat.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Dictionary<SeatId, OrderEnvelope> _envelopes = [];
+    private readonly Dictionary<SeatId, ImmutableArray<UnitMove>> _moves = [];
 
-    /// <summary>Every committed envelope in seat order.</summary>
+    /// <summary>The committed moves of every seat that is Ready.</summary>
     /// <remarks>
-    /// <para>Purpose: Resolves in seat order, because arrival order changes from run to run and the same seed must give the same result.</para>
+    /// <para>Purpose: Is what the turn resolves with. The turn takes seats in the match's own order, so the order of this dictionary never reaches a result.</para>
     /// <para>When to use: Read when the turn resolves.</para>
-    /// <para>Expected outcome: An immutable array sorted by seat number.</para>
+    /// <para>Expected outcome: One entry for each committed seat.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ImmutableArray<OrderEnvelope> Envelopes => [.. _envelopes.Values.OrderBy(envelope => envelope.Seat.Number)];
+    public IReadOnlyDictionary<SeatId, ImmutableArray<UnitMove>> Moves => _moves;
 
-    /// <summary>Records or replaces a seat's commitment.</summary>
+    /// <summary>Commits a seat's moves, replacing any earlier ones.</summary>
     /// <remarks>
-    /// <para>Purpose: Marks the seat Ready with its orders.</para>
-    /// <para>When to use: After the orders pass the guards, or for a commander's answer.</para>
-    /// <para>Expected outcome: The seat has exactly this envelope.</para>
+    /// <para>Purpose: Marks the seat Ready.</para>
+    /// <para>When to use: When a Ready is accepted or an AI plan is applied.</para>
+    /// <para>Expected outcome: The seat has committed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="envelope">The commitment.</param>
-    public void Commit(OrderEnvelope envelope)
+    /// <param name="seat">The seat.</param>
+    /// <param name="moves">Its checked moves, possibly none.</param>
+    public void Commit(SeatId seat, ImmutableArray<UnitMove> moves)
     {
-        GameLog.Debug("Committing {0} orders for {1}", envelope.Orders.Length, envelope.Seat);
-        _envelopes[envelope.Seat] = envelope;
+        GameLog.Debug("Committing {0} moves for {1}", moves.Length, seat);
+        _moves[seat] = moves;
     }
 
-    /// <summary>Removes a seat's commitment.</summary>
+    /// <summary>Withdraws a seat's commitment.</summary>
     /// <remarks>
-    /// <para>Purpose: Takes Ready back.</para>
-    /// <para>When to use: On an unready request.</para>
-    /// <para>Expected outcome: The seat has no commitment.</para>
+    /// <para>Purpose: Lets a player plan again.</para>
+    /// <para>When to use: On un-Ready.</para>
+    /// <para>Expected outcome: The seat has not committed, even if it had not before.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="seat">The seat to withdraw.</param>
+    /// <param name="seat">The seat.</param>
     public void Withdraw(SeatId seat)
     {
         GameLog.Debug("Withdrawing the commitment of {0}", seat);
-        _envelopes.Remove(seat);
+        _moves.Remove(seat);
     }
 
     /// <summary>Tells whether a seat has committed.</summary>
     /// <remarks>
-    /// <para>Purpose: Decides whether the turn can resolve and what each seat's phase is.</para>
-    /// <para>When to use: Before the loop reads each event, and when statuses are sent.</para>
-    /// <para>Expected outcome: True when the seat has an envelope.</para>
+    /// <para>Purpose: Decides when the turn can resolve and what a seat's status shows.</para>
+    /// <para>When to use: For each seat, often.</para>
+    /// <para>Expected outcome: True when the seat is Ready.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="seat">The seat to check.</param>
+    /// <param name="seat">The seat.</param>
     public bool HasCommitted(SeatId seat)
     {
         GameLog.Trace("Checking whether {0} has committed", seat);
-        return _envelopes.ContainsKey(seat);
+        return _moves.ContainsKey(seat);
     }
 }

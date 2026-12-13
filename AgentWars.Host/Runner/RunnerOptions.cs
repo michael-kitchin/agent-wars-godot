@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 
 namespace AgentWars.Host.Runner;
@@ -21,7 +22,7 @@ public sealed record RunnerOptions
     /// <para>Expected outcome: One line of plain text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--log-level info] (host also takes [--port 47800]), or AgentWars.Host join --seat 2 [--port 47800] [--log-level info]";
+    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--log-level info] (host also takes [--port 47800]), or AgentWars.Host join --seat 2 [--port 47800] [--data <pack folder>] [--log-level info]";
 
     /// <summary>The port used when none is given.</summary>
     /// <remarks>
@@ -95,6 +96,24 @@ public sealed record RunnerOptions
     /// </remarks>
     public required LogLevel LogLevel { get; init; }
 
+    /// <summary>The ID of the map to play.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the host which map to load and play on.</para>
+    /// <para>When to use: In local and host modes. A joiner learns the map from its first view.</para>
+    /// <para>Expected outcome: A map ID from <see cref="MapCatalog"/>, <c>global</c> when none is given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string MapId { get; init; } = MapCatalog.GlobalId;
+
+    /// <summary>The folder that holds the map packs.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a program load maps from a folder other than the repository's.</para>
+    /// <para>When to use: In every mode that loads a map.</para>
+    /// <para>Expected outcome: The folder given, or null to use the repository's <c>data/generated</c> folder.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? DataFolder { get; init; }
+
     /// <summary>The seat a joiner claims.</summary>
     /// <remarks>
     /// <para>Purpose: Tells a joiner which human seat to ask the host for.</para>
@@ -134,6 +153,8 @@ public sealed record RunnerOptions
             Port = values.TryGetValue("--port", out string? port) ? ParsePort(port, mode == RunnerMode.Join ? 1 : 0) : DefaultPort,
             LogLevel = values.TryGetValue("--log-level", out string? level) ? ParseLevel(level) : LogLevel.Info,
             JoinSeat = mode == RunnerMode.Join ? ParseJoinSeat(values) : null,
+            MapId = values.TryGetValue("--map", out string? map) ? ParseMap(map) : MapCatalog.GlobalId,
+            DataFolder = values.GetValueOrDefault("--data"),
         };
     }
 
@@ -150,9 +171,9 @@ public sealed record RunnerOptions
     {
         string[] allowed = mode switch
         {
-            RunnerMode.Local => ["--seats", "--turns", "--seed", "--log-level"],
-            RunnerMode.Host => ["--seats", "--turns", "--seed", "--port", "--log-level"],
-            _ => ["--seat", "--port", "--log-level"],
+            RunnerMode.Local => ["--seats", "--turns", "--seed", "--map", "--data", "--log-level"],
+            RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--port", "--log-level"],
+            _ => ["--seat", "--port", "--data", "--log-level"],
         };
         Dictionary<string, string> values = new(StringComparer.Ordinal);
         for (int index = 1; index < args.Count; index += 2)
@@ -227,6 +248,17 @@ public sealed record RunnerOptions
         values.TryGetValue("--seat", out string? text)
             ? SeatId.TryParse("seat" + text) ?? throw new FormatException(string.Create(CultureInfo.InvariantCulture, $"--seat must be a number from 1 to {SeatList.MaxSeats}."))
             : throw new FormatException("The join mode needs --seat.");
+
+    /// <summary>Parses the map ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: Requires an ID that the catalog knows, before any pack is read.</para>
+    /// <para>When to use: Called by <see cref="Parse"/>.</para>
+    /// <para>Expected outcome: The ID.</para>
+    /// </remarks>
+    /// <param name="text">The option value.</param>
+    /// <exception cref="FormatException">The map is not in the catalog.</exception>
+    private static string ParseMap(string text) =>
+        MapCatalog.Exists(text) ? text : throw new FormatException($"--map must be one of: {string.Join(", ", MapCatalog.Ids)}.");
 
     /// <summary>Parses the turn count.</summary>
     /// <remarks>

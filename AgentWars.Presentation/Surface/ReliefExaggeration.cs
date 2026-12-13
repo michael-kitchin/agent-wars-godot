@@ -18,7 +18,7 @@ public enum ReliefExaggeration
     /// </remarks>
     Off,
 
-    /// <summary>The proposed number for the map.</summary>
+    /// <summary>The accepted number for the map.</summary>
     /// <remarks>
     /// <para>Purpose: A relief that reads at a glance without hiding tokens.</para>
     /// <para>When to use: The starting setting.</para>

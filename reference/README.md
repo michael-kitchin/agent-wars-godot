@@ -38,8 +38,52 @@ To write the files again, run `reference/scenarios/export-scenarios.cjs` in a co
 
 The output has no timestamps. Two runs give the same manifest.
 
+## `strategic-rules/`
+
+The reference's movement, route, production and whole-turn results, exported by running its own rules under Node: terrain flags, one-turn destinations, routes, control and production passes, and three scripted matches. Each file is gzip-compressed JSON lines with `{"args": [...], "result": ...}`, and `manifest.json` has the case count and the SHA-256 of the uncompressed text of each file. The seed is 12345. All units, orders and edits are made up by the script, and the files hold no model text and no personal data.
+
+To write the files again, make the compiled copy as described under `scenarios/` and run `node export-strategic-rules.cjs <output folder>` there with Node 24. It takes about six minutes.
+
+The exporter stops with an error in these cases:
+
+- **Combat:** a turn draws a random number for anything but fortifications and mercenaries, or a unit is lost. These matches must not reach combat.
+- **A dropped move:** the reference drops one of the human seat's scripted moves. Its submit action drops an invalid row and still reports success, so the script reads the stored rows back.
+
+The script switches off the reference's `advanceOperationsAfterTurn` in memory, because the AI operations would otherwise give AI seats standing orders at the end of a turn. The compiled caller reads the function through the module's exports, and the reference's source is not changed.
+
+The files and formats:
+
+- **`terrain`:** `args` is `[mapId]`. `result` has four sorted cell lists: `rugged`, `arctic`, `city` and `seaAccess`.
+- **`destinations`:** `args` is `[mapId, unitType, cell]`. `result` is the sorted list of hexes that one unit can reach in one turn.
+- **`routes`:** `args` is `[mapId, unitType, from, to]`. `result` is `{ error }`, or `cells` (the whole path, empty when the unit is already there), `turns`, `next` (where the first turn ends), `warnings` and `ends` (where each turn ends). Enemies are not avoided.
+- **`passes`:** `args` is `[match, seed, number]`. One control pass and one production pass on random units and queues, on turn 1. `result` has `traversed` (`[owner, cells]`), `before`, `transitions` (`[cell, from or null, to]`), `after`, and by seat `deployed`, `capsReached`, `fortificationsBuilt`, `creditsAdded` and `paused`.
+- **`matches`:** `args` is `[match, seed]`, where `match` has `mapId`, `homes`, `kinds`, `size`, `fog` and `turns`. `result` has `seats`, `opening`, and for each turn its `edits` in order, its explicit `moves` (`[seat, unit, cell]`) and the state `after` it. An edit with `refused` gave that reason. For `setQueue` the reason is for the first entry that can't be built there, and the other entries still apply. For every other edit, nothing changed. A `removeHire` removes the seat's newest order.
+- **A state** (`before`, `after`, `opening`) has `turn`, `units` (`[id, owner, cell, displayOrder, formedTurn, isMercenary]` in creation order), `control`, `queues` (`[cell, item, count]` in queue order), `progress` (`[cell, points, keepBuilding, keepBuildingItem]`), `fortified` (`[cell, count]`), `fortifiedCells`, `credits`, `hexIntel` (`[seat, cell, state, lastSeenTurn]`), `unitIntel` (`[seat, unit, cell, state, lastSeenTurn, staleUntilTurn]`) and `standingOrders`.
+- `human`, `opponent`, `opponent2`, `opponent3` and `neutral` are the reference's owner names. Match seats by their place in `seats`, as in `scenarios/`. Unit IDs such as `h1-i1` are already the port's.
+
 ## `recordings/`
 
-Full-detail match recordings go here. There are none yet. The matches are played by following the reference's [doc/reference-matches.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/reference-matches.md), and each one is checked with `npm run recording:coverage` before it is copied in. The format is in [doc/match-recording.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/match-recording.md).
+Extracts of two full-detail recordings of global matches with four AI sides: `fog-off` (14 resolved turns) and `fog-on` (13). The user chose them on December 12, 2026 in place of three finished matches. The source matches stay with their owner and are never committed, because a full-detail recording holds every prompt and reply of its commanders. The extracts hold unit IDs, hexes, home names and numbers, with no prompt, reply, message, nickname or path. `RecordedMatchesFileTests` checks that.
 
-A full-detail recording holds every prompt and reply of its commanders. Read it before you commit it.
+To write them again, copy the two `.agentwars` files into a scratch folder and run `node extract-recorded-turns.cjs <output folder> fog-off=<copy> fog-on=<copy>` with Node 24. It needs no copy of the reference and no packages. It stops when a recorded view disagrees with the intel tables.
+
+Each file is gzip-compressed JSON lines. `args` is `[match, turn]`, where `match` has `mapId`, `seed`, `size`, `fog` and `seats` (`[seatId, kind, home]`). `result` has:
+
+| Field | Contents |
+|---|---|
+| `units` | Units just before the turn resolved: `[id, owner, cell, displayOrder, formedTurn, isMercenary, isAdvanced, carrierId or null]` |
+| `moves` | Moves of units that were still alive to move: `[id, owner, from, to]` |
+| `occupants` | The units that were left after combat and movement: `[id, owner, cell]`, with the owner from before any knockout |
+| `control`, `transitions` | Control before the turn, and its changes `[cell, from or null, to]` |
+| `damaged` | `[cell, urban, airports, seaports, fortifiable]` for hexes with rubble. Every other hex has the map's own counts |
+| `queuesBefore`, `progressBefore`, `creditsBefore`, `fortifiedBefore` | Production before the turn, in the formats of `strategic-rules/`. Queues and points are read after any bombing, because bombing clears them |
+| `queuesAfter`, `progressAfter`, `creditsAfter`, `fortifiedAfter` | The same after the turn |
+| `hireOrders` | `[owner, kind, cell, unitType, count, neutralUnitId, reservedCredits]` in the order they were placed |
+| `formed` | New units: `[id, owner, cell, displayOrder, isMercenary]` |
+| `outBefore`, `knockedOut` | Seats out before the turn, and knocked out by it |
+| `sequences` | `[seat, unitType, last unit number, last display number]` before the turn |
+| `plannedUnits` | `[id, owner, cell]` at the start of planning. Battles come after planning, so the routes below avoided these units and not `units` |
+| `marches` | March routes planned this turn: `unit`, `origin`, `avoidEnemies` and `path`, the center of each hex as a latitude and longitude rounded to two decimals |
+| `hexIntelBefore`, `unitIntelBefore` | Only in the first turn of `fog-on`: what each seat knew while it planned, in the `hexIntel` and `unitIntel` formats of `strategic-rules/`. On every later turn it's the `...After` of the turn before |
+| `hexIntelAfter`, `unitIntelAfter` | Only in `fog-on`: what each seat knew after the turn, with the new turn number |
+| `views` | Only in `fog-on`: `[seat, unit IDs]`, the units of other owners that the seat's recorded view had while it planned. The rest of a view adds nothing: its visible and explored hexes and its intel equal the two intel tables, and it has every controller on the map |

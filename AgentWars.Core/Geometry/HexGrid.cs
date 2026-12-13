@@ -241,7 +241,7 @@ public static class HexGrid
     /// <summary>Lists the cells of a disk without logging.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the distance search call the disk thousands of times without one log line each. Same answer as <see cref="Disk"/>.</para>
-    /// <para>When to use: Only from other geometry code that loops.</para>
+    /// <para>When to use: Only from geometry code and movement code that loops.</para>
     /// <para>Expected outcome: The cells in h3-js's order, as <see cref="Disk"/> returns them.</para>
     /// </remarks>
     /// <param name="origin">The center cell.</param>

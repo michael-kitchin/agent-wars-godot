@@ -1,7 +1,11 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
+using AgentWars.Core.Production;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Units;
 
 namespace AgentWars.Core.State;
 
@@ -9,7 +13,7 @@ namespace AgentWars.Core.State;
 /// <remarks>
 /// <para>Purpose: Holds the map ID, seed, settings, seats and units, and the turn, phase, control, infrastructure and result. Only the host changes it. A hex that nobody controls has no entry in <see cref="Control"/>, and that is not the same as Neutral control.</para>
 /// <para>When to use: Make one with <c>MatchSetup.Create</c> and change it only through the turn lifecycle and the rules.</para>
-/// <para>Expected outcome: An immutable record. The host still plays the stub game, and this type lives beside it until orders and fog exist.</para>
+/// <para>Expected outcome: An immutable record, replaced by each edit and each turn.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="MapId">The ID of the map.</param>
@@ -54,6 +58,60 @@ public sealed record MatchState(string MapId, uint Seed, MatchSettings Settings,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableSortedDictionary<HexCell, HexInfrastructure> Infrastructure { get; init; } = ImmutableSortedDictionary<HexCell, HexInfrastructure>.Empty;
+
+    /// <summary>What each hex has in production.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the build queue, stored points and kept item of each hex that has any. A hex with none of them has no entry.</para>
+    /// <para>When to use: By the production rules and by the edits that change a queue.</para>
+    /// <para>Expected outcome: A sorted map from hex to production. Change it only through WithProduction.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableSortedDictionary<HexCell, HexProduction> Production { get; init; } = ImmutableSortedDictionary<HexCell, HexProduction>.Empty;
+
+    /// <summary>The fortified tactical cells of each hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Remembers which urban cells have been fortified, because the count alone cannot say which cells a battle will find fortified.</para>
+    /// <para>When to use: By the fortification rules.</para>
+    /// <para>Expected outcome: A sorted map from strategic hex to its fortified tactical cells. A hex with none has no entry.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableSortedDictionary<HexCell, ImmutableSortedSet<HexCell>> FortifiedCells { get; init; } = ImmutableSortedDictionary<HexCell, ImmutableSortedSet<HexCell>>.Empty;
+
+    /// <summary>The standing orders of all seats.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps what each unit does from turn to turn.</para>
+    /// <para>When to use: By the order rules, once at the end of each turn.</para>
+    /// <para>Expected outcome: A map from unit to order, sorted by unit ID. Code that needs the reference's text order sorts for itself.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableSortedDictionary<UnitId, StandingOrder> StandingOrders { get; init; } = ImmutableSortedDictionary<UnitId, StandingOrder>.Empty;
+
+    /// <summary>Stores the production of one hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Replaces the hex's entry, and removes it when the production has nothing to remember, so that no empty entries pile up.</para>
+    /// <para>When to use: Every time production changes. Never write to Production in any other way.</para>
+    /// <para>Expected outcome: A state with the hex changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The strategic hex.</param>
+    /// <param name="production">What the hex has in production now.</param>
+    public MatchState WithProduction(HexCell cell, HexProduction production) =>
+        this with { Production = production.IsEmpty ? Production.Remove(cell) : Production.SetItem(cell, production) };
+
+    /// <summary>Changes one seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Replaces the seat with the result of the change and keeps the seat order.</para>
+    /// <para>When to use: Whenever a rule changes a single seat, such as its credits or hire orders.</para>
+    /// <para>Expected outcome: A state with the changed seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat to change.</param>
+    /// <param name="change">Gives the changed seat.</param>
+    public MatchState WithSeat(SeatId seat, Func<MatchSeat, MatchSeat> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        return this with { Seats = [.. Seats.Select(candidate => candidate.Id == seat ? change(candidate) : candidate)] };
+    }
 
     /// <summary>The result of an ended match.</summary>
     /// <remarks>

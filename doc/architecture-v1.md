@@ -1,6 +1,6 @@
 # Architecture
 
-*Version 1.0, December 2026. Target design for the Godot port. The solution, a stub host loop, the map packs and their loader, hex geometry, terrain cover rules, the match state with its opening units, the end of turn rules, the guardrail checks and a proof of the 3D map are built. The host still plays the stub game, so no match that a player sees uses the maps yet, and the rest of the reference rules are not ported. The map proof draws any of the 24 maps with made-up units and territory, and the user has accepted its look. Sections that say "as built" describe the code, and the rest is target design.*
+*Version 1.0, December 2026. Target design for the Godot port. The solution, the map packs and their loader, hex geometry, terrain cover rules, the match state with its opening units, the end of turn rules, movement, standing orders, fog of war, control, production, fortifications, credits, mercenaries, seat edits and seat views, a host that plays the real match, the guardrail checks and a proof of the 3D map are built. Combat, air power, weather and the AI's own order rules are not ported, so units do not fight yet. The map proof draws any of the 24 maps with made-up units and territory and no host state, and the user has accepted its look. Sections that say "as built" describe the code, and the rest is target design.*
 
 This document describes how the Godot port is put together: which projects exist, who owns the game state, how clients and the host talk, how work is split across threads, and how the port is checked against the reference build. The multiplayer rules that sit on top of this design are in [multiplayer-v1.md](multiplayer-v1.md). The phases that build it are in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md).
 
@@ -32,7 +32,7 @@ These rules do not bend. Everything else in this document may change as the port
 | `AgentWars.Godot` | The Godot 4.7 .NET project: scenes, rendering, input, UI, camera, the client side of the protocol | `AgentWars.Host`, `AgentWars.Presentation` |
 | `tools/` | Data pipelines (terrain, regions, weather, naming, basemap), reference export helpers | Python, as in the reference |
 | `data/generated/` | Generated map, terrain, weather, naming, basemap and elevation packs | Committed as zips with `SHA256SUMS`, and built by `tools/` |
-| `reference/` | Recordings and golden data exported from the reference build, described in [reference/README.md](../reference/README.md). It holds the H3 golden files and the reference's loaded maps and starting positions (`scenarios/`); the recordings are not made yet | Built in G0.1 |
+| `reference/` | Recordings and golden data exported from the reference build, described in [reference/README.md](../reference/README.md). It holds the H3 golden files (`h3/`), the reference's loaded maps and starting positions (`scenarios/`), the strategic rules exported from the running reference (`strategic-rules/`), and small extracts of two recorded matches (`recordings/`) | Built in G0.1 and G3.2 |
 | `learning/` | `HexToy`, a disposable Godot .NET toy that taught the toolchain in G0.2. It is not part of the port, and nothing references it | Nothing in the port |
 
 Every project targets `net10.0`, except the disposable toy in `learning/`. The solution and the strict analyzers are in place.
@@ -41,23 +41,31 @@ Every project targets `net10.0`, except the disposable toy in `learning/`. The s
 
 Anything in the table above that is not listed here is target design.
 
-- **`AgentWars.Core`:** the logger, the seat list, a stub game, the commander pool with a scripted commander, and these folders:
+- **`AgentWars.Core`:** the logger, the seat list, the commander pool with a scripted commander, and these folders:
   - `Geometry` (see Hex Geometry as Built) and `Terrain`, which holds the cover rules of [combat-rules-v4.md](combat-rules-v4.md) §4.9 and the terrain kinds.
   - `Randomness`, with one random source for each purpose, a replay version and the stable hash (see Randomness as Built).
   - `Maps`, which loads a map from the packs into an immutable `GameMap` (see Map and Data).
   - `Units`, with the unit types, unit IDs, game sizes and unit caps, and `Seats`, with seat IDs, side codes and nickname cleaning.
-  - `State`, with the `MatchState`: its seats, units, control, infrastructure, phase, turn number and result. A hex that nobody controls has no entry in the control map, which is not the same as Neutral control.
+  - `State`, with the `MatchState`: its seats, units, control, infrastructure, production, fortified cells, standing orders, phase, turn number and result. A seat holds its credits, hire orders, intel and unit number sequences. A hex that nobody controls has no entry in the control map, which is not the same as Neutral control.
   - `Scenarios`, where `MatchSetup.Create` is the only public way to start a match: it resolves the seats, places the opening units, picks where each unit was born, and decides who controls what.
+  - `Movement`, with the one-turn destinations of a unit, the route planner and the hexes that moves cross.
+  - `Orders`, which assigns, refreshes and follows standing orders and checks explicit moves.
+  - `Production`, with what a hex can build, the build queues, control after movement, and the production pass with its fortifications and credits.
+  - `Mercenaries`, with prices, hire orders, payroll, desertion and dismissal.
+  - `Fog`, with what each seat sees and remembers, and the perspective that rules use in place of the whole state.
   - `Outcomes`, with the home loss count, the end of turn rules, the knockout consequences and the win rules, all of them pure functions.
-  - `Turns`, where `TurnLifecycle` is the only code that changes a match's phase, turn number or result.
+  - `Turns`, where `TurnLifecycle` is the only code that changes a match's phase, turn number or result, and `StrategicTurn` resolves a whole turn: moves, control, production, payroll, hiring and the end of turn rules.
+  - `Edits`, where `SeatEdits` applies one edit of a seat (standing orders, build queues, hires, dismissals) and checks one explicit move.
+  - `Views`, where `MatchViewProjection` builds the view of one seat and `ViewJson` writes it.
+  - `Commanders`, with the commander pool, the scripted commander and `ScriptedPlay`, the one scripted plan that the scripted AI seats and the scripted players share.
 
-  The host still plays the stub game and does not use `MatchState` yet. The new match has no orders, movement or fog yet, so a host that ran it could take no orders and would have to show every seat everything. Later milestones build those. Moving the host onto `MatchState` is then one change, not a rewrite.
+  Units do not fight yet. Enemy units can share a hex until combat is ported, and control does not change on a shared hex.
 - **`AgentWars.Host`:** the session, the protocol, both transports and the console program.
 - **`AgentWars.Presentation`:** three folders of display logic that no rule reads.
   - `Map` aligns longitudes for a flat map, finds the longitude interval and bounding box of a set of hexes across the 180° meridian, and builds the extent key that tells the camera when to refit. The reference keeps the longitude it draws around in module variables. Here it is a `DrawReference` object that its owner holds, because several clients can share one process. It also holds the sample board, the territory looks, the battle area and the launch options of the map proof.
   - `Elevation` reads the elevation packs and samples heights.
   - `Surface` holds the display frame, the laid-out surface, the mesh layout, the drawn ground, picking, the camera's limits and footprint, and the placement of coins, trees and routes (see Map Rendering).
-- **`AgentWars.Godot`:** the stub host loop's client and the map proof, a screen that draws the global map or a region as raised terrain. `MapView` is its root, `Terrain/` holds the terrain, the shader, the camera, the layers for cell looks, coins, trees and routes, and a loader that builds a map or a battle on a worker thread. `MapTestPanel` is a temporary panel for trying its settings, and `MapMeasurement` measures its frame times. It uses made-up units and territory and does not read host state.
+- **`AgentWars.Godot`:** the map proof, a screen that draws the global map or a region as raised terrain. `Main` sets up the log and writes the ready line that the load check reads. `MapView` is the root of the map screen, `Terrain/` holds the terrain, the shader, the camera, the layers for cell looks, coins, trees and routes, and a loader that builds a map or a battle on a worker thread. `MapTestPanel` is a temporary panel for trying its settings, and `MapMeasurement` measures its frame times. It uses made-up units and territory, and it does not connect to a host yet.
 - **`tools/`:** `generated_packs.py` checks, unpacks and zips the map packs. The five pipelines are `terrain_pipeline`, `weather_pipeline`, `regional_pipeline`, `basemap_pipeline` and `naming_pipeline`, each with its own tests and README, and [terrain-pipeline.md](terrain-pipeline.md) describes what they build. `check_scene.py` is the load check of the Godot client: it runs the client headless and fails on an error line, a nonzero exit code or a missing ready line. `export_client.py` exports the client for Windows, copies the packs of the maps you name next to the program, starts it without a window, and then has it draw the first of those maps.
 
 ### Project Boundaries
@@ -81,7 +89,7 @@ This keeps database marshaling and model calls off the UI's critical path, which
 `IRandomSources` opens a stream of draws for a purpose and a seed, and `IRandomSource` is one such stream. The purposes are in `RandomPurpose`: combat, head-on contact, fortification placement, mercenary order, doctrine, battle placement, the game seed and agreement limits.
 
 - **Play.** `SeededRandomSources` uses the reference's mulberry32 generator, so a seed gives the same draws in both builds. The two unseeded purposes, the game seed and agreement limits, use `UnseededRandomSource`.
-- **Replay.** `ReplayRandomSources` plays a `RandomDrawLog` back, and fails when the code opens streams or draws in another order than the log. It is built, and no recording exists yet to run it with.
+- **Replay.** `ReplayRandomSources` plays a `RandomDrawLog` back, and fails when the code opens streams or draws in another order than the log. It is built, but nothing runs it with a recording yet, because the extracts in `reference/recordings/` hold no draws.
 
 **Anti-pattern warning:** This needs a request queue and `async` methods, not an actor framework, a job system or a message bus. If a threading abstraction takes more than a page to explain, it is too big.
 
@@ -101,15 +109,17 @@ The host session's own seats do not carry these yet.
 
 ### The Host Session as Built
 
-Built today, with a stub game and no reference rules, in `AgentWars.Host/Sessions`:
+Built today, in `AgentWars.Host/Sessions`:
 
-- **One event queue.** `HostSession.RunAsync` is the only code that touches the game state. It reads one bounded queue of events (client attached, request received, client dropped, consultation settled) and handles them one at a time, so nothing needs a lock.
+- **One event queue.** `HostSession.RunAsync` is the only code that touches the match. It reads one bounded queue of events (client attached, request received, client dropped, consultation settled) and handles them one at a time, so nothing needs a lock.
 - **One reader and one writer for each client.** The reader posts requests, then a drop event when the connection ends. The writer sends from a bounded queue of 256 messages. A client whose queue fills is cut off, so a slow client cannot stall the loop. A view that has not been sent yet is replaced by a newer one instead of taking another place in the queue, so requests from one client cannot get another client cut off. Any failure in one connection drops that client only.
-- **The commander pool.** One consultation for each AI seat runs against a deadline in `AgentWars.Core`, off the loop, and posts its answer as an event. A timeout, a failure or illegal orders count as no orders.
+- **The match.** `HostedMatch` owns the map, the `MatchState` and the random sources, and is the only class that changes the state. It applies edits, checks moves, resolves each turn with `StrategicTurn`, and ends the match at the turn limit with `TurnLifecycle.EndByHost`. `HostSession` keeps connections, seats and the moves that each seat committed. A seat's kind comes from the seat list and never from the state. Every hosted match is small, has fog of war, and ends when one side is left or the turn limit passes.
+- **The commander pool.** `AiConsultations` starts one consultation for each AI seat that is still in the match, against a deadline in `AgentWars.Core`, off the loop, and each posts its plan as an event. A timeout or a failure counts as an empty plan, and the host drops the bad edits and moves of a plan one by one and logs each without private data.
+- **Edits.** An edit changes the state at once, through `SeatEdits`, and is answered to its own seat only. Only a dismissal can change what other seats may see, so only it sends every seat a new view. An edit is refused while the seat is Ready, for an old turn, and from a seat that is out.
 - **The host decides the seat.** Only the claim request names a seat. Every other request is for the seat the connection holds.
-- **Waiting rules.** The first turn waits until every human seat has been claimed once. After that a turn resolves when every seat has committed or is a vacant human seat. If every human seat is vacant, the stub match plays on without them. The Pause on disconnect match option will replace that ([multiplayer-v1.md](multiplayer-v1.md), The Turn With Several Humans).
-- **Resolution order.** Committed orders resolve in seat order, not arrival order, so the same seed and orders give the same result.
-- **The end of a match.** After the last turn, each seated client gets its final view. The host then waits up to two seconds for the clients to close before it closes the connections itself. A cancelled match does not wait.
+- **Waiting rules.** The first turn waits until every human seat has been claimed once. After that a turn resolves when every seat has committed, is a vacant human seat, or is knocked out. If every human seat is vacant, the match plays on without them. The Pause on disconnect match option will replace that ([multiplayer-v1.md](multiplayer-v1.md), The Turn With Several Humans).
+- **Resolution order.** The turn resolves seats in the order of the match's seat list, not arrival order, so the same seed and moves give the same result.
+- **The end of a match.** After the last turn or an earlier result, each seated client gets its final view. The host then waits up to two seconds for the clients to close before it closes the connections itself. A cancelled match does not wait.
 
 ### The Protocol
 
@@ -138,21 +148,41 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 | Direction | `kind` | Contents |
 |---|---|---|
 | Client to host | `claimSeat` | The seat to claim |
-| Client to host | `ready` | The turn number and all of the seat's orders for it |
+| Client to host | `edit` | The turn number and one edit: a standing order, a build queue, a hire or a dismissal, each with its own `kind` |
+| Client to host | `ready` | The turn number and all of the seat's explicit moves for it |
 | Client to host | `unready` | The turn number |
-| Host to client | `seatView` | The seat's view, and the public status of every seat |
+| Host to client | `seatView` | The seat's `MatchView`, and the public status of every seat |
 | Host to client | `rejected` | A reason and one sentence of detail |
-| Host to client | `matchEnded` | The seat's final view |
+| Host to client | `matchEnded` | The seat's final `MatchView` |
 
-**Views.** Every seated client gets a new `seatView` after each accepted request, settled consultation, dropped player and resolved turn. Each view is complete, so a client that reads slowly may get only the newest of several. The seat statuses in it give each seat's ID, kind, nickname and phase: vacant, planning or ready. A client with no seat gets no views.
+**Edits.** The `kind` of the edit inside an `edit` message is one of these, and each is a record in `AgentWars.Core/Edits`:
 
-**Ready.** There is no message for draft orders. A second `ready` in the same turn replaces the first. A `ready` or `unready` that names a turn other than the current one is rejected.
+| `kind` | What it does |
+|---|---|
+| `assignOrder`, `cancelOrder` | Gives a unit a standing order, or takes it away |
+| `setQueue` | Replaces the whole build queue of a hex |
+| `keepBuilding` | Turns Keep building on or off for a hex |
+| `placeHire`, `removeHire` | Places an order to raise or rehire mercenaries, or withdraws one by its number |
+| `dismissMercenary` | Dismisses a mercenary |
 
-**Rejections.** A refused request changes nothing, and the client stays connected. The reasons are in `RejectionReason`. An order for another seat's unit and an order for a unit that does not exist get the same text, so a rejection never reveals a hidden unit. A message that cannot be decoded is different: the host drops that client.
+**Views.** Every seated client gets a new `seatView` after each accepted request, settled consultation, dropped player and resolved turn. The exception is an accepted `edit`: it is answered to its own seat only, unless it is a dismissal.
+
+A `MatchView` holds the seat's own units, orders, queues, credits and hires, what it knows of control and fortifications, the other units in sight and, with fog on, its intel (see [multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views). Each view is complete, so a client that reads slowly may get only the newest of several. The seat statuses in it give each seat's ID, kind, nickname and phase: vacant, planning or ready. A client with no seat gets no views.
+
+**Ready.** There is no message for draft moves. A second `ready` in the same turn replaces the first.
+
+- A `ready` with a bad move, or with two moves for one unit, is refused as a whole with the reason, so the player can fix it. The host drops bad moves one by one only for an AI plan ([multiplayer-v1.md](multiplayer-v1.md), Plans and Ready).
+- A `ready`, `edit` or `unready` that names a turn other than the current one is rejected as a stale turn.
+- An `edit` while the seat is Ready is rejected until the seat sends `unready`.
+- A `ready` from a seat that is out commits nothing, and its edits are refused.
+
+**Rejections.** A refused request changes nothing, and the client stays connected. The one exception is a build queue edit with entries that cannot be built there: the other entries apply, the rejection gives the reason for the first skipped entry, and the seat's new `seatView` follows it.
+
+The reasons are in `RejectionReason`. A move for another seat's unit and a move for a unit that does not exist get the same text, so a rejection never reveals a hidden unit. A message that cannot be decoded is different: the host drops that client.
 
 **Transports.** Both are behind `ITransport`:
 
-- **Socket.** It sends one UTF-8 JSON message per line, at most 64 KB (`SocketLimits.MaxLineBytes`). The listener accepts connections from this machine only and has no sign-in, so any local client may claim any vacant human seat. A password and rejoin tokens come with play between machines ([multiplayer-v1.md](multiplayer-v1.md), Joining and Rejoining).
+- **Socket.** It sends one UTF-8 JSON message per line, at most 1 MB (`SocketLimits.MaxLineBytes`). The opening view of a six-seat global match with fog off is about 10 KB, and a view grows as hexes are explored, units are built and orders get longer routes. The largest late view measured, with fog on, every hex of the global map explored and held, every seat at its largest unit caps and 60-turn marches, is about 0.4 MB. A test keeps such a view below half the limit. The listener accepts connections from this machine only and has no sign-in, so any local client may claim any vacant human seat. A password and rejoin tokens come with play between machines ([multiplayer-v1.md](multiplayer-v1.md), Joining and Rejoining).
 - **In-process.** It passes the same records through channels that have no limit. An in-process client that stops reading is not cut off, and its unread messages stay in memory.
 
 ---
@@ -304,7 +334,7 @@ The picking test compares the picked cells with the golden `latLngToCell` values
 
 ### Cells, Territory and Fog
 
-Hex borders, territory tint, fog and selection are drawn by the terrain shader, from the baked cell-number texture, the border distance and a per-cell texture of colors and flags, so they lie on the relief without geometry of their own. A change of selection or fog updates only the flags texture. The territory and fog on the screen are made-up sample content, because there are no seat views yet.
+Hex borders, territory tint, fog and selection are drawn by the terrain shader, from the baked cell-number texture, the border distance and a per-cell texture of colors and flags, so they lie on the relief without geometry of their own. A change of selection or fog updates only the flags texture. The territory and fog on the screen are made-up sample content, because the client does not receive the host's seat views yet.
 
 The shader draws in this order: ground or water, the side tint, the border, the fog (30% toward gray, then darker) and the selection ring, which follows the border on both sides of it. The border line is at least a pixel and a half wide and 85% opaque.
 
@@ -394,14 +424,28 @@ Two things change with multiplayer:
 
 The reference build supplies data, not code.
 
-- **Recorded turns.** The reference writes everything a turn needs when `AGENT_WARS_RECORD_FULL_DETAIL` is on. The flag is off by default, so only matches recorded with it count as reference matches (G0.1). The table below lists what each turn holds, and the reference's `doc/match-recording.md` at tag `v3.10.3` defines each event.
-- **Replay with recorded draws.** The replay RNG returns the recorded draws in order. If the port asks for a draw at a different point than the reference did, the test fails there, which exposes a step-order bug.
-- **Maps and starts are compared with the reference itself.** `reference/scenarios/` holds the 24 maps that the reference loads and the 35 matches that it starts, exported by running its engine. `ScenarioParityTests` loads each map and starts each recorded match, and compares the units, their birth fields and the control hex by hex. This stands before any recorded turn exists, and it covers the start, not a turn.
+- **Recorded turns.** The reference writes everything a turn needs when `AGENT_WARS_RECORD_FULL_DETAIL` is on. The flag is off by default, so only matches recorded with it count as reference matches (G0.1). There are two, both global matches that have no end, one with fog off and one with fog on, and `reference/recordings/` holds extracts of them. The table below lists what each turn holds, and the reference's `doc/match-recording.md` at tag `v3.10.3` defines each event.
+- **Rules and whole turns exported from the reference.** `reference/strategic-rules/` holds the moves, routes, production passes and three scripted matches that the running reference produced. `TurnParityTests` plays the three matches turn by turn and compares the whole state after each one.
+- **Replay with recorded draws.** Not used yet. The replay RNG returns the recorded draws in order. If the port asks for a draw at a different point than the reference did, the test fails there, which exposes a step-order bug.
+- **Maps and starts are compared with the reference itself.** `reference/scenarios/` holds the 24 maps that the reference loads and the 35 matches that it starts, exported by running its engine. `ScenarioParityTests` loads each map and starts each recorded match, and compares the units, their birth fields and the control hex by hex. It covers the start, not a turn.
 - **Exact comparison.** Movement, control, production, casualties, infrastructure and briefing text are compared exactly, briefing text after whitespace normalization.
 - **Invariants.** Unit caps, casualty order, infrastructure permanence and cargo loss at sea are also tested as invariants.
 - **Ported tests.** The reference's main and shared tests are ported with the code they cover, where they test behavior. Tests that check TypeScript source text are not ported.
 
+### Limits of the Whole-Turn Comparison
+
+Every turn of the three exported matches and of the two recorded ones agrees with the port. That comparison has these limits:
+
+- **Turn report texts are not compared.** The state after a turn is. The committed reference data holds no report texts, so only the port's own tests check `TurnReport`.
+- **Individual random draws are not compared.** The results that depend on them are, such as which cells are fortified and which hire order is filled first. A different draw that gave the same result would not be noticed.
+- **A recorded turn is compared in two parts:** while the seats plan, and from the units left after combat and movement to the end of the turn. The combat between them is not ported.
+- **The recorded production test starts from the fortifications that survived the turn.** It takes the fortified cells from before the turn and leaves out the ones that combat destroyed, because the port cannot destroy them yet. This stays until combat is ported (G3.3).
+- **Weather is not ported.** Recorded march routes are compared by their hexes, not by where each turn ends, because weather slowed some armor in both recordings.
+- **The exported matches have no combat and no AI operations.** Operations need their own comparison ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), To Settle in G3.5).
+
 ### What a Recorded Turn Holds
+
+This is what a full-detail recording holds. The committed extracts hold less ([reference/README.md](../reference/README.md)).
 
 | Part of the turn | Recorded as |
 |---|---|

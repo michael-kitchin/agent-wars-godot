@@ -1,4 +1,5 @@
 using AgentWars.Core.Logging;
+using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 using AgentWars.Host.Clients;
@@ -24,15 +25,16 @@ internal static class LoggedPlayer
     /// </remarks>
     /// <param name="transport">The player's end of the connection.</param>
     /// <param name="seat">The seat to play.</param>
+    /// <param name="loadMap">Loads the map that the first view names.</param>
     /// <param name="cancellationToken">Ends the player early.</param>
     /// <exception cref="InvalidOperationException">The host rejected a request, such as a claim for a seat that is taken.</exception>
     /// <exception cref="IOException">The connection ended before the match did.</exception>
     /// <exception cref="FormatException">The host sent a line that is not a message.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<int> PlayAsync(ITransport<ClientMessage, HostMessage> transport, SeatId seat, CancellationToken cancellationToken)
+    public static async Task<int> PlayAsync(ITransport<ClientMessage, HostMessage> transport, SeatId seat, Func<string, GameMap> loadMap, CancellationToken cancellationToken)
     {
         GameLog.Debug("Playing {0}", seat);
-        SeatView final = await ScriptedPlayer.PlayAsync(transport, seat, cancellationToken).ConfigureAwait(false);
+        MatchView final = await ScriptedPlayer.PlayAsync(transport, seat, loadMap, cancellationToken).ConfigureAwait(false);
         int turns = final.TurnNumber - 1;
         GameLog.Info("{0} finished {1} turns", seat, turns);
         return turns;

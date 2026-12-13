@@ -115,7 +115,7 @@ internal static class TerrainClassifier
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="record">The metadata record.</param>
-    private static bool IsMountain(MetadataRecordJson record) =>
+    internal static bool IsMountain(MetadataRecordJson record) =>
         (record.TriMean is { } tri && tri >= MountainTriMin)
         || (record.SlopeMean is { } slope && slope >= MountainSlopeMin && record.ElevationMax is { } elevation && elevation >= MountainElevationMin);
 

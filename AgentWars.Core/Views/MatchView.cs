@@ -1,0 +1,171 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Fog;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Mercenaries;
+using AgentWars.Core.Orders;
+using AgentWars.Core.Outcomes;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Turns;
+using AgentWars.Core.Units;
+
+namespace AgentWars.Core.Views;
+
+/// <summary>Everything one seat may know about a match.</summary>
+/// <remarks>
+/// <para>Purpose: The only thing a client receives. Each member is listed on purpose, so no part of the match state, the seed, or another seat's private data can reach a client by accident.</para>
+/// <para>When to use: Built by <see cref="MatchViewProjection.For"/> for one seat and sent to that seat's client or commander.</para>
+/// <para>Expected outcome: Public facts, the seat's own units, orders, queues, credits, hires and last report, and what its fog lets it see. With fog off a view holds every unit, controller and fortified count and no intel.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Seat">The seat the view is for.</param>
+/// <param name="MapId">The map being played.</param>
+/// <param name="TurnNumber">The current turn.</param>
+/// <param name="Phase">The phase of the turn.</param>
+/// <param name="Settings">The match settings, which say whether fog is on and whether the match has a turn limit.</param>
+/// <param name="Seats">Every seat, in seat order.</param>
+/// <param name="Result">The result, or null while the match goes on.</param>
+/// <param name="CityCounts">Each seat's count of city hexes in a match with a turn limit, or null in any other match.</param>
+/// <param name="Own">The seat's private data.</param>
+/// <param name="Controllers">The current controller of each hex that the seat knows, home-region hexes included. A hex that nobody controls has no entry, and neither has a hex that the seat may not know.</param>
+/// <param name="Fortifications">The current fortified count of each fortified hex that the seat knows.</param>
+/// <param name="OtherUnits">The units of other owners that the seat can see now, or every one with fog off.</param>
+/// <param name="HexSightings">The hexes the seat has explored, with fog on. Empty with fog off.</param>
+/// <param name="UnitSightings">The sightings of other owners' units, with fog on. Empty with fog off.</param>
+public sealed record MatchView(
+    SeatId Seat,
+    string MapId,
+    int TurnNumber,
+    MatchPhase Phase,
+    MatchSettings Settings,
+    ImmutableArray<SeatSummary> Seats,
+    MatchResult? Result,
+    ImmutableArray<SeatCityCount>? CityCounts,
+    OwnView Own,
+    ImmutableArray<HexControl> Controllers,
+    ImmutableArray<HexFortification> Fortifications,
+    ImmutableArray<SeenUnit> OtherUnits,
+    ImmutableArray<HexSighting> HexSightings,
+    ImmutableArray<UnitIntel> UnitSightings);
+
+/// <summary>The public facts about one seat.</summary>
+/// <remarks>
+/// <para>Purpose: Every seat knows who is in the match, under what code and from which home, and who is out.</para>
+/// <para>When to use: In <see cref="MatchView.Seats"/>.</para>
+/// <para>Expected outcome: No credits, orders or intel.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Id">The seat.</param>
+/// <param name="Kind">Human or AI.</param>
+/// <param name="Code">The side code that prefixes the seat's unit IDs.</param>
+/// <param name="HomeId">The ID of the seat's home region.</param>
+/// <param name="Nickname">The seat's nickname, or null.</param>
+/// <param name="Knockout">How and when the seat went out, or null while it is in.</param>
+/// <param name="Place">The seat's final place, or null while it is in.</param>
+public sealed record SeatSummary(SeatId Id, SeatKind Kind, SideCode Code, string HomeId, string? Nickname, SeatKnockout? Knockout, int? Place);
+
+/// <summary>One seat's count of city hexes.</summary>
+/// <remarks>
+/// <para>Purpose: A match with a turn limit is decided by city hexes, and the reference shows the counts to its human under fog too.</para>
+/// <para>When to use: In <see cref="MatchView.CityCounts"/>.</para>
+/// <para>Expected outcome: The count of the hexes with a city that the seat controls.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Seat">The seat.</param>
+/// <param name="CityHexes">The count.</param>
+public sealed record SeatCityCount(SeatId Seat, int CityHexes);
+
+/// <summary>The private data of the viewing seat.</summary>
+/// <remarks>
+/// <para>Purpose: Groups what only the seat itself may see, so it is clear which parts of a view are private.</para>
+/// <para>When to use: As <see cref="MatchView.Own"/>.</para>
+/// <para>Expected outcome: Only the seat's own values.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Units">The seat's units.</param>
+/// <param name="StandingOrders">The seat's standing orders.</param>
+/// <param name="Queues">The build queues and stored points of the hexes the seat controls.</param>
+/// <param name="Credits">The seat's credits.</param>
+/// <param name="HireOrders">The seat's hire orders.</param>
+/// <param name="LastTurn">What the last resolved turn did to the seat, or null before the first.</param>
+public sealed record OwnView(
+    ImmutableArray<OwnUnit> Units,
+    ImmutableArray<StandingOrder> StandingOrders,
+    ImmutableArray<HexBuildPlan> Queues,
+    int Credits,
+    ImmutableArray<HireOrder> HireOrders,
+    TurnReport? LastTurn);
+
+/// <summary>One of the viewing seat's units.</summary>
+/// <remarks>
+/// <para>Purpose: A unit with what the seat's own screen needs, and no origin data.</para>
+/// <para>When to use: In <see cref="OwnView.Units"/>.</para>
+/// <para>Expected outcome: The unit's ID, hex, display number, the turn it was formed and whether it is a mercenary.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Id">The unit.</param>
+/// <param name="Cell">Its hex.</param>
+/// <param name="DisplayOrder">Its display number.</param>
+/// <param name="FormedTurn">The turn it was formed.</param>
+/// <param name="IsMercenary">Whether it is a mercenary.</param>
+public sealed record OwnUnit(UnitId Id, HexCell Cell, int DisplayOrder, int FormedTurn, bool IsMercenary);
+
+/// <summary>A unit of another owner that the seat can see.</summary>
+/// <remarks>
+/// <para>Purpose: Shows what a unit of someone else is and where, and nothing about its history.</para>
+/// <para>When to use: In <see cref="MatchView.OtherUnits"/>.</para>
+/// <para>Expected outcome: ID, owner, hex and display number. The type is in the ID.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Id">The unit.</param>
+/// <param name="Owner">Its owner, which may be Neutral.</param>
+/// <param name="Cell">Its hex.</param>
+/// <param name="DisplayOrder">Its display number.</param>
+public sealed record SeenUnit(UnitId Id, Owner Owner, HexCell Cell, int DisplayOrder);
+
+/// <summary>The controller of one hex.</summary>
+/// <remarks>
+/// <para>Purpose: One row of <see cref="MatchView.Controllers"/>.</para>
+/// <para>When to use: In a view.</para>
+/// <para>Expected outcome: The owner as of now.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Cell">The hex.</param>
+/// <param name="Owner">The controller.</param>
+public sealed record HexControl(HexCell Cell, Owner Owner);
+
+/// <summary>The fortified count of one hex.</summary>
+/// <remarks>
+/// <para>Purpose: One row of <see cref="MatchView.Fortifications"/>.</para>
+/// <para>When to use: In a view.</para>
+/// <para>Expected outcome: The count of fortified cells as of now, at least 1.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Cell">The hex.</param>
+/// <param name="Count">The fortified cells in it.</param>
+public sealed record HexFortification(HexCell Cell, int Count);
+
+/// <summary>What the seat remembers of one explored hex.</summary>
+/// <remarks>
+/// <para>Purpose: One row of <see cref="MatchView.HexSightings"/>.</para>
+/// <para>When to use: In a view with fog on.</para>
+/// <para>Expected outcome: Whether the hex is in sight now and when it was last seen.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Cell">The hex.</param>
+/// <param name="IsVisible">Whether it is in sight now.</param>
+/// <param name="LastSeenTurn">The turn it was last in sight.</param>
+public sealed record HexSighting(HexCell Cell, bool IsVisible, int LastSeenTurn);
+
+/// <summary>The queue and stored points of one hex.</summary>
+/// <remarks>
+/// <para>Purpose: One row of <see cref="OwnView.Queues"/>.</para>
+/// <para>When to use: In the seat's own view.</para>
+/// <para>Expected outcome: The queue in order, the points and the keep-building item.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Cell">The hex.</param>
+/// <param name="Queue">The entries.</param>
+/// <param name="StoredPoints">The points stored toward the next item.</param>
+/// <param name="KeepBuilding">The item that repeats, or null.</param>
+public sealed record HexBuildPlan(HexCell Cell, ImmutableArray<Production.QueueEntry> Queue, int StoredPoints, Production.QueueItem? KeepBuilding);

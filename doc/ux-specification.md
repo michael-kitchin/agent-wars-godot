@@ -1,6 +1,6 @@
 # UX Specification
 
-*Version 0.2, December 2026. Milestone G1.1, with the G1.2 mockups and the December 11, 2026 decisions. Nothing here is built yet.*
+*Version 0.2, December 2026. Milestone G1.1, with the G1.2 mockups and the December 11, 2026 decisions. The map proof of G2.4 builds the relief, the colors and edges and the camera below, with sample trees and coins. Nothing else here is built yet.*
 
 This document says what the Godot client shows and how it behaves. It starts from the reference build's UX suite at tag `v3.10.3` (`doc/ux-specification.md` and 33 documents in `doc/ux/`), keeps the behavior, drops the DOM, and adds the surfaces a match with several humans needs. The host, seat and view design it rests on is in [architecture-v1.md](architecture-v1.md) and [multiplayer-v1.md](multiplayer-v1.md).
 
@@ -90,7 +90,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 |---|---|---|
 | Map surface (`map-surface.md`) | Own viewport; basemap, hex layers and units drawn from the per-seat view. Tilted 3D camera over exaggerated relief, with terrain hints and hovering coin tokens (see Map Look and Camera below) | Camera framing and the selected hex use this seat's color and units. Last-known enemy markers come from this seat's view |
 | Map overlays (`map-overlays.md`) | Drawn in the map viewport; the 180° deviation is fixed rather than carried over | Other humans' queued orders are never drawn. Sight-cue lines only while observing |
-| Hex tooltips (`hex-tooltips.md`) | Shared tooltip layer | Control line names seats by name; "Unknown" under this seat's fog |
+| Hex tooltips (`hex-tooltips.md`) | Shared tooltip layer | Control line names seats by name; "Unknown" only for a hex that this seat has not explored and that is in no home region; an explored hex out of sight shows its current controller and fortifications |
 | Stack callout (`stack-callout.md`) | Popup layer | Toggles only on this seat's units. Rows read "{side} · {unit}" with 3+ seats, as in the reference |
 | Build popup (`build-popup.md`) | Popup layer | This seat's production hexes only |
 | Multi-hex build popup (`multi-hex-build-popup.md`) | Popup layer | None |
@@ -137,7 +137,7 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 
 **Relief.** The ground is raised from real elevation and exaggerated, so mountains and valleys read at a glance. The amount differs by scale: strong on the global map, less on regional maps, and slight in battles. Hex borders, territory tint and fog lie on the raised ground.
 
-**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are dark, nearly opaque lines with no jagged steps at any zoom. Fog grays and darkens a hex but leaves its terrain and territory tint readable.
+**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are dark, nearly opaque lines with no jagged steps at any zoom. Fog grays and darkens a hex but leaves its terrain readable, and its territory tint too when this seat knows who controls it.
 
 Settings has a Relief exaggeration choice with three values, under General, Display. It's each player's own display setting, not a match option. It applies at once to the strategic map, battles and the minimap, and it changes nothing about the rules or what a seat can see. Tokens hover above the ground at every setting.
 

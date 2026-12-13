@@ -8,7 +8,7 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 ## The Project
 
-This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a stub host loop. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, and the home loss, knockout and win rules are ported, but the host does not use them yet, and the other reference rules are not ported.
+This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power, weather and the AI's own order rules are not ported yet.
 
 The Godot client runs a proof of the 3D map: it draws every map as raised terrain from elevation packs, with sample coins, trees and a route, and opens a battle on one hex. It uses made-up units and territory and no host state, and the user has accepted its look. All 24 maps have elevation packs.
 
@@ -26,7 +26,7 @@ The design rules in [doc/architecture-v1.md](doc/architecture-v1.md) do not bend
 
 The reference is the Electron game at tag `v3.10.3` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3). A local clone usually sits beside this repository at `../agent-wars-public`. Its working tree may be newer than the tag, so read files at the tag, for example `git -C ../agent-wars-public show v3.10.3:doc/hybrid-ai.md`.
 
-Golden data exported from the reference is in `reference/`, including its loaded maps and starting positions, and match recordings will join it. [reference/README.md](reference/README.md) describes the formats.
+Golden data exported from the reference is in `reference/`, including its loaded maps and starting positions, the strategic rules exported from the running reference, and extracts of two recorded matches. [reference/README.md](reference/README.md) describes the formats.
 
 The reference is read-only from here. Never edit it as part of work in this repository.
 
@@ -92,9 +92,13 @@ When a check cannot run, such as when Godot is not installed, say so in your sum
 
 When you add a project, script, or check, add its command to this section.
 
-### Reference Scenario Data
+### Reference Data
 
 `reference/scenarios/` holds the reference's loaded maps and starting positions, and the parity tests read it. You only need to write it again when the reference tag changes. Run `node export-scenarios.cjs <output folder>` in a compiled copy of the reference at `v3.10.3`, with Node 24, and compare the hashes in the new `manifest.json` with the committed one. [reference/README.md](reference/README.md) has the steps to make the copy. The reference clone itself is only read.
+
+`reference/strategic-rules/` holds the movement, route, production and whole-turn results of the running reference. Write it again the same way, with `node export-strategic-rules.cjs <output folder>` in the same compiled copy. It takes about six minutes.
+
+`reference/recordings/` holds extracts of two recorded matches. Copy the recorded `.agentwars` files into a scratch folder first, and run `node extract-recorded-turns.cjs <output folder> <name>=<copy> ...` with Node 24 on the copies. The extractor reads no prompt, reply or message, and the matches themselves are never committed.
 
 ### Map Packs
 
@@ -130,24 +134,32 @@ A temporary panel in the top left corner switches the map and relief and opens a
 
 To export the client with its data, run `python -m tools.export_client --clean`. It copies the packs of the global map and Western Europe next to the program and proves that it draws a picture. `--maps` takes a comma separated list of other map IDs, or `none`. The packs of all 24 maps add about 457 MiB.
 
-### Playing a Stub Match
+### Playing a Match
 
-To play a ten-turn stub match in one process, with one scripted player for each human seat:
+To play a ten-turn match in one process, with one scripted player for each human seat:
 
 ```powershell
-dotnet run --project AgentWars.Host -- local --seats human,ai,human
+dotnet run --project AgentWars.Host -- local --seats human,ai,human --map western_europe
 ```
 
-It logs one `seatN finished 10 turns` line for each human seat and then `Match finished after 10 turns`. It exits with 0 on success, 1 on a failure or Ctrl+C, and 2 with a usage line for bad options.
+The options:
+
+- `--map` is a map ID and defaults to `global`, which takes a few seconds to load. The global map takes two to six seats. Each region has its own maximum, from three to six ([doc/multiplayer-v1.md](doc/multiplayer-v1.md), How Many Sides).
+- `--data` names the folder of the map packs, and defaults to `data/generated` beside `AgentWars.slnx`. The loader reads the committed zips, so there is nothing to unpack.
+- `--turns` and `--seed` set the length and the seed.
+
+The scripted players march infantry toward hexes they do not hold and keep one hex building. They never fight yet.
+
+It logs one `seatN finished 10 turns` line for each human seat and then `Match finished after 10 turns`. It exits with 0 on success, 1 on a failure or Ctrl+C, and 2 with the usage line for bad options, an unknown map, a missing pack folder or more seats than the map takes.
 
 To play across two processes on this machine, start the host in one terminal and a joiner in another. The host plays the first human seat itself, and either process may start first because the joiner retries for 30 seconds:
 
 ```powershell
-dotnet run --project AgentWars.Host -- host --seats human,human --port 47800
+dotnet run --project AgentWars.Host -- host --seats human,human --map western_europe --port 47800
 dotnet run --project AgentWars.Host -- join --seat 2 --port 47800
 ```
 
-The host logs `Listening on port N` (`--port 0` picks a free port), and the joiner logs `seat2 finished 10 turns`. The listener accepts connections from this machine only and has no sign-in.
+The host logs `Listening on port N` (`--port 0` picks a free port), and the joiner logs `seat2 finished 10 turns`. The joiner needs no map option: the first view names the map, and it loads that map from its own `--data` folder. The listener accepts connections from this machine only and has no sign-in.
 
 ### Godot Setup
 

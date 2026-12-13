@@ -10,4 +10,4 @@ namespace AgentWars.Host.Protocol;
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="FinalView">The seat's own final view.</param>
-public sealed record MatchEnded(SeatView FinalView) : HostMessage;
+public sealed record MatchEnded(MatchView FinalView) : HostMessage;

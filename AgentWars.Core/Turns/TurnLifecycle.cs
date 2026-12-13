@@ -9,7 +9,7 @@ namespace AgentWars.Core.Turns;
 
 /// <summary>Moves a match through its phases.</summary>
 /// <remarks>
-/// <para>Purpose: The only code that changes the phase, the turn number or the result of a match after it is created. Resolution is not written yet: movement, combat, production and hiring will run between <see cref="BeginResolution"/> and <see cref="FinishTurn"/>, and this type only closes a turn. The host session has phases of its own for the stub game and will use this type when it plays real matches.</para>
+/// <para>Purpose: The only code that changes the phase, the turn number or the result of a match after it is created. <see cref="StrategicTurn"/> runs movement, production and hiring between <see cref="BeginResolution"/> and <see cref="FinishTurn"/>, and combat will join them. This type only opens and closes a turn.</para>
 /// <para>When to use: By the host.</para>
 /// <para>Expected outcome: New states, and an exception for a change from the wrong phase.</para>
 /// <para>Exceptions: None.</para>

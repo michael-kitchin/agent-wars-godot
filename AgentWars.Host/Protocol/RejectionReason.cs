@@ -48,7 +48,7 @@ public enum RejectionReason
     /// <summary>The client asked for something before it claimed a seat.</summary>
     /// <remarks>
     /// <para>Purpose: Reports a request that the host cannot tie to a seat.</para>
-    /// <para>When to use: On Ready or un-Ready from a connection that holds no seat.</para>
+    /// <para>When to use: On Ready, edit or un-Ready from a connection that holds no seat.</para>
     /// <para>Expected outcome: The client can claim a seat and send the request again.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -57,18 +57,36 @@ public enum RejectionReason
     /// <summary>The request named a turn that is not the current one.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps orders for one turn from counting in another.</para>
-    /// <para>When to use: On Ready or un-Ready that names another turn, which can happen when the turn resolves while the request is on its way.</para>
+    /// <para>When to use: On Ready, edit or un-Ready that names another turn, which can happen when the turn resolves while the request is on its way.</para>
     /// <para>Expected outcome: The client can ignore it and plan from its newest view.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     StaleTurn,
 
-    /// <summary>The orders failed the host's checks.</summary>
+    /// <summary>The moves failed the host's checks.</summary>
     /// <remarks>
-    /// <para>Purpose: Reports orders that <see cref="AgentWars.Core.Orders.OrderGuards"/> refused.</para>
-    /// <para>When to use: On Ready with any illegal order.</para>
-    /// <para>Expected outcome: None of the new orders count, and orders the seat committed earlier still stand.</para>
+    /// <para>Purpose: Reports a Ready whose moves were refused as a whole, with the reason of the first bad move in the detail.</para>
+    /// <para>When to use: On Ready with an illegal move or two moves for one unit.</para>
+    /// <para>Expected outcome: None of the new moves count, and moves the seat committed earlier still stand.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     InvalidOrders,
+
+    /// <summary>The edit failed the rules.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reports an edit that the edit rules refused, with their text in the detail.</para>
+    /// <para>When to use: On an edit that cannot be applied, such as a hire without credits.</para>
+    /// <para>Expected outcome: The seat's plan is unchanged, except after a queue edit with some entries that cannot be built. The other entries of that queue apply, and the seat's new view follows the rejection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    InvalidEdit,
+
+    /// <summary>The seat is Ready, so it cannot change its plan.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a committed plan from changing under the other seats. Ready commits a plan, and the player withdraws it first.</para>
+    /// <para>When to use: On an edit from a seat that is Ready.</para>
+    /// <para>Expected outcome: The client sends un-Ready, edits, and sends Ready again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    SeatReady,
 }

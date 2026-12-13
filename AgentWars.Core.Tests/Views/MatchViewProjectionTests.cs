@@ -1,0 +1,269 @@
+using System.Collections.Immutable;
+using System.Text.Json;
+using AgentWars.Core.Fog;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Mercenaries;
+using AgentWars.Core.Orders;
+using AgentWars.Core.Outcomes;
+using AgentWars.Core.Production;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Tests.Fog;
+using AgentWars.Core.Units;
+using AgentWars.Core.Views;
+
+namespace AgentWars.Core.Tests.Views;
+
+/// <summary>Checks what a seat's view holds and what it never holds.</summary>
+/// <remarks>
+/// <para>Purpose: A client gets only its view, so the view must change when and only when something its seat may know changes.</para>
+/// <para>When to use: Runs with the core tests.</para>
+/// <para>Expected outcome: Two states that differ only in what a seat cannot see give the same JSON.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class MatchViewProjectionTests
+{
+    /// <summary>The seat counts and the kind of the viewing seat that the hidden state test covers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Two, four and six seats, with a human and an AI seat viewing.</para>
+    /// <para>When to use: As test data.</para>
+    /// <para>Expected outcome: Six cases.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static TheoryData<int, SeatKind> Cases => new()
+    {
+        { 2, SeatKind.Human }, { 2, SeatKind.Ai }, { 4, SeatKind.Human }, { 4, SeatKind.Ai }, { 6, SeatKind.Human }, { 6, SeatKind.Ai },
+    };
+
+    /// <summary>Starts a match in which seat 1 has the given kind and the others alternate.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match with the given number of seats.</para>
+    /// <para>When to use: By the tests.</para>
+    /// <para>Expected outcome: The opening state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seats">The seat count.</param>
+    /// <param name="viewer">The kind of seat 1.</param>
+    /// <param name="fog">Whether fog is on.</param>
+    private static MatchState Start(int seats, SeatKind viewer, bool fog = true) =>
+        FogFixture.Start([viewer, .. Enumerable.Range(1, seats - 1).Select(index => index % 2 == 1 ? SeatKind.Ai : SeatKind.Human)], fog);
+
+    /// <summary>Writes a view as JSON.</summary>
+    /// <remarks>
+    /// <para>Purpose: Two views are equal when their JSON is.</para>
+    /// <para>When to use: By the tests.</para>
+    /// <para>Expected outcome: The text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="seat">The seat.</param>
+    private static string Json(MatchState state, SeatId seat) => JsonSerializer.Serialize(MatchViewProjection.For(FogFixture.Map, state, seat), ViewJson.Options);
+
+    /// <summary>Finds a hex that a seat has not explored and that is in no home region.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hex whose controller and fortifications the seat may not know.</para>
+    /// <para>When to use: By the tests.</para>
+    /// <para>Expected outcome: A hex that is out of sight and unknown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="seat">The seat.</param>
+    /// <param name="skip">How many such hexes to pass first.</param>
+    private static HexCell Unknown(MatchState state, SeatId seat, int skip = 0)
+    {
+        SeatPerspective perspective = SeatPerspective.For(FogFixture.Map, state, seat);
+        return FogFixture.Map.Hexes.Keys.Where(cell => !perspective.KnowsController(cell) && !perspective.Visible.Contains(cell) && !state.Units.Any(unit => unit.Cell == cell)).Skip(skip).First();
+    }
+
+    /// <summary>Changes everything that seat 1 cannot see.</summary>
+    /// <remarks>
+    /// <para>Purpose: The second state of the hidden state test.</para>
+    /// <para>When to use: By the tests.</para>
+    /// <para>Expected outcome: A state that differs in a hidden unit's hex, an unexplored hex's controller and fortifications, and every other seat's credits, queues, hires, orders, intel and the seed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    private static MatchState ChangeWhatIsHidden(MatchState state)
+    {
+        SeatId viewer = new(1);
+        HexCell hiddenA = Unknown(state, viewer, 0);
+        HexCell hiddenB = Unknown(state, viewer, 1);
+        HexCell hiddenC = Unknown(state, viewer, 2);
+        MatchSeat other = state.Seats[1];
+        var hidden = new MatchUnit(new UnitId(other.Code, UnitType.Infantry, 90), Owner.Of(other.Id), hiddenA, new UnitOrigin(hiddenA, null, AgentWars.Core.Terrain.TerrainKind.Plains, false), 90);
+        MatchState with = state with { Units = [.. state.Units, hidden], Control = state.Control.SetItem(hiddenB, Owner.Of(other.Id)) };
+        MatchState changed = with with
+        {
+            Seed = with.Seed + 1,
+            Units = [.. with.Units.Select(unit => unit.Id == hidden.Id ? unit with { Cell = hiddenC } : unit)],
+            Control = with.Control.SetItem(hiddenB, Owner.Of(state.Seats[^1].Id)),
+            FortifiedCells = with.FortifiedCells.SetItem(hiddenB, [hiddenB]),
+            Production = with.Production.SetItem(hiddenB, new HexProduction([new QueueEntry(QueueItem.Armor, 3)], 7, QueueItem.Armor)),
+            StandingOrders = with.StandingOrders.SetItem(hidden.Id, new StandingOrder
+            {
+                Unit = hidden.Id, Owner = hidden.Owner, Type = StandingOrderType.HoldFire, Status = StandingOrderStatus.Holding, Origin = hiddenC, CreatedTurn = 1,
+                Target = null, TargetUnit = null, MaxDistance = null, AvoidsEnemies = false, Waypoints = [], WaypointIndex = 0, TurnEnds = [], TurnsRemaining = 0, NextMove = null,
+            }),
+        };
+        return changed.WithSeat(other.Id, seat => seat with
+        {
+            Credits = seat.Credits + 123,
+            HireOrders = [new HireOrder(1, HireKind.Raise, hiddenB, UnitType.Infantry, 2, 50, null)],
+            NextHireNumber = 2,
+            Intel = new SeatIntel(seat.Intel.Hexes.SetItem(hiddenC, new HexIntel(false, 1)), seat.Intel.Units),
+        });
+    }
+
+    /// <summary>A change in what a seat cannot see does not change its view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hidden state test, for a human and an AI seat with two, four and six seats.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The two views are the same JSON, and the states really differ.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seats">The seat count.</param>
+    /// <param name="viewer">The kind of the viewing seat.</param>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void WhatASeatCannotSeeNeverReachesItsView(int seats, SeatKind viewer)
+    {
+        MatchState one = Start(seats, viewer);
+        MatchState two = ChangeWhatIsHidden(one);
+        Assert.NotEqual(one.Seed, two.Seed);
+        Assert.Equal(Json(one, new SeatId(1)), Json(two, new SeatId(1)));
+        Assert.NotEqual(Json(one, new SeatId(2)), Json(two, new SeatId(2)));
+    }
+
+    /// <summary>A view never holds the seed or another seat's private data.</summary>
+    /// <remarks>
+    /// <para>Purpose: A direct check on the text of a view, with fog on and off.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The seed, other seats' credits and hire orders are not in the text, and the seat's own credits are.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fog">Whether fog is on.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AViewHoldsNoSeedAndNoOtherSeatsPrivateData(bool fog)
+    {
+        MatchState state = Start(3, SeatKind.Human, fog).WithSeat(new SeatId(1), seat => seat with { Credits = 4242 }).WithSeat(new SeatId(2), seat => seat with { Credits = 777_001, HireOrders = [new HireOrder(1, HireKind.Raise, seat.Home.Hexes[0], UnitType.Infantry, 1, 40, null)] });
+        string json = Json(state with { Seed = 987_654_321 }, new SeatId(1));
+        Assert.DoesNotContain("987654321", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("777001", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"Number\":1,\"Kind\":\"Raise\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"Credits\":4242", json, StringComparison.Ordinal);
+    }
+
+    /// <summary>An explored hex out of sight shows its current controller after a capture.</summary>
+    /// <remarks>
+    /// <para>Purpose: The user's decision that every seat, human or AI, learns the current controller and fortifications of the hexes it has explored, and not the units on them.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The controller and the fortified count follow the match, the unit does not show.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="viewer">The kind of the viewing seat.</param>
+    [Theory]
+    [InlineData(SeatKind.Human)]
+    [InlineData(SeatKind.Ai)]
+    public void AnExploredHexOutOfSightShowsItsCurrentControllerAndFortifications(SeatKind viewer)
+    {
+        MatchState start = Start(3, viewer);
+        HexCell far = Unknown(start, new SeatId(1));
+        MatchState explored = start.WithSeat(new SeatId(1), seat => seat with { Intel = new SeatIntel(seat.Intel.Hexes.SetItem(far, new HexIntel(false, 1)), seat.Intel.Units) });
+        MatchSeat other = explored.Seats[1];
+        var unit = new MatchUnit(new UnitId(other.Code, UnitType.Infantry, 90), Owner.Of(other.Id), far, new UnitOrigin(far, null, AgentWars.Core.Terrain.TerrainKind.Plains, false), 90);
+        MatchState captured = explored with { Units = [.. explored.Units, unit], Control = explored.Control.SetItem(far, Owner.Of(other.Id)), FortifiedCells = explored.FortifiedCells.SetItem(far, [far]) };
+        MatchView view = MatchViewProjection.For(FogFixture.Map, captured, new SeatId(1));
+        Assert.Contains(view.Controllers, row => row.Cell == far && row.Owner == Owner.Of(other.Id));
+        Assert.Contains(view.Fortifications, row => row.Cell == far && row.Count == 1);
+        Assert.DoesNotContain(view.OtherUnits, row => row.Id == unit.Id);
+        MatchState retaken = captured with { Control = captured.Control.SetItem(far, Owner.Of(captured.Seats[2].Id)), FortifiedCells = captured.FortifiedCells.Remove(far) };
+        MatchView later = MatchViewProjection.For(FogFixture.Map, retaken, new SeatId(1));
+        Assert.Contains(later.Controllers, row => row.Cell == far && row.Owner == Owner.Of(captured.Seats[2].Id));
+        Assert.DoesNotContain(later.Fortifications, row => row.Cell == far);
+    }
+
+    /// <summary>City counts show only in a match with a turn limit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The counts are public in that kind of match and absent in any other.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Null without a limit, one count for each seat with one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void CityCountsAppearOnlyWithATurnLimit()
+    {
+        MatchState state = Start(3, SeatKind.Human);
+        Assert.Null(MatchViewProjection.For(FogFixture.Map, state, new SeatId(1)).CityCounts);
+        MatchState limited = state with { Settings = state.Settings with { Victory = new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30) } };
+        ImmutableArray<SeatCityCount>? counts = MatchViewProjection.For(FogFixture.Map, limited, new SeatId(1)).CityCounts;
+        Assert.Equal(3, counts?.Length);
+    }
+
+    /// <summary>A knocked-out seat has the same projection as any other seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that is out has no units and no new intel, and its last report still reaches it.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A view with no own units, the knockout in the seat list and the last report.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fog">Whether fog is on.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AKnockedOutSeatGetsTheOrdinaryProjection(bool fog)
+    {
+        MatchState state = Start(3, SeatKind.Human, fog);
+        var report = new AgentWars.Core.Turns.TurnReport(new SeatId(1), new ProductionReport(new SeatId(1), ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []), 0, 0, 0, [], [], []);
+        MatchState out1 = state.WithSeat(new SeatId(1), seat => seat with { Knockout = new SeatKnockout(2, null, []), LastTurn = report, Intel = SeatIntel.Empty });
+        out1 = out1 with { Units = [.. out1.Units.Where(unit => unit.Owner != Owner.Of(new SeatId(1)))] };
+        MatchView view = MatchViewProjection.For(FogFixture.Map, out1, new SeatId(1));
+        Assert.Empty(view.Own.Units);
+        Assert.Equal(report, view.Own.LastTurn);
+        Assert.Equal(2, view.Seats[0].Knockout?.Turn);
+        Assert.Empty(view.HexSightings);
+        Assert.DoesNotContain(view.OtherUnits, row => row.Owner == Owner.Of(new SeatId(1)));
+    }
+
+    /// <summary>With fog off a view shows every unit and no intel.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fog off removes sight limits and nothing else.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Every other unit appears, no intel rows exist, and another seat's private data still does not show.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void WithFogOffAViewHasEveryUnitAndNoOtherSeatsPrivateData()
+    {
+        MatchState state = Start(3, SeatKind.Human, fog: false);
+        MatchView view = MatchViewProjection.For(FogFixture.Map, state, new SeatId(1));
+        Assert.Equal(state.Units.Count(unit => unit.Owner != Owner.Of(new SeatId(1))), view.OtherUnits.Length);
+        Assert.Empty(view.HexSightings);
+        Assert.Empty(view.UnitSightings);
+        MatchState changed = state.WithSeat(new SeatId(2), seat => seat with { Credits = seat.Credits + 5, HireOrders = [new HireOrder(1, HireKind.Raise, seat.Home.Hexes[0], UnitType.Infantry, 1, 40, null)] }) with { Seed = 1 };
+        Assert.Equal(Json(state, new SeatId(1)), Json(changed, new SeatId(1)));
+    }
+
+    /// <summary>A rehire of a Neutral unit that is hidden reads as one that is not there.</summary>
+    /// <remarks>
+    /// <para>Purpose: A refusal must not depend on what the seat cannot see.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The same text with and without the hidden unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARehireRefusalIsTheSameWithAndWithoutAHiddenUnit()
+    {
+        MatchState state = Start(3, SeatKind.Human).WithSeat(new SeatId(1), seat => seat with { Credits = 10_000 });
+        HexCell far = Unknown(state, new SeatId(1));
+        MatchUnit hidden = FogFixture.NeutralUnit(state.Seats[1], 90, far);
+        MatchState with = state with { Units = [.. state.Units, hidden] };
+        var edit = new AgentWars.Core.Edits.PlaceHireEdit(HireKind.Rehire, far, UnitType.Infantry, 1, hidden.Id);
+        AgentWars.Core.Edits.EditResult shown = AgentWars.Core.Edits.SeatEdits.Apply(FogFixture.Map, with, new SeatId(1), edit);
+        AgentWars.Core.Edits.EditResult missing = AgentWars.Core.Edits.SeatEdits.Apply(FogFixture.Map, state, new SeatId(1), edit);
+        Assert.NotNull(shown.Refusal);
+        Assert.Equal(missing.Refusal, shown.Refusal);
+    }
+}

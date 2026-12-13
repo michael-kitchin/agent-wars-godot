@@ -1,6 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using AgentWars.Core.Edits;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Views;
 
 namespace AgentWars.Host.Protocol;
 
@@ -15,18 +18,73 @@ public static class MessageCodec
 {
     /// <summary>The serializer options shared by every call.</summary>
     /// <remarks>
-    /// <para>Purpose: Sets the wire format in one place: camel-case names, text for enums and seat IDs, and no missing or null fields.</para>
+    /// <para>Purpose: Sets the wire format in one place: camel-case names, text for enums and for cells, units, seats and owners, and no missing or null fields.</para>
     /// <para>When to use: In both <see cref="Encode"/> and <see cref="Decode"/>, so the two always agree.</para>
     /// <para>Expected outcome: Strict options. They still accept a null entry inside a list, which the order check rejects.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly JsonSerializerOptions Options = new()
+    private static readonly JsonSerializerOptions Options = BuildOptions();
+
+    /// <summary>The edit types and the names they carry in the <c>kind</c> field.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the codec tell the edit types apart without any attribute on a core type. A name not in the list is an invalid message.</para>
+    /// <para>When to use: By <see cref="AddEditKinds"/> only.</para>
+    /// <para>Expected outcome: One entry for each kind of <see cref="SeatEdit"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly (Type Type, string Kind)[] EditKinds =
+    [
+        (typeof(AssignOrderEdit), "assignOrder"),
+        (typeof(CancelOrderEdit), "cancelOrder"),
+        (typeof(SetQueueEdit), "setQueue"),
+        (typeof(KeepBuildingEdit), "keepBuilding"),
+        (typeof(PlaceHireEdit), "placeHire"),
+        (typeof(RemoveHireEdit), "removeHire"),
+        (typeof(DismissMercenaryEdit), "dismissMercenary"),
+    ];
+
+    /// <summary>Builds the serializer options.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the initializer of <see cref="Options"/> short and adds the text converters of the core types and the edit kinds.</para>
+    /// <para>When to use: Once, for <see cref="Options"/>.</para>
+    /// <para>Expected outcome: Strict camel-case options.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static JsonSerializerOptions BuildOptions()
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        RespectNullableAnnotations = true,
-        RespectRequiredConstructorParameters = true,
-        Converters = { new SeatIdJsonConverter(), new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
-    };
+        var options = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            RespectNullableAnnotations = true,
+            RespectRequiredConstructorParameters = true,
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { AddEditKinds } },
+        };
+        options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+        ViewJson.AddTextConverters(options);
+        return options;
+    }
+
+    /// <summary>Gives the edit base type its kinds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sets the <c>kind</c> field of each edit type, as a modifier of the type resolver.</para>
+    /// <para>When to use: By the resolver, for every type it describes.</para>
+    /// <para>Expected outcome: Only the type of <see cref="SeatEdit"/> changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="info">The description of one type.</param>
+    private static void AddEditKinds(JsonTypeInfo info)
+    {
+        if (info.Type != typeof(SeatEdit))
+        {
+            return;
+        }
+
+        info.PolymorphismOptions = new JsonPolymorphismOptions { TypeDiscriminatorPropertyName = "kind" };
+        foreach ((Type type, string kind) in EditKinds)
+        {
+            info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(type, kind));
+        }
+    }
 
     /// <summary>Encodes a message as UTF-8 JSON with no trailing newline.</summary>
     /// <remarks>
