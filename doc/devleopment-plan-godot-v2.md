@@ -357,7 +357,7 @@ The reference's modules do not divide as cleanly as this table. Strategic turn c
 | G3.1 State, seats, turn lifecycle, maps and scenarios | Game state, the seat collection, the turn state machine, the random number interface with one generator for each purpose, as in the reference, and a replay version, map pack loading for the global and all regional maps, each with its own maximum number of sides, region-versus-region seeding, win rules and knockout |
 | G3.2 Movement, fog and production | Standing orders, routes, terrain, fog per seat, control, production, caps, credits, fortifications, mercenaries |
 | G3.3 Combat and air power | The full resolution order from embark to melee, missiles, air strikes and drops, ranged fire, head-on contact, sieges, bonuses, weather, infrastructure |
-| G3.4 Sealift and airlift | Embark and disembark orders, transport slots, Neutral transports. Carriers and transport loss came with G3.3 ([Left for G3.4](#left-for-g34)) |
+| G3.4 Sealift and airlift | Cargo slot edits, boarding orders, transport slots, going ashore by a move, Neutral transports. Carriers and transport loss came with G3.3. Done ([Outcome of G3.4](#outcome-of-g34)) |
 | G2.3 Model calls and storage | The OpenRouter client with `HttpClient`: request construction, the per-seat key, cancellation, a reply body that is read in pieces (`stream: true` is never sent) and errors. The SQLite worker with one writer |
 | G3.5 The hybrid AI | Pre-computation, the briefing generator, callbacks and overrides, the tool services, the response envelope, memory, operations, postures, campaigns and their lifts, the commander pool and its deadlines |
 | G3.6 Commander messages and agreements | Messages between any seats, the humans' Public channel, the talk round, stances, agreements and their limits, propaganda |
@@ -431,14 +431,15 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 - **Three reference bugs kept for parity.** They concern the origin bonus on regional maps, anti-air fire from a defender that was just destroyed, and air drops. They are fixed in G8.2 ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port).
 - **Left for later.** Cargo orders and Neutral transports (G3.4), the AI's operations and the owners it spares (G3.5), tactical battles with the strike and return fire tests that need one (G3.7), and the host's choice of bonuses and starting month (with the client).
 
-### Left for G3.4
+### Outcome of G3.4
 
-G3.3 built what a loaded carrier does in a turn: its cargo moves with it, sits out or joins a fight, is lost with it, and is dropped by air. These parts of sealift and airlift are left:
+**Outcome so far (December 13, 2026):** Every seat can load land units onto ships and air units and unload them, and Neutral's loaded transports unload or sail each turn. All of it is compared with turns exported from the running reference.
 
-- **Embark and disembark orders.** No order boards a unit, and only an air drop lands one. The embark step that opens the turn (§4.0 of [combat-rules-v4.md](combat-rules-v4.md)) does not exist yet.
-- **Transport slots.** Nothing checks how much a carrier holds, because nothing can board it.
-- **Neutral transports.** The reference's `prepareNeutralTransportsForTurn` is not ported.
-- **Reference results.** No recorded or exported turn holds an embark order, so this milestone needs its own exported turns.
+- **Rules.** A ship has 4 cargo slots and an air unit 2, infantry takes 1 and armor 2, and a ship loads only on the reference's boarding hexes (`CargoSlots`, `TransportHexes`). A **cargo slot edit** takes effect at once during planning, and a **boarding order** is part of the plan that Ready commits and is applied when the turn opens, before missiles. Both are open to every seat, where the reference's human only edits slots.
+- **Going ashore by a move.** The two kinds of seat differ, as in the reference: a human seat unloads on a landing hex first, and an AI seat's move takes the unit off its carrier. The difference is in one method, `AshoreRules.MoveUnloads`, and is recorded in [multiplayer-v1.md](multiplayer-v1.md), Plans and Ready. An AI unit whose move is then refused stays off its carrier, a reference bug kept in [combat-rules-v4.md](combat-rules-v4.md).
+- **Neutral transports.** A loaded Neutral ship unloads on a landing hex or sails to one, and is deleted with its cargo when none has a route, as in the reference (`NeutralTransports`). A second reference bug is kept for how it measures distances.
+- **Compared with the reference itself.** `reference/sealift-rules/` holds 30 whole turns, 540 slot edits, 15 preparations of Neutral and 1,419 landing hexes. All agree ([architecture-v1.md](architecture-v1.md), Limits of the Whole-Turn Comparison). Crowded turns with three, five and six seats now hold boardings and loaded Neutral transports, and hosted matches with two human seats and an AI seat load, board and unload in process and over a socket.
+- **Left for later.** The AI's operations that board and unload units, and the change of a too-long AI move into a march (G3.5), boarding inside a tactical battle (G3.7), and in the client the stack callout where a player picks slots (G4).
 
 ### To Settle in G3.5
 
@@ -862,4 +863,4 @@ Counted on December 12, 2026 from the repository, with G3.1 still under review a
 
 **What can move if time runs short:** G5 can follow G8, because the battle rules still run in the core. G7 can end early at its hypothesis test, or stop at a plainer 3D look. G6 can ship after G8 as an update. G8 cannot be dropped: a distributable build is the endpoint.
 
-**What comes next** is G3.4 in the core and G4.1 in the client, at the same time. **The next checkpoint that matters** is the preview. The short visual pass and the Linux and macOS downloads are the first things to drop if it runs late.
+**What comes next** is G3.5 in the core and G4.1 in the client, at the same time. **The next checkpoint that matters** is the preview. The short visual pass and the Linux and macOS downloads are the first things to drop if it runs late.

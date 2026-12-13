@@ -56,7 +56,14 @@ public sealed class CrowdedTurnTests
         for (int seed = 1; seed <= 2; seed++)
         {
             (GameMap map, MatchState state, Dictionary<SeatId, OrderSet> sent) = Scene(mapId, seats, seed);
-            Dictionary<SeatId, OrderSet> kept = sent.ToDictionary(pair => pair.Key, pair => OrderRules.KeepLegal(map, state, pair.Key, pair.Value).Orders);
+            // The host takes the units of an AI plan off their carriers before it checks the rows, so AI passengers go ashore here too.
+            Dictionary<SeatId, OrderSet> kept = [];
+            foreach ((SeatId seat, OrderSet orders) in sent)
+            {
+                (state, OrderSet unloaded) = AshoreRules.UnloadForMoves(map, state, seat, orders);
+                kept[seat] = OrderRules.KeepLegal(map, state, seat, unloaded).Orders;
+            }
+
             Assert.All(kept, pair => Assert.Null(OrderRules.FindProblem(map, state, pair.Key, pair.Value)));
             TurnResult played = StrategicTurn.Resolve(state, map, kept, new SeededRandomSources());
             TurnResult again = StrategicTurn.Resolve(state, map, kept.Reverse().ToDictionary(pair => pair.Key, pair => Reversed(pair.Value)), new SeededRandomSources());
@@ -69,6 +76,12 @@ public sealed class CrowdedTurnTests
                 MatchUnit carrier = Assert.Single(played.State.Units, unit => unit.Id == passenger.Carrier);
                 Assert.Equal((carrier.Cell, carrier.Owner), (passenger.Cell, passenger.Owner));
             }
+
+            Assert.All(played.State.Units.Select(unit => unit.Carrier).OfType<UnitId>().Distinct(), carrierId =>
+            {
+                MatchUnit carrier = played.State.Units.First(unit => unit.Id == carrierId);
+                Assert.True(CargoSlots.Fits(carrier.Type, played.State.Units.Where(unit => unit.Carrier == carrierId).Select(unit => unit.Type)), $"{carrierId} carries more than it can");
+            });
 
             boardings += kept.Values.Sum(orders => orders.Boardings.Length);
             losses += played.Reports.Sum(report => report.Combat.OwnLosses.Length);
@@ -199,6 +212,18 @@ public sealed class CrowdedTurnTests
                 {
                     units.Add(MercenaryFixture.Unit(opening, unit.Owner, seat.Code, UnitType.Infantry, unit.Cell, number + 100) with { Carrier = unit.Id });
                 }
+            }
+        }
+
+        // One loaded ship and one loaded air unit of Neutral, so that its transports are prepared in the crowded turns too.
+        foreach (UnitType type in new[] { UnitType.Naval, UnitType.Air })
+        {
+            HexCell[] fitting = [.. places.Where(cell => type == UnitType.Naval ? map.Hexes[cell].Terrain is TerrainKind.Water or TerrainKind.Coastal : map.Hexes[cell].Infrastructure.Airports > 0)];
+            if (fitting.Length > 0)
+            {
+                MatchUnit carrier = MercenaryFixture.Unit(opening, Owner.Neutral, opening.Seats[0].Code, type, fitting[Pick(fitting.Length)], 300 + (int)type);
+                units.Add(carrier);
+                units.Add(MercenaryFixture.Unit(opening, Owner.Neutral, opening.Seats[0].Code, UnitType.Infantry, carrier.Cell, 400 + (int)type) with { Carrier = carrier.Id });
             }
         }
 

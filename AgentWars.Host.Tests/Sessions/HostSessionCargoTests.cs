@@ -10,6 +10,7 @@ using AgentWars.Core.Terrain;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
+using System.Text;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Tests.Support;
 
@@ -66,17 +67,18 @@ public sealed class HostSessionCargoTests(MapFixture maps) : IClassFixture<MapFi
     /// <remarks>
     /// <para>Purpose: Gives a seat a loaded ship that the opening does not have.</para>
     /// <para>When to use: As, or inside, the <c>prepare</c> function of a harness.</para>
-    /// <para>Expected outcome: The state with the ship and its infantry aboard on the hex.</para>
+    /// <para>Expected outcome: The state with the ship and its infantry on the hex, aboard unless it is told otherwise.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="state">The state.</param>
     /// <param name="seat">The index of the seat.</param>
     /// <param name="cell">The hex.</param>
-    private static MatchState WithLoadedShip(MatchState state, int seat, HexCell cell)
+    /// <param name="aboard">Whether the infantry is already aboard.</param>
+    private static MatchState WithLoadedShip(MatchState state, int seat, HexCell cell, bool aboard = true)
     {
         MatchUnit home = state.Units.First(unit => unit.Owner == Owner.Of(state.Seats[seat].Id));
         var ship = new MatchUnit(ShipOf(state, seat), home.Owner, cell, home.Origin, 90 + seat);
-        MatchUnit passenger = new MatchUnit(PassengerOf(state, seat), home.Owner, cell, home.Origin, 80 + seat) with { Carrier = ship.Id };
+        MatchUnit passenger = new MatchUnit(PassengerOf(state, seat), home.Owner, cell, home.Origin, 80 + seat) with { Carrier = aboard ? ship.Id : null };
         return state with { Units = [.. state.Units, ship, passenger] };
     }
 
@@ -159,5 +161,134 @@ public sealed class HostSessionCargoTests(MapFixture maps) : IClassFixture<MapFi
         Assert.Contains(MoveRules.Embarked, refusal.Detail, StringComparison.Ordinal);
         Assert.Equal(SeatPhase.Ready, SessionTestHarness.PhaseOf(accepted, 1));
         Assert.NotNull(unloaded);
+    }
+
+    /// <summary>Names the topologies that the session cases run over.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each case runs in process and over a socket, as the other session cases do.</para>
+    /// <para>When to use: As the member data of the cases below.</para>
+    /// <para>Expected outcome: Two names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static TheoryData<string> Topologies => ["inProcess", "socket"];
+
+    /// <summary>Makes the topology that a name stands for.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a case name its topology as data.</para>
+    /// <para>When to use: At the start of a case.</para>
+    /// <para>Expected outcome: A new topology.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The name from <see cref="Topologies"/>.</param>
+    private static ITestTopology TopologyOf(string name) => name == "socket" ? new SocketTopology() : new InProcessTopology();
+
+    /// <summary>Sends a request that is always refused and waits for the answer.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client's messages arrive in order, so the answer proves that every earlier message of its was sent.</para>
+    /// <para>When to use: Before a case counts what a client received.</para>
+    /// <para>Expected outcome: The client has received the refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client.</param>
+    private static async Task BarrierAsync(TestClient client)
+    {
+        await client.SendAsync(new ClaimSeatRequest(new SeatId(1)));
+        await client.WaitForAsync<RequestRejected>(_ => true);
+    }
+
+    /// <summary>A human loads a unit with a slot edit and sees it aboard, and the other human gets no new view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The edit changes the state at once, is answered to its own seat, and is refused while the seat is Ready.</para>
+    /// <para>When to use: Runs with the host tests, in process and over a socket.</para>
+    /// <para>Expected outcome: The first seat's view shows the carrier. The second seat receives only the barrier's refusal. An edit while Ready is refused.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="topology">The name of the topology.</param>
+    [Theory]
+    [MemberData(nameof(Topologies))]
+    public async Task ASlotEditLoadsAUnitForItsOwnSeatOnly(string topology)
+    {
+        (HexCell harbor, _) = Harbor();
+        await using var harness = new SessionTestHarness(maps.Map, "HHA", topology: TopologyOf(topology), prepare: state => WithLoadedShip(state, 0, harbor, aboard: false));
+        TestClient first = await harness.ConnectSeatedClientAsync(1);
+        TestClient second = await harness.ConnectSeatedClientAsync(2);
+        MatchView opening = (await first.WaitForViewAsync(_ => true)).View;
+        // The AI seat's plan arrives as a change of status to every seat, so it is waited for before the count.
+        await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Planning && SessionTestHarness.PhaseOf(update, 2) == SeatPhase.Planning && SessionTestHarness.PhaseOf(update, 3) == SeatPhase.Ready);
+        await BarrierAsync(second);
+        int before = second.Received.Count;
+        UnitId ship = opening.Own.Units.First(unit => unit.Id.Type == UnitType.Naval && unit.Id.Ordinal == 90).Id;
+        UnitId passenger = opening.Own.Units.First(unit => unit.Id.Type == UnitType.Infantry && unit.Id.Ordinal == 80).Id;
+
+        await first.SendAsync(new EditRequest(1, new SetCargoSlotEdit(ship, 1, passenger)));
+        SeatViewUpdate loaded = await first.WaitForViewAsync(update => update.View.Own.Units.Any(unit => unit.Id == passenger && unit.Carrier == ship));
+        await BarrierAsync(second);
+        HostMessage[] received = [.. second.Received.Skip(before)];
+        await first.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await first.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Ready);
+        await first.SendAsync(new EditRequest(1, new SetCargoSlotEdit(ship, 1, null)));
+        RequestRejected refused = await first.WaitForAsync<RequestRejected>(_ => true);
+
+        Assert.NotNull(loaded);
+        Assert.IsType<RequestRejected>(Assert.Single(received));
+        Assert.Equal(RejectionReason.SeatReady, refused.Reason);
+    }
+
+    /// <summary>A human boards by order with Ready, the turn resolves, and the next view shows the unit aboard.</summary>
+    /// <remarks>
+    /// <para>Purpose: A boarding order is part of the plan that Ready commits, and is applied when the turn opens.</para>
+    /// <para>When to use: Runs with the host tests, in process and over a socket.</para>
+    /// <para>Expected outcome: In the view of turn 2 the infantry has the ship as its carrier.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="topology">The name of the topology.</param>
+    [Theory]
+    [MemberData(nameof(Topologies))]
+    public async Task ABoardingOrderIsAppliedWhenTheTurnOpens(string topology)
+    {
+        (HexCell harbor, _) = Harbor();
+        await using var harness = new SessionTestHarness(maps.Map, "HHA", topology: TopologyOf(topology), prepare: state => WithLoadedShip(state, 0, harbor, aboard: false));
+        TestClient first = await harness.ConnectSeatedClientAsync(1);
+        TestClient second = await harness.ConnectSeatedClientAsync(2);
+        MatchView opening = (await first.WaitForViewAsync(_ => true)).View;
+        UnitId ship = opening.Own.Units.First(unit => unit.Id.Type == UnitType.Naval && unit.Id.Ordinal == 90).Id;
+        UnitId passenger = opening.Own.Units.First(unit => unit.Id.Type == UnitType.Infantry && unit.Id.Ordinal == 80).Id;
+        Assert.Null(opening.Own.Units.First(unit => unit.Id == passenger).Carrier);
+
+        await first.SendAsync(new ReadyRequest(1, OrderSet.Empty with { Boardings = [new BoardingOrder(passenger, ship)] }));
+        await second.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        SeatViewUpdate next = await first.WaitForViewAsync(update => update.View.TurnNumber == 2);
+
+        Assert.Equal(ship, next.View.Own.Units.First(unit => unit.Id == passenger).Carrier);
+    }
+
+    /// <summary>Another seat that sees the hex never gets a carrier in its view.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat cannot see who is aboard a ship, so a seen unit has no carrier and the encoded view never names one.</para>
+    /// <para>When to use: Runs with the host tests, in process and over a socket.</para>
+    /// <para>Expected outcome: The second seat's view lists the ship as seen, and its encoded text holds no carrier.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="topology">The name of the topology.</param>
+    [Theory]
+    [MemberData(nameof(Topologies))]
+    public async Task AnotherSeatThatSeesTheHexNeverGetsACarrier(string topology)
+    {
+        (HexCell harbor, _) = Harbor();
+        await using var harness = new SessionTestHarness(maps.Map, "HHA", topology: TopologyOf(topology), prepare: state =>
+        {
+            MatchState loaded = WithLoadedShip(state, 0, harbor);
+            MatchUnit home = loaded.Units.First(unit => unit.Owner == Owner.Of(loaded.Seats[1].Id));
+            var watcher = new MatchUnit(new UnitId(loaded.Seats[1].Code, UnitType.Infantry, 85), home.Owner, harbor, home.Origin, 85);
+            return loaded with { Units = [.. loaded.Units, watcher] };
+        });
+        TestClient first = await harness.ConnectSeatedClientAsync(1);
+        TestClient second = await harness.ConnectSeatedClientAsync(2);
+
+        SeatViewUpdate seen = await second.WaitForViewAsync(update => update.View.OtherUnits.Any(unit => unit.Cell == harbor && unit.Id.Type == UnitType.Naval));
+        string text = Encoding.UTF8.GetString(MessageCodec.Encode(seen));
+
+        Assert.DoesNotContain("\"carrier\":\"", text, StringComparison.Ordinal);
+        Assert.NotNull(first);
     }
 }

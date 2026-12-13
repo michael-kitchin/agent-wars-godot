@@ -111,7 +111,6 @@ The list is for the whole game and not only for combat. When you find another bu
 
 #### What Is Not Ported Yet
 
-- **Neutral transports (G3.4).** Neutral's transports do not run.
 - **AI operations and spared owners (G3.5).** The AI's multi-turn operations, and the owners it spares from automatic fire, are not ported.
 - **Tactical battles (G3.7).** A hex is never fought out in a tactical battle, so every melee and siege is rolled strategically.
 - **Knockout consequences.** Clearing the seat's AI memory and its agreements waits for the AI (G3.5) and the agreements (G3.6).
@@ -737,7 +736,7 @@ A missile that is knocked out to Neutral keeps `hold_fire` and does not launch.
 
 ## 9. Sealift and naval transport
 
-Naval units can transport land units across water. Transport uses an explicit cargo assignment model.
+Naval units can transport land units across water. Transport uses an explicit cargo assignment model. The port has one path for every seat, except that a move takes a unit off its carrier for an AI seat and not for a human one (§9.2, `AshoreRules.MoveUnloads`).
 
 ### 9.1 Cargo assignment
 
@@ -763,17 +762,19 @@ That is the start of the next planning window. A reply that launches an operatio
 
 The tick an operation is launched replaces standing orders those units and ships already have. After that tick, a standing order that is not the one the operation assigned releases that unit. A strategic reply's own orders release those units as soon as the reply is applied. A standing order on a loaded ship releases the ship and the units aboard it, and those units stay embarked.
 
-Auto-debark is unchanged: a movement order that leaves the carrier still unloads a non-human land unit at Ready.
+Auto-debark is unchanged: a movement order that leaves the carrier still unloads a non-human land unit at Ready. The port does this in `AshoreRules.UnloadForMoves`, which `HostedMatch.ApplyAiPlan` calls before it checks the rows.
 
 Embark requires a legal embark hex as above. A land seaport with only land around it is not one, but ground units can still unload there. Manual debark is permitted at any coastal or wetland hex, at controlled water seaports, and at land seaports, as §14.1 says (via stack popup or sealift slot `(none)`). Embarked land units cannot receive independent human or tactical movement orders until manually debarked. A standing order does not move embarked infantry or armor and does not advance that order. `explicit_move`, `disembark`, and an air drop still unload. At Ready, every side other than the human auto-debarks when a movement order leaves the carrier (`autoDebarkNonHumanLandUnitIfMovingIndependently`). The human must debark manually first. A loaded Neutral ship uses the landing rule in §14.1 instead of that auto-debark.
 
 ### 9.3 Embarked unit combat
 
+The port decides who sits out a fight with `Cargo.SitsOut`.
+
 Ship cargo can melee on a coastal hex and cannot use ranged fire while embarked. On a water hex it cannot fight at all. Infantry aboard an air unit cannot fight on any terrain.
 
 ### 9.4 Transport loss
 
-A destroyed carrier takes the land units assigned to it. A land unit that has already debarked is not assigned, so it stays.
+A destroyed carrier takes the land units assigned to it (`Cargo` and `CombatLosses` in the port). A land unit that has already debarked is not assigned, so it stays.
 
 - **Strategic.** `applyTransportLossForRemovedNavalUnits` deletes every land unit assigned to a naval or air unit removed by an air strike, a shot-down drop, ranged fire, melee, a ferry whose origin airport is gone, or `destroyAirUnitsWithInvalidBase`. A lost base lists that infantry with the removed air unit. The ferry delete removes the infantry from the match and does not add a playback row.
 - **Tactical.** An air strike, a shot-down drop, and ranged fire do the same for a ship or an air sub-unit. The loss is recorded with that carrier's killers. Melee removes infantry embarked on an air sub-unit the melee removed, with that air sub-unit's killers. Ship cargo that fought in the melee is removed only when the melee itself removed it. A ferry that destroys an air sub-unit because the origin airport is gone also removes its infantry.
