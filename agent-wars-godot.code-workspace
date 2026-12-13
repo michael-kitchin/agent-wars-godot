@@ -5,12 +5,20 @@
 			"path": "."
 		},
 		{
-			"name": "Data",
-			"path": "../../../Data"
+			"name": "agent-wars-godot-map",
+			"path": "../agent-wars-godot-map"
 		},
 		{
 			"name": "agent-wars-public",
 			"path": "../agent-wars-public"
+		},
+		{
+			"name": "Data",
+			"path": "../../../Data"
+		},
+		{
+			"name": "Documents",
+			"path": "C:/Users/mcoyo/Documents"
 		}
 	],
 	"settings": {}
