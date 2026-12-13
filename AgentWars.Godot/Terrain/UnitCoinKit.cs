@@ -1,0 +1,145 @@
+using AgentWars.Core.Units;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Style;
+using Godot;
+
+namespace AgentWars.Godot.Terrain;
+
+/// <summary>The shared meshes, materials and symbol pictures of unit coins.</summary>
+/// <remarks>
+/// <para>Purpose: Makes one mesh for each shape and one material for each color, so a view with hundreds of coins creates no new resource.</para>
+/// <para>When to use: One kit for a <see cref="UnitLayer"/>.</para>
+/// <para>Expected outcome: The same material object for the same color.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed class UnitCoinKit
+{
+    /// <summary>The coin body.</summary>
+    public CylinderMesh Body { get; } = new() { TopRadius = Radius, BottomRadius = Radius, Height = Thickness, RadialSegments = 32, Rings = 1 };
+
+    /// <summary>The raised rim.</summary>
+    public TorusMesh Rim { get; } = new() { InnerRadius = Radius * 0.86f, OuterRadius = Radius, Rings = 32, RingSegments = 6 };
+
+    /// <summary>The flat quad that carries a symbol.</summary>
+    public QuadMesh Symbol { get; } = new() { Size = new Vector2(Radius * 1.25f, Radius * 1.25f), Orientation = PlaneMesh.OrientationEnum.Y };
+
+    /// <summary>The body materials by color and see-through flag.</summary>
+    private readonly Dictionary<(Color, bool), StandardMaterial3D> _bodies = [];
+
+    /// <summary>The rim materials by color and see-through flag.</summary>
+    private readonly Dictionary<(Color, bool), StandardMaterial3D> _rims = [];
+
+    /// <summary>The symbol materials by type, dark flag and see-through flag.</summary>
+    private readonly Dictionary<(string, bool, bool), StandardMaterial3D> _symbols = [];
+
+    /// <summary>The coin radius in world units.</summary>
+    private static readonly float Radius = (float)AgentWars.Presentation.Surface.TokenPlacement.Radius;
+
+    /// <summary>The coin thickness in world units.</summary>
+    private static readonly float Thickness = (float)AgentWars.Presentation.Surface.TokenPlacement.Thickness;
+
+    /// <summary>Gives the body material of a seat color.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reuses one material for every coin of a color.</para>
+    /// <para>When to use: When a coin gets its color.</para>
+    /// <para>Expected outcome: A material.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="color">The seat's bar color.</param>
+    /// <param name="ghost">Whether the coin is a last-seen marker.</param>
+    public StandardMaterial3D BodyOf(RgbColor color, bool ghost) =>
+        Cached(_bodies, (TokenLayer.ToColor(color), ghost), key => Make(key.Item1.Darkened(0.15f), key.Item2, 0.7f));
+
+    /// <summary>Gives the rim material of a seat color.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rim is a lighter shade of the body.</para>
+    /// <para>When to use: When a coin gets its color.</para>
+    /// <para>Expected outcome: A material.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="color">The seat's bar color.</param>
+    /// <param name="ghost">Whether the coin is a last-seen marker.</param>
+    public StandardMaterial3D RimOf(RgbColor color, bool ghost) =>
+        Cached(_rims, (TokenLayer.ToColor(color), ghost), key => Make(key.Item1.Lightened(0.45f), key.Item2, 0.5f));
+
+    /// <summary>Gives the material of a type's symbol.</summary>
+    /// <remarks>
+    /// <para>Purpose: The picture comes from <c>Assets/Units</c>. A mixed pile uses the gray coin and a dark glyph.</para>
+    /// <para>When to use: When a coin shows its top unit.</para>
+    /// <para>Expected outcome: An unshaded material with the picture.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The picture's name: a unit type in lower case, or <c>mixed</c>.</param>
+    /// <param name="dark">Whether to draw the glyph dark, for a mixed pile.</param>
+    /// <param name="ghost">Whether the coin is a last-seen marker.</param>
+    public StandardMaterial3D SymbolOf(string name, bool dark, bool ghost) =>
+        Cached(_symbols, (name, dark, ghost), key =>
+        {
+            var material = new StandardMaterial3D
+            {
+                AlbedoTexture = GD.Load<Texture2D>($"res://Assets/Units/{key.Item1}.svg"),
+                AlbedoColor = key.Item2 ? new Color(0.1f, 0.1f, 0.1f, key.Item3 ? 0.6f : 1f) : new Color(1f, 1f, 1f, key.Item3 ? 0.6f : 1f),
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+                TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
+            };
+            return material;
+        });
+
+    /// <summary>Gives the symbol's picture name of a unit type.</summary>
+    /// <remarks>
+    /// <para>Purpose: The six pictures are named after the types and the mixed pile.</para>
+    /// <para>When to use: When a coin shows its top unit.</para>
+    /// <para>Expected outcome: A lower case name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="type">The unit type.</param>
+    public static string NameOf(UnitType type) => type switch
+    {
+        UnitType.Armor => "armor",
+        UnitType.Naval => "naval",
+        UnitType.Air => "air",
+        UnitType.Missile => "missile",
+        _ => "infantry",
+    };
+
+    /// <summary>Finds or makes an entry of a cache.</summary>
+    /// <remarks>
+    /// <para>Purpose: One line for the three caches.</para>
+    /// <para>When to use: By the material methods.</para>
+    /// <para>Expected outcome: The cached or new material.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <typeparam name="TKey">The key type.</typeparam>
+    /// <param name="cache">The cache.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="make">Makes a new material.</param>
+    private static StandardMaterial3D Cached<TKey>(Dictionary<TKey, StandardMaterial3D> cache, TKey key, Func<TKey, StandardMaterial3D> make) where TKey : notnull
+    {
+        if (!cache.TryGetValue(key, out StandardMaterial3D? material))
+        {
+            material = make(key);
+            cache[key] = material;
+        }
+
+        return material;
+    }
+
+    /// <summary>Makes a coin material.</summary>
+    /// <remarks>
+    /// <para>Purpose: A solid or see-through material in one color.</para>
+    /// <para>When to use: By the body and rim methods.</para>
+    /// <para>Expected outcome: A material.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="color">The color.</param>
+    /// <param name="ghost">Whether it is see-through.</param>
+    /// <param name="roughness">The roughness.</param>
+    private static StandardMaterial3D Make(Color color, bool ghost, float roughness) => new()
+    {
+        AlbedoColor = ghost ? new Color(color, 0.5f) : color,
+        Roughness = roughness,
+        Transparency = ghost ? BaseMaterial3D.TransparencyEnum.Alpha : BaseMaterial3D.TransparencyEnum.Disabled,
+    };
+}
