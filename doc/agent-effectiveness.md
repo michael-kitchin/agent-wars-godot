@@ -166,3 +166,9 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Order sets in the host and commanders | 3 | 0 | 0 | 0 | |
 | Scripted seats fight | 1 | 0 | 0 | 0 | |
 | Remaining documents | 0 | 0 | 0 | 0 | |
+
+## G3.4 Sealift and Airlift
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Boarding, slot edits, landings and Neutral transports exported from the reference | 0 | 0 | 0 | 0 | |
