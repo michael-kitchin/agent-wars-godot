@@ -188,7 +188,7 @@ public static class ProductionPass
             }
 
             bool border = _map.Hexes.TryGetValue(hex, out StrategicHex? strategic) && strategic.Role == HexRole.NeutralBorder;
-            ImmutableArray<HexCell> fortifiable = Fortifications.FortifiableCells(_map, _state, hex, new HashSet<HexCell>());
+            ImmutableArray<HexCell> fortifiable = Fortifications.FortifiableCells(_map, _state, hex);
             int fortifiableLeft = border ? 0 : fortifiable.Length;
             int points = production.StoredPoints + (border ? 0 : infra.UrbanCells);
             if (!IsBuildable(seat, hex))
@@ -299,7 +299,7 @@ public static class ProductionPass
         {
             var run = new HexRun(production, points, fortifiableLeft);
             MapRules rules = _map.Profile.Rules;
-            ImmutableArray<QueueItem> available = BuildRules.AvailableItems(_map, _state, hex, new HashSet<HexCell>());
+            ImmutableArray<QueueItem> available = BuildRules.AvailableItems(_map, _state, hex);
             Dictionary<UnitType, int> simulated = Enum.GetValues<UnitType>().ToDictionary(type => type, type => _counts.GetValueOrDefault((seat, type)));
             for (int step = 0; step < MaxLoopSteps; step++)
             {

@@ -58,15 +58,6 @@ public static class SeatEdits
     /// </remarks>
     public const string NoSuchSeat = "That side is not in this match.";
 
-    /// <summary>The rubble cells the queue rules see until combat adds rubble to the match.</summary>
-    /// <remarks>
-    /// <para>Purpose: A queue edit takes the rubble set as an input.</para>
-    /// <para>When to use: By the queue edits.</para>
-    /// <para>Expected outcome: An empty set.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static readonly IReadOnlySet<Geometry.HexCell> NoRubble = new HashSet<Geometry.HexCell>();
-
     /// <summary>Applies one edit for one seat.</summary>
     /// <remarks>
     /// <para>Purpose: Dispatches to the rule for the kind of edit.</para>
@@ -93,7 +84,7 @@ public static class SeatEdits
         {
             AssignOrderEdit assign => Orders(state, seat, () => StandingOrderAssignment.Assign(map, state, Owner.Of(seat), Request(assign))),
             CancelOrderEdit cancel => Orders(state, seat, () => StandingOrderAssignment.Cancel(state, Owner.Of(seat), cancel.Unit)),
-            SetQueueEdit queue => Queue(BuildQueueEdits.SetQueue(map, state, seat, queue.Cell, queue.Entries, NoRubble)),
+            SetQueueEdit queue => Queue(BuildQueueEdits.SetQueue(map, state, seat, queue.Cell, queue.Entries)),
             KeepBuildingEdit keep => Queue(BuildQueueEdits.SetKeepBuilding(map, state, seat, keep.Cell, keep.KeepBuilding)),
             PlaceHireEdit hire => Hire(HireOrders.Place(map, state, seat, new HireRequest(hire.Hiring, hire.Cell, hire.Type, hire.Count, hire.NeutralUnit))),
             RemoveHireEdit remove => Hire(HireOrders.Remove(state, seat, remove.Number)),

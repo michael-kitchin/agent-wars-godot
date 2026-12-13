@@ -142,7 +142,7 @@ public sealed class ControlAndProductionTests
     public void AFortifiedHexKeepsItsController()
     {
         (GameMap map, MatchState state, HexCell hex) = Start();
-        HexCell cell = Fortifications.FortifiableCells(map, state, hex, new HashSet<HexCell>())[0];
+        HexCell cell = Fortifications.FortifiableCells(map, state, hex)[0];
         MatchState fortified = state with { FortifiedCells = state.FortifiedCells.SetItem(hex, [cell]), Units = [state.Units.First(unit => unit.Owner == Owner.Of(new SeatId(2))) with { Cell = hex }] };
         Assert.Empty(ControlResolution.Resolve(fortified, new Dictionary<Owner, ImmutableSortedSet<HexCell>>()).Changes);
     }
@@ -238,9 +238,9 @@ public sealed class ControlAndProductionTests
         Assert.Equal(2, first.FortifiedCells[hex].Count);
         Assert.Equal(first.FortifiedCells[hex], second.FortifiedCells[hex]);
         Assert.Equal(2, reports[0].Fortifications);
-        Assert.Equal(first.FortifiedCells[hex], FortificationPlacement.Pick(new SeededRandomSources(), state.Seed, state.TurnNumber, hex, Fortifications.FortifiableCells(map, state, hex, new HashSet<HexCell>()), 2).ToImmutableSortedSet());
+        Assert.Equal(first.FortifiedCells[hex], FortificationPlacement.Pick(new SeededRandomSources(), state.Seed, state.TurnNumber, hex, Fortifications.FortifiableCells(map, state, hex), 2).ToImmutableSortedSet());
 
-        ImmutableSortedSet<HexCell> all = [.. Fortifications.FortifiableCells(map, state, hex, new HashSet<HexCell>())];
+        ImmutableSortedSet<HexCell> all = [.. Fortifications.FortifiableCells(map, state, hex)];
         MatchState full = Queue(state with { FortifiedCells = state.FortifiedCells.SetItem(hex, all) }, hex, 0, null, (QueueItem.Fortification, 1));
         (MatchState paused, ImmutableArray<ProductionReport> pauses) = Produce(map, full);
         Assert.Equal([QueuePauseReason.AllCellsFortified], Assert.Single(pauses[0].NewlyPaused).Reasons);

@@ -109,3 +109,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Exported combat turns, fire and weather | 0 | 0 | 0 | 0 | |
 | Bonuses, the calendar, weather and majority areas | 2 | 0 | 0 | 0 | |
 | Weather in moves and routes, tech in mercenary prices | 1 | 0 | 0 | 0 | |
+| Rubble, damage and queue pruning | 1 | 0 | 0 | 0 | |

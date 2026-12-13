@@ -130,7 +130,7 @@ public sealed class HostSessionEditTests(MapFixture maps) : IClassFixture<MapFix
         HexCell hex = default;
         await using var harness = new SessionTestHarness(maps.Map, "HH", prepare: state =>
         {
-            hex = state.Control.First(pair => pair.Value == Owner.Of(new SeatId(1)) && BuildRules.AvailableItems(maps.Map, state, pair.Key, new HashSet<HexCell>()) is var items && items.Contains(QueueItem.Infantry) && !items.Contains(QueueItem.Naval)).Key;
+            hex = state.Control.First(pair => pair.Value == Owner.Of(new SeatId(1)) && BuildRules.AvailableItems(maps.Map, state, pair.Key) is var items && items.Contains(QueueItem.Infantry) && !items.Contains(QueueItem.Naval)).Key;
             return state;
         });
         TestClient first = await harness.ConnectSeatedClientAsync(1);

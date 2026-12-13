@@ -56,7 +56,7 @@ public static class HireRules
         bool hexAdvanced = techOn && TechRules.IsAdvanced(map, hex);
         ImmutableArray<RaiseOption> options =
         [
-            .. BuildRules.AvailableItems(map, state, hex, ImmutableHashSet<HexCell>.Empty)
+            .. BuildRules.AvailableItems(map, state, hex)
                 .Select(BuildRules.UnitTypeOf)
                 .OfType<UnitType>()
                 .Where(type => MercenaryPrices.IsHireable(type) && BuildRules.UnitCost(rules, type) <= capacity)

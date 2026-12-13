@@ -47,7 +47,7 @@ public sealed class FortificationsTests
     public void AllUrbanCellsCanBeFortifiedAtFirst()
     {
         (GameMap map, MatchState state, HexCell hex) = Start();
-        ImmutableArray<HexCell> cells = Fortifications.FortifiableCells(map, state, hex, new HashSet<HexCell>());
+        ImmutableArray<HexCell> cells = Fortifications.FortifiableCells(map, state, hex);
         Assert.Equal(map.Hexes[hex].Infrastructure.UrbanCells, cells.Length);
         Assert.Equal(cells.Order(), cells);
         Assert.Equal(0, Fortifications.FortifiedCount(state, hex));
@@ -64,9 +64,9 @@ public sealed class FortificationsTests
     public void AFortifiedCellLeavesTheList()
     {
         (GameMap map, MatchState state, HexCell hex) = Start();
-        HexCell cell = Fortifications.FortifiableCells(map, state, hex, new HashSet<HexCell>())[0];
+        HexCell cell = Fortifications.FortifiableCells(map, state, hex)[0];
         MatchState fortified = state with { FortifiedCells = state.FortifiedCells.Add(hex, [cell]) };
-        ImmutableArray<HexCell> cells = Fortifications.FortifiableCells(map, fortified, hex, new HashSet<HexCell>());
+        ImmutableArray<HexCell> cells = Fortifications.FortifiableCells(map, fortified, hex);
         Assert.DoesNotContain(cell, cells);
         Assert.Equal(map.Hexes[hex].Infrastructure.UrbanCells - 1, cells.Length);
         Assert.Equal(1, Fortifications.FortifiedCount(fortified, hex));
@@ -83,13 +83,13 @@ public sealed class FortificationsTests
     public void RubbleCellsCannotBeFortified()
     {
         (GameMap map, MatchState state, HexCell hex) = Start();
-        ImmutableArray<HexCell> all = Fortifications.FortifiableCells(map, state, hex, new HashSet<HexCell>());
-        var rubble = new HashSet<HexCell> { all[0] };
-        ImmutableArray<HexCell> afterRubble = Fortifications.FortifiableCells(map, state, hex, rubble);
+        ImmutableArray<HexCell> all = Fortifications.FortifiableCells(map, state, hex);
+        ImmutableSortedDictionary<HexCell, TacticalFeatures> rubble = ImmutableSortedDictionary<HexCell, TacticalFeatures>.Empty.Add(all[0], new TacticalFeatures(true, false, false));
+        ImmutableArray<HexCell> afterRubble = Fortifications.FortifiableCells(map, state with { Rubble = rubble }, hex);
         Assert.DoesNotContain(all[0], afterRubble);
         Assert.Equal(all.Length - 1, afterRubble.Length);
 
         MatchState fortified = state with { FortifiedCells = state.FortifiedCells.Add(hex, [all[1]]) };
-        Assert.Equal(all.Length - 2, Fortifications.FortifiableCells(map, fortified, hex, rubble).Length);
+        Assert.Equal(all.Length - 2, Fortifications.FortifiableCells(map, fortified with { Rubble = rubble }, hex).Length);
     }
 }

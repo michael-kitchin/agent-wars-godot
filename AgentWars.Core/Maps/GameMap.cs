@@ -43,4 +43,13 @@ public sealed record GameMap(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public FrozenDictionary<HexCell, string> MajorityAreas { get; init; } = FrozenDictionary<HexCell, string>.Empty;
+
+    /// <summary>The tactical cells that have a feature, for each strategic hex, in cell order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets damage and recounts avoid scanning every tactical cell.</para>
+    /// <para>When to use: Through <c>CellFeatures</c>.</para>
+    /// <para>Expected outcome: Filled by the loader. A hex without feature cells has no entry.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public FrozenDictionary<HexCell, ImmutableArray<HexCell>> FeatureCells { get; init; } = FrozenDictionary<HexCell, ImmutableArray<HexCell>>.Empty;
 }

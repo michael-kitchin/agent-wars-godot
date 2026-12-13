@@ -30,15 +30,6 @@ public sealed class BuildQueueEditsTests
     /// </remarks>
     private static readonly SeatId One = new(1);
 
-    /// <summary>The empty set of rubble cells.</summary>
-    /// <remarks>
-    /// <para>Purpose: No match has rubble yet.</para>
-    /// <para>When to use: By the tests below.</para>
-    /// <para>Expected outcome: An empty set.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static readonly HashSet<HexCell> NoRubble = [];
-
     /// <summary>Starts a match and gives seat 1 a hex with a port, an airport and many urban cells.</summary>
     /// <remarks>
     /// <para>Purpose: Gives each test a map, a state and a hex that seat 1 controls.</para>
@@ -94,7 +85,7 @@ public sealed class BuildQueueEditsTests
     public void ACountIsLimitedAndNeighborsStayApart()
     {
         (GameMap map, MatchState state, HexCell hex) = Start();
-        BuildQueueEditResult result = BuildQueueEdits.SetQueue(map, state, One, hex, Queue((QueueItem.Naval, 1), (QueueItem.Infantry, 120), (QueueItem.Infantry, 0)), NoRubble);
+        BuildQueueEditResult result = BuildQueueEdits.SetQueue(map, state, One, hex, Queue((QueueItem.Naval, 1), (QueueItem.Infantry, 120), (QueueItem.Infantry, 0)));
         Assert.True(result.Succeeded);
         Assert.Equal([(QueueItem.Naval, 1), (QueueItem.Infantry, 99), (QueueItem.Infantry, 1)], Entries(result.State, hex));
     }
@@ -111,7 +102,7 @@ public sealed class BuildQueueEditsTests
     {
         (GameMap map, MatchState state, HexCell hex) = Start();
         MatchState withPoints = state.WithProduction(hex, new HexProduction([], 17, null));
-        BuildQueueEditResult result = BuildQueueEdits.SetQueue(map, withPoints, One, hex, Queue((QueueItem.Infantry, 2)), NoRubble);
+        BuildQueueEditResult result = BuildQueueEdits.SetQueue(map, withPoints, One, hex, Queue((QueueItem.Infantry, 2)));
         Assert.Equal(17, result.State.Production[hex].StoredPoints);
         Assert.Equal([(QueueItem.Infantry, 2)], Entries(result.State, hex));
     }
@@ -128,7 +119,7 @@ public sealed class BuildQueueEditsTests
     {
         (GameMap map, MatchState state, HexCell hex) = Start();
         MatchState inland = state with { Infrastructure = state.Infrastructure.SetItem(hex, new HexInfrastructure(10, 0, 0)) };
-        BuildQueueEditResult result = BuildQueueEdits.SetQueue(map, inland, One, hex, Queue((QueueItem.Naval, 1), (QueueItem.Infantry, 120)), NoRubble);
+        BuildQueueEditResult result = BuildQueueEdits.SetQueue(map, inland, One, hex, Queue((QueueItem.Naval, 1), (QueueItem.Infantry, 120)));
         Assert.True(result.Succeeded);
         Assert.Equal([(QueueItem.Infantry, 99)], Entries(result.State, hex));
         SkippedEntry skipped = Assert.Single(result.Skipped);
@@ -147,16 +138,16 @@ public sealed class BuildQueueEditsTests
     public void ASeaportWithoutSeaAccessKeepsQueuedShips()
     {
         (GameMap map, MatchState state, HexCell hex) = Start();
-        BuildQueueEditResult queued = BuildQueueEdits.SetQueue(map, state, One, hex, Queue((QueueItem.Naval, 3), (QueueItem.Infantry, 1)), NoRubble);
+        BuildQueueEditResult queued = BuildQueueEdits.SetQueue(map, state, One, hex, Queue((QueueItem.Naval, 3), (QueueItem.Infantry, 1)));
         Assert.Equal([(QueueItem.Naval, 3), (QueueItem.Infantry, 1)], Entries(queued.State, hex));
 
         GameMap landlocked = map with { Hexes = map.Hexes.SetItem(hex, map.Hexes[hex] with { HasSeaAccess = false }) };
-        Assert.DoesNotContain(QueueItem.Naval, BuildRules.AvailableItems(landlocked, queued.State, hex, NoRubble));
-        BuildQueueEditResult again = BuildQueueEdits.SetQueue(landlocked, queued.State, One, hex, Queue((QueueItem.Infantry, 2), (QueueItem.Naval, 9), (QueueItem.Armor, 1)), NoRubble);
+        Assert.DoesNotContain(QueueItem.Naval, BuildRules.AvailableItems(landlocked, queued.State, hex));
+        BuildQueueEditResult again = BuildQueueEdits.SetQueue(landlocked, queued.State, One, hex, Queue((QueueItem.Infantry, 2), (QueueItem.Naval, 9), (QueueItem.Armor, 1)));
         Assert.Equal([(QueueItem.Infantry, 2), (QueueItem.Naval, 3), (QueueItem.Armor, 1)], Entries(again.State, hex));
         Assert.Equal("Ships cannot be built here: this seaport has no water or coast next to it.", Assert.Single(again.Skipped).Reason);
 
-        BuildQueueEditResult none = BuildQueueEdits.SetQueue(landlocked, state, One, hex, Queue((QueueItem.Naval, 1), (QueueItem.Infantry, 1)), NoRubble);
+        BuildQueueEditResult none = BuildQueueEdits.SetQueue(landlocked, state, One, hex, Queue((QueueItem.Naval, 1), (QueueItem.Infantry, 1)));
         Assert.Equal([(QueueItem.Infantry, 1)], Entries(none.State, hex));
     }
 
@@ -171,14 +162,14 @@ public sealed class BuildQueueEditsTests
     public void KeepBuildingFollowsTheLastEntry()
     {
         (GameMap map, MatchState state, HexCell hex) = Start();
-        MatchState queued = BuildQueueEdits.SetQueue(map, state, One, hex, Queue((QueueItem.Infantry, 3)), NoRubble).State;
+        MatchState queued = BuildQueueEdits.SetQueue(map, state, One, hex, Queue((QueueItem.Infantry, 3))).State;
         BuildQueueEditResult armed = BuildQueueEdits.SetKeepBuilding(map, queued, One, hex, true);
         Assert.Equal(QueueItem.Infantry, armed.State.Production[hex].KeepBuilding);
         MatchState withPoints = armed.State.WithProduction(hex, armed.State.Production[hex] with { StoredPoints = 11 });
-        MatchState changed = BuildQueueEdits.SetQueue(map, withPoints, One, hex, Queue((QueueItem.Armor, 3)), NoRubble).State;
+        MatchState changed = BuildQueueEdits.SetQueue(map, withPoints, One, hex, Queue((QueueItem.Armor, 3))).State;
         Assert.Equal(QueueItem.Armor, changed.Production[hex].KeepBuilding);
         Assert.Equal(11, changed.Production[hex].StoredPoints);
-        MatchState emptied = BuildQueueEdits.SetQueue(map, changed, One, hex, [], NoRubble).State;
+        MatchState emptied = BuildQueueEdits.SetQueue(map, changed, One, hex, []).State;
         Assert.Null(emptied.Production[hex].KeepBuilding);
         BuildQueueEditResult refused = BuildQueueEdits.SetKeepBuilding(map, emptied, One, hex, true);
         Assert.Equal("Keep building requires at least one queued unit.", refused.Refusal);
@@ -216,15 +207,15 @@ public sealed class BuildQueueEditsTests
     {
         (GameMap map, MatchState state, HexCell hex) = Start();
         ImmutableArray<QueueEntry> entries = Queue((QueueItem.Infantry, 1));
-        BuildQueueEditResult other = BuildQueueEdits.SetQueue(map, state, new SeatId(2), hex, entries, NoRubble);
+        BuildQueueEditResult other = BuildQueueEdits.SetQueue(map, state, new SeatId(2), hex, entries);
         Assert.Equal("Only the controlling player can edit this build queue.", other.Refusal);
         Assert.Same(state, other.State);
         MatchState nobody = state with { Control = state.Control.Remove(hex) };
         Assert.Equal("Only the controlling player can edit this build queue.", BuildQueueEdits.SetKeepBuilding(map, nobody, One, hex, false).Refusal);
         MatchState resolving = state with { Phase = MatchPhase.Resolving };
-        Assert.Equal("Build queue can only be edited during planning phase.", BuildQueueEdits.SetQueue(map, resolving, One, hex, entries, NoRubble).Refusal);
+        Assert.Equal("Build queue can only be edited during planning phase.", BuildQueueEdits.SetQueue(map, resolving, One, hex, entries).Refusal);
         Assert.Equal("Build queue can only be edited during planning phase.", BuildQueueEdits.SetKeepBuilding(map, resolving, One, hex, true).Refusal);
-        Assert.Equal("That hex is not on the map.", BuildQueueEdits.SetQueue(map, state, One, HexCell.Parse("83391afffffffff"), entries, NoRubble).Refusal);
+        Assert.Equal("That hex is not on the map.", BuildQueueEdits.SetQueue(map, state, One, HexCell.Parse("83391afffffffff"), entries).Refusal);
     }
 
     /// <summary>A hex with no production refuses a queue with entries.</summary>
@@ -239,12 +230,12 @@ public sealed class BuildQueueEditsTests
     {
         (GameMap map, MatchState state, HexCell hex) = Start();
         MatchState empty = state with { Infrastructure = state.Infrastructure.SetItem(hex, new HexInfrastructure(0, 0, 0)) };
-        Assert.Empty(BuildRules.AvailableItems(map, empty, hex, NoRubble));
-        Assert.Equal("Cannot build here: insufficient production capacity or infrastructure.", BuildQueueEdits.SetQueue(map, empty, One, hex, Queue((QueueItem.Infantry, 1)), NoRubble).Refusal);
-        Assert.True(BuildQueueEdits.SetQueue(map, empty, One, hex, [], NoRubble).Succeeded);
+        Assert.Empty(BuildRules.AvailableItems(map, empty, hex));
+        Assert.Equal("Cannot build here: insufficient production capacity or infrastructure.", BuildQueueEdits.SetQueue(map, empty, One, hex, Queue((QueueItem.Infantry, 1))).Refusal);
+        Assert.True(BuildQueueEdits.SetQueue(map, empty, One, hex, []).Succeeded);
 
         GameMap border = map with { Hexes = map.Hexes.SetItem(hex, map.Hexes[hex] with { Role = HexRole.NeutralBorder }) };
-        Assert.Empty(BuildRules.AvailableItems(border, state, hex, NoRubble));
+        Assert.Empty(BuildRules.AvailableItems(border, state, hex));
     }
 
     /// <summary>The available items follow the urban cells, the airport and the fortifiable cells.</summary>
@@ -259,9 +250,9 @@ public sealed class BuildQueueEditsTests
     {
         (GameMap map, MatchState state, HexCell hex) = Start();
         int urban = map.Hexes[hex].Infrastructure.UrbanCells;
-        Assert.Equal(urban > 0, BuildRules.AvailableItems(map, state, hex, NoRubble).Contains(QueueItem.Fortification));
+        Assert.Equal(urban > 0, BuildRules.AvailableItems(map, state, hex).Contains(QueueItem.Fortification));
         MatchState small = state with { Infrastructure = state.Infrastructure.SetItem(hex, new HexInfrastructure(1, 0, 0)) };
-        ImmutableArray<QueueItem> items = BuildRules.AvailableItems(map, small, hex, NoRubble);
+        ImmutableArray<QueueItem> items = BuildRules.AvailableItems(map, small, hex);
         Assert.Equal(QueueItem.Infantry, items[0]);
         Assert.Equal(QueueItem.Credits, items[^1]);
         Assert.DoesNotContain(QueueItem.Air, items);
@@ -269,13 +260,13 @@ public sealed class BuildQueueEditsTests
         MatchState big = state with { Infrastructure = state.Infrastructure.SetItem(hex, new HexInfrastructure(40, 1, 1)) };
         Assert.Equal(
             [QueueItem.Infantry, QueueItem.Armor, QueueItem.Naval, QueueItem.Air, QueueItem.Missile],
-            BuildRules.AvailableItems(map, big, hex, NoRubble).Where(item => BuildRules.UnitTypeOf(item) is not null));
+            BuildRules.AvailableItems(map, big, hex).Where(item => BuildRules.UnitTypeOf(item) is not null));
 
-        ImmutableSortedSet<HexCell> all = [.. Fortifications.FortifiableCells(map, big, hex, NoRubble)];
+        ImmutableSortedSet<HexCell> all = [.. Fortifications.FortifiableCells(map, big, hex)];
         MatchState fortified = big with { FortifiedCells = big.FortifiedCells.SetItem(hex, all) };
-        Assert.Equal(all.Count > 0, BuildRules.AvailableItems(map, fortified, hex, NoRubble).Contains(QueueItem.Fortification));
+        Assert.Equal(all.Count > 0, BuildRules.AvailableItems(map, fortified, hex).Contains(QueueItem.Fortification));
         MatchState noFortified = big;
-        Assert.DoesNotContain(QueueItem.Fortification, BuildRules.AvailableItems(map, noFortified, hex, new HashSet<HexCell>(all)));
+        Assert.DoesNotContain(QueueItem.Fortification, BuildRules.AvailableItems(map, noFortified with { Rubble = all.ToImmutableSortedDictionary(cell => cell, _ => new TacticalFeatures(true, false, false)) }, hex));
     }
 
     /// <summary>A Credits item costs the map's infantry price and pays the global one.</summary>
@@ -315,7 +306,7 @@ public sealed class BuildQueueEditsTests
         MatchUnit unit = state.Units.First(candidate => candidate.Owner == Owner.Of(One));
         MatchState moved = state with { Units = state.Units.Replace(unit, unit with { Cell = hex }) };
         Assert.True(BuildRules.IsBuildable(moved, One, hex));
-        ImmutableSortedSet<HexCell> cell = [Fortifications.FortifiableCells(map, state, hex, NoRubble)[0]];
+        ImmutableSortedSet<HexCell> cell = [Fortifications.FortifiableCells(map, state, hex)[0]];
         MatchState fortified = state with { FortifiedCells = state.FortifiedCells.SetItem(hex, cell) };
         Assert.True(BuildRules.IsBuildable(fortified, new SeatId(2), hex));
     }

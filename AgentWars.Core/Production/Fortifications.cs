@@ -41,16 +41,14 @@ public static class Fortifications
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The match state.</param>
     /// <param name="hex">The strategic hex.</param>
-    /// <param name="rubble">The tactical cells that are rubble.</param>
-    public static ImmutableArray<HexCell> FortifiableCells(GameMap map, MatchState state, HexCell hex, IReadOnlySet<HexCell> rubble)
+    public static ImmutableArray<HexCell> FortifiableCells(GameMap map, MatchState state, HexCell hex)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(rubble);
         GameLog.Trace("Listing the fortifiable cells of {0}", hex);
         state.FortifiedCells.TryGetValue(hex, out ImmutableSortedSet<HexCell>? fortified);
         return [.. HexGrid.Children(hex, map.Profile.Resolutions.Tactical)
-            .Where(cell => map.TacticalCells.TryGetValue(cell, out TacticalCell found) && found.IsUrban && !rubble.Contains(cell) && fortified?.Contains(cell) != true)
+            .Where(cell => map.TacticalCells.TryGetValue(cell, out TacticalCell found) && found.IsUrban && !state.Rubble.ContainsKey(cell) && fortified?.Contains(cell) != true)
             .Order()];
     }
 }
