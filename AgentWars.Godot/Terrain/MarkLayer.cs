@@ -112,7 +112,7 @@ internal sealed class MarkLayer : IGroundLayer
         int column = TerrainColumns.IndexOf(frame, center.X);
         PlanePoint[] ring = [.. HexGrid.Boundary(marks.Cell).Select(point => Aligned(frame.WorldAt(point), center, frame.WorldWidth))];
         double radius = ring.Average(point => Math.Sqrt(Math.Pow(point.X - center.X, 2) + Math.Pow(point.Y - center.Z, 2)));
-        double size = Math.Clamp(radius * 0.035, 0.15, 0.45);
+        double size = Math.Clamp(radius * 0.09, 0.5, 1.3);
         MarkMesh Mesh(string kind)
         {
             if (!meshes.TryGetValue((column, kind), out MarkMesh? mesh))
@@ -136,7 +136,9 @@ internal sealed class MarkLayer : IGroundLayer
             {
                 double x = center.X + ((index - (Math.Min(start, MaxShapes) - 1) / 2.0) * size * 2.4);
                 bool lost = index >= now;
-                Mesh(lost ? "rubble" : kind).AddShape(shape, x, center.Z + (radius * row), size, lost ? new Color(0.35f, 0.18f, 0.16f) : color);
+                MarkMesh target = Mesh(lost ? "rubble" : kind);
+                target.AddShape(shape, x, center.Z + (radius * row), size * 1.35, new Color(0.05f, 0.07f, 0.1f), 0.0);
+                target.AddShape(shape, x, center.Z + (radius * row), size, lost ? new Color(0.55f, 0.25f, 0.2f) : color, 0.08);
             }
         }
 
@@ -215,7 +217,8 @@ internal sealed class MarkLayer : IGroundLayer
         /// <param name="z">The center Z.</param>
         /// <param name="size">The half width.</param>
         /// <param name="color">The color.</param>
-        public void AddShape(int shape, double x, double z, double size, Color color)
+        /// <param name="lift">How far above the line of marks the triangle is raised, so an outline can lie under a shape.</param>
+        public void AddShape(int shape, double x, double z, double size, Color color, double lift)
         {
             (double, double)[] corners = shape switch
             {
@@ -225,7 +228,7 @@ internal sealed class MarkLayer : IGroundLayer
             };
             for (int index = 1; index < corners.Length - 1; index++)
             {
-                AddTriangle((x + corners[0].Item1, z + corners[0].Item2), (x + corners[index].Item1, z + corners[index].Item2), (x + corners[index + 1].Item1, z + corners[index + 1].Item2), color);
+                AddTriangle((x + corners[0].Item1, z + corners[0].Item2), (x + corners[index].Item1, z + corners[index].Item2), (x + corners[index + 1].Item1, z + corners[index + 1].Item2), color, lift);
             }
         }
 
@@ -256,8 +259,8 @@ internal sealed class MarkLayer : IGroundLayer
             (double, double) b = (from.X + nx, from.Y + nz);
             (double, double) c = (to.X + nx, to.Y + nz);
             (double, double) d = (to.X - nx, to.Y - nz);
-            AddTriangle(a, b, c, color);
-            AddTriangle(a, c, d, color);
+            AddTriangle(a, b, c, color, 0.0);
+            AddTriangle(a, c, d, color, 0.0);
         }
 
         /// <summary>Makes the mesh.</summary>
@@ -289,11 +292,12 @@ internal sealed class MarkLayer : IGroundLayer
         /// <param name="b">The second corner.</param>
         /// <param name="c">The third corner.</param>
         /// <param name="color">The color.</param>
-        private void AddTriangle((double X, double Z) a, (double X, double Z) b, (double X, double Z) c, Color color)
+        /// <param name="lift">How far above the line of marks the triangle is raised, so an outline can lie under a shape.</param>
+        private void AddTriangle((double X, double Z) a, (double X, double Z) b, (double X, double Z) c, Color color, double lift)
         {
             foreach ((double x, double z) in new[] { a, b, c })
             {
-                _vertices.Add(new Vector3((float)x, (float)(_ground.HeightAt(x, z) + Lift), (float)z));
+                _vertices.Add(new Vector3((float)x, (float)(_ground.HeightAt(x, z) + Lift + lift), (float)z));
                 _colors.Add(color);
             }
         }
