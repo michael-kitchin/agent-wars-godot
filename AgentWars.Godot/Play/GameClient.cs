@@ -392,6 +392,7 @@ public sealed partial class GameClient : Node
         _chrome = new MatchChrome { Name = "MatchChrome" };
         _chrome.ReadyChosen += OnReadyChosen;
         _lobbyRoot.AddChild(_chrome);
+        _chrome.Attach(_map.Input);
         _loading.Visible = false;
         GameLog.Info("Match on {0} started", started.Loaded.Map.Profile.Id);
     }
@@ -442,7 +443,7 @@ public sealed partial class GameClient : Node
         if (lastView is not null)
         {
             _lastSeats = seats;
-            _chrome?.Update(_loaded!.Map, lastView, seats, viewer);
+            _chrome?.Update(_loaded!.Map, lastView, board!, seats, viewer);
         }
     }
 

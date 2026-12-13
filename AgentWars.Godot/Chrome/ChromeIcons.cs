@@ -1,0 +1,170 @@
+using Godot;
+
+namespace AgentWars.Godot.Chrome;
+
+/// <summary>Small icons drawn in code for the interface.</summary>
+/// <remarks>
+/// <para>Purpose: The chevrons, the cross and the check mark of the panels and check boxes need no image files. Each icon is a white line drawing with soft edges, so a control can tint it.</para>
+/// <para>When to use: Ask for an icon when a control is built. Each one is made once and shared.</para>
+/// <para>Expected outcome: A texture of 16 by 16 pixels.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal static class ChromeIcons
+{
+    /// <summary>The side of every icon in pixels.</summary>
+    private const int Size = 16;
+
+    /// <summary>The icons made so far, by name.</summary>
+    private static readonly Dictionary<string, ImageTexture> Made = [];
+
+    /// <summary>A chevron that points up.</summary>
+    /// <remarks>
+    /// <para>Purpose: The expand control of the selection panel while it is compact.</para>
+    /// <para>When to use: On a button.</para>
+    /// <para>Expected outcome: A white chevron.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture ChevronUp => Of("up", [(3f, 10f, 8f, 5f), (8f, 5f, 13f, 10f)]);
+
+    /// <summary>A chevron that points down.</summary>
+    /// <remarks>
+    /// <para>Purpose: The expand control while the panel is expanded.</para>
+    /// <para>When to use: On a button.</para>
+    /// <para>Expected outcome: A white chevron.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture ChevronDown => Of("down", [(3f, 5f, 8f, 10f), (8f, 10f, 13f, 5f)]);
+
+    /// <summary>A cross.</summary>
+    /// <remarks>
+    /// <para>Purpose: Close controls and cancel controls.</para>
+    /// <para>When to use: On a button.</para>
+    /// <para>Expected outcome: A white cross.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Cross => Of("cross", [(4f, 4f, 12f, 12f), (12f, 4f, 4f, 12f)]);
+
+    /// <summary>A check mark.</summary>
+    /// <remarks>
+    /// <para>Purpose: A ticked check box or a selected toggle.</para>
+    /// <para>When to use: On a check box or a toggle.</para>
+    /// <para>Expected outcome: A white tick.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Check => Of("check", [(3f, 8.5f, 6.5f, 12f), (6.5f, 12f, 13f, 4.5f)]);
+
+    /// <summary>The picture of an unticked check box.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hollow rounded square with a light border, so a check box reads as a control on the dark panels.</para>
+    /// <para>When to use: As the unchecked icon of the theme's check box.</para>
+    /// <para>Expected outcome: A texture of 22 by 22 pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture CheckBoxOff => BoxOf(false);
+
+    /// <summary>The picture of a ticked check box.</summary>
+    /// <remarks>
+    /// <para>Purpose: A gold rounded square with a dark tick, so the checked state shows at a glance.</para>
+    /// <para>When to use: As the checked icon of the theme's check box.</para>
+    /// <para>Expected outcome: A texture of 22 by 22 pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture CheckBoxOn => BoxOf(true);
+
+    /// <summary>Draws a check box with a border, and a tick when it is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Uses the distance to a rounded square for a smooth border, and the tick's segments for the mark.</para>
+    /// <para>When to use: By <see cref="CheckBoxOff"/> and <see cref="CheckBoxOn"/>.</para>
+    /// <para>Expected outcome: The same texture for the same state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="on">Whether the box is ticked.</param>
+    private static ImageTexture BoxOf(bool on)
+    {
+        string name = on ? "box-on" : "box-off";
+        if (Made.TryGetValue(name, out ImageTexture? known))
+        {
+            return known;
+        }
+
+        const int side = 22;
+        const float half = side / 2f;
+        Color border = on ? new Color(0.949f, 0.757f, 0.306f) : new Color(0.718f, 0.769f, 0.831f);
+        Color fill = on ? border : new Color(0.059f, 0.09f, 0.133f);
+        (float, float, float, float)[] tick = [(5f, 11.5f, 9.5f, 16f), (9.5f, 16f, 17f, 6.5f)];
+        Image image = Image.CreateEmpty(side, side, false, Image.Format.Rgba8);
+        for (int y = 0; y < side; y++)
+        {
+            for (int x = 0; x < side; x++)
+            {
+                float qx = Math.Abs(x + 0.5f - half) - (half - 5f);
+                float qy = Math.Abs(y + 0.5f - half) - (half - 5f);
+                float distance = MathF.Sqrt((Math.Max(qx, 0f) * Math.Max(qx, 0f)) + (Math.Max(qy, 0f) * Math.Max(qy, 0f))) + Math.Min(Math.Max(qx, qy), 0f) - 4f;
+                float inside = Math.Clamp(0.5f - distance, 0f, 1f);
+                Color color = distance < -2f ? fill : border;
+                if (on)
+                {
+                    float mark = Math.Clamp(1.9f - tick.Min(segment => DistanceToSegment(x + 0.5f, y + 0.5f, segment)), 0f, 1f);
+                    color = color.Lerp(new Color(0.059f, 0.09f, 0.133f), mark);
+                }
+
+                image.SetPixel(x, y, new Color(color.R, color.G, color.B, inside));
+            }
+        }
+
+        var texture = ImageTexture.CreateFromImage(image);
+        Made[name] = texture;
+        return texture;
+    }
+
+    /// <summary>Makes an icon, or returns the one made earlier.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws each segment as a line with a width of about two pixels and soft edges.</para>
+    /// <para>When to use: By the properties above.</para>
+    /// <para>Expected outcome: The same texture for the same name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The name that identifies the icon.</param>
+    /// <param name="segments">The line segments, as start x, start y, end x, end y.</param>
+    private static ImageTexture Of(string name, (float X1, float Y1, float X2, float Y2)[] segments)
+    {
+        if (Made.TryGetValue(name, out ImageTexture? known))
+        {
+            return known;
+        }
+
+        Image image = Image.CreateEmpty(Size, Size, false, Image.Format.Rgba8);
+        for (int y = 0; y < Size; y++)
+        {
+            for (int x = 0; x < Size; x++)
+            {
+                float nearest = segments.Min(segment => DistanceToSegment(x + 0.5f, y + 0.5f, segment));
+                image.SetPixel(x, y, new Color(1f, 1f, 1f, Math.Clamp(1.9f - nearest, 0f, 1f)));
+            }
+        }
+
+        var texture = ImageTexture.CreateFromImage(image);
+        Made[name] = texture;
+        return texture;
+    }
+
+    /// <summary>Gives the distance from a point to a line segment.</summary>
+    /// <remarks>
+    /// <para>Purpose: The soft edge of a drawn line comes from this distance.</para>
+    /// <para>When to use: By <see cref="Of"/> for each pixel.</para>
+    /// <para>Expected outcome: The distance in pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="x">The pixel's x.</param>
+    /// <param name="y">The pixel's y.</param>
+    /// <param name="segment">The segment.</param>
+    private static float DistanceToSegment(float x, float y, (float X1, float Y1, float X2, float Y2) segment)
+    {
+        float dx = segment.X2 - segment.X1;
+        float dy = segment.Y2 - segment.Y1;
+        float along = Math.Clamp((((x - segment.X1) * dx) + ((y - segment.Y1) * dy)) / ((dx * dx) + (dy * dy)), 0f, 1f);
+        float px = segment.X1 + (along * dx) - x;
+        float py = segment.Y1 + (along * dy) - y;
+        return MathF.Sqrt((px * px) + (py * py));
+    }
+}

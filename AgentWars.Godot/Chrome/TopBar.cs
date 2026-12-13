@@ -47,6 +47,7 @@ internal sealed partial class TopBar : PanelContainer
         when.AddChild(_date);
         when.AddChild(_turn);
         row.AddChild(when);
+        _chips.AddThemeConstantOverride("separation", 20);
         row.AddChild(_chips);
         row.AddChild(ReadyControl);
         AddChild(row);
@@ -73,14 +74,14 @@ internal sealed partial class TopBar : PanelContainer
 
         foreach (TopBarChip chip in model.Chips)
         {
-            var box = new HBoxContainer();
+            var box = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
             box.AddThemeConstantOverride("separation", 6);
             var badge = new SeatBadge();
             badge.Show(chip.Seat.Number);
             box.AddChild(badge);
-            var text = new VBoxContainer();
-            text.AddChild(new Label { Text = chip.IsYou ? $"{chip.Name} (You)" : chip.Name });
-            var status = new Label { Text = chip.StatusText };
+            var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            text.AddChild(new Label { Text = chip.IsYou ? $"{chip.Name} (You)" : chip.Name, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, CustomMinimumSize = new Vector2(40f, 0f) });
+            var status = new Label { Text = chip.StatusText, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, CustomMinimumSize = new Vector2(40f, 0f) };
             status.AddThemeColorOverride("font_color", ChromeTheme.ToColor(chip.IsMuted ? ChromeColors.DisabledText : ChromeColors.MutedText));
             text.AddChild(status);
             box.AddChild(text);

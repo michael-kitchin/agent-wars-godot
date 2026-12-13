@@ -4,7 +4,10 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 using AgentWars.Godot.Chrome;
 using AgentWars.Host.Protocol;
+using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Selection;
+using AgentWars.Presentation.Style;
 using Godot;
 
 namespace AgentWars.Godot.Play;
@@ -27,8 +30,26 @@ internal sealed partial class MatchChrome : Control
     /// <summary>The toast.</summary>
     private readonly MapToast _toast = new() { Name = "Toast" };
 
+    /// <summary>The layer that popups open in.</summary>
+    private readonly PopupLayer _popups = new() { Name = "Popups" };
+
     /// <summary>The map of the match.</summary>
     private GameMap? _map;
+
+    /// <summary>The index of the flag picture for the map.</summary>
+    private FlagAtlas? _atlas;
+
+    /// <summary>The board on screen.</summary>
+    private MapBoard? _board;
+
+    /// <summary>The map input that holds the selection.</summary>
+    private MapInput? _input;
+
+    /// <summary>The pile that the open callout lists, or null.</summary>
+    private UnitPile? _calloutPile;
+
+    /// <summary>Where the click that opened the callout was, and whether Shift opened it.</summary>
+    private (Vector2 At, bool Shift) _calloutOpening;
 
     /// <summary>The view on screen.</summary>
     private MatchView? _view;
@@ -68,6 +89,8 @@ internal sealed partial class MatchChrome : Control
         AddChild(_bar);
         AddChild(_console);
         AddChild(_toast);
+        AddChild(_popups);
+        _popups.Closed += () => _calloutPile = null;
         _toast.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterTop);
         _toast.OffsetTop = 84f;
         _bar.ReadyControl.PressedWith += press =>
@@ -77,6 +100,23 @@ internal sealed partial class MatchChrome : Control
                 ReadyChosen?.Invoke(press, _view.TurnNumber);
             }
         };
+    }
+
+    /// <summary>Connects the chrome to the map's input.</summary>
+    /// <remarks>
+    /// <para>Purpose: The callout opens when a click asks for it, and the panels change the selection through the input.</para>
+    /// <para>When to use: Once, after the map is built.</para>
+    /// <para>Expected outcome: The chrome follows the selection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="input">The map input.</param>
+    public void Attach(MapInput input)
+    {
+        _input = input;
+        input.CalloutRequested += OpenCallout;
+        input.CalloutCancelled += () => _popups.Close();
+        input.Changed += RefreshCallout;
+        _popups.CancelScheduled = input.CancelScheduledCallout;
     }
 
     /// <summary>Counts the seconds that a time on screen runs.</summary>
@@ -105,11 +145,14 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     /// <param name="map">The match's map.</param>
     /// <param name="view">The view.</param>
+    /// <param name="board">The board read from the view.</param>
     /// <param name="seats">The public status of every seat.</param>
     /// <param name="viewer">The viewer, or null for every side.</param>
-    public void Update(GameMap map, MatchView view, ImmutableArray<SeatStatus> seats, SeatId? viewer)
+    public void Update(GameMap map, MatchView view, MapBoard board, ImmutableArray<SeatStatus> seats, SeatId? viewer)
     {
         _map = map;
+        _atlas ??= FlagAtlas.Load(map);
+        _board = board;
         _view = view;
         _seats = seats;
         _viewer = viewer;
@@ -147,8 +190,97 @@ internal sealed partial class MatchChrome : Control
             .. _seats.Select(status => new SeatReadiness(status.Seat, status.Kind, status.Phase == SeatPhase.Ready, _view.Seats.Any(summary => summary.Id == status.Seat && summary.Knockout is not null))),
         ];
         int wait = _shown;
-        _bar.Show(TopBarModel.Create(_map, _view, readiness, _viewer, wait), ReadyState.Of(new ReadyInput { Seats = readiness, Viewer = _viewer, AiWaitSeconds = wait }));
+        ReadyState ready = ReadyState.Of(new ReadyInput { Seats = readiness, Viewer = _viewer, AiWaitSeconds = wait });
+        _bar.Show(TopBarModel.Create(_map, _view, readiness, _viewer, wait), ready);
+        if (_input is not null)
+        {
+            _input.Enabled = ready.Mode is ReadyMode.Ready or ReadyMode.AiThinking;
+        }
         ImmutableArray<SeatReadiness> active = [.. readiness.Where(seat => !seat.IsKnockedOut && seat.Seat != _viewer)];
         _console.Show(_viewer is null, 0, _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
+    }
+
+    /// <summary>Opens the stack callout for a pile.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds the model from the view and the selection, and shows the callout in the popup layer.</para>
+    /// <para>When to use: When the map input asks for it after a single click.</para>
+    /// <para>Expected outcome: The callout is open near the click.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pile">The pile that was clicked.</param>
+    /// <param name="at">The window position of the click.</param>
+    /// <param name="shift">Whether Shift was held.</param>
+    private void OpenCallout(UnitPile pile, Vector2 at, bool shift)
+    {
+        _calloutOpening = (at, shift);
+        ShowCallout(pile);
+    }
+
+    /// <summary>Builds the callout of a pile and opens it where the click was.</summary>
+    /// <remarks>
+    /// <para>Purpose: A press on a toggle that keeps the callout open builds it again with the new selection, in the same place.</para>
+    /// <para>When to use: When the callout opens or its selection changed.</para>
+    /// <para>Expected outcome: The callout shows the pile with the current selection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pile">The pile.</param>
+    private void ShowCallout(UnitPile pile)
+    {
+        if (_map is null || _view is null || _atlas is null || _input is null)
+        {
+            return;
+        }
+
+        StackCalloutModel model = StackCalloutModel.Create(_map, _view, pile, _input.Selection, _viewer);
+        var callout = new StackCallout(model, _atlas);
+        callout.RowPressed += (row, shift) => Apply(model.PressToggle(row, shift));
+        callout.AllPressed += shift => Apply(model.PressAll(shift));
+        callout.CloseRequested += () => _popups.Close();
+        _popups.Open(callout, _calloutOpening.At, _calloutOpening.Shift);
+        _calloutPile = pile;
+    }
+
+    /// <summary>Applies the result of a press in the callout.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sets the selection, and closes the callout when the model says so.</para>
+    /// <para>When to use: On a press of a toggle or of the all control.</para>
+    /// <para>Expected outcome: The selection is the model's answer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="result">The new selection and whether the callout closes.</param>
+    private void Apply((UnitSelection Selection, bool Closes) result)
+    {
+        _input?.Select(result.Selection);
+        if (result.Closes)
+        {
+            _popups.Close();
+        }
+    }
+
+    /// <summary>Rebuilds an open callout after the selection or the board changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The toggles must show the current selection.</para>
+    /// <para>When to use: When the map input reports a change.</para>
+    /// <para>Expected outcome: An open callout is built again, and one whose pile is gone closes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void RefreshCallout()
+    {
+        if (_calloutPile is not { } pile)
+        {
+            return;
+        }
+
+        UnitPile? current = _board?.PileAt(pile.Cell);
+        if (current is null)
+        {
+            _popups.Close();
+            return;
+        }
+
+        UnitPile shown = current;
+        (Vector2 at, bool shift) = _calloutOpening;
+        ShowCallout(shown);
+        _calloutOpening = (at, shift);
     }
 }

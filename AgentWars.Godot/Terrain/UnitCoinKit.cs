@@ -20,6 +20,30 @@ internal sealed class UnitCoinKit
     /// <summary>The raised rim.</summary>
     public TorusMesh Rim { get; } = new() { InnerRadius = Radius * 0.86f, OuterRadius = Radius, Rings = 32, RingSegments = 6 };
 
+    /// <summary>The ring that lies on the ground under a selected stack.</summary>
+    /// <remarks>
+    /// <para>Purpose: One shared mesh for every gold selection ring, wider than the coin so it shows around it.</para>
+    /// <para>When to use: By the unit layer.</para>
+    /// <para>Expected outcome: A thin torus.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TorusMesh SelectionRing { get; } = new() { InnerRadius = Radius * 1.3f, OuterRadius = Radius * 1.6f, Rings = 48, RingSegments = 8 };
+
+    /// <summary>The gold of the selection ring.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws the ring unlit and over the ground, so it stays readable on seat 6's gold and under hills.</para>
+    /// <para>When to use: By the unit layer.</para>
+    /// <para>Expected outcome: An unshaded material in the selection color.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public StandardMaterial3D SelectionMaterial { get; } = new()
+    {
+        AlbedoColor = new Color(0.949f, 0.757f, 0.306f),
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        NoDepthTest = true,
+        RenderPriority = 3,
+    };
+
     /// <summary>The flat quad that carries a symbol.</summary>
     public QuadMesh Symbol { get; } = new() { Size = new Vector2(Radius * 1.25f, Radius * 1.25f), Orientation = PlaneMesh.OrientationEnum.Y };
 

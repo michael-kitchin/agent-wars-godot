@@ -50,6 +50,11 @@ internal static class ChromeTheme
             theme.SetStylebox(state, "CheckBox", new StyleBoxEmpty());
         }
 
+        theme.SetIcon("unchecked", "CheckBox", ChromeIcons.CheckBoxOff);
+        theme.SetIcon("checked", "CheckBox", ChromeIcons.CheckBoxOn);
+        theme.SetIcon("unchecked_disabled", "CheckBox", ChromeIcons.CheckBoxOff);
+        theme.SetIcon("checked_disabled", "CheckBox", ChromeIcons.CheckBoxOn);
+        theme.SetConstant("h_separation", "CheckBox", 10);
         theme.SetStylebox("panel", "PanelContainer", Box(ChromeColors.Panel, ChromeColors.Border, 6, 1));
         theme.SetStylebox("panel", "PopupMenu", Box(ChromeColors.Panel, ChromeColors.Border, 2, 1));
         theme.SetColor("font_color", "PopupMenu", ToColor(ChromeColors.Text));

@@ -37,8 +37,8 @@ internal sealed partial class MatchMap : Node3D
     /// <summary>The view name that the opening frame uses.</summary>
     private string _view = "middle";
 
-    /// <summary>The hex that is selected.</summary>
-    private HexCell? _selected;
+    /// <summary>The input that turns clicks into a selection.</summary>
+    private MapInput _input = null!;
 
     /// <summary>Tells whether a board has been drawn.</summary>
     /// <remarks>
@@ -48,6 +48,15 @@ internal sealed partial class MatchMap : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool IsDrawn => _board is not null;
+
+    /// <summary>The input that holds the selection.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chrome listens to it and changes the selection through it.</para>
+    /// <para>When to use: After <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The match's one map input.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapInput Input => _input;
 
     /// <summary>Builds the scene from loaded content.</summary>
     /// <remarks>
@@ -74,7 +83,9 @@ internal sealed partial class MatchMap : Node3D
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, view, (0.0, 0.0), turn);
         _view = string.Equals(view, "wide", StringComparison.Ordinal) ? "middle" : view;
-        _rig.Clicked += OnClicked;
+        _input = new MapInput(_rig, _scene, _units) { Name = "MapInput" };
+        AddChild(_input);
+        _input.Changed += OnSelectionChanged;
     }
 
     /// <summary>Stops listening to the camera rig.</summary>
@@ -86,9 +97,9 @@ internal sealed partial class MatchMap : Node3D
     /// </remarks>
     public override void _ExitTree()
     {
-        if (_rig is not null)
+        if (_input is not null)
         {
-            _rig.Clicked -= OnClicked;
+            _input.Changed -= OnSelectionChanged;
         }
     }
 
@@ -124,8 +135,9 @@ internal sealed partial class MatchMap : Node3D
     {
         bool first = _board is null;
         _board = board;
-        ApplyLooks();
         _units.Show(board);
+        _input.SetBoard(board);
+        ApplyLooks();
         _marks.Show(board);
         if (first)
         {
@@ -174,23 +186,22 @@ internal sealed partial class MatchMap : Node3D
         for (int index = 0; index < looks.Length; index++)
         {
             HexCell cell = _scene.Cells[index];
-            looks[index] = _board.LookOf(cell, _selected == cell);
+            looks[index] = _board.LookOf(cell, _input.SelectedHex == cell);
         }
 
         _scene.ApplyLooks(looks);
     }
 
-    /// <summary>Selects the hex under a click, or clears the selection on empty ground.</summary>
+    /// <summary>Redraws the hex look and the rings after the selection changed.</summary>
     /// <remarks>
-    /// <para>Purpose: A first answer to a click, until selection has its own screen.</para>
-    /// <para>When to use: When the camera rig reports a click that was not a drag.</para>
-    /// <para>Expected outcome: The picked hex is highlighted.</para>
+    /// <para>Purpose: The picked hex is in the cell textures and the rings are on the coin stacks.</para>
+    /// <para>When to use: When the map input reports a change.</para>
+    /// <para>Expected outcome: The map shows the selection.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="screen">The click position in the window.</param>
-    private void OnClicked(Vector2 screen)
+    private void OnSelectionChanged()
     {
-        _selected = _scene.PickAt(_rig.RayAt(screen));
+        _units.ShowSelection(_input.SelectedCells());
         ApplyLooks();
     }
 }

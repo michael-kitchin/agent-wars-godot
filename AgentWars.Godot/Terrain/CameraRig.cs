@@ -131,6 +131,51 @@ public sealed partial class CameraRig : Node3D
     /// </remarks>
     private double _aspect = 16.0 / 9.0;
 
+    /// <summary>Whether the press that is held was the second press of a double-click.</summary>
+    /// <remarks>
+    /// <para>Purpose: The release that follows reports the double-click to the map input.</para>
+    /// <para>When to use: Set on a left press and read on its release.</para>
+    /// <para>Expected outcome: False when no button is held.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool _pressedTwice;
+
+    /// <summary>The fraction of the camera's distance that a pan key moves the target each second.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the pan keys cover the same share of the view at every zoom.</para>
+    /// <para>When to use: By the key handling in <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: 0.9.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const double PanSpeed = 0.9;
+
+    /// <summary>Raised when the left button goes down.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map input keeps the gesture's snapshot from the press, before it is known whether the press is a click or a drag.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the position, modifier and time of the press.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal event Action<MapPress>? Pressed;
+
+    /// <summary>Raised when a left press ends without becoming a drag.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the map input the click with its modifier and its double-click flag. <see cref="Clicked"/> stays for the map proof.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the facts of the press that started the click.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal event Action<MapPress>? ClickedWith;
+
+    /// <summary>Raised when the right button goes down.</summary>
+    /// <remarks>
+    /// <para>Purpose: A right-click on the map clears the selection.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the position of the press.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<Vector2>? RightClicked;
+
     /// <summary>Raised when a press ends without moving more than 5 pixels.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the map view select a hex.</para>
@@ -264,6 +309,7 @@ public sealed partial class CameraRig : Node3D
             pose = pose.Rotated(turn * TurnSpeed * delta);
         }
 
+        pose = PannedByKeys(pose, delta);
         if (pose != Pose || Math.Abs(previous - _aspect) > 1e-9)
         {
             Apply(pose);
@@ -299,8 +345,17 @@ public sealed partial class CameraRig : Node3D
             case InputEventMouseMotion motion when _pressedAt is Vector2 start:
                 HandleDrag(motion, start);
                 break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } right:
+                RightClicked?.Invoke(right.Position);
+                break;
             case InputEventKey { Pressed: true, Keycode: Key.Home }:
                 Apply(_home.PoseIn(_limits));
+                break;
+            case InputEventKey { Pressed: true, Keycode: Key.Equal or Key.Plus or Key.KpAdd }:
+                Apply(Pose.Zoomed(-1, _limits));
+                break;
+            case InputEventKey { Pressed: true, Keycode: Key.Minus or Key.KpSubtract }:
+                Apply(Pose.Zoomed(1, _limits));
                 break;
             default:
                 break;
@@ -335,7 +390,9 @@ public sealed partial class CameraRig : Node3D
         if (button.Pressed)
         {
             _pressedAt = button.Position;
+            _pressedTwice = button.DoubleClick;
             _moved = false;
+            Pressed?.Invoke(PressOf(button));
             _grabbed = GroundUnder(button.Position);
             return;
         }
@@ -347,7 +404,10 @@ public sealed partial class CameraRig : Node3D
         if (click)
         {
             Clicked?.Invoke(button.Position);
+            ClickedWith?.Invoke(PressOf(button) with { DoubleClick = _pressedTwice });
         }
+
+        _pressedTwice = false;
     }
 
     /// <summary>Pans so that the grabbed point stays under the pointer.</summary>
@@ -384,6 +444,44 @@ public sealed partial class CameraRig : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="screen">The viewport position.</param>
+    /// <summary>Describes a left button event for the map input.</summary>
+    /// <remarks>
+    /// <para>Purpose: Collects the position, Shift, time and double-click flag of an event in one value.</para>
+    /// <para>When to use: On a press and on its release.</para>
+    /// <para>Expected outcome: A press with the engine's tick count as its time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="button">The button event.</param>
+    private static MapPress PressOf(InputEventMouseButton button) => new(button.Position, button.ShiftPressed, (long)Time.GetTicksMsec(), button.DoubleClick);
+
+    /// <summary>Moves the target by the held pan keys.</summary>
+    /// <remarks>
+    /// <para>Purpose: W, A, S, D and the arrows pan in the camera's own directions, and opposite keys cancel. A key does nothing while a text field has focus.</para>
+    /// <para>When to use: Each frame, with the pose that the other keys produced.</para>
+    /// <para>Expected outcome: The pose, moved and kept inside the limits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pose">The pose so far.</param>
+    /// <param name="delta">The seconds since the last frame.</param>
+    private CameraPose PannedByKeys(CameraPose pose, double delta)
+    {
+        if (_limits is null || GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit)
+        {
+            return pose;
+        }
+
+        double right = (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right) ? 1.0 : 0.0) - (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left) ? 1.0 : 0.0);
+        double forward = (Input.IsKeyPressed(Key.W) || Input.IsKeyPressed(Key.Up) ? 1.0 : 0.0) - (Input.IsKeyPressed(Key.S) || Input.IsKeyPressed(Key.Down) ? 1.0 : 0.0);
+        if (right == 0.0 && forward == 0.0)
+        {
+            return pose;
+        }
+
+        double step = pose.Distance * PanSpeed * delta;
+        (double x, double z) = CameraPose.Rotate(right * step, -forward * step, pose.RotationDegrees);
+        return (pose with { TargetX = pose.TargetX + x, TargetZ = pose.TargetZ + z }).ClampedTo(_limits);
+    }
+
     private Vector3? GroundUnder(Vector2 screen) =>
         new Plane(Vector3.Up, 0f).IntersectsRay(_camera.ProjectRayOrigin(screen), _camera.ProjectRayNormal(screen));
 

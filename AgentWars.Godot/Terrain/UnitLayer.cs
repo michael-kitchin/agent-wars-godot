@@ -35,6 +35,24 @@ internal sealed class UnitLayer : IGroundLayer
     /// <summary>How many nodes the last view used.</summary>
     private int _used;
 
+    /// <summary>How far from a coin's middle a ray may pass and still hit it, in world units.</summary>
+    /// <remarks>
+    /// <para>Purpose: A coin is small on the global map, so the hit area is a little larger than the coin.</para>
+    /// <para>When to use: By <see cref="PickCoin"/>.</para>
+    /// <para>Expected outcome: 2.2, a bit more than the coin's radius.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const float PickRadius = 2.2f;
+
+    /// <summary>The hexes that hold a selected unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: A new board keeps the rings that the last selection asked for.</para>
+    /// <para>When to use: Set by <see cref="ShowSelection"/>.</para>
+    /// <para>Expected outcome: Empty before the first selection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private IReadOnlySet<HexCell> _selected = new HashSet<HexCell>();
+
     /// <summary>Joins the layer to a terrain.</summary>
     /// <remarks>
     /// <para>Purpose: Coins become children of the terrain's columns.</para>
@@ -79,6 +97,59 @@ internal sealed class UnitLayer : IGroundLayer
 
         _used = next;
         Refresh(_terrain.Ground!);
+        ShowSelection(_selected);
+    }
+
+    /// <summary>Finds the coin under a ray.</summary>
+    /// <remarks>
+    /// <para>Purpose: Coins hover above the ground, so a click on a coin must be tested against the coins before the ground. Each coin stack counts as a sphere around its middle, and the nearest one along the ray wins. Last-seen markers take no click.</para>
+    /// <para>When to use: On a click on the map, before picking the ground.</para>
+    /// <para>Expected outcome: The hex of the nearest coin the ray touches, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ray">The ray through the pointer, in world space.</param>
+    public HexCell? PickCoin(GroundRayStart ray)
+    {
+        var origin = new Vector3((float)ray.OriginX, (float)ray.OriginY, (float)ray.OriginZ);
+        var direction = new Vector3((float)ray.DirectionX, (float)ray.DirectionY, (float)ray.DirectionZ);
+        HexCell? best = null;
+        float bestDistance = float.MaxValue;
+        for (int index = 0; index < _used; index++)
+        {
+            CoinStack stack = _pool[index];
+            if (stack.IsGhost || !stack.Root.IsInsideTree())
+            {
+                continue;
+            }
+
+            Vector3 toCentre = stack.Root.GlobalPosition + new Vector3(0f, 0.8f, 0f) - origin;
+            float along = toCentre.Dot(direction);
+            if (along > 0f && along < bestDistance && (toCentre - (direction * along)).Length() <= PickRadius)
+            {
+                bestDistance = along;
+                best = stack.Cell;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Puts the gold ring under the stacks that hold a selected unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The selection model asks for a ring on the ground under every selected stack, not only a color.</para>
+    /// <para>When to use: When the selection or the board changes.</para>
+    /// <para>Expected outcome: The ring shows under the stacks in the given hexes and nowhere else.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The hexes that hold a selected unit.</param>
+    public void ShowSelection(IReadOnlySet<HexCell> cells)
+    {
+        _selected = cells;
+        for (int index = 0; index < _used; index++)
+        {
+            CoinStack stack = _pool[index];
+            stack.Ring.Visible = !stack.IsGhost && cells.Contains(stack.Cell);
+        }
     }
 
     /// <summary>Puts every coin on the ground again.</summary>
@@ -120,6 +191,7 @@ internal sealed class UnitLayer : IGroundLayer
         WorldPoint at = frame.WorldAt(HexGrid.Center(cell));
         stack.X = at.X;
         stack.Z = at.Z;
+        stack.Cell = cell;
         Node3D column = _terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X));
         if (stack.Root.GetParent() != column)
         {
@@ -179,8 +251,45 @@ internal sealed class UnitLayer : IGroundLayer
                 Modulate = Colors.White,
                 OutlineSize = 24,
             });
+            Ring = new MeshInstance3D
+            {
+                Mesh = kit.SelectionRing,
+                MaterialOverride = kit.SelectionMaterial,
+                Scale = new Vector3(1f, 0.25f, 1f),
+                Position = new Vector3(0f, -(float)TokenPlacement.Hover + 0.2f, 0f),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                Visible = false,
+            };
+            Root.AddChild(Ring);
             Root.Visible = false;
         }
+
+        /// <summary>The gold ring on the ground under the stack.</summary>
+        /// <remarks>
+        /// <para>Purpose: Marks a stack that holds a selected unit.</para>
+        /// <para>When to use: Shown and hidden by <see cref="ShowSelection"/>.</para>
+        /// <para>Expected outcome: Hidden for a new stack.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public MeshInstance3D Ring { get; }
+
+        /// <summary>The hex that the stack stands in.</summary>
+        /// <remarks>
+        /// <para>Purpose: A coin hit and the ring both answer with a hex.</para>
+        /// <para>When to use: Set when the stack is placed.</para>
+        /// <para>Expected outcome: The hex of the last placement.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public HexCell Cell { get; set; }
+
+        /// <summary>Whether the stack is a last-seen marker.</summary>
+        /// <remarks>
+        /// <para>Purpose: Last-seen markers take no click and get no ring.</para>
+        /// <para>When to use: Set with the stack's look.</para>
+        /// <para>Expected outcome: True for a marker.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public bool IsGhost { get; private set; }
 
         /// <summary>The node that goes under a terrain column.</summary>
         public Node3D Root { get; } = new();
@@ -207,6 +316,7 @@ internal sealed class UnitLayer : IGroundLayer
         /// <param name="count">The count for the badge.</param>
         public void Set(UnitCoinKit kit, RgbColor color, string symbol, bool dark, bool ghost, int coins, int count)
         {
+            IsGhost = ghost;
             float thickness = (float)TokenPlacement.Thickness;
             for (int index = 0; index < MaxCoins; index++)
             {
