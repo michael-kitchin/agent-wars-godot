@@ -55,7 +55,27 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
 
         string json = Encoding.UTF8.GetString(MessageCodec.Encode(message));
 
-        Assert.Equal("""{"kind":"ready","turnNumber":2,"orders":{"moves":[{"unit":"h1-i1","to":"83391afffffffff"}],"rangedAttacks":[],"airStrikes":[],"ferries":[],"airDrops":[],"missileLaunches":[]}}""", json);
+        Assert.Equal("""{"kind":"ready","turnNumber":2,"orders":{"boardings":[],"moves":[{"unit":"h1-i1","to":"83391afffffffff"}],"rangedAttacks":[],"airStrikes":[],"ferries":[],"airDrops":[],"missileLaunches":[]}}""", json);
+    }
+
+    /// <summary>A Ready with a boarding decodes to the same row, and a Ready without the list decodes to none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the wire form of a boarding order and that a client that leaves the list out still works.</para>
+    /// <para>When to use: Run it after a change to the codec or to the order set.</para>
+    /// <para>Expected outcome: One row with the same unit and carrier, and an empty list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AReadyCarriesBoardingsAndMayLeaveThemOut()
+    {
+        var carrier = new UnitId(new SideCode(SeatKind.Human, 1), UnitType.Naval, 1);
+        ClientMessage message = new ReadyRequest(2, OrderSet.Empty with { Boardings = [new BoardingOrder(Unit, carrier)] });
+
+        var decoded = Assert.IsType<ReadyRequest>(MessageCodec.Decode<ClientMessage>(MessageCodec.Encode(message)));
+        var without = Assert.IsType<ReadyRequest>(MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"ready","turnNumber":2,"orders":{"moves":[]}}""")));
+
+        Assert.Equal([new BoardingOrder(Unit, carrier)], decoded.Orders.Boardings);
+        Assert.Empty(without.Orders.Normalized().Boardings);
     }
 
     /// <summary>Every edit kind survives a round trip.</summary>

@@ -174,3 +174,4 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Boarding, slot edits, landings and Neutral transports exported from the reference | 0 | 0 | 0 | 0 | |
 | Cargo slots and transport hexes | 1 | 0 | 0 | 0 | |
 | The cargo slot edit in the core and the protocol | 1 | 0 | 0 | 0 | |
+| Boarding orders: checked, merged and applied when the turn opens | 2 | 0 | 0 | 0 | |

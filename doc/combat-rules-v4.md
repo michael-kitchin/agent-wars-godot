@@ -54,11 +54,12 @@ What works differently from the reference, or is still missing from a ported rul
 | The check of explicit moves, the duplicate check, and unit labels in refusals (§3) | `MoveRules` in `AgentWars.Core/Orders` and `UnitLabels` in `AgentWars.Core/Units` |
 | A whole strategic turn: standing orders, explicit moves, control, production, payroll, hires, the outcome and the intel refresh (§2, §3, §13, §14) | `StrategicTurn`, `TurnResult` and `TurnReport` in `AgentWars.Core/Turns`. How it is compared with the reference is in [architecture-v1.md](architecture-v1.md), Verification Against the Reference |
 | A seat's planning edits and what a seat is shown: orders, queues, hires, dismissals, and the view of a match for one seat ([multiplayer-v1.md](multiplayer-v1.md)) | `SeatEdit` and `SeatEdits` in `AgentWars.Core/Edits`, and `MatchView`, `MatchViewProjection` and `ViewJson` in `AgentWars.Core/Views` |
-| Cargo that follows its carrier: who sits out a fight, loss with the carrier, desertion and dismissal of a loaded carrier, and no rehire of loaded units (§2.1, §9) | `MatchUnit.Carrier` and `Cargo` in `AgentWars.Core/State`, and the carrier groups of `Payroll`, `Dismissal` and `HireRules` in `AgentWars.Core/Mercenaries`. No order boards a unit yet |
+| Cargo that follows its carrier: who sits out a fight, loss with the carrier, desertion and dismissal of a loaded carrier, and no rehire of loaded units (§2.1, §9) | `MatchUnit.Carrier` and `Cargo` in `AgentWars.Core/State`, and the carrier groups of `Payroll`, `Dismissal` and `HireRules` in `AgentWars.Core/Mercenaries` |
 | The order set and the check of each ranged attack, air strike, air drop and missile launch, with refusals that tell a seat nothing it cannot see (§4.0a to §4.2, §8) | `OrderSet`, `FireRules`, `AirRules` and `OrderMessages` in `AgentWars.Core/Orders`, `CombatValues` in `AgentWars.Core/Combat`, and `SeatPerspective.KnownInfrastructure` |
 | Ferry routes over the owner's airports, and the check of a whole order set for one seat: repeated units, pairs of actions, and which rows stay (§4.1, §4.5) | `FerryRoutes` and `OrderRules` in `AgentWars.Core/Orders`. A unit may not ferry and drop in one turn, a new text, because the reference keeps the drop and says nothing |
 | Hit numbers with weather, cover, origin and tech, the casualty order, the combat dice and the fortification rules: absorbed hits, stripped cells and the reports (§4.9) | `CombatValues`, `HitNumbers`, `CombatDice`, `CombatLedger` and `FortificationCombat` in `AgentWars.Core/Combat` |
 | The cargo slots of ships and air units, and the hexes where a ship loads and unloads (§9.1) | `CargoSlots` and `TransportHexes` in `AgentWars.Core/State` |
+| Boarding orders for every seat: the check of one row, the plan's check, the merge and the boarding at the start of the turn (§4.0, §9.1, §9.2) | `BoardingOrder`, `BoardingRules` and `OrderSet.Boardings` in `AgentWars.Core/Orders`, `OrderMerge` in `AgentWars.Core/Turns` and `TurnCombat` in `AgentWars.Core/Combat` |
 | The cargo slot edit with immediate effect for every seat (§9.1) | `CargoEdits` and `SetCargoSlotEdit` in `AgentWars.Core/Edits`, and `BoardingRules` in `AgentWars.Core/Orders` |
 | Missile launches: one die for each feature of the target, fortified cells that lose only their fortification, air units lost with an airport, and the replay of the 87 reference turns against the recorded draws (§4.0a, §8.6) | `MissileStrikes`, `MissileLaunchRecord`, `CombatLosses` and `TurnCombat` in `AgentWars.Core/Combat`, and `ReplayedTurnTests`. `StrategicTurn` runs them first |
 | Air strikes: the strike die, the first victim in casualty order, anti-air fire from every defender listed before the casualty, strikes on cities, airports and seaports with their picks and counter-fire, and the loss of cargo after the phase (§4.1, §8.1 to §8.5) | `AirStrikes`, `AntiAirFire`, `DieRolling` and `RollNumbers` in `AgentWars.Core/Combat` |
@@ -83,7 +84,8 @@ The rules that change because a match may have several humans are in [multiplaye
 - **Who took a lost hex.** A seat's turn report lists only the hexes that the seat itself gained or lost, and it names the taker only when the seat knows who controls the hex after the turn. The reference always names the taker, and also tells the player how many hexes each other side lost.
 - **A taker that is knocked out on the same turn.** The report still names that seat, although the hex is already Neutral when the player sees the map. Control is settled before knockouts, and the report keeps the change as it happened. The reference's report names it too.
 - **An order to fire at an unseen hex.** It is accepted, and it does nothing when the hex is empty. The seat gets the same answer whether or not a unit stands there, so it cannot find hidden units by trying orders. The reference refuses such an order when the hex is empty. The user accepted this difference (December 12, 2026).
-- **The order of explicit rows.** Rows are put in text order of their units before the turn, so the order in which a client lists them changes no die. The reference resolves them in the order they arrive.
+- **The order of explicit rows.** Rows are put in text order of their units before the turn, so the order in which a client lists them changes no die. The reference resolves them in the order they arrive. The exception is boardings, which are applied in the order given, because the last free slot of a carrier goes to the first row.
+- **Who may give boarding orders.** Every seat may give them. The reference's human can only edit cargo slots, and only its AI commanders give boarding orders.
 - **A ferry and a drop for one unit.** A seat that orders both is refused. The reference keeps the drop without saying so.
 - **A move for a unit aboard.** A move order for a unit aboard a ship or an air unit is refused for every seat. The reference refuses its human and puts the AI's unit ashore first.
 - **A ferry that fails.** An air unit lost because its ferry failed and its base is gone appears in its owner's losses. The reference removes it without a word.
@@ -106,7 +108,7 @@ The list is for the whole game and not only for combat. When you find another bu
 
 #### What Is Not Ported Yet
 
-- **Cargo orders and Neutral transports (G3.4).** No order boards or lands a unit, and there are no transport slots. Neutral's transports do not run.
+- **Cargo orders and Neutral transports (G3.4).** A unit aboard cannot yet be ordered ashore by a move, and Neutral's transports do not run.
 - **AI operations and spared owners (G3.5).** The AI's multi-turn operations, and the owners it spares from automatic fire, are not ported.
 - **Tactical battles (G3.7).** A hex is never fought out in a tactical battle, so every melee and siege is rolled strategically.
 - **Knockout consequences.** Clearing the seat's AI memory and its agreements waits for the AI (G3.5) and the agreements (G3.6).
@@ -311,7 +313,7 @@ Resolution uses **current unit positions** at each step. Strategic `executeReady
 
 ### 4.0 Embark (pre-combat)
 
-Apply pending embark orders so cargo is aboard before any shooting. Embarked land still occupies the carrier's hex.
+Apply pending embark orders so cargo is aboard before any shooting. Embarked land still occupies the carrier's hex. The port does this at the start of `TurnCombat.Resolve`, with `BoardingRules.Apply`: each seat's rows in the order sent, each checked again on the state after the rows before it, so a row that is no longer legal does nothing.
 
 ### 4.0a Missile launches (pre-move positions)
 
@@ -548,7 +550,7 @@ Before positions are read, `prepareNeutralTransportsForTurn` unloads a loaded Ne
 ```
 1. Set phase to resolution.
 2. Get current unit positions (before any movement). Assign participant IDs.
-3. Apply embark orders.
+3. Apply embark orders (`BoardingRules.Apply`, §4.0).
 4. Missile launches (pre-move positions, strategic only):
    `resolveMissileLaunchPhase` fires every pending launch. See §4.0a and §8.6.
    A tactical beat has no missile-launch step.
@@ -743,9 +745,9 @@ Air cargo never fights. Ship cargo still melees on a coast and sits out combat o
 
 An air unit debarks on the hex it occupies, with no port check. `disembark` then marches the infantry. A destination of the current hex unloads and stays. Neutral air with cargo unloads in place and defends. An air unit boards infantry on the same hex, one `embark` row per unit, and does not require a port.
 
-A ship assignment requires the land unit and the naval unit to be in the same hex, and that hex must be a legal embark hex (`canEmbarkAtHex`): coastal unconditionally; a land seaport unconditionally when it has water or coast in or next to its hex (`hasSeaAccess`); naval-transit terrain with a seaport **only when that hex is controlled** by the embarking player. Armor units are assigned before infantry (priority order).
+A ship assignment requires the land unit and the naval unit to be in the same hex, and that hex must be a legal embark hex (`canEmbarkAtHex`): coastal unconditionally; a land seaport unconditionally when it has water or coast in or next to its hex (`hasSeaAccess`); naval-transit terrain with a seaport **only when that hex is controlled** by the embarking player. Armor is packed before infantry in the slot layout. Boarding orders are applied in the order given, so the last free slot goes to the first row. `BoardingRules.Check` holds the checks of one row, and `OrderRules` and `OrderMerge` keep the rows in the order sent.
 
-Players can reassign cargo via the stack popup UI (ported as `CargoEdits.SetSlot` in `AgentWars.Core/Edits`, the `SetCargoSlotEdit` that every seat may send while it plans; loading cancels the unit's march and no other standing order), which shows one dropdown per slot: 4 for a ship and 2 for an air unit. Choosing a unit in a slot replaces whatever is in that slot, an armor unit fills its slot and the next (the next slot shows that armor and is disabled), and an edit that would overfill the carrier is refused. The LLM assigns cargo via the order format.
+Players can reassign cargo via the stack popup UI (ported as `CargoEdits.SetSlot` in `AgentWars.Core/Edits`, the `SetCargoSlotEdit` that every seat may send while it plans; loading cancels the unit's march and no other standing order), which shows one dropdown per slot: 4 for a ship and 2 for an air unit. Choosing a unit in a slot replaces whatever is in that slot, an armor unit fills its slot and the next (the next slot shows that armor and is disabled), and an edit that would overfill the carrier is refused. The LLM assigns cargo via the order format (`OrderSet.Boardings`, a list of `BoardingOrder`).
 
 ### 9.2 Embark and disembark
 

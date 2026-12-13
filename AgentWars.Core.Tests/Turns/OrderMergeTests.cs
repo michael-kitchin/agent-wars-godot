@@ -94,6 +94,33 @@ public sealed class OrderMergeTests
         Assert.Equal([ferrier.Id], own.Ferries.Select(row => row.Unit));
     }
 
+    /// <summary>Boarding rows keep the order sent, and another owner's unit is dropped.</summary>
+    /// <remarks>
+    /// <para>Purpose: The last free slot goes to the first row, so the rows are not sorted. A repeated unit keeps its last row, and a row for another seat's unit is dropped.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The merged rows are in the order sent, with the last row of each unit.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void BoardingRowsKeepTheOrderSentAndDropForeignUnits()
+    {
+        var scene = new CombatScene(2);
+        MatchUnit ship = scene.Place(1, UnitType.Naval, scene.Land(3));
+        MatchUnit other = scene.Place(1, UnitType.Naval, scene.Land(3));
+        MatchUnit late = scene.Place(1, UnitType.Infantry, scene.Land(3));
+        MatchUnit early = scene.Place(1, UnitType.Infantry, scene.Land(3));
+        MatchUnit foreign = scene.Place(2, UnitType.Infantry, scene.Land(3));
+        var set = new OrderSet
+        {
+            Boardings = [new BoardingOrder(late.Id, ship.Id), new BoardingOrder(foreign.Id, ship.Id), new BoardingOrder(early.Id, ship.Id), new BoardingOrder(late.Id, other.Id)],
+        };
+
+        var merged = OrderMerge.Merge(scene.Map, scene.State, new Dictionary<SeatId, OrderSet> { [scene.State.Seats[0].Id] = set });
+
+        Assert.Equal([new BoardingOrder(early.Id, ship.Id), new BoardingOrder(late.Id, other.Id)], merged.Orders.First(row => row.Owner == scene.OwnerOf(1)).Orders.Boardings);
+        Assert.All(merged.Orders.Where(row => row.Owner != scene.OwnerOf(1)), row => Assert.Empty(row.Orders.Boardings));
+    }
+
     /// <summary>Four human seats fight a whole turn.</summary>
     /// <remarks>
     /// <para>Purpose: Melee between four sides in one hex goes through the public entry without a seat being special.</para>
