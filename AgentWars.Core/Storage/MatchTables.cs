@@ -26,6 +26,12 @@ internal static class MatchTables
         new ControlTable(),
         new BuildQueueTable(),
         new BuildProgressTable(),
+        new StandingOrdersTable(),
+        new HexIntelTable(),
+        new UnitIntelTable(),
+        new HireOrdersTable(),
+        new InfrastructureTable(),
+        new FeatureOverridesTable(),
     ];
 
     /// <summary>Creates every table, the map's hexes and the fixed keys, in one transaction.</summary>

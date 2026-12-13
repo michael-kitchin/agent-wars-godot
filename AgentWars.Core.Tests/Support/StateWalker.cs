@@ -81,7 +81,7 @@ public static class StateWalker
         }
 
         Type type = value.GetType();
-        if (type.IsPrimitive || type.IsEnum || value is string || value is decimal || IdTypes.Contains(type))
+        if (IsLeaf(value))
         {
             leaves.Add(new StateLeaf(path, member, Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty));
             return;
@@ -102,12 +102,36 @@ public static class StateWalker
         foreach (PropertyInfo property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(property => property.CanWrite && property.GetIndexParameters().Length == 0))
         {
             string key = property.DeclaringType!.Name + "." + property.Name;
-            if (!skip.Contains(key))
+            if (skip.Contains(key))
             {
-                Visit(property.GetValue(value), path + "." + property.Name, key, skip, leaves);
+                continue;
             }
+
+            object? child = property.GetValue(value);
+            if (child is not null && !IsLeaf(child) && IsNullable(property))
+            {
+                // A record that may be null has no leaf of its own, so a member that is null in one sample and set in another must say which.
+                leaves.Add(new StateLeaf(path + "." + property.Name + "#present", key, "present"));
+            }
+
+            Visit(child, path + "." + property.Name, key, skip, leaves);
         }
     }
+
+    /// <summary>Says whether a value is written as one leaf.</summary>
+    /// <remarks><para>Purpose: Primitives, enums, text and IDs are leaves, and everything else is walked.</para><para>When to use: By <see cref="Visit"/>.</para><para>Expected outcome: True for a leaf.</para><para>Exceptions: None.</para></remarks>
+    /// <param name="value">The value.</param>
+    private static bool IsLeaf(object value)
+    {
+        Type type = value.GetType();
+        return type.IsPrimitive || type.IsEnum || value is string || value is decimal || IdTypes.Contains(type);
+    }
+
+    /// <summary>Says whether a property may hold null.</summary>
+    /// <remarks><para>Purpose: Finds the members that need a presence leaf.</para><para>When to use: By <see cref="Visit"/>.</para><para>Expected outcome: True for a nullable reference or a <see cref="Nullable{T}"/>.</para><para>Exceptions: None.</para></remarks>
+    /// <param name="property">The property.</param>
+    private static bool IsNullable(PropertyInfo property) =>
+        Nullable.GetUnderlyingType(property.PropertyType) is not null || new NullabilityInfoContext().Create(property).ReadState == NullabilityState.Nullable;
 
     /// <summary>Visits a collection.</summary>
     /// <remarks><para>Purpose: Writes the count, then each item or each key and value.</para><para>When to use: By <see cref="Visit"/>.</para><para>Expected outcome: Leaves added.</para><para>Exceptions: None.</para></remarks>

@@ -17,14 +17,7 @@ namespace AgentWars.Core.Tests.Storage;
 /// </remarks>
 public sealed class StoredStateRoundTripTests
 {
-    /// <summary>The parts that the later tables store.</summary>
-    private static readonly HashSet<string> NotYetStored =
-    [
-        "MatchSeat.HireOrders", "MatchSeat.NextHireNumber", "MatchSeat.Intel", "MatchSeat.LastTurn",
-        "MatchState.StandingOrders", "MatchState.Infrastructure", "MatchState.FortifiedCells",
-    ];
-
-    /// <summary>Every sample comes back with the parts these tables store.</summary>
+    /// <summary>Every sample comes back .</summary>
     /// <remarks><para>Purpose: The round trip.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: No leaf differs.</para><para>Exceptions: None.</para></remarks>
     [Fact]
     public void EverySampleComesBack()
@@ -32,8 +25,8 @@ public sealed class StoredStateRoundTripTests
         foreach ((string name, GameMap map, MatchState state) in StoredStates.All())
         {
             MatchState read = StoredStates.RoundTrip(map, state);
-            Assert.True(StateWalker.Walk(state, NotYetStored).Count > 100, $"{name}: the walk found too little to compare.");
-            Assert.True(StateWalker.FirstDifference(state, read, NotYetStored) is null, $"{name}: {StateWalker.FirstDifference(state, read, NotYetStored)}");
+            Assert.True(StateWalker.Walk(state).Count > 100, $"{name}: the walk found too little to compare.");
+            Assert.True(StateWalker.FirstDifference(state, read) is null, $"{name}: {StateWalker.FirstDifference(state, read)}");
         }
     }
 
@@ -56,7 +49,7 @@ public sealed class StoredStateRoundTripTests
         }
 
         MatchState read = MatchStateReader.Read(path, map);
-        Assert.Null(StateWalker.FirstDifference(small, read, NotYetStored));
+        Assert.Null(StateWalker.FirstDifference(small, read));
         Assert.Equal(2, read.Seats.Length);
         Assert.Empty(read.Production);
     }

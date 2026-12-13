@@ -20,5 +20,7 @@ internal static class ConfigGroups
         new UnitSequenceConfig(),
         new QueuePauseConfig(),
         new OriginDetailConfig(),
+        new HireNumberConfig(),
+        new TurnReportConfig(),
     ];
 }

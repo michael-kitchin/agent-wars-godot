@@ -1,7 +1,10 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
+using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Mercenaries;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Production;
 using AgentWars.Core.Randomness;
@@ -9,6 +12,7 @@ using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Terrain;
+using AgentWars.Core.Turns;
 using AgentWars.Core.Storage;
 using AgentWars.Core.Units;
 
@@ -50,7 +54,9 @@ public static class StoredStates
     [
         ("six seats opening", Map("global"), SixSeats()),
         ("knocked out seat", Map("global"), KnockedOut()),
+        ("orders, fog, hires and reports", Map("global"), Busy()),
         ("ended match", Map("global"), Ended()),
+        ("ended with no winner", Map("caribbean"), EndedWithoutWinner()),
         ("two seats on another map", Map("caribbean"), TwoSeats()),
     ];
 
@@ -78,6 +84,8 @@ public static class StoredStates
         MatchUnit mercenary = state.Units.First(unit => unit.Owner.Seat is not null && unit.Type != UnitType.Missile);
         MatchUnit[] units = [.. state.Units];
         int mercenaryIndex = Array.IndexOf(units, mercenary);
+        MatchUnit plain = units.First(unit => unit.Id != mercenary.Id && unit.Origin.Country is not null);
+        units[Array.IndexOf(units, plain)] = plain with { Origin = plain.Origin with { Country = null } };
         units[mercenaryIndex] = mercenary with { FormedTurn = 7, IsMercenary = true, Origin = mercenary.Origin with { Country = new BirthCountry("Atlantis", "AT"), Area = new OriginArea("at-1", "Northern Atlantis", "AT", "AT-N") } };
         MatchState changed = state with
         {
@@ -102,6 +110,86 @@ public static class StoredStates
             .WithSeat(new SeatId(3), seat => seat with { Credits = 0, Knockout = new SeatKnockout(10, null, [SeatOutReason.HomeCitiesDestroyed]), Place = 5 });
     }
 
+    /// <summary>A mid-match state that has orders of every type and status, fog, hires of both kinds, fortified cells and reports.</summary>
+    /// <remarks><para>Purpose: Reaches the members that a played match does not, with values that satisfy the table checks.</para><para>When to use: By the samples.</para><para>Expected outcome: A state with every list filled.</para><para>Exceptions: None.</para></remarks>
+    public static MatchState Busy()
+    {
+        GameMap map = Map("global");
+        MatchState state = KnockedOut();
+        HexCell[] land = [.. map.Hexes.Values.Where(hex => hex.Terrain != TerrainKind.Water).Select(hex => hex.Cell).Skip(10).Take(8)];
+        MatchUnit[] own = [.. state.Units.Where(unit => unit.Owner.Seat is not null && !unit.IsMercenary).Take(7)];
+        MatchUnit dismissed = state.Units.Where(unit => unit.Owner.Seat is not null && !unit.IsMercenary).Skip(7).First();
+        MatchUnit neutral = dismissed with { Owner = Owner.Neutral };
+        state = state with { Units = [.. state.Units.Select(unit => unit.Id == dismissed.Id ? neutral : unit)] };
+        (StandingOrderType, StandingOrderStatus)[] kinds =
+        [
+            (StandingOrderType.Defend, StandingOrderStatus.Holding), (StandingOrderType.March, StandingOrderStatus.EnRoute),
+            (StandingOrderType.Pursue, StandingOrderStatus.Closing), (StandingOrderType.Patrol, StandingOrderStatus.Patrolling),
+            (StandingOrderType.HoldFire, StandingOrderStatus.Blocked), (StandingOrderType.March, StandingOrderStatus.Contact),
+            (StandingOrderType.Pursue, StandingOrderStatus.TargetOutOfRange),
+        ];
+        var orders = new List<StandingOrder>();
+        for (int index = 0; index < own.Length; index++)
+        {
+            bool pursues = kinds[index].Item1 == StandingOrderType.Pursue;
+            orders.Add(new StandingOrder
+            {
+                Unit = own[index].Id,
+                Owner = own[index].Owner,
+                Type = kinds[index].Item1,
+                Status = kinds[index].Item2,
+                Origin = own[index].Cell,
+                CreatedTurn = 2 + index,
+                Target = pursues || index == 4 ? null : land[index],
+                TargetUnit = pursues ? neutral.Id : null,
+                MaxDistance = index % 2 == 0 ? 3 + index : null,
+                AvoidsEnemies = index % 3 == 0,
+                Waypoints = kinds[index].Item1 == StandingOrderType.Patrol ? [land[4], land[5], land[6]] : [],
+                WaypointIndex = kinds[index].Item1 == StandingOrderType.Patrol ? 2 : 0,
+                TurnEnds = index == 1 ? [land[2], land[3]] : [],
+                TurnsRemaining = index == 1 ? 2 : 0,
+                NextMove = index == 1 ? land[2] : null,
+            });
+        }
+
+        IGrouping<HexCell, HexCell>[] urbanByParent = [.. map.TacticalCells.Where(pair => pair.Value.IsUrban).Select(pair => pair.Key).Order()
+            .GroupBy(cell => map.Profile.Resolutions.StrategicParentOf(cell)).Where(group => group.Count() >= 2).Take(2)];
+        HexCell parentA = urbanByParent[0].Key;
+        HexCell parentB = urbanByParent[1].Key;
+        HexCell[] fortifiedA = [.. urbanByParent[0].Take(2)];
+        HexCell fortifiedB = urbanByParent[1].First();
+        UnitIntel seen = new(neutral.Id, Owner.Neutral, land[7], true, 5, 9);
+        UnitIntel stale = new(own[0].Id, Owner.Of(new SeatId(4)), land[6], false, 3, 12);
+        TurnReport report = new(
+            new SeatId(1),
+            new ProductionReport(
+                new SeatId(1), ImmutableSortedDictionary<UnitType, int>.Empty.Add(UnitType.Infantry, 2).Add(UnitType.Armor, 1), [UnitType.Air, UnitType.Naval], 3, 40,
+                [new QueuePause(land[0], [QueuePauseReason.Occupation, QueuePauseReason.UnitCap]), new QueuePause(land[1], [QueuePauseReason.AllCellsFortified])]),
+            2, 1, 30, [own[1].Id, own[2].Id], [land[3], land[4]], [new LostHex(land[1], null), new LostHex(land[2], Owner.Of(new SeatId(3)))]);
+        MatchState busy = state with
+        {
+            StandingOrders = orders.ToImmutableSortedDictionary(order => order.Unit, order => order),
+            Infrastructure = state.Infrastructure.SetItem(land[0], new HexInfrastructure(5, 1, 0)).SetItem(land[1], new HexInfrastructure(0, 0, 2)),
+            FortifiedCells = ImmutableSortedDictionary<HexCell, ImmutableSortedSet<HexCell>>.Empty.Add(parentA, [.. fortifiedA]).Add(parentB, [fortifiedB]),
+        };
+        return busy
+            .WithSeat(new SeatId(1), seat => seat with
+            {
+                NextHireNumber = 6,
+                HireOrders = [new HireOrder(3, HireKind.Raise, land[0], UnitType.Infantry, 4, 120, null), new HireOrder(5, HireKind.Rehire, land[1], UnitType.Armor, 1, 80, neutral.Id)],
+                Intel = new SeatIntel(
+                    ImmutableSortedDictionary<HexCell, HexIntel>.Empty.Add(land[0], new HexIntel(true, 6)).Add(land[1], new HexIntel(false, 2)),
+                    ImmutableSortedDictionary<UnitId, UnitIntel>.Empty.Add(seen.Unit, seen).Add(stale.Unit, stale)),
+                LastTurn = report,
+            })
+            .WithSeat(new SeatId(2), seat => seat with { NextHireNumber = 2 })
+            .WithSeat(new SeatId(3), seat => seat with
+            {
+                LastTurn = new TurnReport(new SeatId(3), new ProductionReport(new SeatId(3), ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []), 0, 0, 0, [], [], []),
+            })
+            .WithSeat(new SeatId(5), seat => seat with { Doctrine = null });
+    }
+
     /// <summary>A state of an ended match.</summary>
     /// <remarks><para>Purpose: Reaches the result and the ended phase.</para><para>When to use: By the samples.</para><para>Expected outcome: Ended with a winner.</para><para>Exceptions: None.</para></remarks>
     public static MatchState Ended() => SixSeats() with
@@ -110,6 +198,15 @@ public static class StoredStates
         TurnNumber = 31,
         Phase = MatchPhase.Ended,
         Result = new MatchResult(GameEndReason.TurnLimit, new SeatId(4)),
+    };
+
+    /// <summary>A state of a match that ended with no winner.</summary>
+    /// <remarks><para>Purpose: Reaches a result with no winner and another reason.</para><para>When to use: By the samples.</para><para>Expected outcome: Ended by mutual elimination.</para><para>Exceptions: None.</para></remarks>
+    public static MatchState EndedWithoutWinner() => TwoSeats() with
+    {
+        TurnNumber = 3,
+        Phase = MatchPhase.Ended,
+        Result = new MatchResult(GameEndReason.MutualElimination, null),
     };
 
     /// <summary>Writes a state to a new match file and reads it back.</summary>
