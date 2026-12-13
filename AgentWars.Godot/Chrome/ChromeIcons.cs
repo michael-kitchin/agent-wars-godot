@@ -91,6 +91,15 @@ internal static class ChromeIcons
         _ => Of("tab-forces", "<path d=\"M8 1.8l5.2 2v4.1c0 3-2.2 5.3-5.2 6.3-3-1-5.2-3.3-5.2-6.3V3.8z\"/>", 18),
     };
 
+    /// <summary>A plus.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's Add another opponent button, its own path.</para>
+    /// <para>When to use: On a button.</para>
+    /// <para>Expected outcome: A white drawing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Plus => Of("plus", "<path d=\"M8 3v10M3 8h10\"/>");
+
     /// <summary>The icon of the top bar's menu button.</summary>
     /// <remarks>
     /// <para>Purpose: Three bars, the reference's own path.</para>
