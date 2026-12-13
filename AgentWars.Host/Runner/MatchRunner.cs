@@ -4,6 +4,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Storage;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Transports;
 
@@ -78,11 +79,30 @@ public static class MatchRunner
     /// <param name="options">The parsed options.</param>
     /// <param name="seats">The seat list made from the options.</param>
     /// <param name="map">The map of the match.</param>
+    /// <param name="store">Keeps the opening state and each resolved turn.</param>
     /// <exception cref="ArgumentOutOfRangeException">The options hold a turn count below 1.</exception>
-    internal static HostSession CreateSession(RunnerOptions options, SeatList seats, GameMap map)
+    internal static HostSession CreateSession(RunnerOptions options, SeatList seats, GameMap map, IMatchStore store)
     {
         var pool = new CommanderPool(new ScriptedCommander(ThinkingTime), ConsultationDeadline);
-        return new HostSession(map, seats, options.Turns, pool, new SeededRandomSources(), options.Seed);
+        var random = new SeededRandomSources();
+        return new HostSession(seats, options.Turns, pool, new HostedMatch(map, seats, options.Seed, random), store);
+    }
+
+    /// <summary>Creates the file of a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Puts the match's file in the folder of the options, or in the default folder, and says where it is.</para>
+    /// <para>When to use: In the hosting modes, before the session is made. The caller owns the database and closes it with <c>await using</c>, so the last state is written after the match ends, fails or is cancelled.</para>
+    /// <para>Expected outcome: An open database whose path was logged.</para>
+    /// </remarks>
+    /// <param name="options">The parsed options.</param>
+    /// <param name="map">The map of the match.</param>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    /// <exception cref="MatchStorageException">The folder or file cannot be made.</exception>
+    internal static async Task<MatchDatabase> CreateDatabaseAsync(RunnerOptions options, GameMap map, CancellationToken cancellationToken)
+    {
+        MatchDatabase database = await MatchDatabase.CreateAsync(MatchesFolder.For(options), map, cancellationToken).ConfigureAwait(false);
+        GameLog.Info("Match database: {0}", database.FilePath);
+        return database;
     }
 
     /// <summary>Runs a session with one in-process scripted player for each given seat.</summary>
@@ -139,6 +159,7 @@ public static class MatchRunner
         SeatList seats = SeatList.Create(options.Seats);
         GameMap map = await PackFolders.LoadAsync(options, options.MapId).ConfigureAwait(false);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        return await PlayAsync(CreateSession(options, seats, map), seats.Seats.Where(seat => seat.Kind == SeatKind.Human), map, stop).ConfigureAwait(false);
+        await using MatchDatabase database = await CreateDatabaseAsync(options, map, cancellationToken).ConfigureAwait(false);
+        return await PlayAsync(CreateSession(options, seats, map, database), seats.Seats.Where(seat => seat.Kind == SeatKind.Human), map, stop).ConfigureAwait(false);
     }
 }

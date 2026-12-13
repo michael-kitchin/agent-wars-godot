@@ -78,7 +78,7 @@ internal sealed class SessionTestHarness : IAsyncDisposable
         var pool = new CommanderPool(commander ?? new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromMilliseconds(commander is null ? 5000 : 100));
         var random = new SeededRandomSources();
         MatchState opening = new HostedMatch(map, Seats, seed, random).State;
-        Session = new HostSession(Seats, turnLimit, pool, new HostedMatch(map, prepare?.Invoke(opening) ?? opening, random));
+        Session = new HostSession(Seats, turnLimit, pool, new HostedMatch(map, prepare?.Invoke(opening) ?? opening, random), Store);
         _topology.Start(Session, Token);
         _sessionStop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_sessionStop.Token));
@@ -101,6 +101,15 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public SeatList Seats { get; }
+
+    /// <summary>The store that the session writes to.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test see which states the session stored, with no file.</para>
+    /// <para>When to use: After the match has ended.</para>
+    /// <para>Expected outcome: The opening state first, then one for each resolved turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public RecordingMatchStore Store { get; } = new();
 
     /// <summary>The session under test.</summary>
     /// <remarks>

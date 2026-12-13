@@ -58,9 +58,10 @@ Anything in the table above that is not listed here is target design.
   - `Edits`, where `SeatEdits` applies one edit of a seat (standing orders, build queues, hires, dismissals) and checks one explicit move.
   - `Views`, where `MatchViewProjection` builds the view of one seat and `ViewJson` writes it.
   - `Commanders`, with the commander pool, the scripted commander and `ScriptedPlay`, the one scripted plan that the scripted AI seats and the scripted players share.
+  - `ModelCalls`, with the OpenRouter client, and `Storage`, with the match file and its background writer (see Model Calls as Built and Storage as Built).
 
   Units do not fight yet. Enemy units can share a hex until combat is ported, and control does not change on a shared hex.
-- **`AgentWars.Host`:** the session, the protocol, both transports and the console program.
+- **`AgentWars.Host`:** the session, the protocol, both transports and the console program. A hosted match writes its file through `MatchDatabase`.
 - **`AgentWars.Presentation`:** three folders of display logic that no rule reads.
   - `Map` aligns longitudes for a flat map, finds the longitude interval and bounding box of a set of hexes across the 180° meridian, and builds the extent key that tells the camera when to refit. The reference keeps the longitude it draws around in module variables. Here it is a `DrawReference` object that its owner holds, because several clients can share one process. It also holds the sample board, the territory looks, the battle area and the launch options of the map proof.
   - `Elevation` reads the elevation packs and samples heights.
@@ -92,6 +93,25 @@ This keeps database marshaling and model calls off the UI's critical path, which
 - **Replay.** `ReplayRandomSources` plays a `RandomDrawLog` back, and fails when the code opens streams or draws in another order than the log. It is built, but nothing runs it with a recording yet, because the extracts in `reference/recordings/` hold no draws.
 
 **Anti-pattern warning:** This needs a request queue and `async` methods, not an actor framework, a job system or a message bus. If a threading abstraction takes more than a page to explain, it is too big.
+
+### Model Calls as Built
+
+`AgentWars.Core/ModelCalls` holds the OpenRouter client. `OpenRouterClient` is the one type a commander needs: it takes a seat's own `ApiKey`, `SeatModel` and request, and returns a completion or a described failure. It never calls a real service in tests, which use a scripted loopback server.
+
+- **One key, one set of limits.** The client keeps a `KeyLimits` for each key, so one seat running out of credit does not slow another. A 402 that names an affordable size teaches the limit, and the call is sent again once with the smaller reply size.
+- **The reference's retry rules.** A network error, 408, 429, 502, 503 and 504 are retried once. A timeout, a stalled reply and a cancellation are not. The reply is read in pieces, and `stream: true` is never sent.
+- **One-time resends.** Where the reference resends once without a rejected feature (the tool choice, the cache mark, joined messages, the response format), `RequestFallbacks` decides and `ChatExchange` sends. The model list and its capabilities are kept by the client.
+- **A key stays in memory.** `ApiKey` hides its text from `ToString`, logs and error messages. It is never written to a file, a log, the database or a save.
+
+### Storage as Built
+
+`AgentWars.Core/Storage` writes each match to its own SQLite file, with Microsoft.Data.Sqlite. Only `IMatchStore`, `MatchDatabase`, `MatchStateReader` and `MatchStorageException` are public.
+
+- **One writer.** `MatchDatabase` owns the connection on one background loop. `Store` puts the state in a single slot and returns at once, and only the newest state waits. A failed write rolls back, is logged, and is retried by the next store, flush or copy. `HostSession` stores the opening state and the state after each resolved turn, the last one included, and the runner closes the database after the match ends, fails or is cancelled.
+- **Whole state, one transaction.** Each turn replaces the rows of every table, so the file always holds one complete turn. The file is locked exclusively while it is open, so it is read only after disposal or from a copy. `SaveCopyAsync` flushes and then copies with SQLite's online backup through the writer's own connection.
+- **One class for each table and each group of config keys.** A table class holds its SQL, its write and its read, and is added by one line in `MatchTables.All`. A group of `game_config` keys is added the same way in `ConfigGroups.All`. The table SQL is the reference's, with `seat_order` widened to six seats. The file's application ID is `AWGD`, which differs from the reference's, and `user_version` is 1. A change to a table or a stored value raises it. Nothing loads old files yet.
+- **A new piece of state needs a table or a config group.** `StoredStateCoverageTests` fails with the member's name when a member of the match state, or of any type it holds, takes one value in every sample, and fails again until it is stored. Give the member a value in `StoredStates` and store it.
+- **Where files go.** `local` and `host` write `AgentWars/matches` under the local application data folder, or the folder of `--matches`. A joiner writes none.
 
 ---
 

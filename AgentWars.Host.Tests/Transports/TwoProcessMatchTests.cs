@@ -36,12 +36,13 @@ public sealed class TwoProcessMatchTests
     [InlineData("human,human,human", "2,3")]
     public async Task PlaysTenTurnsAcrossProcesses(string seats, string joiners)
     {
+        using var folder = new TemporaryFolder();
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         limit.CancelAfter(MatchLimit);
         List<ChildProcess> processes = [];
         try
         {
-            ChildProcess host = ChildProcess.Start("host", "--port", "0", "--seats", seats, "--map", "western_europe");
+            ChildProcess host = ChildProcess.Start("host", "--port", "0", "--seats", seats, "--map", "western_europe", "--matches", folder.Path);
             processes.Add(host);
             string port = (await host.WaitForLineAsync("Listening on port ", limit.Token))["Listening on port ".Length..].Trim();
             string[] seatNumbers = joiners.Split(',');
@@ -55,6 +56,7 @@ public sealed class TwoProcessMatchTests
             Assert.All(exitCodes, code => Assert.Equal(0, code));
             Assert.Contains("seat1 finished 10 turns", host.Output);
             Assert.Contains("Match finished after 10 turns", host.Output);
+            Assert.Single(Directory.GetFiles(folder.Path, "*.sqlite"));
             foreach ((string seatNumber, ChildProcess joiner) in seatNumbers.Zip(processes.Skip(1)))
             {
                 Assert.Contains($"seat{seatNumber} finished 10 turns", joiner.Output);

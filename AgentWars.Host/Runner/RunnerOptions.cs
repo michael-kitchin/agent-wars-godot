@@ -22,7 +22,7 @@ public sealed record RunnerOptions
     /// <para>Expected outcome: One line of plain text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--log-level info] (host also takes [--port 47800]), or AgentWars.Host join --seat 2 [--port 47800] [--data <pack folder>] [--log-level info]";
+    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--log-level info] (host also takes [--port 47800]), or AgentWars.Host join --seat 2 [--port 47800] [--data <pack folder>] [--log-level info]";
 
     /// <summary>The port used when none is given.</summary>
     /// <remarks>
@@ -114,6 +114,15 @@ public sealed record RunnerOptions
     /// </remarks>
     public string? DataFolder { get; init; }
 
+    /// <summary>The folder that holds the match files.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a person or a test keep match files somewhere other than the default folder.</para>
+    /// <para>When to use: In local and host modes, which write a file for the match. A joiner writes none.</para>
+    /// <para>Expected outcome: The folder given, or null to use <see cref="AgentWars.Host.Runner.MatchesFolder.Default"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? MatchesFolder { get; init; }
+
     /// <summary>The seat a joiner claims.</summary>
     /// <remarks>
     /// <para>Purpose: Tells a joiner which human seat to ask the host for.</para>
@@ -155,6 +164,7 @@ public sealed record RunnerOptions
             JoinSeat = mode == RunnerMode.Join ? ParseJoinSeat(values) : null,
             MapId = values.TryGetValue("--map", out string? map) ? ParseMap(map) : MapCatalog.GlobalId,
             DataFolder = values.GetValueOrDefault("--data"),
+            MatchesFolder = values.GetValueOrDefault("--matches"),
         };
     }
 
@@ -171,8 +181,8 @@ public sealed record RunnerOptions
     {
         string[] allowed = mode switch
         {
-            RunnerMode.Local => ["--seats", "--turns", "--seed", "--map", "--data", "--log-level"],
-            RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--port", "--log-level"],
+            RunnerMode.Local => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--log-level"],
+            RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--port", "--log-level"],
             _ => ["--seat", "--port", "--data", "--log-level"],
         };
         Dictionary<string, string> values = new(StringComparer.Ordinal);

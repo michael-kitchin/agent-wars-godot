@@ -8,6 +8,7 @@ using AgentWars.Core.Movement;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Storage;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Transports;
@@ -104,6 +105,15 @@ public sealed class HostSession
     /// </remarks>
     private readonly HostedMatch _match;
 
+    /// <summary>Keeps the opening state and the state after each resolved turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Writes the match to its file without making the loop wait. Player edits during a turn are stored with the next resolved turn, so a crash loses at most the current turn.</para>
+    /// <para>When to use: From the loop only.</para>
+    /// <para>Expected outcome: One store call for the opening and one for each resolved turn, the last included.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly IMatchStore _store;
+
     /// <summary>The orders committed for the current turn.</summary>
     /// <remarks>
     /// <para>Purpose: Records who is done planning, which decides when the turn can resolve.</para>
@@ -122,40 +132,23 @@ public sealed class HostSession
     /// </remarks>
     private int _started;
 
-    /// <summary>Creates a session for a match.</summary>
-    /// <remarks>
-    /// <para>Purpose: Builds the opening match and the claim rules for the seat list.</para>
-    /// <para>When to use: Once for each match.</para>
-    /// <para>Expected outcome: A session that has not started.</para>
-    /// </remarks>
-    /// <param name="map">The map of the match.</param>
-    /// <param name="seats">The seats of the match.</param>
-    /// <param name="turnLimit">The number of turns to play.</param>
-    /// <param name="commanders">The commander pool for AI seats.</param>
-    /// <param name="random">The random sources of the match.</param>
-    /// <param name="seed">The seed of the match.</param>
-    /// <exception cref="ArgumentNullException">The map, the seats, the commander pool or the random sources are null.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">The turn limit is below 1.</exception>
-    /// <exception cref="ArgumentException">The map does not take that many seats.</exception>
-    public HostSession(GameMap map, SeatList seats, int turnLimit, CommanderPool commanders, IRandomSources random, uint seed)
-        : this(seats, turnLimit, commanders, new HostedMatch(map, seats, seed, random))
-    {
-    }
-
     /// <summary>Creates a session for a match that is already set up.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets a test start from a prepared state, such as one with a seat already knocked out.</para>
-    /// <para>When to use: Only from tests and from the public constructor.</para>
+    /// <para>Purpose: Builds the claim rules for the seat list around a match and the store that keeps its turns. A test may start from a prepared state, such as one with a seat already knocked out.</para>
+    /// <para>When to use: From <see cref="Runner.MatchRunner.CreateSession"/> and from tests.</para>
     /// <para>Expected outcome: A session that has not started.</para>
     /// </remarks>
     /// <param name="seats">The seats of the match.</param>
     /// <param name="turnLimit">The number of turns to play.</param>
     /// <param name="commanders">The commander pool for AI seats.</param>
     /// <param name="match">The match to play.</param>
-    /// <exception cref="ArgumentNullException">The seats, the commander pool or the match is null.</exception>
+    /// <param name="store">Keeps the opening state and the state after each resolved turn.</param>
+    /// <exception cref="ArgumentNullException">The seats, the commander pool, the match or the store is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The turn limit is below 1.</exception>
-    internal HostSession(SeatList seats, int turnLimit, CommanderPool commanders, HostedMatch match)
+    internal HostSession(SeatList seats, int turnLimit, CommanderPool commanders, HostedMatch match, IMatchStore store)
     {
+        ArgumentNullException.ThrowIfNull(store);
+        _store = store;
         ArgumentNullException.ThrowIfNull(seats);
         ArgumentNullException.ThrowIfNull(commanders);
         ArgumentNullException.ThrowIfNull(match);
@@ -218,6 +211,7 @@ public sealed class HostSession
         TimeSpan flushLimit = TimeSpan.Zero;
         try
         {
+            _store.Store(_match.State);
             _consultations.Start(_seats, stop.Token);
             while (!_match.IsEnded)
             {
@@ -279,6 +273,7 @@ public sealed class HostSession
             _match.EndByHost();
         }
 
+        _store.Store(_match.State);
         GameLog.Debug("Resolved to turn {0}", _match.State.TurnNumber);
         if (_match.IsEnded)
         {
