@@ -1,0 +1,88 @@
+using System.Collections.Frozen;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using AgentWars.Core.Consultations;
+using AgentWars.Core.Logging;
+using AgentWars.Core.Text;
+
+namespace AgentWars.Core.CommanderTools;
+
+/// <summary>Runs the tool calls of a model against a consultation's workspace.</summary>
+/// <remarks>
+/// <para>Purpose: Ports the dispatch of <c>requestOrdersToolDispatch.ts</c> and the checks of <c>requestOrdersToolLoop.ts</c> that come before it: a tool that is not enabled, arguments that are not JSON and hex codes that are not on the map.</para>
+/// <para>When to use: For each tool call in a consultation, in the order the model made them.</para>
+/// <para>Expected outcome: The text the model reads as the tool's answer, written the way the reference's <c>JSON.stringify</c> writes it.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public static class ToolRunner
+{
+    private static readonly FrozenDictionary<string, Func<JsonNode?, ConsultWorkspace, JsonObject>> Tools = new Dictionary<string, Func<JsonNode?, ConsultWorkspace, JsonObject>>(StringComparer.Ordinal)
+    {
+        ["plan_route"] = RouteTool.Run,
+        ["check_distance"] = DistanceTool.Run,
+        ["get_map"] = MapTool.Run,
+        ["rules"] = (arguments, workspace) => RulesTool.Run(arguments, workspace.Map.Profile.Rules, workspace.State.Settings.Bonuses),
+        ["assess_unit"] = AssessUnitTool.Run,
+        ["assess_hex"] = AssessHexTool.Run,
+        ["estimate_combat"] = EstimateCombatTool.Run,
+        ["memory_read"] = MemoryTool.Run,
+        ["query_orders"] = OrdersTool.Run,
+        ["query_production"] = ProductionTools.QueryProduction,
+        ["set_build_queue"] = ProductionTools.SetBuildQueue,
+        ["query_mercenaries"] = MercenaryTools.QueryMercenaries,
+        ["hire_mercenaries"] = MercenaryTools.HireMercenaries,
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>Runs one tool call.</summary>
+    /// <remarks>
+    /// <para>Purpose: A call to a tool that is not enabled gets the reference's refusal. Arguments that do not parse as JSON count as an empty object, so the tool answers with its own usage error. A hex code of the right shape that is not on the map refuses the whole call.</para>
+    /// <para>When to use: For each tool call of a model.</para>
+    /// <para>Expected outcome: The answer as JSON text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="enabledTools">The names of the tools the model was offered.</param>
+    /// <param name="toolName">The tool the model called.</param>
+    /// <param name="argumentsText">The arguments as the model wrote them.</param>
+    public static string Run(ConsultWorkspace workspace, IReadOnlySet<string> enabledTools, string toolName, string? argumentsText)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(enabledTools);
+        ArgumentNullException.ThrowIfNull(toolName);
+        GameLog.Debug("Running the tool {0}", toolName);
+        if (!enabledTools.Contains(toolName))
+        {
+            return ReferenceJson.Write(ToolArguments.Error($"Tool {toolName} is disabled."));
+        }
+
+        JsonNode? arguments = Parse(argumentsText);
+        JsonObject? refused = ToolHexCodes.Gate(toolName, arguments, workspace.View.Codes);
+        if (refused is not null)
+        {
+            return ReferenceJson.Write(refused);
+        }
+
+        JsonObject answer = Tools.TryGetValue(toolName, out Func<JsonNode?, ConsultWorkspace, JsonObject>? tool) ? tool(arguments, workspace) : ToolArguments.Error($"Unknown tool: {toolName}");
+        return ReferenceJson.Write(answer);
+    }
+
+    /// <summary>Reads the arguments of a call.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>JSON.parse(arguments || '{}')</c> with its fallback to an empty object when the text is not JSON.</para>
+    /// <para>When to use: By <see cref="Run"/>.</para>
+    /// <para>Expected outcome: The parsed value, which may be null for the text <c>null</c>, or an empty object.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text.</param>
+    private static JsonNode? Parse(string? text)
+    {
+        try
+        {
+            return JsonNode.Parse(string.IsNullOrEmpty(text) ? "{}" : text);
+        }
+        catch (JsonException)
+        {
+            return new JsonObject();
+        }
+    }
+}

@@ -29,7 +29,24 @@ internal static partial class ExportedToolRunner
     /// </remarks>
     /// <param name="tools">The tool names and the code that runs each.</param>
     /// <param name="calls">Receives the number of calls compared.</param>
-    public static List<string> Differences(IReadOnlyDictionary<string, Func<JsonNode?, ConsultWorkspace, JsonObject>> tools, out int calls)
+    public static List<string> Differences(IReadOnlyDictionary<string, Func<JsonNode?, ConsultWorkspace, JsonObject>> tools, out int calls) =>
+        Differences(tools.Keys, (workspace, call) =>
+        {
+            JsonNode? arguments = JsonNode.Parse(call.Arguments);
+            return ReferenceJson.Write(ToolHexCodes.Gate(call.Name, arguments, workspace.View.Codes) ?? tools[call.Name](arguments, workspace));
+        }, out calls);
+
+    /// <summary>Runs every exported call of the named tools through code that answers with text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test compare the whole tool runner, which answers with the text a model reads.</para>
+    /// <para>When to use: By the tool runner test.</para>
+    /// <para>Expected outcome: An empty list when every answer is equal. Calls of one consultation run in order on one workspace.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="toolNames">The tools whose exported calls are replayed.</param>
+    /// <param name="answerOf">The code that answers one call.</param>
+    /// <param name="calls">Receives the number of calls compared.</param>
+    public static List<string> Differences(IEnumerable<string> toolNames, Func<ConsultWorkspace, ExportedToolCall, string> answerOf, out int calls)
     {
         List<string> differences = [];
         int count = 0;
@@ -38,7 +55,7 @@ internal static partial class ExportedToolRunner
             ExportedAiMatch match = ExportedAi.Match(name);
             (GameMap map, MatchState start) = AiStates.Start(match);
             string[] names = AiStates.NamesOf(match);
-            IEnumerable<ExportedToolCall> all = tools.Keys.SelectMany(tool => ExportedConsultations.ToolCalls(match, tool));
+            IEnumerable<ExportedToolCall> all = toolNames.SelectMany(tool => ExportedConsultations.ToolCalls(match, tool));
             foreach (IGrouping<ExportedAiStep, ExportedToolCall> group in all.GroupBy(call => call.Step))
             {
                 ExportedAiStep step = group.Key;
@@ -49,9 +66,7 @@ internal static partial class ExportedToolRunner
                 foreach (ExportedToolCall call in group.OrderBy(candidate => candidate.Index))
                 {
                     count++;
-                    JsonNode? arguments = JsonNode.Parse(call.Arguments);
-                    JsonObject answer = ToolHexCodes.Gate(call.Name, arguments, workspace.View.Codes) ?? tools[call.Name](arguments, workspace);
-                    string mine = Rows().Replace(ReferenceJson.Write(answer), "$1:0");
+                    string mine = Rows().Replace(answerOf(workspace, call), "$1:0");
                     string wanted = Rows().Replace(call.Answer ?? string.Empty, "$1:0");
                     if (!string.Equals(mine, wanted, StringComparison.Ordinal))
                     {
