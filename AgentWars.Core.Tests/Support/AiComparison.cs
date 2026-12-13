@@ -37,6 +37,15 @@ internal static class AiComparison
     /// <para>Expected outcome: Notes, callbacks, combat, losses, turn notes, broadcasts and the commander config values.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <summary>The tables a turn changes when its seats are led by a model.</summary>
+    /// <remarks>
+    /// <para>Purpose: Adds the loss notes, loss events and new contacts to the tables of a turn.</para>
+    /// <para>When to use: In the tests that replay exported turns with every AI seat led.</para>
+    /// <para>Expected outcome: The turn tables followed by the three memory tables.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImmutableArray<string> LedTurnTables { get; } = [.. TurnTables, "turn_notes", "ai_losses", "contacts"];
+
     public static ImmutableArray<string> MemoryTables { get; } = ["ai_memory", "ai_callbacks", "ai_combat", "ai_losses", "turn_notes", "propaganda", "commander_config"];
 
     /// <summary>Every table that a state can be rebuilt from.</summary>
@@ -87,12 +96,48 @@ internal static class AiComparison
             string[] right = ordered ? expected : [.. expected.Order(StringComparer.Ordinal)];
             if (!left.SequenceEqual(right, StringComparer.Ordinal))
             {
-                differences.Add($"{label}: {table}: the port has {got.Length} rows and the reference {expected.Length}; only the port [{string.Join("; ", got.Except(expected, StringComparer.Ordinal).Take(3))}], only the reference [{string.Join("; ", expected.Except(got, StringComparer.Ordinal).Take(3))}]{(left.Length == right.Length && !got.Except(expected, StringComparer.Ordinal).Any() ? " (order differs)" : string.Empty)}");
+                differences.Add($"{label}: {table}: the port has {got.Length} rows and the reference {expected.Length}; only the port [{string.Join("; ", got.Except(expected, StringComparer.Ordinal).Take(2).Select(Cut))}], only the reference [{string.Join("; ", expected.Except(got, StringComparer.Ordinal).Take(2).Select(Cut))}]{(left.Length == right.Length && !got.Except(expected, StringComparer.Ordinal).Any() ? " (order differs)" : string.Empty)}");
             }
         }
 
         return differences;
     }
+
+    /// <summary>Gives the exported names to the seats in a stored loss note.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference names its seats opponent, opponent2 and so on, and the port names them seat1 and so on. The loss notes hold those names as text.</para>
+    /// <para>When to use: When the notes of the port are compared with the exported ones.</para>
+    /// <para>Expected outcome: The note with each quoted seat name replaced by the exported one, or a dash for no note.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state whose seats name the owners.</param>
+    /// <param name="names">The exported names in the order of the seats.</param>
+    /// <param name="json">The stored note, or null.</param>
+    private static string Renamed(MatchState state, string[] names, string? json)
+    {
+        if (json is null)
+        {
+            return "-";
+        }
+
+        string text = json;
+        for (int index = 0; index < names.Length; index++)
+        {
+            text = text.Replace($"\"{StoredText.Of(Owner.Of(state.Seats[index].Id))}\"", $"\"{names[index]}\"", StringComparison.Ordinal);
+        }
+
+        return text;
+    }
+
+    /// <summary>Shortens a row for a failure message.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps long JSON rows readable in a failure message.</para>
+    /// <para>When to use: Only when a difference is reported. The comparison itself uses whole rows.</para>
+    /// <para>Expected outcome: The first 900 characters.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row.</param>
+    private static string Cut(string row) => row.Length <= 900 ? row : row[..900];
 
     /// <summary>Writes the rows of one table from both sides.</summary>
     /// <remarks>
@@ -191,8 +236,12 @@ internal static class AiComparison
                 [.. wanted.Of("ai_loss_events_since_consultation").Select(row => $"{AiStates.Text(row, "player_id")}|{Number(row, "turn_number")}|{AiStates.Text(row, "victim_unit_id")}|{AiStates.Text(row, "victim_player")}|{AiStates.Text(row, "cause")}|{AiStates.Text(row, "killer_ids_json")}")],
                 false),
             "turn_notes" => (
-                [.. state.Seats.SelectMany((seat, index) => seat.Memory.TurnNotes.Select(note => $"{names[index]}|{note.TurnNumber}|{note.StrategyText ?? "-"}|{note.MessageText ?? "-"}|{note.OwnLossJson ?? "-"}|{note.EnemyLossJson ?? "-"}"))],
+                [.. state.Seats.SelectMany((seat, index) => seat.Memory.TurnNotes.Select(note => $"{names[index]}|{note.TurnNumber}|{note.StrategyText ?? "-"}|{note.MessageText ?? "-"}|{Renamed(state, names, note.OwnLossJson)}|{Renamed(state, names, note.EnemyLossJson)}"))],
                 [.. wanted.Of("turn_notes_history").Where(row => AiStates.Text(row, "scope") == "strategic").Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{Optional(row, "strategy_text")}|{Optional(row, "message_text")}|{Optional(row, "own_loss_json")}|{Optional(row, "enemy_loss_json")}")],
+                false),
+            "contacts" => (
+                [.. state.Seats.Select((seat, index) => (seat, index)).Where(pair => !pair.seat.Memory.NewContacts.IsDefaultOrEmpty).Select(pair => $"{names[pair.index]}|{StoredJson.Write(pair.seat.Memory.NewContacts.Select(unit => unit.ToString()).ToArray())}")],
+                [.. wanted.Of("game_config").Where(row => AiStates.Text(row, "key").StartsWith("fog_new_contacts_", StringComparison.Ordinal) && AiStates.Text(row, "value") != "[]").Select(row => $"{AiStates.Text(row, "key")["fog_new_contacts_".Length..]}|{AiStates.Text(row, "value")}")],
                 false),
             "propaganda" => (
                 [.. state.Seats.SelectMany((seat, index) => seat.Memory.Broadcasts.Select(broadcast => $"{names[index]}|{broadcast.TurnNumber}|{broadcast.Body}"))],

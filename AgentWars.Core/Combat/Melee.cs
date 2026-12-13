@@ -90,12 +90,12 @@ internal static class Melee
         ImmutableArray<MatchUnit> attackerLosses = FortificationCombat.TakeHits(ledger, [.. attackers.OrderBy(unit => unit, RangedFire.CasualtyComparer)], defenseHits);
         foreach (MatchUnit lost in defenderLosses)
         {
-            CombatLosses.RemoveKeepingCargo(ledger, lost, cell, LossCause.Melee, attackers[0].Owner);
+            CombatLosses.RemoveKeepingCargo(ledger, lost, cell, LossCause.Melee, attackers[0].Owner, [.. attackers.Select(unit => unit.Id)]);
         }
 
         foreach (MatchUnit lost in attackerLosses)
         {
-            CombatLosses.RemoveKeepingCargo(ledger, lost, cell, LossCause.Melee, defenders[0].Owner);
+            CombatLosses.RemoveKeepingCargo(ledger, lost, cell, LossCause.Melee, defenders[0].Owner, [.. defenders.Select(unit => unit.Id)]);
         }
     }
 
@@ -165,7 +165,7 @@ internal static class Melee
 
         foreach ((MatchUnit victim, Owner by) in removals)
         {
-            CombatLosses.RemoveKeepingCargo(ledger, victim, cell, LossCause.Melee, by);
+            CombatLosses.RemoveKeepingCargo(ledger, victim, cell, LossCause.Melee, by, [.. here.Where(unit => unit.Owner == by).Select(unit => unit.Id)]);
         }
     }
 }

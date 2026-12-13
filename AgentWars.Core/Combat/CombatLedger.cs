@@ -153,4 +153,31 @@ internal sealed class CombatLedger(GameMap map, MatchState state, IRandomSource 
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public IReadOnlyDictionary<Owner, ImmutableSortedSet<HexCell>> Traversed { get; set; } = new Dictionary<Owner, ImmutableSortedSet<HexCell>>();
+
+    /// <summary>The air strikes that were flown, in the order they were resolved.</summary>
+    /// <remarks>
+    /// <para>Purpose: A commander's loss notes blame the strikers of a hex for what was lost there. A striker that was shot down does not return.</para>
+    /// <para>When to use: Filled by the air strike step, read by the loss notes.</para>
+    /// <para>Expected outcome: One row for each strike that passed its checks.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public List<StrikeFlight> StrikeFlights { get; } = [];
+
+    /// <summary>The units as movement left them, before the melee.</summary>
+    /// <remarks>
+    /// <para>Purpose: The units that stood in a fight are those that stood on its hex after they moved.</para>
+    /// <para>When to use: Set after movement, read by the loss notes.</para>
+    /// <para>Expected outcome: The state's units after movement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<MatchUnit> UnitsAfterMovement { get; set; } = [];
+
+    /// <summary>The hexes where sides fought a melee.</summary>
+    /// <remarks>
+    /// <para>Purpose: Whoever stood on these hexes took part in combat.</para>
+    /// <para>When to use: Set after the melee, read by the loss notes.</para>
+    /// <para>Expected outcome: The hexes, empty when there was no melee.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlySet<HexCell> FoughtHexes { get; set; } = new HashSet<HexCell>();
 }

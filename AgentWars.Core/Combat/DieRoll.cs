@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Orders;
 using AgentWars.Core.State;
@@ -161,7 +162,26 @@ public enum LossCause
 /// <param name="Cell">The hex where it was lost.</param>
 /// <param name="Cause">What caused the loss.</param>
 /// <param name="By">The one owner responsible, or null when several owners fought.</param>
-public sealed record UnitLoss(UnitId Unit, Owner Owner, HexCell Cell, LossCause Cause, Owner? By);
+public sealed record UnitLoss(UnitId Unit, Owner Owner, HexCell Cell, LossCause Cause, Owner? By)
+{
+    /// <summary>The units that took the shot or the fight that killed this one.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's kill edges, which name every unit of the hitting side in the engagement, whether or not it hit or died. They let a commander's loss notes say who killed what. A loss with no fight, such as a carrier lost or an air strike, has none.</para>
+    /// <para>When to use: By the loss notes of a commander.</para>
+    /// <para>Expected outcome: Unit IDs in the order of the reference's engagement, or an empty array.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<UnitId> Killers { get; init; } = [];
+
+    /// <summary>The carrier that this unit was lost with, when it was cargo.</summary>
+    /// <remarks>
+    /// <para>Purpose: A commander's loss notes blame whoever killed the carrier for its cargo.</para>
+    /// <para>When to use: By the loss notes.</para>
+    /// <para>Expected outcome: The carrier's ID for a unit lost as <see cref="LossCause.CarrierLost"/>, else null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public UnitId? Carrier { get; init; }
+}
 
 /// <summary>Infrastructure destroyed in a turn.</summary>
 /// <remarks>
@@ -175,4 +195,14 @@ public sealed record UnitLoss(UnitId Unit, Owner Owner, HexCell Cell, LossCause 
 /// <param name="Cells">How many feature cells were lost.</param>
 /// <param name="AirUnits">How many air units were lost with an airport.</param>
 /// <param name="By">Who did it.</param>
-public sealed record InfrastructureLoss(HexCell Cell, StrikeTarget Type, int Cells, int AirUnits, Owner By);
+public sealed record InfrastructureLoss(HexCell Cell, StrikeTarget Type, int Cells, int AirUnits, Owner By)
+{
+    /// <summary>Tells whether a missile did it and not an air strike.</summary>
+    /// <remarks>
+    /// <para>Purpose: A commander's loss notes blame missiles and strikers separately for a lost airport.</para>
+    /// <para>When to use: By the loss notes.</para>
+    /// <para>Expected outcome: True for a missile launch.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool FromMissile { get; init; }
+}

@@ -62,4 +62,14 @@ public sealed record TurnReport(
 /// </remarks>
 /// <param name="State">The state after the turn.</param>
 /// <param name="Reports">One report for each seat.</param>
-public sealed record TurnResult(MatchState State, ImmutableArray<TurnReport> Reports);
+public sealed record TurnResult(MatchState State, ImmutableArray<TurnReport> Reports)
+{
+    /// <summary>What a commander's events read from the turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries the units that fought, were lost and marched, for the seats that a model leads.</para>
+    /// <para>When to use: By the rules that decide whether a commander is consulted.</para>
+    /// <para>Expected outcome: Empty when no seat is led. It is never stored and never sent to a client.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TurnFacts Facts { get; init; } = TurnFacts.Empty;
+}

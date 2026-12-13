@@ -116,7 +116,7 @@ internal static class RangedFire
         foreach (MatchUnit lost in FortificationCombat.TakeHits(ledger, ordered, attackerHits))
         {
             removed.Add(lost.Id);
-            CombatLosses.RemoveKeepingCargo(ledger, lost, lost.Cell, LossCause.RangedAttack, owner);
+            CombatLosses.RemoveKeepingCargo(ledger, lost, lost.Cell, LossCause.RangedAttack, owner, [.. attackers.Select(unit => unit.Id)]);
         }
 
         foreach (Owner shooter in returnHits)
@@ -133,7 +133,7 @@ internal static class RangedFire
             }
 
             removed.Add(best.Id);
-            CombatLosses.RemoveKeepingCargo(ledger, best, best.Cell, LossCause.ReturnFire, shooter);
+            CombatLosses.RemoveKeepingCargo(ledger, best, best.Cell, LossCause.ReturnFire, shooter, [.. defenders.Select(unit => unit.Id)]);
         }
     }
 

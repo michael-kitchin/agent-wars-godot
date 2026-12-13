@@ -10,6 +10,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Support;
 using AgentWars.Core.Turns;
+using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Tests.Turns;
 
@@ -50,12 +51,31 @@ public sealed class ExportedAiTurnTests
                 turns++;
                 ExportedAiStep gather = match.Steps[index - 1];
                 Assert.Equal("gather", gather.Kind);
-                differences.AddRange(Play(map, start, names, step, gather));
+                differences.AddRange(Play(map, start, names, step, gather, true).Differences);
             }
         }
 
         Assert.Equal(50, turns);
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(8)));
+    }
+
+    /// <summary>Replays a turn with no led seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that a match without a model-led seat is resolved as before: the same tables, no facts, and no note, loss event or contact written.</para>
+    /// <para>When to use: In the unit tests.</para>
+    /// <para>Expected outcome: The turn tables match, the facts are empty and every seat keeps the memory it had.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ATurnWithoutLedSeatsLeavesTheMemoriesAlone()
+    {
+        ExportedAiMatch match = ExportedAi.Match(ExportedAi.MatchNames[0]);
+        (GameMap map, MatchState start) = AiStates.Start(match);
+        int index = match.Steps.ToList().FindIndex(step => step.Kind == "turn");
+        (List<string> differences, TurnResult result, MatchState before) = Play(map, start, AiStates.NamesOf(match), match.Steps[index], match.Steps[index - 1], false);
+        Assert.Empty(differences);
+        Assert.Equal(TurnFacts.Empty, result.Facts);
+        Assert.Equal(before.Seats.Select(seat => seat.Memory), result.State.Seats.Select(seat => seat.Memory));
     }
 
     /// <summary>Plays one exported turn and lists what differs.</summary>
@@ -70,7 +90,7 @@ public sealed class ExportedAiTurnTests
     /// <param name="names">The seat names.</param>
     /// <param name="step">The turn step.</param>
     /// <param name="gather">The step that holds the orders.</param>
-    private static List<string> Play(GameMap map, MatchState start, string[] names, ExportedAiStep step, ExportedAiStep gather)
+    private static (List<string> Differences, TurnResult Result, MatchState Before) Play(GameMap map, MatchState start, string[] names, ExportedAiStep step, ExportedAiStep gather, bool ledSeats)
     {
         string label = $"{step.Match} turn {step.Json.GetProperty("turn").GetInt32()}";
         MatchState state = AiStates.Build(map, start, names, step.Before);
@@ -91,10 +111,17 @@ public sealed class ExportedAiTurnTests
 
         List<SeatHireOrder> hires = HiresInOrder(merged, names, step.Before);
         var random = new RememberingRandomSources(new SeededRandomSources());
-        MatchState after = StrategicTurn.ResolveMerged(merged, map, sets, new HashSet<HexCell>(), random, hires).State;
-        List<string> differences = AiComparison.Differences(label, map, after, names, step.After, AiComparison.TurnTables);
+        HashSet<SeatId> led = ledSeats ? [.. merged.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => seat.Id)] : [];
+        TurnResult result = StrategicTurn.ResolveMerged(merged, map, sets, new HashSet<HexCell>(), random, new TurnExtras(hires, led));
+        MatchState after = result.State;
+        List<string> differences = AiComparison.Differences(label, map, after, names, step.After, ledSeats ? AiComparison.LedTurnTables : AiComparison.TurnTables);
+        if (ledSeats)
+        {
+            differences.AddRange(FactDifferences(label, merged, names, result.Facts, step.Json.GetProperty("facts")));
+        }
+
         differences.AddRange(DrawDifferences(label, random, step.Json.GetProperty("draws")));
-        return differences;
+        return (differences, result, state);
     }
 
     /// <summary>Lists the hire orders in the order the reference stored them.</summary>
@@ -147,4 +174,53 @@ public sealed class ExportedAiTurnTests
     /// </remarks>
     /// <param name="text">The text.</param>
     private static string Short(string text) => text.Length <= 80 ? text : text[..80];
+
+    /// <summary>Compares the facts of a turn with the exported ones.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that the combatants, removed units, destroyed infrastructure and marches match the reference's result of the turn.</para>
+    /// <para>When to use: After each replayed turn.</para>
+    /// <para>Expected outcome: No differences.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="label">The turn's label.</param>
+    /// <param name="state">The state the turn started from, whose seats give the names.</param>
+    /// <param name="names">The exported seat names.</param>
+    /// <param name="got">The facts of the port.</param>
+    /// <param name="wanted">The exported facts.</param>
+    private static List<string> FactDifferences(string label, MatchState state, string[] names, TurnFacts got, JsonElement wanted)
+    {
+        List<string> differences = [];
+        void Check(string what, IEnumerable<string> port, IEnumerable<string> reference)
+        {
+            string[] left = [.. port];
+            string[] right = [.. reference];
+            if (!left.SequenceEqual(right, StringComparer.Ordinal))
+            {
+                differences.Add($"{label}: facts {what}: port [{string.Join(",", left)}] reference [{string.Join(",", right)}]");
+            }
+        }
+
+        string[] Ids(JsonElement list) => [.. list.EnumerateArray().Select(id => id.GetString() ?? string.Empty)];
+        foreach ((string key, ImmutableArray<UnitId> ids) in got.Combatants.Select(pair => (names[state.Seats.ToList().FindIndex(seat => seat.Id == pair.Key)], pair.Value)))
+        {
+            Check("combatants " + key, ids.Select(id => id.ToString()), wanted.GetProperty("combatants").TryGetProperty(key, out JsonElement list) ? Ids(list) : ["missing"]);
+        }
+
+        Check("seats with combatants", got.Combatants.Keys.Select(seat => names[state.Seats.ToList().FindIndex(row => row.Id == seat)]), wanted.GetProperty("combatants").EnumerateObject().Select(property => property.Name));
+        Check("removed", got.Removed.Select(id => id.ToString()), Ids(wanted.GetProperty("removed")));
+        foreach (JsonProperty property in wanted.GetProperty("removedBySeat").EnumerateObject())
+        {
+            SeatId seat = state.Seats[Array.IndexOf(names, property.Name)].Id;
+            Check("removed by " + property.Name, got.RemovedBySeat.GetValueOrDefault(seat).IsDefault ? ["missing"] : got.RemovedBySeat[seat].Select(id => id.ToString()), Ids(property.Value));
+        }
+
+        Check("destroyed", got.Destroyed.Select(row => $"{row.Cell}|{row.Type.ToString().ToLowerInvariant()}|{row.Rubble}|{row.AirUnits}"), wanted.GetProperty("destroyed").EnumerateArray().Select(row => $"{row.GetProperty("h3Index").GetString()}|{row.GetProperty("targetType").GetString()}|{row.GetProperty("changedRubbleCount").GetInt32()}|{row.GetProperty("destroyedAirUnitsCount").GetInt32()}"));
+        foreach (JsonProperty property in wanted.GetProperty("marched").EnumerateObject())
+        {
+            SeatId seat = state.Seats[Array.IndexOf(names, property.Name)].Id;
+            Check("marched " + property.Name, [got.Marched.TryGetValue(seat, out bool marched) ? marched.ToString().ToLowerInvariant() : "missing"], [property.Value.GetBoolean().ToString().ToLowerInvariant()]);
+        }
+
+        return differences;
+    }
 }

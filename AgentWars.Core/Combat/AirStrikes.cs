@@ -75,6 +75,8 @@ internal static class AirStrikes
         {
             AgainstInfrastructure(ledger, striker, strike.Target, strike.TargetType, hit);
         }
+
+        ledger.StrikeFlights.Add(new StrikeFlight(striker.Id, striker.Owner, strike.Target, ledger.State.Units.Any(unit => unit.Id == striker.Id)));
     }
 
     /// <summary>Resolves a strike on the units of a hex.</summary>

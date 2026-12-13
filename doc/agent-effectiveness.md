@@ -188,3 +188,4 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Exported tables as a match state, and the 50 exported turns replayed | 0 | 3 | 0 | 0 | |
 | The commander's memory in the state, the file and the knockout | 0 | 3 | 0 | 0 | |
 | Text rules of JavaScript, hex codes and the commander's view | 1 | 0 | 0 | 0 | |
+| What a turn leaves behind for a commander: facts, loss notes and loss events | 1 | 0 | 0 | 0 | |
