@@ -19,11 +19,12 @@ This plan replaces v1.1 because the reference game is roughly three times the si
 
 ### What Changed in Version 2.2
 
-The user wants to film the port beside the Electron build for YouTube and other platforms, and to publish the source and a playable build at about the same time. The finished game has the same scope. What changed is the order:
+The user wants to film the port beside the Electron build for YouTube and other platforms, and to publish the source and a playable build with the video or shortly after it. Apart from that replay, the finished game has the same scope. What changed is mostly the order:
 
 - **A preview release comes first,** with its own section, The Preview Release. It is playable but not polished.
 - **The client starts now.** G4.1 runs beside the rest of the core, and no longer waits for the core parity gate.
-- **Battles, saves, charts, replay, networking and most of the polish come after the preview.**
+- **The video compares the same match in both games.** The port gains a replay of Electron recordings (G4.5), which is new work.
+- **Battles, saves, charts, replay of the port's own matches, networking and most of the polish come after the preview.**
 - **Builds are signed,** for the port and for the Electron build. Earlier versions of this plan shipped them unsigned.
 
 In the documents of this repository, "the first release" still means the full release (G8.3). The earlier build is always called the preview.
@@ -97,8 +98,8 @@ Milestone names stay the same, because other documents refer to them.
 
 | Step | Milestones | Starts when | Ends when |
 |---|---|---|---|
-| Groundwork | G0, G1 and G2.1 | Built | Two recorded matches stand in for the three finished reference matches, and the mockups are playtested. Neither holds up the start of step 1 |
-| 1. Port the core | G2.2, G2.3 and G3 | Built up to G3.3, with G2.3 | The core parity gate passes. G3.7 and G3.8 come after the preview |
+| Groundwork | G0, G1 and G2.1 | Built | Two recorded matches stand in for the three finished reference matches, and the mockups are playtested, or the user skips that test. Neither holds up later work |
+| 1. Port the core | G2.2, G2.3 and G3 | Started. Built up to G3.3, with G2.3 | The core parity gate passes. G3.7 and G3.8 come after the preview |
 | 2. Prove the map | G2.4 | G2.2 is done, then alongside the rest of step 1 | The map check passes, including the user's acceptance. It passed on December 12, 2026 |
 | 3. Build the client and release it | G4 to G8 | Step 2 has ended and the check that joins the map with the host has passed, both on December 12, 2026. G4.1 starts now, beside step 1 | The preview is out first, then the first release, which has passed its playtest (G8) |
 
@@ -122,23 +123,26 @@ The Preview Release, below, gives the order of work across steps 1 and 3.
 | Core 1, after G2.2 and G3.1 | The copied map data and pipelines, ported geometry, maps, scenarios and the turn lifecycle, and the first measured porting rate |
 | Core 2, after G3.2 to G3.4 | Strategic rules, with headless turns compared with the reference |
 | Core 3, after G2.3 and G3.5 | Model calls and the AI commanders, with the briefing sections built so far compared with the reference. This is the largest review: the AI is about 65,000 of the engine's 140,000 lines |
-| Preview, before it is published | The build that will be filmed, the public repository's contents, and the signed download |
-| Core 4, after G3.6 to G3.8 | Messages, agreements, battles and saves, AI-only matches from the console, and the core parity gate |
+| Video, after G4.5 | Both recorded matches replayed on the port's map, beside the Electron build |
+| Preview, before it is published | A playable match against commanders that talk and make agreements (G3.6), the public repository's contents, and the signed download |
+| Core 4, after G3.7 and G3.8 | Battles and saves, AI-only matches from the console, and the core parity gate |
 | Map, after G2.4 | A running map to pan, zoom, turn and click. Reviewed and accepted on December 12, 2026 |
-| Client, after each of G4 to G8 | A build to play |
+| Client, after each of G4 to G8 | A build to play. The preview review covers the parts of G4, G7 and G8 that come early |
 
 ### What Only the User Can Do
 
 | Task | Needed by |
 |---|---|
 | Create an OpenRouter key with a spending limit, choose an inexpensive model, and approve the real matches | The preview's rehearsal matches |
-| Open the signing accounts, which check the owner's identity: Azure Artifact Signing for Windows, and the Apple Developer Program for macOS | As early as possible, since a check can take days. G8.4 needs them |
+| Open the signing accounts, which check the owner's identity: Azure Artifact Signing for Windows, and the Apple Developer Program for macOS | As early as possible, since a check can take days. G8.4 needs them. Azure's free and trial subscriptions do not work for signing |
 | Decide how the repository goes public: with its history as it is, with the history rewritten, or as a new repository | G8.5 |
+| Choose the match to film. The two recorded matches have four AI sides on the global map and stop after 14 and 13 turns, with no winner. To show an ending, play or finish one in the Electron build | Before filming |
 | Film the video | Any time after G4.5 |
-| Publish the video | The preview |
+| Publish the video | With the preview, or shortly before it |
 | Judge the map's look, exaggeration and projection (G2.4) | The end of step 2. Done on December 12, 2026 |
 | Run the mockup playtest (G1.2), or decide to skip it | Useful before G4.2. Nothing waits for it |
 | Arrange the playtests and the people for them. Two or three have agreed to a networked match (confirmed December 12, 2026) | The end of each phase from G4 |
+| Find a clean Windows machine, and a person who has not built the project, for the preview's test | The preview |
 | Find a Linux and a macOS machine to test builds on | The preview, for each of the two that it includes. Otherwise the start of G8 |
 | Make the repository public | The preview (G8.5) |
 
@@ -148,13 +152,13 @@ These are optional, and nothing waits for them: the check of the MCP servers fro
 
 ## The Preview Release
 
-**Goal:** Film the same recorded match in the port and in the Electron build, side by side, and publish the source and a playable build with the video or shortly before it.
+**Goal:** Film the same recorded match in the port and in the Electron build, side by side, and publish the source and a playable build with the video or shortly after it.
 
 **The preview is** one human against AI commanders, or AI commanders only, on any map. It has strategic play from start to finish, commanders that talk and make agreements, and enough interface to set up, play and finish a match. Viewers should be able to see that it is the same game.
 
 **The preview is not finished, and says so.** It points to the Electron build's README and play documents, and lists these as coming soon:
 
-- Tactical battles. Fights are settled by strategic dice. The Electron replay of a match with battles shows their results on the world map.
+- Tactical battles. Every match plays as the reference does with Offer tactical battles unchecked and AI-only battles set to None, so fights are settled by strategic dice. G3.5 checks what the commanders' prompts still say about battles in that case. The Electron replay of a match with battles shows their results on the world map.
 - Save and load, charts, and replay of the port's own matches.
 - The Build and Forces tabs.
 - Multiplayer on a network.
@@ -172,9 +176,11 @@ Each column runs from top to bottom, and the two run at the same time. A milesto
 | G3.6 Commander messages and agreements | A short visual pass, from G7.1 and G7.2: light, water and unit tokens. Drop it if time is short |
 | Review of the combined build | The chat panel, from G4.3, once G3.6 is merged. Then G8.5 Public source and preview |
 
-G3.5 is much the largest piece, so the client column will probably wait for it. The chat panel's layout, G8.4 and the preparation in G8.5 can all fill that time.
+The new-game screen in G4.2 can be built with scripted commanders, and is joined to the real ones once G3.5 is merged.
 
-**After the preview:** G3.7, G3.8 and the core parity gate, then the rest of G4, and G5 to G8 in order.
+G3.5 is much the largest piece, so the client column will probably wait for it. The chat panel's layout, G8.4 and the preparation in G8.5 can all fill that time. Signing the Electron build needs nothing from the port, so it can start as soon as the Windows account is open.
+
+**After the preview:** G3.7, G3.8 and the core parity gate, then the rest of G4, G5, G6, the rest of G7, and last G8.1 to G8.3 in order.
 
 ### The Video
 
@@ -182,12 +188,14 @@ Both games replay the same Electron recording, so the matches are identical and 
 
 The video says that the match was played in the Electron build and is replayed in both. It shows the port's map, and not its AI. A short clip of the port's own commanders can be added once G3.6 is merged.
 
+The Electron replay also opens a turn report and the commanders' messages on each turn, and the port's replay does not have them. Close them or leave them out of the picture, so that the two maps can be compared.
+
 ### Before It Is Published
 
 1. Every automated check passes on the combined code, and the AI's briefings match the reference's as G3.5 requires.
-2. Matches on the global map and on two regional maps finish in the client with a real model, after the user's go-ahead and on the limited key. At least one has several AI commanders.
+2. The user has reviewed the build. Matches on the global map and on two regional maps finish in the client with a real model, after the user's go-ahead and on the limited key. At least one has several AI commanders.
 3. A person who has not built the project downloads the Windows build, types a key and finishes a match.
-4. The work in G8.4 and G8.5 is done.
+4. The signing in G8.4 and the repository checks in G8.5 are done.
 
 **What starting the client early costs.** Views and orders still change as the core grows, so some client code will be changed twice. The preview also goes out before the core parity gate, so a difference from the reference may be found after it. The README says that this is a preview.
 
@@ -598,13 +606,21 @@ The phases below run in order, except for the parts that The Preview Release tak
 | G4.4 Build and Forces tabs | New work, not reference parity, started after G4.1 to G4.3 and G4.5: the side-wide Build tab and the Forces order of battle ([ux-specification.md](ux-specification.md)) |
 | G4.5 Electron match replay | Built right after G4.1, for the video: open an Electron `.agentwars` recording and replay its turns on the 3D map, below |
 
+**Before G5 and G6.** In G4 there are no battle screens yet, so a battle that would be offered is settled by strategic dice, as when a player declines one in the reference. From G3.7 on, AI-only battles run in the engine without a screen. The title screen hides what does not work yet: Host and Join until G6, and Continue and Load game until the save screens exist. Watch a recording opens Electron recordings from G4.5 on.
+
+**Keys.** Commander keys are first typed in G4.2, so they are stored safely from then on, not from G8. They never go into a save, a recording or a log.
+
+**Hypothesis:** A playtester who knew the reference build finds every function they used, and nobody reports modal lock-in.
+
+**Learning focus:** Godot `Container` layout, `Theme` resources and keeping UI code thin over seat views. Compare agent effectiveness on UI with the core port; this is where Godot versus web will show.
+
 ### Milestone G4.5: Electron Match Replay
 
 The Electron build's replay computes nothing. Its file holds the state at the start of every turn and the result of each turn, and replay shows them. The port reads the same records and shows them on its own map.
 
 **What it covers:**
 
-- **A reader for `.agentwars` files** of the reference's version, opened read-only and never changed. It turns the recorded states and turn results into what the map scene already draws. The scripts in `reference/recordings/` show how the records are laid out.
+- **A reader for `.agentwars` files** of the reference's version, and of later Electron releases that keep its format, opened read-only and never changed. It sits apart from the port's own match files, whose format stays different. It turns the recorded states and turn results into what the map scene already draws. The scripts in `reference/recordings/` show how the records are laid out.
 - **Playback:** play, pause, step forward and back, go to a turn, and the turn number on screen. Movement and combat use the resolution playback from G4.1. The replay of the port's own matches (G4.3) uses the same controls.
 - **Timing close to the Electron build's,** including its half-second hold on each turn, so the two films are easy to line up by turn.
 - **The view of every side,** as the Electron build shows a finished match or one with only AI seats.
@@ -617,15 +633,7 @@ The Electron build's replay computes nothing. Its file holds the state at the st
 
 Recordings hold the prompts and replies of the commanders. The reader does not load or log them, and no recording is committed.
 
-**Done when** both recorded matches play from the first turn to the last, and on every turn the units, territory and damage match the file.
-
-**Before G5 and G6.** In G4 there are no battle screens yet, so a battle that would be offered is settled by strategic dice, as when a player declines one in the reference. AI-only battles run in the engine without a screen. The title screen hides Host and Join until G6.
-
-**Keys.** Commander keys are first typed in G4.2, so they are stored safely from then on, not from G8. They never go into a save, a recording or a log.
-
-**Hypothesis:** A playtester who knew the reference build finds every function they used, and nobody reports modal lock-in.
-
-**Learning focus:** Godot `Container` layout, `Theme` resources and keeping UI code thin over seat views. Compare agent effectiveness on UI with the core port; this is where Godot versus web will show.
+**Done when** both recorded matches play from the first turn to the last, and on every turn the units, territory and damage match the file. A recording that reaches the end of its match shows who won.
 
 ---
 
@@ -685,9 +693,24 @@ The terrain hints and the coin tokens are new art inside the same limit. The hin
 |---|---|
 | G8.1 Settings, first run and resilience | First run, a check of key storage on every platform, graceful failures, logs a player can find and send |
 | G8.2 Reference bug fixes | Fix the bugs that the port copied from the reference, below |
-| G8.3 Export and release | The first full release. Export presets for Windows, macOS and Linux, a scripted headless export, the dedicated host program inside each platform's download with instructions for running it, clean-machine tests of both programs, the notices bundle, the port's own README and play documents, the first release |
+| G8.3 Export and release | The first full release. Export presets for Windows, Linux and macOS, a scripted headless export, the dedicated host program inside each platform's download with instructions for running it, clean-machine tests of both programs, the notices bundle, and the port's own README and play documents |
 | G8.4 Signed builds | Before the preview: certificates and signing for the port and the Electron build, below |
 | G8.5 Public source and preview | Before the preview: the repository made public, and the preview's downloads, below |
+
+### Milestone G8.2: Reference Bug Fixes
+
+The port copies the reference's behavior, bugs included, because that is how it is checked. This milestone fixes those bugs, after the rest of the port is done and before the first release, so the release and its playtest have the corrected game. The preview comes earlier and still has them.
+
+**What it covers:** the three combat bugs known today, the air drop among them, and every other reference bug found before then. The list is in [combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port. It is open: work that finds another bug in the reference, in any part of the game, copies the behavior and adds an entry. Mistakes in the port are not on the list. They are fixed when they are found.
+
+**How each bug is fixed:**
+
+- **One change for each bug,** with a test of the corrected behavior and an update to the document that describes it.
+- **The comparison with the reference stays.** A recorded or exported turn that uses a corrected rule no longer matches. Each one is named with the bug that explains it, and all other turns must still match.
+- **The AI is told the truth.** When a fix changes a rule that a briefing, prompt or odds estimate describes, they change with it.
+- **The user is asked about balance.** If a fix changes how strong something is, such as air drops that can now land on a defended hex, the user hears about it before the release playtest.
+
+**Done when** every entry on the list is fixed, or the user has chosen to keep it as a rule.
 
 ### Milestone G8.4: Signed Builds
 
@@ -701,6 +724,7 @@ Players should not have to work around a warning to start the game. Both games a
 
 - **Signing does not end the SmartScreen warning on its own.** Microsoft says that every new signed file can be warned about until enough people have downloaded it, whatever certificate is used. An expensive EV certificate no longer changes that. The Microsoft Store is the one route without the warning. It costs nothing for an MSIX package, so consider it if the warning puts players off.
 - **Sign every program in the download:** the game, its libraries that can be signed, and later the dedicated host.
+- **Put a trusted time on every signature,** so that a build stays valid after its certificate expires.
 - **Keys stay out of the repository.** Certificates, passwords and account IDs live in the owner's accounts or in GitHub's encrypted secrets, and no pull request check can read them.
 - **The Electron build** is signed in its own repository, as a new release made there. Its tag `v3.10.3` stays the reference, and nothing here changes it.
 
@@ -721,24 +745,11 @@ Players should not have to work around a warning to start the game. Both games a
 2. **Linux,** if it passes a test on a real Linux machine.
 3. **macOS,** signed and notarized, if it passes a test on a real Mac.
 
-Each carries Godot's, .NET's and the data's notices ([licensing-and-data-v1.md](licensing-and-data-v1.md), What a Release Must Carry), stores a typed key safely, and has a log that a player can find.
+Each holds all 24 maps, whose elevation packs alone are about 457 MiB. Each carries Godot's, .NET's and the data's notices ([licensing-and-data-v1.md](licensing-and-data-v1.md), What a Release Must Carry), stores a typed key safely, and has a log that a player can find.
 
 **Done when** the repository is public, the Windows download is published as a GitHub pre-release, and the checks in The Preview Release have passed.
 
-### Milestone G8.2: Reference Bug Fixes
-
-The port copies the reference's behavior, bugs included, because that is how it is checked. This milestone fixes those bugs, after the rest of the port is done and before the first release, so the release and its playtest have the corrected game. The preview comes earlier and still has them.
-
-**What it covers:** the three combat bugs known today, the air drop among them, and every other reference bug found before then. The list is in [combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port. It is open: work that finds another bug in the reference, in any part of the game, copies the behavior and adds an entry. Mistakes in the port are not on the list. They are fixed when they are found.
-
-**How each bug is fixed:**
-
-- **One change for each bug,** with a test of the corrected behavior and an update to the document that describes it.
-- **The comparison with the reference stays.** A recorded or exported turn that uses a corrected rule no longer matches. Each one is named with the bug that explains it, and all other turns must still match.
-- **The AI is told the truth.** When a fix changes a rule that a briefing, prompt or odds estimate describes, they change with it.
-- **The user is asked about balance.** If a fix changes how strong something is, such as air drops that can now land on a defended hex, the user hears about it before the release playtest.
-
-**Done when** every entry on the list is fixed, or the user has chosen to keep it as a rule.
+### Playtest and Endpoint
 
 **Playtest hypothesis:** Three people outside the project download, install and finish a match on at least two platforms, and at least one of those matches is networked.
 

@@ -127,7 +127,7 @@ This keeps database marshaling and model calls off the UI's critical path, which
 
 - **The reference's tables.** Only the tables for state that the port already has exist, with the reference's names and columns. `seat_order` goes to six instead of four, and hexes in the details of an order are H3 cell text. State without a column in the reference is in `game_config`.
 - **Combat state.** A damaged cell has `is_rubble` in `res_t_feature_overrides`, with only the features it still has. Units aboard are in `unit_transport_assignments`, whose `naval_unit_id` column also names air carriers, as in the reference. The four bonuses and the start month are `game_config` keys.
-- **Its own format.** The `application_id` is `AWGD` and the `user_version` is 2 (`MatchFileSettings`), so the port and the reference cannot open each other's files. Raise the version when a table or a stored value changes. Enums are stored as fixed text (`StoredText` and `StoredCombatText`), never as numbers.
+- **Its own format.** The `application_id` is `AWGD` and the `user_version` is 2 (`MatchFileSettings`), so the port and the reference cannot open each other's files. The replay of Electron recordings planned as G4.5 will use a separate reader and only show them. Raise the version when a table or a stored value changes. Enums are stored as fixed text (`StoredText` and `StoredCombatText`), never as numbers.
 - **Reading.** `MatchStateReader` rebuilds the `MatchState` from a file of the same version and map. When a crash stopped a write, SQLite first undoes it from the journal beside the file, so keep the two together. Only tests use it: the host cannot load a match yet.
 
 **Adding state to a match:** a new member of `MatchState`, or of a type it holds, needs three things.
