@@ -102,6 +102,69 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public Uri? Busy { get; init; }
 
+    /// <summary>The map of a match to start at once.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>match=</c> skips the new-game screen and starts a match on this map with the first free homes.</para>
+    /// <para>When to use: By the client's start-up code.</para>
+    /// <para>Expected outcome: A map ID, or null when the program opens on the new-game screen or the map proof.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Match { get; init; }
+
+    /// <summary>The number of sides of a started match.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>sides=</c> from 2 to 6. Whether the map takes that many is checked when the map's summary is known.</para>
+    /// <para>When to use: With <see cref="Match"/>, and as the start value of the new-game screen.</para>
+    /// <para>Expected outcome: 2 when the option is left out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int Sides { get; init; } = 2;
+
+    /// <summary>Whether the match is started as Observe only.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>observe=on</c> gives every side to a scripted commander and puts the player in the observer's chair.</para>
+    /// <para>When to use: With <see cref="Match"/>, and as the start value of the new-game screen.</para>
+    /// <para>Expected outcome: False when the option is left out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Observe { get; init; }
+
+    /// <summary>The seed of a started match.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>seed=</c> makes a match repeatable.</para>
+    /// <para>When to use: When the match is created.</para>
+    /// <para>Expected outcome: A number, or null to draw a fresh one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public uint? Seed { get; init; }
+
+    /// <summary>The folder where a started match writes its file.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>matches=</c> keeps tests and checks out of the default folder.</para>
+    /// <para>When to use: When the match is created.</para>
+    /// <para>Expected outcome: A folder, or null for the default one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Matches { get; init; }
+
+    /// <summary>Whether an option of the map proof was given.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>map=</c>, <c>select=</c>, <c>battle=</c>, <c>busy=</c> and the older display options open the map proof, as before.</para>
+    /// <para>When to use: Through <see cref="OpensMapProof"/>.</para>
+    /// <para>Expected outcome: True when any of them was given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ProofRequested { get; init; }
+
+    /// <summary>Tells whether the program shows the map proof.</summary>
+    /// <remarks>
+    /// <para>Purpose: With no options, or only the match options, the program opens on the new-game screen instead.</para>
+    /// <para>When to use: By <c>Main</c>.</para>
+    /// <para>Expected outcome: True when a proof option was given and no match was asked for.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool OpensMapProof => ProofRequested && Match is null;
+
     /// <summary>The messages about bad options.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the caller log each as an error.</para>
@@ -123,6 +186,7 @@ public sealed record MapLaunchOptions
     {
         var options = new MapLaunchOptions();
         ImmutableArray<string>.Builder problems = ImmutableArray.CreateBuilder<string>();
+        HashSet<string> given = [];
         foreach (string argument in arguments)
         {
             int equals = argument.IndexOf('=', StringComparison.Ordinal);
@@ -134,7 +198,16 @@ public sealed record MapLaunchOptions
 
             string name = argument[..equals].ToLowerInvariant();
             string value = argument[(equals + 1)..];
+            given.Add(name);
             options = Apply(options, name, value, problems);
+        }
+
+        if (options.Match is not null)
+        {
+            foreach (string clash in ConflictsWithMatch(given))
+            {
+                problems.Add($"Bad option '{clash}'. It cannot be used with match=. The match is started and it is ignored.");
+            }
         }
 
         if (options.Busy is not null && options.Measure is null)
@@ -145,6 +218,20 @@ public sealed record MapLaunchOptions
 
         return options with { Problems = problems.ToImmutable() };
     }
+
+    /// <summary>The options of the map proof that a match cannot share.</summary>
+    private static readonly string[] MatchClashes = ["map", "select", "battle", "busy"];
+
+    /// <summary>Lists the options that cannot be used with a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>map=</c>, <c>select=</c>, <c>battle=</c> and <c>busy=</c> belong to the map proof.</para>
+    /// <para>When to use: By <see cref="Parse"/>.</para>
+    /// <para>Expected outcome: The names that clash, in a fixed order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="given">The names of the options that were given.</param>
+    private static IEnumerable<string> ConflictsWithMatch(HashSet<string> given) =>
+        MatchClashes.Where(given.Contains);
 
     /// <summary>Applies one option.</summary>
     /// <remarks>
@@ -161,26 +248,36 @@ public sealed record MapLaunchOptions
     {
         switch (name)
         {
+            case "match" when value.Length > 0:
+                return options with { Match = value };
+            case "sides" when int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int sides) && sides is >= 2 and <= 6:
+                return options with { Sides = sides };
+            case "observe" when value is "on" or "off":
+                return options with { Observe = value == "on" };
+            case "seed" when uint.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out uint seed):
+                return options with { Seed = seed };
+            case "matches" when value.Length > 0:
+                return options with { Matches = value };
             case "map" when value.Length > 0:
-                return options with { MapId = value };
+                return options with { MapId = value, ProofRequested = true };
             case "relief" when value is "off" or "default" or "high":
-                return options with { Relief = value };
+                return options with { Relief = value, ProofRequested = true };
             case "view" when value is "wide" or "middle" or "close":
-                return options with { View = value };
+                return options with { View = value, ProofRequested = true };
             case "look" when value.Length > 0:
-                return options with { Look = value };
+                return options with { Look = value, ProofRequested = true };
             case "turn" when double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double degrees) && double.IsFinite(degrees):
-                return options with { Turn = degrees };
+                return options with { Turn = degrees, ProofRequested = true };
             case "select" when value.Length > 0:
-                return options with { Select = value };
+                return options with { Select = value, ProofRequested = true };
             case "battle" when value.Length > 0:
-                return options with { Battle = value };
+                return options with { Battle = value, ProofRequested = true };
             case "measure" when value.Length > 0:
-                return options with { Measure = value };
+                return options with { Measure = value, ProofRequested = true };
             case "screenshot" when value.Length > 0:
-                return options with { Screenshot = value };
+                return options with { Screenshot = value, ProofRequested = true };
             case "busy" when Uri.TryCreate(value, UriKind.Absolute, out Uri? address) && address.Scheme == Uri.UriSchemeHttp && address.IsLoopback && address.UserInfo.Length == 0:
-                return options with { Busy = address };
+                return options with { Busy = address, ProofRequested = true };
             default:
                 problems.Add($"Bad option '{name}={value}'. The default is used.");
                 return options;

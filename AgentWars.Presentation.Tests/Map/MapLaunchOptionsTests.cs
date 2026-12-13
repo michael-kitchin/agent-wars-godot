@@ -117,4 +117,53 @@ public sealed class MapLaunchOptionsTests
         Assert.Null(options.Busy);
         Assert.Single(options.Problems);
     }
+
+    /// <summary>The match options are read.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>match=</c>, <c>sides=</c>, <c>observe=</c>, <c>seed=</c> and <c>matches=</c> start a match and do not open the map proof.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: The given values, no problems, and the game opens instead of the proof.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void MatchOptionsAreRead()
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["match=western_europe", "sides=3", "observe=on", "seed=7", "matches=m", "screenshot=a.png", "view=close", "turn=10", "relief=high"]);
+        Assert.Equal(("western_europe", 3, true, 7u, "m"), (options.Match, options.Sides, options.Observe, options.Seed, options.Matches));
+        Assert.Empty(options.Problems);
+        Assert.False(options.OpensMapProof);
+    }
+
+    /// <summary>The program opens on the new-game screen unless a proof option was given.</summary>
+    /// <remarks>
+    /// <para>Purpose: No options, or only the match options, do not open the map proof. The older options do.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: False for the first two, true for the others. Sides defaults to 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyProofOptionsOpenTheMapProof()
+    {
+        Assert.False(MapLaunchOptions.Parse([]).OpensMapProof);
+        Assert.False(MapLaunchOptions.Parse(["sides=4", "observe=off", "seed=1", "matches=x"]).OpensMapProof);
+        Assert.Equal(2, MapLaunchOptions.Parse([]).Sides);
+        Assert.True(MapLaunchOptions.Parse(["map=global"]).OpensMapProof);
+        Assert.True(MapLaunchOptions.Parse(["screenshot=a.png"]).OpensMapProof);
+        Assert.True(MapLaunchOptions.Parse(["measure=m.json"]).OpensMapProof);
+    }
+
+    /// <summary>Bad match options are problems, and proof options clash with a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: A side count outside 2 to 6, a bad seed or switch, and <c>map=</c>, <c>select=</c>, <c>battle=</c> or <c>busy=</c> with <c>match=</c> each give a message.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: One problem for each.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void BadMatchOptionsAreProblems()
+    {
+        Assert.Equal(4, MapLaunchOptions.Parse(["sides=1", "sides=7", "seed=-1", "observe=yes"]).Problems.Length);
+        MapLaunchOptions clash = MapLaunchOptions.Parse(["match=global", "map=global", "select=831969fffffffff", "battle=831f9dfffffffff", "measure=m.json", "busy=http://127.0.0.1:1"]);
+        Assert.Equal(["map", "select", "battle", "busy"], clash.Problems.Select(problem => problem.Split('\'')[1]));
+    }
 }
