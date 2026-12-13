@@ -173,6 +173,39 @@ internal sealed record RouteSearch(HexCell Destination, ImmutableArray<HexCell> 
     /// <param name="origin">The start hex.</param>
     /// <param name="destination">The destination hex.</param>
     /// <param name="blocked">The hexes that may not be entered.</param>
+    /// <summary>Finds a ship's path around blocked hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>findNavalStrategicPath</c> with no one-step limit on a ship that starts on a land seaport. The search stops once it reaches the destination, which changes no path, because a hex's parent is set when it is first reached.</para>
+    /// <para>When to use: When lift planning measures a sailing, with the hexes of the other side blocked.</para>
+    /// <para>Expected outcome: The path from the origin to the destination, or an empty array when none exists.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ground">The ground the ship sails on.</param>
+    /// <param name="origin">Where the ship starts.</param>
+    /// <param name="destination">Where it sails to.</param>
+    /// <param name="blocked">The hexes it may not enter.</param>
+    public static ImmutableArray<HexCell> NavalPath(MovementGround ground, HexCell origin, HexCell destination, ImmutableHashSet<HexCell> blocked)
+    {
+        ArgumentNullException.ThrowIfNull(ground);
+        ArgumentNullException.ThrowIfNull(blocked);
+        if (!NavalMovement.CanOccupy(ground, origin))
+        {
+            return [];
+        }
+
+        if (origin == destination)
+        {
+            return [origin];
+        }
+
+        if (!NavalMovement.CanOccupy(ground, destination) || blocked.Contains(destination))
+        {
+            return [];
+        }
+
+        return Rebuild(Walk(ground, origin, NoLimit, blocked, destination), origin, destination);
+    }
+
     private static ImmutableArray<HexCell> FindLand(MovementGround ground, HexCell origin, HexCell destination, ImmutableHashSet<HexCell> blocked)
     {
         if (origin == destination)
@@ -231,14 +264,15 @@ internal sealed record RouteSearch(HexCell Destination, ImmutableArray<HexCell> 
     /// <param name="origin">The start hex.</param>
     /// <param name="maxDepth">The most steps to take.</param>
     /// <param name="blocked">The hexes that may not be entered.</param>
-    private static ImmutableArray<WalkStep> Walk(MovementGround ground, HexCell origin, int maxDepth, ImmutableHashSet<HexCell> blocked) =>
+    private static ImmutableArray<WalkStep> Walk(MovementGround ground, HexCell origin, int maxDepth, ImmutableHashSet<HexCell> blocked, HexCell? stopAt = null) =>
         NavalMovement.CanOccupy(ground, origin)
             ? MovementWalk.Run(
                 ground.Map,
                 origin,
                 maxDepth,
                 new WalkRules(cell => cell == origin || !NavalMovement.IsLandSeaport(ground, cell), (from, to) => NavalMovement.CanStep(ground, from, to)),
-                blocked)
+                blocked,
+                stopAt)
             : [];
 
     /// <summary>Finds the open hex nearest to a reference hex that the ship can reach.</summary>

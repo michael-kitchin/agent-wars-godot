@@ -78,8 +78,17 @@ public static class CampaignTargetOverride
                 return Drop(state, $"no ground unit of yours can reach {label} by land.");
             }
 
-            IReadOnlyDictionary<HexCell, int> seaSteps = CampaignSeaFlow.SeaStepsByCity(map, state, seat, target, null);
-            return !seaSteps.TryGetValue(target, out int sea) || sea > CampaignSeaConstants.SeaReachLimitSteps
+            IReadOnlyDictionary<HexCell, CampaignSeaRoute> routes = CampaignSeaFlow.RoutesFor(new CampaignSeaFlowInput
+            {
+                Map = map,
+                State = state,
+                Seat = seat,
+                Cities = inputs.Cities,
+                LandStepsFromForce = fromForce,
+                ForceLandStepsByCity = fromForce,
+                MustTest = target,
+            });
+            return !routes.TryGetValue(target, out CampaignSeaRoute? route) || route.SeaSteps > CampaignSeaConstants.SeaReachLimitSteps
                 ? Drop(state, $"no ground unit of yours can reach {label} by land or by a campaign lift.")
                 : ReplyChoiceResult.Kept(WithCampaign(state, seat, new Campaign { Target = target, Staging = null, Phase = CampaignPhase.Assault, Source = CampaignSource.Commander, ChosenTurn = state.TurnNumber, Approach = CampaignApproach.Sea, Skipped = keptSkip }));
         }

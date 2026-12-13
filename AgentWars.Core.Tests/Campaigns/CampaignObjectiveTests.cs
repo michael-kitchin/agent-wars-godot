@@ -20,25 +20,6 @@ namespace AgentWars.Core.Tests.Campaigns;
 /// </remarks>
 public sealed partial class CampaignObjectiveTests
 {
-    /// <summary>Consultations whose campaign needs the sea, as match, turn and seat.</summary>
-    /// <remarks>
-    /// <para>Purpose: Names the situations that the land rules alone cannot settle.</para>
-    /// <para>When to use: Read by the comparison.</para>
-    /// <para>Expected outcome: Empty once the sea rules are ported.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static readonly HashSet<string> NeedsSea =
-    [
-        "islands turn 1 opponent",
-        "islands turn 1 opponent2",
-        "islands turn 7 opponent",
-        "islands turn 8 opponent3",
-        "islands turn 12 opponent",
-        "islands turn 15 opponent",
-        "islands turn 16 opponent",
-        "islands turn 17 opponent",
-    ];
-
     /// <summary>Resolves the campaign of every consultation and compares it with the briefing.</summary>
     /// <remarks>
     /// <para>Purpose: The stored campaign before the consultation is read from the exported tables, so the comparison covers both the choice and the keeping of a target.</para>
@@ -74,9 +55,7 @@ public sealed partial class CampaignObjectiveTests
                 }
 
                 briefed++;
-                string? difference = NeedsSea.Contains(label)
-                    ? (section.Contains("- Approach: by sea.", StringComparison.Ordinal) ? null : "listed as needing the sea, but the reference briefed a land approach")
-                    : Compare(MapCodes.For(map), campaign, section) ?? ComparePlan(CampaignObjectiveFlow.PlanFor(map, prepared, seat), section);
+                string? difference = Compare(MapCodes.For(map), campaign, section) ?? ComparePlan(CampaignObjectiveFlow.PlanFor(map, prepared, seat), section);
                 if (difference is not null)
                 {
                     differences.Add($"{label}: {difference}");

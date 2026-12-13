@@ -111,6 +111,8 @@ The list is for the whole game and not only for combat. When you find another bu
 5. **A Neutral ship ignores landings that H3 can't measure.** The distance between some hexes near a pentagon fails in H3, and the reference then skips that landing. A ship can be deleted with its cargo although it could sail to one, which happens in 2 of the 15 exported cases. It should measure with the same fallback as its other rules. In the port, `NeutralTransports` uses `HexLines.Distance` where `HexRange.Distance` would be right.
 6. **A fogged commander's rules text learns of fortifications it has not seen.** The reference writes the Fortifications rule into a commander's prompt when any hex of the match has a fortified cell, also one in a hex the commander has neither explored nor controls. It should read only the hexes the commander knows. In the port, `SystemPrompt` reads `MatchState.FortifiedCells` for every hex.
 
+7. **A campaign lift reads every unit on the map.** The reference plans a lift from the seat's own view of the hexes, but it reads the units from its database instead of the view. The lift counts the defenders and reinforcers of a city, finds the enemy units near a ship or a ground unit, and blocks the sea route round enemy ships, all wherever those units stand, also in a fogged hex the seat has never explored. It should read only the units the seat sees. In the port, `LiftTerrain`, `LiftRules.CountObjectiveReinforcers` and `CampaignSeaFlow` read `MatchState.Units`.
+
 #### What Is Not Ported Yet
 
 - **AI operations and spared owners (G3.5).** The AI's multi-turn operations, and the owners it spares from automatic fire, are not ported.

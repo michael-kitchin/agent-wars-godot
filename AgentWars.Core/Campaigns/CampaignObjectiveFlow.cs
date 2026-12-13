@@ -61,6 +61,26 @@ public static class CampaignObjectiveFlow
         HashSet<UnitId> inOperation = [.. own.Memory.Operations.SelectMany(operation => operation.Units)];
         ImmutableArray<CampaignUnit> ground = [.. view.Units.Where(unit => unit.Owner.Seat == seat && IsLand(unit.Type) && unit.Carrier is null && !inOperation.Contains(unit.Id)).Select(unit => new CampaignUnit(unit.Id, unit.Cell))];
         MatchUnit[] seen = [.. view.Units.Where(unit => unit.Owner.Seat is { } holder && enemies.Contains(holder))];
+        ImmutableArray<CampaignCity> cities = KnownCitiesFor(view, CampaignPactPartners.PartnersOf(state, seat));
+        HexCell[] held = [.. state.Control.Where(pair => pair.Value.Seat == seat && CanOccupy(view.Map, pair.Key)).Select(pair => pair.Key)];
+        return new CampaignStateInputs(seat, ground, own.Home.Hexes.ToHashSet(), [.. seen.Select(unit => unit.Cell)], [.. seen.Where(unit => IsLand(unit.Type)).Select(unit => unit.Cell)], cities, held);
+    }
+
+    /// <summary>Lists the enemy cities a seat knows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>knownCampaignCities</c> for the seat's view: the cities of active enemies, held by the controller the seat knows or else the home side. The campaign passes the seat's pact partners, and the sea candidates pass none.</para>
+    /// <para>When to use: When a campaign or a sea operation picks its target.</para>
+    /// <para>Expected outcome: The cities in map order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The commander's view.</param>
+    /// <param name="partners">The seats that count as pact partners.</param>
+    public static ImmutableArray<CampaignCity> KnownCitiesFor(CommanderView view, IReadOnlySet<SeatId> partners)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(partners);
+        MatchState state = view.State;
+        IReadOnlySet<SeatId> enemies = CampaignPactPartners.ActiveOthers(state, view.Seat);
         Dictionary<HexCell, SeatId> homeSeats = [];
         HashSet<HexCell> shared = [];
         foreach (MatchSeat enemy in state.Seats.Where(candidate => enemies.Contains(candidate.Id)))
@@ -98,9 +118,7 @@ public static class CampaignObjectiveFlow
             }
         }
 
-        ImmutableArray<CampaignCity> cities = CampaignTargetSelection.KnownCities(new KnownCitiesInput(enemies, rows, controllers, view.Perspective.Explored, homeSeats, CampaignPactPartners.PartnersOf(state, seat)));
-        HexCell[] held = [.. state.Control.Where(pair => pair.Value.Seat == seat && CanOccupy(view.Map, pair.Key)).Select(pair => pair.Key)];
-        return new CampaignStateInputs(seat, ground, own.Home.Hexes.ToHashSet(), [.. seen.Select(unit => unit.Cell)], [.. seen.Where(unit => IsLand(unit.Type)).Select(unit => unit.Cell)], cities, held);
+        return CampaignTargetSelection.KnownCities(new KnownCitiesInput(enemies, rows, controllers, view.Perspective.Explored, homeSeats, partners));
     }
 
     /// <summary>Counts the force's land steps to each city.</summary>
@@ -151,7 +169,17 @@ public static class CampaignObjectiveFlow
         IReadOnlyDictionary<HexCell, int> forceByCity = ForceLandStepsByCity(map, inputs, fromForce);
         int? storedSteps = CampaignObjectiveResolution.StoredTargetForceSteps(stored, fromForce, forceByCity);
         CampaignSkip? skip = CampaignSeaRules.SkipFor(stored, state.TurnNumber, storedSteps is { } steps && steps <= CampaignRules.ReachLimitSteps, liftRunning);
-        IReadOnlyDictionary<HexCell, int> seaSteps = CampaignSeaFlow.SeaStepsByCity(map, state, seat, stored?.Target, skip?.Target);
+        IReadOnlyDictionary<HexCell, int> seaSteps = CampaignSeaFlow.RoutesFor(new CampaignSeaFlowInput
+        {
+            Map = map,
+            State = state,
+            Seat = seat,
+            Cities = inputs.Cities,
+            LandStepsFromForce = fromForce,
+            ForceLandStepsByCity = forceByCity,
+            MustTest = stored?.Target,
+            Skip = skip?.Target,
+        }).ToDictionary(route => route.Key, route => route.Value.SeaSteps);
         Campaign? next = CampaignObjectiveResolution.Resolve(new ObjectiveResolutionInput(
             stored,
             state.TurnNumber,
