@@ -49,4 +49,47 @@ internal static class CombatLosses
 
         return [.. cargo.Select(row => row.Passenger)];
     }
+
+    /// <summary>Removes one carrier and leaves its cargo in the state until the phase ends.</summary>
+    /// <remarks>
+    /// <para>Purpose: Air strikes take their cargo only after the last strike, so the passengers are still units for the strikes between.</para>
+    /// <para>When to use: When a strike or anti-air fire removes one unit.</para>
+    /// <para>Expected outcome: The unit is gone, its loss is recorded and it is remembered as a lost carrier.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The turn's ledger.</param>
+    /// <param name="unit">The lost unit.</param>
+    /// <param name="cell">The hex recorded for the loss.</param>
+    /// <param name="cause">What took the unit.</param>
+    /// <param name="by">The owner responsible, or null.</param>
+    public static void RemoveKeepingCargo(CombatLedger ledger, MatchUnit unit, HexCell cell, LossCause cause, Owner? by)
+    {
+        ledger.State = ledger.State with
+        {
+            Units = [.. ledger.State.Units.Where(candidate => candidate.Id != unit.Id)],
+            StandingOrders = ledger.State.StandingOrders.Remove(unit.Id),
+        };
+        ledger.Losses.Add(new UnitLoss(unit.Id, unit.Owner, cell, cause, by));
+        ledger.LostCarriers.Add(unit.Id);
+    }
+
+    /// <summary>Removes the cargo of the carriers lost so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: Cleans up after a phase, in the order the carriers were lost.</para>
+    /// <para>When to use: After the last strike or drop.</para>
+    /// <para>Expected outcome: The passengers are gone and recorded as cargo of a lost carrier.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The turn's ledger.</param>
+    public static void RemoveStrandedCargo(CombatLedger ledger)
+    {
+        (MatchState rest, ImmutableArray<(MatchUnit Passenger, UnitId Carrier)> cargo) = Cargo.RemovePassengers(ledger.State, ledger.LostCarriers);
+        ledger.State = rest with { StandingOrders = rest.StandingOrders.RemoveRange(cargo.Select(row => row.Passenger.Id)) };
+        foreach ((MatchUnit passenger, _) in cargo)
+        {
+            ledger.Losses.Add(new UnitLoss(passenger.Id, passenger.Owner, passenger.Cell, LossCause.CarrierLost, null));
+        }
+
+        ledger.LostCarriers.Clear();
+    }
 }

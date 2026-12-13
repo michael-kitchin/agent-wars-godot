@@ -3,6 +3,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.State;
+using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Combat;
 
@@ -98,6 +99,15 @@ internal sealed class CombatLedger(GameMap map, MatchState state, IRandomSource 
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public List<MissileLaunchRecord> Launches { get; } = [];
+
+    /// <summary>The carriers lost whose cargo is still in the state.</summary>
+    /// <remarks>
+    /// <para>Purpose: A carrier shot down by a strike takes its cargo with it only after the phase, so passengers of a carrier lost earlier still count as units for the later strikes.</para>
+    /// <para>When to use: By the steps that remove a carrier and by the cleanup after them.</para>
+    /// <para>Expected outcome: In the order the carriers were lost.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public List<UnitId> LostCarriers { get; } = [];
 
     /// <summary>The fortified cells lost in each hex.</summary>
     /// <remarks>

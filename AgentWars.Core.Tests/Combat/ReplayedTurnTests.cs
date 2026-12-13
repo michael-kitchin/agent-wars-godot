@@ -88,8 +88,9 @@ public sealed class ReplayedTurnTests
                 differences.Add($"{replay.Label}: launches [{string.Join("; ", wanted)}] and not [{string.Join("; ", got)}]");
             }
 
-            string[] wantedDestroyed = [.. replay.Result.GetProperty("destroyed").EnumerateArray().Take(ledger.InfrastructureLosses.Count).Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetInt32()}|{row[3].GetInt32()}")];
-            string[] gotDestroyed = [.. ledger.InfrastructureLosses.Select(loss => $"{loss.Cell}|{TargetName(loss.Type)}|{loss.Cells}|{loss.AirUnits}")];
+            int fromMissiles = ledger.Launches.Sum(launch => (launch.UrbanDestroyed > 0 ? 1 : 0) + (launch.AirportsDestroyed > 0 ? 1 : 0) + (launch.SeaportsDestroyed > 0 ? 1 : 0));
+            string[] wantedDestroyed = [.. replay.Result.GetProperty("destroyed").EnumerateArray().Take(fromMissiles).Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetInt32()}|{row[3].GetInt32()}")];
+            string[] gotDestroyed = [.. ledger.InfrastructureLosses.Take(fromMissiles).Select(loss => $"{loss.Cell}|{TargetName(loss.Type)}|{loss.Cells}|{loss.AirUnits}")];
             if (!wantedDestroyed.SequenceEqual(gotDestroyed, StringComparer.Ordinal))
             {
                 differences.Add($"{replay.Label}: destroyed [{string.Join("; ", wantedDestroyed)}] and not [{string.Join("; ", gotDestroyed)}]");
@@ -98,6 +99,102 @@ public sealed class ReplayedTurnTests
 
         Assert.Equal([12, 25, 97], launches);
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(4)));
+    }
+
+    /// <summary>Every air strike of the reference is carried out with the same dice and the same losses.</summary>
+    /// <remarks>
+    /// <para>Purpose: Compares the air dice rolled so far with the start of the recorded list, the losses with the start of the recorded losses, and the infrastructure rows.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Every row equals the recorded row at the same place.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AirStrikesHitAsInTheReference()
+    {
+        List<string> differences = [];
+        foreach (ReplayCase replay in ReplayCases.All())
+        {
+            (CombatLedger ledger, List<double> drawn) = Run(replay);
+            if (FirstDifferentDraw(replay, drawn) is { } draw)
+            {
+                differences.Add($"{replay.Label}: {draw}");
+            }
+
+            string[] dice = [.. ledger.AirDice.Select(roll => DiceText(replay, roll))];
+            string[] wantedDice = [.. replay.Result.GetProperty("dice")[0].EnumerateArray().Take(dice.Length).Select(row => $"{row[0].GetString()}|{row[1].GetString() ?? "-"}|{row[2].GetString()}|{row[3].GetInt32()}|{row[4].GetDouble().ToString("R", CultureInfo.InvariantCulture)}|{row[5].GetString()}")];
+            Compare(differences, replay, "air dice", wantedDice, dice);
+            string[] losses = [.. ledger.Losses.Where(loss => loss.Cause is not (LossCause.CarrierLost or LossCause.Missile)).Select(loss => $"{loss.Unit}|{NameOf(replay, loss.Owner)}|{loss.Cell}")];
+            string[] wantedLosses = [.. replay.Result.GetProperty("strikeLosses").EnumerateArray().Take(losses.Length).Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}")];
+            Compare(differences, replay, "losses", wantedLosses, losses);
+            string[] destroyed = [.. ledger.InfrastructureLosses.Select(loss => $"{loss.Cell}|{TargetName(loss.Type)}|{loss.Cells}|{loss.AirUnits}")];
+            string[] wantedDestroyed = [.. replay.Result.GetProperty("destroyed").EnumerateArray().Take(destroyed.Length).Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetInt32()}|{row[3].GetInt32()}")];
+            Compare(differences, replay, "destroyed", wantedDestroyed, destroyed);
+        }
+
+        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(Environment.GetEnvironmentVariable("REPLAY_ALL") is null ? 4 : 80)));
+    }
+
+    /// <summary>Adds a difference when two lists differ.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the first row that differs.</para>
+    /// <para>When to use: By the cases above.</para>
+    /// <para>Expected outcome: Nothing added when the lists are equal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="differences">The list of differences.</param>
+    /// <param name="replay">The case.</param>
+    /// <param name="label">What is compared.</param>
+    /// <param name="wanted">The recorded rows.</param>
+    /// <param name="got">The rows of the port.</param>
+    private static void Compare(List<string> differences, ReplayCase replay, string label, string[] wanted, string[] got)
+    {
+        for (int index = 0; index < Math.Max(wanted.Length, got.Length); index++)
+        {
+            string left = index < wanted.Length ? wanted[index] : "(none)";
+            string right = index < got.Length ? got[index] : "(none)";
+            if (!string.Equals(left, right, StringComparison.Ordinal))
+            {
+                differences.Add($"{replay.Label}: {label} row {index} is {right} and not {left}");
+                return;
+            }
+        }
+    }
+
+    /// <summary>Gives the name a file uses for an owner.</summary>
+    /// <remarks>
+    /// <para>Purpose: The files write human, opponent and neutral.</para>
+    /// <para>When to use: By the cases that compare rows with owners.</para>
+    /// <para>Expected outcome: The name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="replay">The case.</param>
+    /// <param name="owner">The owner.</param>
+    private static string NameOf(ReplayCase replay, Owner owner) =>
+        owner == Owner.Neutral ? "neutral" : replay.Names[replay.State.Seats.ToList().FindIndex(seat => Owner.Of(seat.Id) == owner)];
+
+    /// <summary>Writes a die as text, in the form the files use.</summary>
+    /// <remarks>
+    /// <para>Purpose: Compares dice as strings.</para>
+    /// <para>When to use: By the dice cases.</para>
+    /// <para>Expected outcome: Kind, owner, type, threshold, face and hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="replay">The case.</param>
+    /// <param name="roll">The die.</param>
+    private static string DiceText(ReplayCase replay, DieRoll roll)
+    {
+        string kind = roll.Kind switch
+        {
+            DieRollKind.AirStrike => "airStrike",
+            DieRollKind.AntiAir => "antiAir",
+            DieRollKind.CounterFire => "infrastructureCounterFire",
+            DieRollKind.Ranged => "ranged",
+            DieRollKind.ReturnFire => "returnFire",
+            DieRollKind.Melee => "meleeAttack",
+            _ => "meleeDefense",
+        };
+        string type = roll.Defense is { } defense ? TargetName(defense) : roll.Unit?.ToString().ToLowerInvariant() ?? "-";
+        return $"{kind}|{(roll.Owner is { } owner ? NameOf(replay, owner) : "-")}|{type}|{roll.Threshold}|{roll.Face.ToString("R", CultureInfo.InvariantCulture)}|{roll.Cell}";
     }
 
     /// <summary>Writes a recorded launch row as text.</summary>

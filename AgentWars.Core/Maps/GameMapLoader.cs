@@ -194,6 +194,7 @@ public static class GameMapLoader
         {
             Weather = WeatherYears.Build(sources.Weather, label, profile.Resolutions.Strategic),
             MajorityAreas = MajorityAreas.Build(profile, countries, areas),
+            MajorityCountries = MajorityAreas.BuildCountries(profile, countries),
             FeatureCells = FeatureCellIndex.Build(tactical, profile.Resolutions),
         };
     }

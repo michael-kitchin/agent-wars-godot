@@ -44,6 +44,15 @@ public sealed record GameMap(
     /// </remarks>
     public FrozenDictionary<HexCell, string> MajorityAreas { get; init; } = FrozenDictionary<HexCell, string>.Empty;
 
+    /// <summary>The country with the most tactical cells in each strategic hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The strategic origin bonus of the reference compares a unit's area with the country name of the hex, on every map.</para>
+    /// <para>When to use: By the origin bonus.</para>
+    /// <para>Expected outcome: A tie goes to the lowest name. Empty on a map without tactical countries.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public FrozenDictionary<HexCell, string> MajorityCountries { get; init; } = FrozenDictionary<HexCell, string>.Empty;
+
     /// <summary>The tactical cells that have a feature, for each strategic hex, in cell order.</summary>
     /// <remarks>
     /// <para>Purpose: Lets damage and recounts avoid scanning every tactical cell.</para>

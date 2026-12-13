@@ -63,6 +63,22 @@ public static class CombatValues
         _ => 0,
     };
 
+    /// <summary>Gives the number that counter-fire must roll at or below against a strike on infrastructure.</summary>
+    /// <remarks>
+    /// <para>Purpose: 3 for a city, 7 for an airport and 3 for a seaport.</para>
+    /// <para>When to use: After a strike on infrastructure.</para>
+    /// <para>Expected outcome: 3 or 7. A strike on units has no counter-fire of this kind and gives 0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="target">The strike's target type.</param>
+    public static int CounterFireThreshold(Orders.StrikeTarget target) => target switch
+    {
+        Orders.StrikeTarget.Urban => 3,
+        Orders.StrikeTarget.Airport => 7,
+        Orders.StrikeTarget.Seaport => 3,
+        _ => 0,
+    };
+
     /// <summary>Gives the printed attack number of a unit type.</summary>
     /// <remarks>
     /// <para>Purpose: Infantry 3, armor 10, naval 7, air 10 and missile 10 (only at launch).</para>

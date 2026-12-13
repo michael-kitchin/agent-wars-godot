@@ -116,3 +116,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Automatic fire from standing orders | 2 | 0 | 0 | 0 | |
 | Hit numbers, dice and fortification losses | 0 | 0 | 0 | 0 | |
 | Missile launches and the replay of reference turns | 4 | 0 | 0 | 0 | |
+| Air strikes with anti-air and counter-fire | 3 | 0 | 0 | 0 | |
