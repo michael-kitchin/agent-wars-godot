@@ -38,6 +38,12 @@ internal static class MatchTables
         new HireOrdersTable(),
         new InfrastructureTable(),
         new FeatureOverridesTable(),
+        new AiMemoryTable(),
+        new AiCallbackTable(),
+        new AiCombatTable(),
+        new AiLossEventTable(),
+        new TurnNotesTable(),
+        new CommanderPropagandaTable(),
     ];
 
     /// <summary>Creates every table, the map's hexes and the fixed keys, in one transaction.</summary>

@@ -114,7 +114,7 @@ The list is for the whole game and not only for combat. When you find another bu
 
 - **AI operations and spared owners (G3.5).** The AI's multi-turn operations, and the owners it spares from automatic fire, are not ported.
 - **Tactical battles (G3.7).** A hex is never fought out in a tactical battle, so every melee and siege is rolled strategically.
-- **Knockout consequences.** Clearing the seat's AI memory and its agreements waits for the AI (G3.5) and the agreements (G3.6).
+- **Knockout consequences.** The seat's agreements wait for the agreements (G3.6). The commander's memory is cleared as the reference does: its notes, callbacks, consultation combat and loss rows, new contacts, operations, offer, event turn, operation note, posture and spared sides go, and the seat leaves every other commander's spared sides. Its turn notes, broadcasts, campaign, last consultation turn, plan picks, tool limit mark and attack mix stay as history.
 
 #### How the Code Does It
 

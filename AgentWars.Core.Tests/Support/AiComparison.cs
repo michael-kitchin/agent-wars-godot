@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Mercenaries;
@@ -29,6 +30,15 @@ internal static class AiComparison
     /// </remarks>
     public static ImmutableArray<string> TurnTables { get; } = ["units", "control", "rubble", "fortified", "infrastructure", "queues", "progress", "credits", "hire_orders", "out", "turn"];
 
+    /// <summary>The tables and config values that hold what commanders remember.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names what the round trip compares for the commander memory. The turn tests add them as the turn leaves its notes behind.</para>
+    /// <para>When to use: By the tests of <see cref="AiStates"/>.</para>
+    /// <para>Expected outcome: Notes, callbacks, combat, losses, turn notes, broadcasts and the commander config values.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImmutableArray<string> MemoryTables { get; } = ["ai_memory", "ai_callbacks", "ai_combat", "ai_losses", "turn_notes", "propaganda", "commander_config"];
+
     /// <summary>Every table that a state can be rebuilt from.</summary>
     /// <remarks>
     /// <para>Purpose: Names what the round trip of a state through its tables compares.</para>
@@ -36,7 +46,23 @@ internal static class AiComparison
     /// <para>Expected outcome: The turn tables, with cargo and intel.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImmutableArray<string> AllTables { get; } = [.. TurnTables, "cargo", "hex_intel", "unit_intel"];
+    public static ImmutableArray<string> AllTables { get; } = [.. TurnTables, "cargo", "hex_intel", "unit_intel", .. MemoryTables];
+
+    /// <summary>Writes a JSON value with the keys of every object in ordinal order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference writes the keys of one object in the order its code happened to build them, and the port in its own fixed order, so the comparison looks at the values and not at that order.</para>
+    /// <para>When to use: For the commander config values.</para>
+    /// <para>Expected outcome: The compact text with sorted keys, and the text of a bare number or string unchanged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="node">The parsed value.</param>
+    private static string Canonical(JsonNode? node) => node switch
+    {
+        JsonObject record => "{" + string.Join(",", record.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"\"{pair.Key}\":{Canonical(pair.Value)}")) + "}",
+        JsonArray list => "[" + string.Join(",", list.Select(Canonical)) + "]",
+        null => "null",
+        _ => node.ToJsonString(),
+    };
 
     /// <summary>Lists the differences between a state and exported tables.</summary>
     /// <remarks>
@@ -86,7 +112,12 @@ internal static class AiComparison
         string Flag(bool value) => value ? "1" : "0";
         string Cell(HexCell? cell) => cell?.ToString() ?? "-";
         string Number(JsonElement row, string column) => AiStates.Number(row, column).ToString(CultureInfo.InvariantCulture);
-        string Optional(JsonElement row, string column) => AiStates.OptionalText(row, column) ?? "-";
+        string Optional(JsonElement row, string column) => row.GetProperty(column).ValueKind switch
+        {
+            JsonValueKind.Null => "-",
+            JsonValueKind.Number => AiStates.Number(row, column).ToString(CultureInfo.InvariantCulture),
+            _ => AiStates.Text(row, column),
+        };
         HashSet<HexCell> damaged = [.. wanted.Of("rubble").Where(row => AiStates.Number(row, "is_rubble") == 1).Select(row => AiStates.Cell(row, "parent_h3_index"))];
         return table switch
         {
@@ -143,6 +174,34 @@ internal static class AiComparison
                 [.. state.Seats.SelectMany((seat, index) => seat.Intel.Units.Values.Select(intel => $"{names[index]}|{intel.Unit}|{intel.Cell}|{(intel.IsCurrent ? "current" : "stale")}|{intel.LastSeenTurn}|{intel.StaleUntilTurn}|{Name(intel.Owner)}"))],
                 [.. wanted.Of("player_unit_intel").Select(row => $"{AiStates.Text(row, "player_id")}|{AiStates.Text(row, "enemy_unit_id")}|{AiStates.Text(row, "last_known_h3_index")}|{AiStates.Text(row, "intel_state")}|{Number(row, "last_seen_turn")}|{Number(row, "stale_until_turn")}|{AiStates.Text(row, "enemy_player")}")],
                 false),
+            "ai_memory" => (
+                [.. state.Seats.SelectMany((seat, index) => seat.Memory.Entries.Select(entry => $"{names[index]}|{entry.Key}|{entry.Content}|{MemoryText.Of(entry.Tier)}|{entry.CreatedTurn}|{entry.ExpiresTurn?.ToString(CultureInfo.InvariantCulture) ?? "-"}|{entry.RecurringInterval?.ToString(CultureInfo.InvariantCulture) ?? "-"}|{entry.NextTriggerTurn?.ToString(CultureInfo.InvariantCulture) ?? "-"}|{entry.LastTriggeredTurn?.ToString(CultureInfo.InvariantCulture) ?? "-"}|{StoredJson.Write(entry.Tags)}"))],
+                [.. wanted.Of("ai_memory").Select(row => $"{AiStates.Text(row, "player_id")}|{AiStates.Text(row, "key")}|{AiStates.Text(row, "content")}|{AiStates.Text(row, "tier")}|{Number(row, "created_turn")}|{Optional(row, "expires_turn")}|{Optional(row, "recurring_interval")}|{Optional(row, "next_trigger_turn")}|{Optional(row, "last_triggered_turn")}|{AiStates.Text(row, "tags")}")],
+                false),
+            "ai_callbacks" => (
+                [.. state.Seats.SelectMany((seat, index) => seat.Memory.Callbacks.Select(callback => $"{names[index]}|{callback.EventType}|{callback.Parameters}|{callback.SubscribedTurn}"))],
+                [.. wanted.Of("ai_callback_subscriptions").Select(row => $"{AiStates.Text(row, "player_id")}|{AiStates.Text(row, "event_type")}|{AiStates.Text(row, "params")}|{Number(row, "subscribed_turn")}")],
+                false),
+            "ai_combat" => (
+                [.. state.Seats.SelectMany((seat, index) => seat.Memory.CombatSinceConsultation.Select(unit => $"{names[index]}|{unit}"))],
+                [.. wanted.Of("ai_combat_since_consultation").Select(row => $"{AiStates.Text(row, "player_id")}|{AiStates.Text(row, "unit_id")}")],
+                false),
+            "ai_losses" => (
+                [.. state.Seats.SelectMany((seat, index) => seat.Memory.LossEvents.Select(loss => $"{names[index]}|{loss.TurnNumber}|{loss.Victim}|{Name(loss.VictimOwner)}|{MemoryText.Of(loss.Cause)}|{StoredJson.Write(loss.Killers.Select(unit => unit.ToString()).ToArray())}"))],
+                [.. wanted.Of("ai_loss_events_since_consultation").Select(row => $"{AiStates.Text(row, "player_id")}|{Number(row, "turn_number")}|{AiStates.Text(row, "victim_unit_id")}|{AiStates.Text(row, "victim_player")}|{AiStates.Text(row, "cause")}|{AiStates.Text(row, "killer_ids_json")}")],
+                false),
+            "turn_notes" => (
+                [.. state.Seats.SelectMany((seat, index) => seat.Memory.TurnNotes.Select(note => $"{names[index]}|{note.TurnNumber}|{note.StrategyText ?? "-"}|{note.MessageText ?? "-"}|{note.OwnLossJson ?? "-"}|{note.EnemyLossJson ?? "-"}"))],
+                [.. wanted.Of("turn_notes_history").Where(row => AiStates.Text(row, "scope") == "strategic").Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{Optional(row, "strategy_text")}|{Optional(row, "message_text")}|{Optional(row, "own_loss_json")}|{Optional(row, "enemy_loss_json")}")],
+                false),
+            "propaganda" => (
+                [.. state.Seats.SelectMany((seat, index) => seat.Memory.Broadcasts.Select(broadcast => $"{names[index]}|{broadcast.TurnNumber}|{broadcast.Body}"))],
+                [.. wanted.Of("commander_propaganda").Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "turn_number")}|{AiStates.Text(row, "body")}")],
+                false),
+            "commander_config" => (
+                [.. new Core.Storage.Tables.CommanderConfig().Write(map, state).OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={Canonical(JsonNode.Parse(pair.Value))}")],
+                [.. AiMemoryStates.Config(wanted, names, state).Select(pair => $"{pair.Key}={Canonical(JsonNode.Parse(pair.Value))}")],
+                true),
             _ => throw new ArgumentException("Unknown table " + table, nameof(table)),
         };
     }

@@ -1,0 +1,92 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Memories;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+
+namespace AgentWars.Core.Storage.Tables;
+
+/// <summary>The <c>ai_callback_subscriptions</c> table.</summary>
+/// <remarks>
+/// <para>Purpose: Stores the events that each commander subscribed to with the columns and the name of the reference.</para>
+/// <para>When to use: By the list of match tables.</para>
+/// <para>Expected outcome: Rows for the seats that have any, written and read in a stable order.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed class AiCallbackTable : IMatchTable
+{
+    /// <summary>The table name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the table in the match file.</para>
+    /// <para>When to use: By the match file code.</para>
+    /// <para>Expected outcome: <c>ai_callback_subscriptions</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string Name => "ai_callback_subscriptions";
+
+    /// <summary>The statement that creates the table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the columns of the reference.</para>
+    /// <para>When to use: When a match file is created.</para>
+    /// <para>Expected outcome: A <c>CREATE TABLE IF NOT EXISTS</c> statement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string CreateSql => """
+        CREATE TABLE IF NOT EXISTS ai_callback_subscriptions (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          player_id TEXT NOT NULL,
+          event_type TEXT NOT NULL,
+          params TEXT NOT NULL,
+          subscribed_turn INTEGER NOT NULL
+        )
+        """;
+
+    /// <summary>Writes the rows of every seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Saves the memory that the seats hold.</para>
+    /// <para>When to use: When a turn is written.</para>
+    /// <para>Expected outcome: One row for each stored item of each seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="writer">The writer of the open transaction.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The state to write.</param>
+    public void Write(RowWriter writer, GameMap map, MatchState state)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(state);
+        using RowInsert insert = writer.Insert("INSERT INTO ai_callback_subscriptions (player_id, event_type, params, subscribed_turn) VALUES ($1, $2, $3, $4)", 4);
+        foreach (MatchSeat seat in state.Seats)
+        {
+            foreach (CallbackSubscription callback in seat.Memory.Callbacks)
+            {
+                insert.Run(StoredText.Of(seat.Id), callback.EventType, callback.Parameters, callback.SubscribedTurn);
+            }
+        }
+    }
+
+    /// <summary>Reads the rows back into the seats.</summary>
+    /// <remarks>
+    /// <para>Purpose: Restores the memory that the seats held.</para>
+    /// <para>When to use: When a match file is read, after the seats.</para>
+    /// <para>Expected outcome: The state with the seats' memory filled in.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="reader">The reader of the open file.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The state read so far.</param>
+    public MatchState Read(RowReader reader, GameMap map, MatchState state)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(state);
+        foreach (IGrouping<SeatId, (SeatId Seat, CallbackSubscription Callback)> group in reader.Query(
+            "SELECT player_id, event_type, params, subscribed_turn FROM ai_callback_subscriptions ORDER BY id",
+            row => (StoredText.ParseSeat(RowReader.Text(row, 0)), new CallbackSubscription(RowReader.Text(row, 1), RowReader.Text(row, 2), row.GetInt32(3)))).GroupBy(row => row.Item1))
+        {
+            ImmutableArray<CallbackSubscription> callbacks = [.. group.Select(row => row.Callback)];
+            state = state.WithSeat(group.Key, own => own with { Memory = own.Memory with { Callbacks = callbacks } });
+        }
+
+        return state;
+    }
+}
