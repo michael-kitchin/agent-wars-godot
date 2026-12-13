@@ -438,14 +438,12 @@ G3.3 built what a loaded carrier does in a turn: its cargo moves with it, sits o
 - **Embark and disembark orders.** No order boards a unit, and only an air drop lands one. The embark step that opens the turn (§4.0 of [combat-rules-v4.md](combat-rules-v4.md)) does not exist yet.
 - **Transport slots.** Nothing checks how much a carrier holds, because nothing can board it.
 - **Neutral transports.** The reference's `prepareNeutralTransportsForTurn` is not ported.
-- **A move for a unit aboard.** It is refused for every seat today. The reference puts an AI's unit ashore first, so settle this together with the disembark order.
 - **Reference results.** No recorded or exported turn holds an embark order, so this milestone needs its own exported turns.
 
 ### To Settle in G3.5
 
 These points from G3.2 and G3.3 wait for the AI commanders:
 
-- **An AI move to the unit's own hex.** The reference drops such a move as `already arrived` (`explicitMoveAlreadyArrivedReason`), so the unit's standing order still runs that turn. The port currently treats it as a hold, as it does for a human, and the standing order does not move the unit. Settle this when the AI commanders' order rules are ported.
 - **AI operations need their own comparison.** The exported global match in `reference/strategic-rules/` was made with the reference's end-of-turn AI operations (`advanceOperationsAfterTurn`) switched off, so it says nothing about them. Export or record turns that have operations when they are ported.
 - **Boardings and landings at the end of recorded turns.** In the two recorded matches the AI's operations boarded 48 units and landed 15 after a turn was resolved. `RecordedTurnTests` counts these 63 differences in cargo and accepts them. When operations are ported, both counts must fall to zero.
 - **Owners that an AI spares.** An AI can hold its automatic fire against chosen owners (`holdAutomaticFireAgainst` in the reference), a list that only its memory fills. `AutomaticFire` spares nobody yet.

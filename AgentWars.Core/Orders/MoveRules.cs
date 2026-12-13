@@ -153,7 +153,7 @@ public static class MoveRules
             return NotYours;
         }
 
-        if (unit.Carrier is not null && move.To != unit.Cell)
+        if (unit.Carrier is not null && move.To != unit.Cell && !AshoreRules.MoveUnloads(state, unit.Owner))
         {
             return Embarked;
         }

@@ -14,7 +14,7 @@ These rules do not bend. Everything else in this document may change as the port
 
 1. **`AgentWars.Core` has no reference to Godot.** It is tested with `dotnet test` and no engine in the loop.
 2. **One host owns the game.** Only the host mutates authoritative state. Only the host rolls dice, calls models, and writes the database.
-3. **Every seat is a peer.** A seat is human or AI. No code path assumes a single human seat. A single-player match is a host with one human seat.
+3. **Every seat is a peer.** A seat is human or AI. No code path assumes a single human seat. A single-player match is a host with one human seat. The one deliberate exception is how a move takes a unit off its carrier, which differs by kind of seat as the reference does ([multiplayer-v1.md](multiplayer-v1.md), Plans and Ready).
 4. **A client sees only its seat's view.** The host never sends a client state its seat may not see. Fog of war is enforced by what is sent, not by what is drawn. The match's rules say what a seat may see: fog can be off, and a seat that is observing or whose match has ended may see every side ([multiplayer-v1.md](multiplayer-v1.md)).
 5. **The Godot project is presentation and input.** It renders seat views and turns input into requests. It holds no rules.
 

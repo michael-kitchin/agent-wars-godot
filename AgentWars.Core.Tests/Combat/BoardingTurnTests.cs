@@ -1,4 +1,5 @@
 using AgentWars.Core.Combat;
+using AgentWars.Core.Seats;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
@@ -52,6 +53,23 @@ public sealed class BoardingTurnTests
         bool IsWater(HexCell cell) => scene.Map.Hexes.TryGetValue(cell, out StrategicHex? hex) && hex.Terrain == TerrainKind.Water;
         HexCell harbor = scene.Map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Coastal).Select(hex => hex.Cell).Order().First(cell => HexGrid.Disk(cell, 1).Any(IsWater));
         return (harbor, HexGrid.Disk(harbor, 1).First(IsWater));
+    }
+
+    /// <summary>Finds a coastal hex that touches the sea and land.</summary>
+    /// <remarks>
+    /// <para>Purpose: A harbor where a unit can board, and a land hex that it can walk to.</para>
+    /// <para>When to use: By the cases that give a unit a move as well as a boarding.</para>
+    /// <para>Expected outcome: The harbor, a water hex next to it and a land hex next to it.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the map has none.</para>
+    /// </remarks>
+    /// <param name="scene">The scene.</param>
+    private static (HexCell Harbor, HexCell Sea, HexCell Land) HarborWithLand(CombatScene scene)
+    {
+        bool IsWater(HexCell cell) => scene.Map.Hexes.TryGetValue(cell, out StrategicHex? hex) && hex.Terrain == TerrainKind.Water;
+        bool IsLand(HexCell cell) => scene.Map.Hexes.TryGetValue(cell, out StrategicHex? hex) && hex.Terrain != TerrainKind.Water;
+        HexCell harbor = scene.Map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Coastal).Select(hex => hex.Cell).Order()
+            .First(cell => HexGrid.Disk(cell, 1).Any(IsWater) && HexGrid.Disk(cell, 1).Any(other => other != cell && IsLand(other)));
+        return (harbor, HexGrid.Disk(harbor, 1).First(IsWater), HexGrid.Disk(harbor, 1).First(other => other != harbor && IsLand(other)));
     }
 
     /// <summary>A unit boards and sails with its ship on the same turn.</summary>
@@ -131,5 +149,56 @@ public sealed class BoardingTurnTests
 
         Assert.DoesNotContain(ledger.State.Units, unit => unit.Id == carrier.Id);
         Assert.Equal(LossCause.CarrierLost, Assert.Single(ledger.Losses, loss => loss.Unit == infantry.Id).Cause);
+    }
+
+    /// <summary>A human's unit with a march and a boarding order sails with its ship.</summary>
+    /// <remarks>
+    /// <para>Purpose: The march was merged before the unit boarded, and a human's unit aboard stays aboard.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The unit ends on the sea hex with its ship as carrier.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void AHumansUnitWithAMarchAndABoardingSailsWithItsShip()
+    {
+        var scene = new CombatScene([SeatKind.Human, SeatKind.Ai]);
+        (HexCell harbor, HexCell sea, HexCell inland) = HarborWithLand(scene);
+        MatchUnit ship = scene.Place(1, UnitType.Naval, harbor);
+        MatchUnit infantry = scene.Place(1, UnitType.Infantry, harbor);
+        var orders = new List<(Owner Owner, OrderSet Orders)>
+        {
+            (scene.OwnerOf(1), new OrderSet { Boardings = [new BoardingOrder(infantry.Id, ship.Id)], Moves = [new AgentWars.Core.Movement.UnitMove(ship.Id, sea), new AgentWars.Core.Movement.UnitMove(infantry.Id, inland)] }),
+        };
+
+        CombatLedger ledger = TurnCombat.Resolve(scene.Map, scene.State, orders, new SeededRandomSources());
+
+        MatchUnit sailed = ledger.State.Units.First(unit => unit.Id == infantry.Id);
+        Assert.Equal((sea, ship.Id), (sailed.Cell, sailed.Carrier));
+    }
+
+    /// <summary>An AI's unit with a boarding and a move leaves with its move.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's AI unit boards first and then goes where its move says, off the carrier.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The unit ends on its destination with no carrier.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void AnAiUnitWithABoardingAndAMoveLeavesWithItsMove()
+    {
+        var scene = new CombatScene([SeatKind.Human, SeatKind.Ai]);
+        (HexCell harbor, HexCell sea, HexCell inland) = HarborWithLand(scene);
+        MatchUnit ship = scene.Place(2, UnitType.Naval, harbor);
+        MatchUnit infantry = scene.Place(2, UnitType.Infantry, harbor);
+        var orders = new List<(Owner Owner, OrderSet Orders)>
+        {
+            (scene.OwnerOf(2), new OrderSet { Boardings = [new BoardingOrder(infantry.Id, ship.Id)], Moves = [new AgentWars.Core.Movement.UnitMove(infantry.Id, inland)] }),
+        };
+
+        CombatLedger ledger = TurnCombat.Resolve(scene.Map, scene.State, orders, new SeededRandomSources());
+
+        MatchUnit ashore = ledger.State.Units.First(unit => unit.Id == infantry.Id);
+        Assert.Equal(inland, ashore.Cell);
+        Assert.Null(ashore.Carrier);
     }
 }

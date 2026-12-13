@@ -27,12 +27,15 @@ internal static class TurnMovement
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="ledger">The turn's ledger.</param>
-    /// <param name="moves">The moves of every owner, in resolution order.</param>
+    /// <param name="sentMoves">The moves of every owner, in resolution order.</param>
     /// <param name="ferries">The ferry orders of every owner, in resolution order.</param>
     /// <param name="random">The random sources.</param>
-    public static void Resolve(CombatLedger ledger, IReadOnlyList<UnitMove> moves, IReadOnlyList<FerryOrder> ferries, IRandomSources random)
+    public static void Resolve(CombatLedger ledger, IReadOnlyList<UnitMove> sentMoves, IReadOnlyList<FerryOrder> ferries, IRandomSources random)
     {
-        GameLog.Debug("Moving {0} units and flying {1} ferries", moves.Count, ferries.Count);
+        GameLog.Debug("Moving {0} units and flying {1} ferries", sentMoves.Count, ferries.Count);
+        // A march of a unit that boarded this turn was merged before it boarded, so a unit aboard whose owner's moves do not unload stays on its carrier.
+        HashSet<UnitId> staying = [.. ledger.State.Units.Where(unit => unit.Carrier is not null && !AshoreRules.MoveUnloads(ledger.State, unit.Owner)).Select(unit => unit.Id)];
+        List<UnitMove> moves = [.. sentMoves.Where(move => !staying.Contains(move.Unit))];
         (ImmutableArray<HeadOnRecord> contacts, HashSet<UnitId> cancelled) = HeadOnContact.Resolve(ledger.State, Movers(ledger.State, moves), random);
         ledger.HeadOnContacts = contacts;
         List<UnitMove> kept = [.. moves.Where(move => !cancelled.Contains(move.Unit))];

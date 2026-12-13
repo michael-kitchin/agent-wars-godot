@@ -159,4 +159,25 @@ public sealed class MoveRulesTests
         Assert.Equal(MoveRules.NavalDestination, MoveRules.Check(map, atSea, One, new UnitMove(sailor.Id, inland)));
         Assert.Null(MoveRules.Check(map, atSea, One, new UnitMove(sailor.Id, sea)));
     }
+
+    /// <summary>The same move of a unit aboard is refused for a human seat and legal for an AI seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human seat must unload on a landing hex first, while an AI seat's move takes the unit off its carrier, as in the reference.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The embarked text for the human seat, and no problem for the AI seat.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void AMoveForAUnitAboardIsRefusedForAHumanAndLegalForAnAi()
+    {
+        GameMap map = CargoBoard.Map();
+        MatchState state = CargoBoard.State([(1, UnitType.Naval, 1, CargoBoard.Coast), (1, UnitType.Infantry, 1, CargoBoard.Coast), (2, UnitType.Naval, 1, CargoBoard.Coast), (2, UnitType.Infantry, 1, CargoBoard.Coast)]);
+        UnitId humanInfantry = CargoBoard.Id(state, 1, UnitType.Infantry, 1);
+        UnitId aiInfantry = CargoBoard.Id(state, 2, UnitType.Infantry, 1);
+        state = state with { Units = [.. state.Units.Select(unit => unit.Id == humanInfantry ? unit with { Carrier = CargoBoard.Id(state, 1, UnitType.Naval, 1) } : unit.Id == aiInfantry ? unit with { Carrier = CargoBoard.Id(state, 2, UnitType.Naval, 1) } : unit)] };
+
+        Assert.Equal(MoveRules.Embarked, MoveRules.Check(map, state, new SeatId(1), new UnitMove(humanInfantry, CargoBoard.Inland)));
+        Assert.Null(MoveRules.Check(map, state, new SeatId(1), new UnitMove(humanInfantry, CargoBoard.Coast)));
+        Assert.Null(MoveRules.Check(map, state, new SeatId(2), new UnitMove(aiInfantry, CargoBoard.Inland)));
+    }
 }

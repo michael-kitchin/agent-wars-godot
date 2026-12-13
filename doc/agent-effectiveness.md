@@ -175,3 +175,4 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Cargo slots and transport hexes | 1 | 0 | 0 | 0 | |
 | The cargo slot edit in the core and the protocol | 1 | 0 | 0 | 0 | |
 | Boarding orders: checked, merged and applied when the turn opens | 2 | 0 | 0 | 0 | |
+| Going ashore by a move, with one rule for each kind of seat | 1 | 0 | 0 | 0 | |

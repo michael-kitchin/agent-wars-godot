@@ -76,7 +76,7 @@ public static class OrderRules
             .Concat(orders.AirDrops.Select(order => AirRules.Check(map, state, seat, order)))
             .Concat(orders.MissileLaunches.Select(order => FireRules.Check(map, state, view, seat, order)))
             .FirstOrDefault(problem => problem is not null);
-        return other ?? FirstBoardingProblem(map, state, seat, orders.Boardings);
+        return other ?? FirstBoardingProblem(map, state, seat, orders.Boardings) ?? (BoardedAndMoving(state, seat, orders.Boardings, orders.Moves).Count > 0 ? MoveRules.Embarked : null);
     }
 
     /// <summary>Keeps the legal rows of a set.</summary>
@@ -106,6 +106,8 @@ public static class OrderRules
         ImmutableArray<MissileLaunch> launches = Keep(orders.MissileLaunches, order => order.Unit, order => FireRules.Check(map, state, view, seat, order), "Duplicate missile launch for {0}.", problems);
 
         ImmutableArray<BoardingOrder> boardings = KeepBoardings(map, state, seat, orders.Boardings, problems);
+        HashSet<UnitId> contradicting = BoardedAndMoving(state, seat, boardings, moves);
+        moves = [.. moves.Where(move => Allowed(!contradicting.Contains(move.Unit), MoveRules.Embarked, problems))];
         HashSet<UnitId> striking = [.. strikes.Select(order => order.Unit)];
         drops = [.. drops.Where(order => Allowed(!striking.Contains(order.Unit), $"Air unit {UnitLabels.Of(order.Unit)} cannot strike and drop in the same turn", problems))];
         HashSet<UnitId> dropping = [.. drops.Select(order => order.Unit)];
@@ -114,6 +116,28 @@ public static class OrderRules
         return new KeptOrders(
             new OrderSet { Boardings = boardings, Moves = moves, RangedAttacks = ranged, AirStrikes = strikes, Ferries = ferries, AirDrops = drops, MissileLaunches = launches },
             [.. problems]);
+    }
+
+    /// <summary>Finds the units that board and move in one plan of a seat whose moves do not unload.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human's unit that boards stays aboard, so its move contradicts the boarding. An AI's unit boards and then leaves with its move, as in the reference.</para>
+    /// <para>When to use: After the boarding rows have been checked.</para>
+    /// <para>Expected outcome: The units with both rows, or none for a seat whose moves unload.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="seat">The seat.</param>
+    /// <param name="boardings">The boarding rows, or only those that were kept.</param>
+    /// <param name="moves">The move rows.</param>
+    private static HashSet<UnitId> BoardedAndMoving(MatchState state, SeatId seat, ImmutableArray<BoardingOrder> boardings, ImmutableArray<UnitMove> moves)
+    {
+        if (AshoreRules.MoveUnloads(state, Owner.Of(seat)))
+        {
+            return [];
+        }
+
+        HashSet<UnitId> boarding = [.. boardings.Select(order => order.Unit)];
+        return [.. moves.Select(move => move.Unit).Where(boarding.Contains)];
     }
 
     /// <summary>Finds the first boarding order that is not legal.</summary>

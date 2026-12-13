@@ -227,7 +227,7 @@ public sealed class HostSessionOrderTests(MapFixture maps) : IClassFixture<MapFi
     /// <remarks>
     /// <para>Purpose: A faulty commander cannot spoil its seat's good rows.</para>
     /// <para>When to use: Runs with the host tests.</para>
-    /// <para>Expected outcome: Every bad row goes, and the legal move and ranged attack stay.</para>
+    /// <para>Expected outcome: Every bad row goes, a move to the unit's own hex goes too, and the legal move and ranged attack stay.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -243,11 +243,13 @@ public sealed class HostSessionOrderTests(MapFixture maps) : IClassFixture<MapFi
         MatchUnit enemy = opening.Units.First(unit => unit.Owner == Owner.Of(opening.Seats[0].Id)) with { Cell = Neighbor(cell) };
         opening = opening with { Units = [.. opening.Units.Where(unit => unit.Id != enemy.Id), armor, enemy] };
         var hosted = new HostedMatch(maps.Map, opening, new SeededRandomSources());
-        var stay = new UnitMove(armor.Id, cell);
+        HexCell step = HexGrid.Disk(cell, 1).First(destination => destination != cell && MoveRules.Check(maps.Map, hosted.State, ai, new UnitMove(armor.Id, destination)) is null);
+        var stay = new UnitMove(armor.Id, step);
+        var inPlace = new UnitMove(armor.Id, cell);
         var attack = new RangedAttack(armor.Id, enemy.Cell);
         OrderSet plan = OrderSet.Empty with
         {
-            Moves = [new UnitMove(missing, cell), stay],
+            Moves = [new UnitMove(missing, cell), inPlace, stay],
             RangedAttacks = [new RangedAttack(missing, cell), attack],
             AirStrikes = [new AirStrike(missing, cell, StrikeTarget.Units)],
             MissileLaunches = [new MissileLaunch(missing, cell)],
@@ -258,6 +260,7 @@ public sealed class HostSessionOrderTests(MapFixture maps) : IClassFixture<MapFi
         OrderSet kept = hosted.ApplyAiPlan(ai, [], plan);
 
         Assert.Equal([stay], kept.Moves);
+        Assert.DoesNotContain(inPlace, kept.Moves);
         Assert.Equal([attack], kept.RangedAttacks);
         Assert.Equal((0, 0, 0, 0), (kept.AirStrikes.Length, kept.MissileLaunches.Length, kept.AirDrops.Length, kept.Ferries.Length));
     }
