@@ -8,7 +8,7 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 ## The Project
 
-This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power, weather and the AI's own order rules are not ported yet. The rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
+This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power and weather are ported too. The AI's own order rules, cargo orders and tactical battles are not ported yet. The rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
 
 The design rules in [doc/architecture-v1.md](doc/architecture-v1.md) do not bend. Read them before you write any code:
 

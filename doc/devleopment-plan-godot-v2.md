@@ -335,7 +335,7 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 
 ### Outcome of G3.2
 
-**Outcome so far (December 12, 2026):** The core plays a whole strategic turn, and the host plays a real match on any map for human and AI seats in one process or several. Units do not fight yet, because combat belongs to G3.3.
+**Outcome so far (December 12, 2026):** The core plays a whole strategic turn, and the host plays a real match on any map for human and AI seats in one process or several. At that point units did not fight, because combat belonged to G3.3 ([Outcome of G3.3](#outcome-of-g33)).
 
 - **Rules.** Movement over land masses and sea with armor stops and sea access, routes over several turns, standing orders, fog of war for each seat, control, production with caps and credits, fortifications, mercenaries with payroll and desertion, and the knockout consequences are ported, except those for AI memory and agreements. `StrategicTurn` resolves a turn from standing orders and explicit moves. What differs from the reference is in [combat-rules-v4.md](combat-rules-v4.md), Differences From the Reference.
 - **Compared with the reference itself.** `reference/strategic-rules/` holds the movement, route, production and whole-turn results of the running reference. Three exported matches (the global match with three AI seats, and `northern_america` with and without fog) play every turn, including every scripted move of every seat, to the same state. All 27 turns of the two recorded matches agree too, from the units left after combat and movement to the end of the turn. What these comparisons leave out is in [architecture-v1.md](architecture-v1.md), Limits of the Whole-Turn Comparison.
@@ -343,7 +343,19 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 - **The host.** `HostedMatch` is the only class that changes the state, and the stub game is deleted with its types and tests. A human's Ready with a bad move is refused as a whole, an AI plan loses its bad rows one by one, and a knocked-out seat is not waited for. The socket line limit rose to 1 MB. Every hosted match is small, has fog on and ends when one side is left or the turn limit passes.
 - **The console program.** `--map` and `--data` pick the map and the pack folder. A line that cannot be played ends with the usage line and exit code 2 before any large pack is read, and the two-process tests play `western_europe`.
 - **Scripted play.** One shared plan marches infantry toward hexes the seat does not hold and keeps one hex building. It finds no move on islands such as the Caribbean, so the tests use `western_europe`.
-- **Left for later.** Combat, air power, weather, the AI's own order rules and prompts, the match options of the host, the Pause on disconnect option, saving, and a playtest of five and six sides.
+- **Left for later.** The AI's own order rules and prompts, the match options of the host, the Pause on disconnect option, saving, and a playtest of five and six sides.
+
+### Outcome of G3.3
+
+**Outcome so far (December 12, 2026):** The core resolves a whole turn with combat for any mix of two to six seats, and the scripted seats of a hosted match fight.
+
+- **Rules.** Missiles, air strikes with anti-air fire, air drops, ranged fire with return fire, head-on contact, moves and ferries, melee between any number of sides and sieges of fortified hexes are ported, with the die numbers from origin, terrain, weather and tech, rubble and infrastructure damage, and the loss of air units without a base. Every seat's explicit orders are merged with its standing orders in a fixed order, so the order in which a client lists them changes no die. What differs from the reference is in [combat-rules-v4.md](combat-rules-v4.md), Differences From the Reference.
+- **Compared with the reference itself.** All 87 reference turns (27 recorded and 60 exported) match draw for draw through melee, and every die is equal. The 60 exported turns end whole in the same state, cargo and unit origins included, and the 27 recorded turns end as recorded with the recorded battle hex as an input. The cargo boundary and what is still left out are in [architecture-v1.md](architecture-v1.md), Limits of the Whole-Turn Comparison.
+- **Reports and views.** A turn report holds what its seat caused, fought in, controlled or saw, and never the unit or hex of a hidden attacker. A view shows the carrier of a seat's own units and the current counts of damaged hexes the seat has explored.
+- **The host.** A Ready and a commander plan carry a whole order set. A human's bad row of any kind refuses the whole Ready, and an AI's bad rows are dropped one by one.
+- **Scripted play.** Armor and ships fire at the nearest visible unit, air units strike from their own airports, and missiles launch at explored enemy cities. They do not ferry or drop.
+- **A quirk kept for parity.** The reference gives the anti-air fire at an air drop the raw random number and not a die, so the first defender that can fire always shoots the drop down.
+- **Left for later.** Cargo orders and Neutral transports (G3.4), the AI's operations and the owners it spares (G3.5), and tactical battles (G3.7).
 
 ### To Settle in G3.5
 

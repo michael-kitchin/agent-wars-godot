@@ -9,8 +9,8 @@ namespace AgentWars.Core.Combat;
 /// <para>Expected outcome: Every draw comes from the one source, in the order of the reference.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Source">The turn's combat stream.</param>
-internal sealed class CombatDice(IRandomSource Source)
+/// <param name="source">The turn's combat stream.</param>
+internal sealed class CombatDice(IRandomSource source)
 {
     /// <summary>Draws the next raw value in the range 0 up to 1.</summary>
     /// <remarks>
@@ -19,7 +19,7 @@ internal sealed class CombatDice(IRandomSource Source)
     /// <para>Expected outcome: The next value of the stream.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public double Next() => Source.NextDouble();
+    public double Next() => source.NextDouble();
 
     /// <summary>Rolls one die.</summary>
     /// <remarks>
@@ -30,7 +30,7 @@ internal sealed class CombatDice(IRandomSource Source)
     /// </remarks>
     public (int Face, double Value) Roll()
     {
-        double value = Source.NextDouble();
+        double value = source.NextDouble();
         return ((int)Math.Floor(value * CombatValues.DieSides) + 1, value);
     }
 }

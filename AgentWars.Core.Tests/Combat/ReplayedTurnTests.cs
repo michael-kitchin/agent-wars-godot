@@ -30,7 +30,7 @@ public sealed class ReplayedTurnTests
     {
         var sources = new RememberingRandomSources(new SeededRandomSources());
         CombatLedger ledger = TurnCombat.Resolve(replay.Map, replay.State, replay.Orders, sources, BattleHexes(replay));
-        lastSources = sources;
+        _lastSources = sources;
         return (ledger, sources.Drawn(RandomPurpose.Combat));
     }
 
@@ -53,7 +53,7 @@ public sealed class ReplayedTurnTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [ThreadStatic]
-    private static RememberingRandomSources? lastSources;
+    private static RememberingRandomSources? _lastSources;
 
     /// <summary>The head-on contacts and ferries end as in the reference.</summary>
     /// <remarks>
@@ -77,7 +77,7 @@ public sealed class ReplayedTurnTests
             }
 
             string[] wantedDraws = [.. replay.Result.GetProperty("headOnDraws").EnumerateArray().Select(row => $"{row[0].GetUInt32()}|{row[1].GetDouble().ToString("R", CultureInfo.InvariantCulture)}")];
-            string[] gotDraws = [.. (lastSources?.Streams ?? []).Where(row => row.Stream.Purpose == RandomPurpose.HeadOnContact).Select(row => $"{row.Stream.Seed}|{row.Values[0].ToString("R", CultureInfo.InvariantCulture)}")];
+            string[] gotDraws = [.. (_lastSources?.Streams ?? []).Where(row => row.Stream.Purpose == RandomPurpose.HeadOnContact).Select(row => $"{row.Stream.Seed}|{row.Values[0].ToString("R", CultureInfo.InvariantCulture)}")];
             contacts += wantedDraws.Length;
             Compare(differences, replay, "head-on draws", wantedDraws, gotDraws);
             string[] wantedFerries = [.. replay.Result.GetProperty("ferries").EnumerateArray().Select(row => $"{row[0].GetString()}|{string.Join(",", row[1].EnumerateArray().Select(cell => cell.GetString()))}")];

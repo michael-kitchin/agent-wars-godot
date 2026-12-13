@@ -1,6 +1,6 @@
 # Architecture
 
-*Version 1.0, December 2026. Target design for the Godot port. The solution, the map packs and their loader, hex geometry, terrain cover rules, the match state with its opening units, the end of turn rules, movement, standing orders, fog of war, control, production, fortifications, credits, mercenaries, seat edits and seat views, a host that plays the real match, and the guardrail checks are built. Combat, air power, weather and the AI's own order rules are not ported, so units do not fight yet. Sections that say "as built" describe the code, and the rest is target design.*
+*Version 1.0, December 2026. Target design for the Godot port. The solution, the map packs and their loader, hex geometry, terrain cover rules, the match state with its opening units, the end of turn rules, movement, standing orders, fog of war, control, production, fortifications, credits, mercenaries, seat edits and seat views, a host that plays the real match, and the guardrail checks are built. Combat, air power and weather are ported, and the AI's own order rules, cargo orders and tactical battles are not. Sections that say "as built" describe the code, and the rest is target design.*
 
 This document describes how the Godot port is put together: which projects exist, who owns the game state, how clients and the host talk, how work is split across threads, and how the port is checked against the reference build. The multiplayer rules that sit on top of this design are in [multiplayer-v1.md](multiplayer-v1.md). The phases that build it are in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md).
 
@@ -49,7 +49,8 @@ Anything in the table above that is not listed here is target design.
   - `State`, with the `MatchState`: its seats, units, control, infrastructure, production, fortified cells, standing orders, phase, turn number and result. A seat holds its credits, hire orders, intel and unit number sequences. A hex that nobody controls has no entry in the control map, which is not the same as Neutral control.
   - `Scenarios`, where `MatchSetup.Create` is the only public way to start a match: it resolves the seats, places the opening units, picks where each unit was born, and decides who controls what.
   - `Movement`, with the one-turn destinations of a unit, the route planner and the hexes that moves cross.
-  - `Orders`, which assigns, refreshes and follows standing orders and checks explicit moves.
+  - `Orders`, which assigns, refreshes and follows standing orders and checks every kind of explicit order (`OrderRules`).
+  - `Bonuses`, with the bonus levels, the calendar, weather and tech rules, and `Combat`, with the die rolls, losses, fortification fights and each step of a turn's combat (`TurnCombat`).
   - `Production`, with what a hex can build, the build queues, control after movement, and the production pass with its fortifications and credits.
   - `Mercenaries`, with prices, hire orders, payroll, desertion and dismissal.
   - `Fog`, with what each seat sees and remembers, and the perspective that rules use in place of the whole state.
@@ -59,7 +60,7 @@ Anything in the table above that is not listed here is target design.
   - `Views`, where `MatchViewProjection` builds the view of one seat and `ViewJson` writes it.
   - `Commanders`, with the commander pool, the scripted commander and `ScriptedPlay`, the one scripted plan that the scripted AI seats and the scripted players share.
 
-  Units do not fight yet. Enemy units can share a hex until combat is ported, and control does not change on a shared hex.
+  Units fight: a whole turn runs missiles, strikes, drops, ranged fire, head-on contact, moves, ferries, melee and sieges before control.
 - **`AgentWars.Host`:** the session, the protocol, both transports and the console program.
 - **`AgentWars.Presentation`:** `Map`, which is display math that no rule reads. It aligns longitudes for a flat map, finds the longitude interval and bounding box of a set of hexes across the 180° meridian, and builds the extent key that tells the camera when to refit. The reference keeps the longitude it draws around in module variables. Here it is a `DrawReference` object that its owner holds, because several clients can share one process.
 - **`AgentWars.Godot`:** a shell.

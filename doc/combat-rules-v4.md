@@ -68,7 +68,7 @@ What works differently from the reference, or is still missing from a ported rul
 | A report of each seat's fights that holds only what the seat caused, fought in, controlled or saw, and the damage a seat knows in its view ([multiplayer-v1.md](multiplayer-v1.md)). | `CombatReport`, `CombatReports`, `HexDamage` |
 | Every kind of order from every seat through one checked path: a human's bad row refuses the whole Ready, and an AI's bad rows are dropped one by one. | `HostedMatch.FindOrderProblem` and `ApplyAiPlan` in `AgentWars.Host/Sessions`, over `OrderRules` |
 | Scripted seats that fight: armor and ships fire at the nearest visible unit, air units strike from their own airports, and missiles launch at explored enemy cities. | `ScriptedFire` in `AgentWars.Core/Commanders` |
-| Rubble that keeps the features not hit, the recount of a hex from its cells, and pruning a queue after damage (§4, §6) | `MatchState.Rubble`, `CellFeatures`, `InfrastructureDamage` in `AgentWars.Core/State`, and `QueuePruning` in `AgentWars.Core/Production`. Nothing makes rubble yet |
+| Rubble that keeps the features not hit, the recount of a hex from its cells, and pruning a queue after damage (§4, §6) | `MatchState.Rubble`, `CellFeatures`, `InfrastructureDamage` in `AgentWars.Core/State`, and `QueuePruning` in `AgentWars.Core/Production`. Air strikes and missiles make rubble |
 | The four bonus levels and the start month, the calendar, monthly weather and acclimation tags, slowing and attack penalties from weather, the tech level and bonuses, and the majority area of each hex (§4.9) | `MatchBonuses` in `AgentWars.Core/Bonuses` and `MatchSettings.Bonuses`, `GameCalendar`, `WeatherRules` and `TechRules` in `AgentWars.Core/Bonuses`, and `GameMap.Weather` and `GameMap.MajorityAreas`. `MovementPace` in `AgentWars.Core/Movement` applies the weather to moves and routes, and `HireRules` and `Payroll` apply the tech bonus to prices. No fight reads them yet |
 
 ### Differences From the Reference
@@ -80,6 +80,13 @@ The rules that change because a match may have several humans are in [multiplaye
 - **Armor moves.** A human can make some armor moves that the reference refuses. The reference refuses a human's move when the straight line to the hex crosses a hex that armor cannot pass, even when its own screen offers that hex as a one-turn destination. Its AI commanders may go to any hex in that list. Here every seat gets the commanders' rule, so a listed hex is never refused (`MoveRules`), and no armor move that the reference accepts is refused.
 - **Who took a lost hex.** A seat's turn report lists only the hexes that the seat itself gained or lost, and it names the taker only when the seat knows who controls the hex after the turn. The reference always names the taker, and also tells the player how many hexes each other side lost.
 - **A taker that is knocked out on the same turn.** The report still names that seat, although the hex is already Neutral when the player sees the map. Control is settled before knockouts, and the report keeps the change as it happened. The reference's report names it too.
+- **What a seat is told about a target under fog.** An order at a hex the seat cannot see gets the same answer whether or not a unit stands there. The reference's commanders are told the truth, so an attack on an empty unseen hex is refused there and accepted here, and it finds nothing.
+- **The order of explicit rows.** Rows are put in text order of their units before the turn, so the order in which a client lists them changes no die. The reference resolves them in the order they arrive.
+- **A ferry and a drop for one unit.** A seat that orders both is refused. The reference keeps the drop without saying so.
+- **A move for a unit aboard.** A move order for a unit aboard a ship or an air unit is refused for every seat. The reference refuses its human and puts the AI's unit ashore first.
+- **A ferry that fails.** An air unit lost because its ferry failed and its base is gone appears in its owner's losses. The reference removes it without a word.
+- **A rehire of a unit that is secretly aboard a ship.** It is accepted and then refunded in full, because a seat cannot see who is aboard and a refusal must not say more than the view. The reference refuses it.
+- **Damage under fog.** A seat knows the current counts of every hex it has explored or controls, and otherwise the map's printed counts.
 - **Unit names in refusals.** A refusal names a hired or transferred unit by the number in its ID, while the reference uses the unit's display number when the two differ (`UnitLabels`). Only the text differs.
 - **Origin bonus in strategic fights (kept for parity).** The reference compares a unit's area with the hex's majority country name. On a regional map a unit's area is an area ID such as `FR:Normandie`, which never equals a country name, so strategic fights there never give the origin bonus. The port does the same (`GameMap.MajorityCountries`) until the parity gate is passed. On the global map the area is the country name and the bonus applies.
 - **A killed defender has no acclimation tags (kept for parity).** In an air strike on units, the defender that the strike just killed still fires anti-air. The reference looks its weather tags up in the unit table after the unit was deleted, so an armored defender in snow or heat takes the weather penalty even when it is acclimated. The port gives that one shot no tags.
@@ -88,10 +95,9 @@ The rules that change because a match may have several humans are in [multiplaye
 
 #### What Is Not Ported Yet
 
-- **Combat (G3.3).** Enemy units may share a hex without a fight, and control does not change on a shared hex. Nothing makes rubble yet, so every urban cell of a hex can be fortified.
-- **Weather (G3.3).** Weather slows moves and routes, but no attack penalty or ferry hop range applies until the fights are ported.
-- **Air units and missiles (G3.3).** They may only hold under a move order until their ferry and launch orders are ported.
-- **Cargo (G3.4).** No order boards or lands a unit, and there are no transport slots.
+- **Cargo orders and Neutral transports (G3.4).** No order boards or lands a unit, and there are no transport slots. Neutral's transports do not run.
+- **AI operations and spared owners (G3.5).** The AI's multi-turn operations and the owners it spares are not ported.
+- **Tactical battles (G3.7).** A hex is never fought out in a tactical battle, so every melee and siege is rolled strategically.
 - **Knockout consequences.** Clearing the seat's AI memory and its agreements waits for the AI (G3.5) and the agreements (G3.6).
 
 #### How the Code Does It
