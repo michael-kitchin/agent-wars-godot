@@ -41,18 +41,20 @@ internal static class TurnPlaybacks
         HashSet<HexCell> fought = CombatReports.FoughtCells(ledger, before, after, me);
         bool Seen(HexCell cell) => seenBefore.Visible.Contains(cell) || seenAfter.Visible.Contains(cell) || fought.Contains(cell);
         bool SeenBefore(HexCell cell) => seenBefore.Visible.Contains(cell);
-        HashSet<UnitId> knownBefore = [.. seenBefore.Units.Select(unit => unit.Id)];
-        HashSet<UnitId> knownAfter = [.. seenAfter.Units.Select(unit => unit.Id)];
+        HashSet<(UnitId Unit, HexCell Cell)> knownAfter = [.. seenAfter.Units.Select(unit => (unit.Id, unit.Cell))];
         ImmutableArray<PlaybackLoss> losses = LossRows(ledger, [.. report.OwnLosses, .. report.EnemyLosses]);
-        HashSet<UnitId> lossIds = [.. losses.Select(loss => loss.Unit)];
+        knownAfter.UnionWith(losses.Select(loss => (loss.Unit, loss.Cell)));
+        HashSet<UnitId> knownUnits = [.. seenBefore.Units.Select(unit => unit.Id), .. knownAfter.Select(row => row.Unit)];
+        bool KnowsStart(UnitMoveRecord move) => SeenBefore(move.From) && knownUnits.Contains(move.Unit);
+        HashSet<UnitId> movedOn = [.. ledger.UnitMoves.Where(KnowsStart).Select(move => move.Unit)];
 
-        ImmutableArray<PlaybackFlight> flights = Flights(ledger, me, Seen, SeenBefore, knownAfter, lossIds, out HashSet<int> shownDice);
+        ImmutableArray<PlaybackFlight> flights = Flights(ledger, me, Seen, SeenBefore, (knownAfter, movedOn), out HashSet<int> shownDice);
         return new TurnPlayback(before.TurnNumber)
         {
             Launches = [.. report.MissileStrikes.Select(strike => new PlaybackLaunch(strike.Owner, strike.Owner == me ? strike.From : null, strike.Target))],
             Flights = flights,
             Shots = Shots(ledger, me, Seen, SeenBefore),
-            Moves = Moves(ledger, me, Seen, knownBefore, knownAfter, losses),
+            Moves = Moves(ledger, me, Seen, KnowsStart, knownAfter),
             Losses = losses,
             AirDice = [.. ledger.AirDice.Where((die, index) => AirDieShown(die, index, me, Seen, shownDice))],
             RangedDice = [.. ledger.RangedDice.Where(die => die.Owner == me || SeenBefore(die.Cell))],
@@ -73,9 +75,9 @@ internal static class TurnPlaybacks
         new(before.TurnNumber)
         {
             Launches = [.. ledger.Launches.Select(launch => new PlaybackLaunch(launch.Owner, launch.From, launch.Target))],
-            Flights = [.. ledger.Flights.Select(flight => new PlaybackFlight(flight.Unit, flight.Owner, flight.From, flight.To, flight.Returns, flight.Landed))],
+            Flights = [.. ledger.Flights.Select(flight => new PlaybackFlight(flight.Unit, flight.Owner, flight.From, flight.To, flight.Returns, flight.Landed) { Aboard = flight.Aboard })],
             Shots = MergeShots([.. ledger.Shots.Select(shot => new PlaybackShot(shot.Owner, shot.From, shot.To, shot.FromAir))]),
-            Moves = [.. ledger.UnitMoves.Select(move => new PlaybackMove(move.Unit, move.Owner, move.From, move.To, move.Path))],
+            Moves = [.. ledger.UnitMoves.Select(move => new PlaybackMove(move.Unit, move.Owner, move.From, move.To, move.Path) { Carrier = move.Carrier })],
             Losses = LossRows(ledger, ledger.Losses),
             AirDice = [.. ledger.AirDice],
             RangedDice = [.. ledger.RangedDice],
@@ -132,7 +134,7 @@ internal static class TurnPlaybacks
 
     /// <summary>Lists the moves that the seat may watch.</summary>
     /// <remarks>
-    /// <para>Purpose: Applies the two-perspective rule to each end of every move of another owner.</para>
+    /// <para>Purpose: Applies the two-perspective rule to each end of every move of another owner. The start is the hex where the unit stood when the stage began, which an air drop may have changed since the turn opened, so it is judged by that hex, and only for a unit that the seat saw before or after the turn. The carrier is sent for own units only.</para>
     /// <para>When to use: By <see cref="For"/>.</para>
     /// <para>Expected outcome: Own moves whole, other moves with unknown ends null, and none when neither end is known.</para>
     /// <para>Exceptions: None.</para>
@@ -140,22 +142,21 @@ internal static class TurnPlaybacks
     /// <param name="ledger">The turn's ledger.</param>
     /// <param name="me">The seat's owner.</param>
     /// <param name="seen">Whether the seat knows what happened in a hex.</param>
-    /// <param name="knownBefore">The units in the perspective before the turn.</param>
-    /// <param name="knownAfter">The units in the perspective after the turn.</param>
-    /// <param name="losses">The losses that are sent.</param>
-    private static ImmutableArray<PlaybackMove> Moves(CombatLedger ledger, Owner me, Func<HexCell, bool> seen, HashSet<UnitId> knownBefore, HashSet<UnitId> knownAfter, ImmutableArray<PlaybackLoss> losses)
+    /// <param name="knowsStart">Whether the seat may know where a move of another owner started.</param>
+    /// <param name="knownAfter">The units in the perspective after the turn and those whose loss is sent, each with its hex.</param>
+    private static ImmutableArray<PlaybackMove> Moves(CombatLedger ledger, Owner me, Func<HexCell, bool> seen, Func<UnitMoveRecord, bool> knowsStart, HashSet<(UnitId Unit, HexCell Cell)> knownAfter)
     {
         ImmutableArray<PlaybackMove>.Builder rows = ImmutableArray.CreateBuilder<PlaybackMove>();
         foreach (UnitMoveRecord move in ledger.UnitMoves)
         {
             if (move.Owner == me)
             {
-                rows.Add(new PlaybackMove(move.Unit, move.Owner, move.From, move.To, move.Path));
+                rows.Add(new PlaybackMove(move.Unit, move.Owner, move.From, move.To, move.Path) { Carrier = move.Carrier });
                 continue;
             }
 
-            bool fromKnown = knownBefore.Contains(move.Unit);
-            bool toKnown = knownAfter.Contains(move.Unit) || losses.Any(loss => loss.Unit == move.Unit && loss.Cell == move.To);
+            bool fromKnown = knowsStart(move);
+            bool toKnown = knownAfter.Contains((move.Unit, move.To));
             if (!fromKnown && !toKnown)
             {
                 continue;
@@ -170,7 +171,7 @@ internal static class TurnPlaybacks
 
     /// <summary>Lists the flights that the seat may watch.</summary>
     /// <remarks>
-    /// <para>Purpose: A flight shows when its target is seen. Its origin, unit and owner show only when the origin was seen before the turn.</para>
+    /// <para>Purpose: A flight shows when its target is seen. Its origin, unit and owner show only when the origin was seen before the turn. Another side's infantry shows as landed when the seat knows it there after the turn. Infantry that moved on from the target shows as landed only when the seat may know the start of that move. Who was aboard is sent for own flights only.</para>
     /// <para>When to use: By <see cref="For"/>.</para>
     /// <para>Expected outcome: The rows, and the indexes of the air dice whose strike is shown with its origin.</para>
     /// <para>Exceptions: None.</para>
@@ -179,10 +180,9 @@ internal static class TurnPlaybacks
     /// <param name="me">The seat's owner.</param>
     /// <param name="seen">Whether the seat knows what happened in a hex.</param>
     /// <param name="seenBefore">Whether the hex was visible before the turn.</param>
-    /// <param name="knownAfter">The units in the perspective after the turn.</param>
-    /// <param name="lossIds">The units whose loss is sent.</param>
+    /// <param name="known">The units in the perspective after the turn and those whose loss is sent, each with its hex, and the units whose move has a start that the seat may know.</param>
     /// <param name="shownDice">Receives the indexes of the attack dice that may be sent.</param>
-    private static ImmutableArray<PlaybackFlight> Flights(CombatLedger ledger, Owner me, Func<HexCell, bool> seen, Func<HexCell, bool> seenBefore, HashSet<UnitId> knownAfter, HashSet<UnitId> lossIds, out HashSet<int> shownDice)
+    private static ImmutableArray<PlaybackFlight> Flights(CombatLedger ledger, Owner me, Func<HexCell, bool> seen, Func<HexCell, bool> seenBefore, (HashSet<(UnitId Unit, HexCell Cell)> After, HashSet<UnitId> MovedOn) known, out HashSet<int> shownDice)
     {
         shownDice = [];
         ImmutableArray<PlaybackFlight>.Builder rows = ImmutableArray.CreateBuilder<PlaybackFlight>();
@@ -200,8 +200,8 @@ internal static class TurnPlaybacks
                 shownDice.Add(die);
             }
 
-            ImmutableArray<UnitId> landed = own ? flight.Landed : [.. flight.Landed.Where(unit => knownAfter.Contains(unit) || lossIds.Contains(unit))];
-            rows.Add(new PlaybackFlight(originKnown ? flight.Unit : null, originKnown ? flight.Owner : null, originKnown ? flight.From : null, flight.To, flight.Returns, landed));
+            ImmutableArray<UnitId> landed = own ? flight.Landed : [.. flight.Landed.Where(unit => known.After.Contains((unit, flight.To)) || known.MovedOn.Contains(unit))];
+            rows.Add(new PlaybackFlight(originKnown ? flight.Unit : null, originKnown ? flight.Owner : null, originKnown ? flight.From : null, flight.To, flight.Returns, landed) { Aboard = own ? flight.Aboard : [] });
         }
 
         return rows.ToImmutable();

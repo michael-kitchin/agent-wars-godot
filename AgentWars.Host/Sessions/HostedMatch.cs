@@ -71,16 +71,6 @@ internal sealed class HostedMatch
     {
     }
 
-    /// <summary>Continues a match from a state that is already set up.</summary>
-    /// <remarks>
-    /// <para>Purpose: Lets a test, and later a saved match, start from any state of this map.</para>
-    /// <para>When to use: Only from tests and from the constructor above.</para>
-    /// <para>Expected outcome: A match in the given state.</para>
-    /// </remarks>
-    /// <param name="map">The map.</param>
-    /// <param name="state">The state to continue from.</param>
-    /// <param name="random">The random sources.</param>
-    /// <exception cref="ArgumentNullException">The map, the state or the random sources are null.</exception>
     /// <summary>Creates a match whose seats ask for homes, doctrines and nicknames.</summary>
     /// <remarks>
     /// <para>Purpose: The new-game screen lets a seat ask for a home. The fixed match settings stay.</para>
@@ -97,6 +87,16 @@ internal sealed class HostedMatch
     {
     }
 
+    /// <summary>Continues a match from a state that is already set up.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test, and later a saved match, start from any state of this map.</para>
+    /// <para>When to use: Only from tests and from the constructor above.</para>
+    /// <para>Expected outcome: A match in the given state.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The state to continue from.</param>
+    /// <param name="random">The random sources.</param>
+    /// <exception cref="ArgumentNullException">The map, the state or the random sources are null.</exception>
     internal HostedMatch(GameMap map, MatchState state, IRandomSources random)
     {
         ArgumentNullException.ThrowIfNull(map);

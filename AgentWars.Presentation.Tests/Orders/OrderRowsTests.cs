@@ -15,7 +15,7 @@ namespace AgentWars.Presentation.Tests.Orders;
 
 /// <summary>Tests the rows of the Orders tab, the range outline and the air drop.</summary>
 /// <remarks>
-/// <para>Purpose: The tab's words, the outline of a unit's reach and the one order that no real match can give before boarding exists.</para>
+/// <para>Purpose: The tab's words, the outline of a unit's reach and the one order that needs a loaded air unit.</para>
 /// <para>When to use: Runs with the presentation tests.</para>
 /// <para>Expected outcome: All tests pass.</para>
 /// <para>Exceptions: None.</para>
@@ -117,7 +117,7 @@ public sealed class OrderRowsTests
 
     /// <summary>An air unit with infantry aboard can drop it on a hex in reach.</summary>
     /// <remarks>
-    /// <para>Purpose: No real match can have infantry aboard before boarding exists, so the drop is built by hand and compared with the core's rule.</para>
+    /// <para>Purpose: No match opens with infantry aboard, so the drop is built by hand and compared with the core's rule.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
     /// <para>Expected outcome: The planner queues a drop exactly when the core accepts it on the true state, and the drop replaces the unit's strike.</para>
     /// <para>Exceptions: None.</para>

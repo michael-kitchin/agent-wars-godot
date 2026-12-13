@@ -190,6 +190,7 @@ public sealed class PlaybackScript
 
         Dictionary<UnitId, PlaybackFlight> flights = [];
         Dictionary<UnitId, PlaybackFlight> landings = [];
+        Dictionary<UnitId, PlaybackFlight> rides = [];
         foreach (PlaybackFlight flight in playback.Flights)
         {
             if (flight.Unit is { } flier)
@@ -200,6 +201,11 @@ public sealed class PlaybackScript
             foreach (UnitId landed in flight.Landed.IsDefault ? [] : flight.Landed)
             {
                 landings.TryAdd(landed, flight);
+            }
+
+            foreach (UnitId rider in flight.Aboard.IsDefault ? [] : flight.Aboard)
+            {
+                rides.TryAdd(rider, flight);
             }
         }
 
@@ -222,6 +228,7 @@ public sealed class PlaybackScript
                 Move = moves.GetValueOrDefault(id),
                 Flight = flights.GetValueOrDefault(id),
                 Landing = landings.GetValueOrDefault(id),
+                Ride = rides.GetValueOrDefault(id),
                 Loss = losses.GetValueOrDefault(id),
             });
         }

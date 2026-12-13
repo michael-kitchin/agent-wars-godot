@@ -19,12 +19,14 @@ The playback is built from the host's playback message for this seat, the board 
 In this order, skipping any stage with nothing to show:
 
 1. Missile launches fly to the target on a dotted crimson line. The missile is gone, so it does not return. Infrastructure and based air lost to the launch are part of that strike.
-2. Air units fly out on the dashed crimson arrow, then air combat, air casualties, and the air units return on a movement line in their seat's color. An air drop plays here: the air unit flies to the target and back when it survives, and each infantry unit it carried lands on the target.
+2. Air units fly out on the dashed crimson arrow, then air combat, air casualties, and the air units return on a movement line in their seat's color. An air drop plays here: the air unit flies to the target and back when it survives, and each infantry unit it carried lands on the target. Units aboard are not drawn while their air unit is away, also on a strike.
 3. Ranged combat draws the solid crimson arrow for ground fire and the dashed one for the return fire of air units, then ranged casualties.
-4. Movement: every resolved march, ferry and carried unit of every side glides along its path.
+4. Movement: every resolved march and ferry of every side glides along its path, and so does a unit that goes ashore by its move. This seat's cargo travels inside its carrier, so only the carrier glides, also when the cargo boarded this turn. The same holds for every side's cargo when an observer watches every side. Another side's cargo glides on the same path as its carrier, because this seat is not told who is aboard.
 5. Melee combat, then melee casualties. A loss after the last combat step, such as an air unit that lost its base, is shown with melee.
 
 Each stage lasts 1,500 ms. A unit that moves stands on its start hex until the movement stage. A unit that is lost stays until the end of its stage's casualty time and is not drawn again, including on a flight home. A unit that was built or hired this turn appears after the last stage. An own unit that is gone without a loss, such as a deserter, goes then too. A unit whose owner changed keeps its old color until then.
+
+Boarding has no stage of its own. A unit that boarded without traveling is listed as aboard from the end of the movement stage. Infantry that was dropped and then moved on lands first, and glides from the drop's target in the movement stage. A loaded Neutral ship that the rules remove, because it has no landing to sail to, is not a loss: it goes as a unit that went out of sight does, and for an observer of every side after the last stage.
 
 ### Dice Chips
 
@@ -42,6 +44,8 @@ A chip shows every die rolled in one combat phase of one hex. It appears with it
 | Enemy move, both ends in sight | The whole move |
 | Enemy move, one end in sight | The unit appears from the fog, or fades into it, at that hex. It does not glide, so nothing hints at a direction |
 | Enemy move, neither end in sight | Nothing |
+| Enemy unit that goes ashore from a ship in a hidden hex | The unit appears at its end. The ship's hex is not told |
+| Cargo of another side | A unit like any other. Nothing says that it is aboard |
 | Enemy fire from a hidden hex | Only the effect on the target hex. The host does not say who fired, or how many. A hex that was out of sight when the shot was fired counts as hidden, even if it is in sight after the turn |
 | Enemy air strike from a hidden hex | Only the effect on the target hex |
 | Enemy launch | Only the impact. The origin of a foreign missile is never told |
@@ -66,8 +70,8 @@ A shot or flight with no known origin draws no line and marks only its target he
 ## Invariants
 
 - A playback never starts when it has nothing to show.
-- Until the movement stage, every unit that moves is drawn on its start hex, except an air unit that its flight draws.
-- A message never holds a hex or a unit that this seat could not see. The client draws everything it was sent and invents nothing.
+- Until the movement stage, every unit that moves is drawn on its start hex, except an air unit that its flight draws and the units aboard it.
+- A message never holds a hex or a unit that this seat could not see, and never says who is aboard another side's carrier. The client draws everything it was sent and invents nothing.
 - Dice chips never take input and never cover a click.
 - A map gesture during playback never queues, changes or cancels an order.
 - Orders of units that arrived this turn stay drawn until movement ends.

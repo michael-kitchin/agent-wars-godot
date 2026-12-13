@@ -53,7 +53,7 @@ internal static class TurnMovement
 
     /// <summary>Writes down each unit that changed hex during the stage, for the playback.</summary>
     /// <remarks>
-    /// <para>Purpose: Comparing the hex at the start with the hex at the end catches marches, ferries and cargo that moved with its carrier. Only a ferry has a path. This only reads results.</para>
+    /// <para>Purpose: Comparing the hex at the start with the hex at the end catches marches, ferries, units that went ashore and cargo that moved with its carrier. Only a ferry and its cargo have a path. A unit that is still aboard at the end moved with its carrier, and one that is not moved by itself, because a move takes a unit off its carrier. This only reads results.</para>
     /// <para>When to use: At the end of <see cref="Resolve"/>.</para>
     /// <para>Expected outcome: One row for each unit whose hex changed, in the order of the units at the start.</para>
     /// <para>Exceptions: None.</para>
@@ -67,8 +67,8 @@ internal static class TurnMovement
         {
             if (atEnd.TryGetValue(before.Id, out MatchUnit? after) && after.Cell != before.Cell)
             {
-                ImmutableArray<HexCell> path = ledger.Ferries.FirstOrDefault(ferry => ferry.Unit == before.Id)?.Path ?? [];
-                ledger.UnitMoves.Add(new UnitMoveRecord(before.Id, before.Owner, before.Cell, after.Cell, path));
+                ImmutableArray<HexCell> path = ledger.Ferries.FirstOrDefault(ferry => ferry.Unit == (after.Carrier ?? before.Id))?.Path ?? [];
+                ledger.UnitMoves.Add(new UnitMoveRecord(before.Id, before.Owner, before.Cell, after.Cell, path) { Carrier = after.Carrier });
             }
         }
     }

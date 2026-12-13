@@ -94,6 +94,33 @@ public sealed class PlaybackScriptTests
         return MapBoard.Create(map, view with { Own = view.Own with { Units = [] }, OtherUnits = [.. units] }, Me);
     }
 
+    /// <summary>Makes a unit of the viewer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only a view's own units name their carrier.</para>
+    /// <para>When to use: By the tests with cargo.</para>
+    /// <para>Expected outcome: An own unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="id">The ID.</param>
+    /// <param name="cell">The hex.</param>
+    /// <param name="carrier">The carrier, or null.</param>
+    private static OwnUnit Own(UnitId id, HexCell cell, UnitId? carrier = null) => new(id, cell, id.Ordinal, 0, false, carrier);
+
+    /// <summary>Builds the viewer's board from its own units.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test say which units are aboard before and after the turn.</para>
+    /// <para>When to use: By the tests with cargo.</para>
+    /// <para>Expected outcome: A board with no fog and no other side's unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="units">The units.</param>
+    private MapBoard OwnBoard(params OwnUnit[] units)
+    {
+        GameMap map = _maps.Map("western_europe");
+        MatchView view = OpeningMatch.ViewOf(map, OpeningMatch.Start(map, false, SeatKind.Human, SeatKind.Ai), 1);
+        return MapBoard.Create(map, view with { Own = view.Own with { Units = [.. units] }, OtherUnits = [] }, Me);
+    }
+
     /// <summary>Finds a unit's drawing at a time.</summary>
     /// <remarks>
     /// <para>Purpose: Looks in the piles and the movers of a moment.</para>
@@ -267,6 +294,122 @@ public sealed class PlaybackScriptTests
         Assert.Equal(B, Find(script, 3000 - 1, plane)!.Unit.Cell);
         Assert.Null(Find(script, 4500, plane));
         Assert.All([0d, 1500, 3000, 4000, 4500], time => Assert.True(Find(script, time, rider) is null || time == 0));
+    }
+
+    /// <summary>Cargo has no coin of its own while its carrier travels, also cargo that boarded this turn or is lost with it later.</summary>
+    /// <remarks>
+    /// <para>Purpose: The board before shows a unit that boards this turn as ashore, and a board after a loss does not show it at all, so only the move row can tell.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The ship glides alone. Its cargo is in its hex before and after, and is aboard afterwards.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="isLost">Whether the ship and its cargo are lost in melee afterwards.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CargoTravelsInsideItsCarrier(bool isLost)
+    {
+        UnitId ship = Id(Mine, UnitType.Naval, 1);
+        UnitId boarder = Id(Mine, UnitType.Infantry, 1);
+        var playback = new TurnPlayback(1)
+        {
+            Moves = [new PlaybackMove(ship, Mine, A, B, []), new PlaybackMove(boarder, Mine, A, B, []) { Carrier = ship }],
+            Losses = isLost ? [new PlaybackLoss(PlaybackStage.Melee, ship, Mine, B), new PlaybackLoss(PlaybackStage.Melee, boarder, Mine, B)] : [],
+        };
+        MapBoard after = isLost ? Board() : OwnBoard(Own(ship, B), Own(boarder, B, ship));
+        var script = PlaybackScript.Create(OwnBoard(Own(ship, A), Own(boarder, A)), after, playback);
+        Assert.Equal(A, Find(script, 0, boarder)!.Unit.Cell);
+        Assert.Equal(ship, Assert.Single(script.At(750).Movers).Unit.Id);
+        Assert.Null(Find(script, 750, boarder));
+        BoardUnit arrived = Find(script, 1500, boarder)!.Unit;
+        Assert.Equal((B, ship), (arrived.Cell, arrived.Carrier));
+    }
+
+    /// <summary>A unit that goes ashore by its move travels by itself, although the board before shows it aboard.</summary>
+    /// <remarks>
+    /// <para>Purpose: A move takes the unit of an AI seat off its carrier.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The unit glides from the ship's hex to the shore while the ship stays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AUnitThatGoesAshoreTravelsByItself()
+    {
+        UnitId ship = Id(Mine, UnitType.Naval, 1);
+        UnitId lander = Id(Mine, UnitType.Infantry, 1);
+        var playback = new TurnPlayback(1) { Moves = [new PlaybackMove(lander, Mine, A, B, [])] };
+        var script = PlaybackScript.Create(OwnBoard(Own(ship, A), Own(lander, A, ship)), OwnBoard(Own(ship, A), Own(lander, B)), playback);
+        PlaybackUnit gliding = Find(script, 750, lander)!;
+        Assert.Equal(0.5, gliding.Along, 6);
+        Assert.Null(gliding.Unit.Carrier);
+        Assert.Equal(A, Find(script, 750, ship)!.Unit.Cell);
+        Assert.Null(Find(script, 1500, lander)!.Unit.Carrier);
+    }
+
+    /// <summary>A passenger is away while its carrier strikes, also when it boarded this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Without it the infantry would stand alone at the airport while its air unit is over the target.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The passenger is at the airport before the flight and after it, and is not drawn during it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void APassengerIsAwayWhileItsCarrierFlies()
+    {
+        UnitId plane = Id(Mine, UnitType.Air, 1);
+        UnitId boarder = Id(Mine, UnitType.Infantry, 1);
+        var playback = new TurnPlayback(1) { Flights = [new PlaybackFlight(plane, Mine, A, B, true, []) { Aboard = [boarder] }] };
+        var script = PlaybackScript.Create(OwnBoard(Own(plane, A), Own(boarder, A)), OwnBoard(Own(plane, A), Own(boarder, A, plane)), playback);
+        Assert.Equal(A, Find(script, 0, boarder)!.Unit.Cell);
+        Assert.Null(Find(script, 1500, boarder));
+        Assert.Equal((A, plane), (Find(script, 3000, boarder)!.Unit.Cell, Find(script, 3000, boarder)!.Unit.Carrier));
+    }
+
+    /// <summary>Infantry that is dropped and then moves on lands first.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit with a march can board an air unit, be dropped and follow its march in one turn.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The unit stands on the drop's target after the air stage, glides from there, and ends on its destination.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void DroppedInfantryCanMoveOn()
+    {
+        UnitId plane = Id(Mine, UnitType.Air, 1);
+        UnitId rider = Id(Mine, UnitType.Infantry, 1);
+        var playback = new TurnPlayback(1)
+        {
+            Flights = [new PlaybackFlight(plane, Mine, A, B, true, [rider]) { Aboard = [rider] }],
+            Moves = [new PlaybackMove(rider, Mine, B, C, [])],
+        };
+        var script = PlaybackScript.Create(OwnBoard(Own(plane, A), Own(rider, A, plane)), OwnBoard(Own(plane, A), Own(rider, C)), playback);
+        Assert.Equal(B, Find(script, 3000, rider)!.Unit.Cell);
+        PlaybackUnit gliding = Find(script, 3750, rider)!;
+        Assert.Equal([B, C], gliding.Path);
+        Assert.Equal(C, Find(script, 4500, rider)!.Unit.Cell);
+    }
+
+    /// <summary>Another side's unit whose move starts in a hidden hex stays where it was last seen until movement.</summary>
+    /// <remarks>
+    /// <para>Purpose: Infantry that was dropped out of sight and marched back into sight has a move with no known start, although the board before shows it.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The unit stands on its old hex, then fades in at its end without gliding.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AMoveFromAHiddenHexKeepsTheUnitWhereItWasSeen()
+    {
+        UnitId dropped = Id(Enemy, UnitType.Infantry, 1);
+        var playback = new TurnPlayback(1)
+        {
+            Launches = [new PlaybackLaunch(Enemy, null, B)],
+            Moves = [new PlaybackMove(dropped, Enemy, null, C, [])],
+        };
+        var script = PlaybackScript.Create(Board(Seen(dropped, Enemy, A)), Board(Seen(dropped, Enemy, C)), playback);
+        Assert.Equal(A, Find(script, 1000, dropped)!.Unit.Cell);
+        PlaybackUnit fading = Find(script, 2250, dropped)!;
+        Assert.Equal((C, 0.5), (fading.Unit.Cell, fading.Opacity));
+        Assert.Single(fading.Path);
     }
 
     /// <summary>New own units appear and missing own units go after the last stage.</summary>

@@ -97,7 +97,7 @@ public sealed class MessageSizeTests
 
     /// <summary>A late view of every side and a full playback of a crowded turn stay under the limits of a seat's messages.</summary>
     /// <remarks>
-    /// <para>Purpose: An observer's view lists every unit, and its playback hides nothing, so both are bigger than a seat's. A message over the limit would cut the observer off. The playback has a row of each kind for every unit in the match, and a 40-hex path for the first thirty moves, which are the only moves that carry a path in a real turn.</para>
+    /// <para>Purpose: An observer's view lists every unit, and its playback hides nothing, so both are bigger than a seat's. A message over the limit would cut the observer off. The playback has a row of each kind for every unit in the match, and a 40-hex path for the first thirty moves, because only ferries and their cargo have a path.</para>
     /// <para>When to use: Runs with the host tests.</para>
     /// <para>Expected outcome: The view stays under three quarters of the line limit, and the playback under half of it.</para>
     /// <para>Exceptions: None.</para>
@@ -114,8 +114,8 @@ public sealed class MessageSizeTests
         HexCell[] path = [.. map.Hexes.Keys.Take(40)];
         TurnPlayback playback = new(60)
         {
-            Moves = [.. late.Units.Select((unit, index) => new PlaybackMove(unit.Id, unit.Owner, path[0], path[^1], index < 30 ? [.. path] : []))],
-            Flights = [.. late.Units.Select(unit => new PlaybackFlight(unit.Id, unit.Owner, path[0], path[^1], true, [unit.Id]))],
+            Moves = [.. late.Units.Select((unit, index) => new PlaybackMove(unit.Id, unit.Owner, path[0], path[^1], index < 30 ? [.. path] : []) { Carrier = unit.Id })],
+            Flights = [.. late.Units.Select(unit => new PlaybackFlight(unit.Id, unit.Owner, path[0], path[^1], true, [unit.Id]) { Aboard = [unit.Id] })],
             Shots = [.. late.Units.Select(unit => new PlaybackShot(unit.Owner, path[0], path[^1], true))],
             Losses = [.. late.Units.Select(unit => new PlaybackLoss(PlaybackStage.Melee, unit.Id, unit.Owner, path[0]))],
         };

@@ -80,6 +80,15 @@ internal sealed class UnitTrack
     /// </remarks>
     public PlaybackFlight? Landing { get; init; }
 
+    /// <summary>The flight that this unit rode on, if its carrier flew.</summary>
+    /// <remarks>
+    /// <para>Purpose: A passenger is away with its carrier, also one that boarded this turn and is aboard in no earlier view.</para>
+    /// <para>When to use: Set when the track is built. Only the owner and observers of every side are told who was aboard.</para>
+    /// <para>Expected outcome: The flight or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public PlaybackFlight? Ride { get; init; }
+
     /// <summary>The unit's loss, if it was lost.</summary>
     /// <remarks>
     /// <para>Purpose: A lost unit stands until its stage's casualty time ends.</para>
@@ -105,7 +114,7 @@ internal sealed class UnitTrack
 
     /// <summary>Works out the unit's place, ignoring its loss.</summary>
     /// <remarks>
-    /// <para>Purpose: Picks the rule that applies to this unit.</para>
+    /// <para>Purpose: Picks the rule that applies to this unit. Infantry that landed and then moved on lands first and moves from the movement stage on.</para>
     /// <para>When to use: By <see cref="At"/>.</para>
     /// <para>Expected outcome: The unit or null.</para>
     /// <para>Exceptions: None.</para>
@@ -118,9 +127,14 @@ internal sealed class UnitTrack
             return null;
         }
 
-        if (Landing is { } landing)
+        if (Landing is { } landing && (Move is null || elapsed <= _phase.MovementStart))
         {
             return Landed(elapsed, landing);
+        }
+
+        if (Ride is not null && elapsed > _phase.AirOutboundStart && elapsed < _phase.AirEnd)
+        {
+            return null;
         }
 
         if (Flight is { } flight)
@@ -143,7 +157,7 @@ internal sealed class UnitTrack
     private PlaybackUnit? Landed(double elapsed, PlaybackFlight landing)
     {
         BoardUnit unit = After ?? Before!;
-        if (elapsed < _phase.AirOutboundStart)
+        if (elapsed <= _phase.AirOutboundStart)
         {
             return Before is { } start ? Stand(start, start.Cell) : null;
         }
@@ -199,42 +213,42 @@ internal sealed class UnitTrack
 
     /// <summary>Places a unit with a move row.</summary>
     /// <remarks>
-    /// <para>Purpose: It stands on its start until movement, glides along its path, and stands on its end. With one end unknown it fades in or out at the known end, so nothing hints at a direction.</para>
+    /// <para>Purpose: It stands on its start until movement, glides along its path, and stands on its end. With one end unknown it fades in or out at the known end, so nothing hints at a direction. A unit that came from a hex that the viewer may not know stays where the viewer last saw it until movement starts.</para>
     /// <para>When to use: By <see cref="Position"/>.</para>
-    /// <para>Expected outcome: The unit or null. A unit aboard a carrier is not drawn while the move runs.</para>
+    /// <para>Expected outcome: The unit or null. A unit that rides on a carrier is not drawn while the move runs. A unit that goes ashore by its move travels by itself, although the board before shows it aboard.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="elapsed">The time.</param>
     /// <param name="move">The move.</param>
     private PlaybackUnit? Moving(double elapsed, PlaybackMove move)
     {
-        BoardUnit unit = Before ?? After!;
+        if (elapsed <= _phase.MovementStart)
+        {
+            return Before is { } waiting ? Stand(waiting, waiting.Cell) : null;
+        }
+
+        BoardUnit unit = (Before ?? After!) with { Carrier = move.Carrier };
         double progress = PlaybackPhase.Progress(elapsed, _phase.MovementStart, _phase.MovementEnd);
         if (move.From is { } from && move.To is { } to)
         {
-            if (elapsed < _phase.MovementStart)
-            {
-                return Stand(unit, from);
-            }
-
             if (elapsed >= _phase.MovementEnd || from == to)
             {
                 return Stand(After ?? unit, to);
             }
 
             ImmutableArray<HexCell> path = move.Path.IsDefaultOrEmpty || move.Path.Length < 2 ? [from, to] : move.Path;
-            return unit.Carrier is null ? Glide(unit, path, progress) : null;
+            return move.Carrier is null ? Glide(unit, path, progress) : null;
         }
 
         if (move.From is { } start)
         {
-            return elapsed < _phase.MovementStart ? Stand(unit, start) : elapsed >= _phase.MovementEnd ? null : Fade(unit, start, 1 - progress);
+            return elapsed >= _phase.MovementEnd ? null : Fade(unit, start, 1 - progress);
         }
 
         if (move.To is { } end)
         {
             BoardUnit arrived = After ?? unit;
-            return elapsed < _phase.MovementStart ? null : elapsed >= _phase.MovementEnd ? Stand(arrived, end) : Fade(arrived, end, progress);
+            return elapsed >= _phase.MovementEnd ? Stand(arrived, end) : Fade(arrived, end, progress);
         }
 
         return null;
@@ -242,7 +256,7 @@ internal sealed class UnitTrack
 
     /// <summary>Places a unit that has no move row.</summary>
     /// <remarks>
-    /// <para>Purpose: A unit that changed hex without a move, such as one that came into or left sight, switches when movement ends. A new or missing own unit, and a change of owner, switch after the last stage.</para>
+    /// <para>Purpose: A unit that changed hex without a move, such as one that came into or left sight, switches when movement ends, and so does whether it is aboard a carrier. A new or missing own unit, and a change of owner, switch after the last stage.</para>
     /// <para>When to use: By <see cref="Position"/>.</para>
     /// <para>Expected outcome: The unit or null.</para>
     /// <para>Exceptions: None.</para>
@@ -253,8 +267,8 @@ internal sealed class UnitTrack
         double lateOrMovement = _switchesLate ? _phase.TotalMs : _phase.MovementEnd;
         if (Before is { } before && After is { } after)
         {
-            HexCell cell = after.Cell != before.Cell && elapsed >= _phase.MovementEnd ? after.Cell : before.Cell;
-            return Stand(before with { Owner = elapsed >= _phase.TotalMs ? after.Owner : before.Owner }, cell);
+            BoardUnit placed = elapsed >= _phase.MovementEnd ? after : before;
+            return Stand(before with { Owner = elapsed >= _phase.TotalMs ? after.Owner : before.Owner, Carrier = placed.Carrier }, placed.Cell);
         }
 
         if (Before is { } gone)

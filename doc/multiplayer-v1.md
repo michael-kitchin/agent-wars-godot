@@ -44,7 +44,11 @@ The reference's WEGO turn already suits networking: everyone commits, the engine
 1. **Planning.** Each human plans in their own client against their own view. AI consultations run on the host at the same time.
 2. **Ready.** Each human marks Ready and may take it back until the turn resolves. Each client shows who is still planning, human or AI.
 3. **Resolve.** The first turn does not resolve until every human seat has been claimed once, so the turns do not run out before anyone joins. After that, when every human seat is Ready and every AI consultation has settled or timed out, the host resolves the turn.
-4. **Playback.** Each client plays back the resolution as its seat saw it. The host sends each seated client one `turnPlayed` message for the turn, built for that seat, ahead of the new view. A move's two ends are each judged by what the seat saw at that time, the hex it saw before the turn for the start and the hex it sees after for the end, so a hex that comes into sight only afterwards does not tell who stood there. Fire and flights are judged by what the seat saw before the turn. A shot from a hex the seat did not see has no origin and no owner, and all such shots at one hex are one row, so their number is not told. A striker's attack die is sent only with its flight's origin or to its owner. A seat's own return fire at an attacker it did not see is not sent. Missile launches show no origin to other owners. The losses are the ones in the seat's combat report, grouped by the stage that ended with them. The playback is a description for the eye: the state in the next `seatView` stays the truth.
+4. **Playback.** Each client plays back the resolution as its seat saw it. The host sends each seated client one `turnPlayed` message for the turn, built for that seat, ahead of the new view. A move's two ends are each judged by what the seat saw at that time, the hex it saw before the turn for the start and the hex it sees after for the end, so a hex that comes into sight only afterwards does not tell who stood there. Fire and flights are judged by what the seat saw before the turn. A shot from a hex the seat did not see has no origin and no owner, and all such shots at one hex are one row, so their number is not told. A striker's attack die is sent only with its flight's origin or to its owner. A seat's own return fire at an attacker it did not see is not sent. Missile launches show no origin to other owners. The losses are the ones in the seat's combat report, grouped by the stage that ended with them.
+
+   Cargo has a move of its own beside its carrier's, because the view shows it as a unit too. Only its owner, and an observer of every side, is told that it rode along. A unit that goes ashore from a hidden ship has a move with no start, so it does not tell where the ship is. Infantry that was dropped and moved on in the same turn starts its move on the drop's target, so that start is sent only when the target was in sight before the turn. Neutral's transports follow the same rules as any other side's.
+
+   The playback is a description for the eye: the state in the next `seatView` stays the truth.
 
 **Vacant human seats.** A human seat whose player has disconnected runs on its standing orders, like an AI seat whose consultation timed out, so the match does not stall. That is the default, with no pause.
 
@@ -203,7 +207,7 @@ A seat that is knocked out this turn still gets this turn's report.
 
 Every seat, human or AI, can load land units in two ways:
 
-- **A cargo slot edit** loads a unit into a slot of a ship or an air unit, or unloads the slot, at once during planning. Only its own seat gets a new view, where `OwnUnit.Carrier` shows the result. No other seat's view ever shows a carrier.
+- **A cargo slot edit** loads a unit into a slot of a ship or an air unit, or unloads the slot, at once during planning. Only its own seat gets a new view, where `OwnUnit.Carrier` shows the result. No other seat's view or playback ever shows a carrier.
 - **A boarding order** is part of the plan that Ready commits, and is applied when the turn opens.
 
 In the reference, only the human edits slots and only the AI commanders give boarding orders.

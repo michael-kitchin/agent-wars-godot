@@ -18,4 +18,14 @@ namespace AgentWars.Core.Turns;
 /// <param name="To">The target hex.</param>
 /// <param name="Returns">Whether the air unit flew home.</param>
 /// <param name="Landed">The infantry that landed on the target, limited to those this seat may know.</param>
-public sealed record PlaybackFlight(UnitId? Unit, Owner? Owner, HexCell? From, HexCell To, bool Returns, ImmutableArray<UnitId> Landed);
+public sealed record PlaybackFlight(UnitId? Unit, Owner? Owner, HexCell? From, HexCell To, bool Returns, ImmutableArray<UnitId> Landed)
+{
+    /// <summary>The units that rode on the air unit when it took off.</summary>
+    /// <remarks>
+    /// <para>Purpose: A passenger is not drawn at the airport while its carrier is away, also when it boarded this turn.</para>
+    /// <para>When to use: By the timeline.</para>
+    /// <para>Expected outcome: The passengers of the seat's own flight, or of every flight for an observer of every side. Always empty for another side's flight, because no view tells a seat who is aboard.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<UnitId> Aboard { get; init; } = [];
+}

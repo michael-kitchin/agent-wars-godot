@@ -64,9 +64,9 @@ public sealed class HostSessionPlaybackTests(MapFixture maps) : IClassFixture<Ma
         var unit = new UnitId(new SideCode(SeatKind.Human, 1), UnitType.Infantry, 1);
         TurnPlayback playback = new(4)
         {
-            Moves = [new PlaybackMove(unit, Owner.Neutral, null, cell, [])],
+            Moves = [new PlaybackMove(unit, Owner.Neutral, null, cell, []), new PlaybackMove(unit, Owner.Neutral, cell, cell, []) { Carrier = unit }],
             Shots = [new PlaybackShot(null, null, cell, false)],
-            Flights = [new PlaybackFlight(null, null, null, cell, true, [])],
+            Flights = [new PlaybackFlight(null, null, null, cell, true, []), new PlaybackFlight(unit, Owner.Neutral, cell, cell, true, []) { Aboard = [unit] }],
             Launches = [new PlaybackLaunch(Owner.Neutral, null, cell)],
             Losses = [new PlaybackLoss(PlaybackStage.Melee, unit, Owner.Neutral, cell)],
         };
@@ -76,6 +76,8 @@ public sealed class HostSessionPlaybackTests(MapFixture maps) : IClassFixture<Ma
 
         Assert.Equal(encoded, MessageCodec.Encode<HostMessage>(decoded));
         Assert.Equal(4, decoded.Playback.TurnNumber);
+        Assert.Equal(unit, decoded.Playback.Moves[1].Carrier);
+        Assert.Equal([unit], decoded.Playback.Flights[1].Aboard);
     }
 
     /// <summary>Readies with no orders for three turns.</summary>

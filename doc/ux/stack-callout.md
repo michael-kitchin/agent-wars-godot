@@ -59,7 +59,7 @@ Toggles exist only on this seat's units. Another human's units read like any ene
 
 ## Known Deviations
 
-- The Transport tab, with boarding and landing, waits for the sealift and airlift work and for the merge with it (G4.2 adds it).
+- The Transport tab, with boarding and landing, is not built yet. The rules and the cargo slot edit behind it are in the host, and G4.2 adds the tab.
 - The Bonuses tooltip on a flag or a single coin, with its birth lines, waits for the tooltips of the console and panels work.
 - The build popup does not exist yet, so the callout never closes it.
 

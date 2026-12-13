@@ -4,11 +4,14 @@ using AgentWars.Core.Commanders;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Movement;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Terrain;
 using AgentWars.Core.Turns;
+using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Tests.Board;
@@ -74,6 +77,34 @@ public sealed class PlanningStateTests
         GameMap map = _maps.Map("global");
         MatchState state = OpeningMatch.Start(map, true, SeatKind.Human, SeatKind.Ai, SeatKind.Ai);
         Assert.Empty(DifferencesOf(map, state, new SeatId(1)));
+    }
+
+    /// <summary>Loaded carriers and the units aboard them agree.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human's unit aboard may not move by itself, and an air drop needs infantry aboard, so the checks must know who is aboard and that the seat is human.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No difference. Moves of the units aboard are refused as embarked, and the loaded air unit may drop.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void LoadedCarriersAgree()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MatchState opening = OpeningMatch.Start(map, true, SeatKind.Human, SeatKind.Ai);
+        MatchUnit home = opening.Units.First(unit => unit.Owner == Owner.Of(new SeatId(1)));
+        HexCell harbor = map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Coastal).Select(hex => hex.Cell).Order().First();
+        HexCell airport = opening.Control.Where(pair => pair.Value == home.Owner && opening.Infrastructure.GetValueOrDefault(pair.Key).Airports > 0).Select(pair => pair.Key).First();
+        MatchUnit Placed(UnitType type, int number, HexCell cell, UnitId? carrier = null) =>
+            new(new UnitId(home.Id.Side, type, number), home.Owner, cell, home.Origin, number) { Carrier = carrier };
+        MatchUnit ship = Placed(UnitType.Naval, 90, harbor);
+        MatchUnit plane = Placed(UnitType.Air, 90, airport);
+        MatchState state = opening with { Units = [ship, plane, Placed(UnitType.Armor, 90, harbor, ship.Id), Placed(UnitType.Infantry, 90, harbor, ship.Id), Placed(UnitType.Infantry, 91, airport, plane.Id)] };
+        HashSet<string> answers = [];
+
+        Assert.Empty(DifferencesOf(map, state, new SeatId(1), answers));
+
+        Assert.Contains(MoveRules.Embarked, answers);
+        Assert.Contains(HexGrid.Disk(airport, Reach), cell => AirRules.Check(map, state, new SeatId(1), new AirDropOrder(plane.Id, cell)) is null);
     }
 
     /// <summary>A later state, after the armies have met, agrees.</summary>
@@ -145,7 +176,7 @@ public sealed class PlanningStateTests
 
     /// <summary>Lists every answer that differs between the true state and the rebuilt one.</summary>
     /// <remarks>
-    /// <para>Purpose: Runs a march (with its route), a ranged attack, a launch, every kind of strike, a drop and a ferry from each own unit to each hex in reach, on both states.</para>
+    /// <para>Purpose: Runs a march (with its route), a ranged attack, a launch, every kind of strike, a drop and a ferry from each own unit to each hex in reach, on both states. A single move is compared only for a unit aboard, because the client never sends one and its check otherwise reads damage that the seat may not know.</para>
     /// <para>When to use: By the tests of this class.</para>
     /// <para>Expected outcome: An empty list when both states answer alike, else one line for each difference.</para>
     /// <para>Exceptions: None.</para>
@@ -173,6 +204,11 @@ public sealed class PlanningStateTests
                     ("ferry", state => AirRules.Check(map, state, seat, new FerryOrder(unit.Id, cell)) ?? "ok"),
                     .. Enum.GetValues<StrikeTarget>().Select<StrikeTarget, (string, Func<MatchState, string>)>(target => ($"strike {target}", state => AirRules.Check(map, state, seat, new AirStrike(unit.Id, cell, target)) ?? "ok")),
                 ];
+                if (unit.Carrier is not null)
+                {
+                    checks = [.. checks, ("move", state => MoveRules.Check(map, state, seat, new UnitMove(unit.Id, cell)) ?? "ok")];
+                }
+
                 foreach ((string name, Func<MatchState, string> answer) in checks)
                 {
                     string expected = answer(truth);

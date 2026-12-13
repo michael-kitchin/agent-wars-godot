@@ -6,12 +6,14 @@ using AgentWars.Core.Edits;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Movement;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Terrain;
 using AgentWars.Core.Tests.Fog;
 using AgentWars.Core.Tests.Support;
 using AgentWars.Core.Turns;
@@ -415,9 +417,130 @@ public sealed class TurnPlaybacksTests
         }
     }
 
+    /// <summary>Another side's cargo moves with its ship, but the seat is not told that it is cargo.</summary>
+    /// <remarks>
+    /// <para>Purpose: No view tells a seat who is aboard another side's carrier, so a playback must not either. The owner and an observer of every side are told, also of a unit that boarded this turn.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The carrier is in the owner's and the full playback only, and the same holds for the passengers of a flight.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyTheOwnerIsToldWhoIsAboard()
+    {
+        MatchUnit ship = FogFixture.Unit(_state.Seats[0], UnitType.Naval, 4, _seen);
+        MatchUnit plane = FogFixture.Unit(_state.Seats[0], UnitType.Air, 6, _seen);
+        MatchUnit cargo = AUnit(5) with { Cell = _seen };
+        MatchUnit flyer = AUnit(7) with { Cell = _seen };
+        MatchState before = _state with { Units = [.. _state.Units, ship, plane, cargo, flyer] };
+        MatchState after = _state with { Units = [.. _state.Units, ship with { Cell = _near }, plane, cargo with { Cell = _near, Carrier = ship.Id }, flyer with { Carrier = plane.Id }] };
+        CombatLedger ledger = new(FogFixture.Map, before, new ScriptedRandomSource());
+        ledger.UnitMoves.Add(new UnitMoveRecord(ship.Id, ship.Owner, _seen, _near, []));
+        ledger.UnitMoves.Add(new UnitMoveRecord(cargo.Id, cargo.Owner, _seen, _near, []) { Carrier = ship.Id });
+        ledger.Flights.Add(new FlightRecord(plane.Id, plane.Owner, _seen, _near, true, [], null) { Aboard = [flyer.Id] });
+
+        TurnPlayback seen = TurnPlaybacks.For(FogFixture.Map, ledger, before, after, C, new CombatReport());
+
+        Assert.Equal(2, seen.Moves.Length);
+        Assert.All(seen.Moves, move => Assert.Null(move.Carrier));
+        Assert.Empty(Assert.Single(seen.Flights).Aboard);
+        Assert.DoesNotContain(flyer.Id.ToString(), JsonSerializer.Serialize(seen, ViewJson.Options), StringComparison.Ordinal);
+        foreach (TurnPlayback told in new[] { TurnPlaybacks.For(FogFixture.Map, ledger, before, after, A, new CombatReport()), TurnPlaybacks.Full(ledger, before) })
+        {
+            Assert.Equal(ship.Id, told.Moves.Single(move => move.Unit == cargo.Id).Carrier);
+            Assert.Equal([flyer.Id], Assert.Single(told.Flights).Aboard);
+        }
+    }
+
+    /// <summary>A unit that goes ashore into sight does not tell where its ship is.</summary>
+    /// <remarks>
+    /// <para>Purpose: The start of the move is the ship's hidden hex.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A move with only its end, and neither the ship nor its hex in the text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALandingDoesNotTellWhereTheShipIs()
+    {
+        MatchUnit ship = FogFixture.Unit(_state.Seats[0], UnitType.Naval, 4, _dark[0]);
+        MatchUnit lander = AUnit(5) with { Cell = _dark[0], Carrier = ship.Id };
+        MatchState before = _state with { Units = [.. _state.Units, ship, lander] };
+        MatchState after = _state with { Units = [.. _state.Units, ship, lander with { Cell = _seen, Carrier = null }] };
+        CombatLedger ledger = new(FogFixture.Map, before, new ScriptedRandomSource());
+        ledger.UnitMoves.Add(new UnitMoveRecord(lander.Id, lander.Owner, _dark[0], _seen, []));
+
+        TurnPlayback seen = TurnPlaybacks.For(FogFixture.Map, ledger, before, after, C, new CombatReport());
+
+        PlaybackMove move = Assert.Single(seen.Moves);
+        Assert.Equal((null, _seen), (move.From, move.To));
+        string text = JsonSerializer.Serialize(seen, ViewJson.Options);
+        Assert.DoesNotContain(_dark[0].ToString(), text, StringComparison.Ordinal);
+        Assert.DoesNotContain(ship.Id.ToString(), text, StringComparison.Ordinal);
+    }
+
+    /// <summary>Infantry that was dropped out of sight and then marched into sight does not tell where it landed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The seat knew the unit before the turn, but at its airport and not at the hidden hex where its move starts. A unit can board, be dropped and follow its march in one turn.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A move with no start, no flight, and no hidden hex in the text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ADropOutOfSightIsNotToldByTheMoveThatFollows()
+    {
+        MatchUnit plane = FogFixture.Unit(_state.Seats[0], UnitType.Air, 6, _seen);
+        MatchUnit rider = AUnit(5) with { Cell = _seen };
+        MatchState before = _state with { Units = [.. _state.Units, plane, rider] };
+        MatchState after = _state with { Units = [.. _state.Units, plane, rider with { Cell = _near }] };
+        CombatLedger ledger = new(FogFixture.Map, before, new ScriptedRandomSource());
+        ledger.Flights.Add(new FlightRecord(plane.Id, plane.Owner, _seen, _dark[0], true, [rider.Id], null) { Aboard = [rider.Id] });
+        ledger.UnitMoves.Add(new UnitMoveRecord(rider.Id, rider.Owner, _dark[0], _near, []));
+
+        TurnPlayback seen = TurnPlaybacks.For(FogFixture.Map, ledger, before, after, C, new CombatReport());
+
+        PlaybackMove move = Assert.Single(seen.Moves);
+        Assert.Equal((null, _near), (move.From, move.To));
+        Assert.Empty(seen.Flights);
+        Assert.DoesNotContain(_dark[0].ToString(), JsonSerializer.Serialize(seen, ViewJson.Options), StringComparison.Ordinal);
+    }
+
+    /// <summary>A resolved turn writes down who sailed aboard, who went ashore and who flew along.</summary>
+    /// <remarks>
+    /// <para>Purpose: Boarding happens before the first stage and a landing in the movement stage, so the two records are checked on a turn that the engine resolves.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The unit that boarded moves with its ship, and the unit that left its ship by a move has no carrier.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ATurnRecordsBoardingsAndLandings()
+    {
+        GameMap map = FogFixture.Map;
+        bool IsWater(HexCell cell) => map.Hexes.TryGetValue(cell, out StrategicHex? hex) && hex.Terrain == TerrainKind.Water;
+        bool IsLand(HexCell cell) => map.Hexes.TryGetValue(cell, out StrategicHex? hex) && hex.Terrain != TerrainKind.Water;
+        HexCell harbor = map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Coastal).Select(hex => hex.Cell).Order()
+            .First(cell => HexGrid.Disk(cell, 1).Any(IsWater) && HexGrid.Disk(cell, 1).Any(other => other != cell && IsLand(other)));
+        HexCell sea = HexGrid.Disk(harbor, 1).First(IsWater);
+        HexCell shore = HexGrid.Disk(harbor, 1).First(other => other != harbor && IsLand(other));
+        MatchSeat seat = _state.Seats[0];
+        MatchUnit leaving = FogFixture.Unit(seat, UnitType.Naval, 4, harbor);
+        MatchUnit staying = FogFixture.Unit(seat, UnitType.Naval, 5, harbor);
+        MatchUnit boarder = FogFixture.Unit(seat, UnitType.Infantry, 6, harbor);
+        MatchUnit lander = FogFixture.Unit(seat, UnitType.Infantry, 7, harbor) with { Carrier = staying.Id };
+        MatchState before = _state with { Units = [leaving, staying, boarder, lander] };
+        var orders = new OrderSet
+        {
+            Boardings = [new BoardingOrder(boarder.Id, leaving.Id)],
+            Moves = [new UnitMove(leaving.Id, sea), new UnitMove(lander.Id, shore)],
+        };
+
+        CombatLedger ledger = TurnCombat.Resolve(map, before, [(Owner.Of(seat.Id), orders)], new SeededRandomSources());
+
+        (UnitId, HexCell, UnitId?)[] moved = [.. ledger.UnitMoves.Select(move => (move.Unit, move.To, move.Carrier))];
+        Assert.Equal([(leaving.Id, sea, null), (boarder.Id, sea, leaving.Id), (lander.Id, shore, null)], moved);
+    }
+
     /// <summary>Plays a scripted three-sided match and checks every seat's playback against what it could see.</summary>
     /// <remarks>
-    /// <para>Purpose: Any hex in a row of another owner must be visible to the seat before or after the turn, or a hex where it fought.</para>
+    /// <para>Purpose: No text of a playback may hold a hex or a unit that the seat had no way to know.</para>
     /// <para>When to use: Runs with the core tests.</para>
     /// <para>Expected outcome: No row names a hex that the seat had no way to know, and some playback has rows.</para>
     /// <para>Exceptions: None.</para>
@@ -445,54 +568,12 @@ public sealed class TurnPlaybacksTests
             Assert.NotNull(result.FullPlayback);
             foreach (SeatPlayback seatPlayback in result.Playbacks)
             {
-                rows += CountUnseen(map, before, result, seatPlayback);
+                rows += PlaybackKnowledge.Check(map, before, result, seatPlayback);
             }
 
             state = result.State;
         }
 
         Assert.True(rows > 0, "The match never showed one seat another owner's activity.");
-    }
-
-    /// <summary>Counts the rows of a playback and fails on any hex that the seat could not know.</summary>
-    /// <remarks>
-    /// <para>Purpose: The check of the match test, for one seat and one turn.</para>
-    /// <para>When to use: By <see cref="ScriptedTurnsNeverNameAHexTheSeatCouldNotSee"/>.</para>
-    /// <para>Expected outcome: The number of rows of other owners.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="map">The map.</param>
-    /// <param name="before">The state before the turn.</param>
-    /// <param name="result">The resolved turn.</param>
-    /// <param name="seatPlayback">The playback to check.</param>
-    private static int CountUnseen(GameMap map, MatchState before, TurnResult result, SeatPlayback seatPlayback)
-    {
-        SeatId seat = seatPlayback.Seat;
-        Owner me = Owner.Of(seat);
-        SeatPerspective seenBefore = SeatPerspective.For(map, before, seat);
-        SeatPerspective seenAfter = SeatPerspective.For(map, result.State, seat);
-        CombatReport report = result.Reports.First(row => row.Seat == seat).Combat;
-        HashSet<HexCell> known = [.. seenBefore.Visible, .. seenAfter.Visible, .. report.OwnLosses.Select(loss => loss.Cell), .. before.Units.Where(unit => unit.Owner == me).Select(unit => unit.Cell), .. result.State.Units.Where(unit => unit.Owner == me).Select(unit => unit.Cell), .. report.MissileStrikes.Select(strike => strike.Target)];
-        TurnPlayback playback = seatPlayback.Playback;
-        int rows = 0;
-        foreach (PlaybackMove move in playback.Moves.Where(row => row.Owner != me))
-        {
-            rows++;
-            Assert.True((move.From is null || known.Contains(move.From.Value)) && (move.To is null || known.Contains(move.To.Value)), $"A move of {move.Unit} names a hex that {seat} could not know.");
-        }
-
-        foreach (PlaybackFlight flight in playback.Flights.Where(row => row.Owner != me))
-        {
-            rows++;
-            Assert.True(known.Contains(flight.To) && (flight.From is null || known.Contains(flight.From.Value)), $"A flight names a hex that {seat} could not know.");
-        }
-
-        foreach (PlaybackShot shot in playback.Shots.Where(row => row.Owner != me))
-        {
-            rows++;
-            Assert.True(known.Contains(shot.To) && (shot.From is null || known.Contains(shot.From.Value)), $"A shot names a hex that {seat} could not know.");
-        }
-
-        return rows;
     }
 }
