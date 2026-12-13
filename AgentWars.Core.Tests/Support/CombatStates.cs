@@ -63,9 +63,24 @@ internal static class CombatStates
     /// <param name="map">The map.</param>
     /// <param name="start">The opening state.</param>
     /// <param name="rows">The state's rows.</param>
-    public static MatchState With(GameMap map, MatchState start, JsonElement rows)
+    public static MatchState With(GameMap map, MatchState start, JsonElement rows) =>
+        With(map, start, rows, NamesOf(start.Seats.Length), rows.GetProperty("control"), rows.GetProperty("turn").GetInt32());
+
+    /// <summary>Puts the rows of a recorded turn onto the opening state.</summary>
+    /// <remarks>
+    /// <para>Purpose: A recorded turn keeps its control and turn number elsewhere and has no credits and no damaged hexes, so the caller passes them and the infrastructure is recounted from the rubble.</para>
+    /// <para>When to use: By the tests of the recorded turns.</para>
+    /// <para>Expected outcome: The state of the turn before its combat.</para>
+    /// <para>Exceptions: <see cref="InvalidDataException"/> for a bad unit or item.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="start">The opening state.</param>
+    /// <param name="rows">The state's rows.</param>
+    /// <param name="names">The seat names in seat order.</param>
+    /// <param name="control">The control rows, <c>[cell, owner]</c>.</param>
+    /// <param name="turn">The turn number.</param>
+    public static MatchState With(GameMap map, MatchState start, JsonElement rows, string[] names, JsonElement control, int turn)
     {
-        string[] names = NamesOf(start.Seats.Length);
         Dictionary<UnitId, UnitId> carriers = rows.GetProperty("cargo").EnumerateArray()
             .ToDictionary(row => Id(row[0]), row => Id(row[1]));
         ImmutableArray<MatchUnit> units =
@@ -85,25 +100,35 @@ internal static class CombatStates
         ];
         MatchState state = start with
         {
-            TurnNumber = rows.GetProperty("turn").GetInt32(),
+            TurnNumber = turn,
             Units = units,
             Seats =
             [
                 .. start.Seats.Select((seat, index) => seat with
                 {
-                    Credits = rows.GetProperty("credits").EnumerateArray().Where(row => row[0].GetString() == names[index]).Select(row => row[1].GetInt32()).FirstOrDefault(),
+                    Credits = rows.TryGetProperty("credits", out JsonElement credits) ? credits.EnumerateArray().Where(row => row[0].GetString() == names[index]).Select(row => row[1].GetInt32()).FirstOrDefault() : 0,
                     Sequences = units.Where(unit => unit.Id.Side == seat.Code).GroupBy(unit => unit.Type)
                         .ToImmutableSortedDictionary(group => group.Key, group => new UnitSequence(group.Max(unit => unit.Id.Ordinal), group.Max(unit => unit.Id.Ordinal))),
                 }),
             ],
-            Control = rows.GetProperty("control").EnumerateArray().ToImmutableSortedDictionary(row => HexCell.Parse(row[0].GetString() ?? string.Empty), row => OwnerOf(start, names, row[1].GetString())),
+            Control = control.EnumerateArray().ToImmutableSortedDictionary(row => HexCell.Parse(row[0].GetString() ?? string.Empty), row => OwnerOf(start, names, row[1].GetString())),
             Rubble = rows.GetProperty("rubble").EnumerateArray().ToImmutableSortedDictionary(row => HexCell.Parse(row[0].GetString() ?? string.Empty), row => new TacticalFeatures(Flag(row[1]), Flag(row[2]), Flag(row[3]))),
             FortifiedCells = FortifiedOf(map, rows.GetProperty("fortified")),
             Production = ImmutableSortedDictionary<HexCell, HexProduction>.Empty,
         };
-        foreach (JsonElement row in rows.GetProperty("damaged").EnumerateArray())
+        if (rows.TryGetProperty("damaged", out JsonElement damaged))
         {
-            state = state with { Infrastructure = state.Infrastructure.SetItem(HexCell.Parse(row[0].GetString() ?? string.Empty), new HexInfrastructure(row[1].GetInt32(), row[2].GetInt32(), row[3].GetInt32())) };
+            foreach (JsonElement row in damaged.EnumerateArray())
+            {
+                state = state with { Infrastructure = state.Infrastructure.SetItem(HexCell.Parse(row[0].GetString() ?? string.Empty), new HexInfrastructure(row[1].GetInt32(), row[2].GetInt32(), row[3].GetInt32())) };
+            }
+        }
+        else
+        {
+            foreach (HexCell hex in state.Rubble.Keys.Select(cell => map.Profile.Resolutions.StrategicParentCell(cell)).Distinct())
+            {
+                state = state with { Infrastructure = state.Infrastructure.SetItem(hex, CellFeatures.Count(map, state, hex)) };
+            }
         }
 
         return WithProduction(state, rows);

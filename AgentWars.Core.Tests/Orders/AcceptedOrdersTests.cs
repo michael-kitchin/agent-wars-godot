@@ -40,7 +40,7 @@ public sealed class AcceptedOrdersTests
             foreach (JsonElement row in recorded.Answer.GetProperty("orders").EnumerateArray())
             {
                 int index = Array.IndexOf(names, row[0].GetString());
-                string? problem = OrderRules.FindProblem(map, before, before.Seats[index].Id, SetOf(row[1]));
+                string? problem = OrderRules.FindProblem(map, before, before.Seats[index].Id, RecordedOrderSets.SetOf(row[1]));
                 if (problem is not null)
                 {
                     failures.Add($"{recorded.Number(1)} {recorded.Args[0].GetProperty("mapId")} {names[index]}: {problem}");
@@ -49,35 +49,5 @@ public sealed class AcceptedOrdersTests
         }
 
         Assert.Empty(failures);
-    }
-
-    /// <summary>Reads the lists of one seat's orders.</summary>
-    /// <remarks>
-    /// <para>Purpose: The export lists moves, ranged, strikes, ferries, launches and drops.</para>
-    /// <para>When to use: By the case above.</para>
-    /// <para>Expected outcome: The order set.</para>
-    /// <para>Exceptions: <see cref="InvalidDataException"/> for an unknown strike target.</para>
-    /// </remarks>
-    /// <param name="orders">The seat's order object.</param>
-    private static OrderSet SetOf(JsonElement orders)
-    {
-        static IEnumerable<JsonElement> Rows(JsonElement orders, string name) => orders.GetProperty(name).EnumerateArray();
-        static HexCell Cell(JsonElement row) => HexCell.Parse(row[1].GetString() ?? string.Empty);
-        return new OrderSet
-        {
-            Moves = [.. Rows(orders, "moves").Select(row => new UnitMove(CombatStates.Id(row[0]), Cell(row)))],
-            RangedAttacks = [.. Rows(orders, "ranged").Select(row => new RangedAttack(CombatStates.Id(row[0]), Cell(row)))],
-            AirStrikes = [.. Rows(orders, "strikes").Select(row => new AirStrike(CombatStates.Id(row[0]), Cell(row), row[2].GetString() switch
-            {
-                "units" => StrikeTarget.Units,
-                "urban" => StrikeTarget.Urban,
-                "airport" => StrikeTarget.Airport,
-                "seaport" => StrikeTarget.Seaport,
-                var other => throw new InvalidDataException("Bad strike target " + other),
-            }))],
-            Ferries = [.. Rows(orders, "ferries").Select(row => new FerryOrder(CombatStates.Id(row[0]), Cell(row)))],
-            AirDrops = [.. Rows(orders, "drops").Select(row => new AirDropOrder(CombatStates.Id(row[0]), Cell(row)))],
-            MissileLaunches = [.. Rows(orders, "launches").Select(row => new MissileLaunch(CombatStates.Id(row[0]), Cell(row)))],
-        };
     }
 }

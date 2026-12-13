@@ -90,6 +90,15 @@ internal sealed class CombatLedger(GameMap map, MatchState state, IRandomSource 
     /// </remarks>
     public List<InfrastructureLoss> InfrastructureLosses { get; } = [];
 
+    /// <summary>The missile launches carried out so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reports read it.</para>
+    /// <para>When to use: By <see cref="MissileStrikes"/>.</para>
+    /// <para>Expected outcome: In the order of the launches.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public List<MissileLaunchRecord> Launches { get; } = [];
+
     /// <summary>The fortified cells lost in each hex.</summary>
     /// <remarks>
     /// <para>Purpose: Becomes the fortification reports, in cell order.</para>
