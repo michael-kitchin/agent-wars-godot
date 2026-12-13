@@ -42,8 +42,17 @@ internal sealed class InfraLayer : IGroundLayer
     /// <summary>The hexes with glyphs in the normal view.</summary>
     private ImmutableArray<StrategicInfra> _glyphs = [];
 
-    /// <summary>The marks of the close view.</summary>
-    private ImmutableArray<InfraMark> _marks = [];
+    /// <summary>The board that the marks were found on, or null before the first view.</summary>
+    private MapBoard? _board;
+
+    /// <summary>Whether the nodes of the close view are built for the marks and the ground.</summary>
+    private bool _closeBuilt;
+
+    /// <summary>The picture quad that every glyph shares, one unit across.</summary>
+    private static readonly QuadMesh Quad = new() { Size = Vector2.One };
+
+    /// <summary>The disk that every city disk and rubble mark shares, with a radius of one.</summary>
+    private static readonly CylinderMesh DiskMesh = new() { TopRadius = 1f, BottomRadius = 1f, Height = 0.05f, RadialSegments = 24, Rings = 1 };
 
     /// <summary>Whether the close view is on.</summary>
     private bool _closeOn;
@@ -68,8 +77,15 @@ internal sealed class InfraLayer : IGroundLayer
     /// <param name="board">The board.</param>
     public void Show(MapBoard board)
     {
-        _glyphs = InfraMarks.Strategic(board);
-        _marks = InfraMarks.Close(board);
+        ImmutableArray<StrategicInfra> glyphs = InfraMarks.Strategic(board);
+        if (_strategic.Count > 0 && glyphs.SequenceEqual(_glyphs) && board.Marks.SequenceEqual(_board!.Marks))
+        {
+            _board = board;
+            return;
+        }
+
+        _glyphs = glyphs;
+        _board = board;
         Refresh(_terrain.Ground!);
     }
 
@@ -104,6 +120,7 @@ internal sealed class InfraLayer : IGroundLayer
 
         _strategic.Clear();
         _close.Clear();
+        _closeBuilt = false;
         SurfaceFrame frame = ground.Surface.Frame;
         foreach (StrategicInfra glyph in _glyphs)
         {
@@ -114,7 +131,21 @@ internal sealed class InfraLayer : IGroundLayer
             }
         }
 
-        foreach (InfraMark mark in _marks)
+        Apply();
+    }
+
+    /// <summary>Builds the nodes of the close view.</summary>
+    /// <remarks>
+    /// <para>Purpose: There can be thousands of cells, and the close view is on for a small part of the time, so they are built the first time that it is on for a board.</para>
+    /// <para>When to use: By <see cref="Apply"/>.</para>
+    /// <para>Expected outcome: The close nodes exist for the marks and the ground.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void BuildClose()
+    {
+        DrawnGround ground = _terrain.Ground!;
+        SurfaceFrame frame = ground.Surface.Frame;
+        foreach (InfraMark mark in InfraMarks.Close(_board!))
         {
             (WorldPoint center, double span) = Measure(frame, mark.Cell);
             if (mark.Kind is InfraKind.Airport or InfraKind.Seaport)
@@ -132,7 +163,7 @@ internal sealed class InfraLayer : IGroundLayer
             }
         }
 
-        Apply();
+        _closeBuilt = true;
     }
 
     /// <summary>Shows the set that matches the view.</summary>
@@ -144,6 +175,11 @@ internal sealed class InfraLayer : IGroundLayer
     /// </remarks>
     private void Apply()
     {
+        if (_closeOn && !_closeBuilt)
+        {
+            BuildClose();
+        }
+
         foreach (MeshInstance3D node in _strategic)
         {
             node.Visible = !_closeOn;
@@ -205,7 +241,8 @@ internal sealed class InfraLayer : IGroundLayer
         double z = center.Z - place.Up;
         var node = new MeshInstance3D
         {
-            Mesh = new QuadMesh { Size = new Vector2((float)(width * 1.1), (float)(height * 1.1)) },
+            Mesh = Quad,
+            Scale = new Vector3((float)(width * 1.1), (float)(height * 1.1), 1f),
             MaterialOverride = GlyphMaterial(airplane),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             Position = new Vector3((float)x, (float)(ground.HeightAt(x, z) + (place.Size * 0.9)), (float)z),
@@ -232,7 +269,8 @@ internal sealed class InfraLayer : IGroundLayer
     {
         var node = new MeshInstance3D
         {
-            Mesh = new CylinderMesh { TopRadius = (float)radius, BottomRadius = (float)radius, Height = 0.05f, RadialSegments = 24, Rings = 1 },
+            Mesh = DiskMesh,
+            Scale = new Vector3((float)radius, 1f, (float)radius),
             MaterialOverride = DiskMaterial(kind, rim),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             Position = new Vector3((float)center.X, (float)(ground.HeightAt(center.X, center.Z) + DiskLift + extraLift), (float)center.Z),

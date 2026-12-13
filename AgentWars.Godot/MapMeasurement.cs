@@ -186,7 +186,7 @@ public sealed partial class MapMeasurement : Node
     /// <para>Expected outcome: A map view.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public MapView View { get; init; } = null!;
+    public IMeasuredScreen View { get; init; } = null!;
 
     /// <summary>The launch options of this run.</summary>
     /// <remarks>
@@ -313,12 +313,12 @@ public sealed partial class MapMeasurement : Node
         }
 
         _times.Add(milliseconds);
-        View.GetNode<CameraRig>("CameraRig").Nudge(0.01, 0.005);
+        View.Camera.Nudge(0.01, 0.005);
         if ((now - _started) / 1e6 >= RecordSeconds)
         {
             Press(false);
             FrameTimeSummary summary = FrameTimeSummary.Of(_times);
-            _results[Views[_index].Name] = new { frames = summary.Count, average_ms = summary.AverageMilliseconds, p99_ms = summary.Percentile99Milliseconds, worst_ms = summary.WorstMilliseconds, rotation_degrees = View.GetNode<CameraRig>("CameraRig").Pose.RotationDegrees, busy = BusyCounts() };
+            _results[Views[_index].Name] = new { frames = summary.Count, average_ms = summary.AverageMilliseconds, p99_ms = summary.Percentile99Milliseconds, worst_ms = summary.WorstMilliseconds, rotation_degrees = View.Camera.Pose.RotationDegrees, busy = BusyCounts() };
             _times.Clear();
             if (_index + 1 < Views.Length)
             {
@@ -407,6 +407,9 @@ public sealed partial class MapMeasurement : Node
         {
             refusal = _refusal,
             map = Options.MapId,
+            match = Options.Match is not null,
+            sides = Options.Match is not null ? Options.Sides : (int?)null,
+            observe = Options.Match is not null ? Options.Observe : (bool?)null,
             projection = "miller",
             relief = Options.Relief,
             battle = Options.Battle,
