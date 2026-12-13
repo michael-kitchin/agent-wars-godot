@@ -96,7 +96,6 @@ The notices check is built. The release check is not.
 | Item | When |
 |---|---|
 | Chart library for the charts dialog, and its license | G4.3 |
-| Terrain3D, only if the plain mesh isn't fast enough. MIT, copyright Cory Petkovsek, Roope Palmroos and contributors. If it ships, the notices carry its license text. Its demo textures and models have separate terms and don't ship | G2.4 |
 | Where the terrain hint models come from | G7.1 |
 | Whether a free Steam release meets EarthEnv's non-commercial term, and how the Steamworks SDK's own terms fit an MIT-licensed repository | Before the Steam build |
 | Replacement land-cover data, if a paid build is ever wanted | Only if that changes |

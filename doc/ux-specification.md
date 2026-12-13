@@ -137,6 +137,8 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 
 **Relief.** The ground is raised from real elevation and exaggerated, so mountains and valleys read at a glance. The amount differs by scale: strong on the global map, less on regional maps, and slight in battles. Hex borders, territory tint and fog lie on the raised ground.
 
+**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are dark, nearly opaque lines with no jagged steps at any zoom. Fog grays and darkens a hex but leaves its terrain and territory tint readable.
+
 Settings has a Relief exaggeration choice with three values, under General, Display. It's each player's own display setting, not a match option. It applies at once to the strategic map, battles and the minimap, and it changes nothing about the rules or what a seat can see. Tokens hover above the ground at every setting.
 
 | Setting | What it shows |
@@ -166,9 +168,11 @@ Nothing on the map relies on relief or hints alone. The terrain legend and the h
 
 The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as in the reference, Q and E rotate the camera, a click selects a hex, and Home resets the view. The minimap stays top-down and outlines the camera's footprint. Tactical battles use the same tilted camera.
 
-The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once, and a regional map can be seen whole. The minimap still shows the whole map. The camera's tilt is fixed, and the zoom limits are worked out again when the window changes shape.
+The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once. It does end visibly at the north and south. A regional map can be seen whole. The minimap still shows the whole map.
 
-The user accepted the Default exaggerations, the Miller projection, the tile zooms, the widest global zoom, the visible north and south edges and the fixed tilt on December 12, 2026. The user also accepted the look of the ground, borders, tint, fog and selection, after asking for hex edges that are less transparent and not jagged and for bolder colors, which were changed. A temporary test panel in the client lets the user switch the map and relief while judging them. It is not part of this specification.
+Turning the camera never changes the zoom. The zoom limits follow the window's shape. The map proof fixes the camera's tilt at 55 degrees, and whether a player can change it is under Open Questions.
+
+The user accepted this camera and the look of the map on December 12, 2026, in the map proof ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2). The proof's test panel in the top left corner is temporary and not part of this specification.
 
 ### Build Tab
 
@@ -291,6 +295,7 @@ Decided on December 11, 2026, and recorded in [multiplayer-v1.md](multiplayer-v1
 
 ## Open Questions
 
-- **Does the player tilt the camera?** The build fixes the tilt at 55 degrees and offers zoom, pan and rotation only. The spec is silent on tilt.
+- **Does the player tilt the camera?** The Settings row above lists a camera tilt. The map proof fixes it at 55 degrees, which the user accepted on December 12, 2026, and the tests that relief hides no token hold for that angle only. Decide whether the setting stays, and its range, before Settings is built.
+- **What does the player see while a map loads?** The map proof shows one line of text, and the global map takes about 30 seconds from the start of the program to the first picture on the development machine. Decide whether a match needs a loading screen, before the map scene of G4.1 is built.
 
 Add one here when the spec is silent or ambiguous.

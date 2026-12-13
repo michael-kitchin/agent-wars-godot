@@ -58,7 +58,7 @@ Anything in the table above that is not listed here is target design.
   - `Elevation` reads the elevation packs and samples heights.
   - `Surface` holds the display frame, the laid-out surface, the mesh layout, the drawn ground, picking, the camera's limits and footprint, and the placement of coins, trees and routes (see Map Rendering).
 - **`AgentWars.Godot`:** the stub host loop's client and the map proof, a screen that draws the global map or a region as raised terrain. `MapView` is its root, `Terrain/` holds the terrain, the shader, the camera, the layers for cell looks, coins, trees and routes, and a loader that builds a map or a battle on a worker thread. `MapTestPanel` is a temporary panel for trying its settings, and `MapMeasurement` measures its frame times. It uses made-up units and territory and does not read host state.
-- **`tools/`:** `generated_packs.py` checks, unpacks and zips the map packs. The five pipelines are `terrain_pipeline`, `weather_pipeline`, `regional_pipeline`, `basemap_pipeline` and `naming_pipeline`, each with its own tests and README, and [terrain-pipeline.md](terrain-pipeline.md) describes what they build. `check_scene.py` is the load check of the Godot client: it runs the client headless and fails on an error line, a nonzero exit code or a missing ready line.
+- **`tools/`:** `generated_packs.py` checks, unpacks and zips the map packs. The five pipelines are `terrain_pipeline`, `weather_pipeline`, `regional_pipeline`, `basemap_pipeline` and `naming_pipeline`, each with its own tests and README, and [terrain-pipeline.md](terrain-pipeline.md) describes what they build. `check_scene.py` is the load check of the Godot client: it runs the client headless and fails on an error line, a nonzero exit code or a missing ready line. `export_client.py` exports the client for Windows, copies the packs of the maps you name next to the program, starts it without a window, and then has it draw the first of those maps.
 
 ### Project Boundaries
 
@@ -176,11 +176,11 @@ Godot's scene tree is not thread-safe. Nothing off the main thread touches a nod
 
 ## Map and Data
 
-- **Packs.** The port reads the reference's generated packs from `data/generated/`. They are committed here as zips, byte for byte as at `v3.10.3`, with `data/generated/SHA256SUMS` listing the checksum of each. `GameMapLoader` reads the zips directly, and [terrain-pipeline.md](terrain-pipeline.md) says how. `python -m tools.generated_packs verify` checks them, and `unpack` extracts the JSON, which git ignores (decided December 12, 2026). The packs are terrain, regional manifests, weather, naming, road and rail, landmasses and the hillshade basemap. Formats change only when a pack is regenerated on purpose.
+- **Packs.** The port reads the reference's generated packs from `data/generated/`. They are committed here as zips, byte for byte as at `v3.10.3`. The elevation packs are the port's own and sit beside them. `data/generated/SHA256SUMS` lists the checksum of every pack, of both kinds. `GameMapLoader` reads the zips directly, and [terrain-pipeline.md](terrain-pipeline.md) says how. `python -m tools.generated_packs verify` checks them, and `unpack` extracts the JSON, which git ignores (decided December 12, 2026). The reference's packs are terrain, regional manifests, weather, naming, road and rail, landmasses and the hillshade basemap. Formats change only when a pack is regenerated on purpose.
 - **A loaded map is a value.** `GameMapLoader.Load` returns an immutable `GameMap`, and code receives the map as a parameter. Nothing holds a current map, because several matches can share one process. The weather, road and rail packs and the hillshade are not read yet.
 - **H3.** pocketken.H3 replaces h3-js, behind the port's own types. See Hex Geometry as Built below.
-- **One new pack: elevation.** The hillshade basemap is a set of shaded pictures with no heights in it, so the 3D map has elevation packs of its own, built for the global map and Western Europe (see Map Rendering below).
-- **Rendering.** A tilted 3D map with real relief, decided December 11, 2026 and built as a proof in G2.4 and accepted by the user ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)). See Map Rendering below.
+- **One new pack: elevation.** The hillshade basemap is a set of shaded pictures with no heights in it, so the 3D map has elevation packs of its own, built for all 24 maps (see Map Rendering below).
+- **Rendering.** A tilted 3D map with real relief, decided December 11, 2026, built as a proof in G2.4 and accepted by the user ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)). See Map Rendering below.
 - **The 180° meridian.** Every route, battle and selection draws correctly across it from the start: the global map wraps, and a battle uses a projection with no seam. The reference still has two Known Deviations there.
 
 ### Hex Geometry as Built
@@ -233,7 +233,7 @@ The raw data behind the packs is kept on the owner's machine in `F:\Data`, outsi
 
 ## Map Rendering
 
-*Built in G2.4. The user accepted the Miller projection, the Default exaggerations, the tile zooms, the widest zoom, the visible edges and the fixed tilt on December 12, 2026. The user accepted the look of the ground, borders, tint and fog after it was changed. All 24 maps have an elevation pack. The look is in [ux-specification.md](ux-specification.md), Map Look.*
+*Built in G2.4 and accepted by the user on December 12, 2026. What the user accepted is listed in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2. The look is in [ux-specification.md](ux-specification.md), Map Look and Camera.*
 
 Relief needs geometry. A shaded picture under a tilted camera has no silhouettes, and nothing for a token to hover over. The port ships heights, not meshes, and raises a plain grid when it draws. The code is in `AgentWars.Presentation/Surface` and `Elevation`, which hold the math and no Godot types, and `AgentWars.Godot/Terrain`, which holds the nodes, the shader and the camera.
 
@@ -245,11 +245,13 @@ One level for each map is not enough, because a battle can open on almost any la
 
 | Map scale | Strategic hex, flat to flat | Battle cell | Strategic level | Battle level | Built |
 |---|---|---|---|---|---|
-| Global (resolution 1) | About 840 km | About 45 km (resolution 4) | Zoom 5 | Zoom 6 | 78 MB |
-| Larger regions (resolution 2) | About 320 km | About 17 km (resolution 5) | Zoom 5 | Zoom 7 | 7 to 70 MB each |
-| Smaller regions (resolution 3) | About 120 km | About 6.5 km (resolution 6) | Zoom 6 | Zoom 8 | 2 to 25 MB each |
+| Global (resolution 1) | About 840 km | About 45 km (resolution 4) | Zoom 5 | Zoom 6 | 78 MiB |
+| Larger regions (resolution 2) | About 320 km | About 17 km (resolution 5) | Zoom 5 | Zoom 7 | 7 to 70 MiB each |
+| Smaller regions (resolution 3) | About 120 km | About 6.5 km (resolution 6) | Zoom 6 | Zoom 8 | 2 to 25 MiB each |
 
-Sizes of hexes are H3 averages. The global map's two levels are 18.9 MB at zoom 5 and 62.3 MB at zoom 6, and Western Europe's are 1.6 MB at zoom 6 and 13.6 MB at zoom 8, in compressed zip bytes. All 24 packs together are 457 MiB, and Eastern Europe, which is almost a full turn wide, is the largest region at 70 MB. The user accepted these zooms on December 12, 2026. Zoom 9 would be about 55 MB for Western Europe alone, and GMTED2010 supports about zoom 9, so go finer only if a battle looks flat or blocky.
+Sizes of hexes are H3 averages. The global map's two levels are 18.9 MB at zoom 5 and 62.3 MB at zoom 6, and Western Europe's are 1.6 MB at zoom 6 and 13.6 MB at zoom 8, in compressed zip bytes. All 24 packs together are 457 MiB, and Eastern Europe, which is almost a full turn wide, is the largest region at 70 MiB.
+
+The user accepted these zooms on December 12, 2026. Zoom 9 would be about 55 MB for Western Europe alone, and GMTED2010 supports about zoom 9, so go finer only if a battle looks flat or blocky.
 
 - **Water comes from the water mask, not from height.** GMTED2010 has land below sea level (the Netherlands, for example), so a water plane at height zero would flood it. Water cells are set flat.
 - **Heights are read as raw 16-bit values.** Godot's PNG importer keeps only 8 bits per channel, which turns slopes into steps. The client reads the tile bytes itself and builds single-channel 16-bit images.
@@ -261,19 +263,20 @@ The client lays everything out on one display frame, a grid of texels in a proje
 
 - **The world unit.** A strategic hex is 10 units wide on every map, and a battle cell about 10 units wide at its own resolution, so cameras, tokens and clearances have the same sizes everywhere.
 - **Projections.** The global and regional maps use Miller, which the user chose over Web Mercator on December 12, 2026. The frame converts between plane and world with one set of functions, so another cylindrical projection fits behind the same interface. A battle uses an azimuthal projection centered on its hex, which is true to scale at the center and has no seam anywhere.
+- **What a frame covers.** The global frame runs from pole to pole. A region's frame is the box of its hexes grown by 5% in degrees on each side, and never more than 360 degrees wide, so no ground is drawn twice. The box runs on to the pole for Eastern Europe, the one region whose hexes hold it.
 - **Texels.** The global frame is 8,192 by about 6,000 texels at zoom 5, and Western Europe about 1,400 by 1,500 at zoom 6. A battle frame has 1,024 texels along its longer side, cut from the battle level with smooth sampling.
-- **Cell numbers.** A texel stores the number of the cell it lies in, and a number is an index into the surface's cell list. Picking and the shader use the same texture.
+- **Cell numbers.** A texel stores the number of the cell it lies in, and a number is an index into the surface's cell list. The shader reads them. Picking does not, because a texel near an edge can hold points of two cells.
 
 ### Relief
 
 - **The mesh.** A grid of at most 2,048 columns, always a multiple of 16, in 16 by 16 chunks, each square split along its north-east to south-west diagonal. A vertex shader raises each vertex from the height image and derives the normals from the same heights, so the shader and `DrawnGround` agree on the surface.
 - **Culling.** Godot culls by the flat mesh's bounds, because it doesn't know what the shader does. Each chunk sets `custom_aabb` to its raised height, from the heights' range on the CPU.
-- **Detail.** One grid and no levels of detail. It met the frame time target (see Measured Frame Times), so there is no terrain plugin and no levels of detail.
-- **Lighting.** The engine lights the surface over plain terrain colors, with one sun that casts orthogonal shadows and a soft ambient light. The hillshade is not the 3D map's texture, because its shadows are painted in and the surface would be shaded twice.
+- **Detail.** One grid and no levels of detail. It met the frame time target (see Measured Frame Times), so there is no terrain plugin either.
+- **Lighting.** The engine lights the surface over plain terrain colors, with one sun that casts orthogonal shadows and a soft ambient light. Shadows reach 1.5 times the camera's distance, because a longer reach missed the frame time target. The hillshade is not the 3D map's texture, because its shadows are painted in and the surface would be shaded twice.
 
 ### Exaggeration
 
-True scale looks flat: the Alps are under 5 km high, and a Western Europe hex is 120 km across. Each map scale has a Default exaggeration, set in the shader. The table lists the proposed values.
+True scale looks flat: the Alps are under 5 km high, and a Western Europe hex is 120 km across. Each map scale has a Default exaggeration, set in the shader. The user accepted the values in the table on December 12, 2026.
 
 | Scale | Strategic map, Default | Battle, Default |
 |---|---|---|
@@ -289,22 +292,41 @@ The player's Relief exaggeration setting ([ux-specification.md](ux-specification
 
 The client keeps the drawn level's heights in memory as well as on the graphics card, as meters plus 12,000 in 16 bits, and `DrawnGround` multiplies them by the exaggeration. One set of functions, height at a point, the highest height within a radius and the range of heights in a box, serves everything that isn't terrain:
 
-- **Picking.** A ray walks the grid of texels, tests the exact triangles of the mesh in each square it crosses and takes the first hit. The hit's texel names the cell. Intersecting a flat plane picks the wrong hex on any slope. Picking agrees with the golden `latLngToCell` values in the tests, for rays from above and from four sides at 55 degrees, at Default and High, on both maps and both projections, except for points within 1.5 texels of a cell edge and for tilted rays whose hit differs from the point by more than 0.001 units.
+- **Picking.** A ray walks the squares of the mesh, tests both triangles of each square it crosses and takes the first hit. The client converts the hit to latitude and longitude and asks H3 for the cell. Intersecting a flat plane picks the wrong hex on any slope.
 - **Tokens and stacks** hover 1.7 units above the highest ground within the 1.6 unit radius of the coin, so a ridge never cuts through one. A visibility test, from 12 rotations at the camera's 55 degree tilt, found the coin of every hex in view on both maps at Default and High.
 - **Terrain hints** stand on the surface.
 - **Routes** are ribbons lifted 0.4 units above the surface.
 
+The picking test compares the picked cells with the golden `latLngToCell` values, on the global map and Western Europe, at Default and High:
+
+- The rays come from straight above, and from four sides at two angles from the ground: 55 degrees, the camera's tilt, and 32.5 degrees, the shallowest angle in the middle of the view.
+- It leaves out points within one texel of a cell edge, and tilted rays that a ridge stops more than 0.001 units from the point.
+
 ### Cells, Territory and Fog
 
-Hex borders, territory tint, fog and selection are drawn by the terrain shader, from the baked cell-number texture, the border distance and a per-cell texture of colors and flags, so they lie on the relief without geometry of their own. The order in the shader is ground or water, the side tint, the border, the fog (30% toward gray, then darker) and the selection ring, which follows the border on both sides of it. Close to the ground the shader reads the four texels around a pixel and gives the stored border distance a sign, positive in the pixel's own cell and negative in the next one, so its zero is the border and the line, the tint's edge and the ring are straight and the same width everywhere. Farther away, where a texel is smaller than a pixel, it finds the border from the cells of five points one pixel apart. Both cases cap the screen derivatives by the pixel's distance from the camera, because they jump at ridges. The line is at least a pixel and a half wide and 85% opaque. A change of selection or fog updates only the flags texture. The territory and fog on the screen are made-up sample content, because there are no seat views yet.
+Hex borders, territory tint, fog and selection are drawn by the terrain shader, from the baked cell-number texture, the border distance and a per-cell texture of colors and flags, so they lie on the relief without geometry of their own. A change of selection or fog updates only the flags texture. The territory and fog on the screen are made-up sample content, because there are no seat views yet.
+
+The shader draws in this order: ground or water, the side tint, the border, the fog (30% toward gray, then darker) and the selection ring, which follows the border on both sides of it. The border line is at least a pixel and a half wide and 85% opaque.
+
+The shader finds the border in one of two ways, so that it has no stairs at any distance:
+
+- **Close to the ground,** it reads the four texels around a pixel and gives the stored border distance a sign, positive in the pixel's own cell and negative in the next one. The border is where that value is zero, so the line, the tint's edge and the ring are straight and the same width everywhere.
+- **Farther away,** where a texel is smaller than a pixel, it compares the cells of five points one pixel apart.
+
+Both ways cap the screen derivatives by the pixel's distance from the camera, because the derivatives jump at ridges.
 
 ### Terrain Hints
 
-Trees are instanced meshes (`MultiMesh`), one batch for each terrain chunk that has trees, as a child of its column, because Godot shows or culls a batch as a whole. A forest hex has about 40 cones of 5 sides, placed from a hash of the cell ID and the tree's number, so a hex looks the same every time, and none stands in water, in another hex or under a coin. Hints are decoration: they never take a click, and no rule reads them. The other hints in the UX document are not built.
+Trees are instanced meshes (`MultiMesh`), one batch for each terrain chunk that has trees, as a child of its column, because Godot shows or culls a batch as a whole. A forest hex has up to 40 cones of 5 sides, placed from a hash of the cell ID and the tree's number, so a hex looks the same every time, and none stands in water, in another hex or under a coin. Hints are decoration: they never take a click, and no rule reads them. The other hints in the UX document are not built.
 
 ### Endless Scrolling and the Zoom Limit
 
-The global map wraps east and west. The terrain is 16 columns, each a sixteenth of the world's width, and the client places them around the camera each frame, so no end of the world is ever drawn. Everything that stands on the ground is a child of its column. A route is cut at column edges so that no ribbon spans the world. The camera's zoom stops when the longest line across its footprint reaches 0.9 of the world's width, so the whole world is never on screen at once, and a click is picked at any copy of the world. A regional map does not wrap, and its zoom limit lets the whole map fit. The limit is worked out again when the window changes shape.
+The global map wraps east and west. The terrain is 16 columns, each a sixteenth of the world's width, and the client places them around the camera each frame, so no end of the world is ever drawn. Everything that stands on the ground is a child of its column. A route is cut at column edges so that no ribbon spans the world. A click is picked at any copy of the world.
+
+- **Zoom limit of the global map.** The zoom stops when the longest line across the camera's footprint reaches 0.9 of the world's width, so the east and west ends never show and the whole world is never on screen at once. That line has the same length at every rotation, so turning the camera never changes the zoom.
+- **Zoom limit of a regional map or a battle.** It does not wrap, and the limit lets the whole map fit.
+- **Window shape.** The limit is worked out again when the window changes shape.
+- **Far plane.** It sits 10% beyond the farthest ground in view and follows the distance and the window's shape. A fixed number would cut off the widest view of a large region in a tall window, which reaches more than 2,000 units.
 
 ### Battles
 
@@ -314,9 +336,15 @@ When a battle opens, the client builds a surface for the battle hex and its marg
 
 A worker builds the map data, the surface and the images, and the main thread builds the nodes. The only engine calls the worker makes are for creating images, and `EngineGate` serializes them: closing the gate when the node leaves the tree stops a worker that is late. Nothing on the worker touches the scene tree, and no static field holds a map, a pack or a surface. The global surface takes about 15 to 20 seconds to build, the Western Europe surface about 1 to 3 seconds, and the program shows its message and a camera while it waits.
 
+When a map or battle cannot be loaded, the client logs the error and shows one sentence. It looks for `data/generated` in the project folder and then next to the program, and each time also in every folder above.
+
 ### Measured Frame Times
 
-Measured on December 12, 2026 on the development machine (NVIDIA GeForce GTX 1060 6 GB, Windows) by `measure=<file>`, after the border and color changes: borderless at exactly 1,920 by 1,080, V-Sync and the frame cap off, no MSAA (FXAA only), three views of 5 seconds each after 60 warm-up frames while the camera pans and turns. The global map's wide view is its widest allowed zoom, and a regional map's or a battle's is the whole map. Each of the 6 configurations was run twice.
+Measured on December 12, 2026 on the development machine (NVIDIA GeForce GTX 1060 6 GB, Windows) by `measure=<file>`, after the border and color changes. Each of the 6 configurations was run twice.
+
+- **Window:** borderless at exactly 1,920 by 1,080, with V-Sync and the frame cap off and no MSAA (FXAA only).
+- **Views:** three, for 5 seconds each after 60 warm-up frames, while the camera pans and turns. The global map's wide view is its widest allowed zoom, and a regional map's or a battle's is the whole map.
+- **Far plane:** a fixed 1,500 units. It has since been changed to follow the view, and the runs were not repeated.
 
 | Configuration | Wide, 99th percentile | Middle | Close |
 |---|---|---|---|
@@ -327,11 +355,23 @@ Measured on December 12, 2026 on the development machine (NVIDIA GeForce GTX 106
 | Battle at the Alps (Western Europe) | 8.1 to 8.2 ms | 9.8 to 9.9 ms | 6.1 to 6.2 ms |
 | Battle at the Himalaya (global) | 7.9 to 8.0 ms | 9.7 ms | 6.0 ms, and 16.6 ms in one run |
 
-The target is a 99th percentile of at most 16.7 ms. Every value meets it on this machine, but the 16.6 ms of the first Himalaya battle run, with one frame at 33 ms, is on the line, and the second run of it was 6.0 ms. Single frames reached 20 ms in some views. The new border code costs about 1.5 to 2 ms at the close view, because it reads the four texels around each pixel. Before it, the highest 99th percentile was 13.2 ms. The matrix before that, when Web Mercator was still built, missed the target with a shadow distance of 2.5 times the camera distance: Western Europe in Web Mercator had a 99th percentile of 44 and 50 ms at its wide view, and one run of the global map in Miller at High had 55 ms at its middle view that did not come back. A shadow distance of 1.5 times removed the first, and the second was not repeated in three more runs at that setting.
+The target is a 99th percentile of at most 16.7 ms. Every value meets it on this machine, but the 16.6 ms of the first Himalaya battle run, with one frame at 33 ms, is on the line. The second run of it was 6.0 ms. Single frames reached 20 ms in some views.
+
+Earlier measurements explain two choices:
+
+- **The border code** costs about 1.5 to 2 ms at the close view, because it reads the four texels around each pixel. Before it, the highest 99th percentile was 13.2 ms.
+- **The shadow distance** was 2.5 times the camera distance at first, which missed the target. Western Europe, then in Web Mercator, had a 99th percentile of 44 and 50 ms at its wide view, and a distance of 1.5 times fixed that. One run of the global map in Miller at High had 55 ms at its middle view, which three more runs at 1.5 times did not repeat.
 
 The same program exported to a folder outside the repository drew both maps and measured Western Europe at 7.3, 9.1 and 7.0 ms before the border and color changes.
 
-Without a target, and only reported: the time from starting the program to the first drawn map is 28 to 35 seconds for the global map and 8 seconds for Western Europe, and the memory in use (working set) is 2.2 to 2.8 GB for the global map and 0.65 to 0.75 GB for Western Europe. For the global map, about 5 seconds are map data and 16 seconds are the surface build, and none of it was optimized. A faster surface build is the first place to look if the wait matters.
+Start time and memory have no target and are only reported:
+
+| Map | Start to first drawn map | Memory in use (working set) |
+|---|---|---|
+| Global | 28 to 35 seconds | 2.2 to 2.8 GB |
+| Western Europe | 8 seconds | 0.65 to 0.75 GB |
+
+For the global map, about 5 seconds are map data and 16 seconds are the surface build, and none of it was optimized. A faster surface build is the first place to look if the wait matters.
 
 ### What Stays Out of the Core
 

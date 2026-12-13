@@ -1,14 +1,14 @@
 # Terrain Pipeline
 
-What the generated map packs in `data/generated/` hold, and how they get there. This is the port's copy of the reference build's `terrain-pipeline.md`, without its Electron parts. **How to regenerate a pack** (Python, source data, settings) is in the pipeline README files in `tools/`, and this document does not copy those runbooks. `GameMapLoader` in `AgentWars.Core/Maps` reads them, and **How the Loader Reads the Packs** below says what it does with them.
+What the generated map packs in `data/generated/` hold, and how they get there. This is the port's copy of the reference build's `terrain-pipeline.md`, without its Electron parts, plus the elevation packs, which are the port's own. **How to regenerate a pack** (Python, source data, settings) is in the pipeline README files in `tools/`, and this document does not copy those runbooks. `GameMapLoader` in `AgentWars.Core/Maps` reads the packs that the rules need, and **How the Loader Reads the Packs** below says what it does with them.
 
 EarthEnv consensus land cover is CC BY-NC 4.0, and CHELSA V2.1 is CC0 1.0. The EarthEnv term prevents commercial use of anything that carries the packs. Credits are in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), and [licensing-and-data-v1.md](licensing-and-data-v1.md) says what the data terms mean for the port.
 
-The engine now reads every pack that it needs, so the engine wins if this document drifts from what the loader does. The pipeline code in `tools/` still wins for what a pack holds.
+The engine now reads every pack that it needs, so the engine wins if this document drifts from what the loader does. `ElevationPack` in `AgentWars.Presentation/Elevation` does the same for elevation. The pipeline code in `tools/` still wins for what a pack holds.
 
 ## What the Packs Hold
 
-The packs are committed as zips, byte for byte as at tag `v3.10.3`, and `data/generated/SHA256SUMS` lists the checksum of each. `python -m tools.generated_packs verify` checks them, and `unpack` extracts the JSON, which git ignores ([architecture-v1.md](architecture-v1.md), Map and Data).
+The reference's packs are committed as zips, byte for byte as at tag `v3.10.3`. The elevation packs were built here. `data/generated/SHA256SUMS` lists the checksum of every one. `python -m tools.generated_packs verify` checks them, and `unpack` extracts the JSON, which git ignores ([architecture-v1.md](architecture-v1.md), Map and Data).
 
 Typical inputs of a match:
 
@@ -52,11 +52,10 @@ How a client draws the tiles, their water color and the land recolor belong to t
 The 3D map reads real heights from `data/generated/elevation/<map id>/`, written by the elevation step of the same basemap pipeline. Only the client reads them: the core, the rules and a dedicated host never load an elevation pack, and the hillshade above is unchanged.
 
 - **What a pack holds.** A manifest, `elevation_pack.json.zip`, and one zip for each partition of tiles. A tile is 256 by 256 heights in whole meters, delta-coded and deflated, with a mask of the pixels that are water. Sea reads 0 m, a lake keeps its height, and land below sea level stays negative. [tools/basemap_pipeline](../tools/basemap_pipeline/README.md), Elevation Packs, gives the byte layout and the commands.
-- **Two levels for each map.** A strategic level that the whole map is drawn from, and a battle level that a battle is cut from. The global map uses zooms 5 and 6, and Western Europe zooms 6 and 8.
+- **Two levels for each map.** A strategic level that the whole map is drawn from, and a battle level that a battle is cut from. The global map uses zooms 5 and 6, the regions at strategic resolution 2 use 5 and 7, and those at resolution 3 use 6 and 8. The user accepted these zooms on December 12, 2026.
 - **Which maps have one.** All 24 maps of the catalog. The exporter and the client treat a map without a pack as an error.
 - **Sources and fill.** GMTED2010 heights and Natural Earth water. The source has no heights between 56 degrees S and 70 degrees S, so land there is filled from the heights around it, in the elevation tiles only.
-- **Size.** 457 MiB for all 24 packs in compressed zip bytes: 78 MB for the global map, 15 MB for Western Europe, and between 2 MB (Caribbean) and 70 MB (Eastern Europe) for the other regions. The largest single file is 18.9 MB.
-- **Accepted.** The user accepted the zooms on December 12, 2026 ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), G2.4). The look was accepted too, and the other 22 maps were built.
+- **Size.** 457 MiB for all 24 packs in compressed zip bytes: 78 MiB for the global map, 15 MiB for Western Europe, and between 2 MiB (Caribbean) and 70 MiB (Eastern Europe) for the other regions. The largest single file is 18.9 MB.
 
 ## Resolutions
 

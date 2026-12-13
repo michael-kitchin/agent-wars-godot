@@ -59,7 +59,7 @@ Godot examples online are often written for Godot 3 or in GDScript. Check any AP
 - Build before you load a scene, import, or attach a script. Godot runs the last built assembly, and attaching a script to a class that has not been built fails.
 - A node's `_Ready` runs when it enters the scene tree, not when you create it. Do not call a method of a new node that uses fields set in its `_Ready` before the node's parent is in the tree. Add the parent first, or give the node a method that works before `_Ready`.
 - A mesh whose vertices a shader moves, and every `MultiMeshInstance3D`, needs its own `CustomAabb`, because Godot culls by the bounds it can see and a raised part outside them vanishes.
-- Godot exports a C# project only when a solution file (`.sln` or `.slnx`) sits beside the project file. Without one the export fails with an error about the solution.
+- Godot exports the C# only when a solution file named after the assembly, such as `AgentWars.Godot.slnx`, sits beside the project file. Without one it prints `no solution file exists`, still exports, and leaves the C# out.
 - An image or other engine resource made on a worker thread goes through one gate that serializes the calls and that `_ExitTree` closes, as image creation does for the map. A worker that is late must find the gate closed and stop.
 - Name the parameter of an input override `@event`, as in `_UnhandledInput(InputEvent @event)`. The analyzers fail the build on any other name.
 - A namespace that ends in `.Godot`, such as `AgentWars.Godot`, hides the engine's `Godot` namespace in qualified names. Write `using Godot;` at the top of the file and avoid qualified `Godot.` names.
