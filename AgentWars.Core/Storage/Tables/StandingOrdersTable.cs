@@ -77,7 +77,7 @@ internal sealed class StandingOrdersTable : IMatchTable
                 Waypoints = order.Waypoints.IsDefault ? [] : order.Waypoints,
                 WaypointIndex = order.WaypointIndex,
             };
-            var route = new Route { TurnsRemaining = order.TurnsRemaining, NextMoveHex = order.NextMove, TurnEnds = order.TurnEnds.IsDefault ? [] : order.TurnEnds };
+            var route = new Route { TurnsRemaining = order.TurnsRemaining, NextMoveHex = order.NextMove, TurnEnds = order.TurnEnds.IsDefault ? [] : order.TurnEnds, RouteSegments = order.RouteSegments.IsDefault ? [] : order.RouteSegments };
             insert.Run(
                 StoredText.Of(order.Owner), StoredText.Of(order.Unit), StoredText.Of(order.Type), StoredJson.Write(parameters), StoredJson.Write(route),
                 StoredText.Of(order.Status), order.CreatedTurn, StoredText.Of(order.Origin));
@@ -119,6 +119,7 @@ internal sealed class StandingOrdersTable : IMatchTable
                     Waypoints = parameters.Waypoints,
                     WaypointIndex = parameters.WaypointIndex,
                     TurnEnds = route.TurnEnds,
+                    RouteSegments = route.RouteSegments.IsDefault ? [] : route.RouteSegments,
                     TurnsRemaining = route.TurnsRemaining,
                     NextMove = route.NextMoveHex,
                 };
@@ -258,5 +259,15 @@ internal sealed class StandingOrdersTable : IMatchTable
         /// </remarks>
         [JsonPropertyName("turnEnds")]
         public ImmutableArray<HexCell> TurnEnds { get; init; } = [];
+
+        /// <summary>Gets the cells of each turn of the route. The reference caches the same lists.</summary>
+        /// <remarks>
+        /// <para>Purpose: Keeps the whole route for the commander's tool that lists orders.</para>
+        /// <para>When to use: In the JSON.</para>
+        /// <para>Expected outcome: A list of lists of hexes.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        [JsonPropertyName("routeSegments")]
+        public ImmutableArray<ImmutableArray<HexCell>> RouteSegments { get; init; } = [];
     }
 }

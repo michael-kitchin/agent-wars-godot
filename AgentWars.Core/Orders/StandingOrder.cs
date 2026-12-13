@@ -140,6 +140,15 @@ public sealed record StandingOrder
     /// </remarks>
     public required ImmutableArray<HexCell> TurnEnds { get; init; }
 
+    /// <summary>The cells of each turn of the stored route.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference caches the whole route, and a commander's tool lists it. The first cell of the first turn is where the route began.</para>
+    /// <para>When to use: By the commander's tool that lists standing orders.</para>
+    /// <para>Expected outcome: Empty when no route is stored.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<ImmutableArray<HexCell>> RouteSegments { get; init; } = [];
+
     /// <summary>The number of turns the stored route still needs.</summary>
     /// <remarks>
     /// <para>Purpose: Shows how far a march has to go.</para>

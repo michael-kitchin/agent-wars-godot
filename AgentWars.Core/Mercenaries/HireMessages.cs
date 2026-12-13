@@ -152,4 +152,31 @@ internal static class HireMessages
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const string ShortBoth = "Not enough credits or production capacity.";
+
+    /// <summary>Note for a hex whose credits are all spent.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a commander that no raise fits its credits, though the hex has capacity.</para>
+    /// <para>When to use: When listing what a hex offers.</para>
+    /// <para>Expected outcome: The text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string AllocatedCredits = "All credits allocated.";
+
+    /// <summary>Note for a hex whose capacity is all spent.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a commander that no raise fits the capacity, though it has credits.</para>
+    /// <para>When to use: When listing what a hex offers.</para>
+    /// <para>Expected outcome: The text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string AllocatedCapacity = "All production capacity allocated.";
+
+    /// <summary>Note for a hex whose credits and capacity are both spent.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a commander that no raise fits either limit.</para>
+    /// <para>When to use: When listing what a hex offers.</para>
+    /// <para>Expected outcome: The text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string AllocatedBoth = "All credits and production capacity allocated.";
 }

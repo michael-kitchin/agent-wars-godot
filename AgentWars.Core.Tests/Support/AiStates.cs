@@ -394,6 +394,7 @@ internal static class AiStates
                 Waypoints = root.TryGetProperty("waypoints", out JsonElement waypoints) ? [.. waypoints.EnumerateArray().Select(At)] : [],
                 WaypointIndex = path.TryGetProperty("waypointIndex", out JsonElement index) ? index.GetInt32() : 0,
                 TurnEnds = path.TryGetProperty("cachedRouteSegments", out JsonElement segments) ? [.. segments.EnumerateArray().Select(segment => At(segment.GetProperty("hexes").EnumerateArray().Last()))] : [],
+                RouteSegments = path.TryGetProperty("cachedRouteSegments", out JsonElement cached) ? [.. cached.EnumerateArray().Select(segment => ImmutableArray.CreateRange(segment.GetProperty("hexes").EnumerateArray().Select(At)))] : [],
                 TurnsRemaining = path.TryGetProperty("turnsRemaining", out JsonElement remaining) ? remaining.GetInt32() : 0,
                 NextMove = path.TryGetProperty("nextMoveHex", out JsonElement next) && next.ValueKind == JsonValueKind.Array ? At(next) : null,
             };

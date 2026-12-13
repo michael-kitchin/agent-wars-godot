@@ -192,3 +192,4 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | The rules text, the heading helpers and the rules tool | 2 | 2 | 0 | 0 | |
 | The rest of the system prompt and the opening and repair requests | 4 | 6 | 0 | 0 | |
 | The JSON schema of the answer | 2 | 0 | 0 | 0 | |
+| The commander workspace and the tools for memory, orders, production and mercenaries | 3 | 1 | 0 | 0 | |

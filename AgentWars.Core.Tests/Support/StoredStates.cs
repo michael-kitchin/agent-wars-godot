@@ -199,6 +199,7 @@ public static class StoredStates
                 TurnEnds = index == 1 ? [land[2], land[3]] : [],
                 TurnsRemaining = index == 1 ? 2 : 0,
                 NextMove = index == 1 ? land[2] : null,
+                RouteSegments = index == 1 ? [[own[index].Cell, land[2]], [land[2], land[3]]] : index == 3 ? [[own[index].Cell, land[2], land[3]]] : [],
             });
         }
 
