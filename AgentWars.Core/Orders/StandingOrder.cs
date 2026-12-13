@@ -104,6 +104,15 @@ public sealed record StandingOrder
     /// </remarks>
     public required bool AvoidsEnemies { get; init; }
 
+    /// <summary>Whether a march fires at the nearest enemy it passes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only a march reads it. A march fires on the way only when this is true.</para>
+    /// <para>When to use: By <see cref="StandingOrderActions"/>.</para>
+    /// <para>Expected outcome: False unless the seat asked for it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool EngagesEnRoute { get; init; }
+
     /// <summary>The hexes of a patrol.</summary>
     /// <remarks>
     /// <para>Purpose: Holds the places a patrol visits in turn.</para>

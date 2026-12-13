@@ -76,9 +76,9 @@ public static class StrategicTurn
         IEnumerable<Owner> owners = state.Seats.Where(seat => seat.IsActive).Select(seat => Owner.Of(seat.Id)).Append(Owner.Neutral);
         foreach (Owner owner in owners)
         {
-            GeneratedMoves generated = StandingOrderMoves.Generate(map, current, owner);
+            GeneratedOrders generated = StandingOrderActions.Generate(map, current, owner);
             current = generated.State;
-            foreach (UnitMove move in generated.Moves)
+            foreach (UnitMove move in generated.Orders.Moves)
             {
                 chosen[move.Unit] = move;
             }

@@ -57,6 +57,15 @@ public sealed record StandingOrderRequest(UnitId Unit, StandingOrderType Type)
     /// </remarks>
     public bool? AvoidsEnemies { get; init; }
 
+    /// <summary>Whether a march fires at the nearest enemy on the way.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only a march reads it. Null means false, as in the reference.</para>
+    /// <para>When to use: For march orders.</para>
+    /// <para>Expected outcome: True, false or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool? EngagesEnRoute { get; init; }
+
     /// <summary>The waypoints of a patrol.</summary>
     /// <remarks>
     /// <para>Purpose: The unit visits them in order and starts again after the last.</para>

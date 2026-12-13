@@ -113,3 +113,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Carriers and their effect on orders, pay and hires | 2 | 0 | 0 | 0 | |
 | The order set and the check of fire, strikes and drops | 3 | 0 | 0 | 0 | |
 | Ferry routes and whole order sets | 2 | 0 | 0 | 0 | |
+| Automatic fire from standing orders | 2 | 0 | 0 | 0 | |

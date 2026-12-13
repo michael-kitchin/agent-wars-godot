@@ -148,8 +148,8 @@ public sealed class CargoTests
         (GameMap map, MatchState state, _, MatchUnit passenger, _) = Start(UnitType.Naval, false);
         StandingOrder order = NewUnitOrders.Defend(passenger.Id, passenger.Owner, passenger.Cell, 1);
         MatchState withOrder = state with { StandingOrders = state.StandingOrders.SetItem(passenger.Id, order) };
-        GeneratedMoves generated = StandingOrderMoves.Generate(map, withOrder, passenger.Owner);
-        Assert.DoesNotContain(generated.Moves, move => move.Unit == passenger.Id);
+        GeneratedOrders generated = StandingOrderActions.Generate(map, withOrder, passenger.Owner);
+        Assert.DoesNotContain(generated.Orders.Moves, move => move.Unit == passenger.Id);
         Assert.Equal(order, generated.State.StandingOrders[passenger.Id]);
     }
 

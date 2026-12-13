@@ -125,6 +125,7 @@ public static class SeatEdits
             TargetUnit = edit.TargetUnit,
             MaxDistance = edit.MaxDistance,
             AvoidsEnemies = edit.AvoidsEnemies,
+            EngagesEnRoute = edit.EngagesEnRoute,
             Waypoints = edit.Waypoints.IsDefault ? [] : edit.Waypoints,
         };
 
