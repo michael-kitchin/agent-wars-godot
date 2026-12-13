@@ -112,18 +112,18 @@ public sealed class MinimapPainterTests
         return MapBoard.Create(map, view, new SeatId(1));
     }
 
-    /// <summary>The picture is as large as its surface when that is small, and 240 on the longer side otherwise.</summary>
+    /// <summary>The picture is as large as its surface when that is small, and 276 on the longer side otherwise.</summary>
     /// <remarks>
     /// <para>Purpose: The panel's size follows from it.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: 64 by 48, and 240 by 120.</para>
+    /// <para>Expected outcome: 64 by 48, and 276 by 138.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void ThePictureIsAtMostTwoHundredAndFortyOnItsLongerSide()
+    public void ThePictureIsAtMostTwoHundredAndSeventySixOnItsLongerSide()
     {
         Assert.Equal((64, 48), MinimapPainter.SizeOf(Frame()));
-        Assert.Equal((240, 120), MinimapPainter.SizeOf(Frame(1000, 500)));
+        Assert.Equal((276, 138), MinimapPainter.SizeOf(Frame(1000, 500)));
     }
 
     /// <summary>A flat cell shows its terrain color, and a texel of no cell is dim gray.</summary>
