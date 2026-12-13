@@ -166,3 +166,15 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Order sets in the host and commanders | 3 | 0 | 0 | 0 | |
 | Scripted seats fight | 1 | 0 | 0 | 0 | |
 | Remaining documents | 0 | 0 | 0 | 0 | |
+
+## G3.4 Sealift and Airlift
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Boarding, slot edits, landings and Neutral transports exported from the reference | 0 | 0 | 0 | 0 | |
+| Cargo slots and transport hexes | 1 | 0 | 1 | 0 | |
+| The cargo slot edit in the core and the protocol | 1 | 0 | 1 | 0 | |
+| Boarding orders: checked, merged and applied when the turn opens | 2 | 0 | 2 | 0 | |
+| Going ashore by a move, with one rule for each kind of seat | 1 | 0 | 2 | 0 | |
+| Neutral transports | 0 | 0 | 1 | 0 | |
+| Exported turns compared whole, crowded turns with cargo, hosted matches | 3 | 0 | 0 | 0 | |

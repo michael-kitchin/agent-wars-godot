@@ -107,3 +107,15 @@ public sealed record RemoveHireEdit(int Number) : SeatEdit;
 /// </remarks>
 /// <param name="Unit">The mercenary.</param>
 public sealed record DismissMercenaryEdit(UnitId Unit) : SeatEdit;
+
+/// <summary>Changes one cargo slot of a ship or an air unit.</summary>
+/// <remarks>
+/// <para>Purpose: Loads a land unit into a slot, replaces its occupant, or unloads the slot, with immediate effect.</para>
+/// <para>When to use: While the seat plans. Every seat may use it.</para>
+/// <para>Expected outcome: The unit rides on the carrier, or the seat is told why not.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Carrier">The ship or air unit.</param>
+/// <param name="Slot">The slot, counted from 1.</param>
+/// <param name="Unit">The unit to load, or null to unload the slot.</param>
+public sealed record SetCargoSlotEdit(UnitId Carrier, int Slot, UnitId? Unit) : SeatEdit;

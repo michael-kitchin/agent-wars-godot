@@ -107,6 +107,16 @@ public sealed record MatchState(string MapId, uint Seed, MatchSettings Settings,
     public MatchState WithProduction(HexCell cell, HexProduction production) =>
         this with { Production = production.IsEmpty ? Production.Remove(cell) : Production.SetItem(cell, production) };
 
+    /// <summary>Tells whether an owner is a seat of kind Human.</summary>
+    /// <remarks>
+    /// <para>Purpose: The few rules that differ by kind of seat ask this one question, so the kinds of seat are read in one place.</para>
+    /// <para>When to use: Only where the reference's human and AI rules differ. Never to decide what a seat may see or may be told.</para>
+    /// <para>Expected outcome: True for a seat of kind Human, false for an AI seat, for Neutral and for an owner with no seat in the match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="owner">The owner.</param>
+    public bool IsHuman(Owner owner) => owner.Seat is { } seat && Seats.Any(candidate => candidate.Id == seat && candidate.Kind == SeatKind.Human);
+
     /// <summary>Changes one seat.</summary>
     /// <remarks>
     /// <para>Purpose: Replaces the seat with the result of the change and keeps the seat order.</para>

@@ -1,0 +1,21 @@
+{
+  "appVersion": "3.10.3",
+  "files": {
+    "turns": {
+      "cases": 30,
+      "sha256": "ccd8ecee2a5ba8f0ca793222cbc2c1c2fa2518928662716f1991fa4ec8d56e82"
+    },
+    "slots": {
+      "cases": 9,
+      "sha256": "8a22ea093c396a2dc08f7b60706e2188ff3eaa1dafc4daa59b7ad022b0a8838d"
+    },
+    "hexes": {
+      "cases": 3,
+      "sha256": "4ef379adf78eefdbd68834edee583c283f7acc35cd1ee15bc53de9690945688f"
+    },
+    "neutral": {
+      "cases": 15,
+      "sha256": "d6059d9ec5760141e68826d35f4073e7c5820abc6ada90c73778030c1afcdb32"
+    }
+  }
+}

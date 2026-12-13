@@ -126,3 +126,14 @@ Each file is gzip-compressed JSON lines, and `manifest.json` has the case counts
 - **A state** (`before`, `after`) has `turn`, `units`, `cargo`, `control`, `rubble`, `damaged` (`[cell, urban, airports, seaports]` left in hexes with rubble), `fortified` (cells), `queues`, `progress`, `credits` and `out`.
 - **`fire`** (15 cases): standing orders of one AI seat and what they generate. `result` has `before`, `owner`, `given` (`[unit, type, hex or unit or null, engageEnRoute or null]`), `moves`, `ranged` and `strikes`. Nothing is resolved.
 - **`weather`** (18 cases): `args` is `[mapId, level, startMonth, turn]`. The level is of both weather and tech. `result` has `weather` (one state for each hex of the map in cell order), `tags` (`[cell, tags, techLevel]` for a birth in that cell) and `moves` (`[unitType, cell, destinations, target, turns or error]` for a unit without a birth cell).
+
+## `sealift-rules/`
+
+Boarding, cargo slot edits, landing hexes and Neutral transports, exported from the running reference by `export-sealift.cjs`. No recorded or exported turn holds an embark order, so this folder makes its own. The script plays in a compiled copy of the reference at `v3.10.3` with Node 24, switches off `advanceOperationsAfterTurn`, and stops when the reference reads other rows than it was given. Write it again the same way as `combat-rules/`, with `node export-sealift.cjs <output folder>`. It takes about four minutes.
+
+Each file is gzip-compressed JSON lines, and `manifest.json` has the case counts and the `sha256` of each file's text. `ExportedSealiftFileTests` checks the totals. Every case has `args` `[match, seed]`, with the same `match` as in `combat-rules/`. Bonuses and fog are off. A state (`before`, `after`) has the fields of `combat-rules/` and also `standing`: `[unit, type, hex or null, avoidEnemies, engageEnRoute]`.
+
+- **`turns`** (30 cases): `orders` is `[owner, {moves, boardings}]` for each seat, as a player or a model would give them. `keptMoves` is `[owner, moves]` after the reference checked them. `cargoAfterReplies` is the cargo after the AI replies were read, before the turn. `after` is the state after the turn.
+- **`slots`** (9 cases): `before`, then `edits`, each with `edit` (`[carrier, slot, unit or null]`), `refused` (text or null), and the `cargo` and `marches` (unit IDs) after it. The edits follow each other on one state.
+- **`hexes`** (3 cases): `control`, then `hexes` as `[cell, seaports, board, unload]`. `board` and `unload` have one flag for each owner, in seat order and then Neutral, for example `0100`.
+- **`neutral`** (15 cases): `before`, and then, after `prepareNeutralTransportsForTurn` alone, the `units` (IDs), `cargo` and `standing`.

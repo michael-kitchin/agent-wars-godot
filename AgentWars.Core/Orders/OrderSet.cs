@@ -7,7 +7,7 @@ namespace AgentWars.Core.Orders;
 /// <remarks>
 /// <para>Purpose: Every seat, human or AI, gives all its orders in one set that is checked and carried out as a whole.</para>
 /// <para>When to use: When a seat commits its turn.</para>
-/// <para>Expected outcome: Six lists. A set that came from outside must be passed through <see cref="Normalized"/> before anything reads it.</para>
+/// <para>Expected outcome: Seven lists. A set that came from outside must be passed through <see cref="Normalized"/> before anything reads it.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed record OrderSet
@@ -16,10 +16,19 @@ public sealed record OrderSet
     /// <remarks>
     /// <para>Purpose: What a seat that gives no order commits.</para>
     /// <para>When to use: As a default.</para>
-    /// <para>Expected outcome: Six empty lists.</para>
+    /// <para>Expected outcome: Seven empty lists.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static OrderSet Empty { get; } = new();
+
+    /// <summary>The boarding orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Land units that board a ship or an air unit on their own hex when the turn opens. Their order matters: the last free slot goes to the first row.</para>
+    /// <para>When to use: Read after <see cref="Normalized"/>.</para>
+    /// <para>Expected outcome: Empty by default, and for a set that left it out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<BoardingOrder> Boardings { get; init; } = [];
 
     /// <summary>The move orders.</summary>
     /// <remarks>
@@ -84,6 +93,7 @@ public sealed record OrderSet
     /// </remarks>
     public OrderSet Normalized() => this with
     {
+        Boardings = Boardings.IsDefault ? [] : Boardings,
         Moves = Moves.IsDefault ? [] : Moves,
         RangedAttacks = RangedAttacks.IsDefault ? [] : RangedAttacks,
         AirStrikes = AirStrikes.IsDefault ? [] : AirStrikes,

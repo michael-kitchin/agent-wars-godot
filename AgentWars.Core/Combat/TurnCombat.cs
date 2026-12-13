@@ -33,7 +33,7 @@ internal static class TurnCombat
 
     /// <summary>Resolves the combat of a turn.</summary>
     /// <remarks>
-    /// <para>Purpose: Runs the steps in order on one ledger.</para>
+    /// <para>Purpose: Runs the steps in order on one ledger. Boardings come first, before missiles, in the order of the owners and of each owner's rows, and a row that is no longer legal does nothing.</para>
     /// <para>When to use: Once per turn.</para>
     /// <para>Expected outcome: The ledger with the state after the combat and the records.</para>
     /// <para>Exceptions: None.</para>
@@ -51,7 +51,8 @@ internal static class TurnCombat
         ArgumentNullException.ThrowIfNull(random);
         GameLog.Debug("Resolving the combat of turn {0}", state.TurnNumber);
         IRandomSource draws = random.Open(new RandomSequence(RandomPurpose.Combat, CombatSeed(state)));
-        var ledger = new CombatLedger(map, state, draws);
+        MatchState boarded = orders.Aggregate(state, (current, row) => row.Owner.Seat is { } seat ? BoardingRules.Apply(map, current, seat, row.Orders.Normalized().Boardings) : current);
+        var ledger = new CombatLedger(map, boarded, draws);
         MissileStrikes.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().MissileLaunches));
         AirStrikes.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().AirStrikes));
         AirDrops.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().AirDrops));
