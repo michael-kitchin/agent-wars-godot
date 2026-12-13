@@ -166,3 +166,15 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Order sets in the host and commanders | 3 | 0 | 0 | 0 | |
 | Scripted seats fight | 1 | 0 | 0 | 0 | |
 | Remaining documents | 0 | 0 | 0 | 0 | |
+
+## G4.1 Playable Map
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Style guide, shared UX documents and element documents | 0 | 0 | 0 | 0 | |
+| Flag pictures | 3 | 2 | 0 | 0 | |
+| Birth hexes and flag codes in seat views | 1 | 0 | 0 | 0 | |
+| What a seat may watch of a turn, and the playback message | 3 | 0 | 0 | 0 | |
+| The observer role | 3 | 0 | 0 | 0 | |
+| Starting and talking to a local match | 1 | 0 | 0 | 0 | |
+| Hex codes and the seat and interface colors | 2 | 0 | 0 | 0 | |
