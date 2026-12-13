@@ -16,7 +16,7 @@ namespace AgentWars.Presentation.Board;
 public static class MinimapPainter
 {
     /// <summary>The length of the picture's longer side, in pixels.</summary>
-    public const int LongSide = 240;
+    public const int LongSide = 276;
 
     /// <summary>The color of open water, as on the main map.</summary>
     private static readonly (double R, double G, double B) Sea = (0.025 * 255.0, 0.13 * 255.0, 0.36 * 255.0);

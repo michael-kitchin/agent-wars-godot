@@ -49,7 +49,6 @@ None. The picture is the same for every seat.
 
 ## Known Deviations
 
-- The client still draws the minimap at the lower right, with a tint, fog, a dot for each stack, a gold outline and a smaller button. It takes the reference's place and look in G4.1, where the interface is compared with the reference.
 - The five tabs, their button and the terrain legend come with the console and panels work (G4.2).
 - The overview shows the terrain colors of the 3D map instead of the reference's hillshade, so that both maps read alike.
 - The outline is the footprint of a tilted camera that turns, so it is not a rectangle as in the reference.

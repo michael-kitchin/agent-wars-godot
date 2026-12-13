@@ -18,11 +18,29 @@ internal sealed partial class MinimapPanel : Control
     /// <summary>The gap to the window's edges and the console.</summary>
     private const float Gap = 12f;
 
+    /// <summary>The height of the top bar, which the panel sits under.</summary>
+    private const float TopInset = TopBar.BarHeight;
+
     /// <summary>The padding inside the frame.</summary>
     private const float Pad = 4f;
 
     /// <summary>The collapse button's size.</summary>
-    private const float ButtonSize = 24f;
+    private const float ButtonSize = 32f;
+
+    /// <summary>The panel's width, as the reference's.</summary>
+    private const float PanelWidth = 280f;
+
+    /// <summary>The panel's height.</summary>
+    private const float PanelHeight = 200f;
+
+    /// <summary>The width of the panel when collapsed to its button.</summary>
+    private const float CollapsedWidth = 34f;
+
+    /// <summary>How long the slide takes, in seconds.</summary>
+    private const float SlideSeconds = 0.15f;
+
+    /// <summary>How far the panel has slid, from 0 open to 1 collapsed.</summary>
+    private float _slide;
 
     /// <summary>The surface that the picture is painted from.</summary>
     private MapSurface? _surface;
@@ -87,13 +105,13 @@ internal sealed partial class MinimapPanel : Control
     {
         MouseFilter = MouseFilterEnum.Ignore;
         ClipContents = true;
-        _toggle.Icon = ChromeIcons.ChevronDown;
         _toggle.CustomMinimumSize = new Vector2(ButtonSize, ButtonSize);
         _toggle.Size = new Vector2(ButtonSize, ButtonSize);
+        _toggle.Icon = ChromeIcons.ChevronUp;
         _toggle.Pressed += () =>
         {
             _collapsed = !_collapsed;
-            _toggle.Icon = _collapsed ? ChromeIcons.ChevronUp : ChromeIcons.ChevronDown;
+            _toggle.Icon = _collapsed ? ChromeIcons.ChevronDown : ChromeIcons.ChevronUp;
             Layout();
             QueueRedraw();
         };
@@ -115,7 +133,6 @@ internal sealed partial class MinimapPanel : Control
             return;
         }
 
-        _dots = MinimapPainter.Dots(board, _surface.Frame);
         if (_painting is not null)
         {
             _waiting = board;
@@ -160,7 +177,7 @@ internal sealed partial class MinimapPanel : Control
         }
 
         Layout();
-        if (_footprint is not null && !_collapsed)
+        if (_footprint is not null && _slide < 1f)
         {
             ImmutableArray<(double X, double Z)> corners = _footprint();
             if (_drawnFootprint.IsDefaultOrEmpty || !corners.SequenceEqual(_drawnFootprint))
@@ -180,35 +197,44 @@ internal sealed partial class MinimapPanel : Control
     /// </remarks>
     public override void _Draw()
     {
-        if (_collapsed || _surface is null)
+        if (_surface is null)
         {
             return;
         }
 
-        DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.106f, 0.157f, 0.22f, 0.95f));
-        DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.3f, 0.4f, 0.5f), false, 1f);
-        var origin = new Vector2(Pad, Pad + 0f);
-        if (_texture is not null)
+        Color edge = new(0.353f, 0.439f, 0.565f);
+        DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.106f, 0.157f, 0.22f));
+        DrawRect(new Rect2(Vector2.Zero, Size), edge, false, 1f);
+        if (_slide >= 1f)
         {
-            DrawTexture(_texture, origin);
+            return;
         }
 
-        foreach (MinimapDot dot in _dots)
+        Vector2 origin = PictureOrigin();
+        if (_texture is not null)
         {
-            DrawCircle(origin + new Vector2((float)dot.X, (float)dot.Y), 2f, new Color(dot.Color.R / 255f, dot.Color.G / 255f, dot.Color.B / 255f));
+            DrawTextureRect(_texture, new Rect2(origin, new Vector2(_size.Width, _size.Height) * _fit), false);
         }
 
         DrawFootprint(origin);
     }
 
-    /// <summary>Draws the camera's outline.</summary>
+    /// <summary>The scale that fits the picture inside the panel.</summary>
+    private float _fit = 1f;
+
+    /// <summary>Gives the top left of the picture inside the panel.</summary>
     /// <remarks>
-    /// <para>Purpose: Where the outline crosses the edge of a wrapping map, both parts show: the polygon is drawn at three offsets and the panel clips it.</para>
-    /// <para>When to use: By <see cref="_Draw"/>.</para>
-    /// <para>Expected outcome: A closed yellow line.</para>
+    /// <para>Purpose: The picture is centered with 2 px of panel color around it.</para>
+    /// <para>When to use: When drawing.</para>
+    /// <para>Expected outcome: A point.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="origin">Where the picture starts in the panel.</param>
+    private Vector2 PictureOrigin()
+    {
+        _fit = Math.Min((PanelWidth - 4f) / Math.Max(1, _size.Width), (PanelHeight - 4f) / Math.Max(1, _size.Height));
+        return new Vector2((PanelWidth - (_size.Width * _fit)) / 2f, (PanelHeight - (_size.Height * _fit)) / 2f);
+    }
+
     private void DrawFootprint(Vector2 origin)
     {
         if (_footprint is null || _surface is null)
@@ -224,10 +250,10 @@ internal sealed partial class MinimapPanel : Control
         {
             (double x, double z) = corners[index % corners.Length];
             (double px, double py) = MinimapPainter.ToPixel(frame, x - shift, z, _size.Width, _size.Height);
-            points[index] = origin + new Vector2((float)px, (float)py);
+            points[index] = origin + (new Vector2((float)px, (float)py) * _fit);
         }
 
-        float wrap = _size.Width;
+        float wrap = _size.Width * _fit;
         foreach (float offset in frame.Wraps ? new[] { -wrap, 0f, wrap } : new[] { 0f })
         {
             var moved = new Vector2[points.Length];
@@ -236,7 +262,7 @@ internal sealed partial class MinimapPanel : Control
                 moved[index] = points[index] + new Vector2(offset, 0f);
             }
 
-            DrawPolyline(moved, new Color(0.949f, 0.757f, 0.306f), 1.5f);
+            DrawPolyline(moved, new Color(0.353f, 0.439f, 0.565f), 2f);
         }
     }
 
@@ -249,23 +275,22 @@ internal sealed partial class MinimapPanel : Control
     /// </remarks>
     private void Layout()
     {
-        Vector2 parent = GetParentOrNull<Control>()?.Size ?? new Vector2(1152f, 648f);
-        float right = _leftLimit?.Invoke() ?? parent.X;
-        Vector2 size = _collapsed ? new Vector2(ButtonSize, ButtonSize) : new Vector2(_size.Width + (Pad * 2f), _size.Height + (Pad * 2f));
-        Size = size;
-        Position = new Vector2(right - size.X - Gap, parent.Y - size.Y - Gap);
-        _toggle.Position = new Vector2(size.X - ButtonSize, 0f);
+        float target = _collapsed ? 1f : 0f;
+        _slide = Math.Clamp(_slide + ((target - _slide) * 0.5f) + (Math.Sign(target - _slide) * 0.02f), 0f, 1f);
+        if (Math.Abs(target - _slide) < 0.02f)
+        {
+            _slide = target;
+        }
+
+        float eased = 1f - ((1f - _slide) * (1f - _slide));
+        float width = PanelWidth + ((CollapsedWidth - PanelWidth) * eased);
+        float height = PanelHeight + ((ButtonSize + 2f - PanelHeight) * eased);
+        Size = new Vector2(width, height);
+        Position = new Vector2(Gap, TopInset + Gap);
+        _toggle.Position = new Vector2(1f, 1f);
         MouseFilter = MouseFilterEnum.Ignore;
     }
 
-    /// <summary>Starts painting a board on the thread pool.</summary>
-    /// <remarks>
-    /// <para>Purpose: Keeps the main thread free. The painter makes plain bytes only.</para>
-    /// <para>When to use: By <see cref="ShowBoard"/> and when a painting ends.</para>
-    /// <para>Expected outcome: A painting runs.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="board">The board.</param>
     private void Start(MapBoard board)
     {
         MapSurface surface = _surface!;
