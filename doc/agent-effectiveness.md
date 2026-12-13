@@ -172,3 +172,4 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
 |---|---|---|---|---|---|
 | Boarding, slot edits, landings and Neutral transports exported from the reference | 0 | 0 | 0 | 0 | |
+| Cargo slots and transport hexes | 1 | 0 | 0 | 0 | |
