@@ -62,7 +62,7 @@ Anything in the table above that is not listed here is target design.
   - `ModelCalls`, with the OpenRouter client, and `Storage`, with the match file and its background writer (see Model Calls as Built and Storage as Built).
 
   Units fight: a whole turn runs missiles, strikes, drops, ranged fire, head-on contact, moves, ferries, melee and sieges before control.
-- **`AgentWars.Host`:** the session, the protocol, both transports and the console program. A hosted match writes its file through `MatchDatabase`.
+- **`AgentWars.Host`:** the session, the protocol, both transports and the console program. A hosted match writes its file through `MatchDatabase`. Two public types are the client's door into it. `LocalMatch` (in `Runner`) starts a match inside the client's own process on the map the client already loaded, with one human seat at the most, scripted commanders for the AI seats, a match file, no turn limit, and a session that waits for an observer once no human plays. `SeatClient` (in `Clients`) reads the host's messages on the thread pool and turns them into `ViewArrived`, `MatchFinished`, `RequestRefused` and `ConnectionClosed` updates that a screen polls with `TryRead`. It pairs each view of a later turn with the playback of the turn before it, because a view can arrive before that playback. `GameMapLoader.ReadSummary` in the core reads the maps' homes and seat limits for the new-game screen without loading a map.
 - **`AgentWars.Presentation`:** three folders of display logic that no rule reads.
   - `Map` aligns longitudes for a flat map, finds the longitude interval and bounding box of a set of hexes across the 180° meridian, and builds the extent key that tells the camera when to refit. The reference keeps the longitude it draws around in module variables. Here it is a `DrawReference` object that its owner holds, because several clients can share one process. It also holds the sample board, the territory looks, the battle area and the launch options of the map proof.
   - `Elevation` reads the elevation packs and samples heights.
@@ -244,7 +244,8 @@ The reasons are in `RejectionReason`. An order for another seat's unit and an or
 
 | Thread | Owns | Talks to others by |
 |---|---|---|
-| Godot main thread | Scene tree, rendering, input, UI | Sends requests through the client transport; applies received views with `CallDeferred` or signals |
+| Godot main thread | Scene tree, rendering, input, UI | Sends requests through `SeatClient`; polls its `TryRead` once each frame and applies the updates |
+| Client reading loop | Reading the host's messages, pairing views with playbacks | A queue that `SeatClient.TryRead` empties on the main thread |
 | Host game service | Turn resolution, pre-computation, briefings, view projection | `async`/`await`; returns immutable results |
 | Database worker | All SQLite access | One request queue, one writer |
 | Commander pool | OpenRouter calls for every AI seat, run concurrently | `async`/`await` with per-seat deadlines and cancellation |

@@ -1,0 +1,63 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Turns;
+using AgentWars.Core.Views;
+using AgentWars.Host.Protocol;
+
+namespace AgentWars.Host.Clients;
+
+/// <summary>One thing that a screen takes from a <see cref="SeatClient"/>.</summary>
+/// <remarks>
+/// <para>Purpose: The host's messages arrive in an order the screen should not have to handle: a view may come before the playback of the turn that led to it. The client turns them into updates that a screen takes one at a time.</para>
+/// <para>When to use: Read with <see cref="SeatClient.TryRead"/> and switch on the derived type.</para>
+/// <para>Expected outcome: One of the four derived records.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public abstract record ClientUpdate;
+
+/// <summary>A new view, with the playback of the turn that led to it.</summary>
+/// <remarks>
+/// <para>Purpose: Lets a screen play back a turn and then show the state it ended in, from one update.</para>
+/// <para>When to use: Handle it when it is read.</para>
+/// <para>Expected outcome: The playback is null for the first view and for a view of the turn the screen already has.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="View">The view.</param>
+/// <param name="Viewer">The seat the view belongs to, or null for every side. It comes from the message, because the host may have changed it.</param>
+/// <param name="IsObserving">Whether the view is an observer's.</param>
+/// <param name="Seats">The public status of every seat.</param>
+/// <param name="Playback">What happened in the turn before, or null.</param>
+public sealed record ViewArrived(MatchView View, SeatId? Viewer, bool IsObserving, ImmutableArray<SeatStatus> Seats, TurnPlayback? Playback) : ClientUpdate;
+
+/// <summary>The match has ended.</summary>
+/// <remarks>
+/// <para>Purpose: Carries the final view and the playback of the last turn, so it can be watched.</para>
+/// <para>When to use: Handle it when it is read.</para>
+/// <para>Expected outcome: The playback is null when the last turn has none for this client.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="View">The final view.</param>
+/// <param name="Viewer">The seat the view belongs to, or null for every side.</param>
+/// <param name="IsObserving">Whether the view is an observer's.</param>
+/// <param name="Playback">What happened in the last turn, or null.</param>
+public sealed record MatchFinished(MatchView View, SeatId? Viewer, bool IsObserving, TurnPlayback? Playback) : ClientUpdate;
+
+/// <summary>The host refused a request.</summary>
+/// <remarks>
+/// <para>Purpose: Tells the screen why, so it can say so.</para>
+/// <para>When to use: Handle it when it is read. It is never held back.</para>
+/// <para>Expected outcome: A reason and one sentence of detail.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Reason">Why the request was refused.</param>
+/// <param name="Detail">One sentence of detail.</param>
+public sealed record RequestRefused(RejectionReason Reason, string Detail) : ClientUpdate;
+
+/// <summary>The connection to the host has closed.</summary>
+/// <remarks>
+/// <para>Purpose: Tells the screen that nothing more will arrive.</para>
+/// <para>When to use: Handle it when it is read. It is the last update.</para>
+/// <para>Expected outcome: Nothing follows it.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed record ConnectionClosed : ClientUpdate;

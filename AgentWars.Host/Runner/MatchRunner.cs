@@ -83,10 +83,18 @@ public static class MatchRunner
     /// <exception cref="ArgumentOutOfRangeException">The options hold a turn count below 1.</exception>
     internal static HostSession CreateSession(RunnerOptions options, SeatList seats, GameMap map, IMatchStore store)
     {
-        var pool = new CommanderPool(new ScriptedCommander(ThinkingTime), ConsultationDeadline);
         var random = new SeededRandomSources();
-        return new HostSession(seats, options.Turns, pool, new HostedMatch(map, seats, options.Seed, random), store);
+        return new HostSession(seats, options.Turns, CreateCommanderPool(), new HostedMatch(map, seats, options.Seed, random), store);
     }
+
+    /// <summary>Makes the pool of scripted commanders that the host's AI seats use.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every match this program starts, in a console or in the client, plays its AI seats with the scripted commander. No model is called.</para>
+    /// <para>When to use: When a session is created.</para>
+    /// <para>Expected outcome: A new pool.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal static CommanderPool CreateCommanderPool() => new(new ScriptedCommander(ThinkingTime), ConsultationDeadline);
 
     /// <summary>Creates the file of a match.</summary>
     /// <remarks>

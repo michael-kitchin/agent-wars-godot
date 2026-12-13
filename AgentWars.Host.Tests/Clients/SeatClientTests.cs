@@ -1,0 +1,195 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Randomness;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Turns;
+using AgentWars.Core.Views;
+using AgentWars.Host.Clients;
+using AgentWars.Host.Protocol;
+using AgentWars.Host.Sessions;
+using AgentWars.Host.Tests.Support;
+using AgentWars.Host.Transports;
+
+namespace AgentWars.Host.Tests.Clients;
+
+/// <summary>Tests how a client pairs each view with the playback of the turn before it.</summary>
+/// <remarks>
+/// <para>Purpose: The host can send a view before the playback that led to it, and the client must give the screen the same update either way.</para>
+/// <para>When to use: Runs with the host tests.</para>
+/// <para>Expected outcome: All tests pass.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="maps">The loaded map.</param>
+public sealed class SeatClientTests(MapFixture maps) : IClassFixture<MapFixture>
+{
+    /// <summary>Makes a seat view for a turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The pairing only reads the turn number.</para>
+    /// <para>When to use: By the tests.</para>
+    /// <para>Expected outcome: A view update for the first seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turn">The turn.</param>
+    private SeatViewUpdate ViewOf(int turn)
+    {
+        var match = new HostedMatch(maps.Map, SessionTestHarness.SeatsFor("HA"), 1, new SeededRandomSources());
+        return new SeatViewUpdate(match.ViewFor(new SeatId(1)) with { TurnNumber = turn }, []);
+    }
+
+    /// <summary>A view then its playback, and the playback then the view, give the same update.</summary>
+    /// <remarks>
+    /// <para>Purpose: The order of the two messages is not guaranteed.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: One update with the playback in both orders, and nothing held back for the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AViewAndItsPlaybackGiveTheSameUpdateInEitherOrder()
+    {
+        var viewFirst = new UpdatePairing();
+        var playbackFirst = new UpdatePairing();
+        Assert.IsType<ViewArrived>(viewFirst.Accept(ViewOf(1)));
+        Assert.IsType<ViewArrived>(playbackFirst.Accept(ViewOf(1)));
+
+        Assert.Null(viewFirst.Accept(ViewOf(2)));
+        ViewArrived late = Assert.IsType<ViewArrived>(viewFirst.Accept(new TurnPlayed(new TurnPlayback(1))));
+        Assert.Null(playbackFirst.Accept(new TurnPlayed(new TurnPlayback(1))));
+        ViewArrived early = Assert.IsType<ViewArrived>(playbackFirst.Accept(ViewOf(2)));
+
+        Assert.Equal(1, late.Playback?.TurnNumber);
+        Assert.Equal(late.View.TurnNumber, early.View.TurnNumber);
+        Assert.Equal(1, early.Playback?.TurnNumber);
+    }
+
+    /// <summary>The first view has no playback, and a view of the same turn comes out at once.</summary>
+    /// <remarks>
+    /// <para>Purpose: A first view has no turn before it, and a view that only shows who is Ready needs no animation.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: Updates with no playback.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheFirstViewAndAViewOfTheSameTurnAreNotHeldBack()
+    {
+        var pairing = new UpdatePairing();
+
+        ViewArrived first = Assert.IsType<ViewArrived>(pairing.Accept(ViewOf(1)));
+        ViewArrived same = Assert.IsType<ViewArrived>(pairing.Accept(ViewOf(1)));
+
+        Assert.Null(first.Playback);
+        Assert.Null(same.Playback);
+    }
+
+    /// <summary>A newer view takes the place of one that waits.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client that reads slowly gets only the newest state.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The playback of the turn before the newer view releases the newer view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ANewerViewReplacesOneThatWaits()
+    {
+        var pairing = new UpdatePairing();
+        pairing.Accept(ViewOf(1));
+        Assert.Null(pairing.Accept(ViewOf(2)));
+        Assert.Null(pairing.Accept(ViewOf(3)));
+
+        Assert.Null(pairing.Accept(new TurnPlayed(new TurnPlayback(1))));
+        ViewArrived released = Assert.IsType<ViewArrived>(pairing.Accept(new TurnPlayed(new TurnPlayback(2))));
+
+        Assert.Equal(3, released.View.TurnNumber);
+        Assert.Equal(2, released.Playback?.TurnNumber);
+    }
+
+    /// <summary>A refusal is not held back, and the end of the match takes the playback that waits.</summary>
+    /// <remarks>
+    /// <para>Purpose: A refusal must reach the screen at once, and the last turn must be watchable.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: A refusal while a view waits, and a finish with the playback.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARefusalIsNotHeldBackAndTheEndTakesTheLastPlayback()
+    {
+        var pairing = new UpdatePairing();
+        pairing.Accept(ViewOf(1));
+        Assert.Null(pairing.Accept(ViewOf(2)));
+
+        RequestRefused refusal = Assert.IsType<RequestRefused>(pairing.Accept(new RequestRejected(RejectionReason.StaleTurn, "Old.")));
+        Assert.Null(pairing.Accept(new TurnPlayed(new TurnPlayback(2))));
+        MatchFinished finished = Assert.IsType<MatchFinished>(pairing.Accept(new MatchEnded(ViewOf(3).View)));
+
+        Assert.Equal(RejectionReason.StaleTurn, refusal.Reason);
+        Assert.Equal(2, finished.Playback?.TurnNumber);
+        Assert.Equal(new SeatId(1), finished.Viewer);
+        Assert.False(finished.IsObserving);
+    }
+
+    /// <summary>The viewer comes from the message, not from the last request.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host may put an observer back to every side.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: A null viewer for a view of every side, and the observer flag set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheViewerAndTheObserverFlagComeFromTheMessage()
+    {
+        var pairing = new UpdatePairing();
+
+        ViewArrived view = Assert.IsType<ViewArrived>(pairing.Accept(new ObserverViewUpdate(ViewOf(1).View, null, [])));
+
+        Assert.Null(view.Viewer);
+        Assert.True(view.IsObserving);
+    }
+
+    /// <summary>A client reads a real match through a connection and pairs what it reads.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the reading loop, the queue and the requests work together over a real session.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: A first view with no playback, then a view of turn two with the playback of turn one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AClientPlaysATurnAgainstARealSession()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HA", turnLimit: 3);
+        await using var client = new SeatClient(await harness.ConnectAsync());
+        await client.ClaimAsync(new SeatId(1));
+        ViewArrived first = await NextViewAsync(client, _ => true);
+
+        await client.ReadyAsync(first.View.TurnNumber, AgentWars.Core.Orders.OrderSet.Empty);
+        ViewArrived second = await NextViewAsync(client, view => view.View.TurnNumber == 2);
+
+        Assert.Null(first.Playback);
+        Assert.Equal(1, second.Playback?.TurnNumber);
+    }
+
+    /// <summary>Polls a client for the next view that satisfies a condition.</summary>
+    /// <remarks>
+    /// <para>Purpose: A test needs to wait, which a screen never does.</para>
+    /// <para>When to use: By the test above.</para>
+    /// <para>Expected outcome: The view, or a failure after ten seconds.</para>
+    /// <para>Exceptions: <see cref="TimeoutException"/> when none comes.</para>
+    /// </remarks>
+    /// <param name="client">The client.</param>
+    /// <param name="condition">The condition.</param>
+    private static async Task<ViewArrived> NextViewAsync(SeatClient client, Func<ViewArrived, bool> condition)
+    {
+        DateTime limit = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < limit)
+        {
+            while (client.TryRead(out ClientUpdate? update))
+            {
+                if (update is ViewArrived view && condition(view))
+                {
+                    return view;
+                }
+            }
+
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        throw new TimeoutException("No view arrived.");
+    }
+}

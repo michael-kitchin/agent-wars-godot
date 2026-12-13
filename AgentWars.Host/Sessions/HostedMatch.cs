@@ -81,6 +81,22 @@ internal sealed class HostedMatch
     /// <param name="state">The state to continue from.</param>
     /// <param name="random">The random sources.</param>
     /// <exception cref="ArgumentNullException">The map, the state or the random sources are null.</exception>
+    /// <summary>Creates a match whose seats ask for homes, doctrines and nicknames.</summary>
+    /// <remarks>
+    /// <para>Purpose: The new-game screen lets a seat ask for a home. The fixed match settings stay.</para>
+    /// <para>When to use: By <see cref="Runner.LocalMatch"/>.</para>
+    /// <para>Expected outcome: A match in its opening state.</para>
+    /// <para>Exceptions: Whatever <see cref="MatchSetup.Create"/> raises for a request it refuses, such as a home that two seats ask for.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="requests">What each seat asks for, in seat order.</param>
+    /// <param name="seed">The seed of the match.</param>
+    /// <param name="random">The random sources of the match.</param>
+    internal HostedMatch(GameMap map, ImmutableArray<SeatRequest> requests, uint seed, IRandomSources random)
+        : this(map, OpeningState(map, requests, seed, random), random)
+    {
+    }
+
     internal HostedMatch(GameMap map, MatchState state, IRandomSources random)
     {
         ArgumentNullException.ThrowIfNull(map);
@@ -104,11 +120,26 @@ internal sealed class HostedMatch
     /// <exception cref="ArgumentException">The map does not take that many seats.</exception>
     private static MatchState OpeningState(GameMap map, SeatList seats, uint seed, IRandomSources random)
     {
-        ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(seats);
-        GameLog.Debug("Opening a match on {0} with {1} seats", map.Profile.Id, seats.Seats.Length);
-        var request = new NewMatchRequest(Settings, [.. seats.Seats.Select(seat => new SeatRequest(seat.Kind, Nickname: seat.Nickname))], seed);
-        return MatchSetup.Create(map, request, random);
+        return OpeningState(map, [.. seats.Seats.Select(seat => new SeatRequest(seat.Kind, Nickname: seat.Nickname))], seed, random);
+    }
+
+    /// <summary>Makes the opening state of a match from what each seat asks for.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that builds the request for the fixed settings.</para>
+    /// <para>When to use: By the constructors.</para>
+    /// <para>Expected outcome: The opening state.</para>
+    /// <para>Exceptions: Whatever <see cref="MatchSetup.Create"/> raises for a request it refuses.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="requests">What each seat asks for.</param>
+    /// <param name="seed">The seed of the match.</param>
+    /// <param name="random">The random sources of the match.</param>
+    private static MatchState OpeningState(GameMap map, ImmutableArray<SeatRequest> requests, uint seed, IRandomSources random)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        GameLog.Debug("Opening a match on {0} with {1} seats", map.Profile.Id, requests.Length);
+        return MatchSetup.Create(map, new NewMatchRequest(Settings, requests, seed), random);
     }
 
     /// <summary>The match's map.</summary>
