@@ -60,6 +60,21 @@ public sealed record SeatPerspective(MatchState State, SeatId Seat, ImmutableArr
     /// <param name="cell">The hex.</param>
     public bool KnowsFortifications(HexCell cell) => Explored.Contains(cell) || State.Control.GetValueOrDefault(cell) == Owner.Of(Seat);
 
+    /// <summary>Gives the infrastructure counts of a hex that the seat may know.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat knows the current counts of hexes it controls or has explored, and only the printed counts of the rest, so a refusal cannot tell it that an unseen airport was bombed.</para>
+    /// <para>When to use: When an order check judges a city, airport or seaport that the seat cannot see.</para>
+    /// <para>Expected outcome: The current counts, or the map's printed counts, or none for a hex that is not on the map.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the map is null.</para>
+    /// </remarks>
+    /// <param name="map">The loaded map.</param>
+    /// <param name="cell">The hex.</param>
+    public HexInfrastructure KnownInfrastructure(GameMap map, HexCell cell)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        return KnowsFortifications(cell) ? State.Infrastructure.GetValueOrDefault(cell) : map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? hex.Infrastructure : default;
+    }
+
     /// <summary>Tells whether the seat knows who controls a hex.</summary>
     /// <remarks>
     /// <para>Purpose: The seat knows when it has explored the hex or controls it, and every hex of any seat's home region is known too.</para>
