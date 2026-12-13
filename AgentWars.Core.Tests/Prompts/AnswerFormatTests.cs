@@ -1,0 +1,177 @@
+using System.Collections.Immutable;
+using System.Text.Json.Nodes;
+using AgentWars.Core.Briefings;
+using AgentWars.Core.CommanderTools;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Prompts;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Tests.Support;
+using AgentWars.Core.Text;
+using AgentWars.Core.Units;
+
+namespace AgentWars.Core.Tests.Prompts;
+
+/// <summary>Checks the JSON schema that holds a model to the answer's shape.</summary>
+/// <remarks>
+/// <para>Purpose: Compares the response format of every exported request that has one, and ports the reference's cases on the schema.</para>
+/// <para>When to use: Runs with the core tests.</para>
+/// <para>Expected outcome: Every response format is equal as text, and the schema follows its gates.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class AnswerFormatTests
+{
+    /// <summary>Compares every exported response format with the written one.</summary>
+    /// <remarks>
+    /// <para>Purpose: The parity check of the answer schema, including the order of its properties.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: 56 response formats, all equal as text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EveryExportedResponseFormatIsTheReferences()
+    {
+        List<string> differences = [];
+        int count = 0;
+        foreach (string name in ExportedAi.MatchNames)
+        {
+            ExportedAiMatch match = ExportedAi.Match(name);
+            (GameMap map, MatchState start) = AiStates.Start(match);
+            string[] names = AiStates.NamesOf(match);
+            foreach (ExportedAiStep step in ExportedConsultations.Consultations(match))
+            {
+                if (JsonNode.Parse(ExportedAi.Text(step.Json.GetProperty("request")))?["response_format"] is not { } wanted)
+                {
+                    continue;
+                }
+
+                count++;
+                string seatName = step.Json.GetProperty("seat").GetString() ?? string.Empty;
+                MatchState state = AiStates.Build(map, start, names, step.Before);
+                SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
+                CommanderView view = CommanderView.For(map, state, seat);
+                ToolFlags flags = ToolGroups.FlagsFor(ExportedPromptFacts.ListedTools(ExportedConsultations.SystemPrompt(step)));
+                IEnumerable<MatchUnit> own = view.Units.Where(unit => unit.Owner.Seat == seat);
+                EnvelopeGates gates = EnvelopeContract.GatesFor(flags, own.Any(unit => unit.Type == UnitType.Air), own.Any(unit => unit.Type == UnitType.Naval), own.Any(unit => unit.Type == UnitType.Missile));
+                string got = ReferenceJson.Write(AnswerSchema.ResponseFormat(gates));
+                string expected = ReferenceJson.Write(wanted);
+                if (!string.Equals(got, expected, StringComparison.Ordinal))
+                {
+                    int at = 0;
+                    while (at < got.Length && at < expected.Length && got[at] == expected[at])
+                    {
+                        at++;
+                    }
+
+                    differences.Add($"{name} turn {step.Json.GetProperty("turn").GetInt32()} {seatName} at {at}: got [{got[Math.Max(0, at - 60)..Math.Min(got.Length, at + 100)]}] expected [{expected[Math.Max(0, at - 60)..Math.Min(expected.Length, at + 100)]}]");
+                }
+            }
+        }
+
+        Assert.Equal(56, count);
+        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(3)));
+    }
+
+    /// <summary>Returns the schema of a set of gates.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shortens the cases below.</para>
+    /// <para>When to use: By the cases below.</para>
+    /// <para>Expected outcome: The object schema inside the response format.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="gates">The gates of the answer.</param>
+    private static JsonObject SchemaOf(EnvelopeGates gates) => AnswerSchema.ResponseFormat(gates)["json_schema"]?["schema"]?.AsObject() ?? throw new InvalidOperationException("No schema.");
+
+    /// <summary>Checks that the schema is closed, lists the gated fields in order and requires the right ones.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the reference's cases on the shape of the schema.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The properties follow the field order, posture is required when offered, and the optional fields are not.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheSchemaListsTheGatedFieldsInOrder()
+    {
+        EnvelopeGates all = new(true, true, true) { IncludeMissileActions = true, IncludeCampaignTarget = true, IncludeOperations = true, IncludePosture = true };
+        JsonObject response = AnswerSchema.ResponseFormat(all);
+        Assert.Equal("json_schema", (string?)response["type"]);
+        Assert.False((bool?)response["json_schema"]?["strict"]);
+        JsonObject schema = SchemaOf(all);
+        Assert.Equal(EnvelopeContract.Fields(all), schema["properties"]?.AsObject().Select(pair => pair.Key));
+        Assert.Equal(["strategy", "propaganda", "orders", "posture"], schema["required"]?.AsArray().Select(node => (string?)node));
+        Assert.False((bool?)schema["additionalProperties"]);
+        Assert.Equal("{\"type\":\"array\",\"items\":{\"type\":\"string\"}}", ReferenceJson.Write(schema["properties"]?["holdAutomaticFireAgainst"]));
+        Assert.Equal("{\"type\":\"string\",\"enum\":[\"overland\",\"maritime\",\"strangle\",\"blitz\"]}", ReferenceJson.Write(schema["properties"]?["posture"]));
+        Assert.Equal("{\"type\":\"string\"}", ReferenceJson.Write(schema["properties"]?["campaignTarget"]));
+        JsonObject bare = SchemaOf(new EnvelopeGates(false, false, false));
+        Assert.Equal(["strategy", "propaganda", "orders"], bare["required"]?.AsArray().Select(node => (string?)node));
+        Assert.DoesNotContain("posture", bare["properties"]?.AsObject().Select(pair => pair.Key) ?? []);
+    }
+
+    /// <summary>Checks the operations rows, which are loose on purpose.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the reference's case that a bad operation stays a drop reason.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: All five properties are strings, nothing is required, and there is no anyOf.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheOperationsRowsAreLoose()
+    {
+        JsonObject items = SchemaOf(new EnvelopeGates(false, false, false) { IncludeOperations = true })["properties"]?["operations"]?["items"]?.AsObject() ?? throw new InvalidOperationException();
+        Assert.Equal(["action", "option", "id", "objective", "method"], items["properties"]?.AsObject().Select(pair => pair.Key));
+        Assert.Empty(items["required"]?.AsArray() ?? []);
+        Assert.False(items.ContainsKey("anyOf"));
+        Assert.All(items["properties"]?.AsObject() ?? [], pair => Assert.Equal("{\"type\":\"string\"}", ReferenceJson.Write(pair.Value)));
+    }
+
+    /// <summary>Checks the order rows, the strike rows and the production rows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the reference's cases on the branches of each row.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: One branch for each action, two for a ranged attack, and four production actions.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheRowsHaveOneBranchForEachShape()
+    {
+        EnvelopeGates all = new(true, true, true);
+        JsonObject properties = SchemaOf(all)["properties"]?.AsObject() ?? throw new InvalidOperationException();
+        JsonArray orders = properties["orders"]?["items"]?["anyOf"]?.AsArray() ?? throw new InvalidOperationException();
+        Assert.Equal(8, orders.Count);
+        Assert.Equal(["assign_order", "cancel_order", "explicit_move", "ranged_attack", "ranged_attack", "embark", "transport_move", "disembark"], orders.Select(branch => (string?)branch?["properties"]?["action"]?["enum"]?[0]));
+        JsonObject assign = orders[0]?.AsObject() ?? throw new InvalidOperationException();
+        Assert.Equal(["action", "order"], assign["required"]?.AsArray().Select(node => (string?)node));
+        Assert.Equal(5, assign["properties"]?["order"]?["anyOf"]?.AsArray().Count);
+        Assert.Equal(["action", "targetHexCode"], orders[3]?["required"]?.AsArray().Select(node => (string?)node));
+        Assert.Equal(["action", "targetUnitId"], orders[4]?["required"]?.AsArray().Select(node => (string?)node));
+        Assert.Equal(2, properties["airStrikes"]?["items"]?["anyOf"]?.AsArray().Count);
+        JsonArray production = properties["productionOrders"]?["items"]?["anyOf"]?.AsArray() ?? throw new InvalidOperationException();
+        Assert.Equal(4, production.Count);
+        Assert.Contains("fortification", ReferenceJson.Write(production[0]), StringComparison.Ordinal);
+        Assert.Equal(["action", "unitId"], production[3]?["required"]?.AsArray().Select(node => (string?)node));
+        JsonObject plain = SchemaOf(new EnvelopeGates(false, false, false) { IncludeStandingOrderActions = false, IncludeNavalActions = false })["properties"]?["orders"]?["items"]?.AsObject() ?? throw new InvalidOperationException();
+        Assert.Equal(["explicit_move", "ranged_attack", "ranged_attack"], plain["anyOf"]?.AsArray().Select(branch => (string?)branch?["properties"]?["action"]?["enum"]?[0]));
+    }
+
+    /// <summary>Checks that every parameter a callback event teaches is in the schema.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the reference's case that the schema and the callback text agree.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The events are the taught events, and each parameter name appears in the params object.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheCallbackRowsMatchTheTaughtEvents()
+    {
+        JsonObject row = SchemaOf(new EnvelopeGates(false, false, false))["properties"]?["callbacks"]?["items"]?.AsObject() ?? throw new InvalidOperationException();
+        Assert.Equal(CallbackVocabularyText.Taught.Select(taught => taught.Event), row["properties"]?["event"]?["enum"]?.AsArray().Select(node => (string?)node));
+        JsonObject parameters = row["properties"]?["params"]?["properties"]?.AsObject() ?? throw new InvalidOperationException();
+        foreach (string name in new[] { "n", "unitId", "side", "severity", "targetType", "hex" })
+        {
+            Assert.True(parameters.ContainsKey(name));
+        }
+
+        Assert.Equal(["event"], row["required"]?.AsArray().Select(node => (string?)node));
+    }
+}

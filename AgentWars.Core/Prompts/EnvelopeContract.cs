@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Text.Json.Nodes;
 using AgentWars.Core.Campaigns;
+using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Memories;
 using AgentWars.Core.Text;
@@ -119,6 +120,54 @@ public static class EnvelopeContract
             "operations" => gates.IncludeOperations,
             "posture" => gates.IncludePosture,
             _ => false,
+        })];
+    }
+
+    /// <summary>Builds the gates of a consultation's answer from what the seat has and what its tools allow.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the prompt text and the answer schema on the same gates.</para>
+    /// <para>When to use: Called by the system prompt and the schema's caller.</para>
+    /// <para>Expected outcome: Gates with the campaign, operation and posture fields on when orders are on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="flags">The tool flags</param>
+    /// <param name="hasAir">Whether the seat owns an air unit</param>
+    /// <param name="hasNaval">Whether the seat owns a ship</param>
+    /// <param name="hasMissile">Whether the seat owns a missile</param>
+    public static EnvelopeGates GatesFor(ToolFlags flags, bool hasAir, bool hasNaval, bool hasMissile)
+    {
+        ArgumentNullException.ThrowIfNull(flags);
+        return new EnvelopeGates(hasAir, flags.MemoryEnabled, flags.ProductionEnabled)
+        {
+            IncludeMissileActions = hasMissile,
+            IncludeStandingOrderActions = flags.OrdersEnabled,
+            IncludeNavalActions = hasNaval,
+            IncludeCampaignTarget = flags.OrdersEnabled,
+            IncludeOperations = flags.OrdersEnabled,
+            IncludePosture = flags.OrdersEnabled,
+        };
+    }
+
+    /// <summary>Lists the order actions that an answer may carry.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the prompt and the schema one list.</para>
+    /// <para>When to use: Called when the answer schema is written.</para>
+    /// <para>Expected outcome: The action names in the reference's order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="includeNaval">Whether ship actions are legal</param>
+    /// <param name="includeStanding">Whether standing orders are legal</param>
+    /// <param name="includeAir">Whether an air unit may embark</param>
+    public static ImmutableArray<string> LegalOrderActions(bool includeNaval, bool includeStanding, bool includeAir)
+    {
+        GameLog.Trace("Listing the legal order actions");
+        string[] shared = ["explicit_move", "ranged_attack", "embark", "transport_move", "disembark"];
+        IEnumerable<string> actions = includeStanding ? ["assign_order", "cancel_order", .. shared] : shared;
+        return [.. actions.Where(action => action switch
+        {
+            "transport_move" => includeNaval,
+            "embark" or "disembark" => includeNaval || includeAir,
+            _ => true,
         })];
     }
 

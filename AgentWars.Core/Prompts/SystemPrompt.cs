@@ -85,15 +85,7 @@ public static class SystemPrompt
             sidesSeats,
             view.Units.Any(unit => unit.Owner.Seat is null),
             view.Units.Any(unit => unit.IsMercenary));
-        var envelope = new EnvelopeGates(hasAir, flags.MemoryEnabled, flags.ProductionEnabled)
-        {
-            IncludeMissileActions = hasMissile,
-            IncludeStandingOrderActions = flags.OrdersEnabled,
-            IncludeNavalActions = hasNaval,
-            IncludeCampaignTarget = gates.CampaignEnabled,
-            IncludeOperations = gates.OperationsEnabled,
-            IncludePosture = gates.OperationsEnabled,
-        };
+        EnvelopeGates envelope = EnvelopeContract.GatesFor(flags, hasAir, hasNaval, hasMissile);
         string submitMemory = flags.MemoryEnabled
             ? " Use optional \"memoryUpdates\" for memory writes/deletes (applied from JSON only; there are no memory_write or memory_delete tools)."
             : " When Memory tools are not listed above, omit \"memoryUpdates\" or use []; any entries are ignored.";

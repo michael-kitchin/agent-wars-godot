@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Text.RegularExpressions;
 using AgentWars.Core.Briefings;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Prompts;
@@ -16,7 +15,7 @@ namespace AgentWars.Core.Tests.Prompts;
 /// <para>Expected outcome: All 140 prompts are equal as text.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-public sealed partial class SystemPromptTests
+public sealed class SystemPromptTests
 {
     /// <summary>Compares every exported system prompt with the written one.</summary>
     /// <remarks>
@@ -42,7 +41,7 @@ public sealed partial class SystemPromptTests
                 MatchState state = AiStates.Build(map, start, names, step.Before);
                 SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
                 string expected = ExportedConsultations.SystemPrompt(step);
-                ImmutableArray<string> tools = ListedTools(expected);
+                ImmutableArray<string> tools = ExportedPromptFacts.ListedTools(expected);
                                 string label = $"{name} turn {step.Json.GetProperty("turn").GetInt32()} {seatName}";
                 string got = SystemPrompt.Build(new SystemPromptInput(CommanderView.For(map, state, seat), tools, Structured(expected), true));
                 if (!string.Equals(got, expected, StringComparison.Ordinal))
@@ -55,29 +54,6 @@ public sealed partial class SystemPromptTests
         Assert.Equal(140, count);
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(3)));
     }
-
-    /// <summary>Reads the tools that an exported prompt lists.</summary>
-    /// <remarks>
-    /// <para>Purpose: A consultation may run without tools, so the list is read from the prompt itself.</para>
-    /// <para>When to use: By the test above.</para>
-    /// <para>Expected outcome: The tool names in the order listed.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="prompt">The exported system prompt.</param>
-    private static ImmutableArray<string> ListedTools(string prompt) =>
-        ExportedConsultations.Section(prompt, "# Available Tools") is { } body
-            ? [.. body.Split('\n').Select(line => ToolLine().Match(line)).Where(match => match.Success).Select(match => match.Groups[1].Value)]
-            : [];
-
-    /// <summary>Matches a numbered tool line.</summary>
-    /// <remarks>
-    /// <para>Purpose: Finds the name of a listed tool.</para>
-    /// <para>When to use: By <c>ListedTools</c>.</para>
-    /// <para>Expected outcome: A pattern whose first group is the name.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    [GeneratedRegex(@"^\d+\. ([a-z_]+)\(")]
-    private static partial Regex ToolLine();
 
     /// <summary>Tells whether a prompt asks for structured outputs.</summary>
     /// <remarks>

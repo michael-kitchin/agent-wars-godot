@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Text.RegularExpressions;
 using AgentWars.Core.Briefings;
 using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Maps;
@@ -19,7 +18,7 @@ namespace AgentWars.Core.Tests.Prompts;
 /// <para>Expected outcome: Every opening message is equal to the exported one.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-public sealed partial class ConsultationTextTests
+public sealed class ConsultationTextTests
 {
     /// <summary>The fields of the repair schema in the order the test expects.</summary>
     /// <remarks>
@@ -87,7 +86,7 @@ public sealed partial class ConsultationTextTests
                 SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
                 CommanderView view = CommanderView.For(map, state, seat);
                 string expected = ExportedConsultations.PromptMessage(step, 2).TrimEnd('\n').Split('\n')[^1];
-                ImmutableArray<string> tools = [.. ToolLine().Matches(ExportedConsultations.Section(ExportedConsultations.SystemPrompt(step), "# Available Tools") ?? string.Empty).Select(match => match.Groups[1].Value)];
+                ImmutableArray<string> tools = ExportedPromptFacts.ListedTools(ExportedConsultations.SystemPrompt(step));
                 ToolFlags flags = ToolGroups.FlagsFor(tools);
                 IEnumerable<MatchUnit> own = view.Units.Where(unit => unit.Owner.Seat == seat);
                 var envelope = new EnvelopeGates(own.Any(unit => unit.Type == UnitType.Air), flags.MemoryEnabled, flags.ProductionEnabled)
@@ -112,16 +111,6 @@ public sealed partial class ConsultationTextTests
         Assert.Equal(140, count);
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(3)));
     }
-
-    /// <summary>Matches a numbered tool line of the exported prompt.</summary>
-    /// <remarks>
-    /// <para>Purpose: Reads the listed tools.</para>
-    /// <para>When to use: By the test of the opening message.</para>
-    /// <para>Expected outcome: A pattern whose first group is the tool name.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    [GeneratedRegex(@"(?m)^\d+\. ([a-z_]+)\(")]
-    private static partial Regex ToolLine();
 
     /// <summary>Checks that no opening message repeats a rule of the system prompt.</summary>
     /// <remarks>
