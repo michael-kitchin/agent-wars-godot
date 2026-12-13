@@ -30,6 +30,15 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public string Relief { get; init; } = "default";
 
+    /// <summary>Whether the relief option was given.</summary>
+    /// <remarks>
+    /// <para>Purpose: A given relief wins over the saved choice and is not saved.</para>
+    /// <para>When to use: When a match starts.</para>
+    /// <para>Expected outcome: True only when <c>relief=</c> was on the command line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ReliefGiven { get; init; }
+
     /// <summary>The view name.</summary>
     /// <remarks>
     /// <para>Purpose: <c>wide</c>, <c>middle</c> or <c>close</c>.</para>
@@ -270,7 +279,7 @@ public sealed record MapLaunchOptions
             case "map" when value.Length > 0:
                 return options with { MapId = value, ProofRequested = true };
             case "relief" when value is "off" or "default" or "high":
-                return options with { Relief = value, ProofRequested = true };
+                return options with { Relief = value, ReliefGiven = true, ProofRequested = true };
             case "view" when value is "wide" or "middle" or "close":
                 return options with { View = value, ProofRequested = true };
             case "look" when value.Length > 0:

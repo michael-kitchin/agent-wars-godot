@@ -180,6 +180,34 @@ internal sealed partial class MatchMap : Node3D
         _playback.Show(moment);
     }
 
+    /// <summary>Gives the corners of what the camera shows, in world units.</summary>
+    /// <remarks>
+    /// <para>Purpose: The minimap draws the outline.</para>
+    /// <para>When to use: Each frame, by the minimap.</para>
+    /// <para>Expected outcome: Four corners.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public System.Collections.Immutable.ImmutableArray<(double X, double Z)> Footprint() => CameraFootprint.Corners(_rig.Pose, _rig.Aspect);
+
+    /// <summary>The map's surface.</summary>
+    /// <remarks>
+    /// <para>Purpose: The minimap paints from it.</para>
+    /// <para>When to use: After <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The surface.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapSurface Surface => _scene.Ground.Surface;
+
+    /// <summary>Changes the relief and refits every layer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Settings dialog applies at once to the terrain, coins, marks and lines.</para>
+    /// <para>When to use: When the player picks a value.</para>
+    /// <para>Expected outcome: Everything follows the new height.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="relief">The choice.</param>
+    public void SetRelief(ReliefExaggeration relief) => _scene.SetRelief(relief);
+
     /// <summary>Removes the lines and marks of a playback.</summary>
     /// <remarks>
     /// <para>Purpose: The new view is drawn right after.</para>

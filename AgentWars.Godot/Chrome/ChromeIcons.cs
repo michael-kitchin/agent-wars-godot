@@ -117,6 +117,41 @@ internal static class ChromeIcons
         return texture;
     }
 
+    /// <summary>The picture of a radio mark in a menu.</summary>
+    /// <remarks>
+    /// <para>Purpose: The built-in radio marks nearly vanish on the dark menus. This one is a light ring, with a gold dot when chosen.</para>
+    /// <para>When to use: As the radio icons of the theme's popup menu.</para>
+    /// <para>Expected outcome: A texture of 16 by 16 pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="chosen">Whether the item is chosen.</param>
+    public static ImageTexture Radio(bool chosen)
+    {
+        string name = chosen ? "radio-on" : "radio-off";
+        if (Made.TryGetValue(name, out ImageTexture? known))
+        {
+            return known;
+        }
+
+        const int side = 16;
+        Image image = Image.CreateEmpty(side, side, false, Image.Format.Rgba8);
+        for (int y = 0; y < side; y++)
+        {
+            for (int x = 0; x < side; x++)
+            {
+                float distance = MathF.Sqrt(MathF.Pow(x + 0.5f - (side / 2f), 2f) + MathF.Pow(y + 0.5f - (side / 2f), 2f));
+                float ring = Math.Clamp(1f - MathF.Abs(distance - 6.5f), 0f, 1f);
+                float dot = chosen ? Math.Clamp(3.8f - distance, 0f, 1f) : 0f;
+                Color color = dot > ring ? new Color(0.949f, 0.757f, 0.306f, dot) : new Color(0.718f, 0.769f, 0.831f, ring);
+                image.SetPixel(x, y, color);
+            }
+        }
+
+        var texture = ImageTexture.CreateFromImage(image);
+        Made[name] = texture;
+        return texture;
+    }
+
     /// <summary>Makes an icon, or returns the one made earlier.</summary>
     /// <remarks>
     /// <para>Purpose: Draws each segment as a line with a width of about two pixels and soft edges.</para>

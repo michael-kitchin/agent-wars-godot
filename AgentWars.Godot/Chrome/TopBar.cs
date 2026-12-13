@@ -22,6 +22,15 @@ internal sealed partial class TopBar : PanelContainer
     /// <summary>The box that holds the seat chips.</summary>
     private readonly HBoxContainer _chips = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
+    /// <summary>The button that opens the Settings dialog.</summary>
+    /// <remarks>
+    /// <para>Purpose: Settings opens from the top bar.</para>
+    /// <para>When to use: The chrome listens to its press.</para>
+    /// <para>Expected outcome: A button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Button SettingsButton { get; } = new() { Text = "Settings", Name = "Settings", FocusMode = FocusModeEnum.None };
+
     /// <summary>Gets the Ready button.</summary>
     /// <remarks>
     /// <para>Purpose: The game client listens to its presses.</para>
@@ -49,6 +58,7 @@ internal sealed partial class TopBar : PanelContainer
         row.AddChild(when);
         _chips.AddThemeConstantOverride("separation", 20);
         row.AddChild(_chips);
+        row.AddChild(SettingsButton);
         row.AddChild(ReadyControl);
         AddChild(row);
     }

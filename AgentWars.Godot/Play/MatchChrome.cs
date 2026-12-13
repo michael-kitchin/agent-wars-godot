@@ -49,6 +49,12 @@ internal sealed partial class MatchChrome : Control
     /// <summary>The dice chips of a playback.</summary>
     private readonly DiceChipLayer _chips = new() { Name = "DiceChips" };
 
+    /// <summary>The Settings dialog.</summary>
+    private readonly SettingsDialog _settings = new() { Name = "Settings" };
+
+    /// <summary>The minimap.</summary>
+    private readonly MinimapPanel _minimap = new() { Name = "Minimap" };
+
     /// <summary>Whether a playback is on the map.</summary>
     private bool _playing;
 
@@ -145,11 +151,15 @@ internal sealed partial class MatchChrome : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_chips);
+        AddChild(_minimap);
         AddChild(_bar);
         AddChild(_console);
         AddChild(_panel);
         AddChild(_toast);
         AddChild(_popups);
+        AddChild(_settings);
+        _bar.SettingsButton.Pressed += _settings.Toggle;
+        _settings.ReliefChosen += relief => ReliefChosen?.Invoke(relief);
         _panel.DismissPressed += OnDismissPressed;
         _panel.OrderCancelRequested += unit => OrderCancelled?.Invoke(unit, Drafts.Has(unit));
         _console.Orders.CancelPressed += row => OrderCancelled?.Invoke(row.Unit, row.IsDraft);
@@ -220,6 +230,7 @@ internal sealed partial class MatchChrome : Control
         _map = map;
         _atlas ??= FlagAtlas.Load(map);
         _board = board;
+        _minimap.ShowBoard(board);
         _view = view;
         _seats = seats;
         _viewer = viewer;
@@ -229,6 +240,43 @@ internal sealed partial class MatchChrome : Control
         Redraw();
         RefreshPanel();
     }
+
+    /// <summary>Raised when the player picks a relief value in Settings.</summary>
+    /// <remarks>
+    /// <para>Purpose: The game client applies it to the map and keeps it.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised for each pick.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<AgentWars.Presentation.Surface.ReliefExaggeration>? ReliefChosen;
+
+    /// <summary>The minimap.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client joins it to the map and feeds it each shown board.</para>
+    /// <para>When to use: After the chrome is in the tree.</para>
+    /// <para>Expected outcome: The chrome's one minimap.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MinimapPanel Minimap => _minimap;
+
+    /// <summary>Shows the relief choice in use in the Settings dialog.</summary>
+    /// <remarks>
+    /// <para>Purpose: The dialog must match what the map draws.</para>
+    /// <para>When to use: When a match starts.</para>
+    /// <para>Expected outcome: The dialog shows the value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="relief">The value in use.</param>
+    public void ShowRelief(AgentWars.Presentation.Surface.ReliefExaggeration relief) => _settings.Show(relief);
+
+    /// <summary>Gives the left edge of the console.</summary>
+    /// <remarks>
+    /// <para>Purpose: The minimap keeps clear of it.</para>
+    /// <para>When to use: Each frame, by the minimap.</para>
+    /// <para>Expected outcome: A position in pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public float ConsoleLeft() => _console.Position.X;
 
     /// <summary>The layer that draws dice chips.</summary>
     /// <remarks>

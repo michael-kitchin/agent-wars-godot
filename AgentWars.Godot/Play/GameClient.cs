@@ -90,6 +90,9 @@ public sealed partial class GameClient : Node
     /// <summary>The queue that plays each turn on the map before its view shows.</summary>
     private PlaybackRunner? _runner;
 
+    /// <summary>The player's saved display choices.</summary>
+    private ClientSettings _settings = null!;
+
     /// <summary>The first-view target of the <c>look</c> option.</summary>
     private HexCell? _look;
 
@@ -124,6 +127,7 @@ public sealed partial class GameClient : Node
     public override void _Ready()
     {
         _options = MapLaunchOptions.Parse(OS.GetCmdlineUserArgs());
+        _settings = ClientSettings.Load();
         foreach (string problem in _options.Problems)
         {
             GameLog.Error(new ArgumentException(problem), "Launch option problem");
@@ -296,7 +300,7 @@ public sealed partial class GameClient : Node
         _step = "Reading the map data";
         _startCancellation = new CancellationTokenSource();
         CancellationToken token = _startCancellation.Token;
-        MapLaunchOptions options = _options with { MapId = summary.Id };
+        MapLaunchOptions options = _options with { MapId = summary.Id, Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) };
         string packs = _packs;
         var request = new LocalMatchRequest(model.ToSeatRequests(), _options.Seed ?? (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue), _options.Matches);
         bool observe = model.ObserveOnly;
@@ -408,6 +412,16 @@ public sealed partial class GameClient : Node
             _chrome.RefreshPanel();
         };
         _chrome.OrderCancelled += (unit, isDraft) => _orders.Cancel(unit, isDraft);
+        _chrome.ShowRelief(AgentWars.Godot.Terrain.MapLoader.ParseRelief(_options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief)));
+        _chrome.ReliefChosen += relief =>
+        {
+            _map.SetRelief(relief);
+            if (!_options.ReliefGiven)
+            {
+                _settings.Save(relief);
+            }
+        };
+        _chrome.Minimap.Attach(_map.Surface, _map.Footprint, _chrome.ConsoleLeft);
         _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn));
         _loading.Visible = false;
         GameLog.Info("Match on {0} started", started.Loaded.Map.Profile.Id);

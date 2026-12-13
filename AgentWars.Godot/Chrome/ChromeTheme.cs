@@ -59,6 +59,11 @@ internal static class ChromeTheme
         theme.SetStylebox("panel", "PopupMenu", Box(ChromeColors.Panel, ChromeColors.Border, 2, 1));
         theme.SetColor("font_color", "PopupMenu", ToColor(ChromeColors.Text));
         theme.SetColor("font_hover_color", "PopupMenu", ToColor(ChromeColors.Text));
+        foreach (string icon in new[] { "radio_checked", "radio_unchecked", "radio_checked_disabled", "radio_unchecked_disabled" })
+        {
+            theme.SetIcon(icon, "PopupMenu", ChromeIcons.Radio(icon.Contains("_checked", StringComparison.Ordinal) && !icon.Contains("unchecked", StringComparison.Ordinal)));
+        }
+
         theme.SetStylebox("hover", "PopupMenu", Box(ChromeColors.ButtonFace, ChromeColors.ButtonFace, 2, 0));
         return theme;
     }
