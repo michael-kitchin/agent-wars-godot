@@ -140,7 +140,27 @@ internal sealed partial class MatchChrome : Control
     /// <para>Expected outcome: Empty until an order is drafted.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public OrderDrafts Drafts { get; set; } = OrderDrafts.Empty;
+    public OrderDrafts Drafts
+    {
+        get => _drafts;
+        set
+        {
+            _drafts = value;
+            _rowsDirty = true;
+        }
+    }
+
+    /// <summary>The drafts last given.</summary>
+    private OrderDrafts _drafts = OrderDrafts.Empty;
+
+    /// <summary>Whether the Orders tab's rows must be worked out again at the next redraw.</summary>
+    /// <remarks>
+    /// <para>Purpose: The once-a-second redraw only keeps times current, and the rows change with a view, a playback or a draft.</para>
+    /// <para>When to use: Set when one of those changes, cleared when the rows are made.</para>
+    /// <para>Expected outcome: True until the next redraw.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool _rowsDirty = true;
 
     /// <summary>The target that the strike list shows.</summary>
     /// <remarks>
@@ -298,6 +318,7 @@ internal sealed partial class MatchChrome : Control
         _viewer = board.IsObserving ? null : viewer;
         _viewAs = board.IsObserving ? viewer : null;
         _waited = 0.0;
+        _rowsDirty = true;
         _dismissPending = null;
         _dismissSent = false;
         Redraw();
@@ -363,6 +384,7 @@ internal sealed partial class MatchChrome : Control
     {
         _playing = playing;
         _playingTurn = turn;
+        _rowsDirty = true;
         Redraw();
         RefreshPanel();
     }
@@ -412,10 +434,14 @@ internal sealed partial class MatchChrome : Control
             _input.Enabled = ready.Mode is ReadyMode.Ready or ReadyMode.AiThinking;
         }
         ImmutableArray<SeatReadiness> active = [.. readiness.Where(seat => !seat.IsKnockedOut && seat.Seat != _viewer)];
-        ImmutableArray<ImmutableArray<OrderRow>> groups = OrderRows.Of(_map, _view, Drafts);
-        _groups = groups;
-        _console.Orders.Show(groups, _atlas ?? FlagAtlas.Load(_map), _input?.Selection ?? UnitSelection.Empty);
-        _console.Show(_viewer is null, OrderRows.CountOf(groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
+        if (_rowsDirty || _groups.IsDefault)
+        {
+            _rowsDirty = false;
+            _groups = OrderRows.Of(_map, _view, Drafts);
+            _console.Orders.Show(_groups, _atlas ?? FlagAtlas.Load(_map), _input?.Selection ?? UnitSelection.Empty);
+        }
+
+                _console.Show(_viewer is null, OrderRows.CountOf(_groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
     }
 
     /// <summary>The order rows last shown.</summary>

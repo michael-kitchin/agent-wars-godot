@@ -92,6 +92,46 @@ public sealed class TopBarModel
     /// </remarks>
     public string Turn { get; }
 
+    /// <summary>Tells whether another model draws the same bar.</summary>
+    /// <remarks>
+    /// <para>Purpose: The bar is redrawn once a second so that a waiting time stays current, but nothing in it shows that time, so rebuilding its controls for an equal look only costs a frame.</para>
+    /// <para>When to use: By the bar before it rebuilds.</para>
+    /// <para>Expected outcome: True when the chips (apart from the status sentence), readouts, view choices, date and turn are all equal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="other">The model last drawn, or null.</param>
+    public bool HasSameLook(TopBarModel? other) =>
+        other is not null
+        && Date == other.Date
+        && Turn == other.Turn
+        && Chips.SequenceEqual(other.Chips, SameChip.Instance)
+        && Readouts.SequenceEqual(other.Readouts)
+        && ViewAs.SequenceEqual(other.ViewAs);
+
+    /// <summary>Compares chips by what the bar draws.</summary>
+    /// <remarks>
+    /// <para>Purpose: A chip's status sentence holds the waiting time, which the bar does not show.</para>
+    /// <para>When to use: By <see cref="HasSameLook"/>.</para>
+    /// <para>Expected outcome: Chips that differ only in <see cref="TopBarChip.StatusText"/> are equal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private sealed class SameChip : IEqualityComparer<TopBarChip>
+    {
+        /// <summary>The one comparer.</summary>
+        public static readonly SameChip Instance = new();
+
+        /// <summary>Compares two chips.</summary>
+        /// <param name="x">The first chip.</param>
+        /// <param name="y">The second chip.</param>
+        /// <returns>Whether the bar draws them alike.</returns>
+        public bool Equals(TopBarChip? x, TopBarChip? y) => x is null || y is null ? x is null && y is null : x with { StatusText = string.Empty } == y with { StatusText = string.Empty };
+
+        /// <summary>Gives a hash of what the bar draws.</summary>
+        /// <param name="obj">The chip.</param>
+        /// <returns>The hash.</returns>
+        public int GetHashCode(TopBarChip obj) => HashCode.Combine(obj.Seat, obj.Name, obj.Status, obj.IsYou, obj.KnockoutTurn);
+    }
+
     /// <summary>Builds the model of a view.</summary>
     /// <remarks>
     /// <para>Purpose: Joins the view's seat summaries, the readiness of each seat and the calendar.</para>

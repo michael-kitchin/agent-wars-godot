@@ -61,6 +61,26 @@ public sealed class PanelModelTests
         Assert.Equal("/turn", bar.Readouts[0].Suffix);
     }
 
+    /// <summary>A waiting time does not change the look of the bar, but a status does.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client redraws every second and skips the rebuild when the look is equal.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Models that differ only in the seconds are alike, and one with another ready seat is not.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheBarLooksTheSameWhileOnlyTheSecondsRun()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MatchView view = OpeningMatch.ViewOf(map, OpeningMatch.Start(map, false, SeatKind.Ai, SeatKind.Human, SeatKind.Ai), 2);
+        SeatReadiness[] waiting = [new(new SeatId(1), SeatKind.Ai, false, false), new(new SeatId(2), SeatKind.Human, false, false), new(new SeatId(3), SeatKind.Ai, false, false)];
+        SeatReadiness[] oneReady = [new(new SeatId(1), SeatKind.Ai, true, false), new(new SeatId(2), SeatKind.Human, false, false), new(new SeatId(3), SeatKind.Ai, false, false)];
+        TopBarModel first = TopBarModel.Create(map, view, waiting, new SeatId(2), 5);
+        Assert.True(first.HasSameLook(TopBarModel.Create(map, view, waiting, new SeatId(2), 6)));
+        Assert.False(first.HasSameLook(TopBarModel.Create(map, view, oneReady, new SeatId(2), 5)));
+        Assert.False(first.HasSameLook(null));
+    }
+
     /// <summary>An observer's bar has the production and forces of every side and no home readouts.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the reference's null viewer.</para>

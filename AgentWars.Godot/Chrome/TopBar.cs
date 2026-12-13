@@ -219,8 +219,15 @@ internal sealed partial class TopBar : PanelContainer
     /// <param name="model">The bar's model.</param>
     public void Show(TopBarModel model)
     {
+        bool captions = Size.X >= CaptionWidth;
+        if (captions == _captions && model.HasSameLook(_model))
+        {
+            _model = model;
+            return;
+        }
+
         _model = model;
-        _captions = Size.X >= CaptionWidth;
+        _captions = captions;
         ViewAs.Show(model.ViewAs);
         _date.Text = model.Date;
         _turn.Text = model.Turn;
