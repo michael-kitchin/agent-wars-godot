@@ -79,8 +79,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 ## Known Deviations
 
-- Territory shows as a tint over whole hexes, home hexes are not marked, and fortification ticks and order lines take the brighter bar color. The borders, the home lines and the map colors above replace them in G4.1, where the interface is compared with the reference.
-- The scale and the outline in this seat's color around the selected hex are not built. The coins are drawn in the bar color with a lighter rim, and a pile shows up to three coins, where it must show two. The last-seen coin does not fade with age yet, no symbol is mirrored, the `¤` mark is not built, and the count badge is still to be compared with the reference. The client has to change for each of these in G4.1.
+- The scale is not built yet. The count badge and the ¤ mark use the engine's regular weight, where the reference uses bold. Coins are drawn 1.3 times larger than their placement radius, and carry a little glow, so that type and side read at the middle zoom, which the reference's flat 18 px markers do not need.
 - The direction of a unit symbol depends on whether its seat is human or AI, and not on the seat that plays or is viewed as. With one human this is what the reference does. With several humans, all of them face the human way, and a match with only AI seats mirrors side 1 too. The reference has one human and mirrors every other owner. The user chose this on December 13, 2026.
 - The map preview behind the new-game panel comes with the console and panels work (G4.2).
 - Place and city names, the coastline, national and state borders, roads and railways come with the short visual pass (G7.4). The preview requires them, and they can't be dropped.

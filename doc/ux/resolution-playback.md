@@ -95,7 +95,7 @@ Each client plays only its own seat's playback, and nobody waits for another cli
 
 ## Known Deviations
 
-- The client still places a chip above its hex, with a gold border, larger text and other greens and grays, and names the roller in words. The look above replaces this in G4.1, where the interface is compared with the reference.
+- The dice chip has the reference's border, colors and 10 px text, but it still sits above its hex and names the roller in words where the reference puts it just below the stack with a 6 px token.
 - Sight cue lines are left out, because the reference draws them only for observers of matches with that option, and the host has no match options yet.
 - The turn-update toast, the Reports tab entry and the sentence about unseen combat come with the console and panels work.
 - Skip and pause are not built, as in the reference.
