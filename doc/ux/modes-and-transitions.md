@@ -14,7 +14,7 @@ These are the modes after G4.1: Lobby (this client's own matches only), Strategi
 
 ### Lobby
 
-The new-game screen, in its final form: the map, two to the map's maximum of sides, each side's home with a randomize button, an Observe only choice and Start. See [new-game-dialog.md](new-game-dialog.md). The title screen, game options and map preview come later. A map's packs must be installed to be listed.
+The new-game screen, laid out as the reference's setup panel: the map, two to the map's maximum of sides, each side's home with a randomize button, an Observe only choice and Start. See [new-game-dialog.md](new-game-dialog.md). The title screen, game options and map preview come later. A map's packs must be installed to be listed.
 
 Start leads to a loading screen with the map's name, the current step (map data, terrain, starting the match), a moving indicator, and Cancel. Cancel frees what was loaded and returns to the lobby with its choices kept. A load error shows one sentence and Back.
 
@@ -30,11 +30,11 @@ Ready was pressed. The button reads Un-ready, with "Waiting on {n}" below it, wh
 
 ### Resolving
 
-The host is resolving the turn. The button reads Resolving. Nothing can be edited.
+The host is resolving the turn. The button reads "Ready" and is disabled, as in the reference. Nothing can be edited.
 
 ### Playback
 
-The turn's resolution plays on the map, stage by stage, with dice chips. The date block already shows the next turn. The button reads Playback with the turn number. Map gestures that change orders or the selection are ignored. Pan, zoom and right-click work, and the selection panel's close control clears the selection. Playback has no skip or pause. It ends when its last stage ends. A turn in which nothing happens goes straight to planning. See [resolution-playback.md](resolution-playback.md).
+The turn's resolution plays on the map, stage by stage, with dice chips. The date block already shows the next turn. The button still reads "Ready" and is disabled. Map gestures that change orders or the selection are ignored. Pan, zoom and right-click work, and the selection panel's close control clears the selection. Playback has no skip or pause. It ends when its last stage ends. A turn in which nothing happens goes straight to planning. See [resolution-playback.md](resolution-playback.md).
 
 ### Knocked Out
 
@@ -42,15 +42,15 @@ When a turn knocks this seat out and the match goes on, a dialog titled "You're 
 
 ### Observe
 
-A match with no human seat in play: a match started as Observe only, or after Watch the rest. The top bar says "Observing" and lists every seat. View as offers every side, and each seat still in the match. A knocked-out seat is disabled. The Orders tab is disabled, and selection and orders are off. A click selects the hex only.
+A match with no human seat in play: a match started as Observe only, or after Watch the rest. The top bar says "Observing" and lists every seat. View as offers "All sides, no fog" and then each seat. A knocked-out seat is disabled. The Orders tab is disabled, and selection and orders are off. A click selects the hex only.
 
-The button reads Next turn. It is enabled when every commander still in the match is ready and playback is over. The footer holds the checkbox "Start the next turn when every commander is ready", unticked at first. While it is ticked, the next turn starts by itself, and the camera frames the visible units once per turn.
+The button reads "Ready", as in the reference. It is enabled when every commander still in the match is ready and playback is over. The footer holds the checkbox "Start the next turn when every commander is ready", unticked at first. While it is ticked, the next turn starts by itself, and the camera frames the visible units once per turn.
 
 The host allows observing only when no human seat is still playing. See [../multiplayer-v1.md](../multiplayer-v1.md).
 
 ### Match Over
 
-A dialog with the winner and its numbered seat flag, or "No side won.", and New game. It opens after the last turn's playback. New game returns to the lobby. The full results screen with its standings table comes later.
+A dialog with the reference's heading and New game. The heading is "You placed {ordinal} of {n}." when this client played a seat, "{Winner} wins." with the winner's numbered seat flag when it only watched, or "No side won." It opens after the last turn's playback. New game returns to the lobby. The full results screen with its standings table comes later.
 
 ## Inputs and Responses
 
@@ -80,7 +80,7 @@ A dialog with the winner and its numbered seat flag, or "No side won.", and New 
 
 ## States
 
-Ready's four states and the checkbox are described in [console-command-bar.md](console-command-bar.md).
+Ready's states and the checkbox are described in [console-command-bar.md](console-command-bar.md).
 
 ## Invariants
 
@@ -110,7 +110,10 @@ The client plays one seat in G4.1. A seat that is not Ready shows as Planning in
 
 - Join, the title screen, the game menu, Battle offer, Battle, Annihilation, replay and the charts overlay are not built. They come with the milestones named in [../devleopment-plan-godot-v2.md](../devleopment-plan-godot-v2.md).
 - Scripted commanders never knock a side out or end a match, so the two dialogs have been seen only by opening them from a script.
-- The knocked-out and match-over dialogs are short. The reference's standings, placing text and model cost wait for the results screen.
+- The match-over dialog still reads "{Winner} won." for everyone, under a title of its own. The client's button still reads Resolving, Playback and Next turn, and View as offers "All sides". The wording above replaces these in G4.1, where the interface is compared with the reference.
+- The knocked-out dialog offers Leave, where the reference offers "End game" and then shows the standings. The user chose Leave, because the match may go on for others.
+- Waiting and Un-ready are not in the reference. They exist because several humans can be in one match.
+- The knocked-out and match-over dialogs are short, by the user's decision. The reference's standings, placing text and model cost wait for the results screen.
 - Playback has no sight cue lines, because the host has no match option for them.
 
 ## Open Questions

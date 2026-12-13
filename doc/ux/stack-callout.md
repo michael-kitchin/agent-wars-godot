@@ -12,12 +12,12 @@ Opens in Strategic planning, Waiting and Observe after a plain click on a coin o
 
 ## Information Displayed
 
-- One row per unit in the hex, ordered as the pile is. Each row shows the unit's origin flag, then its name.
+- One row per unit in the hex, sorted by side, then type, then name. Each row shows the unit's origin flag, then its name.
 - In a match of three or more seats, another seat's unit reads "{side} · {unit}" with the numbered seat flag before the side name. A two-seat match keeps the plain name. A Neutral unit uses its plain name.
-- Rows of this seat's units have a toggle that shows whether the unit is selected. Enemy rows have none.
-- A "+ All" control selects this seat's selectable units in the hex. While Shift is held it reads "+ All" and adds them, and a "- All" removes them.
-- A close control.
-- The callout is at least 200 px wide. It opens 12 px below and to the right of the click and shifts to stay inside the window.
+- Rows of this seat's units end with a toggle at the right edge: "+" when the unit is not selected, "-" when it is. Enemy rows have none.
+- A "+ All" control selects this seat's selectable units in the hex. While Shift is held, "- All" and "+ All" show side by side. "+ All" adds the units and "- All" removes them.
+- A close control (×) at the left of the same line.
+- The callout is 200 px wide. With the Transport tab it may grow to 280 px. It opens 12 px below and to the right of the click and shifts to stay inside the window.
 
 The origin flag of an enemy unit comes from the code that the host sent with the sighting. The birth hex and area name are never sent.
 
@@ -38,7 +38,7 @@ The origin flag of an enemy unit comes from the code that the host sent with the
 ## Invariants
 
 - Enemy units in the callout never become selected.
-- "+ All" and "- All" are never shown together: Shift decides which one shows.
+- "- All" shows only while Shift is held, next to "+ All".
 - A plain click on one stationary selectable unit never schedules the callout.
 - An embarked land unit is not selectable from the callout.
 - The callout only lists what this seat's view holds.
@@ -59,6 +59,8 @@ Toggles exist only on this seat's units. Another human's units read like any ene
 
 ## Known Deviations
 
+- The client still shows a heading with the number of units, toggles on the left with a check mark, and one All control. This changes in G4.1, where the interface is compared with the reference.
+- The numbered seat flag before a side's name is the user's decision.
 - The Transport tab, with boarding and landing, is not built yet. The rules and the cargo slot edit behind it are in the host, and G4.2 adds the tab.
 - The Bonuses tooltip on a flag or a single coin, with its birth lines, waits for the tooltips of the console and panels work.
 - The build popup does not exist yet, so the callout never closes it.

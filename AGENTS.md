@@ -22,6 +22,8 @@ The design rules in [doc/architecture-v1.md](doc/architecture-v1.md) do not bend
 - A client receives only what its seat may see, and the host validates every client request.
 - The Godot project is presentation and input. It holds no rules.
 
+One more rule binds everything that a player sees: **the interface matches the reference's.** It reproduces the look, feel, visual language and features of the Electron game, adapted only for the 3D map and Godot. The user's own decisions come first, then the reference, and the mockups decide only what the reference does not have. List every remaining difference with its reason, or ask. Read **The Interface Matches the Reference** in [doc/ux-specification.md](doc/ux-specification.md) before you design, build or review a screen.
+
 ## The Reference Build
 
 The reference is the Electron game at tag `v3.10.3` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3). A local clone usually sits beside this repository at `../agent-wars-public`. Its working tree may be newer than the tag, so read files at the tag, for example `git -C ../agent-wars-public show v3.10.3:doc/hybrid-ai.md`.
@@ -36,6 +38,7 @@ When you port behavior:
 
 - Read the reference document first, then the reference code to settle ambiguity. When the code shows a document here is wrong, correct the document.
 - Keep the behavior the same. The exceptions are the changes for several humans that [doc/multiplayer-v1.md](doc/multiplayer-v1.md) lists. Other rule changes and prompt changes wait until the core passes its parity gate ([doc/devleopment-plan-godot-v2.md](doc/devleopment-plan-godot-v2.md)).
+- For a screen or a map mark, take layout, icons, colors, type and wording from the reference's code (`src/renderer` and `static/`), and compare the result with the Electron game side by side.
 - Copy a bug you find in the reference instead of fixing it, and add it to **Reference Bugs Kept Until the End of the Port** in [doc/combat-rules-v4.md](doc/combat-rules-v4.md). Milestone G8.2 fixes them all.
 - Draw every random number through the host's random number interface, in the same order as the reference. Never use `Random.Shared` or Godot's random functions for game outcomes.
 - Use `CultureInfo.InvariantCulture` and `\n` line endings for any text a model, a save file, or a parity test reads. Compare strings with `StringComparison.Ordinal`.
@@ -238,7 +241,7 @@ Follow **Which Side Wins a Disagreement** in [doc/README.md](doc/README.md). In 
 
 - **Mechanics:** the reference code at `v3.10.3` wins until the core passes its parity gate. After that, the C# engine wins. Either way, the document gets fixed.
 - **Architecture:** once code exists, the code wins over the architecture document, except on the design rules above. Code that breaks one of those is a bug.
-- **UX:** the UX documents are normative for user-visible behavior. A mismatch is either a code bug or an intended behavior change, and the change that alters behavior also updates the document.
+- **UX:** the UX documents are normative for user-visible behavior. A mismatch is either a code bug or an intended behavior change, and the change that alters behavior also updates the document. The documents themselves follow the reference: one that departs from it without a reason under Known Deviations is wrong, so fix the document and the code.
 - **Naming:** when an identifier disagrees with rule 14, fix the identifier.
 
 ### What to Update in the Same Change

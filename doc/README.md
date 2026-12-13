@@ -19,8 +19,8 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md) | The port's three steps, their milestones and checks, the user's tasks, and open decisions (filename keeps the historical spelling) | **Current plan.** Supersedes the Godot plan v1.1 |
 | [architecture-v1.md](architecture-v1.md) | Projects, state ownership, host and protocol, threading, data, map rendering, the AI layer, verification and guardrails | **Target design,** with the solution, the map packs and their loader, hex geometry, the match state, the strategic turn, a host that plays the real match and writes it to a file, the OpenRouter client, the guardrail checks and the map proof built |
 | [multiplayer-v1.md](multiplayer-v1.md) | Human and AI seats in one match, the turn with several humans, which reference rules change, and open decisions | **Target design,** with the host, edits, views and knocked-out seats built, and new matches for any mix of seats built in the core |
-| [ux-specification.md](ux-specification.md) | What the Godot client shows and how it behaves: modes, the screen inventory against the reference UX suite, and the surfaces for several humans. Mockups are on the [design canvas](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB), with PNG copies in [.spec/mockups](../.spec/mockups/) | **Draft (G1),** with the December 11, 2026 decisions. Reference element documents apply until port ones exist |
-| [ui-style-guide.md](ui-style-guide.md) | Interface colors, the six seat colors, the numbered seat flag against the origin flag, and how the chrome is built in Godot | **Written for G4.1, being built** |
+| [ux-specification.md](ux-specification.md) | What the Godot client shows and how it behaves: modes, the screen inventory against the reference UX suite, and the surfaces for several humans. Mockups are on the [design canvas](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB), with PNG copies in [.spec/mockups](../.spec/mockups/) | **Draft (G1),** with the decisions up to December 13, 2026, including the rule that the interface matches the reference's. Reference element documents apply until port ones exist |
+| [ui-style-guide.md](ui-style-guide.md) | Interface colors, type and sizes from the reference, the six seat colors, the numbered seat flag against the origin flag, and how the chrome is built in Godot | **Written for G4.1, being built** |
 | [ux/modes-and-transitions.md](ux/modes-and-transitions.md) | The modes of the client after G4.1 and how a match moves between them | **Written for G4.1, being built** |
 | [ux/selection-model.md](ux/selection-model.md) | What a seat can select, and what clears or keeps the selection | **Written for G4.1, being built** |
 | [ux/input-map.md](ux/input-map.md) | Mouse and keyboard bindings, with Escape's order | **Written for G4.1, being built** |
@@ -28,12 +28,12 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/notifications-and-feedback.md](ux/notifications-and-feedback.md) | The feedback channels, and which exist | **Written for G4.1, being built** |
 | [ux/map-surface.md](ux/map-surface.md) | The 3D map, its camera, and what it draws from a view | **Written for G4.1, being built** |
 | [ux/map-overlays.md](ux/map-overlays.md) | Order lines, reach outlines and the marks of a resolved turn | **Written for G4.1, being built** |
-| [ux/minimap.md](ux/minimap.md) | The top-down picture with the camera outline | **Written for G4.1, being built** |
+| [ux/minimap.md](ux/minimap.md) | The top-down picture with the camera outline, and the map-mode tabs | **Written for G4.1, being built** |
 | [ux/resolution-playback.md](ux/resolution-playback.md) | The stages and dice of a resolved turn, and what an unseen part shows | **Written for G4.1, being built** |
 | [ux/stack-callout.md](ux/stack-callout.md) | The list of units in a hex, with origin flags | **Written for G4.1, being built** |
 | [ux/selection-panel.md](ux/selection-panel.md) | The panel for the selected units, their orders and the aim buttons | **Written for G4.1, being built** |
 | [ux/console.md](ux/console.md) | The docked console, its rail and footer | **Written for G4.1, being built** |
-| [ux/console-command-bar.md](ux/console-command-bar.md) | Ready and its four states, the aim buttons | **Written for G4.1, being built** |
+| [ux/console-command-bar.md](ux/console-command-bar.md) | Ready and its states, the aim buttons | **Written for G4.1, being built** |
 | [ux/orders-tab.md](ux/orders-tab.md) | The four groups of queued orders | **Written for G4.1, being built** |
 | [ux/top-bar.md](ux/top-bar.md) | Seat chips, View as, the date and Settings | **Written for G4.1, being built** |
 | [ux/new-game-dialog.md](ux/new-game-dialog.md) | Map, sides, homes, Observe and Start | **Written for G4.1, being built** |
@@ -50,7 +50,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 
 - **Rules and mechanics, before the core parity gate (G3):** the reference engine at tag `v3.10.3` is first authority. When a document here disagrees with it, the reference code is right and the document is fixed.
 - **Rules and mechanics, after the gate:** the C# engine in this repository is first authority, as `src/` is in the reference.
-- **User-visible behavior:** [ux-specification.md](ux-specification.md) is normative. For an element with no document in `ux/` yet, the reference element document applies, as changed by the specification. A mismatch is either a code bug or an intended change, and the change that alters behavior updates the document.
+- **User-visible behavior and look:** [ux-specification.md](ux-specification.md) is normative. Its section The Interface Matches the Reference orders the sources: the user's decisions, then the reference, then the mockups for what the reference lacks. A document that departs from the reference without a listed reason is itself wrong. For an element with no document in `ux/` yet, the reference element document applies, as changed by the specification. A mismatch is either a code bug or an intended change, and the change that alters behavior updates the document.
 - **Intent:** the game vision states intent. Where it disagrees with the combat rules on a number, the combat rules win.
 
 ---

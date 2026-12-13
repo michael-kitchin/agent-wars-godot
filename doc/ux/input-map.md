@@ -55,7 +55,7 @@ One thing closes per press:
 
 Escape never closes the new-game screen, the knocked-out dialog or the match-over dialog, which need an explicit choice. It also leaves an aim, a selection and a loading screen alone. Right-click clears an aim and a selection, and the loading screen has a Cancel button.
 
-The reference lets Escape turn off an aim and clear a selection before it closes a popup, and chooses Ignore on the battles list. Neither of those exists in this build: aims end by the pressed button or right-click, and there are no tactical battles yet.
+In the reference, too, Escape leaves an aim and a selection alone. It also chooses Ignore on the battles list, which comes with the battle milestone.
 
 ## States
 
@@ -92,7 +92,7 @@ Keys and clicks act on this client's seat only. No input is ever sent to another
 ## Known Deviations
 
 - The reference's Shift-drag zoom box, the T key (hex codes and production labels), the C, P, N and next-idle keys, and the chat keys wait for the console and panels work or later milestones.
-- Q, E and Home are new in the port, and the camera keys are built. Escape closes a battle of the map proof.
+- Q, E and Home are new in the port, for the camera that the user chose, and the camera keys are built. Enter on the new-game screen is new too. Escape closes a battle of the map proof.
 - The reference's keyboard zoom step is the map's zoom delta. The port's step is the camera's wheel step.
 
 ## Open Questions

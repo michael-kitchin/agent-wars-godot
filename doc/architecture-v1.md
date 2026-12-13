@@ -389,9 +389,11 @@ The picking test compares the picked cells with the golden `latLngToCell` values
 
 ### Cells, Territory and Fog
 
-Hex borders, territory tint, fog and selection are drawn by the terrain shader, from the baked cell-number texture, the border distance and a per-cell texture of colors and flags, so they lie on the relief without geometry of their own. A change of selection or fog updates only the flags texture. In a match the territory and fog come from the seat's view; the map proof still uses made-up sample content.
+Hex borders, territory, fog and selection are drawn by the terrain shader, from the baked cell-number texture, the border distance and a per-cell texture of colors and flags, so they lie on the relief without geometry of their own. A change of selection or fog updates only the flags texture. In a match the territory and fog come from the seat's view; the map proof still uses made-up sample content.
 
-The shader draws in this order: ground or water, the side tint, the border, the fog (30% toward gray, then darker) and the selection ring, which follows the border on both sides of it. The border line is at least a pixel and a half wide and 85% opaque.
+Territory is to be drawn as the reference draws it: a thick border in the controller's map color around each held hex, a dashed inner line for home hexes, and no tint ([ux/map-surface.md](ux/map-surface.md)). The shader does not do that yet. It still tints the whole hex in the side's color, which is how the map proof was built.
+
+Today the shader draws in this order: ground or water, the side tint, the border, the fog (30% toward gray, then darker) and the selection ring, which follows the border on both sides of it. The border line is at least a pixel and a half wide and 85% opaque.
 
 The shader finds the border in one of two ways, so that it has no stairs at any distance:
 

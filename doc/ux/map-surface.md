@@ -8,20 +8,26 @@ Show the world or a region as raised terrain, with the territory, fog, units and
 
 ## Availability
 
-Drawn from the moment the first view of a match arrives, until the match is left. The map proof of the earlier milestone draws the same terrain and stays available through its launch options. The new-game screen and the loading screen have no map behind them.
+Drawn from the moment the first view of a match arrives, until the match is left. The map proof of the earlier milestone draws the same terrain and stays available through its launch options. The new-game screen shows the preview of the chosen map behind its panel, as in the reference. The loading screen has no map behind it.
 
 ## Information Displayed
 
 - **Terrain and relief.** Raised ground from the elevation packs, with the terrain colors, dark hex edges and trees of the map look in [../ux-specification.md](../ux-specification.md), Map Look. The Relief exaggeration setting applies at once. Tokens hover above the ground at every setting.
-- **Territory.** A hex takes its controller's map color from [../ui-style-guide.md](../ui-style-guide.md), at the tint strengths of the map proof. Neutral and uncontrolled ground keep the terrain color.
-- **Fog.** When fog is on, a hex that this seat does not see now is grayed and darkened, and its terrain stays readable. A hex that this seat has not explored shows no controller. Observing every side draws no fog.
-- **Units.** Each unit is a coin in its seat's color with a raised rim and its type's symbol on top, hovering above the ground with a shadow below. A hex with several units shows one pile. The pile shows the top unit's symbol and a count badge. The count is the number of units that this seat can see in the hex. A hex that holds more than one owner draws its pile in gray with a dark symbol. A unit aboard a carrier is listed in its hex but has no coin of its own.
+- **Territory.** Borders show who controls a hex, and the terrain keeps its own color: no hex is tinted. The borders lie on the raised ground. The rules are the reference's (`resolveOwnershipBorderStyle`, `drawOutlinedHomeRegionOwnershipBorders`):
+  - Each hex that a seat controls, and whose controller this seat knows, has its whole outline drawn in the controller's map color from [../ui-style-guide.md](../ui-style-guide.md). The line is three times as wide as the normal hex edge, at least 2.7 px, and 75% opaque.
+  - Each home hex always has a solid outline with a dashed line inside it. The outline shows the controller, and is gray (`#b0b0b0`) when nobody controls the hex or this seat does not know who does. The dashed line shows whose home it is, in that seat's map color, or `#222222` when two or more homes share the hex. It is half as wide, 1.5 line widths further in, with dashes of 2.6 and gaps of 1.8 times its own width.
+  - A hex that Neutral holds has both lines too, in `#1F1F1F`. On a home hex the dashed line keeps the home's color.
+  - Any other hex keeps the normal dark edge.
+- **Fog.** When fog is on, a hex that this seat does not see now is grayed and darkened, and its terrain stays readable. A hex that this seat has not explored shows no controller, unless it is in a home region. Observing every side draws no fog.
+- **Units.** Each unit is a coin in its seat's map color with a raised white rim and its type's symbol on top, hovering above the ground with a shadow below. Neutral units are `#141414` with a `#D9D9D9` rim and symbol. A hex with two or more units shows two overlapping coins, the second 6 px right of and 3 px above the first, as the reference's two markers do, with the top unit's symbol on top and a count badge: a bold 13 px black number with a white halo at the upper right of the pile. A pile with a hired unit also shows `¤` in the same way, low on the top coin. The symbols are the reference's `static/units/*.svg` and face a direction that depends only on whether the owner is a human or an AI seat (`SeatSummary.Kind` in the view). A human seat's symbols are not mirrored, the way the reference draws its one human. Every AI seat's symbols are mirrored, and so are Neutral's, as in the reference. It is the same for every client, while playing and while observing, and a match with only AI seats mirrors them all. The last-seen coins, the dice chips' tokens and the toasts' inline marks follow the same rule. The selection panel's symbol is never mirrored, as in the reference. The count is the number of units that this seat can see in the hex. A hex that holds more than one owner draws its pile in gray (`#b0b0b0`) with a `#222222` symbol. A unit aboard a carrier is listed in its hex but has no coin of its own.
 - **Order of a pile.** Units are ordered by owner (this seat first, then the other seats in seat order, then Neutral), then by type (naval, air, armor, infantry, missile), then by name. The first unit is on top.
-- **Last seen.** An enemy that this seat saw earlier and cannot see now is drawn as a muted marker at its last known hex. A marker disappears when the hex is seen again.
-- **Airport and seaport marks.** As in the reference, the normal view shows one airplane (fill `#E8EEF6`, outline `#1A1F28`) on each explored hex that has any airport, and one anchor (fill `#6EB6F0`, outline `#0D1F35`) on each that has any seaport. There are no counts and no city mark. The glyph is 22% of the hex's width, a lone glyph is 1.2 times larger in area, a pair sits a tenth of the width apart on the diagonal with the airplane to the upper left, and the center is 14% of the width above the hex's center. Glyphs face the camera and stand above the ground, so a hill never cuts them.
+- **Last seen.** An enemy that this seat saw earlier and cannot see now is drawn as a see-through coin at its last known hex: at 50% for a hex last seen one turn ago, 30% at two turns, and not at all after that. A marker disappears when the hex is seen again.
+- **Airport and seaport marks.** As in the reference, the normal view shows one airplane (fill `#E8EEF6`, outline `#1A1F28`) on each explored hex that has any airport, and one anchor (fill `#6EB6F0`, outline `#0D1F35`) on each that has any seaport. There are no counts and no city mark. The glyph is 22% of the hex's width, a lone glyph is 1.2 times larger in area, the anchor is 1.03 times the airplane's size, a pair sits a tenth of the width apart on the diagonal with the airplane to the upper left, and the center is 14% of the width above the hex's center. Glyphs face the camera and stand above the ground, so a hill never cuts them.
 - **Close view.** When one hex fills 80% of the view, until it falls to 70%, the marks move to their own cells at 1.2 times the area: the airplane and anchor on their cells, a yellow disk (`#F5CC00`, translucent black rim) on each other city cell, and rubble on the cells that were lost. Where the camera cannot zoom in that far, the thresholds are 90% and 79% of the largest fill that it reaches: a regional map reaches about 43%. The view says how many cells were lost and not which, so rubble takes the first cells of its kind in cell order.
-- **Fortification ticks.** Fortified hexes show inward ticks on every edge in the controller's color: one tick at 1 to 25% of the intact city, two at 26 to 50%, three at 51 to 75% and four at 76 to 100%.
-- **Selection.** A gold ring on the ground under every selected stack, and a ring for the selected hex.
+- **Fortification ticks.** Fortified hexes show inward ticks on every edge in the controller's map color, or gray when this seat does not know the controller: one tick at 1 to 25% of the intact city, two at 26 to 50%, three at 51 to 75% and four at 76 to 100%.
+- **Selection.** A gold ring on the ground under every selected stack, and an outline in this seat's map color around the selected hex, at least 1.8 px wide.
+- **Scale.** A scale in metric and imperial units sits at the middle of the map's bottom edge, 12 px in. It measures the ground at the middle of the view, because the camera is tilted.
+- **Names and lines.** Place and city names, the coastline, national and state borders, roads and railways, as in the reference's `map-surface.md`.
 - **Orders and playback.** Lines, reach outlines, flights, shots, marks and dice chips are described in [map-overlays.md](map-overlays.md) and [resolution-playback.md](resolution-playback.md).
 
 ### Opening Camera
@@ -61,7 +67,7 @@ Only the strategic map is built. The battle map uses the same camera at a closer
 
 ## Several Humans
 
-Territory colors and the "You" marking use this seat. Another seat's selection and orders are never drawn. A seat sees another seat's unit only where its own view sees it.
+Territory borders and the "You" marking use this seat. Another seat's selection and orders are never drawn. A seat sees another seat's unit only where its own view sees it.
 
 ## Related Documents
 
@@ -73,7 +79,14 @@ Territory colors and the "You" marking use this seat. Another seat's selection a
 
 ## Known Deviations
 
-- Place names, borders, roads and rails come with the visual pass before the preview. The close view's yellow disks mark every city cell of the map data, because the client does not load city names, which the reference needs to draw a disk.
+- Territory shows as a tint over whole hexes, home hexes are not marked, and fortification ticks and order lines take the brighter bar color. The borders, the home lines and the map colors above replace them in G4.1, where the interface is compared with the reference.
+- The scale and the outline in this seat's color around the selected hex are not built. The coins are drawn in the bar color with a lighter rim, and a pile shows up to three coins, where it must show two. The last-seen coin does not fade with age yet, no symbol is mirrored, the `¤` mark is not built, and the count badge is still to be compared with the reference. The client has to change for each of these in G4.1.
+- The direction of a unit symbol depends on whether its seat is human or AI, and not on the seat that plays or is viewed as. With one human this is what the reference does. With several humans, all of them face the human way, and a match with only AI seats mirrors side 1 too. The reference has one human and mirrors every other owner. The user chose this on December 13, 2026.
+- The map preview behind the new-game panel comes with the console and panels work (G4.2).
+- Place and city names, the coastline, national and state borders, roads and railways come with the short visual pass (G7.4). The preview requires them, and they can't be dropped.
+- The tilted 3D relief, the terrain colors and dark edges, the terrain hints, the coins and the camera differ from the reference's flat map by the user's decision. The gold ring lies on the ground, because a coin hovers above it and has a rim of its own.
+- Every seat knows the current controller of each hex that it has explored, so borders also show out of sight. The reference shows its human only hexes in sight and homes ([../multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views).
+- The close view's yellow disks mark every city cell of the map data, because the client does not load city names, which the reference needs to draw a disk.
 - Production labels, weather and tech icons, the T inspection key, the legend and the tooltips come with the console and panels work.
 - The reference's Shift-drag zoom box is not built.
 - Tactical entry markers and build markers come with the battle and console milestones.

@@ -1,6 +1,6 @@
 # New Game Dialog
 
-The screen where this client sets up and starts its own match. Board 2 of the mockups shows its final layout.
+The screen where this client sets up and starts its own match. Its layout is the reference's setup panel. Board 2 of the mockups decides only the parts for several humans, which come with the multiplayer milestone.
 
 ## Purpose
 
@@ -12,15 +12,16 @@ The client opens on it when started without launch options for the map proof or 
 
 ## Information Displayed
 
-- **Map.** A list of the maps whose map packs and elevation packs are installed. An exported client carries two maps by default. With no map installed, one sentence says so.
-- **Sides.** Two rows up to the map's maximum: six on the global map, three to six on a regional map. A map with fewer sides drops the last rows. Each row has its numbered seat flag, a Human or AI choice (the first row is the human, unless Observe only is ticked), and the home region.
-- **Home.** A dropdown for each row, with a randomize button. Two rows can't share a home. Randomize picks a free home with a cryptographic random number, because no match exists yet.
-- **Add and remove side** controls, within two and the map's maximum.
-- **Observe only.** A checkbox. Every seat is AI, and the match waits for the observer.
-- **Caption.** One sentence that says what Start will do, such as "Start the regional game when ready."
-- **Start.** Enabled when every row has a home.
+The setup panel floats over a preview of the chosen map, 12 px in from the map's top-left corner and 432 px wide, and is as high as its content up to the map's height minus 24 px. The bar above it is the new-game bar ([top-bar.md](top-bar.md)). From top to bottom the panel holds:
 
-The Forces, game options, AI settings and keys, invitations, chat, the map preview and the title screen are not built.
+- **Header,** 50 px high: a chevron that hides and shows the choices, and the message "Start the global game when ready." or "Start the regional game when ready." While the choices are hidden, the start button takes the message's place.
+- **Map.** Two tabs, Global and Regional. Regional has one row, Region, with a dropdown and a square randomize button. Only maps whose map packs and elevation packs are installed are offered. An exported client carries two maps by default. With no map installed, one sentence says so.
+- **Sides.** A caption, "{n} of {max} sides in play", or "{n} of {max} sides, all AI" while observing. Then the checkbox "Observe only: an AI commander plays every side", with which the match waits for the observer. Then one row for each side, from two up to the map's maximum: six on the global map, three to six on a regional map. A map with fewer sides drops the last rows.
+- **A side's row** has its numbered seat flag, its name, its home, a randomize button, and, except on the human's row, a remove button and a commander button. The names are "You", "Opponent 1", "Opponent 2" and so on, or "Side 1", "Side 2" and so on while observing. Remove is disabled while two sides are left.
+- **Home.** A dropdown for each row. Two rows can't share a home, so a home that another row holds is disabled and names that row. Randomize, a 30 px square button, picks a free home with a cryptographic random number, because no match exists yet.
+- **"Add another opponent",** or "Add another side" while observing, across the panel's width under the rows. It is disabled at the map's maximum.
+- **Forces.** Game size, starting month, the caps and prices of the five unit types, and the button "Game Options", which opens the options of the match being set up. During a match the same options are on the Match tab of Settings ([../ux-specification.md](../ux-specification.md), Settings).
+- **Footer,** with "Start game" across its width. It is enabled when every row has a home.
 
 ## Inputs and Responses
 
@@ -55,7 +56,10 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 ## Known Deviations
 
-- Game options, forces, victory, rules, AI settings and keys, the map preview with the T key, and the title screen are not built.
+- The client still shows a centered panel on an empty background, with one list of all maps, a title, and other wording: "Human" and "AI", "Add side", "Random" and "Start". The layout and the words above replace this in G4.1, where the interface is compared with the reference.
+- The Forces section, Game Options, the commander button with its settings and keys, the map preview with the T key, and the title screen are not built. They come with the console and panels work (G4.2).
+- The numbered seat flags, and more than four sides, are the user's decisions.
+- Enter starts the match. The reference has no such key, and the user has not decided on it yet. It goes on the list of differences that the G4.1 comparison gives the user.
 - The lobby's invitation and chat parts of board 2 are left out.
 
 ## Open Questions

@@ -14,22 +14,22 @@ Ready shows whenever the console does, folded or open. The aim buttons show in t
 
 ### Ready
 
-One button across the width of the footer, under the commander status line. It has four states, from board 7 of the mockups:
+One button across the width of the footer, 46 px high, under the commander status line. Its labels are the reference's. Only Un-ready and the counts of humans are new, for a match with several humans:
 
 | State | Label | Second line | Pressed means |
 |---|---|---|---|
 | Ready | A check mark and "Ready" | "{ready} of {humans} ready" when the match has more than one human, otherwise none | Send the drafts and mark this seat ready |
+| A commander is planning | "AI: {m:ss} (x{n})" with no check mark, where n counts the commanders still planning | none | Nothing. The button is disabled |
 | Un-ready | "Un-ready" | "Waiting on {n}", where n counts every seat still in the match that isn't ready, or "AI: {m:ss} (x{n})" when only AI seats are left | Take Ready back. The drafts stay |
-| Resolving | "Resolving" | none | Nothing. The button is disabled |
-| Playback | "Playback" | "Turn N", the resolved turn | Nothing. The button is disabled |
+| Resolving and Playback | A check mark and "Ready" | none | Nothing. The button is disabled |
 
 Counts leave out seats that the view lists as knocked out. The seconds count once a second, not each frame.
 
-While observing, the button reads "Next turn". It is enabled when every commander still in the match is ready and playback is over. Pressing it asks the host to resolve the turn. The checkbox "Start the next turn when every commander is ready", above the button, does the same by itself when it is ticked.
+While observing, the button reads "Ready" as well, or "AI: {m:ss} (x{n})" while a commander is planning. It is enabled when every commander still in the match is ready and playback is over. Pressing it asks the host to resolve the turn. The checkbox "Start the next turn when every commander is ready", above the button, does the same by itself when it is ticked.
 
 ### Aim Buttons
 
-The aim button, the target-type list of a strike and the air-drop button are in the selection panel. Their states and reasons are in [selection-model.md](selection-model.md). The target types are Enemy Units, Production, Airports and Seaports. The pressed button takes the attack crimson.
+The aim button, the target-type list of a strike and the air-drop button are in the selection panel. Their states and reasons are in [selection-model.md](selection-model.md). The target types are Enemy Units, Production, Airports and Seaports. The aim button shows a target reticle and no text, and the air-drop button shows its own icon. Their names are "Ranged attack", "Air strike", "Missile launch" and "Air drop". The pressed button takes the attack crimson.
 
 ## Inputs and Responses
 
@@ -40,7 +40,7 @@ The aim button, the target-type list of a strike and the air-drop button are in 
 
 ## States
 
-Ready enabled, Un-ready, Resolving, Playback, Next turn enabled, Next turn disabled, and the aim states in the selection panel.
+Ready enabled, Ready disabled, waiting on commanders, Un-ready, and the aim states in the selection panel.
 
 ## Invariants
 
@@ -65,6 +65,8 @@ Strategic only.
 
 ## Known Deviations
 
+- The client still reads "Resolving", "Playback" with the turn number, and "Next turn" while observing, shows no check mark, and has Ready in the top bar. The aim buttons still show words. The labels, the place and the icons above replace these in G4.1, where the interface is compared with the reference.
+- Un-ready and the two counts are not in the reference. They exist because several humans can be in one match, and each may take Ready back until the turn resolves.
 - The scripted commanders answer within milliseconds, so the Un-ready and AI wait states are rare until the model commanders arrive.
 - The Stop button and the deferred consultation after playback come with the hybrid AI.
 

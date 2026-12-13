@@ -13,7 +13,7 @@ Shown on the console's Orders tab while the console is open, in Strategic planni
 ## Information Displayed
 
 - **Four groups,** each with a heading and its count: "Movement", "Ranged attacks", "Air strikes" and "Missile launches". An air drop is a row in Air strikes, and its detail ends with "Air drop". An empty group shows "None".
-- **Rows.** The first line is the origin flag and the unit's name. The second line is an arrow, the target hex's two-character code, a dot and the distance in hexes, for example "→ E5 · 1h". A ferry adds "· Ferry". An air strike adds its target type, for example "→ GK · 2h · Airports". A code or a distance that cannot be found is left out.
+- **Rows.** The first line is the origin flag and the unit's name. The second line is an arrow, the target hex's two-character code, a dot and the distance in hexes, for example "→ E5 · 1h". A ferry adds "· Ferry". An air strike adds its target type, for example "→ GK · 2h · Airports". A code or a distance that cannot be found shows "?".
 - A row whose unit is selected is highlighted and marked with a gold dot.
 - Each row ends with a cancel control.
 - Movement rows list the standing marches and the ferry drafts. Sealift assignments are not orders and are never listed.
@@ -51,7 +51,7 @@ Only this seat's orders are listed.
 
 ## Known Deviations
 
-None.
+The client does not match this in four points yet: it puts a row on one line, leaves out empty groups, does not mark the selected row, and leaves out a code or distance that it cannot find. This changes in G4.1, where the interface is compared with the reference.
 
 ## Open Questions
 

@@ -28,7 +28,9 @@ The map toast exists from G4.1. The other channels come later.
 
 ### The Map Toast
 
-A band at the top of the map, 12 px below its top edge and 12 px in from the right edge of the visible map. It uses the panel color of [../ui-style-guide.md](../ui-style-guide.md). An error has a light-red border and the error text color. The body is the message text and has a dismiss control. It never grows wider than a third of the visible map.
+It sits at the lower right of the map beside the console, 12 px in from the right and bottom edges, as in the reference. It is as wide as its text up to a third of that map, at least 62 px high, and at most 40% of the window's height, past which it scrolls. It uses the panel color and the normal text color of [../ui-style-guide.md](../ui-style-guide.md), at 12 px. An error has a light-red border (`#f0a8a8`), and any other message the normal one. The body is the message text and has a dismiss control. The chat panel, which uses the same corner, hides while the toast shows.
+
+The band at the top of the map is the place of the commander message toast, not of this one.
 
 The text of a refused order is the reason that the core's rules or the host gave, in one sentence. A refusal from the host reads the same as a refusal from the client's own check.
 
@@ -37,7 +39,7 @@ The text of a refused order is the reason that the core's rules or the host gave
 ### Mouse
 
 - A click on the dismiss control hides the toast and cancels its timer.
-- A click on the toast stays on the toast. The wheel still zooms the map.
+- A click on the toast stays on the toast. The wheel still zooms the map, unless the toast can scroll in that direction.
 
 ### Keyboard
 
@@ -77,6 +79,10 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 - [../ux-specification.md](../ux-specification.md)
 
 ## Known Deviations
+
+The client still shows the map toast in the middle of the map's top edge, with red text and no dismiss control. It moves and changes in G4.1, where the interface is compared with the reference.
+
+Banners and the chimes are new in the port. Banners are for several humans, and the user chose the chimes.
 
 Every channel except the map toast for errors and the stack callout waits for the console and panels work (G4.2) or later. The reference files informational toasts on the Reports tab, and the port will do the same when the tab exists.
 

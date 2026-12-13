@@ -32,7 +32,9 @@ Boarding has no stage of its own. A unit that boarded without traveling is liste
 
 A chip shows every die rolled in one combat phase of one hex. It appears with its phase and stays for twice the time from the combat mark through its casualties, and it can outlast later stages. Chips follow their hex on the screen and are pulled back inside the map near the edges.
 
-- Each row shows a tag, then the roller's token, then the faces, then the hit number. The tags are ATK, DEF, RET (return fire) and AA (anti-air and infrastructure counter-fire). A face at or below the hit number is a hit, drawn in green, and a miss is gray-blue. The hit number reads `≤N`.
+A chip hangs just below the stack it belongs to: ranged and return fire under the stack that fired, air strikes, anti-air and infrastructure counter-fire under the struck hex, and melee under the contested hex. Its face is `#1b2838` at 92%, its border `#5a7090`, and its text 10 px and bold.
+
+- Each row shows a tag, then the roller's token, then the faces, then the hit number. The tags are ATK, DEF, RET (return fire) and AA (anti-air and infrastructure counter-fire). A face at or below the hit number is a hit, drawn in `#86efac`, and a miss is `#8aa0b8`. The token is a small disk in the roller's map color with a white type symbol and a ring in its text color. The symbol is mirrored by the same rule as a coin's (see [map-surface.md](map-surface.md)). Infrastructure reads City, Airport or Port instead. The hit number reads `≤N`.
 - Attack rows come first, then return fire, melee defense and anti-air. Within a kind, rows follow seat order with this seat first and Neutral last. Within a side: infantry, armor, naval, air.
 - Rolls of the same kind, owner, unit type and hit number share a row. A row of more than three rolls shows a tally such as `2/5 ≤3`, hits first.
 - A chip shows at most four lines. With more rows it shows three and a line `+N more`.
@@ -57,7 +59,7 @@ A shot or flight with no known origin draws no line and marks only its target he
 
 - Playback has no controls. It cannot be skipped or paused.
 - Map gestures that change orders or the selection are ignored. Pan, zoom, right-click and the selection panel's close control still work.
-- The Ready button reads Playback with the turn number. No order can be given.
+- The Ready button reads "Ready" and is disabled, as in the reference. No order can be given.
 - Updates that arrive during playback wait in order. When the view that arrives is for a different viewer than the board on the screen, such as after a watched seat's knockout, the new view shows at once without playback.
 - During Observe, the playback is that of every side, or of the seat being viewed.
 
@@ -93,6 +95,7 @@ Each client plays only its own seat's playback, and nobody waits for another cli
 
 ## Known Deviations
 
+- The client still places a chip above its hex, with a gold border, larger text and other greens and grays, and names the roller in words. The look above replaces this in G4.1, where the interface is compared with the reference.
 - Sight cue lines are left out, because the reference draws them only for observers of matches with that option, and the host has no match options yet.
 - The turn-update toast, the Reports tab entry and the sentence about unseen combat come with the console and panels work.
 - Skip and pause are not built, as in the reference.
