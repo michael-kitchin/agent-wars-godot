@@ -60,7 +60,7 @@ public sealed class RecordedMoveTests
                 HexCell from = HexCell.Parse(move[2].GetString() ?? "");
                 HexCell to = HexCell.Parse(move[3].GetString() ?? "");
                 checkedMoves++;
-                if (to != from && !OneTurnMoves.Destinations(ground, unit.Type, from).Contains(to))
+                if (to != from && !OneTurnMoves.Destinations(ground, unit.Type, from, OneTurnMoves.RangeOf(unit.Type)).Contains(to))
                 {
                     refused.Add($"turn {turn.Turn} {unit} {from} to {to}");
                 }

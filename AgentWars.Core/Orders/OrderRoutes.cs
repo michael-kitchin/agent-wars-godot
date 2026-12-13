@@ -19,6 +19,15 @@ namespace AgentWars.Core.Orders;
 /// </remarks>
 internal sealed class OrderRoutes
 {
+    /// <summary>How far each unit may move this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Routes use the range of the unit's own hex and turn, which weather may shorten.</para>
+    /// <para>When to use: By <see cref="Plan"/>.</para>
+    /// <para>Expected outcome: The pace of the state the routes are made for.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly MovementPace _pace;
+
     private readonly MovementGround _ground;
     private readonly ImmutableArray<MatchUnit> _visible;
     private readonly Owner _owner;
@@ -39,6 +48,7 @@ internal sealed class OrderRoutes
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
         _ground = new MovementGround(map, state.Infrastructure);
+        _pace = MovementPace.Of(map, state);
         _owner = owner;
         _visible = owner.Seat is { } seat ? SeatPerspective.For(map, state, seat).Units : state.Units;
         _enemyCells = owner.Seat is null && state.Settings.FogOfWar ? [] : [.. _visible.Where(unit => unit.Owner != owner).Select(unit => unit.Cell)];
@@ -75,7 +85,7 @@ internal sealed class OrderRoutes
     /// <param name="avoidEnemies">Whether to go around enemies.</param>
     public RouteResult Plan(MatchUnit unit, HexCell destination, bool avoidEnemies)
     {
-        var request = new RouteRequest(unit.Type, unit.Cell, destination);
+        var request = new RouteRequest(unit.Type, unit.Cell, destination) { Range = _pace.RangeOf(unit) };
         return RoutePlanner.Plan(_ground, avoidEnemies ? request with { Avoided = _enemyCells.Remove(unit.Cell) } : request);
     }
 

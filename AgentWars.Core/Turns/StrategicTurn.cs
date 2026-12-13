@@ -50,7 +50,7 @@ public static class StrategicTurn
         // Combat will resolve here, after the moves and before control, once it is ported.
         (MatchState controlled, ImmutableArray<ControlChange> changes) = ControlResolution.Resolve(moved, traversed);
         (MatchState produced, ImmutableArray<ProductionReport> built) = ProductionPass.Run(map, controlled, random);
-        (MatchState paid, ImmutableArray<Desertion> deserted) = Payroll.Run(produced, random);
+        (MatchState paid, ImmutableArray<Desertion> deserted) = Payroll.Run(map, produced, random);
         HireOutcome hires = HireFilling.Fill(map, paid, random);
         MatchState finished = TurnLifecycle.FinishTurn(hires.State, map);
         MatchState known = IntelRefresh.Apply(map, finished, traversed);

@@ -47,10 +47,10 @@ public sealed class RoutePlannerTests
     public void APathIsCutIntoTurnsOfTheUnitsRange()
     {
         MovementGround ground = LandDisk();
-        Route infantry = RoutePlanner.Plan(ground, new RouteRequest(UnitType.Infantry, MovementBoard.Center, Far())).Route!;
-        Route armor = RoutePlanner.Plan(ground, new RouteRequest(UnitType.Armor, MovementBoard.Center, Far())).Route!;
+        Route infantry = RoutePlanner.Plan(ground, new RouteRequest(UnitType.Infantry, MovementBoard.Center, Far()) { Range = OneTurnMoves.RangeOf(UnitType.Infantry) }).Route!;
+        Route armor = RoutePlanner.Plan(ground, new RouteRequest(UnitType.Armor, MovementBoard.Center, Far()) { Range = OneTurnMoves.RangeOf(UnitType.Armor) }).Route!;
         HexCell next = HexGrid.Disk(MovementBoard.Center, 1).First(cell => cell != MovementBoard.Center);
-        Route single = RoutePlanner.Plan(ground, new RouteRequest(UnitType.Infantry, MovementBoard.Center, next)).Route!;
+        Route single = RoutePlanner.Plan(ground, new RouteRequest(UnitType.Infantry, MovementBoard.Center, next) { Range = OneTurnMoves.RangeOf(UnitType.Infantry) }).Route!;
 
         Assert.Equal(4, infantry.Cells.Length);
         Assert.Equal(3, infantry.Turns);
@@ -74,16 +74,16 @@ public sealed class RoutePlannerTests
     public void ArmorEndsATurnOnAStopHexAndTheOriginIsExempt()
     {
         MovementGround plain = LandDisk();
-        ImmutableArray<HexCell> path = RoutePlanner.Plan(plain, new RouteRequest(UnitType.Armor, MovementBoard.Center, Far())).Route!.Cells;
+        ImmutableArray<HexCell> path = RoutePlanner.Plan(plain, new RouteRequest(UnitType.Armor, MovementBoard.Center, Far()) { Range = OneTurnMoves.RangeOf(UnitType.Armor) }).Route!.Cells;
         var stopMiddle = new Dictionary<HexCell, HexTraits> { [path[1]] = new HexTraits(true, false, false) };
-        Route stopped = RoutePlanner.Plan(LandDisk(stopMiddle), new RouteRequest(UnitType.Armor, MovementBoard.Center, Far())).Route!;
+        Route stopped = RoutePlanner.Plan(LandDisk(stopMiddle), new RouteRequest(UnitType.Armor, MovementBoard.Center, Far()) { Range = OneTurnMoves.RangeOf(UnitType.Armor) }).Route!;
         Assert.Equal(path, stopped.Cells);
         Assert.Equal(2, stopped.Turns);
         Assert.Equal(path[1], stopped.TurnEnds[0]);
-        Assert.Equal(path[2], RoutePlanner.Plan(plain, new RouteRequest(UnitType.Armor, MovementBoard.Center, Far())).Route!.TurnEnds[0]);
+        Assert.Equal(path[2], RoutePlanner.Plan(plain, new RouteRequest(UnitType.Armor, MovementBoard.Center, Far()) { Range = OneTurnMoves.RangeOf(UnitType.Armor) }).Route!.TurnEnds[0]);
 
         var stopOrigin = new Dictionary<HexCell, HexTraits> { [MovementBoard.Center] = new HexTraits(false, false, true) };
-        Assert.Equal(2, RoutePlanner.Plan(LandDisk(stopOrigin), new RouteRequest(UnitType.Armor, MovementBoard.Center, Far())).Route!.Turns);
+        Assert.Equal(2, RoutePlanner.Plan(LandDisk(stopOrigin), new RouteRequest(UnitType.Armor, MovementBoard.Center, Far()) { Range = OneTurnMoves.RangeOf(UnitType.Armor) }).Route!.Turns);
     }
 
     /// <summary>A unit that is already at its destination has an empty route and a warning.</summary>
@@ -96,7 +96,7 @@ public sealed class RoutePlannerTests
     [Fact]
     public void AUnitAlreadyThereGetsAnEmptyRoute()
     {
-        Route route = RoutePlanner.Plan(LandDisk(), new RouteRequest(UnitType.Infantry, MovementBoard.Center, MovementBoard.Center)).Route!;
+        Route route = RoutePlanner.Plan(LandDisk(), new RouteRequest(UnitType.Infantry, MovementBoard.Center, MovementBoard.Center) { Range = OneTurnMoves.RangeOf(UnitType.Infantry) }).Route!;
         Assert.Empty(route.Cells);
         Assert.Equal(0, route.Turns);
         Assert.Equal(MovementBoard.Center, route.NextMove);
@@ -114,7 +114,7 @@ public sealed class RoutePlannerTests
     public void ARouteGoesAroundAvoidedHexesAndWarnsWhenItCannot()
     {
         MovementGround ground = LandDisk();
-        var request = new RouteRequest(UnitType.Infantry, MovementBoard.Center, Far());
+        var request = new RouteRequest(UnitType.Infantry, MovementBoard.Center, Far()) { Range = OneTurnMoves.RangeOf(UnitType.Infantry) };
         ImmutableArray<HexCell> direct = RoutePlanner.Plan(ground, request).Route!.Cells;
 
         Route around = RoutePlanner.Plan(ground, request with { Avoided = [direct[1]] }).Route!;
@@ -148,8 +148,8 @@ public sealed class RoutePlannerTests
             new StrategicHex(island, TerrainKind.Plains, HexRole.MemberLand, new LandMass(0, [2], []), default),
         ]);
 
-        string? noMass = RoutePlanner.Plan(ground, new RouteRequest(UnitType.Infantry, MovementBoard.Center, water)).Problem;
-        string? otherMass = RoutePlanner.Plan(ground, new RouteRequest(UnitType.Infantry, MovementBoard.Center, island)).Problem;
+        string? noMass = RoutePlanner.Plan(ground, new RouteRequest(UnitType.Infantry, MovementBoard.Center, water) { Range = OneTurnMoves.RangeOf(UnitType.Infantry) }).Problem;
+        string? otherMass = RoutePlanner.Plan(ground, new RouteRequest(UnitType.Infantry, MovementBoard.Center, island) { Range = OneTurnMoves.RangeOf(UnitType.Infantry) }).Problem;
 
         Assert.Equal("No path exists - destination is impassable for this unit type or unreachable. Destination has no continent or large-island land mass; land units cannot move there.", noMass);
         Assert.Equal("No path exists - destination is impassable for this unit type or unreachable. No path found (destination may be on a different land mass).", otherMass);
@@ -169,16 +169,16 @@ public sealed class RoutePlannerTests
         ImmutableArray<HexCell> ring = [.. HexGrid.Disk(port, 1).Where(cell => cell != port)];
         HexCell far = HexGrid.Disk(ring[0], 1).First(cell => cell != ring[0] && cell != port && !ring.Contains(cell));
         MovementGround sea = MovementBoard.Create([MovementBoard.Land(port, seaports: 1), MovementBoard.Water(ring[0]), MovementBoard.Water(far)]);
-        Route route = RoutePlanner.Plan(sea, new RouteRequest(UnitType.Naval, port, far)).Route!;
+        Route route = RoutePlanner.Plan(sea, new RouteRequest(UnitType.Naval, port, far) { Range = OneTurnMoves.RangeOf(UnitType.Naval) }).Route!;
         Assert.Equal([port, ring[0], far], route.Cells);
         Assert.Equal([ring[0], far], route.TurnEnds);
         Assert.Equal(["Naval unit starts on a seaport land hex; first step is an adjacent water/coastal egress."], route.Warnings);
 
         MovementGround trapped = MovementBoard.Create([MovementBoard.Land(port, seaports: 1), MovementBoard.Land(ring[0])]);
-        Assert.Equal("No path exists - seaport naval units require an adjacent water/coastal hex.", RoutePlanner.Plan(trapped, new RouteRequest(UnitType.Naval, port, ring[0])).Problem);
+        Assert.Equal("No path exists - seaport naval units require an adjacent water/coastal hex.", RoutePlanner.Plan(trapped, new RouteRequest(UnitType.Naval, port, ring[0]) { Range = OneTurnMoves.RangeOf(UnitType.Naval) }).Problem);
 
         MovementGround dry = MovementBoard.Create([MovementBoard.Land(port), MovementBoard.Water(ring[0])]);
-        Assert.Equal("No path exists - naval units must start on water/coastal hexes.", RoutePlanner.Plan(dry, new RouteRequest(UnitType.Naval, port, ring[0])).Problem);
+        Assert.Equal("No path exists - naval units must start on water/coastal hexes.", RoutePlanner.Plan(dry, new RouteRequest(UnitType.Naval, port, ring[0]) { Range = OneTurnMoves.RangeOf(UnitType.Naval) }).Problem);
     }
 
     /// <summary>A ship sent to land goes to the nearest water that it can reach.</summary>
@@ -197,8 +197,8 @@ public sealed class RoutePlannerTests
         HexCell ship = ring[3];
         MovementGround ground = MovementBoard.Create([MovementBoard.Water(middle), MovementBoard.Water(ship), MovementBoard.Land(shore)]);
 
-        Route route = RoutePlanner.Plan(ground, new RouteRequest(UnitType.Naval, ship, shore)).Route!;
-        Route stay = RoutePlanner.Plan(ground, new RouteRequest(UnitType.Naval, middle, shore)).Route!;
+        Route route = RoutePlanner.Plan(ground, new RouteRequest(UnitType.Naval, ship, shore) { Range = OneTurnMoves.RangeOf(UnitType.Naval) }).Route!;
+        Route stay = RoutePlanner.Plan(ground, new RouteRequest(UnitType.Naval, middle, shore) { Range = OneTurnMoves.RangeOf(UnitType.Naval) }).Route!;
         Assert.Equal(middle, route.Destination);
         Assert.Equal([ship, middle], route.Cells);
         Assert.Equal(["Destination was land; route is to the nearest reachable water/coastal hex to that position (naval cannot move onto pure land)."], route.Warnings);

@@ -62,7 +62,7 @@ public static class RoutePlanner
             return new RouteResult(null, RouteMessages.NoPath + NoPathHint(ground, request.Type, search.Destination));
         }
 
-        ImmutableArray<HexCell> ends = TurnEnds(ground, request.Type, search.Path, search.FirstTurnBudget);
+        ImmutableArray<HexCell> ends = TurnEnds(ground, request.Type, search.Path, search.FirstTurnBudget, request.Range);
         return new RouteResult(new Route(search.Destination, search.Path, ends, search.Warnings), null);
     }
 
@@ -77,9 +77,9 @@ public static class RoutePlanner
     /// <param name="type">The unit type.</param>
     /// <param name="path">The path, origin first.</param>
     /// <param name="firstTurnBudget">The steps of the first turn, or null for the unit's range.</param>
-    private static ImmutableArray<HexCell> TurnEnds(MovementGround ground, UnitType type, ImmutableArray<HexCell> path, int? firstTurnBudget)
+    /// <param name="budget">The steps of every other turn, which is the unit's range this turn.</param>
+    private static ImmutableArray<HexCell> TurnEnds(MovementGround ground, UnitType type, ImmutableArray<HexCell> path, int? firstTurnBudget, int budget)
     {
-        int budget = OneTurnMoves.RangeOf(type);
         ImmutableArray<HexCell>.Builder ends = ImmutableArray.CreateBuilder<HexCell>();
         int index = 0;
         while (index < path.Length - 1)

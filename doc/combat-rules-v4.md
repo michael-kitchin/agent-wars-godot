@@ -54,7 +54,7 @@ What works differently from the reference, or is still missing from a ported rul
 | The check of explicit moves, the duplicate check, and unit labels in refusals (§3) | `MoveRules` in `AgentWars.Core/Orders` and `UnitLabels` in `AgentWars.Core/Units` |
 | A whole strategic turn: standing orders, explicit moves, control, production, payroll, hires, the outcome and the intel refresh (§2, §3, §13, §14) | `StrategicTurn`, `TurnResult` and `TurnReport` in `AgentWars.Core/Turns`. How it is compared with the reference is in [architecture-v1.md](architecture-v1.md), Verification Against the Reference |
 | A seat's planning edits and what a seat is shown: orders, queues, hires, dismissals, and the view of a match for one seat ([multiplayer-v1.md](multiplayer-v1.md)) | `SeatEdit` and `SeatEdits` in `AgentWars.Core/Edits`, and `MatchView`, `MatchViewProjection` and `ViewJson` in `AgentWars.Core/Views` |
-| The four bonus levels and the start month, the calendar, monthly weather and acclimation tags, slowing and attack penalties from weather, the tech level and bonuses, and the majority area of each hex (§4.9) | `MatchBonuses` in `AgentWars.Core/Bonuses` and `MatchSettings.Bonuses`, `GameCalendar`, `WeatherRules` and `TechRules` in `AgentWars.Core/Bonuses`, and `GameMap.Weather` and `GameMap.MajorityAreas`. Nothing reads them in a fight or a move yet |
+| The four bonus levels and the start month, the calendar, monthly weather and acclimation tags, slowing and attack penalties from weather, the tech level and bonuses, and the majority area of each hex (§4.9) | `MatchBonuses` in `AgentWars.Core/Bonuses` and `MatchSettings.Bonuses`, `GameCalendar`, `WeatherRules` and `TechRules` in `AgentWars.Core/Bonuses`, and `GameMap.Weather` and `GameMap.MajorityAreas`. `MovementPace` in `AgentWars.Core/Movement` applies the weather to moves and routes, and `HireRules` and `Payroll` apply the tech bonus to prices. No fight reads them yet |
 
 ### Differences From the Reference
 
@@ -71,9 +71,9 @@ The rules that change because a match may have several humans are in [multiplaye
 #### What Is Not Ported Yet
 
 - **Combat (G3.3).** Enemy units may share a hex without a fight, and control does not change on a shared hex. There is no rubble, so every urban cell of a hex can be fortified.
-- **Weather (G3.3).** A unit that weather would slow goes as far as any other, and routes count their turns that way.
+- **Weather (G3.3).** Weather slows moves and routes, but no attack penalty or ferry hop range applies until the fights are ported.
 - **Air units and missiles (G3.3).** They may only hold under a move order until their ferry and launch orders are ported.
-- **The tech bonus (G3.3) and cargo (G3.4).** Mercenary prices and upkeep are those of a unit without the bonus, and every unit deserts alone.
+- **Cargo (G3.4).** Every unit deserts alone.
 - **Knockout consequences.** Clearing the seat's AI memory and its agreements waits for the AI (G3.5) and the agreements (G3.6).
 
 #### How the Code Does It

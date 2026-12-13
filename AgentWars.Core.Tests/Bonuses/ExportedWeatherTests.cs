@@ -1,8 +1,11 @@
+using System.Collections.Immutable;
 using System.Text.Json;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Movement;
 using AgentWars.Core.Tests.Support;
+using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Tests.Bonuses;
 
@@ -42,5 +45,46 @@ public sealed class ExportedWeatherTests
                 Assert.Equal(row[2].GetString() == "advanced", TechRules.IsAdvanced(map, cell));
             }
         }
+    }
+
+    /// <summary>Units move as far as the weather allows, and routes count their turns that way.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the slowed range of armor and ships in destinations and in routes, from a unit without a birth hex and so without tags.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The same destinations, and the same number of turns or the same error, for every probe of the 18 cases.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void UnitsMoveAsFarAsWeatherAllows()
+    {
+        List<string> differences = [];
+        foreach (GoldenCase entry in ExportedCombat.Weather())
+        {
+            GameMap map = GameMapLoader.Load(PackFolder.Root(), entry.Text(0));
+            BonusLevel level = Enum.Parse<BonusLevel>(entry.Text(1), ignoreCase: true);
+            var pace = new MovementPace(map, new MatchBonuses(BonusLevel.Off, BonusLevel.Off, level, level, entry.Number(2)), entry.Number(3));
+            var ground = new MovementGround(map, ImmutableDictionary<HexCell, HexInfrastructure>.Empty);
+            foreach (JsonElement row in entry.Answer.GetProperty("moves").EnumerateArray())
+            {
+                UnitType type = Enum.Parse<UnitType>(row[0].GetString() ?? string.Empty, ignoreCase: true);
+                HexCell cell = HexCell.Parse(row[1].GetString() ?? string.Empty);
+                int range = pace.RangeOf(type, cell, null);
+                string[] expected = [.. row[2].EnumerateArray().Select(item => item.GetString() ?? string.Empty)];
+                string[] actual = [.. OneTurnMoves.Destinations(ground, type, cell, range).Select(destination => destination.ToString())];
+                if (!expected.SequenceEqual(actual))
+                {
+                    differences.Add($"{entry.Text(0)} {type} {cell}: destinations differ");
+                }
+
+                RouteResult route = RoutePlanner.Plan(ground, new RouteRequest(type, cell, HexCell.Parse(row[3].GetString() ?? string.Empty)) { Range = range });
+                bool same = row[4].ValueKind == JsonValueKind.Number ? route.Route?.Turns == row[4].GetInt32() : string.Equals(route.Problem, row[4].GetString(), StringComparison.Ordinal);
+                if (!same)
+                {
+                    differences.Add($"{entry.Text(0)} {type} {cell}: route differs");
+                }
+            }
+        }
+
+        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join("; ", differences.Take(5)));
     }
 }

@@ -24,6 +24,15 @@ public sealed record RouteRequest(UnitType Type, HexCell Origin, HexCell Destina
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableHashSet<HexCell> Avoided { get; init; } = [];
+
+    /// <summary>The hexes the unit may move in one turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference computes it once from the weather at the route's origin on the current turn, and uses it for every turn of the route.</para>
+    /// <para>When to use: Take it from <see cref="MovementPace.RangeOf(UnitType, HexCell, HexCell?)"/>, or pass <see cref="OneTurnMoves.RangeOf"/> for the printed range.</para>
+    /// <para>Expected outcome: A non-negative number of hexes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int Range { get; init; }
 }
 
 /// <summary>A planned route.</summary>

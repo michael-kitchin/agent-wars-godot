@@ -137,7 +137,7 @@ public sealed class RecordedProductionTests
     internal static MatchState PayAndHire(RecordedTurn turn, GameMap map, MatchState produced, Dictionary<string, Owner> owners, Dictionary<UnitId, JsonElement> before)
     {
         HashSet<UnitId> advanced = [.. before.Where(pair => pair.Value[6].GetInt32() == 1).Select(pair => pair.Key)];
-        (MatchState paid, _) = Payroll.Run(produced, new SeededRandomSources(), unit => MercenaryPrices.Upkeep(unit.Type, advanced.Contains(unit.Id)));
+        (MatchState paid, _) = Payroll.Run(map, produced, new SeededRandomSources(), unit => MercenaryPrices.Upkeep(unit.Type, advanced.Contains(unit.Id)));
         MatchState withIntel = RecordedStates.WithIntel(turn, paid, turn.HexIntelBefore, RecordedStates.UnitIntelBefore(turn));
         List<SeatHireOrder> placed = [];
         Dictionary<SeatId, int> numbers = [];

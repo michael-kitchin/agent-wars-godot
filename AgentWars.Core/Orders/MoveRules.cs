@@ -161,7 +161,7 @@ public static class MoveRules
             return NoDistance;
         }
 
-        int range = OneTurnMoves.RangeOf(unit.Type);
+        int range = MovementPace.Of(map, state).RangeOf(unit);
         if (distance > range && unit.Type is not (UnitType.Air or UnitType.Missile))
         {
             return string.Create(CultureInfo.InvariantCulture, $"{unit.Type.ToString().ToLowerInvariant()} can move at most {range} hex(es)");
@@ -169,8 +169,8 @@ public static class MoveRules
 
         return unit.Type switch
         {
-            UnitType.Naval => CheckShip(map, state, unit, move.To, distance.Value),
-            UnitType.Infantry or UnitType.Armor => CheckLand(map, state, unit, move.To, distance.Value),
+            UnitType.Naval => CheckShip(map, state, unit, move.To, distance.Value, range),
+            UnitType.Infantry or UnitType.Armor => CheckLand(map, state, unit, move.To, distance.Value, range),
             _ => distance > 0 ? CannotMove : null,
         };
     }
@@ -211,10 +211,11 @@ public static class MoveRules
     /// <param name="unit">The ship.</param>
     /// <param name="to">The destination.</param>
     /// <param name="distance">The distance to it.</param>
-    private static string? CheckShip(GameMap map, MatchState state, MatchUnit unit, HexCell to, int distance)
+    /// <param name="range">The hexes the unit may move this turn.</param>
+    private static string? CheckShip(GameMap map, MatchState state, MatchUnit unit, HexCell to, int distance, int range)
     {
         var ground = new MovementGround(map, state.Infrastructure);
-        if (OneTurnMoves.Destinations(ground, UnitType.Naval, unit.Cell).Contains(to))
+        if (OneTurnMoves.Destinations(ground, UnitType.Naval, unit.Cell, range).Contains(to))
         {
             return null;
         }
@@ -239,7 +240,8 @@ public static class MoveRules
     /// <param name="unit">The unit.</param>
     /// <param name="to">The destination.</param>
     /// <param name="distance">The distance to it.</param>
-    private static string? CheckLand(GameMap map, MatchState state, MatchUnit unit, HexCell to, int distance)
+    /// <param name="range">The hexes the unit may move this turn.</param>
+    private static string? CheckLand(GameMap map, MatchState state, MatchUnit unit, HexCell to, int distance, int range)
     {
         var ground = new MovementGround(map, state.Infrastructure);
         if (!LandMovement.CanOccupy(ground, to))
@@ -248,7 +250,7 @@ public static class MoveRules
         }
 
         // The reference refuses a human's armor move when the straight line crosses a blocked hex, even if the one-turn destinations hold the hex, while its commanders' check accepts any destination in that list. Every seat gets the commanders' rule, so a hex the list offers is never refused.
-        bool listed = unit.Type == UnitType.Armor && distance > 0 && OneTurnMoves.Destinations(ground, UnitType.Armor, unit.Cell).Contains(to);
+        bool listed = unit.Type == UnitType.Armor && distance > 0 && OneTurnMoves.Destinations(ground, UnitType.Armor, unit.Cell, range).Contains(to);
         if (distance > 0 && !listed)
         {
             if (HexRange.Path(unit.Cell, to) is not { } path)

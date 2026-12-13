@@ -93,7 +93,7 @@ public sealed class MoveRulesTests
             foreach (HexCell origin in map.Hexes.Keys)
             {
                 (MatchState state, MatchUnit unit) = With(opening with { Units = [] }, type, origin);
-                foreach (HexCell to in OneTurnMoves.Destinations(ground, type, origin).Where(to => to != origin))
+                foreach (HexCell to in OneTurnMoves.Destinations(ground, type, origin, OneTurnMoves.RangeOf(type)).Where(to => to != origin))
                 {
                     if (MoveRules.Check(map, state, One, new UnitMove(unit.Id, to)) is { } refusal)
                     {

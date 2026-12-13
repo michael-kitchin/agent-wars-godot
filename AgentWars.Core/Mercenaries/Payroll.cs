@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Bonuses;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Maps;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -56,15 +58,17 @@ public static class Payroll
     /// <para>Expected outcome: The new state and one entry for each seat that lost units.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="map">The map, which gives each unit's birth hex its printed urban count.</param>
     /// <param name="state">The match.</param>
     /// <param name="random">The random sources.</param>
     /// <param name="upkeepOf">Gives the upkeep of a unit, or null for the plain price.</param>
-    public static (MatchState State, ImmutableArray<Desertion> Desertions) Run(MatchState state, IRandomSources random, Func<MatchUnit, int>? upkeepOf = null)
+    public static (MatchState State, ImmutableArray<Desertion> Desertions) Run(GameMap map, MatchState state, IRandomSources random, Func<MatchUnit, int>? upkeepOf = null)
     {
+        ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(random);
         GameLog.Debug("Paying mercenaries for turn {0}", state.TurnNumber);
-        Func<MatchUnit, int> price = upkeepOf ?? (unit => MercenaryPrices.Upkeep(unit.Type));
+        Func<MatchUnit, int> price = upkeepOf ?? (unit => MercenaryPrices.Upkeep(unit.Type, state.Settings.Bonuses.Tech != BonusLevel.Off && TechRules.IsAdvanced(map, unit.Origin.StrategicCell)));
         MatchState current = state;
         ImmutableArray<Desertion>.Builder lost = ImmutableArray.CreateBuilder<Desertion>();
         foreach (MatchSeat seat in state.Seats.Where(candidate => candidate.IsActive))

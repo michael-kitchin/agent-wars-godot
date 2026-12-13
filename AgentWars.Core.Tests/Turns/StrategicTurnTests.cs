@@ -114,7 +114,7 @@ public sealed class StrategicTurnTests
         {
             foreach (MatchUnit unit in state.Units.Where(unit => unit.Owner == Owner.Of(seat.Id) && unit.Type == UnitType.Infantry))
             {
-                HexCell[] options = [.. OneTurnMoves.Destinations(ground, UnitType.Infantry, unit.Cell).Where(cell => cell != unit.Cell)];
+                HexCell[] options = [.. OneTurnMoves.Destinations(ground, UnitType.Infantry, unit.Cell, OneTurnMoves.RangeOf(UnitType.Infantry)).Where(cell => cell != unit.Cell)];
                 if (options.Length > 0)
                 {
                     moves[seat.Id] = [new UnitMove(unit.Id, options[(state.TurnNumber + seat.Id.Number) % options.Length])];

@@ -118,14 +118,14 @@ public sealed class MercenaryTurnFlowTests
     [Fact]
     public void UnpaidMercenariesDesertUntilTheRestFits()
     {
-        (_, MatchState state, HexCell hex) = Start();
+        (GameMap map, MatchState state, HexCell hex) = Start();
         MatchState poor = MercenaryFixture.WithCredits(state, One, 5);
         for (int number = 1; number <= 3; number++)
         {
             poor = poor with { Units = poor.Units.Add(MercenaryFixture.Unit(poor, Owner.Of(One), poor.Seats[0].Code, UnitType.Infantry, hex, 80 + number, true)) };
         }
 
-        (MatchState paid, _) = Payroll.Run(poor, new SeededRandomSources());
+        (MatchState paid, _) = Payroll.Run(map, poor, new SeededRandomSources());
 
         MatchUnit[] here = [.. paid.Units.Where(unit => unit.Cell == hex && unit.Id.Ordinal > 80)];
         Assert.Single(here, unit => unit.IsMercenary);
@@ -152,7 +152,7 @@ public sealed class MercenaryTurnFlowTests
         (GameMap map, MatchState state, _) = Start();
         MatchState quiet = MercenaryFixture.WithCredits(state, One, 11);
 
-        (MatchState paid, var desertions) = Payroll.Run(quiet, new SeededRandomSources());
+        (MatchState paid, var desertions) = Payroll.Run(map, quiet, new SeededRandomSources());
         MatchState done = HireFilling.Fill(map, paid, new SeededRandomSources()).State;
 
         Assert.Empty(desertions);

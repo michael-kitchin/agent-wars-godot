@@ -41,11 +41,12 @@ public static class OneTurnMoves
     /// <param name="ground">The board.</param>
     /// <param name="type">The unit type.</param>
     /// <param name="origin">The hex where the unit stands.</param>
-    public static ImmutableArray<HexCell> Destinations(MovementGround ground, UnitType type, HexCell origin)
+    /// <param name="range">The hexes the unit may move this turn, from <see cref="MovementPace"/> or <see cref="RangeOf"/>.</param>
+    public static ImmutableArray<HexCell> Destinations(MovementGround ground, UnitType type, HexCell origin, int range)
     {
         ArgumentNullException.ThrowIfNull(ground);
         GameLog.Debug("Listing one-turn destinations of {0} from {1}", type, origin);
-        return [.. Reach(ground, type, origin, ImmutableHashSet<HexCell>.Empty).Select(step => step.Cell).Order()];
+        return [.. Reach(ground, type, origin, range, ImmutableHashSet<HexCell>.Empty).Select(step => step.Cell).Order()];
     }
 
     /// <summary>Walks outward for one unit type without logging.</summary>
@@ -58,10 +59,10 @@ public static class OneTurnMoves
     /// <param name="ground">The board.</param>
     /// <param name="type">The unit type.</param>
     /// <param name="origin">The hex where the unit stands.</param>
+    /// <param name="range">The hexes the unit may move this turn, from <see cref="MovementPace"/> or <see cref="RangeOf"/>.</param>
     /// <param name="blocked">Hexes that may not be entered.</param>
-    internal static ImmutableArray<WalkStep> Reach(MovementGround ground, UnitType type, HexCell origin, ImmutableHashSet<HexCell> blocked)
+    internal static ImmutableArray<WalkStep> Reach(MovementGround ground, UnitType type, HexCell origin, int range, ImmutableHashSet<HexCell> blocked)
     {
-        int range = RangeOf(type);
         switch (type)
         {
             case UnitType.Infantry or UnitType.Armor:

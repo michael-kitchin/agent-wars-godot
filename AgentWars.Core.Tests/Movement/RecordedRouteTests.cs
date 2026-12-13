@@ -63,7 +63,7 @@ public sealed class RecordedRouteTests
                 ImmutableHashSet<HexCell> avoided = avoid
                     ? [.. planned.Where(row => row[1].GetString() != owner && (!turn.HasFog || seen.Contains(row[2].GetString() ?? ""))).Select(row => HexCell.Parse(row[2].GetString() ?? ""))]
                     : [];
-                RouteResult result = RoutePlanner.Plan(ground, new RouteRequest(unit.Type, origin, path[^1]) { Avoided = avoided });
+                RouteResult result = RoutePlanner.Plan(ground, new RouteRequest(unit.Type, origin, path[^1]) { Range = OneTurnMoves.RangeOf(unit.Type), Avoided = avoided });
                 if (result.Route is null)
                 {
                     differences.Add($"turn {turn.Turn} {unitText}: {result.Problem}");
