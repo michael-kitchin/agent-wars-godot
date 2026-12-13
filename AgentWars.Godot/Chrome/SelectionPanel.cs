@@ -39,7 +39,7 @@ internal sealed partial class SelectionPanel : PanelContainer
     private readonly Button _support = new() { Name = "Aim", ToggleMode = true, FocusMode = FocusModeEnum.None };
 
     /// <summary>The aim button of an air drop.</summary>
-    private readonly Button _drop = new() { Name = "Drop", ToggleMode = true, FocusMode = FocusModeEnum.None, Icon = ChromeIcons.ArrowDown, TooltipText = "Air drop" };
+    private readonly Button _drop = new() { Name = "Drop", ToggleMode = true, FocusMode = FocusModeEnum.None, Icon = ChromeIcons.AirDrop, TooltipText = "Air drop" };
 
     /// <summary>The close control.</summary>
     private readonly Button _close = new() { Name = "Close", Icon = ChromeIcons.Cross, FocusMode = FocusModeEnum.None, TooltipText = "Deselect" };

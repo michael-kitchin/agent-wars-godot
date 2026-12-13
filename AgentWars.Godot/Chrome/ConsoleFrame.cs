@@ -153,23 +153,38 @@ internal sealed partial class ConsoleFrame : HBoxContainer
             };
             button.AddThemeFontSizeOverride("font_size", 9);
             button.AddThemeConstantOverride("icon_max_width", 18);
-            button.AddThemeStyleboxOverride("normal", RailBox(ChromeColors.ButtonDisabled, 0));
-            button.AddThemeStyleboxOverride("hover", RailBox(ChromeColors.ButtonHover, 0));
-            button.AddThemeStyleboxOverride("pressed", RailBox(ChromeColors.ButtonFace, 2));
-            button.AddThemeStyleboxOverride("hover_pressed", RailBox(ChromeColors.ButtonFace, 2));
-            button.AddThemeStyleboxOverride("disabled", RailBox(ChromeColors.ButtonDisabled, 0));
+            button.AddThemeConstantOverride("h_separation", 0);
+            button.AddThemeStyleboxOverride("normal", RailBox(ChromeColors.Rail, false));
+            button.AddThemeStyleboxOverride("hover", RailBox(ChromeColors.Raised, false));
+            button.AddThemeStyleboxOverride("pressed", RailBox(ChromeColors.Panel, true));
+            button.AddThemeStyleboxOverride("hover_pressed", RailBox(ChromeColors.Panel, true));
+            button.AddThemeStyleboxOverride("disabled", RailBox(ChromeColors.Rail, false));
+            button.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            button.AddThemeColorOverride("font_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));
+            foreach (string state in new[] { "icon_normal_color", "icon_focus_color" })
+            {
+                button.AddThemeColorOverride(state, ChromeTheme.ToColor(ChromeColors.MutedText));
+            }
+
+            foreach (string state in new[] { "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color" })
+            {
+                button.AddThemeColorOverride(state, ChromeTheme.ToColor(ChromeColors.Text));
+            }
+
+            button.AddThemeColorOverride("icon_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));
             button.Pressed += () =>
             {
                 _state = _state.Click(tab, _observing);
                 Refresh();
             };
             _rail.AddChild(button);
+            _rail.AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore });
             if (tab == ConsoleTab.Orders)
             {
                 _count.CustomMinimumSize = new Vector2(16f, 16f);
                 _count.HorizontalAlignment = HorizontalAlignment.Center;
                 _count.AddThemeFontSizeOverride("font_size", 10);
-                _count.AddThemeStyleboxOverride("normal", RailBox(ChromeColors.Attack, 0, 8));
+                _count.AddThemeStyleboxOverride("normal", RailBox(ChromeColors.Attack, false, 8));
                 _count.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
                 _count.Position = new Vector2(RailWidth - 22f, 4f);
                 _count.MouseFilter = MouseFilterEnum.Ignore;
@@ -190,9 +205,9 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// <param name="fill">The fill.</param>
     /// <param name="edge">The width of the light line on the left.</param>
     /// <param name="radius">The corner radius.</param>
-    private static StyleBoxFlat RailBox(RgbColor fill, int edge, int radius = 0)
+    private static StyleBoxFlat RailBox(RgbColor fill, bool selected, int radius = 0)
     {
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(fill), BorderColor = ChromeTheme.ToColor(ChromeColors.ButtonBorder), BorderWidthLeft = edge, ContentMarginLeft = 0f, ContentMarginRight = 0f, ContentMarginTop = 6f, ContentMarginBottom = 4f };
+        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(fill), BorderColor = ChromeTheme.ToColor(selected ? ChromeColors.Accent : ChromeColors.Divider), BorderWidthRight = selected ? 3 : 0, ContentMarginLeft = 0f, ContentMarginRight = 0f, ContentMarginTop = 6f, ContentMarginBottom = 4f };
         box.SetCornerRadiusAll(radius);
         return box;
     }
@@ -256,6 +271,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
                 button.Disabled = !ConsoleState.IsEnabled(tab, _observing);
                 button.ButtonPressed = !_state.IsFolded && _state.Selected == tab;
                 button.ToggleMode = true;
+                button.Modulate = button.Disabled ? new Color(1f, 1f, 1f, 0.6f) : Colors.White;
             }
         }
     }

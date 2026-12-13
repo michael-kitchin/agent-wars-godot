@@ -190,4 +190,31 @@ public static class ChromeColors
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static RgbColor FieldBorder { get; } = RgbColor.FromHex("0F766E");
+
+    /// <summary>A raised bar, such as a hovered cell of the top bar or the rail.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>--chrome-bg-raised</c>.</para>
+    /// <para>When to use: As the fill of a hovered cell.</para>
+    /// <para>Expected outcome: A lighter navy.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static RgbColor Raised { get; } = RgbColor.FromHex("243044");
+
+    /// <summary>The light teal edge.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>--chrome-accent-edge</c>, the mark of a selected tab and of a focused control.</para>
+    /// <para>When to use: As an edge or a line.</para>
+    /// <para>Expected outcome: A light teal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static RgbColor Accent { get; } = RgbColor.FromHex("7DCEC8");
+
+    /// <summary>The gray of a disabled icon or label on the bars.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>--chrome-disabled</c>.</para>
+    /// <para>When to use: For a disabled cell of the top bar or the rail.</para>
+    /// <para>Expected outcome: A blue gray.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static RgbColor DisabledGray { get; } = RgbColor.FromHex("8AA0B8");
 }

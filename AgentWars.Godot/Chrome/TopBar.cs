@@ -1,3 +1,4 @@
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Style;
 using Godot;
@@ -6,7 +7,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The bar along the top of a match.</summary>
 /// <remarks>
-/// <para>Purpose: Shows a chip for each seat with its flag, name and status, View as, the date and turn, Settings and Help. It draws a <see cref="TopBarModel"/> and decides nothing.</para>
+/// <para>Purpose: Shows a chip for each seat with its flag, name and status, View as, the readouts, the date and turn, and the Settings and Help cells, with a divider between the bar's parts as the reference's bar has. It draws a <see cref="TopBarModel"/> and decides nothing.</para>
 /// <para>When to use: Add it to the interface, call <see cref="Show"/> when a view or a status changes.</para>
 /// <para>Expected outcome: One row of controls, the viewer's chip first.</para>
 /// <para>Exceptions: None.</para>
@@ -23,7 +24,19 @@ internal sealed partial class TopBar : PanelContainer
     private readonly Label _turn = new();
 
     /// <summary>The box that holds the seat chips.</summary>
-    private readonly HBoxContainer _chips = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+    private readonly HBoxContainer _chips = new() { SizeFlagsHorizontal = SizeFlags.Fill };
+
+    /// <summary>The box that holds the readouts.</summary>
+    private readonly HBoxContainer _readouts = new();
+
+    /// <summary>The width from which a readout shows its caption, as the reference's 1,360 px.</summary>
+    private const float CaptionWidth = 1360f;
+
+    /// <summary>The last model shown, redrawn when the window crosses <see cref="CaptionWidth"/>.</summary>
+    private TopBarModel? _model;
+
+    /// <summary>Whether the captions showed at the last draw.</summary>
+    private bool _captions;
 
     /// <summary>The View as dropdown, shown only while observing.</summary>
     /// <remarks>
@@ -41,10 +54,10 @@ internal sealed partial class TopBar : PanelContainer
     /// <para>Expected outcome: A button.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public Button SettingsButton { get; } = new() { Text = "Settings", Name = "Settings", FocusMode = FocusModeEnum.None };
+    public Button SettingsButton { get; } = IconCell(ChromeIcons.Settings, "Settings");
 
     /// <summary>The Help button, disabled until Help exists.</summary>
-    private readonly Button _help = new() { Text = "Help", Name = "Help", FocusMode = FocusModeEnum.None, Disabled = true };
+    private readonly Button _help = IconCell(ChromeIcons.Help, "Help", disabled: true);
 
     /// <summary>Builds the row.</summary>
     /// <remarks>
@@ -57,29 +70,143 @@ internal sealed partial class TopBar : PanelContainer
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
         CustomMinimumSize = new Vector2(0f, BarHeight);
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), ContentMarginLeft = 12f, ContentMarginRight = 12f, ContentMarginTop = 0f, ContentMarginBottom = 0f };
+        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 0f, ContentMarginRight = 0f, ContentMarginTop = 0f, ContentMarginBottom = 0f };
         box.BorderWidthBottom = 1;
         AddThemeStyleboxOverride("panel", box);
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 16);
-        _chips.AddThemeConstantOverride("separation", 16);
-        _chips.SizeFlagsHorizontal = SizeFlags.Fill;
-        row.AddChild(_chips);
-        row.AddChild(ViewAs);
-        row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        row.AddThemeConstantOverride("separation", 0);
+        _chips.AddThemeConstantOverride("separation", 8);
+        var sides = new MarginContainer();
+        sides.AddThemeConstantOverride("margin_left", 14);
+        sides.AddThemeConstantOverride("margin_right", 14);
+        sides.AddChild(_chips);
+        row.AddChild(sides);
+        var viewAs = new MarginContainer();
+        viewAs.AddThemeConstantOverride("margin_right", 14);
+        viewAs.AddChild(ViewAs);
+        row.AddChild(viewAs);
+        _readouts.AddThemeConstantOverride("separation", 0);
+        row.AddChild(_readouts);
+        row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(8f, 0f) });
         var when = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        when.AddThemeConstantOverride("separation", 0);
+        when.AddThemeConstantOverride("separation", 4);
         _date.HorizontalAlignment = HorizontalAlignment.Right;
         _turn.HorizontalAlignment = HorizontalAlignment.Right;
         _turn.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         _date.AddThemeFontSizeOverride("font_size", 14);
+        _date.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         _turn.AddThemeFontSizeOverride("font_size", 11);
         when.AddChild(_date);
         when.AddChild(_turn);
-        row.AddChild(when);
+        row.AddChild(Cell(when, 14, 14));
         row.AddChild(SettingsButton);
         row.AddChild(_help);
         AddChild(row);
+        ItemRectChanged += () =>
+        {
+            if (_model is not null && (Size.X >= CaptionWidth) != _captions)
+            {
+                Show(_model);
+            }
+        };
+    }
+
+    /// <summary>Makes an icon-only cell of the bar.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>.topbar-icon-btn</c>: the bar's height wide, a divider on its left, transparent, lighter on hover and gray when disabled.</para>
+    /// <para>When to use: For Settings and Help.</para>
+    /// <para>Expected outcome: A flat button with an icon.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="icon">The icon.</param>
+    /// <param name="name">The control's name.</param>
+    /// <param name="disabled">Whether the cell starts disabled.</param>
+    private static Button IconCell(Texture2D icon, string name, bool disabled = false)
+    {
+        var button = new Button { Icon = icon, Name = name, FocusMode = FocusModeEnum.None, Disabled = disabled, CustomMinimumSize = new Vector2(BarHeight, 0f), IconAlignment = HorizontalAlignment.Center, ExpandIcon = false, TooltipText = name };
+        foreach (string state in new[] { "normal", "pressed", "disabled", "focus" })
+        {
+            button.AddThemeStyleboxOverride(state, CellBox(ChromeColors.Bar));
+        }
+
+        foreach (string state in new[] { "hover", "hover_pressed" })
+        {
+            button.AddThemeStyleboxOverride(state, CellBox(ChromeColors.Raised));
+        }
+
+        button.AddThemeColorOverride("icon_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));
+        return button;
+    }
+
+    /// <summary>Makes the face of a cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: A flat fill with a one pixel divider on the left.</para>
+    /// <para>When to use: By <see cref="IconCell"/> and <see cref="Cell"/>.</para>
+    /// <para>Expected outcome: A box with no corners.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fill">The fill.</param>
+    private static StyleBoxFlat CellBox(RgbColor fill) => new() { BgColor = ChromeTheme.ToColor(fill), BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthLeft = 1, ContentMarginLeft = 0f, ContentMarginRight = 0f };
+
+    /// <summary>Wraps content in a cell with a left divider.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's readouts and date block have a divider on their left edge and 12 to 14 px of padding.</para>
+    /// <para>When to use: For a readout and for the date block.</para>
+    /// <para>Expected outcome: A panel as high as the bar.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="content">The content.</param>
+    /// <param name="left">The padding on the left.</param>
+    /// <param name="right">The padding on the right.</param>
+    private static PanelContainer Cell(Control content, int left, int right)
+    {
+        var cell = new PanelContainer();
+        StyleBoxFlat box = CellBox(ChromeColors.Bar);
+        box.ContentMarginLeft = left;
+        box.ContentMarginRight = right;
+        cell.AddThemeStyleboxOverride("panel", box);
+        cell.AddChild(content);
+        return cell;
+    }
+
+    /// <summary>Makes one readout.</summary>
+    /// <remarks>
+    /// <para>Purpose: A caption on a wide window, a 14 px semibold value and a dimmer suffix, 7 px apart.</para>
+    /// <para>When to use: By <see cref="Show"/>.</para>
+    /// <para>Expected outcome: A cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="readout">The readout.</param>
+    /// <param name="captions">Whether to show the caption.</param>
+    private static PanelContainer ReadoutCell(TopBarReadout readout, bool captions)
+    {
+        var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        row.AddThemeConstantOverride("separation", 7);
+        if (captions)
+        {
+            var caption = new Label { Text = readout.Caption.ToUpperInvariant() };
+            caption.AddThemeFontSizeOverride("font_size", 10);
+            caption.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+            caption.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            row.AddChild(caption);
+        }
+
+        var value = new HBoxContainer();
+        value.AddThemeConstantOverride("separation", 0);
+        var number = new Label { Text = readout.Value };
+        number.AddThemeFontSizeOverride("font_size", 14);
+        number.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        value.AddChild(number);
+        if (readout.Suffix.Length > 0)
+        {
+            var suffix = new Label { Text = readout.Suffix };
+            suffix.AddThemeFontSizeOverride("font_size", 11);
+            suffix.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            value.AddChild(suffix);
+        }
+
+        row.AddChild(value);
+        return Cell(row, 12, 12);
     }
 
     /// <summary>Draws a model.</summary>
@@ -92,17 +219,53 @@ internal sealed partial class TopBar : PanelContainer
     /// <param name="model">The bar's model.</param>
     public void Show(TopBarModel model)
     {
+        _model = model;
+        _captions = Size.X >= CaptionWidth;
         ViewAs.Show(model.ViewAs);
         _date.Text = model.Date;
         _turn.Text = model.Turn;
+        foreach (Node child in _readouts.GetChildren())
+        {
+            _readouts.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        foreach (TopBarReadout readout in model.Readouts)
+        {
+            _readouts.AddChild(ReadoutCell(readout, _captions));
+        }
+
         foreach (Node child in _chips.GetChildren())
         {
             _chips.RemoveChild(child);
             child.QueueFree();
         }
 
+        if (!model.ViewAs.IsDefaultOrEmpty)
+        {
+            var observing = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+            observing.AddThemeConstantOverride("separation", 6);
+            observing.AddChild(new TextureRect { Texture = ChromeIcons.Eye, CustomMinimumSize = new Vector2(14f, 14f), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, SizeFlagsVertical = SizeFlags.ShrinkCenter, Modulate = ChromeTheme.ToColor(ChromeColors.MutedText) });
+            var word = new Label { Text = "Observing" };
+            word.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            word.AddThemeFontSizeOverride("font_size", 12);
+            word.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+            observing.AddChild(word);
+            _chips.AddChild(observing);
+        }
+
+        int index = 0;
         foreach (TopBarChip chip in model.Chips)
         {
+            if (index == 1 && model.Chips[0].IsYou)
+            {
+                var versus = new Label { Text = "vs", SizeFlagsVertical = SizeFlags.ShrinkCenter };
+                versus.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+                versus.AddThemeFontSizeOverride("font_size", 12);
+                _chips.AddChild(versus);
+            }
+
+            index++;
             var box = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
             box.AddThemeConstantOverride("separation", 6);
             var badge = new SeatBadge();
@@ -110,6 +273,8 @@ internal sealed partial class TopBar : PanelContainer
             box.AddChild(badge);
             string name = chip.IsYou ? $"{chip.Name} (You)" : chip.Name;
             var label = new Label { Text = chip.KnockoutTurn is { } turn ? $"{name} (T{turn})" : name };
+            label.AddThemeFontSizeOverride("font_size", 14);
+            label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
             if (chip.IsMuted)
             {
                 label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.DisabledText));
@@ -124,6 +289,5 @@ internal sealed partial class TopBar : PanelContainer
 
             _chips.AddChild(box);
         }
-
     }
 }

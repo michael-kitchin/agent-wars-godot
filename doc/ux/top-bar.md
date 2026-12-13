@@ -65,7 +65,8 @@ Every human seat has a chip with its own status. The first chip is always this s
 
 - Every seat has the numbered seat flag where the reference has a colored dot, by the user's decision. This seat's chip says "You", because several seats can be human.
 - Settings opens only the match's options in the reference. The This computer tab beside them is the user's decision. The Match tab is not built yet and comes with the console and panels work (G4.2), so today the dialog holds only Relief exaggeration.
-- The game menu, Load game, Help, the readouts and the turn limit come with the console and panels work (G4.2) and later milestones. The statuses of seats that people left, and the turn-timer pill, come with the multiplayer milestone (G6).
+- The readouts show the numbers a view holds: Production, Credits, Forces, Your home, Enemy homes, and Cities in a match with a turn limit. The Credits readout has no upkeep suffix, because a view does not say where a unit was raised, and the readouts have no tooltips until the tooltips exist. While watching every side only Production and Forces show, summed over the sides still in. Settings and Help are icon-only cells with the reference's own icon paths. The "Observing" label, with its eye, shows while observing.
+- The game menu button, Load game, the match options in Settings and the turn limit come with the console and panels work (G4.2) and later milestones. The statuses of seats that people left, and the turn-timer pill, come with the multiplayer milestone (G6).
 - Resting on a chip does not show the seat's unit counts until the tooltips exist.
 
 ## Open Questions

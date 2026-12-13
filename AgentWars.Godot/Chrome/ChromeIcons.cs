@@ -26,7 +26,7 @@ internal static class ChromeIcons
     /// <para>Expected outcome: A white chevron.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImageTexture ChevronUp => Of("up", [(3f, 10f, 8f, 5f), (8f, 5f, 13f, 10f)]);
+    public static ImageTexture ChevronUp => Of("up", "<path d=\"M3.5 10l4.5-4.5 4.5 4.5\"/>");
 
     /// <summary>A chevron that points down.</summary>
     /// <remarks>
@@ -35,7 +35,7 @@ internal static class ChromeIcons
     /// <para>Expected outcome: A white chevron.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImageTexture ChevronDown => Of("down", [(3f, 5f, 8f, 10f), (8f, 10f, 13f, 5f)]);
+    public static ImageTexture ChevronDown => Of("down", "<path d=\"M3.5 6l4.5 4.5 4.5-4.5\"/>");
 
     /// <summary>A cross.</summary>
     /// <remarks>
@@ -44,7 +44,7 @@ internal static class ChromeIcons
     /// <para>Expected outcome: A white cross.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImageTexture Cross => Of("cross", [(4f, 4f, 12f, 12f), (12f, 4f, 4f, 12f)]);
+    public static ImageTexture Cross => Of("cross", "<path d=\"M4.5 4.5l7 7M11.5 4.5l-7 7\"/>");
 
     /// <summary>A check mark.</summary>
     /// <remarks>
@@ -53,7 +53,7 @@ internal static class ChromeIcons
     /// <para>Expected outcome: A white tick.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImageTexture Check => Of("check", [(3f, 8.5f, 6.5f, 12f), (6.5f, 12f, 13f, 4.5f)]);
+    public static ImageTexture Check => Of("check", "<path d=\"M3 8.5l3.2 3.2L13 4.8\"/>");
 
     /// <summary>A target reticle.</summary>
     /// <remarks>
@@ -62,20 +62,20 @@ internal static class ChromeIcons
     /// <para>Expected outcome: A white ring with four ticks.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImageTexture Reticle => Of("reticle", [(8f, 2f, 8f, 5f), (8f, 11f, 8f, 14f), (2f, 8f, 5f, 8f), (11f, 8f, 14f, 8f), (8f, 5.5f, 10.5f, 6.5f), (10.5f, 6.5f, 10.5f, 9.5f), (10.5f, 9.5f, 8f, 10.5f), (8f, 10.5f, 5.5f, 9.5f), (5.5f, 9.5f, 5.5f, 6.5f), (5.5f, 6.5f, 8f, 5.5f)]);
+    public static ImageTexture Reticle => Of("reticle", "<circle cx=\"8\" cy=\"8\" r=\"4.5\"/><path d=\"M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3\"/>");
 
-    /// <summary>An arrow that points down.</summary>
+    /// <summary>A parachute.</summary>
     /// <remarks>
     /// <para>Purpose: The air-drop button.</para>
     /// <para>When to use: On a button.</para>
-    /// <para>Expected outcome: A white arrow.</para>
+    /// <para>Expected outcome: A white parachute, the reference's own path.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImageTexture ArrowDown => Of("arrow-down", [(8f, 2f, 8f, 13f), (3.5f, 8.5f, 8f, 13f), (12.5f, 8.5f, 8f, 13f)]);
+    public static ImageTexture AirDrop => Of("air-drop", "<path d=\"M2 7a6 6 0 0 1 12 0\"/><path d=\"M8 7v4M5 11h6\"/>");
 
     /// <summary>The icon of a console tab.</summary>
     /// <remarks>
-    /// <para>Purpose: A white line drawing above the tab's label.</para>
+    /// <para>Purpose: A white line drawing above the tab's label, from the reference's own icon paths. The Players tab has none in the reference, so a person-shaped one is drawn in the same style.</para>
     /// <para>When to use: On a rail button.</para>
     /// <para>Expected outcome: A texture of 16 by 16 pixels.</para>
     /// <para>Exceptions: None.</para>
@@ -83,13 +83,49 @@ internal static class ChromeIcons
     /// <param name="tab">The tab.</param>
     public static ImageTexture ForTab(ConsoleTab tab) => tab switch
     {
-        ConsoleTab.Orders => Of("tab-orders", [(5f, 4f, 13f, 4f), (5f, 8f, 13f, 8f), (5f, 12f, 13f, 12f), (2.5f, 4f, 3f, 4f), (2.5f, 8f, 3f, 8f), (2.5f, 12f, 3f, 12f)]),
-        ConsoleTab.Reports => Of("tab-reports", [(3.5f, 2f, 3.5f, 14f), (3.5f, 14f, 12.5f, 14f), (12.5f, 14f, 12.5f, 2f), (12.5f, 2f, 3.5f, 2f), (6f, 6f, 10f, 6f), (6f, 9f, 10f, 9f)]),
-        ConsoleTab.Command => Of("tab-command", [(8f, 2f, 9.8f, 6.2f), (9.8f, 6.2f, 14f, 6.6f), (14f, 6.6f, 10.8f, 9.4f), (10.8f, 9.4f, 11.8f, 13.8f), (11.8f, 13.8f, 8f, 11.6f), (8f, 11.6f, 4.2f, 13.8f), (4.2f, 13.8f, 5.2f, 9.4f), (5.2f, 9.4f, 2f, 6.6f), (2f, 6.6f, 6.2f, 6.2f), (6.2f, 6.2f, 8f, 2f)]),
-        ConsoleTab.Build => Of("tab-build", [(2f, 13f, 14f, 13f), (3.5f, 13f, 3.5f, 7f), (3.5f, 7f, 8f, 3f), (8f, 3f, 12.5f, 7f), (12.5f, 7f, 12.5f, 13f)]),
-        ConsoleTab.Players => Of("tab-players", [(8f, 3f, 8f, 3.5f), (5.5f, 5.5f, 8f, 3f), (8f, 3f, 10.5f, 5.5f), (10.5f, 5.5f, 8f, 8f), (8f, 8f, 5.5f, 5.5f), (3f, 14f, 4f, 10.5f), (4f, 10.5f, 12f, 10.5f), (12f, 10.5f, 13f, 14f)]),
-        _ => Of("tab-forces", [(8f, 2f, 13f, 4f), (13f, 4f, 12f, 10f), (12f, 10f, 8f, 14f), (8f, 14f, 4f, 10f), (4f, 10f, 3f, 4f), (3f, 4f, 8f, 2f)]),
+        ConsoleTab.Orders => Of("tab-orders", "<path d=\"M5 4h9M5 8h9M5 12h9M2 4h.1M2 8h.1M2 12h.1\"/>", 18),
+        ConsoleTab.Reports => Of("tab-reports", "<path d=\"M1.5 9.5l2-6h9l2 6v4h-13zM1.5 9.5h4l1 1.5h3l1-1.5h4\"/>", 18),
+        ConsoleTab.Command => Of("tab-command", "<rect x=\"4\" y=\"4\" width=\"8\" height=\"8\" rx=\"1\"/><path d=\"M6 1.5V4M10 1.5V4M6 12v2.5M10 12v2.5M1.5 6H4M1.5 10H4M12 6h2.5M12 10h2.5\"/>", 18),
+        ConsoleTab.Build => Of("tab-build", "<path d=\"M1.5 14V7l4 2.2V7l4 2.2V3.5h4.5V14z\"/>", 18),
+        ConsoleTab.Players => Of("tab-players", "<circle cx=\"8\" cy=\"5.5\" r=\"2.5\"/><path d=\"M3 14c0-3 2-4.5 5-4.5s5 1.5 5 4.5\"/>", 18),
+        _ => Of("tab-forces", "<path d=\"M8 1.8l5.2 2v4.1c0 3-2.2 5.3-5.2 6.3-3-1-5.2-3.3-5.2-6.3V3.8z\"/>", 18),
     };
+
+    /// <summary>The icon of the top bar's menu button.</summary>
+    /// <remarks>
+    /// <para>Purpose: Three bars, the reference's own path.</para>
+    /// <para>When to use: On the bar's first cell.</para>
+    /// <para>Expected outcome: A white drawing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Menu => Of("menu", "<path d=\"M2 4h12M2 8h12M2 12h12\"/>");
+
+    /// <summary>The icon of the Settings button.</summary>
+    /// <remarks>
+    /// <para>Purpose: Three sliders, the reference's own path.</para>
+    /// <para>When to use: On the top bar.</para>
+    /// <para>Expected outcome: A white drawing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Settings => Of("settings", "<path d=\"M2 4h6.5M12.5 4H14M2 8h1.5M7.5 8H14M2 12h8.5\"/><circle cx=\"10.5\" cy=\"4\" r=\"1.8\"/><circle cx=\"5.5\" cy=\"8\" r=\"1.8\"/><circle cx=\"12.3\" cy=\"12\" r=\"1.8\"/>");
+
+    /// <summary>The icon of the Help button.</summary>
+    /// <remarks>
+    /// <para>Purpose: A question mark in a ring, the reference's own path.</para>
+    /// <para>When to use: On the top bar.</para>
+    /// <para>Expected outcome: A white drawing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Help => Of("help", "<circle cx=\"8\" cy=\"8\" r=\"6.3\"/><path d=\"M6.3 6.2a1.8 1.8 0 1 1 2.5 1.7c-.5.2-.8.6-.8 1.1v.5M8 11.4v.1\"/>");
+
+    /// <summary>The eye before "Observing".</summary>
+    /// <remarks>
+    /// <para>Purpose: Marks an observer's bar, the reference's own path.</para>
+    /// <para>When to use: On the top bar while observing.</para>
+    /// <para>Expected outcome: A white drawing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Eye => Of("eye", "<path d=\"M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z\" stroke-width=\"1.4\"/><circle cx=\"8\" cy=\"8\" r=\"1.6\" fill=\"#fff\" stroke=\"none\"/>");
 
     /// <summary>The picture of an unticked check box.</summary>
     /// <remarks>
@@ -192,30 +228,24 @@ internal static class ChromeIcons
 
     /// <summary>Makes an icon, or returns the one made earlier.</summary>
     /// <remarks>
-    /// <para>Purpose: Draws each segment as a line with a width of about two pixels and soft edges.</para>
+    /// <para>Purpose: Draws the reference's own icon paths with its line style: 1.5 wide, round caps and joins, in a 16 by 16 view box.</para>
     /// <para>When to use: By the properties above.</para>
     /// <para>Expected outcome: The same texture for the same name.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="name">The name that identifies the icon.</param>
-    /// <param name="segments">The line segments, as start x, start y, end x, end y.</param>
-    private static ImageTexture Of(string name, (float X1, float Y1, float X2, float Y2)[] segments)
+    /// <param name="body">The SVG elements of the icon.</param>
+    /// <param name="px">The side of the texture in pixels.</param>
+    private static ImageTexture Of(string name, string body, int px = Size)
     {
         if (Made.TryGetValue(name, out ImageTexture? known))
         {
             return known;
         }
 
-        Image image = Image.CreateEmpty(Size, Size, false, Image.Format.Rgba8);
-        for (int y = 0; y < Size; y++)
-        {
-            for (int x = 0; x < Size; x++)
-            {
-                float nearest = segments.Min(segment => DistanceToSegment(x + 0.5f, y + 0.5f, segment));
-                image.SetPixel(x, y, new Color(1f, 1f, 1f, Math.Clamp(1.9f - nearest, 0f, 1f)));
-            }
-        }
-
+        string svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" width=\"{px}\" height=\"{px}\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">{body}</svg>";
+        var image = new Image();
+        image.LoadSvgFromString(svg);
         var texture = ImageTexture.CreateFromImage(image);
         Made[name] = texture;
         return texture;

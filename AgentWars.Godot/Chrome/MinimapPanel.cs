@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Logging;
 using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 using Godot;
 
@@ -23,6 +24,9 @@ internal sealed partial class MinimapPanel : Control
 
     /// <summary>The padding inside the frame.</summary>
     private const float Pad = 4f;
+
+    /// <summary>The border and the navy inset around the picture, as the reference's 1 px border and 2 px of panel color.</summary>
+    private const float Frame = 3f;
 
     /// <summary>The collapse button's size.</summary>
     private const float ButtonSize = 32f;
@@ -210,6 +214,9 @@ internal sealed partial class MinimapPanel : Control
             return;
         }
 
+        RgbColor off = TerrainPalette.OffMap;
+        var picture = new Rect2(new Vector2(Frame, Frame), new Vector2(PanelWidth - (2f * Frame), PanelHeight - (2f * Frame)));
+        DrawRect(picture, new Color(off.R * 0.7f / 255f, off.G * 0.7f / 255f, off.B * 0.7f / 255f));
         Vector2 origin = PictureOrigin();
         if (_texture is not null)
         {
@@ -231,7 +238,7 @@ internal sealed partial class MinimapPanel : Control
     /// </remarks>
     private Vector2 PictureOrigin()
     {
-        _fit = Math.Min((PanelWidth - 4f) / Math.Max(1, _size.Width), (PanelHeight - 4f) / Math.Max(1, _size.Height));
+        _fit = Math.Min((PanelWidth - (2f * Frame)) / Math.Max(1, _size.Width), (PanelHeight - (2f * Frame)) / Math.Max(1, _size.Height));
         return new Vector2((PanelWidth - (_size.Width * _fit)) / 2f, (PanelHeight - (_size.Height * _fit)) / 2f);
     }
 

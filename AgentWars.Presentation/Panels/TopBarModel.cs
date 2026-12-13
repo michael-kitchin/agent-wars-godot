@@ -37,8 +37,10 @@ public sealed class TopBarModel
     /// <param name="viewAs">The View as choices.</param>
     /// <param name="date">The date line.</param>
     /// <param name="turn">The turn line.</param>
-    private TopBarModel(ImmutableArray<TopBarChip> chips, ImmutableArray<ViewAsChoice> viewAs, string date, string turn)
+    /// <param name="readouts">The numeric readouts.</param>
+    private TopBarModel(ImmutableArray<TopBarChip> chips, ImmutableArray<ViewAsChoice> viewAs, string date, string turn, ImmutableArray<TopBarReadout> readouts)
     {
+        Readouts = readouts;
         Chips = chips;
         ViewAs = viewAs;
         Date = date;
@@ -53,6 +55,15 @@ public sealed class TopBarModel
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<TopBarChip> Chips { get; }
+
+    /// <summary>The numeric readouts between View as and the date block.</summary>
+    /// <remarks>
+    /// <para>Purpose: Production, Credits, Forces and the home or city counts, as the reference's bar.</para>
+    /// <para>When to use: When drawing the bar.</para>
+    /// <para>Expected outcome: See <see cref="TopBarReadouts.Create"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<TopBarReadout> Readouts { get; }
 
     /// <summary>The choices of View as.</summary>
     /// <remarks>
@@ -108,7 +119,7 @@ public sealed class TopBarModel
         ImmutableArray<ViewAsChoice> choices = viewer is null
             ? [new ViewAsChoice(null, "All sides, no fog", true) { IsCurrent = viewAs is null }, .. view.Seats.OrderBy(summary => summary.Id.Number).Select(summary => new ViewAsChoice(summary.Id, SideNames.Of(map, summary), summary.Knockout is null) { IsCurrent = summary.Id == viewAs })]
             : [];
-        return new TopBarModel(chips, choices, DateText(map, view), string.Create(CultureInfo.InvariantCulture, $"Turn {view.TurnNumber} · {(viewer is null ? "Observing" : "Planning")}"));
+        return new TopBarModel(chips, choices, DateText(map, view), string.Create(CultureInfo.InvariantCulture, $"Turn {view.TurnNumber} · {(viewer is null ? "Observing" : "Planning")}"), TopBarReadouts.Create(map, view, viewer ?? viewAs));
     }
 
     /// <summary>Spells the date of the current turn.</summary>

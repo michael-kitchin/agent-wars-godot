@@ -16,6 +16,15 @@ internal static class ChromeTheme
     /// <summary>The font size of text.</summary>
     private const int FontSize = 13;
 
+    /// <summary>The semibold face of the reference's bar numbers, names and headings.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference uses font weight 600 for the top bar, the callout and the count badge. Godot picks the nearest installed weight.</para>
+    /// <para>When to use: As a font override on a label.</para>
+    /// <para>Expected outcome: The same family as the theme at weight 600.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static SystemFont SemiBold { get; } = new() { FontNames = new[] { "system-ui", "Segoe UI", "Segoe UI Symbol", "sans-serif" }, FontWeight = 600 };
+
     /// <summary>Builds the theme.</summary>
     /// <remarks>
     /// <para>Purpose: Sets the styles of the controls that the client uses.</para>
@@ -25,7 +34,7 @@ internal static class ChromeTheme
     /// </remarks>
     public static Theme Build()
     {
-        var theme = new Theme { DefaultFontSize = FontSize, DefaultFont = new SystemFont { FontNames = new[] { "system-ui", "Segoe UI", "sans-serif" } } };
+        var theme = new Theme { DefaultFontSize = FontSize, DefaultFont = new SystemFont { FontNames = new[] { "system-ui", "Segoe UI", "Segoe UI Symbol", "sans-serif" } } };
         theme.SetColor("font_color", "Label", ToColor(ChromeColors.Text));
         foreach (string type in new[] { "Button", "OptionButton", "CheckBox" })
         {

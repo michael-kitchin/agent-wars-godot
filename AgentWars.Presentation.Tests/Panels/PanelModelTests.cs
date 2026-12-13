@@ -56,6 +56,26 @@ public sealed class PanelModelTests
         Assert.Empty(bar.ViewAs);
         Assert.Equal("Turn 1 · Planning", bar.Turn);
         Assert.Contains("Year 1", bar.Date, StringComparison.Ordinal);
+        Assert.Equal(["Production", "Credits", "Forces", "Your home", "Enemy homes"], bar.Readouts.Select(readout => readout.Caption));
+        Assert.StartsWith("\u2692", bar.Readouts[0].Value, StringComparison.Ordinal);
+        Assert.Equal("/turn", bar.Readouts[0].Suffix);
+    }
+
+    /// <summary>An observer's bar has the production and forces of every side and no home readouts.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the reference's null viewer.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Only Production and Forces, with the cap scaled by the sides.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnObserversReadoutsCoverEverySide()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MatchView view = AllSidesView.For(map, OpeningMatch.Start(map, false, SeatKind.Ai, SeatKind.Ai));
+        TopBarModel bar = TopBarModel.Create(map, view, [], null, 0);
+        Assert.Equal(["Production", "Forces"], bar.Readouts.Select(readout => readout.Caption));
+        Assert.Equal("/72", bar.Readouts[1].Suffix);
     }
 
     /// <summary>An observer gets View as with every side and no "You".</summary>
