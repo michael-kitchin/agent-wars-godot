@@ -26,14 +26,14 @@ public enum DieRollKind
     /// <summary>The fire of a target back at a ranged attacker.</summary>
     ReturnFire,
 
-    /// <summary>A melee attack.</summary>
+    /// <summary>A melee attack, also the roll of a siege against a fortification.</summary>
     Melee,
 
     /// <summary>Counter-fire at a strike on infrastructure.</summary>
     CounterFire,
 
-    /// <summary>A roll against the fortification of a hex.</summary>
-    Siege,
+    /// <summary>A melee defense.</summary>
+    MeleeDefense,
 }
 
 /// <summary>One die rolled in a turn's combat.</summary>

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using AgentWars.Core.Combat;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.State;
@@ -28,10 +29,21 @@ public sealed class ReplayedTurnTests
     private static (CombatLedger Ledger, List<double> Drawn) Run(ReplayCase replay)
     {
         var sources = new RememberingRandomSources(new SeededRandomSources());
-        CombatLedger ledger = TurnCombat.Resolve(replay.Map, replay.State, replay.Orders, sources);
+        CombatLedger ledger = TurnCombat.Resolve(replay.Map, replay.State, replay.Orders, sources, BattleHexes(replay));
         lastSources = sources;
         return (ledger, sources.Drawn(RandomPurpose.Combat));
     }
+
+    /// <summary>Reads the hex that a recorded turn left to a tactical battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Melee and siege leave that hex out, as the reference does when the battle is chosen.</para>
+    /// <para>When to use: By <see cref="Run"/>.</para>
+    /// <para>Expected outcome: A set with the hex, or an empty set when the turn has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="replay">The case.</param>
+    private static HashSet<HexCell> BattleHexes(ReplayCase replay) =>
+        replay.Result.TryGetProperty("battleHex", out JsonElement hex) && hex.ValueKind == JsonValueKind.String ? [HexCell.Parse(hex.GetString() ?? string.Empty)] : [];
 
     /// <summary>The sources of the last run, for the head-on streams.</summary>
     /// <remarks>
@@ -245,6 +257,72 @@ public sealed class ReplayedTurnTests
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(4)));
     }
 
+    /// <summary>Melee and sieges end as in the reference.</summary>
+    /// <remarks>
+    /// <para>Purpose: Compares the melee dice, the losses of melee and the reports of lost fortifications on every recorded and exported turn.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: No difference, with 56 attack and 60 defense dice in the first recording, 50 and 58 in the second, and 573 and 712 in the exported turns.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void MeleeEndsAsInTheReference()
+    {
+        List<string> differences = [];
+        int[] dice = [0, 0, 0];
+        foreach (ReplayCase replay in ReplayCases.All())
+        {
+            (CombatLedger ledger, List<double> drawn) = Run(replay);
+            if (FirstDifferentDraw(replay, drawn) is { } draw)
+            {
+                differences.Add($"{replay.Label}: {draw}");
+            }
+
+            dice[replay.Label.StartsWith("fog-off", StringComparison.Ordinal) ? 0 : replay.Label.StartsWith("fog-on", StringComparison.Ordinal) ? 1 : 2] += ledger.MeleeDice.Count;
+            Compare(differences, replay, "melee dice", [.. replay.Result.GetProperty("dice")[2].EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString() ?? "-"}|{row[2].GetString()}|{row[3].GetInt32()}|{row[4].GetDouble().ToString("R", CultureInfo.InvariantCulture)}|{row[5].GetString()}")],
+                [.. ledger.MeleeDice.Select(roll => DiceText(replay, roll))]);
+            Compare(differences, replay, "melee losses", [.. replay.Result.GetProperty("meleeLosses").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}")],
+                [.. ledger.Losses.Where(loss => loss.Cause is LossCause.Melee).Select(loss => $"{loss.Unit}|{NameOf(replay, loss.Owner)}|{loss.Cell}")]);
+            Compare(differences, replay, "fortification losses", [.. replay.Result.GetProperty("fortificationLosses").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetInt32()}|{row[3].GetInt32()}")],
+                [.. FortificationCombat.Reports(ledger).Select(report => $"{report.Cell}|{(report.Owner is { } owner ? NameOf(replay, owner) : "-")}|{report.Lost}|{report.Remaining}")]);
+        }
+
+        Assert.Equal([56 + 60, 50 + 58, 573 + 712], dice);
+        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(4)));
+    }
+
+    /// <summary>The combat stream gives exactly the recorded draws.</summary>
+    /// <remarks>
+    /// <para>Purpose: With every step ported, the stream must end where the recording ends, with none left and none extra.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Equal draws on every turn, and 1387, 1388 and 5994 in total.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EveryDrawIsTheRecordedOne()
+    {
+        List<string> differences = [];
+        int[] totals = [0, 0, 0];
+        foreach (ReplayCase replay in ReplayCases.All())
+        {
+            (_, List<double> drawn) = Run(replay);
+            if (FirstDifferentDraw(replay, drawn) is { } draw)
+            {
+                differences.Add($"{replay.Label}: {draw}");
+            }
+
+            int recorded = replay.Result.GetProperty("combatDraws").GetArrayLength();
+            if (recorded != drawn.Count)
+            {
+                differences.Add($"{replay.Label}: {drawn.Count} draws and not {recorded}");
+            }
+
+            totals[replay.Label.StartsWith("fog-off", StringComparison.Ordinal) ? 0 : replay.Label.StartsWith("fog-on", StringComparison.Ordinal) ? 1 : 2] += drawn.Count;
+        }
+
+        Assert.Equal([1387, 1388, 5994], totals);
+        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(4)));
+    }
+
     /// <summary>Adds a difference when two lists differ.</summary>
     /// <remarks>
     /// <para>Purpose: Names the first row that differs.</para>
@@ -302,6 +380,7 @@ public sealed class ReplayedTurnTests
             DieRollKind.Ranged => "ranged",
             DieRollKind.ReturnFire => "returnFire",
             DieRollKind.Melee => "meleeAttack",
+            DieRollKind.MeleeDefense => "meleeDefense",
             _ => "meleeDefense",
         };
         string type = roll.Defense is { } defense ? TargetName(defense) : roll.Unit?.ToString().ToLowerInvariant() ?? "-";

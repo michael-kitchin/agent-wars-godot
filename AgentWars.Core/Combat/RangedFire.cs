@@ -226,5 +226,5 @@ internal static class RangedFire
     /// <para>Expected outcome: A comparer.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly Comparer<MatchUnit> CasualtyComparer = Comparer<MatchUnit>.Create((left, right) => CombatValues.CompareCasualtyOrder(left.Type, right.Type));
+    internal static readonly Comparer<MatchUnit> CasualtyComparer = Comparer<MatchUnit>.Create((left, right) => CombatValues.CompareCasualtyOrder(left.Type, right.Type));
 }

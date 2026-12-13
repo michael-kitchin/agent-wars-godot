@@ -51,6 +51,32 @@ internal static class RollNumbers
         return Attack(ledger, shooter, penalty, cover);
     }
 
+    /// <summary>Gives the attack number of a melee or siege roll.</summary>
+    /// <remarks>
+    /// <para>Purpose: The printed number with the origin bonus at the hex after the move and the tech bonus. Melee has no weather and no cover.</para>
+    /// <para>When to use: For a melee attack and a siege roll.</para>
+    /// <para>Expected outcome: A number from 2 to 17, or 0 for a missile.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The turn's ledger.</param>
+    /// <param name="unit">The unit.</param>
+    public static int MeleeAttack(CombatLedger ledger, MatchUnit unit) => Attack(ledger, unit, 0, 0);
+
+    /// <summary>Gives the defense number of a melee roll.</summary>
+    /// <remarks>
+    /// <para>Purpose: The printed defense with the origin bonus at the hex and the tech bonus.</para>
+    /// <para>When to use: For a melee defense.</para>
+    /// <para>Expected outcome: The defense number, or 0 for a missile.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The turn's ledger.</param>
+    /// <param name="unit">The unit.</param>
+    public static int MeleeDefense(CombatLedger ledger, MatchUnit unit)
+    {
+        MatchBonuses bonuses = ledger.State.Settings.Bonuses;
+        return HitNumbers.Defense(unit.Type, HitNumbers.OriginBonus(ledger.Map, bonuses, unit, unit.Cell), TechRules.DefenseBonus(TechRules.IsAdvanced(ledger.Map, unit.Origin.StrategicCell), bonuses.Tech));
+    }
+
     /// <summary>Finds the weather at a hex in the turn being resolved.</summary>
     /// <remarks>
     /// <para>Purpose: The calendar of the match gives each turn its month.</para>

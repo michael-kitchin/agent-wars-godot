@@ -1,14 +1,16 @@
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.State;
+using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Combat;
 
 /// <summary>Resolves the combat of one turn, step by step in the reference's order.</summary>
 /// <remarks>
-/// <para>Purpose: Opens the turn's one combat stream and calls each step in order: missiles, air strikes, then air drops, ranged fire and the moves.</para>
+/// <para>Purpose: Opens the turn's one combat stream and calls each step in order: missiles, air strikes, then air drops, ranged fire, the moves, melee and sieges.</para>
 /// <para>When to use: By the strategic turn, after the moves are chosen. Tests call it with recorded orders.</para>
 /// <para>Expected outcome: The same ledger for the same state, orders and stream.</para>
 /// <para>Exceptions: None.</para>
@@ -40,7 +42,8 @@ internal static class TurnCombat
     /// <param name="state">The state after the moves were chosen, before anything moved.</param>
     /// <param name="orders">The orders of each owner, in the order they are resolved in.</param>
     /// <param name="random">The random sources.</param>
-    public static CombatLedger Resolve(GameMap map, MatchState state, IReadOnlyList<(Owner Owner, OrderSet Orders)> orders, IRandomSources random)
+    /// <param name="hexesLeftToBattle">The hexes whose melee and siege are left to a tactical battle, or null for none.</param>
+    public static CombatLedger Resolve(GameMap map, MatchState state, IReadOnlyList<(Owner Owner, OrderSet Orders)> orders, IRandomSources random, IReadOnlySet<HexCell>? hexesLeftToBattle = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
@@ -54,6 +57,10 @@ internal static class TurnCombat
         AirDrops.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().AirDrops));
         RangedFire.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().RangedAttacks));
         TurnMovement.Resolve(ledger, [.. orders.SelectMany(row => row.Orders.Normalized().Moves)], [.. orders.SelectMany(row => row.Orders.Normalized().Ferries)], random);
+        IReadOnlySet<HexCell> battles = hexesLeftToBattle ?? new HashSet<HexCell>();
+        (HashSet<HexCell> fought, HashSet<UnitId> fighters) = Melee.Resolve(ledger, battles);
+        Sieges.Resolve(ledger, fought, battles, fighters);
+        CombatLosses.RemoveStrandedCargo(ledger);
         return ledger;
     }
 }
