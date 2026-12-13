@@ -48,7 +48,8 @@ public static class StrategicTurn
             _ = TurnLifecycle.BeginResolution(state);
         }
 
-        (MatchState followed, List<(Owner Owner, OrderSet Orders)> merged) = OrderMerge.Merge(map, state, orders);
+        MatchState prepared = NeutralTransports.Prepare(map, state);
+        (MatchState followed, List<(Owner Owner, OrderSet Orders)> merged) = OrderMerge.Merge(map, prepared, orders);
         return ResolveMerged(followed, map, merged, new HashSet<HexCell>(), random);
     }
 
