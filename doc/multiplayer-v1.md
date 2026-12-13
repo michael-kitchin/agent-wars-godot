@@ -170,8 +170,10 @@ A hex that the seat has not explored and that is in no home region has no contro
 **What a view holds.** `MatchViewProjection` lists each member on purpose:
 
 - **Public:** the map, turn, phase, settings and result, each seat's kind, nickname, code, home, knockout and place, the controller of every home-region hex and, in a match with a turn limit, each side's count of city hexes.
-- **The seat's own:** units (with the carrier of a passenger), standing orders of units that still exist, queues, stored points, credits, hire orders and last report.
-- **From its perspective:** other units on visible hexes (ID, owner, hex, display number, never a carrier), the controllers and fortified counts it may know, the current counts of damaged hexes it has explored, and its hex and unit intel.
+- **The seat's own:** units (with the carrier of a passenger, the birth hex and the code of the origin flag), standing orders of units that still exist, queues, stored points, credits, hire orders and last report.
+- **From its perspective:** other units on visible hexes (ID, owner, hex, display number and the code of the origin flag, never a carrier), the controllers and fortified counts it may know, the current counts of damaged hexes it has explored, and its hex and unit intel.
+
+The origin flag code of a unit is its subdivision code, or else its country code. A seat that sees a unit learns that code and never the unit's birth hex, birth terrain or area name, because a birth hex would tell a player more than the flag does. A seat's own units carry the code too, because the birth area is picked inside the hex with the match seed and the client cannot work it out.
 
 With fog off a view holds every unit, controller, fortified count and damaged hex, and no intel. A view never holds the seed, or another seat's orders, queues, points, credits, hires, sequences or intel. A knocked-out seat gets the same projection, which is the Own view default below.
 

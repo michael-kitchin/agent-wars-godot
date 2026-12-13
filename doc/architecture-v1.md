@@ -212,7 +212,7 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 
 **Views.** Every seated client gets a new `seatView` after each accepted request, settled consultation, dropped player and resolved turn. The exception is an accepted `edit`: it is answered to its own seat only, unless it is a dismissal.
 
-A `MatchView` holds the seat's own units, orders, queues, credits and hires, what it knows of control, fortifications and damage, its last turn report, the other units in sight and, with fog on, its intel (see [multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views). Each view is complete, so a client that reads slowly may get only the newest of several. The seat statuses in it give each seat's ID, kind, nickname and phase: vacant, planning or ready. A client with no seat gets no views.
+A `MatchView` holds the seat's own units (each with its birth hex and origin flag code), orders, queues, credits and hires, what it knows of control, fortifications and damage, its last turn report, the other units in sight (each with its origin flag code, never its birth hex) and, with fog on, its intel (see [multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views). Each view is complete, so a client that reads slowly may get only the newest of several. The seat statuses in it give each seat's ID, kind, nickname and phase: vacant, planning or ready. A client with no seat gets no views.
 
 **Ready.** There is no message for draft moves. A second `ready` in the same turn replaces the first.
 
