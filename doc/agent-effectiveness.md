@@ -121,3 +121,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Ranged fire and return fire | 2 | 0 | 0 | 0 | |
 | Head-on contact, moves and ferries | 3 | 0 | 0 | 0 | |
 | Melee and sieges | 3 | 0 | 0 | 0 | |
+| The whole turn | 3 | 0 | 0 | 0 | |

@@ -29,7 +29,8 @@ public static class BirthOriginSelection
     /// <param name="cell">The strategic hex of birth.</param>
     /// <param name="seed">The match seed.</param>
     /// <param name="id">The unit ID.</param>
-    public static UnitOrigin Select(GameMap map, HexCell cell, uint seed, UnitId id)
+    /// <param name="rubble">The tactical cells in rubble, which are no longer intact urban cells, or null for none.</param>
+    public static UnitOrigin Select(GameMap map, HexCell cell, uint seed, UnitId id, IReadOnlyDictionary<HexCell, TacticalFeatures>? rubble = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         GameLog.Debug("Picking the birth origin of {0} in {1}", id, cell);
@@ -37,7 +38,7 @@ public static class BirthOriginSelection
         ImmutableArray<(HexCell Cell, Terrain.TerrainKind Terrain, bool IsUrban)> children =
         [
             .. HexGrid.Children(cell, map.Profile.Resolutions.Tactical).Order().Select(child =>
-                map.TacticalCells.TryGetValue(child, out TacticalCell found) ? (child, found.Terrain, found.IsUrban) : (child, hexTerrain, false)),
+                map.TacticalCells.TryGetValue(child, out TacticalCell found) ? (child, found.Terrain, found.IsUrban && rubble?.ContainsKey(child) != true) : (child, hexTerrain, false)),
         ];
         ImmutableArray<(HexCell Cell, Terrain.TerrainKind Terrain, bool IsUrban)> urban = [.. children.Where(child => child.IsUrban)];
         ImmutableArray<(HexCell Cell, Terrain.TerrainKind Terrain, bool IsUrban)> pool = urban.IsEmpty ? [.. children.Where(child => child.Terrain != Terrain.TerrainKind.Water)] : urban;

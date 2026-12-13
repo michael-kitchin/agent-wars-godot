@@ -90,6 +90,18 @@ internal sealed class CombatScene
         return unit;
     }
 
+    /// <summary>Puts a unit aboard a carrier.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sets up cargo for the tests.</para>
+    /// <para>When to use: After both units are placed in the same hex.</para>
+    /// <para>Expected outcome: The passenger's carrier is set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="passenger">The passenger.</param>
+    /// <param name="carrier">The carrier.</param>
+    public void SetCarrier(UnitId passenger, UnitId carrier) =>
+        State = State with { Units = [.. State.Units.Select(unit => unit.Id == passenger ? unit with { Carrier = carrier } : unit)] };
+
     /// <summary>Fortifies a hex for a seat.</summary>
     /// <remarks>
     /// <para>Purpose: A hex controlled by the seat with the given number of fortified tactical cells.</para>

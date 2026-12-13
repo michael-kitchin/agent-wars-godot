@@ -86,7 +86,7 @@ public static class MatchViewProjection
     private static OwnView OwnData(MatchState state, MatchSeat own, Owner viewer) =>
         new(
             [.. state.Units.Where(unit => unit.Owner == viewer).Select(unit => new OwnUnit(unit.Id, unit.Cell, unit.DisplayOrder, unit.FormedTurn, unit.IsMercenary))],
-            [.. state.StandingOrders.Values.Where(order => order.Owner == viewer)],
+            [.. state.StandingOrders.Values.Where(order => order.Owner == viewer && state.Units.Any(unit => unit.Id == order.Unit))],
             [.. state.Production.Where(pair => state.Control.GetValueOrDefault(pair.Key) == viewer).Select(pair => new HexBuildPlan(pair.Key, pair.Value.Queue, pair.Value.StoredPoints, pair.Value.KeepBuilding))],
             own.Credits,
             own.HireOrders,

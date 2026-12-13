@@ -250,7 +250,7 @@ internal sealed class HostedMatch
     public void Resolve(IReadOnlyDictionary<SeatId, ImmutableArray<UnitMove>> moves)
     {
         GameLog.Debug("Resolving turn {0}", State.TurnNumber);
-        State = StrategicTurn.Resolve(State, _map, moves, _random).State;
+        State = StrategicTurn.Resolve(State, _map, moves.ToDictionary(pair => pair.Key, pair => new OrderSet { Moves = pair.Value.IsDefault ? [] : pair.Value }), _random).State;
     }
 
     /// <summary>Ends the match at the host's turn limit.</summary>

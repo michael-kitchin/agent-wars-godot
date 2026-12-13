@@ -54,7 +54,7 @@ Anything in the table above that is not listed here is target design.
   - `Mercenaries`, with prices, hire orders, payroll, desertion and dismissal.
   - `Fog`, with what each seat sees and remembers, and the perspective that rules use in place of the whole state.
   - `Outcomes`, with the home loss count, the end of turn rules, the knockout consequences and the win rules, all of them pure functions.
-  - `Turns`, where `TurnLifecycle` is the only code that changes a match's phase, turn number or result, and `StrategicTurn` resolves a whole turn: moves, control, production, payroll, hiring and the end of turn rules.
+  - `Turns`, where `TurnLifecycle` is the only code that changes a match's phase, turn number or result, and `StrategicTurn` resolves a whole turn: the orders of every seat merged with its standing orders, combat, moves, control, production, payroll, hiring and the end of turn rules.
   - `Edits`, where `SeatEdits` applies one edit of a seat (standing orders, build queues, hires, dismissals) and checks one explicit move.
   - `Views`, where `MatchViewProjection` builds the view of one seat and `ViewJson` writes it.
   - `Commanders`, with the commander pool, the scripted commander and `ScriptedPlay`, the one scripted plan that the scripted AI seats and the scripted players share.
@@ -86,6 +86,7 @@ This keeps database marshaling and model calls off the UI's critical path, which
 `IRandomSources` opens a stream of draws for a purpose and a seed, and `IRandomSource` is one such stream. The purposes are in `RandomPurpose`: combat, head-on contact, fortification placement, mercenary order, doctrine, battle placement, the game seed and agreement limits.
 
 - **Play.** `SeededRandomSources` uses the reference's mulberry32 generator, so a seed gives the same draws in both builds. The two unseeded purposes, the game seed and agreement limits, use `UnseededRandomSource`.
+- **Order of draws in a turn.** The merge draws nothing. One combat stream runs through missiles, strikes, drops, ranged fire, melee and sieges, each head-on contact has a stream of its own, and production, payroll and hires open theirs after control. Seats are merged in seat order, then Neutral, and explicit rows go in text order of their units, so the order in which a client lists its orders changes no draw.
 - **Replay.** `ReplayRandomSources` plays a `RandomDrawLog` back, and fails when the code opens streams or draws in another order than the log. It is built, but nothing runs it with a recording yet, because the extracts in `reference/recordings/` hold no draws.
 
 **Anti-pattern warning:** This needs a request queue and `async` methods, not an actor framework, a job system or a message bus. If a threading abstraction takes more than a page to explain, it is too big.

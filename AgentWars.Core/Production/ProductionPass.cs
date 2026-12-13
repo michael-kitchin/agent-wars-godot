@@ -507,7 +507,7 @@ public static class ProductionPass
             {
                 MatchSeat owner = current.Seats.First(candidate => candidate.Id == seat);
                 (UnitId id, int display, MatchSeat changed) = owner.NextUnit(type);
-                var unit = new MatchUnit(id, Owner.Of(seat), cell, BirthOriginSelection.Select(_map, cell, current.Seed, id), display) { FormedTurn = current.TurnNumber + 1 };
+                var unit = new MatchUnit(id, Owner.Of(seat), cell, BirthOriginSelection.Select(_map, cell, current.Seed, id, current.Rubble), display) { FormedTurn = current.TurnNumber + 1 };
                 current = current with
                 {
                     Seats = [.. current.Seats.Select(candidate => candidate.Id == seat ? changed : candidate)],

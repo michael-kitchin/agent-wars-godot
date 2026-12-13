@@ -266,4 +266,29 @@ public sealed class MatchViewProjectionTests
         Assert.NotNull(shown.Refusal);
         Assert.Equal(missing.Refusal, shown.Refusal);
     }
+
+    /// <summary>A standing order of a unit that no longer exists is left out of the view.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit lost in combat keeps its standing order in the state until its owner's next refresh, and the seat must not see it.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The view lists the order only while the unit exists.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AStandingOrderOfALostUnitIsNotShown()
+    {
+        MatchState state = Start(2, SeatKind.Human, fog: false);
+        MatchUnit unit = state.Units.First(candidate => candidate.Owner == Owner.Of(new SeatId(1)));
+        state = state with
+        {
+            StandingOrders = state.StandingOrders.SetItem(unit.Id, new StandingOrder
+            {
+                Unit = unit.Id, Owner = unit.Owner, Type = StandingOrderType.HoldFire, Status = StandingOrderStatus.Holding, Origin = unit.Cell, CreatedTurn = 1,
+                Target = null, TargetUnit = null, MaxDistance = null, AvoidsEnemies = false, Waypoints = [], WaypointIndex = 0, TurnEnds = [], TurnsRemaining = 0, NextMove = null,
+            }),
+        };
+        Assert.Single(MatchViewProjection.For(FogFixture.Map, state, new SeatId(1)).Own.StandingOrders);
+        MatchState lost = state with { Units = [.. state.Units.Where(candidate => candidate.Id != unit.Id)] };
+        Assert.Empty(MatchViewProjection.For(FogFixture.Map, lost, new SeatId(1)).Own.StandingOrders);
+    }
 }

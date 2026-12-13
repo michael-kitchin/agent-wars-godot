@@ -45,7 +45,7 @@ public sealed class StrategicTurnTests
         UnitId[] neutral = [.. state.Units.Where(unit => unit.Owner == Owner.Neutral && unit.Type == UnitType.Infantry).Select(unit => unit.Id)];
         Assert.NotEmpty(neutral);
 
-        MatchState after = StrategicTurn.Resolve(state, map, NoMoves, new SeededRandomSources()).State;
+        MatchState after = StrategicTurn.Resolve(state, map, MoveOrders.Wrap(NoMoves), new SeededRandomSources()).State;
 
         foreach (UnitId id in neutral)
         {
@@ -65,7 +65,7 @@ public sealed class StrategicTurnTests
     {
         (GameMap map, MatchState state) = MercenaryFixture.Start(true, SeatKind.Human, SeatKind.Human, SeatKind.Ai);
 
-        TurnResult result = StrategicTurn.Resolve(state, map, NoMoves, new SeededRandomSources());
+        TurnResult result = StrategicTurn.Resolve(state, map, MoveOrders.Wrap(NoMoves), new SeededRandomSources());
 
         Assert.Equal(state.Seats.Select(seat => seat.Id), result.Reports.Select(report => report.Seat));
         Assert.Equal(state.TurnNumber + 1, result.State.TurnNumber);
@@ -87,8 +87,8 @@ public sealed class StrategicTurnTests
         MatchState backward = opening;
         for (int turn = 1; turn <= 5; turn++)
         {
-            forward = StrategicTurn.Resolve(forward, map, MovesFor(map, forward, reverse: false), new SeededRandomSources()).State;
-            backward = StrategicTurn.Resolve(backward, map, MovesFor(map, backward, reverse: true), new SeededRandomSources()).State;
+            forward = StrategicTurn.Resolve(forward, map, MoveOrders.Wrap(MovesFor(map, forward, reverse: false)), new SeededRandomSources()).State;
+            backward = StrategicTurn.Resolve(backward, map, MoveOrders.Wrap(MovesFor(map, backward, reverse: true)), new SeededRandomSources()).State;
 
             Assert.Equal(Summary(forward), Summary(backward));
         }

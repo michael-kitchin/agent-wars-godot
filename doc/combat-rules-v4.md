@@ -30,7 +30,7 @@ Links to other reference documents point at the reference repository at the same
 
 ### Ported So Far
 
-The core builds these, and the host plays them in a real match. Units do not fight yet. The reference symbols stay in the sections below until the gate.
+The core builds these, and the host plays them in a real match. The core resolves a whole turn with combat, but the host's scripted seats send only moves for now. The reference symbols stay in the sections below until the gate.
 
 What works differently from the reference, or is still missing from a ported rule, is under Differences From the Reference, after the table.
 
@@ -64,6 +64,7 @@ What works differently from the reference, or is still missing from a ported rul
 | Ranged attacks and return fire: groups by target hex and owner text, all dice before casualties, return hits spread to the hex with most attackers, and rolls against a fortified hex with no defenders (§4.2, §4.3) | `RangedFire` and `OwnerTexts` in `AgentWars.Core/Combat` |
 | Head-on contact with a draw of its own for each pair of hexes, the hexes that moves cross, all moves at once, cargo that follows its ship, and ferries with the cargo of their air unit (§3, §12) | `HeadOnContact`, `TurnMovement` and `FerryMove` in `AgentWars.Core/Combat`. A land unit aboard a carrier cannot be ordered to another hex, for every seat |
 | Melee in any number of sides, shuffled once for the turn, with attack and defense numbers from origin and tech, hits spread by the units left, and sieges of fortified hexes held by one owner (§4.4, §5, §10) | `Melee`, `Sieges` and `RollNumbers` in `AgentWars.Core/Combat`. A hex left to a battle keeps its units, and its owners still count in the shuffle |
+| A whole turn: orders of every seat merged with standing orders in a fixed order, then missiles, strikes, drops, ranged fire, head-on contact, moves, ferries, melee, sieges, control, the loss of air units without a base, production, payroll and hires. All 60 exported turns end as in the reference (§4). | `StrategicTurn`, `OrderMerge`, `InvalidAirBase` |
 | Rubble that keeps the features not hit, the recount of a hex from its cells, and pruning a queue after damage (§4, §6) | `MatchState.Rubble`, `CellFeatures`, `InfrastructureDamage` in `AgentWars.Core/State`, and `QueuePruning` in `AgentWars.Core/Production`. Nothing makes rubble yet |
 | The four bonus levels and the start month, the calendar, monthly weather and acclimation tags, slowing and attack penalties from weather, the tech level and bonuses, and the majority area of each hex (§4.9) | `MatchBonuses` in `AgentWars.Core/Bonuses` and `MatchSettings.Bonuses`, `GameCalendar`, `WeatherRules` and `TechRules` in `AgentWars.Core/Bonuses`, and `GameMap.Weather` and `GameMap.MajorityAreas`. `MovementPace` in `AgentWars.Core/Movement` applies the weather to moves and routes, and `HireRules` and `Payroll` apply the tech bonus to prices. No fight reads them yet |
 

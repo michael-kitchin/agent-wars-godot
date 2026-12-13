@@ -180,7 +180,7 @@ public static class HireFilling
         {
             MatchSeat owner = current.Seats.First(candidate => candidate.Id == seat);
             (UnitId id, int display, MatchSeat counted) = owner.NextUnit(order.Type);
-            var unit = new MatchUnit(id, Owner.Of(seat), order.Cell, BirthOriginSelection.Select(map, order.Cell, current.Seed, id), display) { FormedTurn = current.TurnNumber + 1, IsMercenary = true };
+            var unit = new MatchUnit(id, Owner.Of(seat), order.Cell, BirthOriginSelection.Select(map, order.Cell, current.Seed, id, current.Rubble), display) { FormedTurn = current.TurnNumber + 1, IsMercenary = true };
             current = current.WithSeat(seat, _ => counted) with { Units = current.Units.Add(unit) };
         }
 
