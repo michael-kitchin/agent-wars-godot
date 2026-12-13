@@ -154,6 +154,47 @@ internal sealed class CombatLedger(GameMap map, MatchState state, IRandomSource 
     /// </remarks>
     public IReadOnlyDictionary<Owner, ImmutableSortedSet<HexCell>> Traversed { get; set; } = new Dictionary<Owner, ImmutableSortedSet<HexCell>>();
 
+    /// <summary>The units of the hitting side in the fight that took each lost unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's kill edges, which name every unit of the hitting side in the engagement, whether or not it hit or died. A commander's loss notes say who killed what from them. They live here and not on <see cref="UnitLoss"/>, because nothing reads them after the turn and a stored report must not carry them.</para>
+    /// <para>When to use: Filled by <see cref="CombatLosses"/>, read by the loss notes.</para>
+    /// <para>Expected outcome: A row for each loss with a fight, none for a loss without one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Dictionary<UnitId, ImmutableArray<UnitId>> KillersOf { get; } = [];
+
+    /// <summary>The carrier that each unit lost as cargo went down with.</summary>
+    /// <remarks>
+    /// <para>Purpose: A commander's loss notes blame whoever killed the carrier for its cargo. Like <see cref="KillersOf"/> it is not part of a stored report.</para>
+    /// <para>When to use: Filled by <see cref="CombatLosses"/>, read by the loss notes.</para>
+    /// <para>Expected outcome: A row for each unit lost as <see cref="LossCause.CarrierLost"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Dictionary<UnitId, UnitId> CarrierOfCargo { get; } = [];
+
+    /// <summary>The infrastructure losses that a missile caused.</summary>
+    /// <remarks>
+    /// <para>Purpose: A commander's loss notes blame missiles and strikers separately for a lost airport. Rows are compared by reference, so equal rows stay apart.</para>
+    /// <para>When to use: Filled by <see cref="MissileStrikes"/>, read by the loss notes.</para>
+    /// <para>Expected outcome: Members of <see cref="InfrastructureLosses"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HashSet<InfrastructureLoss> MissileDamage { get; } = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Records infrastructure that a missile destroyed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Adds the row to the damage list and remembers that a missile caused it.</para>
+    /// <para>When to use: By <see cref="MissileStrikes"/>.</para>
+    /// <para>Expected outcome: The row is in <see cref="InfrastructureLosses"/> and <see cref="MissileDamage"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="loss">The row.</param>
+    public void AddMissileDamage(InfrastructureLoss loss)
+    {
+        InfrastructureLosses.Add(loss);
+        MissileDamage.Add(loss);
+    }
+
     /// <summary>The air strikes that were flown, in the order they were resolved.</summary>
     /// <remarks>
     /// <para>Purpose: A commander's loss notes blame the strikers of a hex for what was lost there. A striker that was shot down does not return.</para>

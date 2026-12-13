@@ -40,14 +40,14 @@ internal static class TurnAftermath
         ArgumentNullException.ThrowIfNull(active);
         GameLog.Debug("Gathering the facts of turn {0}", resolving.TurnNumber);
         HashSet<UnitId> lostDrops = [.. ledger.Drops.Where(drop => !drop.ReturnsToBase).Select(drop => drop.Unit)];
-        (ImmutableArray<UnitLoss> normal, ImmutableArray<UnitLoss> carriers, ImmutableArray<UnitLoss> cargo) = Split(ledger.Losses, lostDrops);
+        (ImmutableArray<UnitLoss> normal, ImmutableArray<UnitLoss> carriers, ImmutableArray<UnitLoss> cargo) = Split(ledger, lostDrops);
         ImmutableArray<StrikeMove> strikes = [.. ledger.StrikeFlights.Select(flight => new StrikeMove(flight.Unit, flight.Owner, flight.Unit.Type, flight.Target, flight.Returned))];
         ImmutableArray<StrikeMove> drops = [.. ledger.Drops.Select(drop => new StrikeMove(drop.Unit, drop.Owner, UnitType.Air, drop.Target, drop.ReturnsToBase))];
         TurnLossFacts loss = new()
         {
-            Kills = [.. normal.Where(row => row.Cause is LossCause.RangedAttack or LossCause.ReturnFire or LossCause.Melee).Select(Edge)],
-            DirectKills = [.. normal.Where(row => row.Cause == LossCause.RangedAttack).Select(Edge)],
-            ReturnKills = [.. normal.Where(row => row.Cause == LossCause.ReturnFire).Select(Edge)],
+            Kills = [.. normal.Where(row => row.Cause is LossCause.RangedAttack or LossCause.ReturnFire or LossCause.Melee).Select(row => Edge(ledger, row))],
+            DirectKills = [.. normal.Where(row => row.Cause == LossCause.RangedAttack).Select(row => Edge(ledger, row))],
+            ReturnKills = [.. normal.Where(row => row.Cause == LossCause.ReturnFire).Select(row => Edge(ledger, row))],
             Removed = [.. normal.Concat(cargo).Select(Snapshot)],
             MissileRemoved = [.. normal.Where(row => row.Cause == LossCause.Missile).Select(Snapshot)],
             AirStrikeRemoved = [.. normal.Where(row => row.Cause is LossCause.AirStrike or LossCause.AntiAir || (row.Cause == LossCause.AirBaseLost && row.By is not null)).Select(Snapshot)],
@@ -63,7 +63,7 @@ internal static class TurnAftermath
             BaseLoss = [.. normal.Where(row => row.Cause == LossCause.AirBaseLost && row.By is null).Select(row => row.Unit)],
             ControllerBefore = ControllersAt(resolving, strikes.Concat(drops).Select(move => move.Target)),
             CarrierByCargo = CarriersOf(ledger),
-        Labels = Labels(resolving, normal),
+        Labels = Labels(ledger, resolving, normal),
         };
         return (FactsOf(ledger, resolving, merged, loss, normal, active), loss);
     }
@@ -75,20 +75,20 @@ internal static class TurnAftermath
     /// <para>Expected outcome: The losses of the steps in order, the carriers lost on drops, and the cargo lost on drops.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="losses">The ledger's losses in the order they happened.</param>
+    /// <param name="ledger">The ledger, whose losses are in the order they happened.</param>
     /// <param name="lostDrops">The air units that did not return from a drop.</param>
-    private static (ImmutableArray<UnitLoss> Normal, ImmutableArray<UnitLoss> Carriers, ImmutableArray<UnitLoss> Cargo) Split(IReadOnlyList<UnitLoss> losses, HashSet<UnitId> lostDrops)
+    private static (ImmutableArray<UnitLoss> Normal, ImmutableArray<UnitLoss> Carriers, ImmutableArray<UnitLoss> Cargo) Split(CombatLedger ledger, HashSet<UnitId> lostDrops)
     {
         List<UnitLoss> normal = [];
         List<UnitLoss> carriers = [];
         List<UnitLoss> cargo = [];
-        foreach (UnitLoss loss in losses)
+        foreach (UnitLoss loss in ledger.Losses)
         {
             if (lostDrops.Contains(loss.Unit))
             {
                 carriers.Add(loss);
             }
-            else if (loss.Cause == LossCause.DropLost || (loss.Carrier is { } carrier && lostDrops.Contains(carrier)))
+            else if (loss.Cause == LossCause.DropLost || (ledger.CarrierOfCargo.TryGetValue(loss.Unit, out UnitId carrier) && lostDrops.Contains(carrier)))
             {
                 cargo.Add(loss);
             }
@@ -98,7 +98,7 @@ internal static class TurnAftermath
             }
         }
 
-        return (Ordered(normal), [.. carriers], [.. cargo]);
+        return (Ordered(ledger, normal), [.. carriers], [.. cargo]);
     }
 
     /// <summary>Orders the losses by step, with cargo after the other losses of its step.</summary>
@@ -108,8 +108,9 @@ internal static class TurnAftermath
     /// <para>Expected outcome: The losses in the reference's order.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="ledger">The ledger, for the carriers of lost cargo.</param>
     /// <param name="losses">The losses in the order they happened.</param>
-    private static ImmutableArray<UnitLoss> Ordered(List<UnitLoss> losses)
+    private static ImmutableArray<UnitLoss> Ordered(CombatLedger ledger, List<UnitLoss> losses)
     {
         Dictionary<UnitId, int> steps = [];
         List<(UnitLoss Loss, int Step, bool IsCargo)> rows = [];
@@ -117,7 +118,7 @@ internal static class TurnAftermath
         foreach (UnitLoss loss in losses)
         {
             bool isCargo = loss.Cause == LossCause.CarrierLost;
-            int step = isCargo ? (loss.Carrier is { } carrier && steps.TryGetValue(carrier, out int found) ? found : last) : StepOf(loss);
+            int step = isCargo ? (ledger.CarrierOfCargo.TryGetValue(loss.Unit, out UnitId carrier) && steps.TryGetValue(carrier, out int found) ? found : last) : StepOf(loss);
             steps[loss.Unit] = step;
             last = step;
             rows.Add((loss, step, isCargo));
@@ -151,15 +152,16 @@ internal static class TurnAftermath
     /// <para>Expected outcome: A label for each victim and killer that is a unit of the state.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="ledger">The ledger, for the killers of each loss.</param>
     /// <param name="resolving">The state at the start of the resolution.</param>
     /// <param name="normal">The ordered losses.</param>
-    private static Dictionary<UnitId, string> Labels(MatchState resolving, ImmutableArray<UnitLoss> normal)
+    private static Dictionary<UnitId, string> Labels(CombatLedger ledger, MatchState resolving, ImmutableArray<UnitLoss> normal)
     {
         HashSet<UnitId> taking = [];
         foreach (UnitLoss loss in normal.Where(row => row.Cause is LossCause.RangedAttack or LossCause.ReturnFire or LossCause.Melee))
         {
             taking.Add(loss.Unit);
-            taking.UnionWith(loss.Killers);
+            taking.UnionWith(Killers(ledger, loss));
         }
 
         Dictionary<UnitId, string> labels = [];
@@ -189,8 +191,20 @@ internal static class TurnAftermath
     /// <para>Expected outcome: The edge.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="ledger">The ledger, for the killers of the loss.</param>
     /// <param name="loss">The loss.</param>
-    private static KillEdge Edge(UnitLoss loss) => new(loss.Unit, loss.Killers);
+    private static KillEdge Edge(CombatLedger ledger, UnitLoss loss) => new(loss.Unit, Killers(ledger, loss));
+
+    /// <summary>Finds the units of the hitting side that took a loss.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ledger keeps them apart from the stored loss row.</para>
+    /// <para>When to use: By Edge and Labels.</para>
+    /// <para>Expected outcome: The killers, or an empty array for a loss without a fight.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The ledger.</param>
+    /// <param name="loss">The loss.</param>
+    private static ImmutableArray<UnitId> Killers(CombatLedger ledger, UnitLoss loss) => ledger.KillersOf.TryGetValue(loss.Unit, out ImmutableArray<UnitId> killers) ? killers : [];
 
     /// <summary>Makes a snapshot of a removed unit.</summary>
     /// <remarks>
@@ -212,7 +226,7 @@ internal static class TurnAftermath
     /// <param name="ledger">The ledger.</param>
     /// <param name="fromMissile">True for missiles, false for air strikes.</param>
     private static ImmutableArray<InfrastructureEvent> Events(CombatLedger ledger, bool fromMissile) =>
-        [.. ledger.InfrastructureLosses.Where(row => row.FromMissile == fromMissile).Select(row => new InfrastructureEvent(row.Cell, row.Type, row.Cells, row.AirUnits))];
+        [.. ledger.InfrastructureLosses.Where(row => ledger.MissileDamage.Contains(row) == fromMissile).Select(row => new InfrastructureEvent(row.Cell, row.Type, row.Cells, row.AirUnits))];
 
     /// <summary>Reads the controller of each hex before control was settled.</summary>
     /// <remarks>
@@ -248,12 +262,9 @@ internal static class TurnAftermath
     private static Dictionary<UnitId, UnitId> CarriersOf(CombatLedger ledger)
     {
         Dictionary<UnitId, UnitId> result = [];
-        foreach (UnitLoss loss in ledger.Losses)
+        foreach ((UnitId cargo, UnitId carrier) in ledger.CarrierOfCargo)
         {
-            if (loss.Carrier is { } carrier)
-            {
-                result[loss.Unit] = carrier;
-            }
+            result[cargo] = carrier;
         }
 
         foreach (AirDropRecord drop in ledger.Drops)

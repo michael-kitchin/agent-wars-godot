@@ -180,17 +180,17 @@ internal static class MissileStrikes
     {
         if (counts.UrbanDestroyed > 0)
         {
-            ledger.InfrastructureLosses.Add(new InfrastructureLoss(target, StrikeTarget.Urban, counts.UrbanDestroyed, 0, by) { FromMissile = true });
+            ledger.AddMissileDamage(new InfrastructureLoss(target, StrikeTarget.Urban, counts.UrbanDestroyed, 0, by));
         }
 
         if (counts.AirportsDestroyed > 0)
         {
-            ledger.InfrastructureLosses.Add(new InfrastructureLoss(target, StrikeTarget.Airport, counts.AirportsDestroyed, airUnits, by) { FromMissile = true });
+            ledger.AddMissileDamage(new InfrastructureLoss(target, StrikeTarget.Airport, counts.AirportsDestroyed, airUnits, by));
         }
 
         if (counts.SeaportsDestroyed > 0)
         {
-            ledger.InfrastructureLosses.Add(new InfrastructureLoss(target, StrikeTarget.Seaport, counts.SeaportsDestroyed, 0, by) { FromMissile = true });
+            ledger.AddMissileDamage(new InfrastructureLoss(target, StrikeTarget.Seaport, counts.SeaportsDestroyed, 0, by));
         }
     }
 
