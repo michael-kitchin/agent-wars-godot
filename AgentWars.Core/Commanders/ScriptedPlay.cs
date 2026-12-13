@@ -13,7 +13,7 @@ namespace AgentWars.Core.Commanders;
 
 /// <summary>The scripted plan that stands in for a player or a model.</summary>
 /// <remarks>
-/// <para>Purpose: Gives the console program, the scripted AI seats and the scripted human clients one shared way to play, so a match with no real players still does something a view can show. It marches infantry toward the nearest hex the seat does not control and keeps one hex building.</para>
+/// <para>Purpose: Gives the console program, the scripted AI seats and the scripted human clients one shared way to play, so a match with no real players still does something a view can show. It marches infantry toward the nearest hex the seat does not control, keeps one hex building, and fires with armor, ships, air units and missiles through <see cref="ScriptedFire"/>.</para>
 /// <para>When to use: Through <see cref="ScriptedCommander"/> for an AI seat, or by a client that plays for a human seat.</para>
 /// <para>Expected outcome: A plan that reads only the view and the map and that is mostly legal. The host still checks every row.</para>
 /// <para>Exceptions: None.</para>
@@ -31,9 +31,9 @@ public static class ScriptedPlay
 
     /// <summary>Chooses the plan of one seat for the view's turn.</summary>
     /// <remarks>
-    /// <para>Purpose: Moves each infantry unit one step toward the nearest hex its seat does not control, and sets keep-building on the first hex that has a queue without it.</para>
+    /// <para>Purpose: Moves each infantry unit one step toward the nearest hex its seat does not control, sets keep-building on the first hex that has a queue without it, and adds the fire of the scripted seat.</para>
     /// <para>When to use: Once for each seat each turn, before the seat is Ready.</para>
-    /// <para>Expected outcome: A plan with at most one move for each unit. A seat that is out gets an empty plan.</para>
+    /// <para>Expected outcome: A plan with at most one order of a kind for each unit. A seat that is out gets an empty plan.</para>
     /// </remarks>
     /// <param name="view">The seat's view.</param>
     /// <param name="map">The match's map.</param>
@@ -57,7 +57,7 @@ public static class ScriptedPlay
             .OfType<UnitMove>()];
         HexBuildPlan? building = view.Own.Queues.FirstOrDefault(plan => !plan.Queue.IsDefaultOrEmpty && plan.KeepBuilding is null);
         ImmutableArray<SeatEdit> edits = building is null ? [] : [new KeepBuildingEdit(building.Cell, true)];
-        return new CommanderPlan(edits, OrderSet.Empty with { Moves = moves });
+        return new CommanderPlan(edits, ScriptedFire.Plan(view, map) with { Moves = moves });
     }
 
     /// <summary>Finds the first step of the shortest walk from a unit to a hex its seat does not hold.</summary>
