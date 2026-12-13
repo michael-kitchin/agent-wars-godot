@@ -77,6 +77,8 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
             new PlaceHireEdit(HireKind.Raise, Cell, UnitType.Infantry, 2, null),
             new RemoveHireEdit(3),
             new DismissMercenaryEdit(Unit),
+            new SetCargoSlotEdit(Unit, 2, Unit),
+            new SetCargoSlotEdit(Unit, 1, null),
         ];
 
         foreach (SeatEdit edit in edits)
