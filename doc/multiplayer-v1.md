@@ -168,10 +168,21 @@ A hex that the seat has not explored and that is in no home region has no contro
 **What a view holds.** `MatchViewProjection` lists each member on purpose:
 
 - **Public:** the map, turn, phase, settings and result, each seat's kind, nickname, code, home, knockout and place, the controller of every home-region hex and, in a match with a turn limit, each side's count of city hexes.
-- **The seat's own:** units, standing orders, queues, stored points, credits, hire orders and last report.
-- **From its perspective:** other units on visible hexes (ID, owner, hex, display number), the controllers and fortified counts it may know, and its hex and unit intel.
+- **The seat's own:** units (with the carrier of a passenger), standing orders of units that still exist, queues, stored points, credits, hire orders and last report.
+- **From its perspective:** other units on visible hexes (ID, owner, hex, display number, never a carrier), the controllers and fortified counts it may know, the current counts of damaged hexes it has explored, and its hex and unit intel.
 
 With fog off a view holds every unit, controller and fortified count and no intel. A view never holds the seed, or another seat's orders, queues, points, credits, hires, sequences or intel. A knocked-out seat gets the same projection, which is the Own view default below.
+
+**What a combat report holds.** `TurnReport.Combat` is built in one place, `CombatReports`, from the seat's perspective before and after the turn. A seat sees a hex when it is visible before or after the turn, and with fog off every hex is:
+
+- **Its own losses:** always, with the owner responsible, whatever fog hides. Never the ID or hex of a hidden attacker.
+- **An enemy loss:** when the seat caused it, fought in that hex, or sees the hex.
+- **An infrastructure loss:** when the seat caused it, controlled the hex before the turn, or sees the hex.
+- **A missile strike:** when the seat launched it, controlled the target, or sees the target. Only the launching seat gets the missile's ID and origin. Others get the owner and the target.
+- **A fortification loss:** when the seat owns the hex or has explored it.
+- **Ferries, air drops and head-on holds:** the seat's own only.
+
+A seat that is knocked out this turn still gets this turn's report.
 
 **What a refusal says.** A unit that the seat does not own gets the text of a unit that does not exist, for orders, cancellations, dismissals, rehires and moves, so a refusal never says that a hidden unit is there.
 

@@ -69,6 +69,7 @@ public static class StrategicTurn
     {
         MatchState resolving = TurnLifecycle.BeginResolution(state);
         CombatLedger ledger = TurnCombat.Resolve(map, resolving, merged, random, hexesLeftToBattle);
+        ImmutableArray<FortificationReport> fortifications = FortificationCombat.Reports(ledger);
         (MatchState controlled, ImmutableArray<ControlChange> changes) = ControlResolution.Resolve(ledger.State, ledger.Traversed);
         ledger.State = controlled;
         InvalidAirBase.Remove(ledger);
@@ -77,7 +78,7 @@ public static class StrategicTurn
         HireOutcome hires = HireFilling.Fill(map, paid, random, hiresInOrder);
         MatchState finished = TurnLifecycle.FinishTurn(hires.State, map);
         MatchState known = IntelRefresh.Apply(map, finished, ledger.Traversed);
-        ImmutableArray<TurnReport> reports = Reports(map, known, resolving, built, deserted, hires, changes);
+        ImmutableArray<TurnReport> reports = Reports(map, known, new TurnParts(built, deserted, hires, changes, [.. known.Seats.Select(seat => (seat.Id, CombatReports.For(map, ledger, fortifications, resolving, known, seat.Id)))]));
         MatchState reported = known with { Seats = [.. known.Seats.Select(seat => seat with { LastTurn = reports.FirstOrDefault(report => report.Seat == seat.Id) })] };
         return new TurnResult(reported, reports);
     }
@@ -91,30 +92,43 @@ public static class StrategicTurn
     /// </remarks>
     /// <param name="map">The map being played.</param>
     /// <param name="after">The state after the turn.</param>
-    /// <param name="before">The state when the turn began.</param>
-    /// <param name="built">The production reports.</param>
-    /// <param name="deserted">The desertions.</param>
-    /// <param name="hires">The hires.</param>
-    /// <param name="changes">The control changes.</param>
-    private static ImmutableArray<TurnReport> Reports(GameMap map, MatchState after, MatchState before, ImmutableArray<ProductionReport> built, ImmutableArray<Desertion> deserted, HireOutcome hires, ImmutableArray<ControlChange> changes)
+    /// <param name="parts">The production reports, desertions, hires, control changes and combat reports of the turn.</param>
+    private static ImmutableArray<TurnReport> Reports(GameMap map, MatchState after, TurnParts parts)
     {
         ImmutableArray<TurnReport>.Builder reports = ImmutableArray.CreateBuilder<TurnReport>();
-        foreach (MatchSeat seat in before.Seats)
+        foreach (MatchSeat seat in after.Seats)
         {
             Owner owner = Owner.Of(seat.Id);
             SeatPerspective perspective = SeatPerspective.For(map, after, seat.Id);
-            SeatHires? hired = hires.Seats.FirstOrDefault(row => row.Seat == seat.Id);
+            SeatHires? hired = parts.Hires.Seats.FirstOrDefault(row => row.Seat == seat.Id);
             reports.Add(new TurnReport(
                 seat.Id,
-                built.FirstOrDefault(row => row.Seat == seat.Id) ?? new ProductionReport(seat.Id, ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []),
+                parts.Built.FirstOrDefault(row => row.Seat == seat.Id) ?? new ProductionReport(seat.Id, ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []),
                 hired?.Hired ?? 0,
                 hired?.Unfilled ?? 0,
                 hired?.Refunded ?? 0,
-                deserted.FirstOrDefault(row => row.Seat == seat.Id)?.Units ?? [],
-                [.. changes.Where(change => change.To == owner).Select(change => change.Cell).Order()],
-                [.. changes.Where(change => change.From == owner && change.To != owner).OrderBy(change => change.Cell).Select(change => new LostHex(change.Cell, perspective.KnowsController(change.Cell) ? change.To : null))]));
+                parts.Deserted.FirstOrDefault(row => row.Seat == seat.Id)?.Units ?? [],
+                [.. parts.Changes.Where(change => change.To == owner).Select(change => change.Cell).Order()],
+                [.. parts.Changes.Where(change => change.From == owner && change.To != owner).OrderBy(change => change.Cell).Select(change => new LostHex(change.Cell, perspective.KnowsController(change.Cell) ? change.To : null))])
+            {
+                Combat = parts.Combat.First(row => row.Seat == seat.Id).Report,
+            });
         }
 
         return reports.ToImmutable();
     }
 }
+
+/// <summary>What the turn's steps produced, for the seats' reports.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps the report builder's argument list short.</para>
+/// <para>When to use: By <see cref="StrategicTurn"/> only.</para>
+/// <para>Expected outcome: An immutable value.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Built">The production reports.</param>
+/// <param name="Deserted">The desertions.</param>
+/// <param name="Hires">The hires.</param>
+/// <param name="Changes">The control changes.</param>
+/// <param name="Combat">The combat report of each seat.</param>
+internal sealed record TurnParts(ImmutableArray<ProductionReport> Built, ImmutableArray<Desertion> Deserted, HireOutcome Hires, ImmutableArray<ControlChange> Changes, ImmutableArray<(SeatId Seat, CombatReport Report)> Combat);

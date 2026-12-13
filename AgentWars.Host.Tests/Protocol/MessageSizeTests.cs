@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Combat;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -9,6 +10,7 @@ using AgentWars.Core.Randomness;
 using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
@@ -68,6 +70,27 @@ public sealed class MessageSizeTests
     /// <param name="map">The global map.</param>
     /// <param name="state">The state to show.</param>
     /// <param name="seats">The seats of the match.</param>
+    /// <summary>A late view of a six-seat global match with a full combat report and damage in every city is below the limit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The report lists every unit lost and a row for every city of each kind, which is more than any real turn holds.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The encoded update stays under the socket's line limit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void LateViewWithAFullCombatReportIsBelowTheLineLimit()
+    {
+        GameMap map = GameMapLoader.Load(PackFolder.Root(), MapCatalog.GlobalId);
+        var settings = new MatchSettings(GameSize.Large, new VictorySettings(VictoryRule.LastSideStanding, null), true);
+        SeatList seats = SeatList.Create(SeatKind.Human, SeatKind.Ai, SeatKind.Human, SeatKind.Ai, SeatKind.Human, SeatKind.Ai);
+        var request = new NewMatchRequest(settings, [.. seats.Seats.Select(seat => new SeatRequest(seat.Kind))], 1);
+        MatchState opening = MatchSetup.Create(map, request, new SeededRandomSources());
+
+        int late = EncodedSize(map, LateMatch(map, opening, withReport: true), seats);
+
+        Assert.True(late < SocketLimits.MaxLineBytes, $"The late view with a full combat report takes {late} bytes.");
+    }
+
     private static int EncodedSize(GameMap map, MatchState state, SeatList seats)
     {
         ImmutableArray<SeatStatus> statuses = [.. seats.Seats.Select(seat => new SeatStatus(seat.Id, seat.Kind, seat.Nickname, SeatPhase.Planning))];
@@ -83,7 +106,7 @@ public sealed class MessageSizeTests
     /// </remarks>
     /// <param name="map">The global map.</param>
     /// <param name="opening">The opening state.</param>
-    private static MatchState LateMatch(GameMap map, MatchState opening)
+    private static MatchState LateMatch(GameMap map, MatchState opening, bool withReport = false)
     {
         SeatId viewer = opening.Seats[0].Id;
         var owner = Owner.Of(viewer);
@@ -108,7 +131,8 @@ public sealed class MessageSizeTests
             Production = cities.ToImmutableSortedDictionary(cell => cell, _ => new HexProduction(FullQueue, 100, QueueItem.Armor)),
             FortifiedCells = cities.ToImmutableSortedDictionary(cell => cell, cell => ImmutableSortedSet.Create(cell)),
         };
-        return late.WithSeat(viewer, seat => seat with { Intel = intel });
+        late = late with { Infrastructure = withReport ? cities.ToImmutableSortedDictionary(cell => cell, cell => map.Hexes[cell].Infrastructure with { UrbanCells = 0 }) : late.Infrastructure };
+        return late.WithSeat(viewer, seat => seat with { Intel = intel, LastTurn = withReport ? FullReport(viewer, units, cities) : null });
     }
 
     /// <summary>Gives a unit a march with a long route.</summary>
@@ -120,6 +144,26 @@ public sealed class MessageSizeTests
     /// </remarks>
     /// <param name="unit">The marching unit.</param>
     /// <param name="turnEnds">Where each turn of the march ends.</param>
+    private static TurnReport FullReport(SeatId viewer, ImmutableArray<MatchUnit> units, ImmutableArray<HexCell> cities)
+    {
+        var owner = Owner.Of(viewer);
+        ImmutableArray<UnitLoss> losses = [.. units.Select(unit => new UnitLoss(unit.Id, unit.Owner, unit.Cell, LossCause.Melee, unit.Owner == owner ? Owner.Neutral : owner))];
+        return new TurnReport(viewer, new ProductionReport(viewer, ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []), 0, 0, 0, [], [], [])
+        {
+            Combat = new CombatReport
+            {
+                OwnLosses = [.. losses.Where(loss => loss.Owner == owner)],
+                EnemyLosses = [.. losses.Where(loss => loss.Owner != owner)],
+                Infrastructure = [.. cities.Select(cell => new InfrastructureLoss(cell, StrikeTarget.Urban, 9, 3, owner))],
+                MissileStrikes = [.. cities.Select(cell => new MissileStrikeReport(owner, cell, 9, 2, 2, 5, new UnitId(units[0].Id.Side, UnitType.Missile, 1), cell))],
+                Fortifications = [.. cities.Select(cell => new FortificationReport(cell, owner, 4, 6))],
+                Ferries = [.. units.Where(unit => unit.Owner == owner && unit.Type == UnitType.Air).Select(unit => new FerryReport(unit.Id, unit.Cell, unit.Cell, [.. cities.Take(RouteTurns)]))],
+                AirDrops = [.. units.Where(unit => unit.Owner == owner && unit.Type == UnitType.Air).Select(unit => new AirDropReport(unit.Id, unit.Cell, unit.Cell, true, [unit.Id]))],
+                HeadOnHeld = [.. units.Where(unit => unit.Owner == owner).Select(unit => unit.Id)],
+            },
+        };
+    }
+
     private static StandingOrder LongMarch(MatchUnit unit, ImmutableArray<HexCell> turnEnds) =>
         new()
         {

@@ -59,6 +59,37 @@ public sealed class RecordedTurnTests
         Assert.Equal([48, 15], cargo);
     }
 
+    /// <summary>No report names a unit of another owner that its seat could not know of.</summary>
+    /// <remarks>
+    /// <para>Purpose: Over the 13 recorded turns with fog, every unit of another owner that a combat report names was seen before or after the turn, was in a fight with the seat, or was lost to it.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: No hidden unit is named, and a missile's ID and origin go to its launcher alone.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ReportsNameNoHiddenUnit()
+    {
+        IReadOnlyList<ReplayCase> cases = [.. ReplayCases.Recorded().Where(replay => replay.Label.StartsWith("fog-on", StringComparison.Ordinal))];
+        IReadOnlyList<RecordedTurn> turns = RecordedMatches.FogOn();
+        Assert.Equal(13, cases.Count);
+        List<string> named = [];
+        for (int index = 0; index < cases.Count; index++)
+        {
+            (MatchState state, List<SeatHireOrder> placed, _, _) = Prepare(cases[index], turns[index]);
+            TurnResult played = Play(cases[index], state, placed);
+            foreach (TurnReport report in played.Reports)
+            {
+                Owner owner = Owner.Of(report.Seat);
+                HashSet<HexCell> seen = [.. SeatPerspective.For(cases[index].Map, state, report.Seat).Visible, .. SeatPerspective.For(cases[index].Map, played.State, report.Seat).Visible];
+                HashSet<HexCell> fought = [.. state.Units.Where(unit => unit.Owner == owner).Select(unit => unit.Cell), .. played.State.Units.Where(unit => unit.Owner == owner).Select(unit => unit.Cell), .. report.Combat.OwnLosses.Select(loss => loss.Cell)];
+                named.AddRange(report.Combat.EnemyLosses.Where(loss => loss.By != owner && !seen.Contains(loss.Cell) && !fought.Contains(loss.Cell)).Select(loss => $"{cases[index].Label}: {report.Seat} hears of {loss.Unit}"));
+                named.AddRange(report.Combat.MissileStrikes.Where(strike => strike.Owner != owner && (strike.Missile is not null || strike.From is not null)).Select(strike => $"{cases[index].Label}: {report.Seat} learns a missile of {strike.Owner}"));
+            }
+        }
+
+        Assert.True(named.Count == 0, string.Join("; ", named.Take(5)));
+    }
+
     /// <summary>Plays one recorded turn whole.</summary>
     /// <remarks>
     /// <para>Purpose: Gives the state the recorded hire orders, credits and unit counters, resolves the turn and lists what differs.</para>
@@ -75,28 +106,8 @@ public sealed class RecordedTurnTests
         JsonElement result = turn.Result;
         JsonElement facts = replay.Result;
         string[] names = replay.Names;
-        MatchState start = replay.State;
-        Dictionary<string, Owner> owners = names.Select((name, index) => (name, owner: Owner.Of(start.Seats[index].Id))).ToDictionary(pair => pair.name, pair => pair.owner);
-        owners["neutral"] = Owner.Neutral;
-        Dictionary<UnitId, JsonElement> before = result.GetProperty("units").EnumerateArray().ToDictionary(row => UnitId.TryParse(row[0].GetString()) ?? throw new InvalidDataException("Bad unit"));
-        MatchState recorded = RecordedProductionTests.Setup(turn, start, owners, before);
-        List<HireOrder>[] hires = [.. names.Select(_ => new List<HireOrder>())];
-        List<SeatHireOrder> placed = [];
-        foreach (JsonElement row in result.GetProperty("hireOrders").EnumerateArray())
-        {
-            int seat = Array.IndexOf(names, row[0].GetString());
-            bool raise = row[1].GetString() == "raise";
-            HireOrder order = new(hires[seat].Count + 1, raise ? HireKind.Raise : HireKind.Rehire, RecordedProductionTests.Cell(row[2]), Enum.Parse<UnitType>(row[3].GetString() ?? string.Empty, true), row[4].GetInt32(), row[6].GetInt32(), raise ? null : UnitId.TryParse(row[5].GetString()));
-            hires[seat].Add(order);
-            placed.Add(new SeatHireOrder(start.Seats[seat].Id, order));
-        }
-
-        MatchState state = start with
-        {
-            Seats = [.. start.Seats.Select((seat, index) => seat with { Credits = recorded.Seats[index].Credits, Sequences = recorded.Seats[index].Sequences, Knockout = recorded.Seats[index].Knockout, HireOrders = [.. hires[index]] })],
-        };
-        IReadOnlySet<HexCell> battle = facts.TryGetProperty("battleHex", out JsonElement hex) && hex.ValueKind == JsonValueKind.String ? new HashSet<HexCell> { HexCell.Parse(hex.GetString() ?? string.Empty) } : new HashSet<HexCell>();
-        MatchState known = StrategicTurn.ResolveMerged(state, replay.Map, replay.Orders, battle, new SeededRandomSources(), placed).State;
+        (MatchState state, List<SeatHireOrder> placed, Dictionary<string, Owner> owners, Dictionary<UnitId, JsonElement> before) = Prepare(replay, turn);
+        MatchState known = Play(replay, state, placed).State;
 
         List<string> differences = [];
         string[] wantedOut = [.. result.GetProperty("outBefore").EnumerateArray().Concat(result.GetProperty("knockedOut").EnumerateArray()).Select(seat => seat.GetString() ?? string.Empty).Order(StringComparer.Ordinal)];
@@ -132,6 +143,59 @@ public sealed class RecordedTurnTests
         }
 
         return differences;
+    }
+
+    /// <summary>Gives the state a recorded turn starts from.</summary>
+    /// <remarks>
+    /// <para>Purpose: The replayed state with the recorded hire orders, credits, unit counters and knockouts.</para>
+    /// <para>When to use: By the cases of this class.</para>
+    /// <para>Expected outcome: The state, the hire orders in placed order, the owners by name and the recorded units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="replay">The recorded turn with its combat facts.</param>
+    /// <param name="turn">The recorded turn.</param>
+    private static (MatchState State, List<SeatHireOrder> Placed, Dictionary<string, Owner> Owners, Dictionary<UnitId, JsonElement> Before) Prepare(ReplayCase replay, RecordedTurn turn)
+    {
+        JsonElement result = turn.Result;
+        string[] names = replay.Names;
+        MatchState start = replay.State;
+        Dictionary<string, Owner> owners = names.Select((name, index) => (name, owner: Owner.Of(start.Seats[index].Id))).ToDictionary(pair => pair.name, pair => pair.owner);
+        owners["neutral"] = Owner.Neutral;
+        Dictionary<UnitId, JsonElement> before = result.GetProperty("units").EnumerateArray().ToDictionary(row => UnitId.TryParse(row[0].GetString()) ?? throw new InvalidDataException("Bad unit"));
+        MatchState recorded = RecordedProductionTests.Setup(turn, start, owners, before);
+        List<HireOrder>[] hires = [.. names.Select(_ => new List<HireOrder>())];
+        List<SeatHireOrder> placed = [];
+        foreach (JsonElement row in result.GetProperty("hireOrders").EnumerateArray())
+        {
+            int seat = Array.IndexOf(names, row[0].GetString());
+            bool raise = row[1].GetString() == "raise";
+            HireOrder order = new(hires[seat].Count + 1, raise ? HireKind.Raise : HireKind.Rehire, RecordedProductionTests.Cell(row[2]), Enum.Parse<UnitType>(row[3].GetString() ?? string.Empty, true), row[4].GetInt32(), row[6].GetInt32(), raise ? null : UnitId.TryParse(row[5].GetString()));
+            hires[seat].Add(order);
+            placed.Add(new SeatHireOrder(start.Seats[seat].Id, order));
+        }
+
+        MatchState state = start with
+        {
+            Seats = [.. start.Seats.Select((seat, index) => seat with { Credits = recorded.Seats[index].Credits, Sequences = recorded.Seats[index].Sequences, Knockout = recorded.Seats[index].Knockout, HireOrders = [.. hires[index]] })],
+        };
+        return (state, placed, owners, before);
+    }
+
+    /// <summary>Resolves a recorded turn from its recorded state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs the whole turn with the recorded orders, battle hex and hire order, for the comparison and for the report checks.</para>
+    /// <para>When to use: By the cases of this class.</para>
+    /// <para>Expected outcome: The result of the turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="replay">The recorded turn with its combat facts.</param>
+    /// <param name="state">The state to start from, with the recorded hires, credits and counters.</param>
+    /// <param name="placed">The hire orders in the order they were placed.</param>
+    private static TurnResult Play(ReplayCase replay, MatchState state, List<SeatHireOrder> placed)
+    {
+        JsonElement facts = replay.Result;
+        IReadOnlySet<HexCell> battle = facts.TryGetProperty("battleHex", out JsonElement hex) && hex.ValueKind == JsonValueKind.String ? new HashSet<HexCell> { HexCell.Parse(hex.GetString() ?? string.Empty) } : new HashSet<HexCell>();
+        return StrategicTurn.ResolveMerged(state, replay.Map, replay.Orders, battle, new SeededRandomSources(), placed);
     }
 
     /// <summary>Compares the cargo pairs after the turn.</summary>
