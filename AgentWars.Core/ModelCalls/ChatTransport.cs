@@ -20,12 +20,30 @@ namespace AgentWars.Core.ModelCalls;
 public sealed class ChatTransport(HttpClient http, Uri chatAddress, ModelCallTimings timings)
 {
     /// <summary>How many attempts a call may use, the first included. The reference retries once.</summary>
+    /// <remarks>
+    /// <para>Purpose: The limit in the retry loop, and the second number in each line.</para>
+    /// <para>When to use: By <see cref="SendAsync"/>.</para>
+    /// <para>Expected outcome: Two. The resend after a 402 is not counted.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int MaxAttempts = 2;
 
     /// <summary>The statuses that get one more attempt.</summary>
+    /// <remarks>
+    /// <para>Purpose: These say that the service was busy or timed out, so the same request may work a moment later. 500 is not among them, as in the reference.</para>
+    /// <para>When to use: After an HTTP failure.</para>
+    /// <para>Expected outcome: Five statuses.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly int[] RetryableStatuses = [408, 429, 502, 503, 504];
 
     /// <summary>Sends one attempt at a time.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps one send and its time limits apart from the retry rules.</para>
+    /// <para>When to use: By <see cref="SendAsync"/>.</para>
+    /// <para>Expected outcome: Holds no state between attempts, so calls can share it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ChatAttempt _attempt = new(http, timings);
 
     /// <summary>Sends the body and applies the retry rules.</summary>
@@ -54,6 +72,11 @@ public sealed class ChatTransport(HttpClient http, Uri chatAddress, ModelCallTim
                 ApplyKeyLimits(body, call.Limits);
                 using HttpRequestMessage request = OpenRouterHeaders.ChatRequest(chatAddress, call.Key, JsonSerializer.SerializeToUtf8Bytes(body));
                 AttemptResult result = await _attempt.RunAsync(request, cancellationToken).ConfigureAwait(false);
+                if (result.Failure is not null)
+                {
+                    LogFailure(call, result);
+                }
+
                 if (result.Outcome == ModelCallOutcome.Ok)
                 {
                     Record(call, sendCount, result, false);
@@ -85,7 +108,6 @@ public sealed class ChatTransport(HttpClient http, Uri chatAddress, ModelCallTim
 
                 if (result.Outcome == ModelCallOutcome.Network)
                 {
-                    LogFailure(call, result);
                     call.Observer?.LineWritten(ModelCallLines.Failure(ModelCallOutcome.Network, retryCount + 1, MaxAttempts, willRetry), true);
                     if (!willRetry)
                     {
@@ -146,8 +168,9 @@ public sealed class ChatTransport(HttpClient http, Uri chatAddress, ModelCallTim
         {
             await Task.Delay(timings.RetryDelay(), cancellationToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException exception)
         {
+            GameLog.Error(exception, "Chat call {0} was cancelled before its retry", call.Label);
             Record(call, sendCount, result, false);
             throw;
         }
@@ -161,6 +184,7 @@ public sealed class ChatTransport(HttpClient http, Uri chatAddress, ModelCallTim
     /// <para>Purpose: The size must be at least 512 and below the size that was sent.</para>
     /// <para>When to use: On the first 402 of a call.</para>
     /// <para>Expected outcome: True, with the key's limits noted and <c>max_tokens</c> lowered, or false with nothing changed.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private static bool TryClamp(ChatCall call, JsonObject body, string replyBody)
     {
@@ -181,6 +205,7 @@ public sealed class ChatTransport(HttpClient http, Uri chatAddress, ModelCallTim
     /// <para>Purpose: Another call with the same key may have learned a smaller size since the body was made.</para>
     /// <para>When to use: Before every send.</para>
     /// <para>Expected outcome: <c>max_tokens</c> is the key's effective size, or unchanged when it is missing or not a positive whole number.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     private static void ApplyKeyLimits(JsonObject body, KeyLimits limits)
     {
@@ -198,10 +223,22 @@ public sealed class ChatTransport(HttpClient http, Uri chatAddress, ModelCallTim
     }
 
     /// <summary>Reads <c>max_tokens</c> when it is a positive whole number.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the resend rules against a body without a usable size.</para>
+    /// <para>When to use: Before comparing or lowering the size.</para>
+    /// <para>Expected outcome: The size, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static int? MaxTokensOf(JsonObject body) =>
         body["max_tokens"] is JsonValue value && value.TryGetValue(out int tokens) && tokens > 0 ? tokens : null;
 
     /// <summary>Tells the observer about one finished attempt.</summary>
+    /// <remarks>
+    /// <para>Purpose: Puts the outcome, the status, the time and the provider in one report.</para>
+    /// <para>When to use: Once for each attempt, when it is known whether it is retried.</para>
+    /// <para>Expected outcome: One call to the observer, if there is one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static void Record(ChatCall call, int sendCount, AttemptResult result, bool isRetried)
     {
         bool ok = result.Outcome == ModelCallOutcome.Ok;
@@ -220,11 +257,17 @@ public sealed class ChatTransport(HttpClient http, Uri chatAddress, ModelCallTim
         });
     }
 
-    /// <summary>Logs a network failure with the key removed from its text.</summary>
+    /// <summary>Logs an attempt that ended without a reply, with the key removed from its text.</summary>
+    /// <remarks>
+    /// <para>Purpose: The log needs the cause, while the player's text stays short.</para>
+    /// <para>When to use: After a network error, a missed limit or a cancel.</para>
+    /// <para>Expected outcome: One error line that never holds the key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static void LogFailure(ChatCall call, AttemptResult result)
     {
-        // The exception message could hold the key, so only its redacted text is logged.
+        // The exception text could hold the key, so only its redacted text is logged.
         string text = call.Key.Redact(result.Failure ?? string.Empty);
-        GameLog.Error(new HttpRequestException(text), "Chat call {0}: network failure", call.Label);
+        GameLog.Error(new HttpRequestException(text), "Chat call {0}: the attempt ended as {1}", call.Label, result.Outcome);
     }
 }

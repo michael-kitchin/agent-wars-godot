@@ -90,6 +90,12 @@ public static class OpenRouterModelList
     }
 
     /// <summary>Maps the <c>reasoning</c> object, or returns null when it holds nothing usable.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a null <c>supported_efforts</c> apart from a missing one, because they mean the opposite.</para>
+    /// <para>When to use: By <see cref="MapRow"/>.</para>
+    /// <para>Expected outcome: The reasoning facts of the row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static ModelReasoning? MapReasoning(JsonElement raw)
     {
         if (raw.ValueKind != JsonValueKind.Object)
@@ -127,10 +133,22 @@ public static class OpenRouterModelList
     }
 
     /// <summary>Reads a member, or gives an undefined element when it is missing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a read go on without a check for each field.</para>
+    /// <para>When to use: For every object member.</para>
+    /// <para>Expected outcome: The value, or an element of kind <see cref="JsonValueKind.Undefined"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static JsonElement Member(JsonElement element, string name) =>
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out JsonElement value) ? value : default;
 
     /// <summary>Reads a boolean, or null for any other kind.</summary>
+    /// <remarks>
+    /// <para>Purpose: Another type must not count as false.</para>
+    /// <para>When to use: For the reasoning flags.</para>
+    /// <para>Expected outcome: True, false or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static bool? Flag(JsonElement element) => element.ValueKind switch
     {
         JsonValueKind.True => true,
@@ -139,6 +157,12 @@ public static class OpenRouterModelList
     };
 
     /// <summary>Reads an array of strings, trimmed, without blanks. Null when the value is not an array.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the usable entries of a list that also has others.</para>
+    /// <para>When to use: For the parameters and the efforts.</para>
+    /// <para>Expected outcome: The texts in their order, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static ImmutableArray<string>? StringList(JsonElement element) =>
         element.ValueKind != JsonValueKind.Array
             ? null
@@ -148,6 +172,12 @@ public static class OpenRouterModelList
                 .Where(s => s.Length > 0)];
 
     /// <summary>Keeps a price as text when it is a finite number or a string that holds one.</summary>
+    /// <remarks>
+    /// <para>Purpose: The service sends text, but a number is valid too.</para>
+    /// <para>When to use: For both prices.</para>
+    /// <para>Expected outcome: Invariant text for a number, trimmed text for a string, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static string? Price(JsonElement element)
     {
         if (element.ValueKind == JsonValueKind.Number)
@@ -177,6 +207,12 @@ public static class OpenRouterModelList
     }
 
     /// <summary>Reads a positive token limit, rounding down, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Zero, negative and other values mean that no limit is known.</para>
+    /// <para>When to use: For the provider's largest reply.</para>
+    /// <para>Expected outcome: A positive whole number, at most the largest int, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static int? TokenLimit(JsonElement element)
     {
         if (element.ValueKind != JsonValueKind.Number || !element.TryGetDouble(out double value) || !double.IsFinite(value))

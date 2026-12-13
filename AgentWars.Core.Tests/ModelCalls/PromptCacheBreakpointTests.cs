@@ -13,10 +13,21 @@ namespace AgentWars.Core.Tests.ModelCalls;
 public sealed class PromptCacheBreakpointTests
 {
     /// <summary>Makes a message.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the tests short.</para>
+    /// <para>When to use: For every message of a test.</para>
+    /// <para>Expected outcome: A new object with a role and a content.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static JsonObject Message(string role, string content) => new() { ["role"] = role, ["content"] = content };
 
     /// <summary>The breakpoint goes on the system message only, and the input is unchanged.</summary>
-    /// <remarks><para>Purpose: Ports the google body case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: A marked first message, plain others, and the input untouched.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the google body case.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A marked first message, plain others, and the input untouched.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void TheBreakpointGoesOnTheSystemMessageOnly()
     {
@@ -35,7 +46,12 @@ public sealed class PromptCacheBreakpointTests
     }
 
     /// <summary>Only anthropic and google models are marked.</summary>
-    /// <remarks><para>Purpose: Ports the openai case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: True for the two vendors only.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the openai case.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: True for the two vendors only.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void OnlyAnthropicAndGoogleModelsUseTheMark()
     {
@@ -45,7 +61,12 @@ public sealed class PromptCacheBreakpointTests
     }
 
     /// <summary>The error phrases are read as the reference does.</summary>
-    /// <remarks><para>Purpose: Ports the rejection checks.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Cache matches case-sensitively, and the roles phrases ignore case.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the rejection checks.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Cache matches case-sensitively, and the roles phrases ignore case.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void RejectionPhrasesAreMatched()
     {
@@ -60,7 +81,12 @@ public sealed class PromptCacheBreakpointTests
     }
 
     /// <summary>Two opening user messages are joined with a newline.</summary>
-    /// <remarks><para>Purpose: Ports the join case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Three messages remain, and the input still has four.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the join case.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Three messages remain, and the input still has four.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void TwoOpeningUserMessagesAreJoined()
     {

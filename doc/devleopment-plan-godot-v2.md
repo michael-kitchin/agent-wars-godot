@@ -459,9 +459,14 @@ The user first asked for hex edges that are less transparent and not jagged, and
 
 When G2.3 and G2.4 are both built, run a model consultation and a full save while the map's camera pans. No frame may exceed 100 ms. A scripted server that sends a reply slowly, in pieces, can stand in for the model.
 
-**Result (December 12, 2026): passed.** `python -m tools.measure_busy_map` starts a model server from the Python standard library on a loopback port and runs the client with `measure` and `busy` on the global map and on Western Europe. In the client, one loop sends chat requests of about 60 KB and reads a reply of about 64 KB that arrives over about two seconds. The other stores the state of a six-seat match and saves a copy of the match file twice a second. Both run on the thread pool. On an NVIDIA GeForce GTX 1060 6GB at 1,920 by 1,080, the worst frame of any of the six views was 14.4 ms, with 2 to 3 finished calls and 8 to 9 finished saves in each five-second view and no failure. The exported Windows client gave the same result, with a worst frame of 14.3 ms, so SQLite's native library is in the export. Client work may start.
+**Result (December 12, 2026): passed.** `python -m tools.measure_busy_map` starts a model server from the Python standard library on a loopback port and runs the client with `measure` and `busy` on the global map and on Western Europe. Two loops run in the client, both on the thread pool:
 
-If it fails, find the work that runs on Godot's main thread and move it off. Client work does not start until this passes, because every screen would inherit the stall.
+- One sends chat requests of about 60 KB and reads a reply of about 64 KB that arrives over about two seconds.
+- The other stores the state of a six-seat match and saves a copy of the match file, about twice a second.
+
+On an NVIDIA GeForce GTX 1060 6GB at 1,920 by 1,080, the worst frame of any of the six views was 15.3 ms, with 2 to 3 finished calls and 8 to 9 finished saves in each five-second view and no failure. The exported Windows client passed too, with a worst frame of 12.3 ms, so SQLite's native library is in the export. Step 3 now waits only for the end of step 1.
+
+If a later run fails, find the work that runs on Godot's main thread and move it off. Client work does not go on until this passes again, because every screen would inherit the stall.
 
 ---
 

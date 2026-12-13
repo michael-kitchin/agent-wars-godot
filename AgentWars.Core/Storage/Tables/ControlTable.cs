@@ -15,11 +15,21 @@ namespace AgentWars.Core.Storage.Tables;
 internal sealed class ControlTable : IMatchTable
 {
     /// <summary>Gets the name.</summary>
-    /// <remarks><para>Purpose: Names the table.</para><para>When to use: By <see cref="MatchTables"/>.</para><para>Expected outcome: <c>res_s_control</c>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the table.</para>
+    /// <para>When to use: By <see cref="MatchTables"/>.</para>
+    /// <para>Expected outcome: <c>res_s_control</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string Name => "res_s_control";
 
     /// <summary>Gets the statement that creates the table.</summary>
-    /// <remarks><para>Purpose: Names the columns.</para><para>When to use: When the file is created.</para><para>Expected outcome: A <c>CREATE TABLE</c> statement.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the columns.</para>
+    /// <para>When to use: When the file is created.</para>
+    /// <para>Expected outcome: A <c>CREATE TABLE</c> statement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string CreateSql => """
         CREATE TABLE IF NOT EXISTS res_s_control (
           h3_index TEXT PRIMARY KEY,
@@ -28,7 +38,12 @@ internal sealed class ControlTable : IMatchTable
         """;
 
     /// <summary>Writes a row for each controlled hex.</summary>
-    /// <remarks><para>Purpose: Stores who holds what.</para><para>When to use: By <see cref="MatchTables.Replace"/>.</para><para>Expected outcome: One row for each entry.</para><para>Exceptions: <see cref="Microsoft.Data.Sqlite.SqliteException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores who holds what.</para>
+    /// <para>When to use: By <see cref="MatchTables.Replace"/>.</para>
+    /// <para>Expected outcome: One row for each entry.</para>
+    /// </remarks>
+    /// <exception cref="Microsoft.Data.Sqlite.SqliteException">The database refused a row.</exception>
     /// <param name="writer">The writer on the transaction.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
@@ -44,7 +59,12 @@ internal sealed class ControlTable : IMatchTable
     }
 
     /// <summary>Reads the control into the state.</summary>
-    /// <remarks><para>Purpose: Rebuilds <see cref="MatchState.Control"/>.</para><para>When to use: By <see cref="MatchTables.ReadAll"/>.</para><para>Expected outcome: The state with control.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds <see cref="MatchState.Control"/>.</para>
+    /// <para>When to use: By <see cref="MatchTables.ReadAll"/>.</para>
+    /// <para>Expected outcome: The state with control.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="reader">The reader on the file.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>

@@ -16,12 +16,30 @@ namespace AgentWars.Core.Tests.ModelCalls;
 public sealed class ChatTransportTests
 {
     /// <summary>A made-up key. It is fake and only for tests.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every send needs a key.</para>
+    /// <para>When to use: In every test of this class.</para>
+    /// <para>Expected outcome: Never a real key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly ApiKey Key = new("test-key-not-real");
 
     /// <summary>A reply body that a success carries.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names a provider, so a test can check that it is read.</para>
+    /// <para>When to use: For a reply that should succeed.</para>
+    /// <para>Expected outcome: Valid JSON without a message.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string OkBody = "{\"provider\":\"Novita\",\"choices\":[]}";
 
     /// <summary>Makes limits that tests share the shape of.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the limits that a test does not check far away from the one that it does.</para>
+    /// <para>When to use: In every send.</para>
+    /// <para>Expected outcome: Five seconds for each limit that is not given, and a short retry delay.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static ModelCallTimings Timings(int requestMs = 5000, int idleMs = 5000, int totalMs = 5000, int retryMs = 10) => new()
     {
         Request = TimeSpan.FromMilliseconds(requestMs),
@@ -31,6 +49,12 @@ public sealed class ChatTransportTests
     };
 
     /// <summary>Makes a request body.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the credit tests a size to lower.</para>
+    /// <para>When to use: In every send.</para>
+    /// <para>Expected outcome: A new body with one message.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static JsonObject Body(int maxTokens = 4000) => new()
     {
         ["model"] = "x/y",
@@ -39,9 +63,21 @@ public sealed class ChatTransportTests
     };
 
     /// <summary>The result of one send, with what the observer saw.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test check the reply, the report and the limits together.</para>
+    /// <para>When to use: Returned by <see cref="SendAsync"/>.</para>
+    /// <para>Expected outcome: An immutable record.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private sealed record Sent(ChatReply Reply, RecordingModelCallObserver Observer, KeyLimits Limits);
 
     /// <summary>Sends one call through a transport.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps each test to its script and its checks.</para>
+    /// <para>When to use: Once for each call under test.</para>
+    /// <para>Expected outcome: The reply, the observer and the key's limits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static async Task<Sent> SendAsync(ScriptedModelServer server, ModelCallTimings timings, JsonObject? body = null, KeyLimits? limits = null)
     {
         using HttpClient http = OpenRouterHttp.CreateClient();
@@ -53,7 +89,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>A 408 then a 200 takes two attempts and succeeds.</summary>
-    /// <remarks><para>Purpose: Ports the retryable status case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Success, a retried first attempt and the retry line.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the retryable status case.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Success, a retried first attempt and the retry line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task A408ThenA200TakesTwoAttempts()
     {
@@ -71,7 +112,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>A 500 is sent once.</summary>
-    /// <remarks><para>Purpose: Ports the not-retried status case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: One request and an API error.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the not-retried status case.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: One request and an API error.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task A500IsSentOnce()
     {
@@ -87,7 +133,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>A dropped connection then a 200 succeeds.</summary>
-    /// <remarks><para>Purpose: Ports the network retry case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Success after one network attempt.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the network retry case.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Success after one network attempt.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ADroppedConnectionThenA200Succeeds()
     {
@@ -102,7 +153,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>Two network errors give the network error text.</summary>
-    /// <remarks><para>Purpose: Checks the last attempt's wording.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The error after two attempts.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks the last attempt's wording.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The error after two attempts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task TwoNetworkErrorsGiveTheNetworkErrorText()
     {
@@ -116,7 +172,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>Missing the request limit before the headers is a timeout.</summary>
-    /// <remarks><para>Purpose: Ports the timeout case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: One request, a timeout, and no retry line.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the timeout case.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: One request, a timeout, and no retry line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task MissingTheRequestLimitBeforeTheHeadersIsATimeout()
     {
@@ -132,7 +193,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>Missing the request limit while the body still arrives is a timeout.</summary>
-    /// <remarks><para>Purpose: The request limit covers the body.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: One attempt that timed out.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: The request limit covers the body.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: One attempt that timed out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task MissingTheRequestLimitWhileTheBodyArrivesIsATimeout()
     {
@@ -148,7 +214,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>A body that stops is a stall.</summary>
-    /// <remarks><para>Purpose: Checks the idle limit.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The stall line and no retry.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks the idle limit.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The stall line and no retry.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ABodyThatStopsIsAStall()
     {
@@ -161,7 +232,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>A body that takes longer than the total limit is a stall.</summary>
-    /// <remarks><para>Purpose: Checks the total limit, with a value shorter than the request limit.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: A stall.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks the total limit, with a value shorter than the request limit.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A stall.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ABodyOverTheTotalLimitIsAStall()
     {
@@ -176,7 +252,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>A slow body whose pieces keep arriving succeeds.</summary>
-    /// <remarks><para>Purpose: The idle limit restarts after each piece.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Success.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: The idle limit restarts after each piece.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Success.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ASlowBodyWithSteadyPiecesSucceeds()
     {
@@ -192,7 +273,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>A 402 resend sends the affordable size and the key remembers it.</summary>
-    /// <remarks><para>Purpose: Checks the credit clamp.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Two requests, the second with 1000 tokens, and only the headroom line.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks the credit clamp.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Two requests, the second with 1000 tokens, and only the headroom line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task A402ResendSendsTheAffordableSize()
     {
@@ -211,7 +297,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>A 402 resend that times out is attempt 2.</summary>
-    /// <remarks><para>Purpose: Checks the send count in the timeout line.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Attempt 2 of 2 in the line and in the record.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks the send count in the timeout line.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Attempt 2 of 2 in the line and in the record.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task A402ResendThatTimesOutIsAttemptTwo()
     {
@@ -226,7 +317,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>Another call with the key lowers the size before the send.</summary>
-    /// <remarks><para>Purpose: The transport applies what the key knows.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The server sees the lowered size, and the caller's body is unchanged.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: The transport applies what the key knows.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The server sees the lowered size, and the caller's body is unchanged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task TheKeysLearnedSizeIsAppliedBeforeTheSend()
     {
@@ -241,7 +337,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>Cancelling during the body ends the call quickly.</summary>
-    /// <remarks><para>Purpose: Checks cancellation in a read.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: An operation cancelled exception and a cancelled attempt.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks cancellation in a read.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: An operation cancelled exception and a cancelled attempt.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task CancellingDuringTheBodyEndsQuickly()
     {
@@ -259,7 +360,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>Cancelling during the retry delay ends the call at once.</summary>
-    /// <remarks><para>Purpose: Checks cancellation in the delay.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: An exception, and the failed attempt recorded as not retried.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks cancellation in the delay.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: An exception, and the failed attempt recorded as not retried.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task CancellingDuringTheRetryDelayEndsAtOnce()
     {
@@ -280,7 +386,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>A cancelled token sends nothing.</summary>
-    /// <remarks><para>Purpose: Checks the start of a call.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: An exception, no request and no attempt.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks the start of a call.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: An exception, no request and no attempt.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ACancelledTokenSendsNothing()
     {
@@ -297,7 +408,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>A gzip reply is decoded.</summary>
-    /// <remarks><para>Purpose: Checks decompression.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The original text.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks decompression.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The original text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task AGzipReplyIsDecoded()
     {
@@ -307,13 +423,21 @@ public sealed class ChatTransportTests
         Assert.Equal(OkBody, sent.Reply.Body);
     }
 
-    /// <summary>A damaged gzip reply is a network error.</summary>
-    /// <remarks><para>Purpose: Checks the invalid data case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Two network attempts and the network error text.</para><para>Exceptions: None.</para></remarks>
-    [Fact]
-    public async Task ADamagedGzipReplyIsANetworkError()
+    /// <summary>A damaged reply is a network error in every encoding that the client accepts.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each decoder reports damage with its own exception, and none may reach the caller.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Two network attempts and the network error text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Theory]
+    [InlineData("gzip")]
+    [InlineData("deflate")]
+    [InlineData("br")]
+    public async Task ADamagedCompressedReplyIsANetworkError(string encoding)
     {
         await using var server = new ScriptedModelServer();
-        var damaged = new ScriptedReply { Headers = [new("Content-Encoding", "gzip")], Pieces = ["this is not gzip data at all"u8.ToArray()] };
+        var damaged = new ScriptedReply { Headers = [new("Content-Encoding", encoding)], Pieces = ["this is not compressed data at all"u8.ToArray()] };
         server.Enqueue(damaged);
         server.Enqueue(damaged);
         Sent sent = await SendAsync(server, Timings());
@@ -321,7 +445,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>A character split between two pieces stays whole.</summary>
-    /// <remarks><para>Purpose: Decoding happens after the last piece.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The accented letter is intact.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Decoding happens after the last piece.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The accented letter is intact.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ACharacterSplitBetweenPiecesStaysWhole()
     {
@@ -334,7 +463,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>A chat request carries the headers of the reference.</summary>
-    /// <remarks><para>Purpose: Checks the headers on the wire.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The six headers, a plain JSON content type and the right path.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks the headers on the wire.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The six headers, a plain JSON content type and the right path.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ARequestCarriesTheReferenceHeaders()
     {
@@ -354,6 +488,12 @@ public sealed class ChatTransportTests
     }
 
     /// <summary>Compresses a text with gzip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes a body as a compressing server sends it.</para>
+    /// <para>When to use: In the compression tests.</para>
+    /// <para>Expected outcome: The compressed UTF-8 bytes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static byte[] Gzip(string text)
     {
         using var output = new MemoryStream();
@@ -363,5 +503,43 @@ public sealed class ChatTransportTests
         }
 
         return output.ToArray();
+    }
+
+    /// <summary>Checks that a cancel or a missed limit counts as itself when the connection reports it as an IO error.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference looks at its abort signal before the error, so a cancelled call is never recorded as a network error or retried.</para>
+    /// <para>When to use: When the order of the checks in an attempt changes.</para>
+    /// <para>Expected outcome: The cancelled call throws and is recorded as cancelled. The timed out call is recorded as a timeout. Each sends once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AnIoErrorAfterACancelOrALimitIsNotANetworkError()
+    {
+        using var handler = new AbortedConnectionHandler();
+        using var http = new HttpClient(handler);
+        var observer = new RecordingModelCallObserver();
+        var call = new ChatCall(Key, new KeyLimits(TimeProvider.System), Body(), "test", observer);
+        var address = new Uri("http://127.0.0.1:1/chat/completions");
+        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new ChatTransport(http, address, Timings()).SendAsync(call, cancel.Token));
+        await new ChatTransport(http, address, Timings(requestMs: 100)).SendAsync(call, TestContext.Current.CancellationToken);
+        Assert.Equal([ModelCallOutcome.Cancelled, ModelCallOutcome.Timeout], observer.Attempts.Select(a => a.Outcome));
+    }
+
+    /// <summary>A connection that waits until its request is aborted, and then fails with an IO error.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reproduces an aborted socket that reports an error of its own before the cancellation is seen.</para>
+    /// <para>When to use: By <see cref="AnIoErrorAfterACancelOrALimitIsNotANetworkError"/>.</para>
+    /// <para>Expected outcome: Every send throws <see cref="IOException"/> once its token is cancelled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private sealed class AbortedConnectionHandler : HttpMessageHandler
+    {
+        /// <inheritdoc/>
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken).ContinueWith(_ => { }, TaskScheduler.Default);
+            throw new IOException("The connection was aborted.");
+        }
     }
 }

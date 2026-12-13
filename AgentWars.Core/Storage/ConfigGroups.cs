@@ -12,7 +12,12 @@ namespace AgentWars.Core.Storage;
 internal static class ConfigGroups
 {
     /// <summary>Gets the groups.</summary>
-    /// <remarks><para>Purpose: One line for each group.</para><para>When to use: By <see cref="GameConfigTable"/>.</para><para>Expected outcome: The same list each time.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: One line for each group.</para>
+    /// <para>When to use: By <see cref="GameConfigTable"/>.</para>
+    /// <para>Expected outcome: The same list each time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static IReadOnlyList<IConfigGroup> All { get; } =
     [
         new MatchSettingsConfig(),

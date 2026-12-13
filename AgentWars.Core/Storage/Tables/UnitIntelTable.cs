@@ -17,11 +17,21 @@ namespace AgentWars.Core.Storage.Tables;
 internal sealed class UnitIntelTable : IMatchTable
 {
     /// <summary>Gets the name.</summary>
-    /// <remarks><para>Purpose: Names the table.</para><para>When to use: By <see cref="MatchTables"/>.</para><para>Expected outcome: <c>player_unit_intel</c>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the table.</para>
+    /// <para>When to use: By <see cref="MatchTables"/>.</para>
+    /// <para>Expected outcome: <c>player_unit_intel</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string Name => "player_unit_intel";
 
     /// <summary>Gets the statement that creates the table.</summary>
-    /// <remarks><para>Purpose: Names the columns and checks.</para><para>When to use: When the file is created.</para><para>Expected outcome: A <c>CREATE TABLE</c> statement.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the columns and checks.</para>
+    /// <para>When to use: When the file is created.</para>
+    /// <para>Expected outcome: A <c>CREATE TABLE</c> statement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string CreateSql => """
         CREATE TABLE IF NOT EXISTS player_unit_intel (
           player_id TEXT NOT NULL,
@@ -36,7 +46,12 @@ internal sealed class UnitIntelTable : IMatchTable
         """;
 
     /// <summary>Writes a row for each unit a seat knows of.</summary>
-    /// <remarks><para>Purpose: Stores what each seat last saw of other units.</para><para>When to use: By <see cref="MatchTables.Replace"/>.</para><para>Expected outcome: One row for each entry.</para><para>Exceptions: <see cref="Microsoft.Data.Sqlite.SqliteException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores what each seat last saw of other units.</para>
+    /// <para>When to use: By <see cref="MatchTables.Replace"/>.</para>
+    /// <para>Expected outcome: One row for each entry.</para>
+    /// </remarks>
+    /// <exception cref="Microsoft.Data.Sqlite.SqliteException">The database refused a row.</exception>
     /// <param name="writer">The writer on the transaction.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
@@ -59,7 +74,12 @@ internal sealed class UnitIntelTable : IMatchTable
     }
 
     /// <summary>Reads the unit intel into the seats.</summary>
-    /// <remarks><para>Purpose: Rebuilds <see cref="SeatIntel.Units"/>.</para><para>When to use: By <see cref="MatchTables.ReadAll"/>.</para><para>Expected outcome: The state with its unit intel.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds <see cref="SeatIntel.Units"/>.</para>
+    /// <para>When to use: By <see cref="MatchTables.ReadAll"/>.</para>
+    /// <para>Expected outcome: The state with its unit intel.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="reader">The reader on the file.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>
@@ -81,7 +101,12 @@ internal sealed class UnitIntelTable : IMatchTable
     }
 
     /// <summary>Reads the intel state of a unit.</summary>
-    /// <remarks><para>Purpose: Turns the text into a flag.</para><para>When to use: By <see cref="Read"/>.</para><para>Expected outcome: True for <c>current</c>, false for <c>stale</c>.</para><para>Exceptions: <see cref="MatchStorageException"/> for any other text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Turns the text into a flag.</para>
+    /// <para>When to use: By <see cref="Read"/>.</para>
+    /// <para>Expected outcome: True for <c>current</c>, false for <c>stale</c>.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is another one.</exception>
     /// <param name="text">The stored text.</param>
     private static bool Current(string text) => text switch
     {

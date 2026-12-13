@@ -103,6 +103,12 @@ internal static class ChatRequestBody
     }
 
     /// <summary>Gives the frozen request text of a tool choice.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the request text independent of the enum's names.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: <c>auto</c>, <c>none</c> or <c>required</c>.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a tool choice.</exception>
     private static string NameOf(ToolChoice choice) => choice switch
     {
         ToolChoice.Auto => "auto",

@@ -13,10 +13,21 @@ namespace AgentWars.Core.Tests.ModelCalls;
 public sealed class KeyLimitsTests
 {
     /// <summary>Makes limits on a clock that the test controls.</summary>
+    /// <remarks>
+    /// <para>Purpose: The out-of-credits window needs a clock that does not run.</para>
+    /// <para>When to use: In every test of this class.</para>
+    /// <para>Expected outcome: Limits that know nothing yet.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static KeyLimits Make(SettableTimeProvider? time = null) => new(time ?? new SettableTimeProvider());
 
     /// <summary>A preferred size is clamped to the learned size, with a floor of 512.</summary>
-    /// <remarks><para>Purpose: Ports the clamp test.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: 8192, then 7896, then the floor.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the clamp test.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: 8192, then 7896, then the floor.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void PreferredSizeIsClampedToTheLearnedSize()
     {
@@ -29,7 +40,12 @@ public sealed class KeyLimitsTests
     }
 
     /// <summary>A small advertised limit stays, and a larger one is lowered.</summary>
-    /// <remarks><para>Purpose: Ports the advertised-limit test.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: 128000 becomes 7896 and 256 stays.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the advertised-limit test.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: 128000 becomes 7896 and 256 stays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void SmallAdvertisedLimitIsPreserved()
     {
@@ -41,7 +57,12 @@ public sealed class KeyLimitsTests
     }
 
     /// <summary>A missing or bad preference gives the default.</summary>
-    /// <remarks><para>Purpose: Ports the default test.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: 2048.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the default test.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: 2048.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Theory]
     [InlineData(null)]
     [InlineData(0)]
@@ -50,7 +71,12 @@ public sealed class KeyLimitsTests
         Assert.Equal(2048, Make().EffectiveMaxTokens(preferred));
 
     /// <summary>The smallest size wins, and bad sizes are ignored.</summary>
-    /// <remarks><para>Purpose: Checks the note rules.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: A larger later size changes nothing.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks the note rules.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A larger later size changes nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void SmallestSizeWinsAndBadSizesAreIgnored()
     {
@@ -64,7 +90,12 @@ public sealed class KeyLimitsTests
     }
 
     /// <summary>The out-of-credits note lasts 60 seconds and ends when cleared.</summary>
-    /// <remarks><para>Purpose: Ports the latch test with a settable clock.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: True until the window ends, false after a clear.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the latch test with a settable clock.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: True until the window ends, false after a clear.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void OutOfCreditsLastsOneWindowAndClears()
     {
@@ -84,7 +115,12 @@ public sealed class KeyLimitsTests
     }
 
     /// <summary>One key's limits do not change another's.</summary>
-    /// <remarks><para>Purpose: Checks the per-key rule.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The second key is untouched.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks the per-key rule.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The second key is untouched.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void LimitsOfOneKeyDoNotChangeAnother()
     {

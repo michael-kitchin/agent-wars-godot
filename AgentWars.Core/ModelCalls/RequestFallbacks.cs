@@ -28,12 +28,30 @@ internal sealed record PreparedRule(Func<string, bool> Rejects, ModelQuirk Quirk
 internal static class RequestFallbacks
 {
     /// <summary>The line for a resend with automatic tool choice. Same as the reference.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player sees why the call took longer.</para>
+    /// <para>When to use: Before the resend.</para>
+    /// <para>Expected outcome: A fixed text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string ToolChoiceLine = "Model rejected a required tool call; retrying once with automatic tool choice.";
 
     /// <summary>The line for a resend without the response format. Same as the reference.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player sees why the call took longer.</para>
+    /// <para>When to use: Before the resend.</para>
+    /// <para>Expected outcome: A fixed text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string StructuredOutputLine = "Model rejected the structured JSON request; retrying once without it.";
 
     /// <summary>The rules of step 2, in order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cache rule comes twice, because a joined resend can be rejected for the cache mark.</para>
+    /// <para>When to use: By <see cref="ChatExchange"/>, after each reply.</para>
+    /// <para>Expected outcome: Three rules.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static readonly IReadOnlyList<PreparedRule> PreparedRules =
     [
         new(PromptCacheBreakpoint.IsCacheRejection, ModelQuirk.CacheBreakpointDropped, ModelCallFallback.CacheBreakpointDropped,

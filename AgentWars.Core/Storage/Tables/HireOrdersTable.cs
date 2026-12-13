@@ -17,11 +17,21 @@ namespace AgentWars.Core.Storage.Tables;
 internal sealed class HireOrdersTable : IMatchTable
 {
     /// <summary>Gets the name.</summary>
-    /// <remarks><para>Purpose: Names the table.</para><para>When to use: By <see cref="MatchTables"/>.</para><para>Expected outcome: <c>res_s_hire_orders</c>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the table.</para>
+    /// <para>When to use: By <see cref="MatchTables"/>.</para>
+    /// <para>Expected outcome: <c>res_s_hire_orders</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string Name => "res_s_hire_orders";
 
     /// <summary>Gets the statement that creates the table.</summary>
-    /// <remarks><para>Purpose: Names the columns and checks.</para><para>When to use: When the file is created.</para><para>Expected outcome: A <c>CREATE TABLE</c> statement.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the columns and checks.</para>
+    /// <para>When to use: When the file is created.</para>
+    /// <para>Expected outcome: A <c>CREATE TABLE</c> statement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string CreateSql => """
         CREATE TABLE IF NOT EXISTS res_s_hire_orders (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -41,7 +51,12 @@ internal sealed class HireOrdersTable : IMatchTable
         """;
 
     /// <summary>Writes a row for each hire order.</summary>
-    /// <remarks><para>Purpose: Stores the hires.</para><para>When to use: By <see cref="MatchTables.Replace"/>.</para><para>Expected outcome: One row for each order.</para><para>Exceptions: <see cref="Microsoft.Data.Sqlite.SqliteException"/> for an order that breaks a check.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores the hires.</para>
+    /// <para>When to use: By <see cref="MatchTables.Replace"/>.</para>
+    /// <para>Expected outcome: One row for each order.</para>
+    /// </remarks>
+    /// <exception cref="Microsoft.Data.Sqlite.SqliteException">An order breaks a check.</exception>
     /// <param name="writer">The writer on the transaction.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
@@ -63,7 +78,12 @@ internal sealed class HireOrdersTable : IMatchTable
     }
 
     /// <summary>Reads the hire orders into the seats.</summary>
-    /// <remarks><para>Purpose: Rebuilds <see cref="MatchSeat.HireOrders"/> in list order.</para><para>When to use: By <see cref="MatchTables.ReadAll"/>.</para><para>Expected outcome: The state with its hire orders.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds <see cref="MatchSeat.HireOrders"/> in list order.</para>
+    /// <para>When to use: By <see cref="MatchTables.ReadAll"/>.</para>
+    /// <para>Expected outcome: The state with its hire orders.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="reader">The reader on the file.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>

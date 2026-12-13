@@ -15,30 +15,84 @@ namespace AgentWars.Core.Tests.Support;
 public sealed record ScriptedReply
 {
     /// <summary>The HTTP status.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides between success, a retry and a resend.</para>
+    /// <para>When to use: For every reply that is sent.</para>
+    /// <para>Expected outcome: 200 unless a test says otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public int Status { get; init; } = 200;
 
     /// <summary>Extra headers, such as <c>Content-Encoding</c>.</summary>
+    /// <remarks>
+    /// <para>Purpose: A compressed body needs its encoding named.</para>
+    /// <para>When to use: In the compression tests.</para>
+    /// <para>Expected outcome: Sent as given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public IReadOnlyList<KeyValuePair<string, string>> Headers { get; init; } = [];
 
     /// <summary>The body, one array for each piece that is sent.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test cut a body anywhere, also inside a character.</para>
+    /// <para>When to use: For every reply with a body.</para>
+    /// <para>Expected outcome: Each array is written on its own.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public IReadOnlyList<byte[]> Pieces { get; init; } = [];
 
     /// <summary>How long to wait before the headers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes a server that is slow to begin.</para>
+    /// <para>When to use: In tests of the request limit.</para>
+    /// <para>Expected outcome: No pause unless given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public TimeSpan PauseBeforeHeaders { get; init; }
 
     /// <summary>How long to wait before each piece.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes a server that is slow to finish.</para>
+    /// <para>When to use: In tests of the idle and total limits.</para>
+    /// <para>Expected outcome: No pause unless given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public TimeSpan PauseBetweenPieces { get; init; }
 
     /// <summary>Close the connection after the request arrives and send nothing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes a network error before any reply.</para>
+    /// <para>When to use: In the retry tests.</para>
+    /// <para>Expected outcome: The client sees a closed connection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public bool DropConnection { get; init; }
 
     /// <summary>Read the request and never answer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes a request that only a limit or a cancel can end.</para>
+    /// <para>When to use: In the timeout and cancel tests.</para>
+    /// <para>Expected outcome: The connection stays open until disposal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public bool NeverAnswer { get; init; }
 
     /// <summary>Send the pieces and then neither end the body nor close the connection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes a body that stops.</para>
+    /// <para>When to use: In the stall tests.</para>
+    /// <para>Expected outcome: The connection stays open until disposal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public bool StallAfterPieces { get; init; }
 
     /// <summary>Send the pieces and then close the connection without ending the body.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes a body that is cut off.</para>
+    /// <para>When to use: In tests of a network error during the body.</para>
+    /// <para>Expected outcome: The client sees a body that ended too soon.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public bool DropAfterPieces { get; init; }
 
     /// <summary>Makes a reply with a text body in one piece.</summary>
@@ -77,24 +131,66 @@ public sealed record CapturedRequest(string Method, string Path, IReadOnlyDictio
 public sealed class ScriptedModelServer : IAsyncDisposable
 {
     /// <summary>The listener.</summary>
+    /// <remarks>
+    /// <para>Purpose: The system chooses the port, so tests can run at the same time. <c>HttpListener</c> would need special rights on some Windows machines.</para>
+    /// <para>When to use: By the accept loop.</para>
+    /// <para>Expected outcome: Listens on the loopback address only.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
 
     /// <summary>Ends every waiting read and pause at disposal.</summary>
+    /// <remarks>
+    /// <para>Purpose: A stalled reply would otherwise keep a test alive.</para>
+    /// <para>When to use: In every wait of the server.</para>
+    /// <para>Expected outcome: Cancelled once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly CancellationTokenSource _stop = new();
 
     /// <summary>The replies that have not been used.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each request takes the next one.</para>
+    /// <para>When to use: Filled by <see cref="Enqueue"/>.</para>
+    /// <para>Expected outcome: Empty when the script is done.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ConcurrentQueue<ScriptedReply> _replies = new();
 
     /// <summary>The requests in the order they arrived.</summary>
+    /// <remarks>
+    /// <para>Purpose: Connections are served at the same time.</para>
+    /// <para>When to use: By <see cref="Requests"/>.</para>
+    /// <para>Expected outcome: Only grows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ConcurrentQueue<CapturedRequest> _requests = new();
 
     /// <summary>Counts each arrived request for <see cref="WaitForRequestsAsync"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test wait for an event and not for a time.</para>
+    /// <para>When to use: Released once for each request.</para>
+    /// <para>Expected outcome: Zero until a request arrives.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly SemaphoreSlim _arrived = new(0);
 
     /// <summary>The open connections, closed at disposal.</summary>
+    /// <remarks>
+    /// <para>Purpose: A connection that never ends must not outlive the test.</para>
+    /// <para>When to use: By <see cref="DisposeAsync"/>.</para>
+    /// <para>Expected outcome: One entry for each connection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ConcurrentBag<TcpClient> _clients = [];
 
     /// <summary>The accept loop.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets disposal wait for the end of the loop.</para>
+    /// <para>When to use: By <see cref="DisposeAsync"/>.</para>
+    /// <para>Expected outcome: Completes after the listener stops.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Task _accepting;
 
     /// <summary>Starts listening on a free port.</summary>
@@ -111,9 +207,21 @@ public sealed class ScriptedModelServer : IAsyncDisposable
     }
 
     /// <summary>The address of the server, with a trailing slash.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stands in for the service's base address.</para>
+    /// <para>When to use: When making a client or transport.</para>
+    /// <para>Expected outcome: A loopback address with the chosen port.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public Uri Address => new($"http://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}/");
 
     /// <summary>The requests that have arrived.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test check what was really sent.</para>
+    /// <para>When to use: After a call.</para>
+    /// <para>Expected outcome: A copy, oldest first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public IReadOnlyList<CapturedRequest> Requests => [.. _requests];
 
     /// <summary>Queues a reply for a later request.</summary>
@@ -172,6 +280,12 @@ public sealed class ScriptedModelServer : IAsyncDisposable
     }
 
     /// <summary>Accepts connections until disposal.</summary>
+    /// <remarks>
+    /// <para>Purpose: Serves each connection on its own, because a client may open several.</para>
+    /// <para>When to use: Started by the constructor.</para>
+    /// <para>Expected outcome: Ends quietly when the listener stops.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private async Task AcceptLoopAsync()
     {
         try
@@ -190,6 +304,12 @@ public sealed class ScriptedModelServer : IAsyncDisposable
     }
 
     /// <summary>Serves the requests of one connection.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client keeps its connection open for the next request.</para>
+    /// <para>When to use: By the accept loop.</para>
+    /// <para>Expected outcome: Ends when the script says so, or when the client leaves.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private async Task ServeAsync(TcpClient client)
     {
         try
@@ -223,6 +343,12 @@ public sealed class ScriptedModelServer : IAsyncDisposable
     }
 
     /// <summary>Writes a reply, and says whether the connection can be used again.</summary>
+    /// <remarks>
+    /// <para>Purpose: Plays one scripted reply, with its pauses and breaks.</para>
+    /// <para>When to use: Once for each request.</para>
+    /// <para>Expected outcome: False when the connection was dropped or left hanging.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private async Task<bool> RespondAsync(NetworkStream stream, ScriptedReply reply)
     {
         if (reply.DropConnection)
@@ -269,6 +395,12 @@ public sealed class ScriptedModelServer : IAsyncDisposable
     }
 
     /// <summary>Reads one request, or null when the client has closed the connection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the headers and the body for the test.</para>
+    /// <para>When to use: Once for each request on a connection.</para>
+    /// <para>Expected outcome: The whole request.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private async Task<CapturedRequest?> ReadRequestAsync(NetworkStream stream)
     {
         string? start = await ReadLineAsync(stream);
@@ -292,6 +424,12 @@ public sealed class ScriptedModelServer : IAsyncDisposable
     }
 
     /// <summary>Reads a line that ends with CRLF, or null at the end of the stream.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads byte by byte, so nothing of the body is taken by mistake.</para>
+    /// <para>When to use: For the request line and each header.</para>
+    /// <para>Expected outcome: The line without its ending.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private async Task<string?> ReadLineAsync(NetworkStream stream)
     {
         var bytes = new List<byte>();

@@ -16,7 +16,7 @@ namespace AgentWars.Godot;
 /// <remarks>
 /// <para>Purpose: Shows whether a model call and a full save slow a frame. One loop sends chat requests of about 60 KB to a model server on this machine, one after another. The other stores a new state of a six-seat match, saves a copy of the match file, and pauses for half a second. Both run on the thread pool, and the main thread only reads the counters.</para>
 /// <para>When to use: Started by <see cref="MapLaunchActions"/> for the <c>busy=</c> option, and used only by <see cref="MapMeasurement"/>.</para>
-/// <para>Expected outcome: <see cref="IsReady"/> turns true once the match and its file exist. After that the counters grow until <see cref="Cancel"/> or <see cref="DisposeAsync"/>.</para>
+/// <para>Expected outcome: <see cref="IsReady"/> turns true once the match and its file exist. After that the counters grow until <see cref="Stop"/> or <see cref="DisposeAsync"/>.</para>
 /// <para>Exceptions: None. A failure of the setup is kept in <see cref="Problem"/>, and a failed call or save is counted and logged.</para>
 /// </remarks>
 public sealed class MapBusyLoad : IAsyncDisposable
@@ -77,12 +77,21 @@ public sealed class MapBusyLoad : IAsyncDisposable
 
     /// <summary>The cancellation of both loops.</summary>
     /// <remarks>
-    /// <para>Purpose: Stops the load from the main thread.</para>
-    /// <para>When to use: By <see cref="Cancel"/>.</para>
-    /// <para>Expected outcome: Not cancelled until the measurement ends.</para>
+    /// <para>Purpose: Aborts a call or a save that is still running when the program quits.</para>
+    /// <para>When to use: By <see cref="DisposeAsync"/>.</para>
+    /// <para>Expected outcome: Not cancelled until then.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly CancellationTokenSource _cancellation = new();
+
+    /// <summary>Whether the loops should end after their current round.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the last call and save finish, because an aborted call is logged as an error and the check fails on any error line.</para>
+    /// <para>When to use: Set by <see cref="Stop"/> and read by both loops.</para>
+    /// <para>Expected outcome: False until the measurement ends.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private volatile bool _stopRequested;
 
     /// <summary>The finished calls.</summary>
     /// <remarks>
@@ -175,8 +184,8 @@ public sealed class MapBusyLoad : IAsyncDisposable
 
     /// <summary>Gets whether the load has stopped.</summary>
     /// <remarks>
-    /// <para>Purpose: The measurement waits for it after a cancel, so the temporary folder is gone before the program quits.</para>
-    /// <para>When to use: Each frame, after <see cref="Cancel"/>.</para>
+    /// <para>Purpose: The measurement waits for it after a stop, so the temporary folder is gone before the program quits.</para>
+    /// <para>When to use: Each frame, after <see cref="Stop"/>.</para>
     /// <para>Expected outcome: True once both loops ended and the folder is deleted.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -205,27 +214,20 @@ public sealed class MapBusyLoad : IAsyncDisposable
         _running = Task.Run(RunAsync);
     }
 
-    /// <summary>Asks both loops to stop.</summary>
+    /// <summary>Asks both loops to end after their current round.</summary>
     /// <remarks>
-    /// <para>Purpose: Ends the load at the end of a measurement or after a refusal.</para>
+    /// <para>Purpose: Ends the load at the end of a measurement or after a refusal, without aborting a call.</para>
     /// <para>When to use: Before the program quits.</para>
-    /// <para>Expected outcome: <see cref="IsFinished"/> turns true soon after.</para>
+    /// <para>Expected outcome: <see cref="IsFinished"/> turns true within about two seconds, the length of a call.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void Cancel()
+    public void Stop()
     {
-        GameLog.Debug("Cancelling the busy load");
-        try
-        {
-            _cancellation.Cancel();
-        }
-        catch (ObjectDisposedException)
-        {
-            // Already disposed, so the load has stopped.
-        }
+        GameLog.Debug("Stopping the busy load");
+        _stopRequested = true;
     }
 
-    /// <summary>Stops the load and waits for it.</summary>
+    /// <summary>Aborts the load if it still runs, and waits for it.</summary>
     /// <remarks>
     /// <para>Purpose: Frees the client, the match file and the temporary folder when the node leaves the tree.</para>
     /// <para>When to use: By <see cref="MapMeasurement"/> on exit.</para>
@@ -235,7 +237,7 @@ public sealed class MapBusyLoad : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         GameLog.Debug("Disposing the busy load");
-        Cancel();
+        await _cancellation.CancelAsync().ConfigureAwait(false);
         await _running.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         _cancellation.Dispose();
     }
@@ -263,8 +265,8 @@ public sealed class MapBusyLoad : IAsyncDisposable
     /// <para>Purpose: A match of up to six AI seats on the measured map, which is the biggest state that a match has today.</para>
     /// <para>When to use: By <see cref="RunAsync"/>.</para>
     /// <para>Expected outcome: A match state, and the map that it belongs to.</para>
-    /// <para>Exceptions: Whatever the map loader throws for a missing pack.</para>
     /// </remarks>
+    /// <exception cref="InvalidDataException">A pack of the map is missing or damaged.</exception>
     private (GameMap Map, MatchState State) MakeMatch()
     {
         GameMap map = GameMapLoader.Load(_packFolder, _mapId);
@@ -280,7 +282,7 @@ public sealed class MapBusyLoad : IAsyncDisposable
     /// <remarks>
     /// <para>Purpose: The whole load, on a pool thread. Everything it makes is released at the end, and the temporary folder is deleted.</para>
     /// <para>When to use: By <see cref="Start"/>.</para>
-    /// <para>Expected outcome: Ends when cancelled, or when the setup fails and <see cref="Problem"/> says why.</para>
+    /// <para>Expected outcome: Ends when stopped or cancelled, or when the setup fails and <see cref="Problem"/> says why.</para>
     /// <para>Exceptions: None. A failure is logged and kept.</para>
     /// </remarks>
     private async Task RunAsync()
@@ -301,8 +303,9 @@ public sealed class MapBusyLoad : IAsyncDisposable
         {
             // The measurement ended the load.
         }
-        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or InvalidDataException or MatchStorageException or ArgumentException or InvalidOperationException)
+        catch (Exception problem) when (problem is not OutOfMemoryException)
         {
+            // Anything uncaught here, such as a missing native SQLite library, would leave the measurement waiting for a load that never gets ready.
             GameLog.Error(problem, "The busy load could not be set up");
             _problem = problem.Message;
         }
@@ -312,7 +315,7 @@ public sealed class MapBusyLoad : IAsyncDisposable
         }
     }
 
-    /// <summary>Sends requests one after another until cancelled.</summary>
+    /// <summary>Sends requests one after another until stopped.</summary>
     /// <remarks>
     /// <para>Purpose: Loop A. Keeps one model call in flight at all times.</para>
     /// <para>When to use: By <see cref="RunAsync"/>.</para>
@@ -325,7 +328,7 @@ public sealed class MapBusyLoad : IAsyncDisposable
     {
         var model = new SeatModel(new ApiKey(FakeKey), "busy/model", null, ProviderSort.Throughput);
         ChatRequest request = MakeRequest();
-        while (!token.IsCancellationRequested)
+        while (!_stopRequested && !token.IsCancellationRequested)
         {
             try
             {
@@ -352,7 +355,7 @@ public sealed class MapBusyLoad : IAsyncDisposable
         }
     }
 
-    /// <summary>Stores and saves the match until cancelled.</summary>
+    /// <summary>Stores and saves the match until stopped.</summary>
     /// <remarks>
     /// <para>Purpose: Loop B. Each round writes the next turn's state, saves a copy of the file, and pauses.</para>
     /// <para>When to use: By <see cref="RunAsync"/>.</para>
@@ -368,7 +371,7 @@ public sealed class MapBusyLoad : IAsyncDisposable
         int turn = state.TurnNumber;
         try
         {
-            while (!token.IsCancellationRequested)
+            while (!_stopRequested && !token.IsCancellationRequested)
             {
                 turn++;
                 try

@@ -13,24 +13,66 @@ namespace AgentWars.Core.Tests.Support;
 public sealed class RecordingModelCallObserver : IModelCallObserver
 {
     /// <summary>The attempts, in order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The transport reports from a pool thread.</para>
+    /// <para>When to use: By <see cref="Attempts"/>.</para>
+    /// <para>Expected outcome: Only grows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ConcurrentQueue<ModelCallAttempt> _attempts = new();
 
     /// <summary>The fallbacks, in order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The transport reports from a pool thread.</para>
+    /// <para>When to use: By <see cref="Fallbacks"/>.</para>
+    /// <para>Expected outcome: Only grows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ConcurrentQueue<ModelCallFallback> _fallbacks = new();
 
     /// <summary>The lines, in order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The transport reports from a pool thread.</para>
+    /// <para>When to use: By <see cref="Lines"/>.</para>
+    /// <para>Expected outcome: Only grows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ConcurrentQueue<(string Line, bool IsError)> _lines = new();
 
     /// <summary>The attempts that were reported.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives a test a stable copy.</para>
+    /// <para>When to use: After a call.</para>
+    /// <para>Expected outcome: Oldest first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public IReadOnlyList<ModelCallAttempt> Attempts => [.. _attempts];
 
     /// <summary>The fallbacks that were reported.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives a test a stable copy.</para>
+    /// <para>When to use: After a call.</para>
+    /// <para>Expected outcome: Oldest first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public IReadOnlyList<ModelCallFallback> Fallbacks => [.. _fallbacks];
 
     /// <summary>The lines that were written, with their error flags.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives a test a stable copy.</para>
+    /// <para>When to use: When a test checks the error flags.</para>
+    /// <para>Expected outcome: Oldest first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public IReadOnlyList<(string Line, bool IsError)> Lines => [.. _lines];
 
     /// <summary>The text of the lines only.</summary>
+    /// <remarks>
+    /// <para>Purpose: Most tests look only at the text.</para>
+    /// <para>When to use: After a call.</para>
+    /// <para>Expected outcome: Oldest first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public IReadOnlyList<string> LineTexts => [.. _lines.Select(l => l.Line)];
 
     /// <summary>Keeps an attempt.</summary>

@@ -13,12 +13,30 @@ namespace AgentWars.Core.ModelCalls;
 public sealed class ModelCapabilities
 {
     /// <summary>Guards the remembered models and quirks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Seats consult at the same time and share this memory.</para>
+    /// <para>When to use: Around every read and write.</para>
+    /// <para>Expected outcome: Held only for a moment and never across an await.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Lock _gate = new();
 
     /// <summary>The quirks, as pairs of quirk and model ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: One set serves every quirk, so a new quirk needs no new field.</para>
+    /// <para>When to use: By <see cref="Mark"/> and <see cref="Has"/>.</para>
+    /// <para>Expected outcome: Only grows, for the life of the client.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly HashSet<(ModelQuirk Quirk, string ModelId)> _quirks = [];
 
     /// <summary>The models by ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: Looked up for every call.</para>
+    /// <para>When to use: By <see cref="Find"/>.</para>
+    /// <para>Expected outcome: Replaced as a whole by <see cref="Remember"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private Dictionary<string, OpenRouterModel> _models = new(StringComparer.Ordinal);
 
     /// <summary>Replaces the remembered models.</summary>

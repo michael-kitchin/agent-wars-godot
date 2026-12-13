@@ -19,9 +19,21 @@ namespace AgentWars.Core.Tests.ModelCalls;
 public sealed class KeyStaysHiddenTests : IDisposable
 {
     /// <summary>A made-up key. It is fake and only for tests.</summary>
+    /// <remarks>
+    /// <para>Purpose: The text that must appear nowhere.</para>
+    /// <para>When to use: In every test of this class.</para>
+    /// <para>Expected outcome: Never a real key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string FakeKey = "test-key-not-real";
 
     /// <summary>Everything that the logger wrote.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test search the log at its finest level.</para>
+    /// <para>When to use: After the calls.</para>
+    /// <para>Expected outcome: Every line since the constructor ran.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly CapturingSink _sink = new();
 
     /// <summary>Captures all log levels.</summary>
@@ -43,7 +55,12 @@ public sealed class KeyStaysHiddenTests : IDisposable
     public void Dispose() => GameLog.Configure(LogLevel.Info, null);
 
     /// <summary>The repeated key does not reach the transport's outputs.</summary>
-    /// <remarks><para>Purpose: Covers the error text, the lines, the body and the log.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: No text holds the key.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Covers the error text, the lines, the body and the log.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: No text holds the key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ARepeatedKeyIsHiddenFromTheTransportOutputs()
     {
@@ -65,7 +82,12 @@ public sealed class KeyStaysHiddenTests : IDisposable
     }
 
     /// <summary>The repeated key does not reach the client's results, lines or logs.</summary>
-    /// <remarks><para>Purpose: Repeats the key test for a send and a model list call.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: No text holds the key.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Repeats the key test for a send and a model list call.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: No text holds the key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ARepeatedKeyIsHiddenFromTheClientOutputs()
     {
@@ -101,9 +123,21 @@ public sealed class KeyStaysHiddenTests : IDisposable
     internal sealed class CapturingSink : ILogSink
     {
         /// <summary>The captured lines.</summary>
+        /// <remarks>
+        /// <para>Purpose: The logger may write from several threads.</para>
+        /// <para>When to use: By <see cref="Write"/> and <see cref="Lines"/>.</para>
+        /// <para>Expected outcome: Only grows.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         private readonly ConcurrentQueue<string> _lines = new();
 
         /// <summary>The lines in order.</summary>
+        /// <remarks>
+        /// <para>Purpose: Gives a test a stable copy.</para>
+        /// <para>When to use: After the calls.</para>
+        /// <para>Expected outcome: Oldest first.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public IReadOnlyList<string> Lines => [.. _lines];
 
         /// <summary>Keeps a line.</summary>

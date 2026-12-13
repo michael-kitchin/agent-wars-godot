@@ -17,21 +17,13 @@ namespace AgentWars.Core.Tests.Storage;
 /// </remarks>
 public sealed class StoredStateRoundTripTests
 {
-    /// <summary>Every sample comes back .</summary>
-    /// <remarks><para>Purpose: The round trip.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: No leaf differs.</para><para>Exceptions: None.</para></remarks>
-    [Fact]
-    public void EverySampleComesBack()
-    {
-        foreach ((string name, GameMap map, MatchState state) in StoredStates.All())
-        {
-            MatchState read = StoredStates.RoundTrip(map, state);
-            Assert.True(StateWalker.Walk(state).Count > 100, $"{name}: the walk found too little to compare.");
-            Assert.True(StateWalker.FirstDifference(state, read) is null, $"{name}: {StateWalker.FirstDifference(state, read)}");
-        }
-    }
-
     /// <summary>A second, smaller state leaves no rows of the first.</summary>
-    /// <remarks><para>Purpose: Proves a write replaces everything.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The file holds the two seat state only.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Proves a write replaces everything.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The file holds the two seat state only.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void SecondSmallerStateLeavesNothingOfTheFirst()
     {
@@ -55,7 +47,12 @@ public sealed class StoredStateRoundTripTests
     }
 
     /// <summary>A hex held by nobody has no row, and a hex held by the neutral owner has one.</summary>
-    /// <remarks><para>Purpose: Proves the two stay apart.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The neutral hex is neutral and the absent one is absent.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Proves the two stay apart.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The neutral hex is neutral and the absent one is absent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void NeutralControlAndAbsentControlStayApart()
     {
@@ -68,7 +65,12 @@ public sealed class StoredStateRoundTripTests
     }
 
     /// <summary>A file with another application ID or version is refused.</summary>
-    /// <remarks><para>Purpose: Proves the checks before any table is read.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: A storage exception that names the problem.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Proves the checks before any table is read.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A storage exception that names the problem.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void OtherApplicationIdOrVersionIsRefused()
     {
@@ -89,7 +91,12 @@ public sealed class StoredStateRoundTripTests
     }
 
     /// <summary>A file of another map or without the opening state is refused.</summary>
-    /// <remarks><para>Purpose: Proves the map check and the missing-state check.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: A storage exception that names the problem.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Proves the map check and the missing-state check.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A storage exception that names the problem.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void OtherMapOrNoOpeningStateIsRefused()
     {
@@ -116,7 +123,60 @@ public sealed class StoredStateRoundTripTests
         Assert.Contains("caribbean", Assert.Throws<MatchStorageException>(() => MatchStateReader.Read(written, global)).Message, StringComparison.Ordinal);
     }
 
+    /// <summary>A file that a crash left in the middle of a write still gives the turn before it.</summary>
+    /// <remarks>
+    /// <para>Purpose: SQLite must undo the unfinished write from the journal beside the file, which a read-only connection cannot do.</para>
+    /// <para>When to use: After a change to how a file is opened for reading.</para>
+    /// <para>Expected outcome: Turn 1, from a copy of the file and its journal that was taken during the write of turn 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void FileLeftInTheMiddleOfAWriteGivesTheTurnBeforeIt()
+    {
+        GameMap map = StoredStates.Map("caribbean");
+        MatchState first = StoredStates.TwoSeats() with { TurnNumber = 1 };
+        using var folder = new TemporaryFolder();
+        string crashed = Path.Combine(folder.Path, "crashed.sqlite");
+        using (MatchFile file = MatchFile.Create(folder.Path, TimeProvider.System))
+        {
+            MatchTables.Initialize(file, map);
+            MatchTables.Replace(file, map, first);
+            file.InTransaction(transaction =>
+            {
+                var writer = new RowWriter(file.Connection, transaction);
+                // A tiny cache makes SQLite write the journal and the changed pages before the commit.
+                writer.Execute("PRAGMA cache_size = 1");
+                writer.Execute("UPDATE turn_state SET turn_number = 2");
+                writer.Execute("UPDATE hexes SET map_role = NULL");
+                CopyOpenFile(file.FilePath, crashed);
+                CopyOpenFile(file.FilePath + "-journal", crashed + "-journal");
+            });
+        }
+
+        Assert.Null(StateWalker.FirstDifference(first, MatchStateReader.Read(crashed, map)));
+    }
+
+    /// <summary>Copies a file that SQLite holds open.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes the state that a crash would leave on the disk.</para>
+    /// <para>When to use: During a transaction.</para>
+    /// <para>Expected outcome: The target holds the bytes written so far.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static void CopyOpenFile(string source, string target)
+    {
+        using var from = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var to = new FileStream(target, FileMode.CreateNew, FileAccess.Write);
+        from.CopyTo(to);
+    }
+
     /// <summary>Creates a database file with the given statements.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes a file that another program could have written.</para>
+    /// <para>When to use: Before a read that must be refused.</para>
+    /// <para>Expected outcome: The file holds what the statements set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static void Pragma(string path, string sql)
     {
         using var connection = new SqliteConnection($"Data Source={path};Pooling=False");

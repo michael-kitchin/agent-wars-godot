@@ -13,10 +13,21 @@ namespace AgentWars.Core.Tests.ModelCalls;
 public sealed class OpenRouterModelListTests
 {
     /// <summary>Parses JSON text into an element.</summary>
+    /// <remarks>
+    /// <para>Purpose: The mapper takes a parsed row.</para>
+    /// <para>When to use: For every row of a test.</para>
+    /// <para>Expected outcome: The root element of the JSON.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static JsonElement Parse(string json) => JsonDocument.Parse(json).RootElement.Clone();
 
     /// <summary>A row with full metadata is mapped and trimmed.</summary>
-    /// <remarks><para>Purpose: Ports the full metadata case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Every field as the reference gives it.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the full metadata case.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Every field as the reference gives it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void FullMetadataIsMapped()
     {
@@ -44,7 +55,12 @@ public sealed class OpenRouterModelListTests
     }
 
     /// <summary>A null efforts list means every effort, and a missing one means none.</summary>
-    /// <remarks><para>Purpose: Ports the null efforts case and keeps the two apart.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The flag is set only for a null.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the null efforts case and keeps the two apart.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The flag is set only for a null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void NullEffortsAreKeptApartFromMissingOnes()
     {
@@ -58,7 +74,12 @@ public sealed class OpenRouterModelListTests
     }
 
     /// <summary>Prices are kept as text, and bad ones are dropped.</summary>
-    /// <remarks><para>Purpose: Ports the missing reasoning, numeric price and garbage price cases.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Text prices, or none.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the missing reasoning, numeric price and garbage price cases.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Text prices, or none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void PricesAreCoercedToText()
     {
@@ -82,7 +103,12 @@ public sealed class OpenRouterModelListTests
     }
 
     /// <summary>A row without a usable ID is dropped.</summary>
-    /// <remarks><para>Purpose: Ports the missing ID case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Null for each bad row.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the missing ID case.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Null for each bad row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Theory]
     [InlineData("null")]
     [InlineData("{}")]
@@ -92,7 +118,12 @@ public sealed class OpenRouterModelListTests
     public void RowsWithoutAnIdAreDropped(string json) => Assert.Null(OpenRouterModelList.MapRow(Parse(json)));
 
     /// <summary>Batch models and junk are dropped, and the rest is sorted by name.</summary>
-    /// <remarks><para>Purpose: Ports the list building case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The three kept IDs in order.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the list building case.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The three kept IDs in order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void BatchModelsAndJunkAreDroppedAndTheRestIsSorted()
     {
@@ -107,7 +138,12 @@ public sealed class OpenRouterModelListTests
     }
 
     /// <summary>The batch suffix is matched ignoring case, and only at the end.</summary>
-    /// <remarks><para>Purpose: Ports the batch ID tests.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: True only for a trailing batch suffix.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the batch ID tests.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: True only for a trailing batch suffix.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Theory]
     [InlineData("anthropic/claude-sonnet-4.5:batch", true)]
     [InlineData("openai/gpt-4o:BATCH", true)]

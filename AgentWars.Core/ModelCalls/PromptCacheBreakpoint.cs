@@ -102,6 +102,12 @@ public static class PromptCacheBreakpoint
     }
 
     /// <summary>Reads the text content of a message with the given role.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only a message with plain text can be marked or joined.</para>
+    /// <para>When to use: Before changing a message.</para>
+    /// <para>Expected outcome: The text, or null for another role or for content in blocks.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static string? TextOf(JsonObject message, string role) =>
         message["role"] is JsonValue r && r.TryGetValue(out string? actual) && string.Equals(actual, role, StringComparison.Ordinal)
         && message["content"] is JsonValue c && c.TryGetValue(out string? text)

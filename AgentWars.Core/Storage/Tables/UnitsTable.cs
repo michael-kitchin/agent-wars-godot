@@ -16,11 +16,21 @@ namespace AgentWars.Core.Storage.Tables;
 internal sealed class UnitsTable : IMatchTable
 {
     /// <summary>Gets the name.</summary>
-    /// <remarks><para>Purpose: Names the table.</para><para>When to use: By <see cref="MatchTables"/>.</para><para>Expected outcome: <c>units</c>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the table.</para>
+    /// <para>When to use: By <see cref="MatchTables"/>.</para>
+    /// <para>Expected outcome: <c>units</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string Name => "units";
 
     /// <summary>Gets the statement that creates the table.</summary>
-    /// <remarks><para>Purpose: Names the columns and checks.</para><para>When to use: When the file is created.</para><para>Expected outcome: A <c>CREATE TABLE</c> statement.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the columns and checks.</para>
+    /// <para>When to use: When the file is created.</para>
+    /// <para>Expected outcome: A <c>CREATE TABLE</c> statement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string CreateSql => """
         CREATE TABLE IF NOT EXISTS units (
           id TEXT PRIMARY KEY,
@@ -44,7 +54,12 @@ internal sealed class UnitsTable : IMatchTable
         """;
 
     /// <summary>Writes a row for each unit.</summary>
-    /// <remarks><para>Purpose: Stores the units in their order.</para><para>When to use: By <see cref="MatchTables.Replace"/>.</para><para>Expected outcome: One row for each unit.</para><para>Exceptions: <see cref="Microsoft.Data.Sqlite.SqliteException"/> for a cell that the map lacks.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores the units in their order.</para>
+    /// <para>When to use: By <see cref="MatchTables.Replace"/>.</para>
+    /// <para>Expected outcome: One row for each unit.</para>
+    /// </remarks>
+    /// <exception cref="Microsoft.Data.Sqlite.SqliteException">A cell is not on the map.</exception>
     /// <param name="writer">The writer on the transaction.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
@@ -66,7 +81,12 @@ internal sealed class UnitsTable : IMatchTable
     }
 
     /// <summary>Reads the units into the state.</summary>
-    /// <remarks><para>Purpose: Rebuilds each unit, with its country and area from the details key.</para><para>When to use: By <see cref="MatchTables.ReadAll"/>.</para><para>Expected outcome: The state with its units, in their order.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds each unit, with its country and area from the details key.</para>
+    /// <para>When to use: By <see cref="MatchTables.ReadAll"/>.</para>
+    /// <para>Expected outcome: The state with its units, in their order.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="reader">The reader on the file.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>

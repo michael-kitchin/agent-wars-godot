@@ -14,13 +14,26 @@ namespace AgentWars.Core.Tests.Storage;
 /// </remarks>
 public sealed partial class MatchFileTests
 {
+    /// <summary>Matches the name of a file made at the test's fixed time.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks the time and the ID without knowing the ID.</para>
+    /// <para>When to use: On the name of a new file.</para>
+    /// <para>Expected outcome: Matches the whole name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [GeneratedRegex(@"^match-20260102T030405Z-[0-9a-f]{32}\.sqlite$")]
     private static partial Regex NamePattern();
 
     /// <summary>Reads one number from a pragma on a new connection to a closed file.</summary>
+    /// <remarks>
+    /// <para>Purpose: A closed file shows what was really written.</para>
+    /// <para>When to use: After the match file is closed.</para>
+    /// <para>Expected outcome: The number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static long Pragma(string path, string name)
     {
-        using var connection = new SqliteConnection(MatchFile.ConnectionString(path, "ReadOnly"));
+        using var connection = new SqliteConnection(MatchFile.ConnectionString(path, SqliteOpenMode.ReadOnly));
         connection.Open();
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText = "PRAGMA " + name;
@@ -28,7 +41,12 @@ public sealed partial class MatchFileTests
     }
 
     /// <summary>A new file has the right name, application ID and version.</summary>
-    /// <remarks><para>Purpose: Proves the identifiers.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The pattern matches, the ID is AWGD and the version is 1.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Proves the identifiers.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The pattern matches, the ID is AWGD and the version is 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void NewFileHasTheNameApplicationIdAndVersion()
     {
@@ -45,7 +63,12 @@ public sealed partial class MatchFileTests
     }
 
     /// <summary>Two files made in the same second are two files.</summary>
-    /// <remarks><para>Purpose: Proves the GUID in the name.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Two different paths, both present.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Proves the GUID in the name.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Two different paths, both present.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void TwoFilesInTheSameSecondAreDifferent()
     {
@@ -58,7 +81,12 @@ public sealed partial class MatchFileTests
     }
 
     /// <summary>A missing folder is made.</summary>
-    /// <remarks><para>Purpose: Proves the folder is created.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The file exists in the new folder.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Proves the folder is created.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The file exists in the new folder.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void MissingFolderIsCreated()
     {
@@ -69,7 +97,12 @@ public sealed partial class MatchFileTests
     }
 
     /// <summary>A second connection fails while the file is open and works after it closes.</summary>
-    /// <remarks><para>Purpose: Proves the exclusive lock, with a one second wait.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: A locked error, then success, and no journal file left.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Proves the exclusive lock, with a one second wait.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A locked error, then success, and no journal file left.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void SecondConnectionFailsAsLockedUntilTheFileCloses()
     {
@@ -86,7 +119,12 @@ public sealed partial class MatchFileTests
     }
 
     /// <summary>The settings are the safe ones.</summary>
-    /// <remarks><para>Purpose: Proves the journal mode, syncing and foreign keys.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Journal DELETE (0), synchronous NORMAL (1) and foreign keys on.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Proves the journal mode, syncing and foreign keys.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Journal DELETE (0), synchronous NORMAL (1) and foreign keys on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void SettingsAreTheSafeOnes()
     {
@@ -99,7 +137,12 @@ public sealed partial class MatchFileTests
     }
 
     /// <summary>A folder path that is a file gives an exception that names it.</summary>
-    /// <remarks><para>Purpose: Proves the failure is a <see cref="MatchStorageException"/>.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The message holds the path.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Proves the failure is a <see cref="MatchStorageException"/>.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The message holds the path.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void FolderThatIsAFileGivesAStorageExceptionNamingIt()
     {
@@ -112,7 +155,12 @@ public sealed partial class MatchFileTests
     }
 
     /// <summary>A transaction that throws is rolled back and reported as a storage exception.</summary>
-    /// <remarks><para>Purpose: Proves all-or-nothing writes.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The table made before the failure is gone.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Proves all-or-nothing writes.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The table made before the failure is gone.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void FailedTransactionIsRolledBack()
     {
@@ -127,6 +175,12 @@ public sealed partial class MatchFileTests
     }
 
     /// <summary>Runs a query on a match file and returns its first value as text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads a setting that only the open connection can see.</para>
+    /// <para>When to use: While the match file is open.</para>
+    /// <para>Expected outcome: The value as text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static string Scalar(MatchFile file, string sql)
     {
         using SqliteCommand command = file.Connection.CreateCommand();

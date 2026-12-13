@@ -40,12 +40,30 @@ public sealed class KeyLimits(TimeProvider time)
     public static readonly TimeSpan OutOfCreditsWindow = TimeSpan.FromSeconds(60);
 
     /// <summary>Guards both remembered values.</summary>
+    /// <remarks>
+    /// <para>Purpose: Calls with the same key can run at the same time.</para>
+    /// <para>When to use: Around every read and write of the two values.</para>
+    /// <para>Expected outcome: Held only for a moment and never across an await.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Lock _gate = new();
 
     /// <summary>The smallest affordable size noted so far, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A 402 names the size, and the smallest one is the safest to ask for.</para>
+    /// <para>When to use: By <see cref="EffectiveMaxTokens"/>.</para>
+    /// <para>Expected outcome: Only shrinks until <see cref="Clear"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private int? _affordable;
 
     /// <summary>When the account was last found empty, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: The start of the window in which calls are not sent.</para>
+    /// <para>When to use: By <see cref="IsOutOfCredits"/>.</para>
+    /// <para>Expected outcome: An instant of the given clock.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private DateTimeOffset? _outOfCreditsAt;
 
     /// <summary>Remembers the reply size that a 402 reply named.</summary>

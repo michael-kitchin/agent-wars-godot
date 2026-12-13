@@ -17,11 +17,21 @@ namespace AgentWars.Core.Storage.Tables;
 internal sealed class HexIntelTable : IMatchTable
 {
     /// <summary>Gets the name.</summary>
-    /// <remarks><para>Purpose: Names the table.</para><para>When to use: By <see cref="MatchTables"/>.</para><para>Expected outcome: <c>player_hex_intel</c>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the table.</para>
+    /// <para>When to use: By <see cref="MatchTables"/>.</para>
+    /// <para>Expected outcome: <c>player_hex_intel</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string Name => "player_hex_intel";
 
     /// <summary>Gets the statement that creates the table.</summary>
-    /// <remarks><para>Purpose: Names the columns and checks.</para><para>When to use: When the file is created.</para><para>Expected outcome: A <c>CREATE TABLE</c> statement.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the columns and checks.</para>
+    /// <para>When to use: When the file is created.</para>
+    /// <para>Expected outcome: A <c>CREATE TABLE</c> statement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string CreateSql => """
         CREATE TABLE IF NOT EXISTS player_hex_intel (
           player_id TEXT NOT NULL,
@@ -33,7 +43,12 @@ internal sealed class HexIntelTable : IMatchTable
         """;
 
     /// <summary>Writes a row for each hex a seat has seen.</summary>
-    /// <remarks><para>Purpose: Stores the fog of war.</para><para>When to use: By <see cref="MatchTables.Replace"/>.</para><para>Expected outcome: One row for each entry.</para><para>Exceptions: <see cref="Microsoft.Data.Sqlite.SqliteException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores the fog of war.</para>
+    /// <para>When to use: By <see cref="MatchTables.Replace"/>.</para>
+    /// <para>Expected outcome: One row for each entry.</para>
+    /// </remarks>
+    /// <exception cref="Microsoft.Data.Sqlite.SqliteException">The database refused a row.</exception>
     /// <param name="writer">The writer on the transaction.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
@@ -52,7 +67,12 @@ internal sealed class HexIntelTable : IMatchTable
     }
 
     /// <summary>Reads the hex intel into the seats.</summary>
-    /// <remarks><para>Purpose: Rebuilds <see cref="SeatIntel.Hexes"/>.</para><para>When to use: By <see cref="MatchTables.ReadAll"/>.</para><para>Expected outcome: The state with its hex intel.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds <see cref="SeatIntel.Hexes"/>.</para>
+    /// <para>When to use: By <see cref="MatchTables.ReadAll"/>.</para>
+    /// <para>Expected outcome: The state with its hex intel.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="reader">The reader on the file.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>
@@ -72,7 +92,12 @@ internal sealed class HexIntelTable : IMatchTable
     }
 
     /// <summary>Reads the seen state of a hex.</summary>
-    /// <remarks><para>Purpose: Turns the text into a flag.</para><para>When to use: By <see cref="Read"/>.</para><para>Expected outcome: True for <c>visible</c>, false for <c>stale</c>.</para><para>Exceptions: <see cref="MatchStorageException"/> for any other text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Turns the text into a flag.</para>
+    /// <para>When to use: By <see cref="Read"/>.</para>
+    /// <para>Expected outcome: True for <c>visible</c>, false for <c>stale</c>.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is another one.</exception>
     /// <param name="text">The stored text.</param>
     private static bool Visible(string text) => text switch
     {

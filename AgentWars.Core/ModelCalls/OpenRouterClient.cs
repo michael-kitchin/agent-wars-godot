@@ -15,33 +15,93 @@ namespace AgentWars.Core.ModelCalls;
 public sealed class OpenRouterClient : IDisposable
 {
     /// <summary>The address of the real service, used when no other is given.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that names the service.</para>
+    /// <para>When to use: By the constructor. Tests always pass their own loopback address.</para>
+    /// <para>Expected outcome: An address that ends with a slash.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static readonly Uri DefaultBaseAddress = new("https://openrouter.ai/api/v1/");
 
     /// <summary>The text of a model list body that is not JSON.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player reads it when the list cannot be shown.</para>
+    /// <para>When to use: By <see cref="ListModelsAsync"/>.</para>
+    /// <para>Expected outcome: A fixed text that quotes nothing from the body.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string ListNotJson = "OpenRouter model list was not valid JSON.";
 
     /// <summary>The text of a reply that is not JSON.</summary>
+    /// <remarks>
+    /// <para>Purpose: Same text as the reference.</para>
+    /// <para>When to use: By <see cref="SendAsync"/>, after a 2xx reply.</para>
+    /// <para>Expected outcome: A fixed text that quotes nothing from the body.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string ReplyNotJson = "AI response was not valid JSON. Please try again.";
 
     /// <summary>The limits of each key.</summary>
+    /// <remarks>
+    /// <para>Purpose: What one seat's account lacks must not limit another seat.</para>
+    /// <para>When to use: By <see cref="LimitsOf"/>.</para>
+    /// <para>Expected outcome: One entry for each key that was used.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ConcurrentDictionary<ApiKey, KeyLimits> _limits = new();
 
     /// <summary>The client's own memory of models and what they rejected.</summary>
+    /// <remarks>
+    /// <para>Purpose: Belongs to the client and not to static state, so several hosts and tests in one process stay apart.</para>
+    /// <para>When to use: For every call, and after a list.</para>
+    /// <para>Expected outcome: Empty until the first list or rejection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ModelCapabilities _capabilities = new();
 
     /// <summary>The clock for the limits.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test move past the out-of-credits window.</para>
+    /// <para>When to use: When limits for a key are made.</para>
+    /// <para>Expected outcome: The system's clock in a program.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly TimeProvider _time;
 
     /// <summary>The HTTP client, which the transport and the list call share.</summary>
+    /// <remarks>
+    /// <para>Purpose: Connections are reused, and one client can serve every seat because each request carries its own key.</para>
+    /// <para>When to use: For every request.</para>
+    /// <para>Expected outcome: Disposed with this client.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly HttpClient _http = OpenRouterHttp.CreateClient();
 
     /// <summary>Sends chat bodies.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the retry rules.</para>
+    /// <para>When to use: By <see cref="SendCoreAsync"/>.</para>
+    /// <para>Expected outcome: Posts to <c>chat/completions</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ChatTransport _transport;
 
     /// <summary>Sends the list request.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the list the same time limits as a chat attempt, without the retry rules.</para>
+    /// <para>When to use: By <see cref="ListModelsAsync"/>.</para>
+    /// <para>Expected outcome: One attempt for each list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ChatAttempt _listAttempt;
 
     /// <summary>Where the model list is.</summary>
+    /// <remarks>
+    /// <para>Purpose: Built once from the base address.</para>
+    /// <para>When to use: By <see cref="ListModelsAsync"/>.</para>
+    /// <para>Expected outcome: The address that ends with <c>models</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Uri _modelsAddress;
 
     /// <summary>Makes a client.</summary>
@@ -102,6 +162,11 @@ public sealed class OpenRouterClient : IDisposable
         cancellationToken.ThrowIfCancellationRequested();
         using HttpRequestMessage request = OpenRouterHeaders.ModelsRequest(_modelsAddress, key);
         AttemptResult result = await _listAttempt.RunAsync(request, cancellationToken).ConfigureAwait(false);
+        if (result.Failure is { } failure)
+        {
+            GameLog.Error(new HttpRequestException(key.Redact(failure)), "The model list call ended as {0}", result.Outcome);
+        }
+
         switch (result.Outcome)
         {
             case ModelCallOutcome.Cancelled:
@@ -111,7 +176,6 @@ public sealed class OpenRouterClient : IDisposable
             case ModelCallOutcome.StreamStall:
                 return ModelListResult.Failure("OpenRouter model list stalled.");
             case ModelCallOutcome.Network:
-                GameLog.Error(new HttpRequestException(key.Redact(result.Failure ?? string.Empty)), "The model list call failed");
                 return ModelListResult.Failure("OpenRouter model list could not be reached.");
         }
 
@@ -122,7 +186,7 @@ public sealed class OpenRouterClient : IDisposable
 
         try
         {
-            using JsonDocument document = JsonDocument.Parse(result.Body);
+            using JsonDocument document = ReplyJson.Parse(result.Body);
             ImmutableArray<OpenRouterModel> models = document.RootElement.ValueKind == JsonValueKind.Object
                 && document.RootElement.TryGetProperty("data", out JsonElement data)
                 && data.ValueKind == JsonValueKind.Array
@@ -170,9 +234,21 @@ public sealed class OpenRouterClient : IDisposable
     }
 
     /// <summary>The memory of models that this client keeps, for tests that need to read it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A test can check what a rejection taught the client.</para>
+    /// <para>When to use: Only in tests.</para>
+    /// <para>Expected outcome: The live object, and not a copy.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     internal ModelCapabilities Capabilities => _capabilities;
 
     /// <summary>Gives the limits that one key has taught the client.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the limits when a key is first used.</para>
+    /// <para>When to use: For every call, and in tests.</para>
+    /// <para>Expected outcome: The same object for equal keys.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     internal KeyLimits LimitsOf(ApiKey key) => _limits.GetOrAdd(key, _ => new KeyLimits(_time));
 
     /// <summary>Releases the HTTP client.</summary>
@@ -189,6 +265,12 @@ public sealed class OpenRouterClient : IDisposable
     }
 
     /// <summary>Runs one chat call on a copied request.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the awaits apart from <see cref="SendAsync"/>, which must copy the request first.</para>
+    /// <para>When to use: By <see cref="SendAsync"/>.</para>
+    /// <para>Expected outcome: The completion, or an error text with its status.</para>
+    /// </remarks>
+    /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
     private async Task<ChatResult> SendCoreAsync(SeatModel model, ChatRequest snapshot, CancellationToken cancellationToken)
     {
         KeyLimits limits = LimitsOf(model.Key);

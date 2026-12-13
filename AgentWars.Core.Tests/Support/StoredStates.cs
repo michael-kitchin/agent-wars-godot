@@ -27,15 +27,32 @@ namespace AgentWars.Core.Tests.Support;
 /// </remarks>
 public static class StoredStates
 {
+    /// <summary>The maps that were loaded, by ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: Loading a map is slow, and many tests share one.</para>
+    /// <para>When to use: By <see cref="Map"/>.</para>
+    /// <para>Expected outcome: One entry for each map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly ConcurrentDictionary<string, GameMap> Maps = new(StringComparer.Ordinal);
 
     /// <summary>Loads a map once and reuses it.</summary>
-    /// <remarks><para>Purpose: Loading the global map is slow.</para><para>When to use: By the tests of storage.</para><para>Expected outcome: The same map for the same ID.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Loading the global map is slow.</para>
+    /// <para>When to use: By the tests of storage.</para>
+    /// <para>Expected outcome: The same map for the same ID.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="mapId">The map ID.</param>
     public static GameMap Map(string mapId) => Maps.GetOrAdd(mapId, id => GameMapLoader.Load(PackFolder.Root(), id));
 
     /// <summary>Makes the opening state of a match.</summary>
-    /// <remarks><para>Purpose: Starts from a real opening.</para><para>When to use: By the samples.</para><para>Expected outcome: The state of turn one.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Starts from a real opening.</para>
+    /// <para>When to use: By the samples.</para>
+    /// <para>Expected outcome: The state of turn one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="mapId">The map ID.</param>
     /// <param name="settings">The match settings.</param>
     /// <param name="seed">The seed.</param>
@@ -44,12 +61,22 @@ public static class StoredStates
         MatchSetup.Create(Map(mapId), new NewMatchRequest(settings, [.. seats], seed), new SeededRandomSources());
 
     /// <summary>Gives the match settings of the usual opening.</summary>
-    /// <remarks><para>Purpose: Keeps the fog and victory choices in one place.</para><para>When to use: By the samples.</para><para>Expected outcome: Small size with the given fog.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Keeps the fog and victory choices in one place.</para>
+    /// <para>When to use: By the samples.</para>
+    /// <para>Expected outcome: Small size with the given fog.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="fog">Whether fog of war is on.</param>
     public static MatchSettings Settings(bool fog) => new(GameSize.Small, new VictorySettings(VictoryRule.LastSideStanding, null), fog);
 
     /// <summary>Lists every sample state.</summary>
-    /// <remarks><para>Purpose: One list for the round trip and the coverage tests.</para><para>When to use: By the storage tests.</para><para>Expected outcome: Named samples, each with its map.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: One list for the round trip and the coverage tests.</para>
+    /// <para>When to use: By the storage tests.</para>
+    /// <para>Expected outcome: Named samples, each with its map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static IReadOnlyList<(string Name, GameMap Map, MatchState State)> All() =>
     [
         ("six seats opening", Map("global"), SixSeats()),
@@ -61,7 +88,12 @@ public static class StoredStates
     ];
 
     /// <summary>The opening of a match with six seats, fog of war and every doctrine choice.</summary>
-    /// <remarks><para>Purpose: The largest opening.</para><para>When to use: By the samples.</para><para>Expected outcome: Six seats.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: The largest opening.</para>
+    /// <para>When to use: By the samples.</para>
+    /// <para>Expected outcome: Six seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static MatchState SixSeats() => Start(
         "global", Settings(true), 12345,
         new SeatRequest(SeatKind.Human, Nickname: "Ada"), new SeatRequest(SeatKind.Ai, Doctrine: DoctrineChoice.Aggressive),
@@ -69,13 +101,23 @@ public static class StoredStates
         new SeatRequest(SeatKind.Human), new SeatRequest(SeatKind.Ai));
 
     /// <summary>The opening of a match with two seats on the Caribbean map.</summary>
-    /// <remarks><para>Purpose: A second map, seed and size of state.</para><para>When to use: By the samples.</para><para>Expected outcome: Two seats.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: A second map, seed and size of state.</para>
+    /// <para>When to use: By the samples.</para>
+    /// <para>Expected outcome: Two seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static MatchState TwoSeats() => Start(
         "caribbean", new MatchSettings(GameSize.Medium, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), false), uint.MaxValue - 5,
         new SeatRequest(SeatKind.Human), new SeatRequest(SeatKind.Ai));
 
     /// <summary>A state with a knocked-out seat, paused queues, a kept item and stored points.</summary>
-    /// <remarks><para>Purpose: Reaches the members that an opening leaves empty: knockouts, sequences, production, neutral control and mercenaries.</para><para>When to use: By the samples.</para><para>Expected outcome: A state in the middle of a match.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reaches the members that an opening leaves empty: knockouts, sequences, production, neutral control and mercenaries.</para>
+    /// <para>When to use: By the samples.</para>
+    /// <para>Expected outcome: A state in the middle of a match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static MatchState KnockedOut()
     {
         GameMap map = Map("global");
@@ -111,7 +153,12 @@ public static class StoredStates
     }
 
     /// <summary>A mid-match state that has orders of every type and status, fog, hires of both kinds, fortified cells and reports.</summary>
-    /// <remarks><para>Purpose: Reaches the members that a played match does not, with values that satisfy the table checks.</para><para>When to use: By the samples.</para><para>Expected outcome: A state with every list filled.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reaches the members that a played match does not, with values that satisfy the table checks.</para>
+    /// <para>When to use: By the samples.</para>
+    /// <para>Expected outcome: A state with every list filled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static MatchState Busy()
     {
         GameMap map = Map("global");
@@ -191,7 +238,12 @@ public static class StoredStates
     }
 
     /// <summary>A state of an ended match.</summary>
-    /// <remarks><para>Purpose: Reaches the result and the ended phase.</para><para>When to use: By the samples.</para><para>Expected outcome: Ended with a winner.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reaches the result and the ended phase.</para>
+    /// <para>When to use: By the samples.</para>
+    /// <para>Expected outcome: Ended with a winner.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static MatchState Ended() => SixSeats() with
     {
         Settings = new MatchSettings(GameSize.Large, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 100), false),
@@ -201,7 +253,12 @@ public static class StoredStates
     };
 
     /// <summary>A state of a match that ended with no winner.</summary>
-    /// <remarks><para>Purpose: Reaches a result with no winner and another reason.</para><para>When to use: By the samples.</para><para>Expected outcome: Ended by mutual elimination.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reaches a result with no winner and another reason.</para>
+    /// <para>When to use: By the samples.</para>
+    /// <para>Expected outcome: Ended by mutual elimination.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static MatchState EndedWithoutWinner() => TwoSeats() with
     {
         TurnNumber = 3,
@@ -210,7 +267,12 @@ public static class StoredStates
     };
 
     /// <summary>Writes a state to a new match file and reads it back.</summary>
-    /// <remarks><para>Purpose: The round trip of the storage tests.</para><para>When to use: By the storage tests.</para><para>Expected outcome: The state as the reader returns it.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: The round trip of the storage tests.</para>
+    /// <para>When to use: By the storage tests.</para>
+    /// <para>Expected outcome: The state as the reader returns it.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The file cannot be written or read.</exception>
     /// <param name="map">The map.</param>
     /// <param name="state">The state to write.</param>
     public static MatchState RoundTrip(GameMap map, MatchState state)

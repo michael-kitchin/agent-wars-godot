@@ -13,7 +13,12 @@ namespace AgentWars.Core.Storage.Tables;
 internal static class HexesTable
 {
     /// <summary>Gets the statement that creates the table, as the reference has it.</summary>
-    /// <remarks><para>Purpose: Names the columns and checks.</para><para>When to use: When the file is created.</para><para>Expected outcome: A <c>CREATE TABLE</c> statement.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the columns and checks.</para>
+    /// <para>When to use: When the file is created.</para>
+    /// <para>Expected outcome: A <c>CREATE TABLE</c> statement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string CreateSql = """
         CREATE TABLE IF NOT EXISTS hexes (
           h3_index TEXT PRIMARY KEY,
@@ -24,7 +29,12 @@ internal static class HexesTable
         """;
 
     /// <summary>Writes a row for every hex of the map.</summary>
-    /// <remarks><para>Purpose: Seeds the table. The passability text is <c>land</c> for every kind that is not water, coastal or wetlands, as the reference stores it.</para><para>When to use: Once, when the file is created.</para><para>Expected outcome: The rows.</para><para>Exceptions: <see cref="Microsoft.Data.Sqlite.SqliteException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Seeds the table. The passability text is <c>land</c> for every kind that is not water, coastal or wetlands, as the reference stores it.</para>
+    /// <para>When to use: Once, when the file is created.</para>
+    /// <para>Expected outcome: The rows.</para>
+    /// </remarks>
+    /// <exception cref="Microsoft.Data.Sqlite.SqliteException">The database refused a row.</exception>
     /// <param name="writer">The writer on the transaction.</param>
     /// <param name="map">The loaded map.</param>
     public static void Write(RowWriter writer, GameMap map)
@@ -39,7 +49,12 @@ internal static class HexesTable
     }
 
     /// <summary>Gives the passability text of a terrain kind.</summary>
-    /// <remarks><para>Purpose: Ports the reference's mapping from a kind to <c>land</c>, <c>water</c>, <c>coastal</c> or <c>wetlands</c>.</para><para>When to use: By <see cref="Write"/>.</para><para>Expected outcome: One of the four texts.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the reference's mapping from a kind to <c>land</c>, <c>water</c>, <c>coastal</c> or <c>wetlands</c>.</para>
+    /// <para>When to use: By <see cref="Write"/>.</para>
+    /// <para>Expected outcome: One of the four texts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="kind">The terrain kind.</param>
     private static string Passability(TerrainKind kind) => kind switch
     {

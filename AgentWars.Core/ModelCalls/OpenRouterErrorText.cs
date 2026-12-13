@@ -15,17 +15,41 @@ namespace AgentWars.Core.ModelCalls;
 public static partial class OpenRouterErrorText
 {
     /// <summary>The text for an account with no credits. Same as the reference.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the player what to do.</para>
+    /// <para>When to use: After such a 402, and for a call that is not sent because of one.</para>
+    /// <para>Expected outcome: A fixed text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string InsufficientCredits =
         "OpenRouter account has insufficient credits. Add credits at https://openrouter.ai/settings/credits and try again.";
 
     /// <summary>The text for a 402 that has no message. Same as the reference.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the player what to do when the service says nothing more.</para>
+    /// <para>When to use: By <see cref="Format"/>.</para>
+    /// <para>Expected outcome: A fixed text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string CreditLimitReached =
         "OpenRouter credit limit reached. Add credits at https://openrouter.ai or reduce max completion tokens.";
 
     /// <summary>How many characters of a provider's detail are kept. Same as the reference.</summary>
+    /// <remarks>
+    /// <para>Purpose: A provider may answer with a whole page.</para>
+    /// <para>When to use: By <see cref="Format"/>, after the key was redacted.</para>
+    /// <para>Expected outcome: 300, followed by an ellipsis.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int ProviderDetailLimit = 300;
 
     /// <summary>Matches the size that a 402 names. Same pattern as the reference.</summary>
+    /// <remarks>
+    /// <para>Purpose: The size is only in the message and has no field of its own.</para>
+    /// <para>When to use: By <see cref="AffordableTokens"/>.</para>
+    /// <para>Expected outcome: The digits are in group 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [GeneratedRegex(@"can only afford\s+(\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex AffordablePattern();
 
@@ -121,6 +145,12 @@ public static partial class OpenRouterErrorText
     }
 
     /// <summary>Gives a string value as it is, or null for any other kind of value.</summary>
+    /// <remarks>
+    /// <para>Purpose: A provider's name is shown as it is, without trimming, as in the reference.</para>
+    /// <para>When to use: By <see cref="ProviderOf"/>.</para>
+    /// <para>Expected outcome: The text or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static string? Name(JsonElement element) => element.ValueKind == JsonValueKind.String ? element.GetString() : null;
 
     /// <summary>Reads <c>error.message</c>, trimmed.</summary>
@@ -150,9 +180,15 @@ public static partial class OpenRouterErrorText
             return null;
         }
 
+        if (!raw.StartsWith('{'))
+        {
+            // Plain text from the provider, which is as common as JSON inside text.
+            return raw;
+        }
+
         try
         {
-            using JsonDocument inner = JsonDocument.Parse(raw);
+            using JsonDocument inner = ReplyJson.Parse(raw);
             JsonElement nested = Child(Child(inner.RootElement, "error"), "message");
             if (nested.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
             {
@@ -161,34 +197,60 @@ public static partial class OpenRouterErrorText
 
             return Text(nested) ?? raw;
         }
-        catch (JsonException)
+        catch (JsonException exception)
         {
+            GameLog.Error(exception, "The provider's error detail was not valid JSON");
             return raw;
         }
     }
 
     /// <summary>Tests for a phrase, ignoring case.</summary>
+    /// <remarks>
+    /// <para>Purpose: OpenRouter may change the case of its messages.</para>
+    /// <para>When to use: By <see cref="Format"/>.</para>
+    /// <para>Expected outcome: True when the phrase is in the text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static bool Contains(string text, string phrase) => text.Contains(phrase, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Parses a body and reads one value from its root object.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that parses an error body, so no caller can throw for a bad one.</para>
+    /// <para>When to use: By every reader of this class.</para>
+    /// <para>Expected outcome: The value, or null when the body is not a JSON object.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static string? Read(string body, Func<JsonElement, string?> pick)
     {
         try
         {
-            using JsonDocument document = JsonDocument.Parse(body);
+            using JsonDocument document = ReplyJson.Parse(body);
             return document.RootElement.ValueKind == JsonValueKind.Object ? pick(document.RootElement) : null;
         }
-        catch (JsonException)
+        catch (JsonException exception)
         {
+            GameLog.Error(exception, "A reply body of {0} characters was not valid JSON", body.Length);
             return null;
         }
     }
 
     /// <summary>Gives a member of an object, or a default element when there is none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a read go several levels deep without a check at each level.</para>
+    /// <para>When to use: For every object member.</para>
+    /// <para>Expected outcome: The value, or an element of kind <see cref="JsonValueKind.Undefined"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static JsonElement Child(JsonElement element, string name) =>
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out JsonElement child) ? child : default;
 
     /// <summary>Gives a non-blank string trimmed, or null for any other kind of value.</summary>
+    /// <remarks>
+    /// <para>Purpose: A blank message says as little as a missing one.</para>
+    /// <para>When to use: For messages and details.</para>
+    /// <para>Expected outcome: Text with at least one visible character, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static string? Text(JsonElement element)
     {
         if (element.ValueKind != JsonValueKind.String)

@@ -13,15 +13,39 @@ namespace AgentWars.Core.ModelCalls;
 public static class OpenRouterHeaders
 {
     /// <summary>The page that identifies the app. A public name, as in the reference.</summary>
+    /// <remarks>
+    /// <para>Purpose: OpenRouter groups requests by this address.</para>
+    /// <para>When to use: In every request.</para>
+    /// <para>Expected outcome: Holds nothing about the player.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string Referer = "https://github.com/michael-kitchin/agent-wars";
 
     /// <summary>The app title that OpenRouter shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the app in OpenRouter's lists.</para>
+    /// <para>When to use: In every request.</para>
+    /// <para>Expected outcome: Same as the reference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string Title = "Agent Wars";
 
     /// <summary>The category that OpenRouter lists the app under.</summary>
+    /// <remarks>
+    /// <para>Purpose: Puts the app in the right list.</para>
+    /// <para>When to use: In every request.</para>
+    /// <para>Expected outcome: Same as the reference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string Categories = "game";
 
     /// <summary>The encodings that the client accepts and decodes itself.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names only encodings that <see cref="ChatAttempt"/> can decode.</para>
+    /// <para>When to use: In chat requests.</para>
+    /// <para>Expected outcome: Same as the reference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string AcceptEncoding = "gzip, deflate, br, identity";
 
     /// <summary>Gives the headers of a chat request.</summary>
@@ -106,6 +130,12 @@ public static class OpenRouterHeaders
     }
 
     /// <summary>The three app names.</summary>
+    /// <remarks>
+    /// <para>Purpose: Chat and list requests share them.</para>
+    /// <para>When to use: By <see cref="Chat"/> and <see cref="Models"/>.</para>
+    /// <para>Expected outcome: Three headers, in the reference's order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static KeyValuePair<string, string>[] Attribution() =>
     [
         new("HTTP-Referer", Referer),

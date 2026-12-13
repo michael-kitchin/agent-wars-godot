@@ -15,7 +15,12 @@ namespace AgentWars.Core.Storage;
 internal static class MatchTables
 {
     /// <summary>Gets the tables, in read order.</summary>
-    /// <remarks><para>Purpose: One line for each table.</para><para>When to use: By the methods below.</para><para>Expected outcome: The same list each time.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: One line for each table.</para>
+    /// <para>When to use: By the methods below.</para>
+    /// <para>Expected outcome: The same list each time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static IReadOnlyList<IMatchTable> All { get; } =
     [
         new SeatsTable(),
@@ -35,7 +40,12 @@ internal static class MatchTables
     ];
 
     /// <summary>Creates every table, the map's hexes and the fixed keys, in one transaction.</summary>
-    /// <remarks><para>Purpose: Sets up a new file.</para><para>When to use: Once, right after the file is created.</para><para>Expected outcome: Empty tables, the <c>hexes</c> rows and the fixed config keys.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Sets up a new file.</para>
+    /// <para>When to use: Once, right after the file is created.</para>
+    /// <para>Expected outcome: Empty tables, the <c>hexes</c> rows and the fixed config keys.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The database refused a statement.</exception>
     /// <param name="file">The new file.</param>
     /// <param name="map">The loaded map.</param>
     public static void Initialize(MatchFile file, GameMap map)
@@ -57,7 +67,12 @@ internal static class MatchTables
     }
 
     /// <summary>Replaces the rows of every table with the state, in one transaction.</summary>
-    /// <remarks><para>Purpose: A failed write rolls back, so the file always holds one complete turn.</para><para>When to use: After each turn.</para><para>Expected outcome: The file holds the state and nothing of an older one.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: A failed write rolls back, so the file always holds one complete turn.</para>
+    /// <para>When to use: After each turn.</para>
+    /// <para>Expected outcome: The file holds the state and nothing of an older one.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The database refused a row, or the disk failed.</exception>
     /// <param name="file">The open file.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
@@ -81,7 +96,12 @@ internal static class MatchTables
     }
 
     /// <summary>Reads every table into a state.</summary>
-    /// <remarks><para>Purpose: Rebuilds the state, one table after another.</para><para>When to use: By <see cref="MatchStateReader"/>.</para><para>Expected outcome: The stored state.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds the state, one table after another.</para>
+    /// <para>When to use: By <see cref="MatchStateReader"/>.</para>
+    /// <para>Expected outcome: The stored state.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="file">The open file.</param>
     /// <param name="map">The loaded map.</param>
     public static MatchState ReadAll(MatchFile file, GameMap map)
@@ -92,8 +112,9 @@ internal static class MatchTables
         {
             return All.Aggregate(MatchStateReader.Blank, (state, table) => table.Read(reader, map, state));
         }
-        catch (Microsoft.Data.Sqlite.SqliteException exception)
+        catch (Exception exception) when (exception is not MatchStorageException and not OutOfMemoryException)
         {
+            // A damaged value can also surface as a null, cast or lookup error, and each means that the file cannot be read.
             GameLog.Error(exception, "Could not read {0}", file.FilePath);
             throw new MatchStorageException($"Could not read the match file {file.FilePath}: {exception.Message}", exception);
         }

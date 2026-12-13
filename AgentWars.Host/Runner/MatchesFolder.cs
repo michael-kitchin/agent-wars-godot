@@ -17,8 +17,8 @@ internal static class MatchesFolder
     /// <para>Purpose: Uses <see cref="Environment.SpecialFolderOption.DoNotVerify"/>, because on Linux the plain call returns an empty text when the folder does not exist.</para>
     /// <para>When to use: When no <c>--matches</c> option was given.</para>
     /// <para>Expected outcome: A path that ends with <c>AgentWars</c> and <c>matches</c>. The folder is not created here.</para>
-    /// <para>Exceptions: <see cref="MatchStorageException"/> with the advice to use <c>--matches</c> when the system names no such folder.</para>
     /// </remarks>
+    /// <exception cref="MatchStorageException">The system names no such folder. The message advises <c>--matches</c>.</exception>
     public static string Default()
     {
         GameLog.Debug("Finding the default match folder");
@@ -29,7 +29,12 @@ internal static class MatchesFolder
     }
 
     /// <summary>Gives the folder for a run.</summary>
-    /// <remarks><para>Purpose: Prefers the folder on the command line.</para><para>When to use: By <see cref="MatchRunner"/> before it creates the database.</para><para>Expected outcome: The option's folder, or the default.</para><para>Exceptions: <see cref="MatchStorageException"/> as for <see cref="Default"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Prefers the folder on the command line.</para>
+    /// <para>When to use: By <see cref="MatchRunner"/> before it creates the database.</para>
+    /// <para>Expected outcome: The option's folder, or the default.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">No folder was given, and the system has no local application data folder.</exception>
     /// <param name="options">The parsed command line.</param>
     public static string For(RunnerOptions options)
     {

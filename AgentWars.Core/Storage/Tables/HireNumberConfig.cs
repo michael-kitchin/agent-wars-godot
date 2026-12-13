@@ -15,12 +15,31 @@ namespace AgentWars.Core.Storage.Tables;
 /// </remarks>
 internal sealed class HireNumberConfig : IConfigGroup
 {
+    /// <summary>The key of the next hire number of each seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A number is never used twice, so the counter must be kept.</para>
+    /// <para>When to use: When writing and reading.</para>
+    /// <para>Expected outcome: A frozen name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string NextKey = "hire_next_numbers";
 
+    /// <summary>The key of the numbers of the waiting hire orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hire table has no column for a seat's own number.</para>
+    /// <para>When to use: When writing, and by <see cref="ReadOrderNumbers"/>.</para>
+    /// <para>Expected outcome: A frozen name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string OrderKey = "hire_order_numbers";
 
     /// <summary>Lists the keys of the hire numbers.</summary>
-    /// <remarks><para>Purpose: Writes the numbers by seat, with sorted keys.</para><para>When to use: By <see cref="GameConfigTable"/>.</para><para>Expected outcome: Two keys.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Writes the numbers by seat, with sorted keys.</para>
+    /// <para>When to use: By <see cref="GameConfigTable"/>.</para>
+    /// <para>Expected outcome: Two keys.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
     public IEnumerable<KeyValuePair<string, string>> Write(GameMap map, MatchState state)
@@ -39,7 +58,12 @@ internal sealed class HireNumberConfig : IConfigGroup
     }
 
     /// <summary>Reads the next numbers into the seats.</summary>
-    /// <remarks><para>Purpose: Rebuilds <see cref="MatchSeat.NextHireNumber"/>.</para><para>When to use: By <see cref="GameConfigTable"/>.</para><para>Expected outcome: The state with its next numbers.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds <see cref="MatchSeat.NextHireNumber"/>.</para>
+    /// <para>When to use: By <see cref="GameConfigTable"/>.</para>
+    /// <para>Expected outcome: The state with its next numbers.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="values">Every key.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>
@@ -54,7 +78,12 @@ internal sealed class HireNumberConfig : IConfigGroup
     }
 
     /// <summary>Reads the number of each hire order, by seat.</summary>
-    /// <remarks><para>Purpose: Lets the hire orders table number its orders.</para><para>When to use: By <see cref="HireOrdersTable"/>.</para><para>Expected outcome: A list of numbers for each seat.</para><para>Exceptions: <see cref="MatchStorageException"/> for a missing key or unreadable JSON.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Lets the hire orders table number its orders.</para>
+    /// <para>When to use: By <see cref="HireOrdersTable"/>.</para>
+    /// <para>Expected outcome: A list of numbers for each seat.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The key is missing, or its JSON cannot be read.</exception>
     /// <param name="reader">The reader on the file.</param>
     internal static Dictionary<SeatId, ImmutableArray<int>> ReadOrderNumbers(RowReader reader)
     {

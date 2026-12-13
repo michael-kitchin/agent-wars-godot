@@ -10,7 +10,12 @@ using AgentWars.Core.Units;
 namespace AgentWars.Core.Tests.Support;
 
 /// <summary>One value found in a state, with the member it belongs to.</summary>
-/// <remarks><para>Purpose: Lets a test compare two states path by path and ask whether a member ever varies.</para><para>When to use: By <see cref="StateWalker"/>.</para><para>Expected outcome: A plain record.</para><para>Exceptions: None.</para></remarks>
+/// <remarks>
+/// <para>Purpose: Lets a test compare two states path by path and ask whether a member ever varies.</para>
+/// <para>When to use: By <see cref="StateWalker"/>.</para>
+/// <para>Expected outcome: A plain record.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
 /// <param name="Path">The place in the state, such as <c>Units[0].Origin.Terrain</c>.</param>
 /// <param name="Member">The declaring type and member, such as <c>MatchUnit.IsMercenary</c>. A count adds <c>#count</c> and a list item adds <c>[]</c>.</param>
 /// <param name="Text">The value as text.</param>
@@ -25,10 +30,22 @@ public sealed record StateLeaf(string Path, string Member, string Text);
 /// </remarks>
 public static class StateWalker
 {
+    /// <summary>The types that are compared by their text.</summary>
+    /// <remarks>
+    /// <para>Purpose: An ID is one value, so its inner parts are of no use in a path.</para>
+    /// <para>When to use: By the leaf check.</para>
+    /// <para>Expected outcome: Five types.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly HashSet<Type> IdTypes = [typeof(HexCell), typeof(UnitId), typeof(SeatId), typeof(SideCode), typeof(Owner)];
 
     /// <summary>Lists the leaves of a value.</summary>
-    /// <remarks><para>Purpose: Flattens a state.</para><para>When to use: To compare or to group by member.</para><para>Expected outcome: The leaves in walk order.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Flattens a state.</para>
+    /// <para>When to use: To compare or to group by member.</para>
+    /// <para>Expected outcome: The leaves in walk order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="root">The value to walk.</param>
     /// <param name="skip">Members to leave out, as <c>Type.Member</c>. Empty when everything is stored.</param>
     public static List<StateLeaf> Walk(object root, IReadOnlySet<string>? skip = null)
@@ -39,7 +56,12 @@ public static class StateWalker
     }
 
     /// <summary>Finds the first path where two values differ.</summary>
-    /// <remarks><para>Purpose: Names what a store lost.</para><para>When to use: After a round trip.</para><para>Expected outcome: Null when equal, otherwise a line with the path and both texts.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names what a store lost.</para>
+    /// <para>When to use: After a round trip.</para>
+    /// <para>Expected outcome: Null when equal, otherwise a line with the path and both texts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="expected">The value that was written.</param>
     /// <param name="actual">The value that was read.</param>
     /// <param name="skip">Members to leave out.</param>
@@ -66,7 +88,12 @@ public static class StateWalker
     }
 
     /// <summary>Visits one value.</summary>
-    /// <remarks><para>Purpose: Recurses into records and collections and writes a leaf for the rest.</para><para>When to use: By <see cref="Walk"/>.</para><para>Expected outcome: Leaves added.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Recurses into records and collections and writes a leaf for the rest.</para>
+    /// <para>When to use: By <see cref="Walk"/>.</para>
+    /// <para>Expected outcome: Leaves added.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="value">The value.</param>
     /// <param name="path">Where it is.</param>
     /// <param name="member">The member it came from.</param>
@@ -119,7 +146,12 @@ public static class StateWalker
     }
 
     /// <summary>Says whether a value is written as one leaf.</summary>
-    /// <remarks><para>Purpose: Primitives, enums, text and IDs are leaves, and everything else is walked.</para><para>When to use: By <see cref="Visit"/>.</para><para>Expected outcome: True for a leaf.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Primitives, enums, text and IDs are leaves, and everything else is walked.</para>
+    /// <para>When to use: By <see cref="Visit"/>.</para>
+    /// <para>Expected outcome: True for a leaf.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="value">The value.</param>
     private static bool IsLeaf(object value)
     {
@@ -128,13 +160,23 @@ public static class StateWalker
     }
 
     /// <summary>Says whether a property may hold null.</summary>
-    /// <remarks><para>Purpose: Finds the members that need a presence leaf.</para><para>When to use: By <see cref="Visit"/>.</para><para>Expected outcome: True for a nullable reference or a <see cref="Nullable{T}"/>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Finds the members that need a presence leaf.</para>
+    /// <para>When to use: By <see cref="Visit"/>.</para>
+    /// <para>Expected outcome: True for a nullable reference or a <see cref="Nullable{T}"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="property">The property.</param>
     private static bool IsNullable(PropertyInfo property) =>
         Nullable.GetUnderlyingType(property.PropertyType) is not null || new NullabilityInfoContext().Create(property).ReadState == NullabilityState.Nullable;
 
     /// <summary>Visits a collection.</summary>
-    /// <remarks><para>Purpose: Writes the count, then each item or each key and value.</para><para>When to use: By <see cref="Visit"/>.</para><para>Expected outcome: Leaves added.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Writes the count, then each item or each key and value.</para>
+    /// <para>When to use: By <see cref="Visit"/>.</para>
+    /// <para>Expected outcome: Leaves added.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="items">The collection.</param>
     /// <param name="path">Where it is.</param>
     /// <param name="member">The member it came from.</param>

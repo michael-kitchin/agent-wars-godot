@@ -14,6 +14,12 @@ namespace AgentWars.Core.Tests.ModelCalls;
 public sealed class RequestChoicesTests
 {
     /// <summary>Makes a model that offers every effort.</summary>
+    /// <remarks>
+    /// <para>Purpose: Most profile tests need such a model.</para>
+    /// <para>When to use: With a size, when the test is about the size.</para>
+    /// <para>Expected outcome: A listed model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static OpenRouterModel ReasoningModel(string id = "r", int? maxTokens = null, string? defaultEffort = null) => new()
     {
         Id = id,
@@ -22,7 +28,12 @@ public sealed class RequestChoicesTests
     };
 
     /// <summary>The no-tool-calling notice is granted once for each model, for each object.</summary>
-    /// <remarks><para>Purpose: Ports the capabilities test.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: True, false, true, and a new object starts over.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the capabilities test.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: True, false, true, and a new object starts over.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void TheNoToolCallingNoticeIsGrantedOncePerModel()
     {
@@ -34,7 +45,12 @@ public sealed class RequestChoicesTests
     }
 
     /// <summary>Quirks and models are kept for each object.</summary>
-    /// <remarks><para>Purpose: Checks that two objects do not share state.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: A mark in one object is not seen in another.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks that two objects do not share state.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A mark in one object is not seen in another.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void CapabilitiesAreNotShared()
     {
@@ -50,13 +66,23 @@ public sealed class RequestChoicesTests
     }
 
     /// <summary>An unknown model gets the baseline profile.</summary>
-    /// <remarks><para>Purpose: Ports the baseline case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The profile equals the baseline.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the baseline case.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The profile equals the baseline.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnUnknownModelGetsTheBaseline() =>
         Assert.Equal(RequestProfile.Baseline, RequestProfile.Resolve(null, "high", ProviderSort.Throughput));
 
     /// <summary>Every effort uses the advertised output limit.</summary>
-    /// <remarks><para>Purpose: Ports the advertised limit cases.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The limit of each model and the effort that was chosen.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the advertised limit cases.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The limit of each model and the effort that was chosen.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EveryEffortUsesTheAdvertisedOutputLimit()
     {
@@ -68,7 +94,12 @@ public sealed class RequestChoicesTests
     }
 
     /// <summary>A model with no limit keeps the base budget.</summary>
-    /// <remarks><para>Purpose: Ports the unusable limit case (the parser already drops zero and negative limits).</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: 8192.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the unusable limit case (the parser already drops zero and negative limits).</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: 8192.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AModelWithoutALimitKeepsTheBaseBudget()
     {
@@ -77,7 +108,12 @@ public sealed class RequestChoicesTests
     }
 
     /// <summary>The default effort is not sent, and the budget follows the limit.</summary>
-    /// <remarks><para>Purpose: Ports the default effort case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: No requested effort, the default as the effective one.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the default effort case.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: No requested effort, the default as the effective one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void TheDefaultEffortIsNotSent()
     {
@@ -88,7 +124,12 @@ public sealed class RequestChoicesTests
     }
 
     /// <summary>Structured outputs need both parameters.</summary>
-    /// <remarks><para>Purpose: Ports the structured outputs case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: True only with both.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the structured outputs case.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: True only with both.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void StructuredOutputsNeedBothParameters()
     {
@@ -100,7 +141,12 @@ public sealed class RequestChoicesTests
     }
 
     /// <summary>Tool support follows the listed parameters, and an empty list assumes support.</summary>
-    /// <remarks><para>Purpose: Ports the tool support case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The pairs of the reference.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the tool support case.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The pairs of the reference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ToolSupportFollowsTheListedParameters()
     {
@@ -117,7 +163,12 @@ public sealed class RequestChoicesTests
     }
 
     /// <summary>Two seats get different profiles.</summary>
-    /// <remarks><para>Purpose: Ports the two seats case without stored seat records.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Each profile has its own effort, size and sort.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the two seats case without stored seat records.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Each profile has its own effort, size and sort.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void TwoSeatsGetDifferentProfiles()
     {
@@ -133,7 +184,12 @@ public sealed class RequestChoicesTests
     }
 
     /// <summary>The selectable efforts come from the model's list.</summary>
-    /// <remarks><para>Purpose: Ports the selectable list cases.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Empty, every effort, or the list without none.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the selectable list cases.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Empty, every effort, or the list without none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void SelectableEffortsComeFromTheModelsList()
     {
@@ -145,7 +201,12 @@ public sealed class RequestChoicesTests
     }
 
     /// <summary>An effort that the model does not offer falls back to its default.</summary>
-    /// <remarks><para>Purpose: Ports the invalid override and unselectable default cases.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The default, or null.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the invalid override and unselectable default cases.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The default, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnEffortThatIsNotOfferedFallsBackToTheDefault()
     {
@@ -158,7 +219,12 @@ public sealed class RequestChoicesTests
     }
 
     /// <summary>A choice needs two efforts, and unknown efforts sort last.</summary>
-    /// <remarks><para>Purpose: Ports the threshold and order cases.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The values of the reference.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the threshold and order cases.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The values of the reference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AChoiceNeedsTwoEffortsAndUnknownOnesSortLast()
     {
@@ -168,7 +234,12 @@ public sealed class RequestChoicesTests
     }
 
     /// <summary>Provider choices are kept, and unknown text becomes throughput.</summary>
-    /// <remarks><para>Purpose: Ports the provider sort test.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The choice or throughput.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the provider sort test.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The choice or throughput.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnUnknownProviderChoiceBecomesThroughput()
     {
@@ -179,7 +250,12 @@ public sealed class RequestChoicesTests
     }
 
     /// <summary>A provider choice sorts by that value, and nitro is a suffix or a throughput sort.</summary>
-    /// <remarks><para>Purpose: Ports the provider routing test.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The bodies of the reference.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the provider routing test.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The bodies of the reference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ProviderRoutingFollowsTheChoice()
     {

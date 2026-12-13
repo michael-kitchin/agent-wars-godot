@@ -15,10 +15,22 @@ namespace AgentWars.Core.Storage.Tables;
 /// </remarks>
 internal sealed class QueuePauseConfig : IConfigGroup
 {
+    /// <summary>The key of the paused queues.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same key as in the reference.</para>
+    /// <para>When to use: When writing and reading.</para>
+    /// <para>Expected outcome: A frozen name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Key = "queue_paused_hexes";
 
     /// <summary>Lists the key of the paused queues.</summary>
-    /// <remarks><para>Purpose: Writes the paused hexes of the seats that have any, with sorted keys.</para><para>When to use: By <see cref="GameConfigTable"/>.</para><para>Expected outcome: One key.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Writes the paused hexes of the seats that have any, with sorted keys.</para>
+    /// <para>When to use: By <see cref="GameConfigTable"/>.</para>
+    /// <para>Expected outcome: One key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
     public IEnumerable<KeyValuePair<string, string>> Write(GameMap map, MatchState state)
@@ -34,7 +46,12 @@ internal sealed class QueuePauseConfig : IConfigGroup
     }
 
     /// <summary>Reads the paused queues into the seats.</summary>
-    /// <remarks><para>Purpose: Rebuilds each seat's paused hexes.</para><para>When to use: By <see cref="GameConfigTable"/>.</para><para>Expected outcome: The state with its paused queues. A missing key means none.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds each seat's paused hexes.</para>
+    /// <para>When to use: By <see cref="GameConfigTable"/>.</para>
+    /// <para>Expected outcome: The state with its paused queues. A missing key means none.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="values">Every key.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>

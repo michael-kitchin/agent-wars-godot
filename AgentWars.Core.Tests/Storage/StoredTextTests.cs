@@ -22,6 +22,12 @@ namespace AgentWars.Core.Tests.Storage;
 public sealed class StoredTextTests
 {
     /// <summary>Checks that every value of an enum round-trips through its text, with a different text for each.</summary>
+    /// <remarks>
+    /// <para>Purpose: Loops over the enum, so a new value without text fails.</para>
+    /// <para>When to use: Once for each stored enum.</para>
+    /// <para>Expected outcome: Passes when each value comes back.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static void RoundTrips<T>(Func<T, string?> of, Func<string?, T> parse, params T[] skipped)
         where T : struct, Enum
     {
@@ -35,7 +41,12 @@ public sealed class StoredTextTests
     }
 
     /// <summary>Every enum round-trips over all of its values.</summary>
-    /// <remarks><para>Purpose: A value added without text fails here.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Every value comes back.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: A value added without text fails here.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Every value comes back.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EveryEnumValueRoundTrips()
     {
@@ -58,7 +69,12 @@ public sealed class StoredTextTests
     }
 
     /// <summary>The reference's values are written.</summary>
-    /// <remarks><para>Purpose: Pins the texts that the plan lists.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The listed texts.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Pins the texts that the plan lists.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The listed texts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ReferenceValuesAreWritten()
     {
@@ -73,7 +89,12 @@ public sealed class StoredTextTests
     }
 
     /// <summary>The phase that has no text throws, and so does an unknown text.</summary>
-    /// <remarks><para>Purpose: Proves an unknown value is reported with the value.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: An argument exception for the ended phase and a storage exception that names a bad text.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Proves an unknown value is reported with the value.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: An argument exception for the ended phase and a storage exception that names a bad text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void UnknownTextThrowsAndNamesTheValue()
     {
@@ -86,7 +107,12 @@ public sealed class StoredTextTests
     }
 
     /// <summary>Owners, cells and units round-trip.</summary>
-    /// <remarks><para>Purpose: Proves the ID texts.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Each value comes back equal.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Proves the ID texts.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Each value comes back equal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void IdsRoundTrip()
     {

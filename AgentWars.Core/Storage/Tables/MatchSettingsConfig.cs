@@ -15,10 +15,21 @@ namespace AgentWars.Core.Storage.Tables;
 internal sealed class MatchSettingsConfig : IConfigGroup
 {
     /// <summary>The key that names the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reader checks the map before it reads any table, so it needs the same key.</para>
+    /// <para>When to use: When writing the settings, and by <see cref="MatchStateReader"/>.</para>
+    /// <para>Expected outcome: A frozen name from the reference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string MapKey = "game_map_id";
 
     /// <summary>Lists the keys of the settings.</summary>
-    /// <remarks><para>Purpose: Writes the settings.</para><para>When to use: By <see cref="GameConfigTable"/>.</para><para>Expected outcome: Five or six keys.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Writes the settings.</para>
+    /// <para>When to use: By <see cref="GameConfigTable"/>.</para>
+    /// <para>Expected outcome: Five or six keys.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
     public IEnumerable<KeyValuePair<string, string>> Write(GameMap map, MatchState state)
@@ -36,7 +47,12 @@ internal sealed class MatchSettingsConfig : IConfigGroup
     }
 
     /// <summary>Reads the settings into the state.</summary>
-    /// <remarks><para>Purpose: Rebuilds the map ID, seed and settings.</para><para>When to use: By <see cref="GameConfigTable"/>.</para><para>Expected outcome: The state with its settings.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds the map ID, seed and settings.</para>
+    /// <para>When to use: By <see cref="GameConfigTable"/>.</para>
+    /// <para>Expected outcome: The state with its settings.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="values">Every key.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>

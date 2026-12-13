@@ -16,11 +16,21 @@ namespace AgentWars.Core.Storage.Tables;
 internal sealed class SeatsTable : IMatchTable
 {
     /// <summary>Gets the name.</summary>
-    /// <remarks><para>Purpose: Names the table.</para><para>When to use: By <see cref="MatchTables"/>.</para><para>Expected outcome: <c>seats</c>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the table.</para>
+    /// <para>When to use: By <see cref="MatchTables"/>.</para>
+    /// <para>Expected outcome: <c>seats</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string Name => "seats";
 
     /// <summary>Gets the statement that creates the table. The one change from the reference is <c>BETWEEN 1 AND 6</c>, because the port has up to six seats.</summary>
-    /// <remarks><para>Purpose: Names the columns and checks.</para><para>When to use: When the file is created.</para><para>Expected outcome: A <c>CREATE TABLE</c> statement.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the columns and checks.</para>
+    /// <para>When to use: When the file is created.</para>
+    /// <para>Expected outcome: A <c>CREATE TABLE</c> statement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string CreateSql => """
         CREATE TABLE IF NOT EXISTS seats (
           seat_id TEXT PRIMARY KEY,
@@ -44,7 +54,12 @@ internal sealed class SeatsTable : IMatchTable
         """;
 
     /// <summary>Writes a row for each seat.</summary>
-    /// <remarks><para>Purpose: Stores the seats.</para><para>When to use: By <see cref="MatchTables.Replace"/>.</para><para>Expected outcome: Rows in seat order.</para><para>Exceptions: <see cref="Microsoft.Data.Sqlite.SqliteException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores the seats.</para>
+    /// <para>When to use: By <see cref="MatchTables.Replace"/>.</para>
+    /// <para>Expected outcome: Rows in seat order.</para>
+    /// </remarks>
+    /// <exception cref="Microsoft.Data.Sqlite.SqliteException">The database refused a row.</exception>
     /// <param name="writer">The writer on the transaction.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
@@ -67,7 +82,12 @@ internal sealed class SeatsTable : IMatchTable
     }
 
     /// <summary>Reads the seats into the state.</summary>
-    /// <remarks><para>Purpose: Rebuilds each seat's identity, with its side code numbered by kind.</para><para>When to use: By <see cref="MatchTables.ReadAll"/>.</para><para>Expected outcome: The state with its seats.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds each seat's identity, with its side code numbered by kind.</para>
+    /// <para>When to use: By <see cref="MatchTables.ReadAll"/>.</para>
+    /// <para>Expected outcome: The state with its seats.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="reader">The reader on the file.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>
@@ -99,7 +119,12 @@ internal sealed class SeatsTable : IMatchTable
     }
 
     /// <summary>One row of the table.</summary>
-    /// <remarks><para>Purpose: Carries the columns from the query to the seat.</para><para>When to use: Inside <see cref="Read"/>.</para><para>Expected outcome: A plain record.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Carries the columns from the query to the seat.</para>
+    /// <para>When to use: Inside <see cref="Read"/>.</para>
+    /// <para>Expected outcome: A plain record.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="Id">The seat.</param>
     /// <param name="Kind">Human or AI.</param>
     /// <param name="Home">The home region's ID.</param>

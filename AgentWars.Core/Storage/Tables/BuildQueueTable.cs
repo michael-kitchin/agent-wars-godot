@@ -16,11 +16,21 @@ namespace AgentWars.Core.Storage.Tables;
 internal sealed class BuildQueueTable : IMatchTable
 {
     /// <summary>Gets the name.</summary>
-    /// <remarks><para>Purpose: Names the table.</para><para>When to use: By <see cref="MatchTables"/>.</para><para>Expected outcome: <c>res_s_build_queue</c>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the table.</para>
+    /// <para>When to use: By <see cref="MatchTables"/>.</para>
+    /// <para>Expected outcome: <c>res_s_build_queue</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string Name => "res_s_build_queue";
 
     /// <summary>Gets the statement that creates the table.</summary>
-    /// <remarks><para>Purpose: Names the columns and checks.</para><para>When to use: When the file is created.</para><para>Expected outcome: A <c>CREATE TABLE</c> statement.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the columns and checks.</para>
+    /// <para>When to use: When the file is created.</para>
+    /// <para>Expected outcome: A <c>CREATE TABLE</c> statement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string CreateSql => """
         CREATE TABLE IF NOT EXISTS res_s_build_queue (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -33,7 +43,12 @@ internal sealed class BuildQueueTable : IMatchTable
         """;
 
     /// <summary>Writes the queue entries.</summary>
-    /// <remarks><para>Purpose: Stores the queues.</para><para>When to use: By <see cref="MatchTables.Replace"/>.</para><para>Expected outcome: One row for each entry.</para><para>Exceptions: <see cref="Microsoft.Data.Sqlite.SqliteException"/> for a count below one.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores the queues.</para>
+    /// <para>When to use: By <see cref="MatchTables.Replace"/>.</para>
+    /// <para>Expected outcome: One row for each entry.</para>
+    /// </remarks>
+    /// <exception cref="Microsoft.Data.Sqlite.SqliteException">A count is below one.</exception>
     /// <param name="writer">The writer on the transaction.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
@@ -53,7 +68,12 @@ internal sealed class BuildQueueTable : IMatchTable
     }
 
     /// <summary>Reads the queues into the state.</summary>
-    /// <remarks><para>Purpose: Rebuilds each hex's queue. The stored points and the kept item follow from <see cref="BuildProgressTable"/>.</para><para>When to use: By <see cref="MatchTables.ReadAll"/>.</para><para>Expected outcome: The state with its queues.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds each hex's queue. The stored points and the kept item follow from <see cref="BuildProgressTable"/>.</para>
+    /// <para>When to use: By <see cref="MatchTables.ReadAll"/>.</para>
+    /// <para>Expected outcome: The state with its queues.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="reader">The reader on the file.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>

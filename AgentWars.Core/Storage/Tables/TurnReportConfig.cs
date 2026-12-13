@@ -13,10 +13,22 @@ namespace AgentWars.Core.Storage.Tables;
 /// </remarks>
 internal sealed class TurnReportConfig : IConfigGroup
 {
+    /// <summary>The key of the last turn reports.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference has no column for them.</para>
+    /// <para>When to use: When writing and reading.</para>
+    /// <para>Expected outcome: A frozen name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Key = "last_turn_reports";
 
     /// <summary>Lists the key of the reports.</summary>
-    /// <remarks><para>Purpose: Writes the reports by seat, with sorted keys.</para><para>When to use: By <see cref="GameConfigTable"/>.</para><para>Expected outcome: One key.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Writes the reports by seat, with sorted keys.</para>
+    /// <para>When to use: By <see cref="GameConfigTable"/>.</para>
+    /// <para>Expected outcome: One key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
     public IEnumerable<KeyValuePair<string, string>> Write(GameMap map, MatchState state)
@@ -32,7 +44,12 @@ internal sealed class TurnReportConfig : IConfigGroup
     }
 
     /// <summary>Reads the reports into the seats.</summary>
-    /// <remarks><para>Purpose: Rebuilds <see cref="MatchSeat.LastTurn"/>.</para><para>When to use: By <see cref="GameConfigTable"/>.</para><para>Expected outcome: The state with its reports. A missing key means none.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds <see cref="MatchSeat.LastTurn"/>.</para>
+    /// <para>When to use: By <see cref="GameConfigTable"/>.</para>
+    /// <para>Expected outcome: The state with its reports. A missing key means none.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="values">Every key.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>

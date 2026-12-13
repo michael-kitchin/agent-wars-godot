@@ -13,22 +13,49 @@ namespace AgentWars.Core.Storage.Tables;
 /// </remarks>
 internal sealed class GameConfigTable : IMatchTable
 {
+    /// <summary>The keys that are written once, when the file is created.</summary>
+    /// <remarks>
+    /// <para>Purpose: They describe the file and not the turn, so a replace must keep them.</para>
+    /// <para>When to use: By <see cref="WriteFixed"/>. <see cref="DeleteSql"/> names the same keys.</para>
+    /// <para>Expected outcome: The match ID, the scenario and the version of the program.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly string[] FixedKeys = ["match_id", "scenario_id", "save_app_version"];
 
     /// <summary>Gets the name.</summary>
-    /// <remarks><para>Purpose: Names the table.</para><para>When to use: By <see cref="MatchTables"/>.</para><para>Expected outcome: <c>game_config</c>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the table.</para>
+    /// <para>When to use: By <see cref="MatchTables"/>.</para>
+    /// <para>Expected outcome: <c>game_config</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string Name => "game_config";
 
     /// <summary>Gets the statement that creates the table.</summary>
-    /// <remarks><para>Purpose: Names the columns.</para><para>When to use: When the file is created.</para><para>Expected outcome: A <c>CREATE TABLE</c> statement.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the columns.</para>
+    /// <para>When to use: When the file is created.</para>
+    /// <para>Expected outcome: A <c>CREATE TABLE</c> statement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string CreateSql => "CREATE TABLE IF NOT EXISTS game_config (key TEXT PRIMARY KEY, value TEXT NOT NULL)";
 
     /// <summary>Gets the statement that deletes every key but the fixed ones.</summary>
-    /// <remarks><para>Purpose: Keeps the keys that are written once.</para><para>When to use: Before each replace.</para><para>Expected outcome: A <c>DELETE</c> statement.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Keeps the keys that are written once.</para>
+    /// <para>When to use: Before each replace.</para>
+    /// <para>Expected outcome: A <c>DELETE</c> statement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string DeleteSql => "DELETE FROM game_config WHERE key NOT IN ('match_id', 'scenario_id', 'save_app_version')";
 
     /// <summary>Writes the fixed keys.</summary>
-    /// <remarks><para>Purpose: Records the match ID, the scenario and the version of the core that wrote the file.</para><para>When to use: Once, when the file is created.</para><para>Expected outcome: Three rows.</para><para>Exceptions: <see cref="Microsoft.Data.Sqlite.SqliteException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Records the match ID, the scenario and the version of the core that wrote the file.</para>
+    /// <para>When to use: Once, when the file is created.</para>
+    /// <para>Expected outcome: Three rows.</para>
+    /// </remarks>
+    /// <exception cref="Microsoft.Data.Sqlite.SqliteException">The database refused a row.</exception>
     /// <param name="writer">The writer on the transaction.</param>
     /// <param name="matchId">The match ID.</param>
     public static void WriteFixed(RowWriter writer, Guid matchId)
@@ -43,7 +70,12 @@ internal sealed class GameConfigTable : IMatchTable
     }
 
     /// <summary>Writes the keys of every group.</summary>
-    /// <remarks><para>Purpose: Stores the settings, result and other keyed parts.</para><para>When to use: By <see cref="MatchTables.Replace"/>.</para><para>Expected outcome: One row for each key.</para><para>Exceptions: <see cref="Microsoft.Data.Sqlite.SqliteException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores the settings, result and other keyed parts.</para>
+    /// <para>When to use: By <see cref="MatchTables.Replace"/>.</para>
+    /// <para>Expected outcome: One row for each key.</para>
+    /// </remarks>
+    /// <exception cref="Microsoft.Data.Sqlite.SqliteException">The database refused a row.</exception>
     /// <param name="writer">The writer on the transaction.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
@@ -58,7 +90,12 @@ internal sealed class GameConfigTable : IMatchTable
     }
 
     /// <summary>Reads every key and gives it to each group.</summary>
-    /// <remarks><para>Purpose: Rebuilds the settings, result and other keyed parts.</para><para>When to use: By <see cref="MatchTables.ReadAll"/>.</para><para>Expected outcome: The state with the groups' parts.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds the settings, result and other keyed parts.</para>
+    /// <para>When to use: By <see cref="MatchTables.ReadAll"/>.</para>
+    /// <para>Expected outcome: The state with the groups' parts.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="reader">The reader on the file.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>

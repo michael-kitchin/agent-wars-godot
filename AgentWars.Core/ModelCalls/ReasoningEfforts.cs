@@ -13,6 +13,12 @@ namespace AgentWars.Core.ModelCalls;
 public static class ReasoningEfforts
 {
     /// <summary>The efforts that OpenRouter's gateway knows, from the highest to the lowest.</summary>
+    /// <remarks>
+    /// <para>Purpose: The list for a model that offers every effort, and the order for showing them.</para>
+    /// <para>When to use: By <see cref="Selectable"/> and <see cref="SortAscending"/>.</para>
+    /// <para>Expected outcome: Seven texts. A model may list others, which are sent too.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static readonly ImmutableArray<string> Known = ["max", "xhigh", "high", "medium", "low", "minimal", "none"];
 
     /// <summary>Lists the efforts that a model offers.</summary>

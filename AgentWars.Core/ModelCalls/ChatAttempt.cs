@@ -9,14 +9,14 @@ namespace AgentWars.Core.ModelCalls;
 /// <remarks>
 /// <para>Purpose: Carries the outcome and the data of a finished attempt from <see cref="ChatAttempt"/> to <see cref="ChatTransport"/>.</para>
 /// <para>When to use: Made only by <see cref="ChatAttempt"/>.</para>
-/// <para>Expected outcome: Status and body for Ok and Http. A failure text with no key for Network.</para>
+/// <para>Expected outcome: Status and body for Ok and Http. A failure text for every attempt that ended without a reply.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Outcome">How the attempt ended.</param>
 /// <param name="Status">The HTTP status, or null when no reply arrived.</param>
 /// <param name="Body">The decoded body, or empty.</param>
 /// <param name="Duration">How long the attempt took.</param>
-/// <param name="Failure">What went wrong, for the log, or null. May hold the key until the caller redacts it.</param>
+/// <param name="Failure">The exception as text, or null when a reply arrived. It may hold the key, so the caller redacts it and logs it.</param>
 internal sealed record AttemptResult(ModelCallOutcome Outcome, int? Status, string Body, TimeSpan Duration, string? Failure);
 
 /// <summary>Sends one request and reads its reply, with the limits of the reference.</summary>
@@ -31,6 +31,12 @@ internal sealed record AttemptResult(ModelCallOutcome Outcome, int? Status, stri
 internal sealed class ChatAttempt(HttpClient http, ModelCallTimings timings)
 {
     /// <summary>The size of one read.</summary>
+    /// <remarks>
+    /// <para>Purpose: Bounds one read, so the idle limit restarts often while a large body arrives.</para>
+    /// <para>When to use: By the read loop.</para>
+    /// <para>Expected outcome: 16 KB.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int PieceSize = 16 * 1024;
 
     /// <summary>Posts the body and reads the reply.</summary>
@@ -64,21 +70,25 @@ internal sealed class ChatAttempt(HttpClient http, ModelCallTimings timings)
             ModelCallOutcome outcome = status is >= 200 and < 300 ? ModelCallOutcome.Ok : ModelCallOutcome.Http;
             return new AttemptResult(outcome, status, text, clock.Elapsed, null);
         }
-        catch (OperationCanceledException)
-        {
-            ModelCallOutcome outcome = caller.IsCancellationRequested ? ModelCallOutcome.Cancelled
-                : requestLimit.IsCancellationRequested ? ModelCallOutcome.Timeout
-                : ModelCallOutcome.StreamStall;
-            return new AttemptResult(outcome, null, string.Empty, clock.Elapsed, null);
-        }
-        catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException)
+        catch (Exception exception) when (exception is OperationCanceledException or HttpRequestException or IOException or InvalidDataException)
         {
             // A damaged compressed body throws InvalidDataException, which is not an IOException.
-            return new AttemptResult(ModelCallOutcome.Network, null, string.Empty, clock.Elapsed, exception.Message);
+            // An aborted connection can report an IO error before the cancellation, so the tokens decide first, as in the reference.
+            ModelCallOutcome outcome = caller.IsCancellationRequested ? ModelCallOutcome.Cancelled
+                : requestLimit.IsCancellationRequested ? ModelCallOutcome.Timeout
+                : exception is OperationCanceledException || idleLimit.IsCancellationRequested || totalLimit.IsCancellationRequested ? ModelCallOutcome.StreamStall
+                : ModelCallOutcome.Network;
+            return new AttemptResult(outcome, null, string.Empty, clock.Elapsed, exception.ToString());
         }
     }
 
     /// <summary>Reads the raw body in pieces, restarting the idle limit after each one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the idle limit honest, because it sees the compressed pieces as they arrive.</para>
+    /// <para>When to use: After the headers.</para>
+    /// <para>Expected outcome: The whole raw body, still compressed.</para>
+    /// </remarks>
+    /// <exception cref="OperationCanceledException">A limit was missed or the caller cancelled.</exception>
     private async Task<byte[]> ReadPiecesAsync(HttpResponseMessage response, CancellationTokenSource idleLimit, CancellationToken token)
     {
         await using Stream stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
@@ -95,6 +105,12 @@ internal sealed class ChatAttempt(HttpClient http, ModelCallTimings timings)
     }
 
     /// <summary>Decompresses by <c>Content-Encoding</c> and decodes as UTF-8, as the reference does.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decompresses only after the last piece, because a decompressing handler can hold back pieces that did arrive.</para>
+    /// <para>When to use: Once, on the whole raw body.</para>
+    /// <para>Expected outcome: The text. A body without a known encoding is decoded as it is.</para>
+    /// </remarks>
+    /// <exception cref="InvalidDataException">The compressed body is damaged.</exception>
     private static string Decode(byte[] raw, IEnumerable<string> encodings)
     {
         string encoding = string.Join(',', encodings).ToLowerInvariant();
@@ -111,7 +127,17 @@ internal sealed class ChatAttempt(HttpClient http, ModelCallTimings timings)
         using (decoder)
         using (var plain = new MemoryStream())
         {
-            decoder.CopyTo(plain);
+            try
+            {
+                decoder.CopyTo(plain);
+            }
+            catch (InvalidOperationException exception)
+            {
+                // Brotli reports damaged data this way, while gzip and deflate throw InvalidDataException themselves.
+                GameLog.Error(exception, "A {0} reply of {1} bytes could not be decompressed", encoding, raw.Length);
+                throw new InvalidDataException("The compressed body is damaged.", exception);
+            }
+
             return new UTF8Encoding(false).GetString(plain.ToArray());
         }
     }

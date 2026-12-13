@@ -22,17 +22,32 @@ namespace AgentWars.Core.Storage;
 internal static class StoredText
 {
     /// <summary>The text of a seat, such as <c>seat2</c>.</summary>
-    /// <remarks><para>Purpose: Stores a seat.</para><para>When to use: For every seat column.</para><para>Expected outcome: <c>seat1</c> to <c>seat6</c>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores a seat.</para>
+    /// <para>When to use: For every seat column.</para>
+    /// <para>Expected outcome: <c>seat1</c> to <c>seat6</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="seat">The seat.</param>
     public static string Of(SeatId seat) => seat.ToString();
 
     /// <summary>The text of an owner.</summary>
-    /// <remarks><para>Purpose: Stores a hex or unit owner.</para><para>When to use: For every owner column.</para><para>Expected outcome: A seat text, or <c>neutral</c>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores a hex or unit owner.</para>
+    /// <para>When to use: For every owner column.</para>
+    /// <para>Expected outcome: A seat text, or <c>neutral</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="owner">The owner.</param>
     public static string Of(Owner owner) => owner.Seat is { } seat ? Of(seat) : "neutral";
 
     /// <summary>The text of a unit type.</summary>
-    /// <remarks><para>Purpose: Stores a unit type.</para><para>When to use: For every unit type column.</para><para>Expected outcome: <c>infantry</c>, <c>armor</c>, <c>naval</c>, <c>air</c> or <c>missile</c>.</para><para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a unit type.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores a unit type.</para>
+    /// <para>When to use: For every unit type column.</para>
+    /// <para>Expected outcome: <c>infantry</c>, <c>armor</c>, <c>naval</c>, <c>air</c> or <c>missile</c>.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a unit type.</exception>
     /// <param name="type">The unit type.</param>
     public static string Of(UnitType type) => type switch
     {
@@ -45,17 +60,32 @@ internal static class StoredText
     };
 
     /// <summary>The text of a queue item.</summary>
-    /// <remarks><para>Purpose: Stores a queue item.</para><para>When to use: For the build queue columns.</para><para>Expected outcome: The unit names, <c>fortification</c> or <c>credits</c>.</para><para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a queue item.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores a queue item.</para>
+    /// <para>When to use: For the build queue columns.</para>
+    /// <para>Expected outcome: The unit names, <c>fortification</c> or <c>credits</c>.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a queue item.</exception>
     /// <param name="item">The queue item.</param>
     public static string Of(QueueItem item) => BuildRules.ItemName(item);
 
     /// <summary>The text of a standing order type.</summary>
-    /// <remarks><para>Purpose: Stores an order type.</para><para>When to use: For the standing order column.</para><para>Expected outcome: <c>defend</c>, <c>march</c>, <c>pursue</c>, <c>patrol</c> or <c>hold_fire</c>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores an order type.</para>
+    /// <para>When to use: For the standing order column.</para>
+    /// <para>Expected outcome: <c>defend</c>, <c>march</c>, <c>pursue</c>, <c>patrol</c> or <c>hold_fire</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="type">The order type.</param>
     public static string Of(StandingOrderType type) => StandingOrderMessages.Name(type);
 
     /// <summary>The text of a standing order status.</summary>
-    /// <remarks><para>Purpose: Stores an order status.</para><para>When to use: For the standing order column.</para><para>Expected outcome: <c>en_route</c> and its siblings.</para><para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a status.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores an order status.</para>
+    /// <para>When to use: For the standing order column.</para>
+    /// <para>Expected outcome: <c>en_route</c> and its siblings.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a status.</exception>
     /// <param name="status">The status.</param>
     public static string Of(StandingOrderStatus status) => status switch
     {
@@ -70,7 +100,12 @@ internal static class StoredText
     };
 
     /// <summary>The text of a reason a seat is out.</summary>
-    /// <remarks><para>Purpose: Stores a knockout reason.</para><para>When to use: For the seat's reasons.</para><para>Expected outcome: <c>home_control</c>, <c>no_city_hexes</c> or <c>home_cities_destroyed</c>.</para><para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a reason.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores a knockout reason.</para>
+    /// <para>When to use: For the seat's reasons.</para>
+    /// <para>Expected outcome: <c>home_control</c>, <c>no_city_hexes</c> or <c>home_cities_destroyed</c>.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a reason.</exception>
     /// <param name="reason">The reason.</param>
     public static string Of(SeatOutReason reason) => reason switch
     {
@@ -81,7 +116,12 @@ internal static class StoredText
     };
 
     /// <summary>The text of a reason a game ended.</summary>
-    /// <remarks><para>Purpose: Stores the end of a match.</para><para>When to use: For the result.</para><para>Expected outcome: <c>last_side_standing</c> and its siblings.</para><para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a reason.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores the end of a match.</para>
+    /// <para>When to use: For the result.</para>
+    /// <para>Expected outcome: <c>last_side_standing</c> and its siblings.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a reason.</exception>
     /// <param name="reason">The reason.</param>
     public static string Of(GameEndReason reason) => reason switch
     {
@@ -93,7 +133,12 @@ internal static class StoredText
     };
 
     /// <summary>The text of a win rule.</summary>
-    /// <remarks><para>Purpose: Stores the victory rule.</para><para>When to use: For the match settings.</para><para>Expected outcome: <c>last_side_standing</c> or <c>most_city_hexes_at_turn_limit</c>.</para><para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a rule.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores the victory rule.</para>
+    /// <para>When to use: For the match settings.</para>
+    /// <para>Expected outcome: <c>last_side_standing</c> or <c>most_city_hexes_at_turn_limit</c>.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a rule.</exception>
     /// <param name="rule">The rule.</param>
     public static string Of(VictoryRule rule) => rule switch
     {
@@ -103,7 +148,12 @@ internal static class StoredText
     };
 
     /// <summary>The text of a game size.</summary>
-    /// <remarks><para>Purpose: Stores the size of the match.</para><para>When to use: For the match settings.</para><para>Expected outcome: <c>small</c>, <c>medium</c> or <c>large</c>.</para><para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a size.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores the size of the match.</para>
+    /// <para>When to use: For the match settings.</para>
+    /// <para>Expected outcome: <c>small</c>, <c>medium</c> or <c>large</c>.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a size.</exception>
     /// <param name="size">The size.</param>
     public static string Of(GameSize size) => size switch
     {
@@ -114,7 +164,12 @@ internal static class StoredText
     };
 
     /// <summary>The text of a seat kind.</summary>
-    /// <remarks><para>Purpose: Stores whether a seat is human or AI.</para><para>When to use: For the seats table.</para><para>Expected outcome: <c>human</c> or <c>ai</c>.</para><para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a kind.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores whether a seat is human or AI.</para>
+    /// <para>When to use: For the seats table.</para>
+    /// <para>Expected outcome: <c>human</c> or <c>ai</c>.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a kind.</exception>
     /// <param name="kind">The kind.</param>
     public static string Of(SeatKind kind) => kind switch
     {
@@ -124,7 +179,12 @@ internal static class StoredText
     };
 
     /// <summary>The text of a doctrine choice.</summary>
-    /// <remarks><para>Purpose: Stores what the seat asked for.</para><para>When to use: For the seats table.</para><para>Expected outcome: <c>aggressive</c>, <c>balanced</c>, <c>cautious</c> or <c>random</c>.</para><para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a choice.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores what the seat asked for.</para>
+    /// <para>When to use: For the seats table.</para>
+    /// <para>Expected outcome: <c>aggressive</c>, <c>balanced</c>, <c>cautious</c> or <c>random</c>.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a choice.</exception>
     /// <param name="choice">The choice.</param>
     public static string Of(DoctrineChoice choice) => choice switch
     {
@@ -136,7 +196,12 @@ internal static class StoredText
     };
 
     /// <summary>The text of a doctrine.</summary>
-    /// <remarks><para>Purpose: Stores the doctrine a seat plays.</para><para>When to use: For the seats table.</para><para>Expected outcome: <c>aggressive</c>, <c>balanced</c> or <c>cautious</c>.</para><para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a doctrine.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores the doctrine a seat plays.</para>
+    /// <para>When to use: For the seats table.</para>
+    /// <para>Expected outcome: <c>aggressive</c>, <c>balanced</c> or <c>cautious</c>.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a doctrine.</exception>
     /// <param name="doctrine">The doctrine.</param>
     public static string Of(Doctrine doctrine) => doctrine switch
     {
@@ -147,7 +212,12 @@ internal static class StoredText
     };
 
     /// <summary>The text of a hire kind.</summary>
-    /// <remarks><para>Purpose: Stores a hire order's kind.</para><para>When to use: For the hire orders table.</para><para>Expected outcome: <c>raise</c> or <c>rehire</c>.</para><para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a kind.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores a hire order's kind.</para>
+    /// <para>When to use: For the hire orders table.</para>
+    /// <para>Expected outcome: <c>raise</c> or <c>rehire</c>.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a kind.</exception>
     /// <param name="kind">The kind.</param>
     public static string Of(HireKind kind) => kind switch
     {
@@ -157,7 +227,12 @@ internal static class StoredText
     };
 
     /// <summary>The text of a reason a queue is paused.</summary>
-    /// <remarks><para>Purpose: Stores a pause reason.</para><para>When to use: For the paused queues.</para><para>Expected outcome: <c>occupation</c>, <c>allCellsFortified</c> or <c>unitCap</c>.</para><para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a reason.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores a pause reason.</para>
+    /// <para>When to use: For the paused queues.</para>
+    /// <para>Expected outcome: <c>occupation</c>, <c>allCellsFortified</c> or <c>unitCap</c>.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a reason.</exception>
     /// <param name="reason">The reason.</param>
     public static string Of(QueuePauseReason reason) => reason switch
     {
@@ -168,7 +243,12 @@ internal static class StoredText
     };
 
     /// <summary>The text of a map role, null for none.</summary>
-    /// <remarks><para>Purpose: Stores the role of a strategic hex.</para><para>When to use: For the hexes table.</para><para>Expected outcome: <c>member_land</c>, <c>sea</c>, <c>neutral_border</c>, or null for <see cref="HexRole.None"/>.</para><para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a role.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores the role of a strategic hex.</para>
+    /// <para>When to use: For the hexes table.</para>
+    /// <para>Expected outcome: <c>member_land</c>, <c>sea</c>, <c>neutral_border</c>, or null for <see cref="HexRole.None"/>.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a role.</exception>
     /// <param name="role">The role.</param>
     public static string? Of(HexRole role) => role switch
     {
@@ -180,12 +260,22 @@ internal static class StoredText
     };
 
     /// <summary>The text of a terrain kind.</summary>
-    /// <remarks><para>Purpose: Stores a terrain kind.</para><para>When to use: For terrain columns.</para><para>Expected outcome: The name from <see cref="TerrainKindNames"/>.</para><para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a kind.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores a terrain kind.</para>
+    /// <para>When to use: For terrain columns.</para>
+    /// <para>Expected outcome: The name from <see cref="TerrainKindNames"/>.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a kind.</exception>
     /// <param name="kind">The kind.</param>
     public static string Of(TerrainKind kind) => TerrainKindNames.Of(kind);
 
     /// <summary>The text of a turn phase.</summary>
-    /// <remarks><para>Purpose: Stores the phase the match is in.</para><para>When to use: For the turn state. An ended match is stored as planning with a flag in the config, so <see cref="MatchPhase.Ended"/> has no text here.</para><para>Expected outcome: <c>planning</c> or <c>resolution</c>.</para><para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for <see cref="MatchPhase.Ended"/> or a value that is not a phase.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores the phase the match is in.</para>
+    /// <para>When to use: For the turn state. An ended match is stored as planning with a flag in the config, so <see cref="MatchPhase.Ended"/> has no text here.</para>
+    /// <para>Expected outcome: <c>planning</c> or <c>resolution</c>.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is <see cref="MatchPhase.Ended"/> or is not a phase.</exception>
     /// <param name="phase">The phase.</param>
     public static string Of(MatchPhase phase) => phase switch
     {
@@ -195,117 +285,232 @@ internal static class StoredText
     };
 
     /// <summary>The text of a hex cell.</summary>
-    /// <remarks><para>Purpose: Stores an H3 cell.</para><para>When to use: For every cell column.</para><para>Expected outcome: The lower-case hex text.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores an H3 cell.</para>
+    /// <para>When to use: For every cell column.</para>
+    /// <para>Expected outcome: The lower-case hex text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="cell">The cell.</param>
     public static string Of(HexCell cell) => cell.ToString();
 
     /// <summary>The text of a unit ID.</summary>
-    /// <remarks><para>Purpose: Stores a unit ID.</para><para>When to use: For every unit column.</para><para>Expected outcome: Text such as <c>h1-i3</c>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores a unit ID.</para>
+    /// <para>When to use: For every unit column.</para>
+    /// <para>Expected outcome: Text such as <c>h1-i3</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="unit">The unit ID.</param>
     public static string Of(UnitId unit) => unit.ToString();
 
     /// <summary>Reads a seat.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(SeatId)"/>.</para><para>When to use: On every seat column.</para><para>Expected outcome: The seat.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(SeatId)"/>.</para>
+    /// <para>When to use: On every seat column.</para>
+    /// <para>Expected outcome: The seat.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static SeatId ParseSeat(string text) => SeatId.TryParse(text) ?? throw Unknown("seat", text);
 
     /// <summary>Reads an owner.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(Owner)"/>.</para><para>When to use: On every owner column.</para><para>Expected outcome: The owner.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(Owner)"/>.</para>
+    /// <para>When to use: On every owner column.</para>
+    /// <para>Expected outcome: The owner.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static Owner ParseOwner(string text) => string.Equals(text, "neutral", StringComparison.Ordinal) ? Owner.Neutral : Owner.Of(ParseSeat(text));
 
     /// <summary>Reads a hex cell.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(HexCell)"/>.</para><para>When to use: On every cell column.</para><para>Expected outcome: The cell.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(HexCell)"/>.</para>
+    /// <para>When to use: On every cell column.</para>
+    /// <para>Expected outcome: The cell.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static HexCell ParseCell(string text) => HexCell.TryParse(text) ?? throw Unknown("hex", text);
 
     /// <summary>Reads a unit ID.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(UnitId)"/>.</para><para>When to use: On every unit column.</para><para>Expected outcome: The unit ID.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(UnitId)"/>.</para>
+    /// <para>When to use: On every unit column.</para>
+    /// <para>Expected outcome: The unit ID.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static UnitId ParseUnit(string text) => UnitId.TryParse(text) ?? throw Unknown("unit", text);
 
     /// <summary>Reads a unit type.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(UnitType)"/>.</para><para>When to use: On every unit type column.</para><para>Expected outcome: The unit type.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(UnitType)"/>.</para>
+    /// <para>When to use: On every unit type column.</para>
+    /// <para>Expected outcome: The unit type.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static UnitType ParseUnitType(string text) => Find<UnitType>(text, Of);
 
     /// <summary>Reads a queue item.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(QueueItem)"/>.</para><para>When to use: On the build queue columns.</para><para>Expected outcome: The queue item.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(QueueItem)"/>.</para>
+    /// <para>When to use: On the build queue columns.</para>
+    /// <para>Expected outcome: The queue item.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static QueueItem ParseQueueItem(string text) => Find<QueueItem>(text, Of);
 
     /// <summary>Reads a standing order type.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(StandingOrderType)"/>.</para><para>When to use: On the standing order column.</para><para>Expected outcome: The type.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(StandingOrderType)"/>.</para>
+    /// <para>When to use: On the standing order column.</para>
+    /// <para>Expected outcome: The type.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static StandingOrderType ParseOrderType(string text) => Find<StandingOrderType>(text, Of);
 
     /// <summary>Reads a standing order status.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(StandingOrderStatus)"/>.</para><para>When to use: On the standing order column.</para><para>Expected outcome: The status.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(StandingOrderStatus)"/>.</para>
+    /// <para>When to use: On the standing order column.</para>
+    /// <para>Expected outcome: The status.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static StandingOrderStatus ParseOrderStatus(string text) => Find<StandingOrderStatus>(text, Of);
 
     /// <summary>Reads a reason a seat is out.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(SeatOutReason)"/>.</para><para>When to use: On the seat's reasons.</para><para>Expected outcome: The reason.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(SeatOutReason)"/>.</para>
+    /// <para>When to use: On the seat's reasons.</para>
+    /// <para>Expected outcome: The reason.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static SeatOutReason ParseOutReason(string text) => Find<SeatOutReason>(text, Of);
 
     /// <summary>Reads a reason a game ended.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(GameEndReason)"/>.</para><para>When to use: On the result.</para><para>Expected outcome: The reason.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(GameEndReason)"/>.</para>
+    /// <para>When to use: On the result.</para>
+    /// <para>Expected outcome: The reason.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static GameEndReason ParseEndReason(string text) => Find<GameEndReason>(text, Of);
 
     /// <summary>Reads a win rule.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(VictoryRule)"/>.</para><para>When to use: On the match settings.</para><para>Expected outcome: The rule.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(VictoryRule)"/>.</para>
+    /// <para>When to use: On the match settings.</para>
+    /// <para>Expected outcome: The rule.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static VictoryRule ParseVictoryRule(string text) => Find<VictoryRule>(text, Of);
 
     /// <summary>Reads a game size.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(GameSize)"/>.</para><para>When to use: On the match settings.</para><para>Expected outcome: The size.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(GameSize)"/>.</para>
+    /// <para>When to use: On the match settings.</para>
+    /// <para>Expected outcome: The size.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static GameSize ParseSize(string text) => Find<GameSize>(text, Of);
 
     /// <summary>Reads a seat kind.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(SeatKind)"/>.</para><para>When to use: On the seats table.</para><para>Expected outcome: The kind.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(SeatKind)"/>.</para>
+    /// <para>When to use: On the seats table.</para>
+    /// <para>Expected outcome: The kind.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static SeatKind ParseSeatKind(string text) => Find<SeatKind>(text, Of);
 
     /// <summary>Reads a doctrine choice.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(DoctrineChoice)"/>.</para><para>When to use: On the seats table.</para><para>Expected outcome: The choice.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(DoctrineChoice)"/>.</para>
+    /// <para>When to use: On the seats table.</para>
+    /// <para>Expected outcome: The choice.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static DoctrineChoice ParseDoctrineChoice(string text) => Find<DoctrineChoice>(text, Of);
 
     /// <summary>Reads a doctrine.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(Doctrine)"/>.</para><para>When to use: On the seats table.</para><para>Expected outcome: The doctrine.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(Doctrine)"/>.</para>
+    /// <para>When to use: On the seats table.</para>
+    /// <para>Expected outcome: The doctrine.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static Doctrine ParseDoctrine(string text) => Find<Doctrine>(text, Of);
 
     /// <summary>Reads a hire kind.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(HireKind)"/>.</para><para>When to use: On the hire orders table.</para><para>Expected outcome: The kind.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(HireKind)"/>.</para>
+    /// <para>When to use: On the hire orders table.</para>
+    /// <para>Expected outcome: The kind.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static HireKind ParseHireKind(string text) => Find<HireKind>(text, Of);
 
     /// <summary>Reads a reason a queue is paused.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(QueuePauseReason)"/>.</para><para>When to use: On the paused queues.</para><para>Expected outcome: The reason.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(QueuePauseReason)"/>.</para>
+    /// <para>When to use: On the paused queues.</para>
+    /// <para>Expected outcome: The reason.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static QueuePauseReason ParsePauseReason(string text) => Find<QueuePauseReason>(text, Of);
 
     /// <summary>Reads a map role, where null is none.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(HexRole)"/>.</para><para>When to use: On the hexes table.</para><para>Expected outcome: The role.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(HexRole)"/>.</para>
+    /// <para>When to use: On the hexes table.</para>
+    /// <para>Expected outcome: The role.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text, or null.</param>
     public static HexRole ParseRole(string? text) => text is null ? HexRole.None : Find<HexRole>(text, role => Of(role) ?? string.Empty);
 
     /// <summary>Reads a terrain kind.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(TerrainKind)"/>.</para><para>When to use: On terrain columns.</para><para>Expected outcome: The kind.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(TerrainKind)"/>.</para>
+    /// <para>When to use: On terrain columns.</para>
+    /// <para>Expected outcome: The kind.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static TerrainKind ParseTerrain(string text) => Find<TerrainKind>(text, Of);
 
     /// <summary>Reads a turn phase.</summary>
-    /// <remarks><para>Purpose: Reverses <see cref="Of(MatchPhase)"/>.</para><para>When to use: On the turn state.</para><para>Expected outcome: <see cref="MatchPhase.Planning"/> or <see cref="MatchPhase.Resolving"/>.</para><para>Exceptions: <see cref="MatchStorageException"/> for an unknown text.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses <see cref="Of(MatchPhase)"/>.</para>
+    /// <para>When to use: On the turn state.</para>
+    /// <para>Expected outcome: <see cref="MatchPhase.Planning"/> or <see cref="MatchPhase.Resolving"/>.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">The text is unknown.</exception>
     /// <param name="text">The stored text.</param>
     public static MatchPhase ParsePhase(string text) => Find<MatchPhase>(text, phase => phase == MatchPhase.Ended ? string.Empty : Of(phase));
 
     /// <summary>Finds the value whose text is the given one.</summary>
-    /// <remarks><para>Purpose: Reverses an <c>Of</c> by looking through every value of the enum, so a new value with text is found without another edit.</para><para>When to use: By the <c>Parse</c> methods of enums.</para><para>Expected outcome: The matching value.</para><para>Exceptions: <see cref="MatchStorageException"/> when none matches.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Reverses an <c>Of</c> by looking through every value of the enum, so a new value with text is found without another edit.</para>
+    /// <para>When to use: By the <c>Parse</c> methods of enums.</para>
+    /// <para>Expected outcome: The matching value.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">No value matches.</exception>
     /// <typeparam name="T">The enum.</typeparam>
     /// <param name="text">The stored text.</param>
     /// <param name="name">Gives the text of a value.</param>
@@ -325,7 +530,12 @@ internal static class StoredText
     }
 
     /// <summary>Makes the exception for a text that no value has.</summary>
-    /// <remarks><para>Purpose: Names the kind and the value so a damaged file can be understood.</para><para>When to use: By every parse.</para><para>Expected outcome: A <see cref="MatchStorageException"/> naming the value.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the kind and the value so a damaged file can be understood.</para>
+    /// <para>When to use: By every parse.</para>
+    /// <para>Expected outcome: A <see cref="MatchStorageException"/> naming the value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="kind">What was being read.</param>
     /// <param name="text">The text that did not match.</param>
     private static MatchStorageException Unknown(string kind, string text) =>

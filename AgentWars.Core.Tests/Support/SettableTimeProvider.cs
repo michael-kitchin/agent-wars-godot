@@ -10,6 +10,12 @@ namespace AgentWars.Core.Tests.Support;
 public sealed class SettableTimeProvider : TimeProvider
 {
     /// <summary>The current instant.</summary>
+    /// <remarks>
+    /// <para>Purpose: Starts at a fixed time, so file names and windows are the same in every run.</para>
+    /// <para>When to use: By the overridden clock.</para>
+    /// <para>Expected outcome: Changes only when a test says so.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private DateTimeOffset _now = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
 
     /// <summary>Gives the instant that the test has set.</summary>

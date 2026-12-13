@@ -154,7 +154,7 @@ public sealed partial class MapMeasurement : Node
 
     /// <summary>Whether the result is waiting for the busy load to stop.</summary>
     /// <remarks>
-    /// <para>Purpose: The load is cancelled first, and the result is written once it has stopped or the wait is over.</para>
+    /// <para>Purpose: The load is asked to stop first, and the result is written once it has stopped or the wait is over.</para>
     /// <para>When to use: By <see cref="Finish"/> and <see cref="_Process"/>.</para>
     /// <para>Expected outcome: False until the measurement ends.</para>
     /// <para>Exceptions: None.</para>
@@ -235,10 +235,10 @@ public sealed partial class MapMeasurement : Node
     /// <remarks>
     /// <para>Purpose: A load must not outlive the program, because it holds a file and a folder.</para>
     /// <para>When to use: Called by the engine.</para>
-    /// <para>Expected outcome: The load is cancelled and not waited for.</para>
+    /// <para>Expected outcome: A load that did not stop in time is cancelled, and everything is released on the thread pool. The main thread does not wait for it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public override void _ExitTree() => Load?.Cancel();
+    public override void _ExitTree() => _ = Load?.DisposeAsync().AsTask();
 
     /// <summary>Runs the measurement one frame at a time.</summary>
     /// <remarks>
@@ -379,9 +379,9 @@ public sealed partial class MapMeasurement : Node
 
     /// <summary>Ends the measurement.</summary>
     /// <remarks>
-    /// <para>Purpose: Cancels the busy load, if any, and lets <see cref="_Process"/> write the result once the load has stopped, or after 5 seconds.</para>
+    /// <para>Purpose: Asks the busy load, if any, to stop and lets <see cref="_Process"/> write the result once the load has stopped, or after 5 seconds.</para>
     /// <para>When to use: After the last view, or when nothing can be measured.</para>
-    /// <para>Expected outcome: The load is cancelled and the result is written soon after.</para>
+    /// <para>Expected outcome: The load stops and the result is written soon after.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="refusal">The reason that nothing was measured, or null.</param>
@@ -390,7 +390,7 @@ public sealed partial class MapMeasurement : Node
         _refusal = refusal;
         _stopping = true;
         _stopStarted = Time.GetTicksMsec();
-        Load?.Cancel();
+        Load?.Stop();
     }
 
     /// <summary>Writes the result and quits.</summary>

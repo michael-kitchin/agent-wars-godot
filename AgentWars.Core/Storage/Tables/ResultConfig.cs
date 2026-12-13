@@ -15,7 +15,12 @@ namespace AgentWars.Core.Storage.Tables;
 internal sealed class ResultConfig : IConfigGroup
 {
     /// <summary>Lists the keys of the result.</summary>
-    /// <remarks><para>Purpose: Writes the result.</para><para>When to use: By <see cref="GameConfigTable"/>.</para><para>Expected outcome: Three keys for an ended match, none otherwise.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Writes the result.</para>
+    /// <para>When to use: By <see cref="GameConfigTable"/>.</para>
+    /// <para>Expected outcome: Three keys for an ended match, none otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
     public IEnumerable<KeyValuePair<string, string>> Write(GameMap map, MatchState state)
@@ -32,7 +37,12 @@ internal sealed class ResultConfig : IConfigGroup
     }
 
     /// <summary>Reads the result into the state.</summary>
-    /// <remarks><para>Purpose: Rebuilds the result and the ended phase.</para><para>When to use: By <see cref="GameConfigTable"/>.</para><para>Expected outcome: The state, ended when <c>game_over</c> is there.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds the result and the ended phase.</para>
+    /// <para>When to use: By <see cref="GameConfigTable"/>.</para>
+    /// <para>Expected outcome: The state, ended when <c>game_over</c> is there.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="values">Every key.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>

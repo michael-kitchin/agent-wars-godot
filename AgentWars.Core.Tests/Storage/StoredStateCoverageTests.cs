@@ -21,10 +21,21 @@ namespace AgentWars.Core.Tests.Storage;
 public sealed class StoredStateCoverageTests
 {
     /// <summary>Members that cannot vary, each with the reason. Aim for an empty list.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a member be left out on purpose and never by accident.</para>
+    /// <para>When to use: Add a line only with a reason that a reviewer can check.</para>
+    /// <para>Expected outcome: Empty.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly Dictionary<string, string> CannotVary = new(StringComparer.Ordinal);
 
     /// <summary>Every member varies across the samples.</summary>
-    /// <remarks><para>Purpose: A member that is the same in every sample would pass the round trip without proving it is stored.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Each member has two different values.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: A member that is the same in every sample would pass the round trip without proving it is stored.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Each member has two different values.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EveryMemberVariesAcrossTheSamples()
     {
@@ -54,7 +65,12 @@ public sealed class StoredStateCoverageTests
     }
 
     /// <summary>Every sample survives a write and a read.</summary>
-    /// <remarks><para>Purpose: A member that is not stored fails with its path.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: No leaf differs.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: A member that is not stored fails with its path.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: No leaf differs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EverySampleSurvivesAWriteAndARead()
     {
@@ -67,7 +83,12 @@ public sealed class StoredStateCoverageTests
     }
 
     /// <summary>A match played for several turns survives, and the next turn resolves the same from the copy.</summary>
-    /// <remarks><para>Purpose: Proves a real state, with orders and reports it earned, carries everything the rules read.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The copy equals the state, and the turn after it equals the turn after the original.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Proves a real state, with orders and reports it earned, carries everything the rules read.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The copy equals the state, and the turn after it equals the turn after the original.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void PlayedMatchResolvesTheSameFromItsCopy()
     {
@@ -87,7 +108,12 @@ public sealed class StoredStateCoverageTests
     }
 
     /// <summary>Gives each seat a move for its first infantry unit that can move.</summary>
-    /// <remarks><para>Purpose: Makes the turns change something.</para><para>When to use: By the played match test.</para><para>Expected outcome: The moves.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Makes the turns change something.</para>
+    /// <para>When to use: By the played match test.</para>
+    /// <para>Expected outcome: The moves.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="map">The map.</param>
     /// <param name="state">The match.</param>
     private static Dictionary<SeatId, ImmutableArray<UnitMove>> MovesFor(GameMap map, MatchState state)

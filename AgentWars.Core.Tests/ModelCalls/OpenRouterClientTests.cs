@@ -15,15 +15,39 @@ namespace AgentWars.Core.Tests.ModelCalls;
 public sealed class OpenRouterClientTests
 {
     /// <summary>A made-up key. It is fake and only for tests.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every call needs a key.</para>
+    /// <para>When to use: In every test that does not compare two keys.</para>
+    /// <para>Expected outcome: Never a real key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly ApiKey Key = new("test-key-not-real");
 
     /// <summary>A reply that holds a message with text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test about the request ignore the reply.</para>
+    /// <para>When to use: For a call that should succeed.</para>
+    /// <para>Expected outcome: Valid JSON.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string OkReply = """{"provider":"Novita","choices":[{"message":{"content":"hello"},"finish_reason":"stop"}]}""";
 
     /// <summary>Makes short limits for tests.</summary>
+    /// <remarks>
+    /// <para>Purpose: A failing test must end soon.</para>
+    /// <para>When to use: For every client.</para>
+    /// <para>Expected outcome: Limits that a loopback server never misses.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static ModelCallTimings Timings() => new() { Request = TimeSpan.FromSeconds(5), RetryDelay = () => TimeSpan.FromMilliseconds(10) };
 
     /// <summary>Makes a request with a system message and two user messages.</summary>
+    /// <remarks>
+    /// <para>Purpose: Two user messages in a row are what the join rule needs.</para>
+    /// <para>When to use: For every chat call.</para>
+    /// <para>Expected outcome: A new request.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static ChatRequest Request(IModelCallObserver? observer = null, JsonArray? tools = null, ToolChoice? choice = null, JsonObject? format = null) => new()
     {
         Messages =
@@ -40,13 +64,30 @@ public sealed class OpenRouterClientTests
     };
 
     /// <summary>Parses the body of a captured request.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tests check fields and not text.</para>
+    /// <para>When to use: After a call.</para>
+    /// <para>Expected outcome: The root node of the body.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static JsonNode BodyOf(CapturedRequest request) => JsonNode.Parse(request.Body)!;
 
     /// <summary>Makes a model list reply for the given rows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Puts rows into the shape of the service's list.</para>
+    /// <para>When to use: Before a list call.</para>
+    /// <para>Expected outcome: A 200 reply.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static ScriptedReply ListReply(string rows) => ScriptedReply.Text(200, "{\"data\":" + rows + "}");
 
     /// <summary>A full call with tools sends the body of the reference and parses the reply and its usage.</summary>
-    /// <remarks><para>Purpose: Covers the normal path.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The fields of the body and the completion.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Covers the normal path.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The fields of the body and the completion.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task AFullCallWithToolsSendsTheBodyAndParsesTheReply()
     {
@@ -89,7 +130,12 @@ public sealed class OpenRouterClientTests
     }
 
     /// <summary>A required tool choice that the model rejects is sent again as auto, and then remembered.</summary>
-    /// <remarks><para>Purpose: Covers the tool choice resend and its mark.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: required then auto, and auto at once on the next call.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Covers the tool choice resend and its mark.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: required then auto, and auto at once on the next call.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ARejectedRequiredToolChoiceIsResentAsAutoAndRemembered()
     {
@@ -113,7 +159,12 @@ public sealed class OpenRouterClientTests
     }
 
     /// <summary>A tool choice is sent without tools, and not when the model lacks the parameter.</summary>
-    /// <remarks><para>Purpose: Covers the repair call that sends none without tools.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: none is sent for an unknown model, and nothing for a model without tool_choice.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Covers the repair call that sends none without tools.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: none is sent for an unknown model, and nothing for a model without tool_choice.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task AToolChoiceDoesNotNeedToolsAndNeedsModelSupport()
     {
@@ -136,7 +187,12 @@ public sealed class OpenRouterClientTests
     }
 
     /// <summary>A cache mark rejection is sent again without the mark, and the model keeps the mark off.</summary>
-    /// <remarks><para>Purpose: Covers the cache resend, its mark and the models that get a mark.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: A marked system message, then a plain one, and a plain one on the next call.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Covers the cache resend, its mark and the models that get a mark.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A marked system message, then a plain one, and a plain one on the next call.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ACacheMarkRejectionIsResentWithoutTheMark()
     {
@@ -165,7 +221,12 @@ public sealed class OpenRouterClientTests
     }
 
     /// <summary>Two user messages in a row are joined after a rejection, and a cache rejection that follows is handled.</summary>
-    /// <remarks><para>Purpose: Covers the join resend and the cache rule that follows it.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Three sends, with the join first and the cache mark dropped last.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Covers the join resend and the cache rule that follows it.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Three sends, with the join first and the cache mark dropped last.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task AJoinResendIsFollowedByACacheResend()
     {
@@ -191,7 +252,12 @@ public sealed class OpenRouterClientTests
     }
 
     /// <summary>A response format that the model rejects is sent again without it, and the model is marked when that works.</summary>
-    /// <remarks><para>Purpose: Covers the outermost rule.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: A format and plugin first, none after, and none on the next call.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Covers the outermost rule.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A format and plugin first, none after, and none on the next call.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ARejectedResponseFormatIsResentWithoutItAndRemembered()
     {
@@ -221,7 +287,12 @@ public sealed class OpenRouterClientTests
     }
 
     /// <summary>A format that is rejected twice does not mark the model.</summary>
-    /// <remarks><para>Purpose: Ports the failed retry case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The next call still sends the format.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the failed retry case.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The next call still sends the format.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task AFailedFormatResendDoesNotMarkTheModel()
     {
@@ -242,7 +313,12 @@ public sealed class OpenRouterClientTests
     }
 
     /// <summary>A model's effort and reply size come from its listed profile.</summary>
-    /// <remarks><para>Purpose: Covers the reasoning field and the advertised size.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The effort and the model's limit in the body.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Covers the reasoning field and the advertised size.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The effort and the model's limit in the body.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task AListedModelShapesTheBody()
     {
@@ -260,7 +336,12 @@ public sealed class OpenRouterClientTests
     }
 
     /// <summary>An account with no credits fails fast for its key only.</summary>
-    /// <remarks><para>Purpose: Covers the out-of-credits shortcut and the one-key rule.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: No request for the first key's second call, and a request for another key.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Covers the out-of-credits shortcut and the one-key rule.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: No request for the first key's second call, and a request for another key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task OutOfCreditsFailsFastForOneKeyOnly()
     {
@@ -287,7 +368,12 @@ public sealed class OpenRouterClientTests
     }
 
     /// <summary>Each seat's key is the one that is sent.</summary>
-    /// <remarks><para>Purpose: Covers a seat with its own key.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The bearer token matches the seat's key.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Covers a seat with its own key.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The bearer token matches the seat's key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ASeatsOwnKeyIsSent()
     {
@@ -299,7 +385,12 @@ public sealed class OpenRouterClientTests
     }
 
     /// <summary>A reply that is not JSON is an error, and a reply without a message is still a completion.</summary>
-    /// <remarks><para>Purpose: Covers the parse rules.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The text of the reference, and a completion with no message.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Covers the parse rules.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The text of the reference, and a completion with no message.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ReplyParsingFollowsTheReference()
     {
@@ -319,7 +410,12 @@ public sealed class OpenRouterClientTests
     }
 
     /// <summary>The model list reads a 200, a 401 and a body without data.</summary>
-    /// <remarks><para>Purpose: Covers the list call and its errors.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The listed models, then the errors, with the old models kept.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Covers the list call and its errors.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The listed models, then the errors, with the old models kept.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task TheModelListReadsSuccessAndFailure()
     {
@@ -349,7 +445,12 @@ public sealed class OpenRouterClientTests
     }
 
     /// <summary>A cancelled call throws.</summary>
-    /// <remarks><para>Purpose: Covers cancellation through the client.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: An operation cancelled exception.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Covers cancellation through the client.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: An operation cancelled exception.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ACancelledCallThrows()
     {
@@ -361,5 +462,23 @@ public sealed class OpenRouterClientTests
             client.SendAsync(new SeatModel(Key, "m/x", null, ProviderSort.Throughput), Request(), cancel.Token));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.ListModelsAsync(Key, cancel.Token));
         Assert.Empty(server.Requests);
+    }
+
+    /// <summary>Checks that half of an escaped character does not make a body unreadable.</summary>
+    /// <remarks>
+    /// <para>Purpose: A model that stops at its reply size can end in the middle of an emoji. JavaScript reads such text, while .NET throws.</para>
+    /// <para>When to use: When the reading of reply bodies changes.</para>
+    /// <para>Expected outcome: The half becomes U+FFFD, and whole pairs and escaped backslashes stay as they are, in replies, errors and the model list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void HalfOfAnEscapedCharacterIsReplaced()
+    {
+        const string Broken = @"whole \ud83d\ude00, escaped \\ud83d, half \ud83d";
+        const string Read = "whole \U0001F600, escaped \\ud83d, half \uFFFD";
+        ChatCompletion? completion = ChatCompletion.Parse("{\"choices\":[{\"message\":{\"content\":\"" + Broken + "\"}}]}");
+        Assert.Equal(Read, completion?.Content);
+        var key = new ApiKey("test-key-not-real");
+        Assert.Equal("API error: " + Read, OpenRouterErrorText.Format(500, "{\"error\":{\"message\":\"" + Broken + "\"}}", key, new KeyLimits(TimeProvider.System)));
     }
 }

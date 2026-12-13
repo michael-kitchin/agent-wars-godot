@@ -13,10 +13,21 @@ namespace AgentWars.Core.Tests.ModelCalls;
 public sealed class ApiKeyTests
 {
     /// <summary>A made-up key. It is fake and only for tests.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the tests a text to search for.</para>
+    /// <para>When to use: In every test of this class.</para>
+    /// <para>Expected outcome: Never a real key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Fake = "test-key-not-real";
 
     /// <summary>Printing the key in any way gives the placeholder.</summary>
-    /// <remarks><para>Purpose: Covers ToString, interpolation and JSON.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: No output holds the text.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Covers ToString, interpolation and JSON.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: No output holds the text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void PrintingDoesNotShowTheKey()
     {
@@ -28,7 +39,12 @@ public sealed class ApiKeyTests
     }
 
     /// <summary>Redact replaces every copy of the key.</summary>
-    /// <remarks><para>Purpose: Checks the redaction.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Both copies become the placeholder.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks the redaction.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Both copies become the placeholder.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void RedactHidesTheKey()
     {
@@ -37,7 +53,12 @@ public sealed class ApiKeyTests
     }
 
     /// <summary>A bad key throws without quoting its text.</summary>
-    /// <remarks><para>Purpose: Checks validation.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: An argument exception with no key text.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks validation.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: An argument exception with no key text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -50,7 +71,12 @@ public sealed class ApiKeyTests
     }
 
     /// <summary>Keys with the same text are equal, and others are not.</summary>
-    /// <remarks><para>Purpose: Checks equality for use as a dictionary key.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Equal and unequal as the text says.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks equality for use as a dictionary key.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Equal and unequal as the text says.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EqualityFollowsTheText()
     {

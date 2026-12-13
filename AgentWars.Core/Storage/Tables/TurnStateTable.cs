@@ -13,11 +13,21 @@ namespace AgentWars.Core.Storage.Tables;
 internal sealed class TurnStateTable : IMatchTable
 {
     /// <summary>Gets the name.</summary>
-    /// <remarks><para>Purpose: Names the table.</para><para>When to use: By <see cref="MatchTables"/>.</para><para>Expected outcome: <c>turn_state</c>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the table.</para>
+    /// <para>When to use: By <see cref="MatchTables"/>.</para>
+    /// <para>Expected outcome: <c>turn_state</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string Name => "turn_state";
 
     /// <summary>Gets the statement that creates the table.</summary>
-    /// <remarks><para>Purpose: Names the columns and checks.</para><para>When to use: When the file is created.</para><para>Expected outcome: A <c>CREATE TABLE</c> statement.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the columns and checks.</para>
+    /// <para>When to use: When the file is created.</para>
+    /// <para>Expected outcome: A <c>CREATE TABLE</c> statement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string CreateSql => """
         CREATE TABLE IF NOT EXISTS turn_state (
           id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -27,7 +37,12 @@ internal sealed class TurnStateTable : IMatchTable
         """;
 
     /// <summary>Writes the one row.</summary>
-    /// <remarks><para>Purpose: Stores the turn and phase.</para><para>When to use: By <see cref="MatchTables.Replace"/>.</para><para>Expected outcome: One row.</para><para>Exceptions: <see cref="Microsoft.Data.Sqlite.SqliteException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores the turn and phase.</para>
+    /// <para>When to use: By <see cref="MatchTables.Replace"/>.</para>
+    /// <para>Expected outcome: One row.</para>
+    /// </remarks>
+    /// <exception cref="Microsoft.Data.Sqlite.SqliteException">The database refused a row.</exception>
     /// <param name="writer">The writer on the transaction.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
@@ -40,7 +55,12 @@ internal sealed class TurnStateTable : IMatchTable
     }
 
     /// <summary>Reads the turn and phase.</summary>
-    /// <remarks><para>Purpose: Rebuilds the turn and phase.</para><para>When to use: By <see cref="MatchTables.ReadAll"/>.</para><para>Expected outcome: The state with its turn and phase.</para><para>Exceptions: <see cref="MatchStorageException"/> when there is no row.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds the turn and phase.</para>
+    /// <para>When to use: By <see cref="MatchTables.ReadAll"/>.</para>
+    /// <para>Expected outcome: The state with its turn and phase.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">There is no row.</exception>
     /// <param name="reader">The reader on the file.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>

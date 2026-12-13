@@ -18,11 +18,21 @@ namespace AgentWars.Core.Storage.Tables;
 internal sealed class StandingOrdersTable : IMatchTable
 {
     /// <summary>Gets the name.</summary>
-    /// <remarks><para>Purpose: Names the table.</para><para>When to use: By <see cref="MatchTables"/>.</para><para>Expected outcome: <c>standing_orders</c>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the table.</para>
+    /// <para>When to use: By <see cref="MatchTables"/>.</para>
+    /// <para>Expected outcome: <c>standing_orders</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string Name => "standing_orders";
 
     /// <summary>Gets the statement that creates the table.</summary>
-    /// <remarks><para>Purpose: Names the columns.</para><para>When to use: When the file is created.</para><para>Expected outcome: A <c>CREATE TABLE</c> statement.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Names the columns.</para>
+    /// <para>When to use: When the file is created.</para>
+    /// <para>Expected outcome: A <c>CREATE TABLE</c> statement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string CreateSql => """
         CREATE TABLE IF NOT EXISTS standing_orders (
           player_id TEXT NOT NULL,
@@ -38,7 +48,12 @@ internal sealed class StandingOrdersTable : IMatchTable
         """;
 
     /// <summary>Writes a row for each order.</summary>
-    /// <remarks><para>Purpose: Stores the orders.</para><para>When to use: By <see cref="MatchTables.Replace"/>.</para><para>Expected outcome: One row for each order.</para><para>Exceptions: <see cref="Microsoft.Data.Sqlite.SqliteException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Stores the orders.</para>
+    /// <para>When to use: By <see cref="MatchTables.Replace"/>.</para>
+    /// <para>Expected outcome: One row for each order.</para>
+    /// </remarks>
+    /// <exception cref="Microsoft.Data.Sqlite.SqliteException">The database refused a row.</exception>
     /// <param name="writer">The writer on the transaction.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
@@ -69,7 +84,12 @@ internal sealed class StandingOrdersTable : IMatchTable
     }
 
     /// <summary>Reads the orders into the state.</summary>
-    /// <remarks><para>Purpose: Rebuilds <see cref="MatchState.StandingOrders"/>.</para><para>When to use: By <see cref="MatchTables.ReadAll"/>.</para><para>Expected outcome: The state with its orders.</para><para>Exceptions: <see cref="MatchStorageException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds <see cref="MatchState.StandingOrders"/>.</para>
+    /// <para>When to use: By <see cref="MatchTables.ReadAll"/>.</para>
+    /// <para>Expected outcome: The state with its orders.</para>
+    /// </remarks>
+    /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="reader">The reader on the file.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state built so far.</param>
@@ -105,65 +125,125 @@ internal sealed class StandingOrdersTable : IMatchTable
     }
 
     /// <summary>The <c>params</c> JSON of an order.</summary>
-    /// <remarks><para>Purpose: Freezes the names of the keys. A key with no value is left out.</para><para>When to use: By the table's write and read.</para><para>Expected outcome: The reference's key names.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Freezes the names of the keys. A key with no value is left out.</para>
+    /// <para>When to use: By the table's write and read.</para>
+    /// <para>Expected outcome: The reference's key names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private sealed class Parameters
     {
         /// <summary>Gets the post of a defend order.</summary>
-        /// <remarks><para>Purpose: The target of a defend order.</para><para>When to use: In the JSON.</para><para>Expected outcome: A hex or null.</para><para>Exceptions: None.</para></remarks>
+        /// <remarks>
+        /// <para>Purpose: The target of a defend order.</para>
+        /// <para>When to use: In the JSON.</para>
+        /// <para>Expected outcome: A hex or null.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         [JsonPropertyName("defendHex")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public HexCell? DefendHex { get; init; }
 
         /// <summary>Gets the destination of any other order.</summary>
-        /// <remarks><para>Purpose: The target of an order that is not a defend order.</para><para>When to use: In the JSON.</para><para>Expected outcome: A hex or null.</para><para>Exceptions: None.</para></remarks>
+        /// <remarks>
+        /// <para>Purpose: The target of an order that is not a defend order.</para>
+        /// <para>When to use: In the JSON.</para>
+        /// <para>Expected outcome: A hex or null.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         [JsonPropertyName("destination")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public HexCell? Destination { get; init; }
 
         /// <summary>Gets the unit that a pursue order follows.</summary>
-        /// <remarks><para>Purpose: The target unit.</para><para>When to use: In the JSON.</para><para>Expected outcome: A unit ID or null.</para><para>Exceptions: None.</para></remarks>
+        /// <remarks>
+        /// <para>Purpose: The target unit.</para>
+        /// <para>When to use: In the JSON.</para>
+        /// <para>Expected outcome: A unit ID or null.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         [JsonPropertyName("targetUnitId")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public UnitId? TargetUnitId { get; init; }
 
         /// <summary>Gets the greatest distance a unit may stray.</summary>
-        /// <remarks><para>Purpose: The reach of the order.</para><para>When to use: In the JSON.</para><para>Expected outcome: A number or null.</para><para>Exceptions: None.</para></remarks>
+        /// <remarks>
+        /// <para>Purpose: The reach of the order.</para>
+        /// <para>When to use: In the JSON.</para>
+        /// <para>Expected outcome: A number or null.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         [JsonPropertyName("maxDistance")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? MaxDistance { get; init; }
 
         /// <summary>Gets whether the route keeps clear of enemies.</summary>
-        /// <remarks><para>Purpose: The route choice.</para><para>When to use: In the JSON.</para><para>Expected outcome: A flag.</para><para>Exceptions: None.</para></remarks>
+        /// <remarks>
+        /// <para>Purpose: The route choice.</para>
+        /// <para>When to use: In the JSON.</para>
+        /// <para>Expected outcome: A flag.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         [JsonPropertyName("avoidEnemies")]
         public bool AvoidEnemies { get; init; }
 
         /// <summary>Gets the patrol waypoints.</summary>
-        /// <remarks><para>Purpose: The patrol route.</para><para>When to use: In the JSON.</para><para>Expected outcome: A list of hexes.</para><para>Exceptions: None.</para></remarks>
+        /// <remarks>
+        /// <para>Purpose: The patrol route.</para>
+        /// <para>When to use: In the JSON.</para>
+        /// <para>Expected outcome: A list of hexes.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         [JsonPropertyName("waypoints")]
         public ImmutableArray<HexCell> Waypoints { get; init; } = [];
 
         /// <summary>Gets the waypoint the unit is heading for. The reference has no such key.</summary>
-        /// <remarks><para>Purpose: Resumes a patrol where it was.</para><para>When to use: In the JSON.</para><para>Expected outcome: A number.</para><para>Exceptions: None.</para></remarks>
+        /// <remarks>
+        /// <para>Purpose: Resumes a patrol where it was.</para>
+        /// <para>When to use: In the JSON.</para>
+        /// <para>Expected outcome: A number.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         [JsonPropertyName("waypointIndex")]
         public int WaypointIndex { get; init; }
     }
 
     /// <summary>The <c>computed_route</c> JSON of an order.</summary>
-    /// <remarks><para>Purpose: Freezes the names of the keys.</para><para>When to use: By the table's write and read.</para><para>Expected outcome: The reference's key names and a new <c>turnEnds</c>.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Freezes the names of the keys.</para>
+    /// <para>When to use: By the table's write and read.</para>
+    /// <para>Expected outcome: The reference's key names and a new <c>turnEnds</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private sealed class Route
     {
         /// <summary>Gets the turns left on the route.</summary>
-        /// <remarks><para>Purpose: The length of the route.</para><para>When to use: In the JSON.</para><para>Expected outcome: A number.</para><para>Exceptions: None.</para></remarks>
+        /// <remarks>
+        /// <para>Purpose: The length of the route.</para>
+        /// <para>When to use: In the JSON.</para>
+        /// <para>Expected outcome: A number.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         [JsonPropertyName("turnsRemaining")]
         public int TurnsRemaining { get; init; }
 
         /// <summary>Gets the next hex of the route.</summary>
-        /// <remarks><para>Purpose: Where the unit goes next.</para><para>When to use: In the JSON.</para><para>Expected outcome: A hex or null.</para><para>Exceptions: None.</para></remarks>
+        /// <remarks>
+        /// <para>Purpose: Where the unit goes next.</para>
+        /// <para>When to use: In the JSON.</para>
+        /// <para>Expected outcome: A hex or null.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         [JsonPropertyName("nextMoveHex")]
         public HexCell? NextMoveHex { get; init; }
 
         /// <summary>Gets where each turn of the route ends. The reference has no such key.</summary>
-        /// <remarks><para>Purpose: Keeps the route in turns.</para><para>When to use: In the JSON.</para><para>Expected outcome: A list of hexes.</para><para>Exceptions: None.</para></remarks>
+        /// <remarks>
+        /// <para>Purpose: Keeps the route in turns.</para>
+        /// <para>When to use: In the JSON.</para>
+        /// <para>Expected outcome: A list of hexes.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         [JsonPropertyName("turnEnds")]
         public ImmutableArray<HexCell> TurnEnds { get; init; } = [];
     }

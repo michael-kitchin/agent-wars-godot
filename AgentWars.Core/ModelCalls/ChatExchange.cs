@@ -24,6 +24,12 @@ internal sealed class ChatExchange(
     RequestProfile profile)
 {
     /// <summary>The seat's model ID, as the capabilities know it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The memory of rejected parameters uses the ID without a <c>:nitro</c> suffix.</para>
+    /// <para>When to use: For every question to the capabilities.</para>
+    /// <para>Expected outcome: The ID from the seat's choice.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private string ModelId => model.ModelId;
 
     /// <summary>Sends the call.</summary>
@@ -65,6 +71,12 @@ internal sealed class ChatExchange(
     }
 
     /// <summary>Sends, then applies the cache and joined messages rules in order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The middle rules: the cache mark, the joined messages, and the cache mark again, in the order of the reference.</para>
+    /// <para>When to use: By <see cref="RunAsync"/>, with and without the response format.</para>
+    /// <para>Expected outcome: The reply of the last send. A rule whose quirk is already remembered is skipped.</para>
+    /// </remarks>
+    /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
     private async Task<ChatReply> SendPreparedAsync(bool includeFormat, CancellationToken cancellationToken)
     {
         ChatReply reply = await SendRecoveringToolChoiceAsync(includeFormat, cancellationToken).ConfigureAwait(false);
@@ -87,6 +99,12 @@ internal sealed class ChatExchange(
     }
 
     /// <summary>Sends, and resends once with automatic tool choice when the model rejects a required one.</summary>
+    /// <remarks>
+    /// <para>Purpose: The innermost rule, around every send.</para>
+    /// <para>When to use: By <see cref="SendPreparedAsync"/>.</para>
+    /// <para>Expected outcome: The reply of the last send. The model is marked only when the resend succeeds.</para>
+    /// </remarks>
+    /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
     private async Task<ChatReply> SendRecoveringToolChoiceAsync(bool includeFormat, CancellationToken cancellationToken)
     {
         ToolChoice? choice = ChatRequestBody.EffectiveToolChoice(request, profile, capabilities.Has(ModelQuirk.RequiredToolChoiceRejected, ModelId));
@@ -110,6 +128,12 @@ internal sealed class ChatExchange(
     }
 
     /// <summary>Builds the body from the model's current marks and sends it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds a new body each time, because a rule may have marked the model since the last one.</para>
+    /// <para>When to use: For every send and resend.</para>
+    /// <para>Expected outcome: The transport's reply.</para>
+    /// </remarks>
+    /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
     private Task<ChatReply> SendAsync(bool includeFormat, ToolChoice? choice, CancellationToken cancellationToken)
     {
         bool cacheMark = PromptCacheBreakpoint.UsesExplicitCache(ModelId) && !capabilities.Has(ModelQuirk.CacheBreakpointDropped, ModelId);

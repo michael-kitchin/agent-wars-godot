@@ -15,7 +15,12 @@ namespace AgentWars.Core.Storage;
 internal sealed class RowWriter(SqliteConnection connection, SqliteTransaction transaction)
 {
     /// <summary>Runs one statement that has no parameters.</summary>
-    /// <remarks><para>Purpose: Deletes the rows of a table.</para><para>When to use: Before a table inserts the new state.</para><para>Expected outcome: The statement has run.</para><para>Exceptions: <see cref="SqliteException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Deletes the rows of a table.</para>
+    /// <para>When to use: Before a table inserts the new state.</para>
+    /// <para>Expected outcome: The statement has run.</para>
+    /// </remarks>
+    /// <exception cref="SqliteException">The statement failed.</exception>
     /// <param name="sql">The statement.</param>
     public void Execute(string sql)
     {
@@ -27,7 +32,12 @@ internal sealed class RowWriter(SqliteConnection connection, SqliteTransaction t
     }
 
     /// <summary>Prepares an insert whose parameters are named <c>$1</c>, <c>$2</c> and so on.</summary>
-    /// <remarks><para>Purpose: Lets a table insert many rows with one prepared statement.</para><para>When to use: Once for each table, before its rows.</para><para>Expected outcome: A statement to run once for each row and then dispose.</para><para>Exceptions: <see cref="SqliteException"/>.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Lets a table insert many rows with one prepared statement.</para>
+    /// <para>When to use: Once for each table, before its rows.</para>
+    /// <para>Expected outcome: A statement to run once for each row and then dispose.</para>
+    /// </remarks>
+    /// <exception cref="SqliteException">The statement cannot be prepared.</exception>
     /// <param name="sql">The insert, with <c>$n</c> markers.</param>
     /// <param name="parameterCount">How many markers it has.</param>
     public RowInsert Insert(string sql, int parameterCount)
@@ -57,7 +67,12 @@ internal sealed class RowWriter(SqliteConnection connection, SqliteTransaction t
 internal sealed class RowInsert(SqliteCommand command) : IDisposable
 {
     /// <summary>Writes one row.</summary>
-    /// <remarks><para>Purpose: Sets each parameter and runs the statement.</para><para>When to use: Once for each row.</para><para>Expected outcome: The row is inserted. A null value becomes <see cref="DBNull"/>.</para><para>Exceptions: <see cref="SqliteException"/> when a check fails.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Sets each parameter and runs the statement.</para>
+    /// <para>When to use: Once for each row.</para>
+    /// <para>Expected outcome: The row is inserted. A null value becomes <see cref="DBNull"/>.</para>
+    /// </remarks>
+    /// <exception cref="SqliteException">A check of the table failed.</exception>
     /// <param name="values">The values, in the order of the markers.</param>
     public void Run(params object?[] values)
     {
@@ -70,6 +85,11 @@ internal sealed class RowInsert(SqliteCommand command) : IDisposable
     }
 
     /// <summary>Releases the command.</summary>
-    /// <remarks><para>Purpose: Frees the prepared statement.</para><para>When to use: When the table has written its rows.</para><para>Expected outcome: The statement is released.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Frees the prepared statement.</para>
+    /// <para>When to use: When the table has written its rows.</para>
+    /// <para>Expected outcome: The statement is released.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public void Dispose() => command.Dispose();
 }

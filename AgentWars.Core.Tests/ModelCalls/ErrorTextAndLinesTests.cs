@@ -14,17 +14,40 @@ namespace AgentWars.Core.Tests.ModelCalls;
 public sealed class ErrorTextAndLinesTests
 {
     /// <summary>A made-up key. It is fake and only for tests.</summary>
+    /// <remarks>
+    /// <para>Purpose: The formatter redacts with a key.</para>
+    /// <para>When to use: In every formatting test.</para>
+    /// <para>Expected outcome: Never a real key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly ApiKey Key = new("test-key-not-real");
 
     /// <summary>Builds an error body with a message.</summary>
+    /// <remarks>
+    /// <para>Purpose: Has the shape of an OpenRouter error.</para>
+    /// <para>When to use: For a case that has only a message.</para>
+    /// <para>Expected outcome: JSON text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static string Body(string message) => JsonSerializer.Serialize(new { error = new { message } });
 
     /// <summary>Formats with fresh limits.</summary>
+    /// <remarks>
+    /// <para>Purpose: Most cases do not look at the limits.</para>
+    /// <para>When to use: For every case of the table.</para>
+    /// <para>Expected outcome: The text for a player.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static string Format(int status, string body, KeyLimits? limits = null) =>
         OpenRouterErrorText.Format(status, body, Key, limits ?? new KeyLimits(new SettableTimeProvider()));
 
     /// <summary>A can-only-afford message gives its size.</summary>
-    /// <remarks><para>Purpose: Ports the parser test.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: 7896.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the parser test.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: 7896.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AffordableSizeIsReadFromTheMessage()
     {
@@ -35,7 +58,12 @@ public sealed class ErrorTextAndLinesTests
     }
 
     /// <summary>A reducible 402 is a credit limit and does not mark the key empty.</summary>
-    /// <remarks><para>Purpose: Ports the classification test.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The credit-limit text, and no empty note.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the classification test.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The credit-limit text, and no empty note.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void Reducible402DoesNotMarkTheKeyEmpty()
     {
@@ -47,7 +75,12 @@ public sealed class ErrorTextAndLinesTests
     }
 
     /// <summary>Insufficient credits gives the fixed text and the note.</summary>
-    /// <remarks><para>Purpose: Ports the latch test's formatting half.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The fixed text, and the key is empty.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the latch test's formatting half.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The fixed text, and the key is empty.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void InsufficientCreditsMarksTheKeyEmpty()
     {
@@ -58,7 +91,12 @@ public sealed class ErrorTextAndLinesTests
     }
 
     /// <summary>The table of error texts.</summary>
-    /// <remarks><para>Purpose: Checks each case of the table.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The text of each row.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks each case of the table.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The text of each row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EachCaseOfTheTableHasItsText()
     {
@@ -72,7 +110,12 @@ public sealed class ErrorTextAndLinesTests
     }
 
     /// <summary>The provider's own message is kept, and cut to 300 characters.</summary>
-    /// <remarks><para>Purpose: Ports the raw-message test and checks the cut.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The tool_choice text, and a clipped long one.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the raw-message test and checks the cut.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The tool_choice text, and a clipped long one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ProviderDetailIsKeptAndClipped()
     {
@@ -89,7 +132,12 @@ public sealed class ErrorTextAndLinesTests
     }
 
     /// <summary>A key that the server repeats is redacted before the cut.</summary>
-    /// <remarks><para>Purpose: Checks the redaction.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: No text holds the key.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Checks the redaction.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: No text holds the key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ARepeatedKeyIsRedacted()
     {
@@ -99,7 +147,12 @@ public sealed class ErrorTextAndLinesTests
     }
 
     /// <summary>A timeout line never says retry.</summary>
-    /// <remarks><para>Purpose: Ports the first attempt-message test.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The line ends with Not retried.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the first attempt-message test.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The line ends with Not retried.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ATimeoutIsNotDescribedAsARetry()
     {
@@ -108,7 +161,12 @@ public sealed class ErrorTextAndLinesTests
     }
 
     /// <summary>A network error that will be sent again says so.</summary>
-    /// <remarks><para>Purpose: Ports the second attempt-message test and the other endings.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The wording of each cause.</para><para>Exceptions: None.</para></remarks>
+    /// <remarks>
+    /// <para>Purpose: Ports the second attempt-message test and the other endings.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The wording of each cause.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EachCauseHasItsEnding()
     {
