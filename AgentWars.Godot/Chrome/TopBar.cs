@@ -22,6 +22,32 @@ internal sealed partial class TopBar : PanelContainer
     /// <summary>The box that holds the seat chips.</summary>
     private readonly HBoxContainer _chips = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
+    /// <summary>The View as dropdown, shown only while observing.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match chrome listens to its choice.</para>
+    /// <para>When to use: Read once.</para>
+    /// <para>Expected outcome: A picker.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ViewAsPicker ViewAs { get; } = new() { Name = "ViewAsPicker" };
+
+    /// <summary>The checkbox that starts each turn by itself, shown only while observing.</summary>
+    /// <remarks>
+    /// <para>Purpose: With it ticked, the next turn starts once every commander is ready and playback is over.</para>
+    /// <para>When to use: Read each frame while observing.</para>
+    /// <para>Expected outcome: Unticked at first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CheckBox AutoAdvance { get; } = new()
+    {
+        Text = "Start the next turn when every commander is ready",
+        Name = "AutoAdvance",
+        FocusMode = FocusModeEnum.None,
+        AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        CustomMinimumSize = new Vector2(270f, 0f),
+        Visible = false,
+    };
+
     /// <summary>The button that opens the Settings dialog.</summary>
     /// <remarks>
     /// <para>Purpose: Settings opens from the top bar.</para>
@@ -58,6 +84,8 @@ internal sealed partial class TopBar : PanelContainer
         row.AddChild(when);
         _chips.AddThemeConstantOverride("separation", 20);
         row.AddChild(_chips);
+        row.AddChild(ViewAs);
+        row.AddChild(AutoAdvance);
         row.AddChild(SettingsButton);
         row.AddChild(ReadyControl);
         AddChild(row);
@@ -74,6 +102,8 @@ internal sealed partial class TopBar : PanelContainer
     /// <param name="ready">The Ready button's state.</param>
     public void Show(TopBarModel model, ReadyState ready)
     {
+        ViewAs.Show(model.ViewAs);
+        AutoAdvance.Visible = !model.ViewAs.IsDefaultOrEmpty;
         _date.Text = model.Date;
         _turn.Text = model.Turn;
         foreach (Node child in _chips.GetChildren())

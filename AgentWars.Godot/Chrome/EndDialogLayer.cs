@@ -1,0 +1,92 @@
+using AgentWars.Core.Maps;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Views;
+using AgentWars.Presentation.Panels;
+using Godot;
+
+namespace AgentWars.Godot.Chrome;
+
+/// <summary>Holds the knocked-out and match-over dialogs and opens the right one.</summary>
+/// <remarks>
+/// <para>Purpose: A seat that is out is told after the turn's playback, and a finished match is announced. A match that ends in the same turn shows only its own dialog, and each dialog opens once.</para>
+/// <para>When to use: The match chrome owns one. The client calls <see cref="Show"/> after each view is shown for good.</para>
+/// <para>Expected outcome: Hidden until a view calls for a dialog.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed partial class EndDialogLayer : Control
+{
+    /// <summary>The dialog for a seat that is out.</summary>
+    private readonly KnockedOutDialog _knockedOut = new() { Name = "KnockedOut" };
+
+    /// <summary>The dialog for the end of the match.</summary>
+    private readonly MatchOverDialog _matchOver = new() { Name = "MatchOver" };
+
+    /// <summary>The dialog that was opened last.</summary>
+    private EndDialog _shown;
+
+    /// <summary>Raised by Watch the rest.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client observes every side, with the automatic advance on.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? WatchRequested;
+
+    /// <summary>Raised by Leave and by New game.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client frees the match and returns to the new-game screen.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? LeaveRequested;
+
+    /// <summary>Adds the two dialogs.</summary>
+    /// <remarks>
+    /// <para>Purpose: Joins the dialogs' choices to this layer's events.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: Two hidden dialogs over the interface.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Ready()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        MouseFilter = MouseFilterEnum.Ignore;
+        AddChild(_knockedOut);
+        AddChild(_matchOver);
+        _knockedOut.WatchRequested += () => WatchRequested?.Invoke();
+        _knockedOut.LeaveRequested += () => LeaveRequested?.Invoke();
+        _matchOver.NewGameRequested += () => LeaveRequested?.Invoke();
+    }
+
+    /// <summary>Opens the dialog that a view calls for, once.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides with <see cref="EndDialogs.Which"/> and words the dialog with the map's side names.</para>
+    /// <para>When to use: After a view has been shown for good.</para>
+    /// <para>Expected outcome: A dialog opens the first time a view calls for it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The match's map.</param>
+    /// <param name="view">The view that is shown.</param>
+    /// <param name="viewer">The seat that plays, or null while observing.</param>
+    public void Show(GameMap map, MatchView view, SeatId? viewer)
+    {
+        EndDialog which = EndDialogs.Which(view, viewer);
+        if (which == EndDialog.None || which == _shown)
+        {
+            return;
+        }
+
+        _shown = which;
+        if (which == EndDialog.MatchOver)
+        {
+            _knockedOut.Close();
+            _matchOver.Show(EndDialogs.MatchOver(map, view));
+        }
+        else if (viewer is { } seat)
+        {
+            _knockedOut.Show(EndDialogs.KnockedOut(map, view, seat));
+        }
+    }
+}

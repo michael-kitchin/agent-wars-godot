@@ -93,6 +93,9 @@ public sealed partial class GameClient : Node
     /// <summary>The player's saved display choices.</summary>
     private ClientSettings _settings = null!;
 
+    /// <summary>The turn on which the camera was last framed on the units.</summary>
+    private int _framedTurn;
+
     /// <summary>The first-view target of the <c>look</c> option.</summary>
     private HexCell? _look;
 
@@ -422,6 +425,19 @@ public sealed partial class GameClient : Node
             }
         };
         _chrome.Minimap.Attach(_map.Surface, _map.Footprint, _chrome.ConsoleLeft);
+        if (_options.Measure is string file)
+        {
+            _chrome.SetAutoAdvance(true);
+            AddChild(new MapMeasurement { View = new MeasuredMatch(this, _map, started.Loaded.Map), Options = _options with { MapId = started.Loaded.Map.Profile.Id }, File = file });
+        }
+
+        _chrome.ViewAsChosen += seat => _session?.Observe(seat);
+        _chrome.Ends.WatchRequested += () =>
+        {
+            _session?.Observe(null);
+            _chrome.SetAutoAdvance(true);
+        };
+        _chrome.Ends.LeaveRequested += ReturnToLobby;
         _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn));
         _loading.Visible = false;
         GameLog.Info("Match on {0} started", started.Loaded.Map.Profile.Id);
@@ -442,10 +458,10 @@ public sealed partial class GameClient : Node
             {
                 case ViewArrived arrived:
                     _queuedSeats = arrived.Seats;
-                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(_loaded!.Map, arrived.View, arrived.Viewer), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback));
+                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(_loaded!.Map, arrived.View, arrived.Viewer, arrived.IsObserving), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback));
                     break;
                 case MatchFinished finished:
-                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(_loaded!.Map, finished.View, finished.Viewer), finished.View, _queuedSeats, finished.Viewer, finished.Playback));
+                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(_loaded!.Map, finished.View, finished.Viewer, finished.IsObserving), finished.View, _queuedSeats, finished.Viewer, finished.Playback));
                     break;
                 case RequestRefused refused:
                     GameLog.Info("A request was refused: {0}", refused.Detail);
@@ -470,9 +486,43 @@ public sealed partial class GameClient : Node
     /// <param name="view">The view to show.</param>
     private void ShowView(PlaybackRunner.PendingView view)
     {
+        SeatId? player = view.Board.IsObserving ? null : view.Viewer;
         _map!.Show(view.Board, _look);
-        _orders?.SetView(view.View, view.Board, view.Viewer);
+        _orders?.SetView(view.View, view.Board, player);
         _chrome?.Update(_loaded!.Map, view.View, view.Board, view.Seats, view.Viewer);
+        var gate = new AutoFrameGate(view.Board.IsObserving, _chrome?.AutoAdvanceTicked == true, view.View.Phase, false, view.View.TurnNumber, _framedTurn);
+        if (MapFraming.ShouldAutoFrame(gate))
+        {
+            _framedTurn = view.View.TurnNumber;
+            _map.FrameUnits(view.Board);
+        }
+
+        _chrome?.Ends.Show(_loaded!.Map, view.View, player);
+    }
+
+    /// <summary>Ends the match and returns to the new-game screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leave of the knocked-out dialog and New game of the match-over dialog free the match, its map and its interface, and show the screen with its choices kept.</para>
+    /// <para>When to use: When one of those buttons is pressed.</para>
+    /// <para>Expected outcome: The terrain, the interface and the match are freed, and the new-game screen shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void ReturnToLobby()
+    {
+        _runner = null;
+        _orders = null;
+        _queuedSeats = [];
+        _framedTurn = 0;
+        _chrome?.QueueFree();
+        _chrome = null;
+        _map?.QueueFree();
+        _map = null;
+        LeaveMatch();
+        _lobby.Visible = true;
+        if (_chosen is not null)
+        {
+            _lobby.Use(_chosen);
+        }
     }
 
     /// <summary>Sends what the Ready button asks for.</summary>

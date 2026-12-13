@@ -59,10 +59,12 @@ public sealed class MapBoard
     /// <param name="viewer">The viewer, or null for every side.</param>
     /// <param name="view">The view.</param>
     /// <param name="piles">The piles.</param>
-    private MapBoard(GameMap map, SeatId? viewer, MatchView view, ImmutableArray<UnitPile> piles)
+    /// <param name="observing">Whether the viewer is an observer who looks as that seat.</param>
+    private MapBoard(GameMap map, SeatId? viewer, MatchView view, ImmutableArray<UnitPile> piles, bool observing)
     {
         _map = map;
         Viewer = viewer;
+        IsObserving = observing;
         _fog = viewer is not null && view.Settings.FogOfWar;
         _controllers = view.Controllers.ToFrozenDictionary(control => control.Cell, control => control.Owner);
         _visible = view.HexSightings.Where(sighting => sighting.IsVisible).Select(sighting => sighting.Cell).ToFrozenSet();
@@ -81,6 +83,15 @@ public sealed class MapBoard
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public SeatId? Viewer { get; }
+
+    /// <summary>Whether the viewer only watches, looking as <see cref="Viewer"/> or as every side.</summary>
+    /// <remarks>
+    /// <para>Purpose: An observer who looks as a seat sees what the seat sees, but may not select its units or give orders.</para>
+    /// <para>When to use: By the input and the panels, before they act for the viewer.</para>
+    /// <para>Expected outcome: False for a seat that plays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsObserving { get; }
 
     /// <summary>The unit piles, one for each hex that holds a unit the viewer sees.</summary>
     /// <remarks>
@@ -119,7 +130,8 @@ public sealed class MapBoard
     /// <param name="map">The map.</param>
     /// <param name="view">The view to read.</param>
     /// <param name="viewer">The viewing seat, or null for every side.</param>
-    public static MapBoard Create(GameMap map, MatchView view, SeatId? viewer)
+    /// <param name="observing">Whether the viewer only watches.</param>
+    public static MapBoard Create(GameMap map, MatchView view, SeatId? viewer, bool observing = false)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(view);
@@ -142,7 +154,7 @@ public sealed class MapBoard
                 .Select(group => PileOf(group.Key, group, viewer))
                 .OrderBy(pile => pile.Cell),
         ];
-        return new MapBoard(map, viewer, view, piles);
+        return new MapBoard(map, viewer, view, piles, observing || viewer is null);
     }
 
     /// <summary>Orders units into the pile of one hex.</summary>

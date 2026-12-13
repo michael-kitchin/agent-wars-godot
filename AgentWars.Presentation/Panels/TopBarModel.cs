@@ -93,7 +93,8 @@ public sealed class TopBarModel
     /// <param name="seats">The readiness of every seat.</param>
     /// <param name="viewer">The seat that this client plays, or null while observing.</param>
     /// <param name="aiWaitSeconds">The longest wait of an AI seat.</param>
-    public static TopBarModel Create(GameMap map, MatchView view, IReadOnlyCollection<SeatReadiness> seats, SeatId? viewer, int aiWaitSeconds)
+    /// <param name="viewAs">The seat that an observer looks as, or null for every side.</param>
+    public static TopBarModel Create(GameMap map, MatchView view, IReadOnlyCollection<SeatReadiness> seats, SeatId? viewer, int aiWaitSeconds, SeatId? viewAs = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(view);
@@ -104,10 +105,10 @@ public sealed class TopBarModel
                 .ThenBy(summary => summary.Id.Number)
                 .Select(summary => ChipOf(map, summary, seats.FirstOrDefault(seat => seat.Seat == summary.Id), viewer, aiWaitSeconds)),
         ];
-        ImmutableArray<ViewAsChoice> viewAs = viewer is null
-            ? [new ViewAsChoice(null, "All sides", true), .. view.Seats.OrderBy(summary => summary.Id.Number).Select(summary => new ViewAsChoice(summary.Id, SideNames.Of(map, summary), summary.Knockout is null))]
+        ImmutableArray<ViewAsChoice> choices = viewer is null
+            ? [new ViewAsChoice(null, "All sides", true) { IsCurrent = viewAs is null }, .. view.Seats.OrderBy(summary => summary.Id.Number).Select(summary => new ViewAsChoice(summary.Id, SideNames.Of(map, summary), summary.Knockout is null) { IsCurrent = summary.Id == viewAs })]
             : [];
-        return new TopBarModel(chips, viewAs, DateText(map, view), string.Create(CultureInfo.InvariantCulture, $"Turn {view.TurnNumber} · {(viewer is null ? "Observing" : "Planning")}"));
+        return new TopBarModel(chips, choices, DateText(map, view), string.Create(CultureInfo.InvariantCulture, $"Turn {view.TurnNumber} · {(viewer is null ? "Observing" : "Planning")}"));
     }
 
     /// <summary>Spells the date of the current turn.</summary>

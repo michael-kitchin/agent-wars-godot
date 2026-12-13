@@ -380,7 +380,7 @@ internal sealed partial class MapInput : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="unit">The unit.</param>
-    private bool IsSelectable(BoardUnit unit) => _board?.Viewer is { } viewer && unit.Owner.Seat == viewer && unit.Carrier is null;
+    private bool IsSelectable(BoardUnit unit) => _board is { IsObserving: false, Viewer: { } viewer } && unit.Owner.Seat == viewer && unit.Carrier is null;
 
     /// <summary>Keeps the gesture's snapshot, as the rules of a press say.</summary>
     /// <remarks>

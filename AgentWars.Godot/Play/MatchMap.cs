@@ -1,4 +1,5 @@
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Playback;
@@ -276,6 +277,60 @@ internal sealed partial class MatchMap : Node3D
         Node3D column = _scene.Terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X));
         var local = new Vector3((float)at.X, (float)_scene.Ground.HeightAt(at.X, at.Z), (float)at.Z);
         return _rig.ScreenOf(column.ToGlobal(local));
+    }
+
+    /// <summary>The camera rig.</summary>
+    /// <remarks>
+    /// <para>Purpose: The measurement moves it.</para>
+    /// <para>When to use: After <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The rig.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CameraRig Rig => _rig;
+
+    /// <summary>Moves the camera to a named test place.</summary>
+    /// <remarks>
+    /// <para>Purpose: The measurement puts the camera at its wide, middle and close views.</para>
+    /// <para>When to use: At the start of each measured view.</para>
+    /// <para>Expected outcome: The camera moves. An unknown name does nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="command">The place: steep, flat, meridian, middle or widest.</param>
+    /// <param name="map">The match's map.</param>
+    public void Place(string command, GameMap map)
+    {
+        SurfaceFrame frame = _scene.Ground.Surface.Frame;
+        if (TestPlaces.Of(command, map, frame) is ({ } view, var target))
+        {
+            _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, view, target, 0.0);
+        }
+    }
+
+    /// <summary>Moves the camera to the middle of the units that are on the board.</summary>
+    /// <remarks>
+    /// <para>Purpose: An observer with the next turn on automatic is framed on the action once for each turn. The zoom stays as the player left it.</para>
+    /// <para>When to use: When a turn's view is shown and <see cref="MapFraming.ShouldAutoFrame"/> says so.</para>
+    /// <para>Expected outcome: The camera targets the center of the box around the visible units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="board">The board.</param>
+    public void FrameUnits(MapBoard board)
+    {
+        LatLngBox? box = MapFraming.BoxOf(board.Piles.Select(pile => pile.Cell));
+        if (box is not { } found)
+        {
+            return;
+        }
+
+        SurfaceFrame frame = _scene.Ground.Surface.Frame;
+        WorldPoint point = frame.WorldAt(new LatLng((found.South + found.North) / 2.0, (found.West + found.East) / 2.0));
+        double dx = point.X - _rig.Pose.TargetX;
+        if (frame.Wraps)
+        {
+            dx -= Math.Round(dx / frame.WorldWidth) * frame.WorldWidth;
+        }
+
+        _rig.Nudge(dx, point.Z - _rig.Pose.TargetZ);
     }
 
     /// <summary>Points the camera at the seat's opening units, or at a named hex.</summary>

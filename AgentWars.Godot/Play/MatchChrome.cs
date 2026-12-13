@@ -88,11 +88,38 @@ internal sealed partial class MatchChrome : Control
     /// <summary>The viewer, or null when every side is watched.</summary>
     private SeatId? _viewer;
 
+    /// <summary>The seat that an observer looks as, or null for every side or when playing.</summary>
+    private SeatId? _viewAs;
+
+    /// <summary>The state of the Ready button, as last drawn.</summary>
+    private ReadyState? _ready;
+
+    /// <summary>The turn that the automatic advance last asked for.</summary>
+    private int _askedTurn;
+
+    /// <summary>The knocked-out and match-over dialogs.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client opens them after a turn's playback and listens to their choices.</para>
+    /// <para>When to use: Read by the client.</para>
+    /// <para>Expected outcome: Hidden until opened.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public EndDialogLayer Ends { get; } = new() { Name = "Ends" };
+
     /// <summary>Seconds since the last view.</summary>
     private double _waited;
 
     /// <summary>The whole second that the panels last showed.</summary>
     private int _shown = -1;
+
+    /// <summary>Raised when the player picks a side in View as. The seat is null for All sides.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client asks the host to change the observer's view.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised for a side other than the current one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<SeatId?>? ViewAsChosen;
 
     /// <summary>Raised when the Ready button is clicked.</summary>
     /// <remarks>
@@ -158,6 +185,8 @@ internal sealed partial class MatchChrome : Control
         AddChild(_toast);
         AddChild(_popups);
         AddChild(_settings);
+        AddChild(Ends);
+        _bar.ViewAs.Chosen += seat => ViewAsChosen?.Invoke(seat);
         _bar.SettingsButton.Pressed += _settings.Toggle;
         _settings.ReliefChosen += relief => ReliefChosen?.Invoke(relief);
         _panel.DismissPressed += OnDismissPressed;
@@ -211,7 +240,32 @@ internal sealed partial class MatchChrome : Control
         {
             Redraw();
         }
+
+        if (_viewer is null && _view is not null && _ready is { } ready && AutoAdvance.ShouldPress(ready, _bar.AutoAdvance.ButtonPressed, _view.TurnNumber, _askedTurn))
+        {
+            _askedTurn = _view.TurnNumber;
+            ReadyChosen?.Invoke(ReadyPress.NextTurn, _view.TurnNumber);
+        }
     }
+
+    /// <summary>Whether the observer's next turn starts by itself.</summary>
+    /// <remarks>
+    /// <para>Purpose: The camera frames the units once each turn only while this is on.</para>
+    /// <para>When to use: When a view is shown.</para>
+    /// <para>Expected outcome: The footer checkbox's state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AutoAdvanceTicked => _bar.AutoAdvance.ButtonPressed;
+
+    /// <summary>Ticks or unticks the automatic advance.</summary>
+    /// <remarks>
+    /// <para>Purpose: Watch the rest starts with it ticked.</para>
+    /// <para>When to use: By the client.</para>
+    /// <para>Expected outcome: The footer checkbox shows the value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ticked">Whether the next turn starts by itself.</param>
+    public void SetAutoAdvance(bool ticked) => _bar.AutoAdvance.ButtonPressed = ticked;
 
     /// <summary>Shows a view.</summary>
     /// <remarks>
@@ -233,7 +287,8 @@ internal sealed partial class MatchChrome : Control
         _minimap.ShowBoard(board);
         _view = view;
         _seats = seats;
-        _viewer = viewer;
+        _viewer = board.IsObserving ? null : viewer;
+        _viewAs = board.IsObserving ? viewer : null;
         _waited = 0.0;
         _dismissPending = null;
         _dismissSent = false;
@@ -341,7 +396,8 @@ internal sealed partial class MatchChrome : Control
         ];
         int wait = _shown;
         ReadyState ready = ReadyState.Of(new ReadyInput { Seats = readiness, Viewer = _viewer, AiWaitSeconds = wait, PlaybackRunning = _playing, PlaybackTurn = _playingTurn });
-        _bar.Show(TopBarModel.Create(_map, _view, readiness, _viewer, wait), ready);
+        _ready = ready;
+        _bar.Show(TopBarModel.Create(_map, _view, readiness, _viewer, wait, _viewAs), ready);
         if (_input is not null)
         {
             _input.Enabled = ready.Mode is ReadyMode.Ready or ReadyMode.AiThinking;

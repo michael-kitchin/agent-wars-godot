@@ -266,7 +266,7 @@ public sealed class SelectionPanelModel
     private static SelectionPanelRow RowOf(SelectionPanelInput input, BoardUnit unit, HexCell panelCell, IReadOnlyDictionary<HexCell, string> codes, Dictionary<UnitId, string> orders)
     {
         bool hasOrder = orders.TryGetValue(unit.Id, out string? text);
-        bool canDismiss = unit.IsMercenary && unit.Owner.Seat == input.Board.Viewer && !input.PlaybackRunning;
+        bool canDismiss = unit.IsMercenary && !input.Board.IsObserving && unit.Owner.Seat == input.Board.Viewer && !input.PlaybackRunning;
         DismissStep step = !canDismiss ? DismissStep.None : input.DismissPending == unit.Id ? DismissStep.Confirming : DismissStep.Available;
         return new SelectionPanelRow(unit, unit.Cell == panelCell ? null : codes.GetValueOrDefault(unit.Cell, "?"), hasOrder ? text! : "No orders", hasOrder, step);
     }

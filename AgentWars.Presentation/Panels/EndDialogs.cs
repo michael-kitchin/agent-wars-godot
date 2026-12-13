@@ -1,0 +1,116 @@
+using System.Collections.Immutable;
+using System.Globalization;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Outcomes;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Views;
+using AgentWars.Presentation.Board;
+
+namespace AgentWars.Presentation.Panels;
+
+/// <summary>Decides and words the knocked-out and match-over dialogs.</summary>
+/// <remarks>
+/// <para>Purpose: Ports <c>knockoutDialogCopy.ts</c> and the rule that a match which ends in the same turn shows only its own dialog.</para>
+/// <para>When to use: After each turn's playback, with the view that the playback leads to.</para>
+/// <para>Expected outcome: The dialog to open and its words.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public static class EndDialogs
+{
+    /// <summary>The title of the knocked-out dialog.</summary>
+    public const string KnockedOutTitle = "You're out";
+
+    /// <summary>The sentence when no side won.</summary>
+    public const string NoWinner = "No side won.";
+
+    /// <summary>Decides which dialog to open.</summary>
+    /// <remarks>
+    /// <para>Purpose: A finished match always shows its own dialog, and only that one. A seat that has just been knocked out is told once.</para>
+    /// <para>When to use: When a view is shown for good.</para>
+    /// <para>Expected outcome: None while the match goes on and the seat is in it, or while observing.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null view.</para>
+    /// </remarks>
+    /// <param name="view">The view that is now shown.</param>
+    /// <param name="viewer">The seat of this client, or null when observing.</param>
+    public static EndDialog Which(MatchView view, SeatId? viewer)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        if (view.Result is not null)
+        {
+            return EndDialog.MatchOver;
+        }
+
+        return viewer is { } seat && view.Seats.Any(summary => summary.Id == seat && summary.Knockout is not null) ? EndDialog.KnockedOut : EndDialog.None;
+    }
+
+    /// <summary>Writes the knocked-out dialog.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lead names the side credited with the knockout, and otherwise says why, as the reference does.</para>
+    /// <para>When to use: When <see cref="Which"/> says KnockedOut.</para>
+    /// <para>Expected outcome: The title, the lead and the place.</para>
+    /// <para>Exceptions: <see cref="ArgumentException"/> when the seat is not knocked out in the view.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="seat">The knocked-out seat.</param>
+    public static KnockedOutText KnockedOut(GameMap map, MatchView view, SeatId seat)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(view);
+        SeatSummary summary = view.Seats.First(candidate => candidate.Id == seat);
+        SeatKnockout knockout = summary.Knockout ?? throw new ArgumentException("The seat is not knocked out.", nameof(seat));
+        SeatSummary? by = knockout.By is { } credited ? view.Seats.FirstOrDefault(candidate => candidate.Id == credited) : null;
+        string lead = by is null
+            ? ReasonLead(knockout.Reasons, map.Profile.HomeLossShare)
+            : string.Create(CultureInfo.InvariantCulture, $"{SideNames.Of(map, by)} knocked you out on turn {knockout.Turn}.");
+        int place = summary.Place ?? view.Seats.Length;
+        return new KnockedOutText(KnockedOutTitle, lead, string.Create(CultureInfo.InvariantCulture, $"You placed {Ordinals.Of(place)} of {view.Seats.Length}."));
+    }
+
+    /// <summary>Writes the match-over dialog.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the winner, or says that no side won.</para>
+    /// <para>When to use: When <see cref="Which"/> says MatchOver.</para>
+    /// <para>Expected outcome: The sentence and the winner's seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="view">The finished match's view.</param>
+    public static MatchOverText MatchOver(GameMap map, MatchView view)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(view);
+        SeatSummary? winner = view.Result?.Winner is { } seat ? view.Seats.FirstOrDefault(candidate => candidate.Id == seat) : null;
+        return winner is null ? new MatchOverText(NoWinner, null) : new MatchOverText(string.Create(CultureInfo.InvariantCulture, $"{SideNames.Of(map, winner)} won."), winner.Id);
+    }
+
+    /// <summary>Writes why a seat is out when no side is credited.</summary>
+    /// <remarks>
+    /// <para>Purpose: Home control, then no city hexes, then a destroyed home, as the reference orders them.</para>
+    /// <para>When to use: By <see cref="KnockedOut"/>.</para>
+    /// <para>Expected outcome: One or more sentences, or "You are out of the match." when none is known.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="reasons">The reasons that held.</param>
+    /// <param name="share">The share of the home's cities that decides its loss.</param>
+    private static string ReasonLead(ImmutableArray<SeatOutReason> reasons, double share)
+    {
+        List<string> sentences = [];
+        if (reasons.Contains(SeatOutReason.HomeControl))
+        {
+            sentences.Add(string.Create(CultureInfo.InvariantCulture, $"Other sides and Neutral hold {Math.Round(share * 100.0, MidpointRounding.AwayFromZero):0}% of your home's cities."));
+        }
+
+        if (reasons.Contains(SeatOutReason.NoCityHexes))
+        {
+            sentences.Add("You hold no city hexes.");
+        }
+
+        if (reasons.Contains(SeatOutReason.HomeCitiesDestroyed))
+        {
+            sentences.Add("Your home has no cities left.");
+        }
+
+        return sentences.Count == 0 ? "You are out of the match." : string.Join(' ', sentences);
+    }
+}
