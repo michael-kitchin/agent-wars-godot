@@ -82,7 +82,7 @@ The agents that built this milestone did not record their build-fix and runtime-
 
 ## G2.4 Map Proof
 
-Counts for the tasks that were built before the run was interrupted and resumed are not recorded, because the record of them did not survive it. The counts for the later tasks are from their own builds and Godot runs. The first review pass of the whole milestone changed the code of the tasks that show an audit-fix cycle.
+Counts for the tasks that were built before the run was interrupted and resumed are not recorded, because the record of them did not survive it. The counts for the later tasks are from their own builds and Godot runs. The first review pass of the whole milestone changed the code of the tasks that show an audit-fix cycle, and the second changed the code of those that show two.
 
 | Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
 |---|---|---|---|---|---|
@@ -93,12 +93,12 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Reading the elevation packs | Not recorded | Not recorded | Not recorded | Not recorded | |
 | The laid-out surface and its border distances | Not recorded | Not recorded | 1 | Not recorded | |
 | Picking on the raised ground | Not recorded | Not recorded | 1 | Not recorded | |
-| Raised terrain and the scrolling camera | Not recorded | Not recorded | 1 | Not recorded | |
+| Raised terrain and the scrolling camera | Not recorded | Not recorded | 2 | Not recorded | |
 | Territory, fog and selection | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Coins, trees and the route across 180 degrees | Not recorded | Not recorded | 1 | Not recorded | |
-| A battle on the raised ground | 0 | 0 | 1 | 0 | |
-| The test panel | 0 | 0 | 1 | 0 | |
-| Frame time measurement and the exported map | 1 | 0 | 1 | 0 | |
+| A battle on the raised ground | 0 | 0 | 2 | 0 | |
+| The test panel | 0 | 0 | 2 | 0 | |
+| Frame time measurement and the exported map | 1 | 0 | 2 | 0 | |
 | Documents of the map proof | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Border, color and projection changes after the first trial | 1 | 1 | 0 | 1 | |
 

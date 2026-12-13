@@ -170,7 +170,7 @@ The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as i
 
 The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once. It does end visibly at the north and south. A regional map can be seen whole. The minimap still shows the whole map.
 
-Turning the camera never changes the zoom. The zoom limits follow the window's shape. The map proof fixes the camera's tilt at 55 degrees, and whether a player can change it is under Open Questions.
+Turning the camera never changes the zoom. The zoom limits follow the window's shape, and so does the view that Home returns to. The map proof fixes the camera's tilt at 55 degrees, and whether a player can change it is under Open Questions.
 
 The user accepted this camera and the look of the map on December 12, 2026, in the map proof ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2). The proof's test panel in the top left corner is temporary and not part of this specification.
 
@@ -296,6 +296,6 @@ Decided on December 11, 2026, and recorded in [multiplayer-v1.md](multiplayer-v1
 ## Open Questions
 
 - **Does the player tilt the camera?** The Settings row above lists a camera tilt. The map proof fixes it at 55 degrees, which the user accepted on December 12, 2026, and the tests that relief hides no token hold for that angle only. Decide whether the setting stays, and its range, before Settings is built.
-- **What does the player see while a map loads?** The map proof shows one line of text, and the global map takes about 30 seconds from the start of the program to the first picture on the development machine. Decide whether a match needs a loading screen, before the map scene of G4.1 is built.
+- **What does the player see while a map loads?** The map proof shows one line of text, and the global map takes 20 to 30 seconds from the start of the program to the first picture on the development machine. Decide whether a match needs a loading screen, before the map scene of G4.1 is built.
 
 Add one here when the spec is silent or ambiguous.

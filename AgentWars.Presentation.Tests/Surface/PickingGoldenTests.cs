@@ -23,15 +23,25 @@ public sealed class PickingGoldenTests
     /// </remarks>
     private readonly MapFixture _maps;
 
-    /// <summary>Takes the shared fixture.</summary>
+    /// <summary>The test output.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets xunit pass the collection fixture.</para>
+    /// <para>Purpose: Reports the counts that the documents quote.</para>
+    /// <para>When to use: By the checks.</para>
+    /// <para>Expected outcome: The writer that xunit supplies.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly ITestOutputHelper _output;
+
+    /// <summary>Takes the shared fixture and the test output.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets xunit pass the collection fixture and the output.</para>
     /// <para>When to use: Called by xunit.</para>
     /// <para>Expected outcome: A test object.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="maps">The fixture.</param>
-    public PickingGoldenTests(MapFixture maps) => _maps = maps;
+    /// <param name="output">The test output.</param>
+    public PickingGoldenTests(MapFixture maps, ITestOutputHelper output) => (_maps, _output) = (maps, output);
 
     /// <summary>Builds a surface, checks it at both exaggerations, and asserts the counts.</summary>
     /// <remarks>
@@ -59,7 +69,7 @@ public sealed class PickingGoldenTests
         {
             DrawnGround ground = baseGround.WithExaggeration(ExaggerationTable.Factor(setting, resolution, battle: false));
             PickingCounts counts = PickingChecker.Run(ground, points);
-            Console.Error.WriteLine(counts.Describe($"{mapId} {projection.GetType().Name} {setting}"));
+            _output.WriteLine(counts.Describe($"{mapId} {projection.GetType().Name} {setting}"));
             Assert.Empty(counts.Wrong);
             Assert.True(counts.PointsChecked >= 0.85 * counts.Points, $"{counts.PointsChecked} of {counts.Points} points");
             Assert.True(counts.TiltedKept >= 0.80 * counts.TiltedRays, $"{counts.TiltedKept} of {counts.TiltedRays} tilted rays");

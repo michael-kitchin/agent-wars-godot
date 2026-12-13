@@ -55,7 +55,7 @@ public sealed partial class MapView : Node3D
 
     /// <summary>The cancellation of the load.</summary>
     /// <remarks>
-    /// <para>Purpose: A newer request or closing cancels an older load.</para>
+    /// <para>Purpose: Closing the program cancels the running load.</para>
     /// <para>When to use: By the load.</para>
     /// <para>Expected outcome: Cancelled on exit.</para>
     /// <para>Exceptions: None.</para>
@@ -517,7 +517,7 @@ public sealed partial class MapView : Node3D
     /// <remarks>
     /// <para>Purpose: Frees the battle scene and restores the map and the camera as they were.</para>
     /// <para>When to use: From the panel.</para>
-    /// <para>Expected outcome: The strategic map is shown with its old view. Does nothing when no battle is open.</para>
+    /// <para>Expected outcome: The strategic map is shown with its old view and selection. Does nothing when no battle is open.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void CloseBattle()
@@ -533,7 +533,7 @@ public sealed partial class MapView : Node3D
         _strategic.Terrain.ProcessMode = ProcessModeEnum.Inherit;
         _scene = _strategic;
         _rig.Restore(_strategicCamera);
-        _info.Text = string.Empty;
+        Select(_strategic.Selected);
     }
 
     /// <summary>Loads another map.</summary>

@@ -166,7 +166,8 @@ public sealed partial class MapTestPanel : PanelContainer
         _relief.Select(1);
         _reliefText = new Label();
         box.AddChild(_reliefText);
-        _slider = new HSlider { MinValue = 1, MaxValue = MaxFactor, Step = 0.5, Value = 10, CustomMinimumSize = new Vector2(220f, 0f) };
+        // A focused slider takes the Home key for itself, which would flatten the relief instead of resetting the camera.
+        _slider = new HSlider { FocusMode = FocusModeEnum.None, MinValue = 1, MaxValue = MaxFactor, Step = 0.5, Value = 10, CustomMinimumSize = new Vector2(220f, 0f) };
         _slider.ValueChanged += value =>
         {
             if (!_updating)

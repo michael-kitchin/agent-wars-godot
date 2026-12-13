@@ -26,15 +26,25 @@ public sealed class BattleAreaTests
     /// </remarks>
     private readonly MapFixture _maps;
 
-    /// <summary>Takes the shared fixture.</summary>
+    /// <summary>The test output.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets xunit pass the collection fixture.</para>
+    /// <para>Purpose: Reports the counts that the documents quote.</para>
+    /// <para>When to use: By the checks.</para>
+    /// <para>Expected outcome: The writer that xunit supplies.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly ITestOutputHelper _output;
+
+    /// <summary>Takes the shared fixture and the test output.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets xunit pass the collection fixture and the output.</para>
     /// <para>When to use: Called by xunit.</para>
     /// <para>Expected outcome: A test object.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="maps">The fixture.</param>
-    public BattleAreaTests(MapFixture maps) => _maps = maps;
+    /// <param name="output">The test output.</param>
+    public BattleAreaTests(MapFixture maps, ITestOutputHelper output) => (_maps, _output) = (maps, output);
 
     /// <summary>The pipeline's cases: a hex with its neighbours has 607 cells and a lone hex 343.</summary>
     /// <remarks>
@@ -148,7 +158,7 @@ public sealed class BattleAreaTests
             }
         }
 
-        Console.Error.WriteLine($"battle tiles: {points} boundary points, {missingCore} missing in core cells, {missingMargin} missing in margin cells");
+        _output.WriteLine($"battle tiles: {points} boundary points, {missingCore} missing in core cells, {missingMargin} missing in margin cells");
         Assert.Equal(0, missingCore);
         Assert.True(missingMargin < points / 100);
     }

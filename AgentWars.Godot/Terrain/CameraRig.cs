@@ -3,6 +3,30 @@ using Godot;
 
 namespace AgentWars.Godot.Terrain;
 
+/// <summary>The view that Home returns to.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps the name of the view instead of its distance, because the distance of the wide and middle views depends on the window's shape.</para>
+/// <para>When to use: Set when a map or battle opens, and turned into a pose on each press of Home.</para>
+/// <para>Expected outcome: An immutable record.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="View">The view name: wide, middle or close.</param>
+/// <param name="TargetX">The world X to look at.</param>
+/// <param name="TargetZ">The world Z to look at.</param>
+/// <param name="Turn">The rotation in degrees.</param>
+internal readonly record struct CameraHome(string View, double TargetX, double TargetZ, double Turn)
+{
+    /// <summary>Gives the pose of this view inside some limits.</summary>
+    /// <remarks>
+    /// <para>Purpose: After the window changed shape, the wide view still shows the whole region, and still stops before the ends of the world.</para>
+    /// <para>When to use: With the limits of the window's current shape.</para>
+    /// <para>Expected outcome: A pose inside the limits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="limits">The limits of the map and the window.</param>
+    public CameraPose PoseIn(CameraLimits limits) => CameraPose.ForView(View, limits, TargetX, TargetZ).Rotated(Turn);
+}
+
 /// <summary>The camera state of a map, saved while a battle is open.</summary>
 /// <remarks>
 /// <para>Purpose: Lets the camera return to the same view of the strategic map.</para>
@@ -13,9 +37,9 @@ namespace AgentWars.Godot.Terrain;
 /// <param name="WorldWidth">The map's width in world units.</param>
 /// <param name="WorldDepth">The map's depth in world units.</param>
 /// <param name="Wraps">Whether the map wraps.</param>
-/// <param name="Home">The pose that Home returns to.</param>
+/// <param name="Home">The view that Home returns to.</param>
 /// <param name="Pose">The pose when saved.</param>
-internal readonly record struct CameraState(double WorldWidth, double WorldDepth, bool Wraps, CameraPose Home, CameraPose Pose);
+internal readonly record struct CameraState(double WorldWidth, double WorldDepth, bool Wraps, CameraHome Home, CameraPose Pose);
 
 /// <summary>The map camera and its input.</summary>
 /// <remarks>
@@ -62,14 +86,14 @@ public sealed partial class CameraRig : Node3D
     /// </remarks>
     private CameraLimits? _limits;
 
-    /// <summary>The pose that Home returns to.</summary>
+    /// <summary>The view that Home returns to.</summary>
     /// <remarks>
-    /// <para>Purpose: The starting pose.</para>
+    /// <para>Purpose: The starting view.</para>
     /// <para>When to use: On Home.</para>
     /// <para>Expected outcome: Set by <see cref="Configure"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private CameraPose _home;
+    private CameraHome _home;
 
     /// <summary>The ground point that a drag grabbed, or null.</summary>
     /// <remarks>
@@ -164,8 +188,8 @@ public sealed partial class CameraRig : Node3D
     {
         UpdateAspect();
         _limits = new CameraLimits(worldWidth, worldDepth, wraps, _aspect);
-        _home = CameraPose.ForView(view, _limits, target.X, target.Z).Rotated(turn);
-        Apply(_home);
+        _home = new CameraHome(view, target.X, target.Z, turn);
+        Apply(_home.PoseIn(_limits));
     }
 
     /// <summary>Saves the camera state.</summary>
@@ -276,7 +300,7 @@ public sealed partial class CameraRig : Node3D
                 HandleDrag(motion, start);
                 break;
             case InputEventKey { Pressed: true, Keycode: Key.Home }:
-                Apply(_home.WithDistance(_home.Distance, _limits).ClampedTo(_limits));
+                Apply(_home.PoseIn(_limits));
                 break;
             default:
                 break;

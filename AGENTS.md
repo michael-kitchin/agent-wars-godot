@@ -128,7 +128,7 @@ Everything after `--` is an option as `name=value`:
 | `screenshot` | A file. Saves a picture and quits. It needs a window, and exits with 1 when the map or battle cannot be loaded |
 | `measure` | A file. Measures three views at 1,920 by 1,080, writes JSON and quits. When nothing could be measured it still exits with 0, so read `refusal` in the file |
 
-Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex. The global map takes about 30 seconds from start to first picture.
+Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex. The global map takes 20 to 30 seconds from start to first picture.
 
 A temporary panel in the top left corner switches the map and relief and opens a battle.
 

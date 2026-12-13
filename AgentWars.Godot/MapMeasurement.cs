@@ -279,7 +279,7 @@ public sealed partial class MapMeasurement : Node
     /// <remarks>
     /// <para>Purpose: The settings, the card, the viewport, the start-up time, the memory and each view's summary as JSON with invariant numbers.</para>
     /// <para>When to use: After the last view, or when the viewport has the wrong size.</para>
-    /// <para>Expected outcome: The file exists and the program quits.</para>
+    /// <para>Expected outcome: The file exists and the program quits, or an error is logged and it quits with code 1 when the file cannot be written.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="refusal">The reason that nothing was measured, or null.</param>
@@ -303,7 +303,18 @@ public sealed partial class MapMeasurement : Node
             views = _results,
         };
         string json = JsonSerializer.Serialize(result, JsonOptions).Replace("\r\n", "\n", StringComparison.Ordinal);
-        System.IO.File.WriteAllText(File, json + "\n");
+        try
+        {
+            System.IO.File.WriteAllText(File, json + "\n");
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            // Without this the program would stay open, and a script that waits for it would hang.
+            GameLog.Error(problem, "The measurement could not be written to {0}", File);
+            GetTree().Quit(1);
+            return;
+        }
+
         GameLog.Info("Measurement written to {0}: {1}", File, string.Create(CultureInfo.InvariantCulture, $"{_results.Count} views"));
         GetTree().Quit();
     }

@@ -294,7 +294,7 @@ The client lays everything out on one display frame, a grid of texels in a proje
 - **The world unit.** A strategic hex is 10 units wide on every map, and a battle cell about 10 units wide at its own resolution, so cameras, tokens and clearances have the same sizes everywhere.
 - **Projections.** The global and regional maps use Miller, which the user chose over Web Mercator on December 12, 2026. The frame converts between plane and world with one set of functions, so another cylindrical projection fits behind the same interface. A battle uses an azimuthal projection centered on its hex, which is true to scale at the center and has no seam anywhere.
 - **What a frame covers.** The global frame runs from pole to pole. A region's frame is the box of its hexes grown by 5% in degrees on each side, and never more than 360 degrees wide, so no ground is drawn twice. The box runs on to the pole for Eastern Europe, the one region whose hexes hold it.
-- **Texels.** The global frame is 8,192 by about 6,000 texels at zoom 5, and Western Europe about 1,400 by 1,500 at zoom 6. A battle frame has 1,024 texels along its longer side, cut from the battle level with smooth sampling.
+- **Texels.** The global frame is 8,192 by about 6,000 texels at zoom 5, and Western Europe about 1,400 by 1,300 at zoom 6. A battle frame has 1,024 texels along its longer side, cut from the battle level with smooth sampling.
 - **Cell numbers.** A texel stores the number of the cell it lies in, and a number is an index into the surface's cell list. The shader reads them. Picking does not, because a texel near an edge can hold points of two cells.
 
 ### Relief
@@ -355,7 +355,7 @@ The global map wraps east and west. The terrain is 16 columns, each a sixteenth 
 
 - **Zoom limit of the global map.** The zoom stops when the longest line across the camera's footprint reaches 0.9 of the world's width, so the east and west ends never show and the whole world is never on screen at once. That line has the same length at every rotation, so turning the camera never changes the zoom.
 - **Zoom limit of a regional map or a battle.** It does not wrap, and the limit lets the whole map fit.
-- **Window shape.** The limit is worked out again when the window changes shape.
+- **Window shape.** The limit is worked out again when the window changes shape. Home remembers the view, not its distance, so it shows a whole region again in a window of any shape.
 - **Far plane.** It sits 10% beyond the farthest ground in view and follows the distance and the window's shape. A fixed number would cut off the widest view of a large region in a tall window, which reaches more than 2,000 units.
 
 ### Battles
@@ -370,27 +370,29 @@ When a map or battle cannot be loaded, the client logs the error and shows one s
 
 ### Measured Frame Times
 
-Measured on December 12, 2026 on the development machine (NVIDIA GeForce GTX 1060 6 GB, Windows) by `measure=<file>`, after the border and color changes. Each of the 6 configurations was run twice.
+Measured on December 12, 2026 on the development machine (NVIDIA GeForce GTX 1060 6 GB, Windows) by `measure=<file>`, on the finished map. Each of the 8 configurations was run twice.
 
 - **Window:** borderless at exactly 1,920 by 1,080, with V-Sync and the frame cap off and no MSAA (FXAA only).
 - **Views:** three, for 5 seconds each after 60 warm-up frames, while the camera pans and turns. The global map's wide view is its widest allowed zoom, and a regional map's or a battle's is the whole map.
-- **Far plane:** a fixed 1,500 units. It has since been changed to follow the view, and the runs were not repeated.
 
 | Configuration | Wide, 99th percentile | Middle | Close |
 |---|---|---|---|
-| Global, Default | 11.4 to 12.2 ms | 10.0 ms | 8.2 to 8.3 ms |
-| Global, High | 11.2 to 11.3 ms | 10.2 ms | 8.2 to 8.3 ms |
-| Western Europe, Default | 9.1 to 9.4 ms | 11.6 to 11.7 ms | 8.6 to 8.8 ms |
-| Western Europe, High | 9.2 to 9.3 ms | 11.6 ms | 8.5 to 8.7 ms |
-| Battle at the Alps (Western Europe) | 8.1 to 8.2 ms | 9.8 to 9.9 ms | 6.1 to 6.2 ms |
-| Battle at the Himalaya (global) | 7.9 to 8.0 ms | 9.7 ms | 6.0 ms, and 16.6 ms in one run |
+| Global, Default | 11.3 to 12.6 ms | 10.1 to 10.2 ms | 8.3 ms |
+| Global, High | 11.7 to 11.9 ms | 10.3 to 10.4 ms | 8.3 ms |
+| Western Europe, Default | 9.1 ms | 11.6 to 13.0 ms | 8.3 to 8.4 ms |
+| Western Europe, High | 9.3 to 9.4 ms | 11.6 to 13.2 ms | 8.6 to 9.3 ms |
+| Eastern Europe, Default | 5.7 to 7.4 ms | 8.0 to 8.5 ms | 6.9 to 7.5 ms |
+| Eastern Europe, High | 5.8 ms | 7.8 ms | 6.6 ms |
+| Battle at the Alps (Western Europe) | 8.1 to 9.7 ms | 9.9 to 10.0 ms | 6.2 to 6.3 ms |
+| Battle at the Himalaya (global) | 7.8 to 8.3 ms | 9.7 ms | 6.0 to 6.3 ms |
 
-The target is a 99th percentile of at most 16.7 ms. Every value meets it on this machine, but the 16.6 ms of the first Himalaya battle run, with one frame at 33 ms, is on the line. The second run of it was 6.0 ms. Single frames reached 20 ms in some views.
+The target is a 99th percentile of at most 16.7 ms. Every value meets it on this machine, and the highest is 13.2 ms. Single frames were slower: one took 45 ms in the global map's wide view, and one 32 ms in Western Europe's close view.
 
-Earlier measurements explain two choices:
+Earlier measurements explain three choices:
 
-- **The border code** costs about 1.5 to 2 ms at the close view, because it reads the four texels around each pixel. Before it, the highest 99th percentile was 13.2 ms.
+- **The border code** costs about 1.5 to 2 ms at the close view, because it reads the four texels around each pixel. Before it, the highest 99th percentile was 13.2 ms, the same as now.
 - **The shadow distance** was 2.5 times the camera distance at first, which missed the target. Western Europe, then in Web Mercator, had a 99th percentile of 44 and 50 ms at its wide view, and a distance of 1.5 times fixed that. One run of the global map in Miller at High had 55 ms at its middle view, which three more runs at 1.5 times did not repeat.
+- **The far plane** was a fixed 1,500 units before it followed the view. The frame times did not change with it. One battle run had 16.6 ms at its close view then, with one frame at 33 ms, and no run since has repeated that.
 
 The same program exported to a folder outside the repository drew both maps and measured Western Europe at 7.3, 9.1 and 7.0 ms before the border and color changes.
 
@@ -398,10 +400,13 @@ Start time and memory have no target and are only reported:
 
 | Map | Start to first drawn map | Memory in use (working set) |
 |---|---|---|
-| Global | 28 to 35 seconds | 2.2 to 2.8 GB |
-| Western Europe | 8 seconds | 0.65 to 0.75 GB |
+| Global | 26 to 27 seconds | 2.2 to 2.3 GB |
+| Western Europe | 8 to 9 seconds | 0.65 to 0.7 GB |
+| Eastern Europe | 12 to 14 seconds | 1.2 GB |
 
-For the global map, about 5 seconds are map data and 16 seconds are the surface build, and none of it was optimized. A faster surface build is the first place to look if the wait matters.
+These are from the measured runs, where uncapped frames compete with the load for the processor. With V-Sync on, the global map loaded in about 20 seconds.
+
+For the global map, about 5 seconds are map data and 15 to 18 seconds are the surface build, and none of it was optimized. A faster surface build is the first place to look if the wait matters.
 
 ### What Stays Out of the Core
 

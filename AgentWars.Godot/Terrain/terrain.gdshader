@@ -1,5 +1,5 @@
 // Draws the raised ground of a map from three textures that the C# side builds.
-// Why this exists: one shader serves both projections, every map and every battle,
+// Why this exists: one shader serves every map and every battle,
 // because everything it reads is laid out on the display frame, not on the tiles.
 // What to expect: heights move the vertices, the fragment stage lights the slope
 // and draws hex borders from the distance stored in the cover texture.

@@ -5,6 +5,7 @@ from __future__ import annotations
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tools import export_client as export
 
@@ -159,6 +160,26 @@ class PrepareTests(unittest.TestCase):
         (Path(holder.name) / "a.txt").write_text("a")
         self.assertIn("--clean only", export.prepare_output(Path(holder.name), clean=True) or "")
         self.assertTrue((Path(holder.name) / "a.txt").exists())
+
+    def test_clean_removes_the_old_export(self) -> None:
+        """--clean leaves an empty folder."""
+        with tempfile.TemporaryDirectory() as dist, mock.patch.object(export, "is_cleanable", return_value=True):
+            target = Path(dist) / "windows"
+            (target / "data").mkdir(parents=True)
+            (target / "data" / "a.txt").write_text("a")
+            self.assertIsNone(export.prepare_output(target, clean=True))
+            self.assertEqual([], list(target.iterdir()))
+
+    def test_clean_keeps_an_export_that_is_in_use(self) -> None:
+        """When the program cannot be opened for writing, the reason comes back and every file stays."""
+        with tempfile.TemporaryDirectory() as dist, mock.patch.object(export, "is_cleanable", return_value=True):
+            target = Path(dist) / "windows"
+            target.mkdir()
+            (target / "a.txt").write_text("a")
+            (target / export.PROGRAM_NAME).write_bytes(b"x")
+            with mock.patch.object(Path, "open", side_effect=PermissionError("in use")):
+                self.assertIn("still open", export.prepare_output(target, clean=True) or "")
+            self.assertTrue((target / "a.txt").exists())
 
 
 if __name__ == "__main__":

@@ -23,15 +23,25 @@ public sealed class TokenVisibilityTests
     /// </remarks>
     private readonly MapFixture _maps;
 
-    /// <summary>Takes the shared fixture.</summary>
+    /// <summary>The test output.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets xunit pass the collection fixture.</para>
+    /// <para>Purpose: Reports the counts that the documents quote.</para>
+    /// <para>When to use: By the checks.</para>
+    /// <para>Expected outcome: The writer that xunit supplies.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly ITestOutputHelper _output;
+
+    /// <summary>Takes the shared fixture and the test output.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets xunit pass the collection fixture and the output.</para>
     /// <para>When to use: Called by xunit.</para>
     /// <para>Expected outcome: A test object.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="maps">The fixture.</param>
-    public TokenVisibilityTests(MapFixture maps) => _maps = maps;
+    /// <param name="output">The test output.</param>
+    public TokenVisibilityTests(MapFixture maps, ITestOutputHelper output) => (_maps, _output) = (maps, output);
 
     /// <summary>Checks every hex of a map at both exaggerations.</summary>
     /// <remarks>
@@ -78,7 +88,7 @@ public sealed class TokenVisibilityTests
             }
         }
 
-        Console.Error.WriteLine($"token visibility {mapId}: {checkedHexes} hex checks at 12 rotations, {skipped} left out beyond 84 degrees, {failures.Count} failures");
+        _output.WriteLine($"token visibility {mapId}: {checkedHexes} hex checks at 12 rotations, {skipped} left out beyond 84 degrees, {failures.Count} failures");
         Assert.Empty(failures.Take(10));
     }
 

@@ -155,14 +155,21 @@ def prepare_output(output: Path, clean: bool) -> str | None:
     When to use:
         Before exporting.
     What to expect:
-        None when the folder is ready, or a message saying why not.
+        None when the folder is ready, or a message saying why not. An old export whose program is still
+        open stays whole, because a running program cannot be opened for writing, and that is tried first.
     """
     if output.exists() and any(output.iterdir()):
         if not clean:
             return f"{output} is not empty. Use --clean to replace it."
         if not is_cleanable(output):
             return f"--clean only removes folders under {DIST_DIR}."
-        shutil.rmtree(output)
+        try:
+            for program in (output / PROGRAM_NAME, output / CONSOLE_PROGRAM_NAME):
+                if program.is_file():
+                    program.open("r+b").close()
+            shutil.rmtree(output)
+        except OSError as error:
+            return f"{output} could not be replaced. Is the exported program still open? {error}"
     output.mkdir(parents=True, exist_ok=True)
     return None
 
@@ -174,7 +181,7 @@ def run_godot(godot_path: str, arguments: list[str], time_limit: int) -> tuple[s
     When to use:
         For the export and for the start check.
     What to expect:
-        An exit code of -1 and the text so far when the time limit passes.
+        An exit code of -1 and the text so far when the time limit passes, or a message when the program cannot start.
     """
     try:
         result = subprocess.run(
@@ -191,6 +198,8 @@ def run_godot(godot_path: str, arguments: list[str], time_limit: int) -> tuple[s
         if isinstance(text, bytes):
             text = text.decode("utf-8", errors="replace")
         return f"{text}\nTimed out after {time_limit} seconds.", -1
+    except OSError as error:
+        return f"Could not start {godot_path}: {error}", -1
     return result.stdout + "\n" + result.stderr, result.returncode
 
 
