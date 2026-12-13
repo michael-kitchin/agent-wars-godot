@@ -23,7 +23,7 @@ public sealed class HostSessionLifecycleTests(MapFixture maps) : IClassFixture<M
     [Fact]
     public async Task CommanderThatNeverFinishesDoesNotStopTheMatch()
     {
-        await using var harness = new SessionTestHarness(maps.Map, "AA", turnLimit: 3, commander: new NeverFinishingCommander());
+        await using var harness = new SessionTestHarness(maps.Map, "AA", turnLimit: 3, commander: new NeverFinishingCommander(), commanderDeadline: TimeSpan.FromMilliseconds(100));
 
         MatchState final = await harness.Running;
 
