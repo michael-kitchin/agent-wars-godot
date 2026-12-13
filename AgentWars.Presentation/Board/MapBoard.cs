@@ -135,11 +135,24 @@ public sealed class MapBoard
         ImmutableArray<UnitPile> piles =
         [
             .. units.GroupBy(unit => unit.Cell)
-                .Select(group => new UnitPile(group.Key, [.. group.OrderBy(unit => OwnerRank(unit.Owner, viewer)).ThenBy(unit => TypeRank(unit.Type)).ThenBy(unit => unit.DisplayOrder).ThenBy(unit => unit.Id)]))
+                .Select(group => PileOf(group.Key, group, viewer))
                 .OrderBy(pile => pile.Cell),
         ];
         return new MapBoard(map, viewer, view, piles);
     }
+
+    /// <summary>Orders units into the pile of one hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The board and the playback script must order a pile the same way.</para>
+    /// <para>When to use: By <see cref="Create"/> and by the playback script.</para>
+    /// <para>Expected outcome: A pile ordered by owner, type, number and ID.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    /// <param name="units">The units in it.</param>
+    /// <param name="viewer">The viewer, or null.</param>
+    internal static UnitPile PileOf(HexCell cell, IEnumerable<BoardUnit> units, SeatId? viewer) =>
+        new(cell, [.. units.OrderBy(unit => OwnerRank(unit.Owner, viewer)).ThenBy(unit => TypeRank(unit.Type)).ThenBy(unit => unit.DisplayOrder).ThenBy(unit => unit.Id)]);
 
     /// <summary>Gives the pile of a hex.</summary>
     /// <remarks>

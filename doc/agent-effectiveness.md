@@ -182,3 +182,4 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Faster terrain build, measured | 3 | 0 | 0 | 0 | |
 | Order checks and drafts in the client | 3 | 0 | 0 | 0 | |
 | Panel, console, top bar and new-game models | 2 | 0 | 0 | 0 | |
+| The playback timeline | 3 | 1 | 0 | 0 | |

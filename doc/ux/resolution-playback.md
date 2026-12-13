@@ -99,4 +99,4 @@ None.
 
 ## Code Entry Points
 
-Filled in when the code is built: `PlaybackScript`, `PlaybackPhase` and `DiceChips` in `AgentWars.Presentation/Playback`, `PlaybackRunner` in `AgentWars.Godot/Play`, `TurnPlaybacks` in `AgentWars.Core/Turns`.
+`PlaybackScript`, `PlaybackPhase`, `DiceChips` and `HeldOrders` in `AgentWars.Presentation/Playback`, `TurnPlaybacks` in `AgentWars.Core/Turns`. `PlaybackRunner` in `AgentWars.Godot/Play` is filled in when the client draws playback.
