@@ -84,6 +84,11 @@ internal static class RangedFire
             return;
         }
 
+        foreach (IGrouping<HexCell, MatchUnit> firing in attackers.GroupBy(unit => unit.Cell))
+        {
+            ledger.Shots.Add(new ShotRecord(owner, firing.Key, target, firing.All(unit => unit.Type == UnitType.Air), false));
+        }
+
         List<MatchUnit> defenders = [.. listed.Where(unit => unit.Cell == target && unit.Owner != owner && !removed.Contains(unit.Id))];
         if (defenders.Count == 0)
         {
@@ -105,7 +110,13 @@ internal static class RangedFire
         List<Owner> returnHits = [];
         foreach (MatchUnit defender in defenders.Where(unit => CombatValues.RollsInCombat(unit.Type)))
         {
-            if (CanReturnFire(ledger, defender, attackers.Select(unit => unit.Cell))
+            bool canFire = CanReturnFire(ledger, defender, attackers.Select(unit => unit.Cell));
+            if (canFire)
+            {
+                RecordReturnFire(ledger, defender, attackers);
+            }
+
+            if (canFire
                 && DieRolling.Roll(ledger, ledger.RangedDice, new RollSource(DieRollKind.ReturnFire, defender.Owner, defender.Type, defender.Cell), RollNumbers.Ranged(ledger, defender, 0)))
             {
                 returnHits.Add(defender.Owner);
@@ -162,6 +173,25 @@ internal static class RangedFire
             {
                 FortificationCombat.Strip(ledger, target);
             }
+        }
+    }
+
+    /// <summary>Writes down the lines of one defender's return fire for the playback.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference draws a line from the defender's hex to each attacker hex that the defender can reach. This only reads results.</para>
+    /// <para>When to use: By <see cref="Fight"/>, for a defender that rolled return fire.</para>
+    /// <para>Expected outcome: One row for each attacker hex in the defender's range, not the defender's own hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The ledger.</param>
+    /// <param name="defender">The defender that rolled.</param>
+    /// <param name="attackers">The attackers it can hit.</param>
+    private static void RecordReturnFire(CombatLedger ledger, MatchUnit defender, List<MatchUnit> attackers)
+    {
+        int range = defender.Type == UnitType.Air ? CombatValues.AirStrikeRange : CombatValues.WeaponRange(defender.Type);
+        foreach (HexCell cell in attackers.Select(unit => unit.Cell).Distinct().Where(cell => cell != defender.Cell && HexRange.IsWithin(defender.Cell, cell, range)))
+        {
+            ledger.Shots.Add(new ShotRecord(defender.Owner, defender.Cell, cell, defender.Type == UnitType.Air, true));
         }
     }
 

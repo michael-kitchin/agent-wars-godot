@@ -33,6 +33,7 @@ internal static class TurnMovement
     public static void Resolve(CombatLedger ledger, IReadOnlyList<UnitMove> moves, IReadOnlyList<FerryOrder> ferries, IRandomSources random)
     {
         GameLog.Debug("Moving {0} units and flying {1} ferries", moves.Count, ferries.Count);
+        ImmutableArray<MatchUnit> atStart = ledger.State.Units;
         (ImmutableArray<HeadOnRecord> contacts, HashSet<UnitId> cancelled) = HeadOnContact.Resolve(ledger.State, Movers(ledger.State, moves), random);
         ledger.HeadOnContacts = contacts;
         List<UnitMove> kept = [.. moves.Where(move => !cancelled.Contains(move.Unit))];
@@ -44,6 +45,29 @@ internal static class TurnMovement
         }
 
         ledger.State = Cargo.Follow(ledger.State);
+        RecordMoves(ledger, atStart);
+    }
+
+    /// <summary>Writes down each unit that changed hex during the stage, for the playback.</summary>
+    /// <remarks>
+    /// <para>Purpose: Comparing the hex at the start with the hex at the end catches marches, ferries and cargo that moved with its carrier. Only a ferry has a path. This only reads results.</para>
+    /// <para>When to use: At the end of <see cref="Resolve"/>.</para>
+    /// <para>Expected outcome: One row for each unit whose hex changed, in the order of the units at the start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The ledger.</param>
+    /// <param name="atStart">The units before the stage.</param>
+    private static void RecordMoves(CombatLedger ledger, ImmutableArray<MatchUnit> atStart)
+    {
+        Dictionary<UnitId, MatchUnit> atEnd = ledger.State.Units.ToDictionary(unit => unit.Id);
+        foreach (MatchUnit before in atStart)
+        {
+            if (atEnd.TryGetValue(before.Id, out MatchUnit? after) && after.Cell != before.Cell)
+            {
+                ImmutableArray<HexCell> path = ledger.Ferries.FirstOrDefault(ferry => ferry.Unit == before.Id)?.Path ?? [];
+                ledger.UnitMoves.Add(new UnitMoveRecord(before.Id, before.Owner, before.Cell, after.Cell, path));
+            }
+        }
     }
 
     /// <summary>Lists the units whose order leads to another hex.</summary>
