@@ -37,6 +37,9 @@ internal sealed partial class MatchMap : Node3D
     /// <summary>The view name that the opening frame uses.</summary>
     private string _view = "middle";
 
+    /// <summary>The layer that draws order lines.</summary>
+    private OrderLayer _orders = null!;
+
     /// <summary>The input that turns clicks into a selection.</summary>
     private MapInput _input = null!;
 
@@ -57,6 +60,15 @@ internal sealed partial class MatchMap : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public MapInput Input => _input;
+
+    /// <summary>The layer that draws the lines of orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: The order input shows its lines and the reach outline through it.</para>
+    /// <para>When to use: After <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The match's one order layer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public OrderLayer Orders => _orders;
 
     /// <summary>Builds the scene from loaded content.</summary>
     /// <remarks>
@@ -80,6 +92,8 @@ internal sealed partial class MatchMap : Node3D
         _marks = new MarkLayer(_scene.Terrain);
         _scene.AddLayer(_units);
         _scene.AddLayer(_marks);
+        _orders = new OrderLayer(_scene.Terrain);
+        _scene.AddLayer(_orders);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, view, (0.0, 0.0), turn);
         _view = string.Equals(view, "wide", StringComparison.Ordinal) ? "middle" : view;

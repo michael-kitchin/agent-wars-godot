@@ -140,6 +140,15 @@ public sealed partial class CameraRig : Node3D
     /// </remarks>
     private bool _pressedTwice;
 
+    /// <summary>When and where the last left press was, unless it was itself a double-click.</summary>
+    /// <remarks>
+    /// <para>Purpose: Injected and fast presses do not always carry the engine's double-click flag, so the rig also treats a press within 400 ms and 6 pixels of the last as the second of a double-click.</para>
+    /// <para>When to use: Set and read on each left press.</para>
+    /// <para>Expected outcome: Null after a double-click.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private (long Ms, Vector2 At)? _lastPress;
+
     /// <summary>The fraction of the camera's distance that a pan key moves the target each second.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the pan keys cover the same share of the view at every zoom.</para>
@@ -390,7 +399,9 @@ public sealed partial class CameraRig : Node3D
         if (button.Pressed)
         {
             _pressedAt = button.Position;
-            _pressedTwice = button.DoubleClick;
+            long now = (long)Time.GetTicksMsec();
+            _pressedTwice = button.DoubleClick || (_lastPress is { } last && now - last.Ms <= 400 && Math.Abs(button.Position.X - last.At.X) <= 6f && Math.Abs(button.Position.Y - last.At.Y) <= 6f);
+            _lastPress = _pressedTwice ? null : (now, button.Position);
             _moved = false;
             Pressed?.Invoke(PressOf(button));
             _grabbed = GroundUnder(button.Position);

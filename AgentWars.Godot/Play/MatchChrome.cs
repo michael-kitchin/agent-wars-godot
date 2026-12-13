@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
@@ -96,6 +97,24 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     public OrderDrafts Drafts { get; set; } = OrderDrafts.Empty;
 
+    /// <summary>The target that the strike list shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: The order input reads it when a strike is placed.</para>
+    /// <para>When to use: Read when planning.</para>
+    /// <para>Expected outcome: Units until another is chosen.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public StrikeTarget StrikeTarget => _panel.StrikeTarget;
+
+    /// <summary>Raised when a cancel control of the selection panel or the Orders tab is pressed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The order input cancels the unit's order.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the unit and whether the order is a draft.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<UnitId, bool>? OrderCancelled;
+
     /// <summary>Raised when a mercenary's dismissal is confirmed.</summary>
     /// <remarks>
     /// <para>Purpose: The game client sends the edit.</para>
@@ -122,6 +141,9 @@ internal sealed partial class MatchChrome : Control
         AddChild(_toast);
         AddChild(_popups);
         _panel.DismissPressed += OnDismissPressed;
+        _panel.OrderCancelRequested += unit => OrderCancelled?.Invoke(unit, Drafts.Has(unit));
+        _console.Orders.CancelPressed += row => OrderCancelled?.Invoke(row.Unit, row.IsDraft);
+        _console.Orders.RowPressed += unit => _input?.Select(UnitSelection.Of([unit]));
         _popups.Closed += () => _calloutPile = null;
         _toast.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterTop);
         _toast.OffsetTop = 84f;
@@ -241,7 +263,9 @@ internal sealed partial class MatchChrome : Control
             _input.Enabled = ready.Mode is ReadyMode.Ready or ReadyMode.AiThinking;
         }
         ImmutableArray<SeatReadiness> active = [.. readiness.Where(seat => !seat.IsKnockedOut && seat.Seat != _viewer)];
-        _console.Show(_viewer is null, 0, _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
+        ImmutableArray<ImmutableArray<OrderRow>> groups = OrderRows.Of(_map, _view, Drafts);
+        _console.Orders.Show(groups, _atlas ?? FlagAtlas.Load(_map));
+        _console.Show(_viewer is null, OrderRows.CountOf(groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
     }
 
     /// <summary>Opens the stack callout for a pile.</summary>

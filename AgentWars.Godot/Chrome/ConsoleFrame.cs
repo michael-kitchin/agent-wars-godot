@@ -34,6 +34,9 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// <summary>The rail's buttons.</summary>
     private readonly VBoxContainer _rail = new();
 
+    /// <summary>The list of queued orders.</summary>
+    private readonly OrdersTab _orders = new() { Name = "OrdersTab" };
+
     /// <summary>Docks the console and builds the panel.</summary>
     /// <remarks>
     /// <para>Purpose: Anchors to the right edge below the top bar and stops mouse input, so a click on it never reaches the map.</para>
@@ -51,6 +54,10 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         content.AddChild(_title);
         content.AddChild(_subtitle);
         content.AddChild(_commanders);
+        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, CustomMinimumSize = new Vector2(0f, 260f), SizeFlagsVertical = SizeFlags.ExpandFill };
+        _orders.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        scroll.AddChild(_orders);
+        content.AddChild(scroll);
         var margin = new MarginContainer();
         margin.AddThemeConstantOverride("margin_left", 12);
         margin.AddThemeConstantOverride("margin_top", 12);
@@ -73,6 +80,15 @@ internal sealed partial class ConsoleFrame : HBoxContainer
 
         Refresh();
     }
+
+    /// <summary>The list of queued orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chrome fills it and listens to its presses.</para>
+    /// <para>When to use: Read once after the frame is built.</para>
+    /// <para>Expected outcome: The Orders tab's list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public OrdersTab Orders => _orders;
 
     /// <summary>Shows what a view says.</summary>
     /// <remarks>

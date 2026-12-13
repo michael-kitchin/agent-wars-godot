@@ -33,6 +33,18 @@ internal sealed partial class MapInput : Node
     /// <param name="Shift">Whether Shift was held.</param>
     private sealed record PendingClick(ClickAction Action, long DueMs, Vector2 Anchor, UnitPile Pile, bool Shift);
 
+    /// <summary>A double-click, with what the order input needs to plan from it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries the hex that was double-clicked, whether a coin was hit, and the selection from the start of the gesture.</para>
+    /// <para>When to use: Passed to <see cref="DoubleClickHandler"/>.</para>
+    /// <para>Expected outcome: An immutable record.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Cell">The hex of the double-click.</param>
+    /// <param name="OnCoin">Whether the click hit a coin.</param>
+    /// <param name="Selection">The units selected when the gesture began.</param>
+    public sealed record DoubleClick(HexCell Cell, bool OnCoin, ImmutableArray<UnitId> Selection);
+
     /// <summary>The camera rig that reports the presses.</summary>
     private readonly CameraRig _rig;
 
@@ -104,6 +116,36 @@ internal sealed partial class MapInput : Node
     /// </remarks>
     public event Action? CalloutCancelled;
 
+    /// <summary>Decides what a double-click does.</summary>
+    /// <remarks>
+    /// <para>Purpose: Planning an order is not this class's job. The handler returns true when it used the double-click, so no lone unit is selected by it.</para>
+    /// <para>When to use: Set once by the order input.</para>
+    /// <para>Expected outcome: Null means no double-click plans anything.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<DoubleClick, bool>? DoubleClickHandler { get; set; }
+
+    /// <summary>Raised when the hex under the pointer changes while units are selected and no aim is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The order input shows the route that a double-click would order. It works the route out only when the pointer enters another hex.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the new hex, or null when the preview should stop.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<HexCell?>? HoverChanged;
+
+    /// <summary>The hex under the pointer for the hover preview, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: The order input rebuilds the preview from it after the selection changes.</para>
+    /// <para>When to use: Read at any time.</para>
+    /// <para>Expected outcome: Null while no preview applies.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HexCell? Hover { get; private set; }
+
+    /// <summary>The mouse position that was last tested for the hover preview.</summary>
+    private Vector2 _lastMouse = new(-1f, -1f);
+
     /// <summary>This seat's selected units.</summary>
     /// <remarks>
     /// <para>Purpose: Drives the rings, the selection panel and later the orders.</para>
@@ -154,6 +196,35 @@ internal sealed partial class MapInput : Node
         {
             _pending = null;
             Act(pending);
+        }
+
+        UpdateHover();
+    }
+
+    /// <summary>Follows the pointer for the hover preview.</summary>
+    /// <remarks>
+    /// <para>Purpose: With units selected and no aim, the hex under the pointer is reported once per new hex. A pointer over a panel counts as no hex.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: <see cref="HoverChanged"/> is raised only when the hex changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void UpdateHover()
+    {
+        HexCell? hex = Hover;
+        if (!Enabled || Selection.IsEmpty || Aim != AimMode.None)
+        {
+            hex = null;
+        }
+        else if (GetViewport().GetMousePosition() is var mouse && mouse != _lastMouse)
+        {
+            _lastMouse = mouse;
+            hex = GetViewport().GuiGetHoveredControl() is null ? _scene.PickAt(_rig.RayAt(mouse)) : null;
+        }
+
+        if (hex != Hover)
+        {
+            Hover = hex;
+            HoverChanged?.Invoke(hex);
         }
     }
 
@@ -359,16 +430,16 @@ internal sealed partial class MapInput : Node
         }
 
         UnitPile? pile = coin is null ? null : _board.PileAt(cell);
+        if (press.DoubleClick && Enabled)
+        {
+            FinishDoubleClick(cell, pile is not null);
+            return;
+        }
+
         int selectable = pile?.Units.Count(IsSelectable) ?? 0;
         ClickAction action = MapGesture.Click(new ClickInput(Enabled, Aim != AimMode.None, pile is not null, press.Shift, selectable));
         if (action == ClickAction.Nothing)
         {
-            return;
-        }
-
-        if (press.DoubleClick)
-        {
-            FinishDoubleClick(cell);
             return;
         }
 
@@ -398,10 +469,21 @@ internal sealed partial class MapInput : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The hex of the second click.</param>
-    private void FinishDoubleClick(HexCell cell)
+    /// <param name="onCoin">Whether the click hit a coin.</param>
+    private void FinishDoubleClick(HexCell cell, bool onCoin)
     {
         PendingClick? pending = _pending;
         _pending = null;
+        if (DoubleClickHandler?.Invoke(new DoubleClick(cell, onCoin, Selection.Units.IsDefault ? [] : Selection.Units)) == true)
+        {
+            if (pending is { Action: ClickAction.OpenCallout })
+            {
+                CalloutCancelled?.Invoke();
+            }
+
+            return;
+        }
+
         SelectedHex = cell;
         if (pending is { Action: ClickAction.SelectSoleUnit })
         {

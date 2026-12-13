@@ -81,6 +81,9 @@ public sealed partial class GameClient : Node
     /// <summary>The interface over the match.</summary>
     private MatchChrome? _chrome;
 
+    /// <summary>The input that turns double-clicks and buttons into orders.</summary>
+    private OrderInput? _orders;
+
     /// <summary>The statuses of the last view that had them.</summary>
     private ImmutableArray<SeatStatus> _lastSeats = [];
 
@@ -394,6 +397,13 @@ public sealed partial class GameClient : Node
         _lobbyRoot.AddChild(_chrome);
         _chrome.Attach(_map.Input);
         _chrome.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
+        _orders = new OrderInput(started.Loaded.Map, _map.Input, _map.Orders, (edit, turn) => _session?.Edit(turn, edit), _chrome.Toast, () => _chrome.StrikeTarget);
+        _orders.DraftsChanged += () =>
+        {
+            _chrome.Drafts = _orders.Drafts;
+            _chrome.RefreshPanel();
+        };
+        _chrome.OrderCancelled += (unit, isDraft) => _orders.Cancel(unit, isDraft);
         _loading.Visible = false;
         GameLog.Info("Match on {0} started", started.Loaded.Map.Profile.Id);
     }
@@ -444,6 +454,7 @@ public sealed partial class GameClient : Node
         if (lastView is not null)
         {
             _lastSeats = seats;
+            _orders?.SetView(lastView, board!, viewer);
             _chrome?.Update(_loaded!.Map, lastView, board!, seats, viewer);
         }
     }
@@ -462,7 +473,7 @@ public sealed partial class GameClient : Node
         switch (press)
         {
             case ReadyPress.SendReady or ReadyPress.NextTurn:
-                _session?.Ready(turn, OrderDrafts.Empty.ToOrderSet());
+                _session?.Ready(turn, (_orders?.Drafts ?? OrderDrafts.Empty).ToOrderSet());
                 break;
             case ReadyPress.TakeBack:
                 _session?.Unready(turn);
