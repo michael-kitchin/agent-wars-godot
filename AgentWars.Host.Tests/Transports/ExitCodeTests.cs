@@ -49,7 +49,8 @@ public sealed class ExitCodeTests
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         limit.CancelAfter(TimeSpan.FromSeconds(60));
-        await using ChildProcess process = ChildProcess.Start("local", "--seats", "human,ai,human", "--map", "western_europe", "--turns", "3");
+        using var folder = new TemporaryFolder();
+        await using ChildProcess process = ChildProcess.Start("local", "--seats", "human,ai,human", "--map", "western_europe", "--turns", "3", "--matches", folder.Path);
 
         int code = await process.WaitForExitAsync(limit.Token);
 
@@ -57,5 +58,31 @@ public sealed class ExitCodeTests
         Assert.Contains(process.Output, line => line.Contains("seat1 finished 3 turns", StringComparison.Ordinal));
         Assert.Contains(process.Output, line => line.Contains("seat3 finished 3 turns", StringComparison.Ordinal));
         Assert.Contains(process.Output, line => line.Contains("Match finished after 3 turns", StringComparison.Ordinal));
+        Assert.Contains(process.Output, line => line.Contains("Match database: ", StringComparison.Ordinal));
+        Assert.Single(Directory.GetFiles(folder.Path, "*.sqlite"));
+    }
+
+    /// <summary>A match folder that cannot be made ends the program with code one and plays no turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a storage problem at the start is reported and ends the program.</para>
+    /// <para>When to use: Run it after a change to the program or the storage.</para>
+    /// <para>Expected outcome: Exit code 1, a line that names the folder, and no turn played.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task UnusableMatchFolderGivesCodeOneAndPlaysNoTurn()
+    {
+        using var folder = new TemporaryFolder();
+        string blocker = Path.Combine(folder.Path, "blocker");
+        await File.WriteAllTextAsync(blocker, "x", TestContext.Current.CancellationToken);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        limit.CancelAfter(TimeSpan.FromSeconds(60));
+        await using ChildProcess process = ChildProcess.Start("local", "--seats", "human,ai", "--map", "western_europe", "--turns", "3", "--matches", blocker);
+
+        int code = await process.WaitForExitAsync(limit.Token);
+
+        Assert.Equal(1, code);
+        Assert.Contains(process.Output, line => line.Contains(blocker, StringComparison.Ordinal));
+        Assert.DoesNotContain(process.Output, line => line.Contains("finished", StringComparison.Ordinal));
     }
 }

@@ -41,11 +41,29 @@ public sealed class RunnerOptionsTests
     [Fact]
     public void FullValidLineIsRead()
     {
-        RunnerOptions options = RunnerOptions.Parse(["local", "--seats", "human,ai,human", "--turns", "3", "--seed", "4294967295", "--map", "caribbean", "--data", "packs", "--log-level", "debug"]);
+        RunnerOptions options = RunnerOptions.Parse(["local", "--seats", "human,ai,human", "--turns", "3", "--seed", "4294967295", "--map", "caribbean", "--data", "packs", "--matches", "saved", "--log-level", "debug"]);
 
         Assert.Equal([SeatKind.Human, SeatKind.Ai, SeatKind.Human], options.Seats);
         Assert.Equal((3, 4294967295u, LogLevel.Debug), (options.Turns, options.Seed, options.LogLevel));
-        Assert.Equal(("caribbean", "packs"), (options.MapId, options.DataFolder));
+        Assert.Equal(("caribbean", "packs", "saved"), (options.MapId, options.DataFolder, options.MatchesFolder));
+        Assert.Equal("saved", RunnerOptions.Parse(["host", "--matches", "saved"]).MatchesFolder);
+        Assert.Null(RunnerOptions.Parse(["local"]).MatchesFolder);
+    }
+
+    /// <summary>The default folder is under the local application data folder.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the name of the folder, without creating it.</para>
+    /// <para>When to use: Run it after a change to where match files go.</para>
+    /// <para>Expected outcome: A path that ends with AgentWars and matches.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void DefaultMatchesFolderEndsWithAgentWarsAndMatches()
+    {
+        string folder = MatchesFolder.Default();
+
+        Assert.Equal("matches", Path.GetFileName(folder));
+        Assert.Equal("AgentWars", Path.GetFileName(Path.GetDirectoryName(folder)));
     }
 
     /// <summary>Each kind of bad line is refused.</summary>
@@ -84,6 +102,8 @@ public sealed class RunnerOptionsTests
     [InlineData("local --map atlantis")]
     [InlineData("local --map Caribbean")]
     [InlineData("local --data")]
+    [InlineData("local --matches")]
+    [InlineData("join --seat 2 --matches folder")]
     public void BadLineIsRefused(string line) =>
         Assert.Throws<FormatException>(() => RunnerOptions.Parse(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)));
 

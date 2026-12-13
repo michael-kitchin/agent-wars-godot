@@ -88,7 +88,7 @@ Development is agentic, as before: Cursor, a four-prompt cycle of plan, audit, i
 
 ## How I'm Shipping It
 
-Free builds on GitHub, source included, under the MIT license, for Windows, macOS and Linux. A free Steam build follows the GitHub release. No signing or monetization is planned. The terrain derived from EarthEnv consensus land cover is under a non-commercial license, so a paid build of any kind waits on permission from its authors or on replacement data ([licensing-and-data-v1.md](licensing-and-data-v1.md)).
+Free builds on GitHub, source included, under the MIT license, for Windows, Linux and macOS. The Windows and macOS builds are signed. A playable preview comes out before the full release ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), The Preview Release). A free Steam build follows the full release. No monetization is planned. The terrain derived from EarthEnv consensus land cover is under a non-commercial license, so a paid build of any kind waits on permission from its authors or on replacement data ([licensing-and-data-v1.md](licensing-and-data-v1.md)).
 
 ## What Success Looks Like
 

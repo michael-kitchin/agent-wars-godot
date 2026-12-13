@@ -52,7 +52,7 @@ Using another field from a source already in the table adds no new terms. A new 
 |---|---|---|---|
 | Electron | MIT (plus Chromium's notices) | Godot 4.7 .NET | MIT, plus the third-party components Godot bundles |
 | h3-js | Apache-2.0 | pocketken.H3 4.5.x | Apache-2.0 |
-| better-sqlite3 and SQLite | MIT; SQLite public domain | Microsoft.Data.Sqlite with SQLite | MIT; SQLite public domain |
+| better-sqlite3 and SQLite | MIT; SQLite public domain | Microsoft.Data.Sqlite 10.0.x with SQLitePCLRaw and SQLite | MIT; SQLitePCLRaw Apache-2.0; SQLite public domain |
 | fflate | MIT | `System.IO.Compression` in .NET | MIT (.NET) |
 | dotenv | BSD-2-Clause | .NET configuration or a small reader | MIT (.NET) or none |
 | Leaflet | BSD-2-Clause | Godot rendering | Covered by Godot |
@@ -87,7 +87,7 @@ The golden files are used only by tests. Those in `reference/h3/` are output of 
 The notices check is built. The release check is not.
 
 - **Notices check.** **Built:** `dotnet test AgentWars.Guardrails.Tests`. It reads `obj/project.assets.json` of the core, host and presentation projects (indirect packages included) and the client's Godot SDK version, and requires a section in `THIRD-PARTY-NOTICES.md` for each shipped package, with its version and the word `Copyright`. It also requires the fixed credits of the datasets and the data-generation tools. It replaces the reference's npm-based `notices:check`, which cannot find a new dataset on its own either: datasets get fixed entries in the test. Build first, so that the assets files exist. A vendored file or a new dataset needs a new entry in the test, because it cannot be found by itself.
-- **Release check.** Before each release, confirm that the export folder holds Godot's notices and the .NET notices for the exact versions shipped.
+- **Release check.** Before each release, the preview included, confirm that the export folder holds Godot's notices and the .NET notices for the exact versions shipped.
 
 ---
 

@@ -1,0 +1,61 @@
+using System.Globalization;
+
+namespace AgentWars.Core.Storage;
+
+/// <summary>The constants that make a match file recognizable.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps the application ID, the format version and the file name pattern in one place.</para>
+/// <para>When to use: By the match file when it creates a file, and by the reader when it checks one.</para>
+/// <para>Expected outcome: The same values for every file this build writes.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal static class MatchFileSettings
+{
+    /// <summary>The application ID, the letters AWGD. The reference uses a different one because neither program can read the other's file.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a match file from any other SQLite file before a table is read.</para>
+    /// <para>When to use: When a file is created and when it is read.</para>
+    /// <para>Expected outcome: A frozen number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int ApplicationId = 0x41574744;
+
+    /// <summary>The format version. Any later change to a table or a stored value raises it by one.</summary>
+    /// <remarks>
+    /// <para>Purpose: A program refuses a file that it would misread.</para>
+    /// <para>When to use: When a file is created and when it is read.</para>
+    /// <para>Expected outcome: 2. Nothing loads older files yet, so there is no migration.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int FormatVersion = 2;
+
+    /// <summary>The extension of a match file.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets other tools recognize the file as SQLite.</para>
+    /// <para>When to use: By <see cref="FileName"/>.</para>
+    /// <para>Expected outcome: A text that starts with a dot.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string Extension = ".sqlite";
+
+    /// <summary>The scenario the reference stores for a match between regions.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the meaning of <c>scenario_id</c> the same as in the reference.</para>
+    /// <para>When to use: When the fixed keys are written.</para>
+    /// <para>Expected outcome: A frozen text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string ScenarioId = "region_vs_region";
+
+    /// <summary>Builds a file name from the time and the match ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names a file so that files sort by time and two matches never share a name.</para>
+    /// <para>When to use: When a match file is created.</para>
+    /// <para>Expected outcome: <c>match-20260102T030405Z-{32 hex digits}.sqlite</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="now">The time in UTC.</param>
+    /// <param name="matchId">The match ID.</param>
+    public static string FileName(DateTimeOffset now, Guid matchId) =>
+        string.Create(CultureInfo.InvariantCulture, $"match-{now.UtcDateTime:yyyyMMdd'T'HHmmss'Z'}-{matchId:N}{Extension}");
+}

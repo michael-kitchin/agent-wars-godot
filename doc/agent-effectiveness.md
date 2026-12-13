@@ -64,6 +64,23 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Godot, project reference and notices checks | Not recorded | Not recorded | 1 | 0 | |
 | Pull request checks | Not recorded | Not recorded | 0 | 0 | |
 
+## G2.3 Model Calls and Storage
+
+The agents that built this milestone did not record their build-fix and runtime-error loops. The audit-fix cycles are from the first review of the whole milestone.
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| API keys, limits for each key and error text | Not recorded | Not recorded | 1 | Not recorded | |
+| The chat transport | Not recorded | Not recorded | 1 | Not recorded | |
+| The model list, capabilities and request choices | Not recorded | Not recorded | 0 | Not recorded | |
+| The OpenRouter client | Not recorded | Not recorded | 1 | Not recorded | |
+| The match file and its stored text | Not recorded | Not recorded | 1 | Not recorded | |
+| Tables for the map, seats, units and economy | Not recorded | Not recorded | 1 | Not recorded | |
+| Tables for orders, fog, hires and reports | Not recorded | Not recorded | 0 | Not recorded | |
+| The background writer | Not recorded | Not recorded | 1 | Not recorded | |
+| The host writes every match | Not recorded | Not recorded | 0 | Not recorded | |
+| The map under load | Not recorded | Not recorded | 1 | Not recorded | |
+
 ## G3.1 Match State, Maps and Scenarios
 
 | Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |

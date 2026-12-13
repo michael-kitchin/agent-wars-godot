@@ -1,3 +1,4 @@
+using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Map;
 using Godot;
 
@@ -30,7 +31,15 @@ internal static class MapLaunchActions
 
         if (options.Measure is string file)
         {
-            view.AddChild(new MapMeasurement { View = view, Options = options, File = file });
+            MapBusyLoad? load = null;
+            if (options.Busy is Uri address)
+            {
+                string[] starts = [ProjectSettings.GlobalizePath("res://"), System.IO.Path.GetDirectoryName(OS.GetExecutablePath()) ?? string.Empty];
+                load = new MapBusyLoad(address, PackFolderLocator.Find(starts), options.MapId);
+                load.Start();
+            }
+
+            view.AddChild(new MapMeasurement { View = view, Options = options, File = file, Load = load });
         }
     }
 }

@@ -66,7 +66,7 @@ The March research noted that no notable wargame had shipped on Electron, a narr
 
 ## Constraints on Fit
 
-- **Free forever.** A free Steam build follows the GitHub release. No signing or monetization is planned.
+- **Free forever.** A free Steam build follows the full GitHub release. No monetization is planned. The Windows and macOS builds are signed.
 - **Bring your own key.** Anyone who hosts or plays against AI commanders needs an OpenRouter account. A match with only human players needs none. The reference README puts a typical match with an inexpensive model at under a dollar; the host pays for every AI side in a networked match.
 - **Non-commercial data.** The terrain's land-cover source forbids commercial use of the application as distributed.
 - **Desktop only.** Godot's C# export does not target the web as of this writing.

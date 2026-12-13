@@ -67,6 +67,7 @@ An identifier may be renamed. A string value may not. When a C# property maps to
 | Standing-order and envelope action strings | `defend`, `march`, `pursue`, `patrol`, `hold_fire`, `assign_order`, `cancel_order` |
 | Prompt section headings | Strings that the prompt tests assert |
 | SQL tables and columns | `turn_number`, and the `res_s_` and `res_t_` prefixes |
+| Stored keys and values of the match file | `game_config` keys such as `victory_rule`, and the enum texts in `StoredText` |
 | OpenRouter fields and headers | `max_tokens`, `tool_calls`, `response_format`, `HTTP-Referer` |
 | Persisted JSON keys and generated pack names | Saved games, `data/generated/` JSON, `terrain_res1_naming.json` |
 | Godot names | Signal names, exported property names that a scene stores, and members that Godot calls by name |

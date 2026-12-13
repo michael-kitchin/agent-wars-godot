@@ -1,6 +1,6 @@
 # Architecture
 
-*Version 1.0, December 2026. Target design for the Godot port. The solution, the map packs and their loader, hex geometry, terrain cover rules, the match state with its opening units, the end of turn rules, movement, standing orders, fog of war, control, production, fortifications, credits, mercenaries, seat edits and seat views, a host that plays the real match, the guardrail checks and a proof of the 3D map are built. Combat, air power and weather are ported, and the AI's own order rules, cargo orders and tactical battles are not. The map proof draws any of the 24 maps with made-up units and territory and no host state, and the user has accepted its look. Sections that say "as built" describe the code, and the rest is target design.*
+*Version 1.0, December 2026. Target design for the Godot port. The solution, the map packs and their loader, hex geometry, terrain cover rules, the match state with its opening units, the end of turn rules, movement, standing orders, fog of war, control, production, fortifications, credits, mercenaries, seat edits and seat views, a host that plays the real match and writes it to a file, the OpenRouter client, the guardrail checks and a proof of the 3D map are built. Combat, air power and weather are ported, and the AI's own order rules, cargo orders and tactical battles are not. The map proof draws any of the 24 maps with made-up units and territory and no host state, and the user has accepted its look. Sections that say "as built" describe the code, and the rest is target design.*
 
 This document describes how the Godot port is put together: which projects exist, who owns the game state, how clients and the host talk, how work is split across threads, and how the port is checked against the reference build. The multiplayer rules that sit on top of this design are in [multiplayer-v1.md](multiplayer-v1.md). The phases that build it are in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md).
 
@@ -59,15 +59,16 @@ Anything in the table above that is not listed here is target design.
   - `Edits`, where `SeatEdits` applies one edit of a seat (standing orders, build queues, hires, dismissals) and checks one explicit move.
   - `Views`, where `MatchViewProjection` builds the view of one seat and `ViewJson` writes it.
   - `Commanders`, with the commander pool, the scripted commander and `ScriptedPlay`, the one scripted plan that the scripted AI seats and the scripted players share, with its fire in `ScriptedFire`.
+  - `ModelCalls`, with the OpenRouter client, and `Storage`, with the match file and its background writer (see Model Calls as Built and Storage as Built).
 
   Units fight: a whole turn runs missiles, strikes, drops, ranged fire, head-on contact, moves, ferries, melee and sieges before control.
-- **`AgentWars.Host`:** the session, the protocol, both transports and the console program.
+- **`AgentWars.Host`:** the session, the protocol, both transports and the console program. A hosted match writes its file through `MatchDatabase`.
 - **`AgentWars.Presentation`:** three folders of display logic that no rule reads.
   - `Map` aligns longitudes for a flat map, finds the longitude interval and bounding box of a set of hexes across the 180° meridian, and builds the extent key that tells the camera when to refit. The reference keeps the longitude it draws around in module variables. Here it is a `DrawReference` object that its owner holds, because several clients can share one process. It also holds the sample board, the territory looks, the battle area and the launch options of the map proof.
   - `Elevation` reads the elevation packs and samples heights.
   - `Surface` holds the display frame, the laid-out surface, the mesh layout, the drawn ground, picking, the camera's limits and footprint, and the placement of coins, trees and routes (see Map Rendering).
-- **`AgentWars.Godot`:** the map proof, a screen that draws the global map or a region as raised terrain. `Main` sets up the log and writes the ready line that the load check reads. `MapView` is the root of the map screen, `Terrain/` holds the terrain, the shader, the camera, the layers for cell looks, coins, trees and routes, and a loader that builds a map or a battle on a worker thread. `MapTestPanel` is a temporary panel for trying its settings, and `MapMeasurement` measures its frame times. It uses made-up units and territory, and it does not connect to a host yet.
-- **`tools/`:** `generated_packs.py` checks, unpacks and zips the map packs. The five pipelines are `terrain_pipeline`, `weather_pipeline`, `regional_pipeline`, `basemap_pipeline` and `naming_pipeline`, each with its own tests and README, and [terrain-pipeline.md](terrain-pipeline.md) describes what they build. `check_scene.py` is the load check of the Godot client: it runs the client headless and fails on an error line, a nonzero exit code or a missing ready line. `export_client.py` exports the client for Windows, copies the packs of the maps you name next to the program, starts it without a window, and then has it draw the first of those maps.
+- **`AgentWars.Godot`:** the map proof, a screen that draws the global map or a region as raised terrain. `Main` sets up the log and writes the ready line that the load check reads. `MapView` is the root of the map screen, `Terrain/` holds the terrain, the shader, the camera, the layers for cell looks, coins, trees and routes, and a loader that builds a map or a battle on a worker thread. `MapTestPanel` is a temporary panel for trying its settings, and `MapMeasurement` measures its frame times. `MapBusyLoad` runs model calls and saves during a measurement (see Measured Frame Times). It uses made-up units and territory, and it does not connect to a host yet.
+- **`tools/`:** `generated_packs.py` checks, unpacks and zips the map packs. The five pipelines are `terrain_pipeline`, `weather_pipeline`, `regional_pipeline`, `basemap_pipeline` and `naming_pipeline`, each with its own tests and README, and [terrain-pipeline.md](terrain-pipeline.md) describes what they build. `check_scene.py` is the load check of the Godot client: it runs the client headless and fails on an error line, a nonzero exit code or a missing ready line. `export_client.py` exports the client for Windows, copies the packs of the maps you name next to the program, starts it without a window, and then has it draw the first of those maps. `measure_busy_map.py` measures the map while the client makes model calls and saves.
 
 ### Project Boundaries
 
@@ -94,6 +95,48 @@ This keeps database marshaling and model calls off the UI's critical path, which
 - **Replay.** `ReplayRandomSources` plays a `RandomDrawLog` back, and fails when the code opens streams or draws in another order than the log. It is built, but no test runs a recorded turn with it. `ReplayedTurnTests` goes the other way: it plays with the seeded generator, remembers the draws, and compares them with the combat and head-on draws in `reference/recordings/combat/` and `reference/combat-rules/`.
 
 **Anti-pattern warning:** This needs a request queue and `async` methods, not an actor framework, a job system or a message bus. If a threading abstraction takes more than a page to explain, it is too big.
+
+### Model Calls as Built
+
+`AgentWars.Core/ModelCalls` holds the OpenRouter client. `OpenRouterClient` is the one type a commander needs: it takes a seat's `SeatModel` (its `ApiKey`, model, reasoning effort and provider sort) and a `ChatRequest`, and returns a completion or a described failure. No AI seat calls a model yet. Only the tests and the map's load check use the client, each with a scripted server on a loopback port and a fake key.
+
+- **Failures.** HTTP and network failures come back as text in the result. Only a cancelled call throws, with `OperationCanceledException`.
+- **Limits that belong to a key.** The client keeps one `KeyLimits` for each key, so what one key learns never affects a seat with another key. After a reply that says the account has insufficient credits, calls with that key fail at once for 60 seconds (`OutOfCreditsWindow`). A 402 that names an affordable reply size of at least 512 tokens (`MinMaxTokens`) lowers the size for that key, and the call is sent again once. `ForgetLimits` clears both.
+- **Time limits.** `ModelCallTimings` holds them, with the reference's values. One attempt may take 180 seconds, body included, and passing that is a timeout. A body that sends nothing for 15 seconds, or takes 180 seconds by itself, is a stall.
+- **Retries.** A network error and the statuses 408, 429, 502, 503 and 504 are retried once, after 0.3 to 1 second. A timeout, a stall and a cancellation are not retried, and neither is the model list. The reply is read in pieces as it arrives, and `stream: true` is never sent.
+- **One-time resends.** When a model rejects the required tool choice, the prompt cache mark or the response format, the call is sent again without it. When it rejects two user messages in a row, they are joined. `RequestFallbacks` decides and `ChatExchange` sends. `ModelCapabilities` remembers the rejection for that model in this client, along with the last model list.
+- **A key stays in memory.** `ApiKey` hides its text from `ToString`, and error texts and returned failure bodies have it replaced with `[API key]`. It is never written to a file, a log, the database or a save.
+
+### Storage as Built
+
+`AgentWars.Core/Storage` writes each match to its own SQLite file, with Microsoft.Data.Sqlite. Only `IMatchStore`, `MatchDatabase`, `MatchStateReader` and `MatchStorageException` are public.
+
+**When the host writes:**
+
+- **Every hosted match has a file.** `local` and `host` create it before the match starts, in `AgentWars/matches` under the local application data folder, or in the folder of `--matches`. The name holds the UTC time and the match ID, the host logs the path, and nothing deletes old files. A joiner writes none.
+- **Each turn.** `HostSession` stores the opening state and the state after each resolved turn, the last one included. The runner closes the file after the match ends, fails or is cancelled.
+- **Failures.** A match whose file cannot be created does not start. A write that fails later rolls back and is logged, the match plays on, and the next store, flush, copy or close writes the newest state.
+
+**How it writes:**
+
+- **One writer.** `MatchDatabase` owns the connection on one background loop. `Store` puts the state in a single slot and returns at once. Only the newest state waits, so a turn can be skipped when turns finish faster than they are written.
+- **Whole state, one transaction.** Each write replaces the rows of every table, so the file always holds one complete turn. The map's `hexes` and the fixed `game_config` keys (match ID, scenario and program version) are written once, when the file is created.
+- **One program at a time.** The file is locked exclusively while it is open, so read it after the match or from a copy. `SaveCopyAsync` writes what is waiting, then copies through the writer's own connection with SQLite's online backup.
+
+**What the file holds:**
+
+- **The reference's tables.** Only the tables for state that the port already has exist, with the reference's names and columns. `seat_order` goes to six instead of four, and hexes in the details of an order are H3 cell text. State without a column in the reference is in `game_config`.
+- **Combat state.** A damaged cell has `is_rubble` in `res_t_feature_overrides`, with only the features it still has. Units aboard are in `unit_transport_assignments`, whose `naval_unit_id` column also names air carriers, as in the reference. The four bonuses and the start month are `game_config` keys.
+- **Its own format.** The `application_id` is `AWGD` and the `user_version` is 2 (`MatchFileSettings`), so the port and the reference cannot open each other's files. Raise the version when a table or a stored value changes. Enums are stored as fixed text (`StoredText` and `StoredCombatText`), never as numbers.
+- **Reading.** `MatchStateReader` rebuilds the `MatchState` from a file of the same version and map. When a crash stopped a write, SQLite first undoes it from the journal beside the file, so keep the two together. Only tests use it: the host cannot load a match yet.
+
+**Adding state to a match:** a new member of `MatchState`, or of a type it holds, needs three things.
+
+1. A column or table, as a class in `Storage/Tables` with one line in `MatchTables.All`, or a group of `game_config` keys with one line in `ConfigGroups.All`.
+2. Different values in the samples of `StoredStates`.
+3. A higher `user_version`.
+
+`StoredStateCoverageTests` names a member that has the same value in every sample, and a member that does not survive a write and a read.
 
 ---
 
@@ -413,6 +456,8 @@ Start time and memory have no target and are only reported:
 These are from the measured runs, where uncapped frames compete with the load for the processor. With V-Sync on, the global map loaded in about 20 seconds.
 
 For the global map, about 5 seconds are map data and 15 to 18 seconds are the surface build, and none of it was optimized. A faster surface build is the first place to look if the wait matters.
+
+**Under load.** `python -m tools.measure_busy_map` measures the same three views while the client sends model calls to a server on a loopback port and saves a copy of a six-seat match file twice a second, both on the thread pool. On the GTX 1060 at 1,920 by 1,080 the worst frame of any view on the global map and Western Europe was 15.3 ms when run from the project and 12.3 ms in the exported client. The limit is 100 ms. The calls and saves do not touch Godot's main thread, which only reads their counters.
 
 ### What Stays Out of the Core
 

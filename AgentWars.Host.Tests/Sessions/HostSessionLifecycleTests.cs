@@ -23,11 +23,33 @@ public sealed class HostSessionLifecycleTests(MapFixture maps) : IClassFixture<M
     [Fact]
     public async Task CommanderThatNeverFinishesDoesNotStopTheMatch()
     {
-        await using var harness = new SessionTestHarness(maps.Map, "AA", turnLimit: 3, commander: new NeverFinishingCommander());
+        await using var harness = new SessionTestHarness(maps.Map, "AA", turnLimit: 3, commander: new NeverFinishingCommander(), commanderDeadline: TimeSpan.FromMilliseconds(100));
 
         MatchState final = await harness.Running;
 
         Assert.Equal(4, final.TurnNumber);
+    }
+
+    /// <summary>A session stores the opening state first and then each resolved turn, the last one ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves what reaches the match file.</para>
+    /// <para>When to use: Run it after a change to how a session stores or ends.</para>
+    /// <para>Expected outcome: Four states for three turns, on turns 1 to 4, the last with the phase Ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task SessionStoresTheOpeningAndEachResolvedTurn()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "AA", turnLimit: 3);
+
+        MatchState final = await harness.Running;
+
+        IReadOnlyList<MatchState> stored = harness.Store.States;
+        Assert.Equal([1, 2, 3, 4], stored.Select(state => state.TurnNumber));
+        Assert.Equal(MatchPhase.Planning, stored[0].Phase);
+        Assert.All(stored.Take(3), state => Assert.NotEqual(MatchPhase.Ended, state.Phase));
+        Assert.Equal(MatchPhase.Ended, stored[^1].Phase);
+        Assert.Same(final, stored[^1]);
     }
 
     /// <summary>Cancelling the run ends it and tells the clients.</summary>

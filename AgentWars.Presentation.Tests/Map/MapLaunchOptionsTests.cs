@@ -56,4 +56,65 @@ public sealed class MapLaunchOptionsTests
         Assert.Equal(4, options.Problems.Length);
         Assert.Equal(("wide", 0.0), (options.View, options.Turn));
     }
+
+    /// <summary>A loopback http address is accepted with a measurement.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the busy option reads the address.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: The address, and no problem.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="address">The address.</param>
+    [Theory]
+    [InlineData("http://127.0.0.1:5000/")]
+    [InlineData("http://localhost:5000")]
+    [InlineData("http://[::1]:5000/v1/")]
+    public void BusyAddressOnThisMachineIsRead(string address)
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["measure=m.json", "busy=" + address]);
+
+        Assert.Equal(new Uri(address), options.Busy);
+        Assert.Empty(options.Problems);
+    }
+
+    /// <summary>An address that could leave this machine is refused.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the busy option can never point at another machine, use another scheme or carry a sign-in.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: One problem and no address.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="address">The address.</param>
+    [Theory]
+    [InlineData("https://127.0.0.1:5000/")]
+    [InlineData("http://openrouter.ai/api/v1/")]
+    [InlineData("http://192.168.1.5:5000/")]
+    [InlineData("http://0.0.0.0:5000/")]
+    [InlineData("http://user:pw@127.0.0.1:5000/")]
+    [InlineData("127.0.0.1:5000")]
+    [InlineData("/api")]
+    [InlineData("")]
+    public void BusyAddressThatCouldLeaveThisMachineIsRefused(string address)
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["measure=m.json", "busy=" + address]);
+
+        Assert.Null(options.Busy);
+        Assert.Single(options.Problems);
+    }
+
+    /// <summary>The busy option without a measurement is a problem.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the load runs only inside a measurement.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: One problem and no address.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void BusyWithoutMeasureIsAProblem()
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["busy=http://127.0.0.1:5000/"]);
+
+        Assert.Null(options.Busy);
+        Assert.Single(options.Problems);
+    }
 }

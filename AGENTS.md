@@ -8,7 +8,7 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 ## The Project
 
-This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power and weather are ported too. The AI's own order rules, cargo orders and tactical battles are not ported yet.
+This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power and weather are ported too. The AI's own order rules, cargo orders and tactical battles are not ported yet. The host writes every match it hosts to a file, but cannot load one yet. The OpenRouter client is built, but no AI seat calls a model yet.
 
 The Godot client runs a proof of the 3D map: it draws every map as raised terrain from elevation packs, with sample coins, trees and a route, and opens a battle on one hex. It uses made-up units and territory and no host state, and the user has accepted its look. All 24 maps have elevation packs.
 
@@ -36,6 +36,7 @@ When you port behavior:
 
 - Read the reference document first, then the reference code to settle ambiguity. When the code shows a document here is wrong, correct the document.
 - Keep the behavior the same. The exceptions are the changes for several humans that [doc/multiplayer-v1.md](doc/multiplayer-v1.md) lists. Other rule changes and prompt changes wait until the core passes its parity gate ([doc/devleopment-plan-godot-v2.md](doc/devleopment-plan-godot-v2.md)).
+- Copy a bug you find in the reference instead of fixing it, and add it to **Reference Bugs Kept Until the End of the Port** in [doc/combat-rules-v4.md](doc/combat-rules-v4.md). Milestone G8.2 fixes them all.
 - Draw every random number through the host's random number interface, in the same order as the reference. Never use `Random.Shared` or Godot's random functions for game outcomes.
 - Use `CultureInfo.InvariantCulture` and `\n` line endings for any text a model, a save file, or a parity test reads. Compare strings with `StringComparison.Ordinal`.
 - Match the reference's rounding and iteration order. `Math.Round` in C# rounds halves to even by default, while JavaScript's `Math.round` rounds them toward positive infinity. JavaScript's `Map` and `Set` keep insertion order, while the order of a C# `Dictionary` or `HashSet` is not guaranteed.
@@ -77,6 +78,9 @@ dotnet test learning/HexToy/HexToy.Logic.Tests
 & $env:GODOT_PATH --headless --path AgentWars.Godot --import
 python tools/check_scene.py
 python -m tools.export_client --clean --maps global,western_europe
+python -m tools.measure_busy_map
+python -m tools.measure_busy_map --program dist/windows/AgentWars.exe
+python -m unittest tools.tests.test_measure_busy_map
 python learning/HexToy/check_scene.py
 python -m tools.generated_packs verify
 python -m pip install -r tools/basemap_pipeline/requirements.txt -c tools/pipeline-constraints.txt
@@ -127,10 +131,13 @@ Everything after `--` is an option as `name=value`:
 | `turn` | The camera's rotation in degrees |
 | `screenshot` | A file. Saves a picture and quits. It needs a window, and exits with 1 when the map or battle cannot be loaded |
 | `measure` | A file. Measures three views at 1,920 by 1,080, writes JSON and quits. When nothing could be measured it still exits with 0, so read `refusal` in the file |
+| `busy` | A loopback `http` address, with `measure`. Runs model calls against a model server on this machine and saves a match file while the views are measured, and adds the finished calls, saves and failures of each view to the JSON. Any other address, or no `measure`, is a problem and is ignored |
 
 Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex. The global map takes 20 to 30 seconds from start to first picture.
 
 A temporary panel in the top left corner switches the map and relief and opens a battle.
+
+`python -m tools.measure_busy_map` measures the global map and Western Europe while a model server of its own, on a loopback port, answers calls and the client saves a match file. It fails when a view has a frame over 100 ms, or no finished call or save. It needs a window, and `--program` runs an exported client.
 
 To export the client with its data, run `python -m tools.export_client --clean`. It copies the packs of the global map and Western Europe next to the program and proves that it draws a picture. `--maps` takes a comma separated list of other map IDs, or `none`. The packs of all 24 maps add about 457 MiB.
 
@@ -148,9 +155,11 @@ The options:
 - `--data` names the folder of the map packs, and defaults to `data/generated` beside `AgentWars.slnx`. The loader reads the committed zips, so there is nothing to unpack.
 - `--turns` and `--seed` set the length and the seed.
 
-The scripted players march infantry toward hexes they do not hold and keep one hex building. They never fight yet.
+The scripted players march infantry toward hexes they do not hold and keep one hex building. They also fire, strike and launch missiles.
 
 It logs one `seatN finished 10 turns` line for each human seat and then `Match finished after 10 turns`. It exits with 0 on success, 1 on a failure or Ctrl+C, and 2 with the usage line for bad options, an unknown map, a missing pack folder or more seats than the map takes.
+
+`local` and `host` also write the match to a SQLite file and log `Match database: <path>`. The folder is `AgentWars/matches` under the local application data folder, or the folder of `--matches <folder>`. A joiner writes no file. Tests and checks must pass `--matches` with a temporary folder, so they leave nothing in the default one.
 
 To play across two processes on this machine, start the host in one terminal and a joiner in another. The host plays the first human seat itself, and either process may start first because the joiner retries for 30 seconds:
 

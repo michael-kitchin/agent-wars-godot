@@ -1,6 +1,7 @@
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Storage;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Transports;
@@ -25,6 +26,7 @@ internal static class HostMatch
     /// <param name="options">The parsed options.</param>
     /// <param name="cancellationToken">Ends the match early.</param>
     /// <exception cref="System.Net.Sockets.SocketException">The port is in use or cannot be opened.</exception>
+    /// <exception cref="MatchStorageException">The match file cannot be made.</exception>
     /// <exception cref="InvalidOperationException">The session rejected this process's own player, such as when a joiner had already claimed its seat.</exception>
     /// <exception cref="IOException">The session failed and closed this process's own player.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled, or the listener failed during the match.</exception>
@@ -33,9 +35,11 @@ internal static class HostMatch
         GameLog.Debug("Hosting on port {0}", options.Port);
         SeatList seats = SeatList.Create(options.Seats);
         GameMap map = await PackFolders.LoadAsync(options, options.MapId).ConfigureAwait(false);
-        HostSession session = MatchRunner.CreateSession(options, seats, map);
         using var listener = new SocketListener(options.Port);
         GameLog.Info("Listening on port {0}", listener.Port);
+        // The listener comes first, so a busy port leaves no empty match file.
+        await using MatchDatabase database = await MatchRunner.CreateDatabaseAsync(options, map, cancellationToken).ConfigureAwait(false);
+        HostSession session = MatchRunner.CreateSession(options, seats, map, database);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Task accepting = AcceptAllAsync(listener, session, stop);
         try
