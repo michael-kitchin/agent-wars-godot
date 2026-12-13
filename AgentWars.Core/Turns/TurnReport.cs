@@ -62,4 +62,23 @@ public sealed record TurnReport(
 /// </remarks>
 /// <param name="State">The state after the turn.</param>
 /// <param name="Reports">One report for each seat.</param>
-public sealed record TurnResult(MatchState State, ImmutableArray<TurnReport> Reports);
+public sealed record TurnResult(MatchState State, ImmutableArray<TurnReport> Reports)
+{
+    /// <summary>What each seat may watch of the turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host sends each seat its own playback. It is not on <see cref="TurnReport"/> or <see cref="MatchSeat"/>, because those are saved in match files.</para>
+    /// <para>When to use: By the host, after a turn resolves.</para>
+    /// <para>Expected outcome: One playback for each seat, in seat order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<SeatPlayback> Playbacks { get; init; } = [];
+
+    /// <summary>The playback that hides nothing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Observers of every side watch the whole turn.</para>
+    /// <para>When to use: By the host, for observers.</para>
+    /// <para>Expected outcome: Null only for a result that was not built by the strategic turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TurnPlayback? FullPlayback { get; init; }
+}

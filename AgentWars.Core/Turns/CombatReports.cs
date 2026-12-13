@@ -38,7 +38,7 @@ internal static class CombatReports
         SeatPerspective seenBefore = SeatPerspective.For(map, before, seat);
         SeatPerspective seenAfter = SeatPerspective.For(map, after, seat);
         bool Sees(HexCell cell) => seenBefore.Visible.Contains(cell) || seenAfter.Visible.Contains(cell);
-        HashSet<HexCell> fought = [.. before.Units.Where(unit => unit.Owner == owner).Select(unit => unit.Cell), .. after.Units.Where(unit => unit.Owner == owner).Select(unit => unit.Cell), .. ledger.Losses.Where(loss => loss.Owner == owner).Select(loss => loss.Cell)];
+        HashSet<HexCell> fought = FoughtCells(ledger, before, after, owner);
         HashSet<HexCell> launchedAt = [.. ledger.Launches.Where(launch => launch.Owner == owner).Select(launch => launch.Target)];
         bool Knows(UnitLoss loss) => fought.Contains(loss.Cell) || Sees(loss.Cell) || (loss.By == owner && loss.Cause is LossCause.Missile or LossCause.CarrierLost && launchedAt.Contains(loss.Cell));
         return new CombatReport
@@ -58,4 +58,18 @@ internal static class CombatReports
             HeadOnHeld = [.. ledger.HeadOnContacts.SelectMany(contact => contact.Holding).Where(unit => before.Units.Any(candidate => candidate.Id == unit && candidate.Owner == owner)).OrderBy(unit => unit.ToString(), StringComparer.Ordinal)],
         };
     }
+
+    /// <summary>Lists the hexes where an owner fought: its units stood there, before or after the turn, or it lost a unit there.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat knows what happened in a hex where it fought, whatever fog hides. The combat report and the playback use this one rule.</para>
+    /// <para>When to use: By <see cref="For"/> and by the playback builder.</para>
+    /// <para>Expected outcome: A new set of hexes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The turn's ledger.</param>
+    /// <param name="before">The state before the turn.</param>
+    /// <param name="after">The state after the turn.</param>
+    /// <param name="owner">The owner.</param>
+    internal static HashSet<HexCell> FoughtCells(CombatLedger ledger, MatchState before, MatchState after, Owner owner) =>
+        [.. before.Units.Where(unit => unit.Owner == owner).Select(unit => unit.Cell), .. after.Units.Where(unit => unit.Owner == owner).Select(unit => unit.Cell), .. ledger.Losses.Where(loss => loss.Owner == owner).Select(loss => loss.Cell)];
 }
