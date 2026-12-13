@@ -29,6 +29,15 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// </remarks>
     private static readonly TimeSpan TestLimit = TimeSpan.FromSeconds(30);
 
+    /// <summary>How long a commander may take, unless the test is about that limit.</summary>
+    /// <remarks>
+    /// <para>Purpose: A late plan is replaced by an empty one, so a short limit fails a test on a machine that pauses. A busy check machine needed more than 100 ms for a plan that takes no time.</para>
+    /// <para>When to use: When a test gives no deadline of its own.</para>
+    /// <para>Expected outcome: Twenty seconds, below <see cref="TestLimit"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly TimeSpan DefaultCommanderDeadline = TimeSpan.FromSeconds(20);
+
     /// <summary>Cancels everything when the limit passes or the test ends.</summary>
     /// <remarks>
     /// <para>Purpose: Bounds every wait of a test.</para>
@@ -58,7 +67,7 @@ internal sealed class SessionTestHarness : IAsyncDisposable
 
     /// <summary>Starts a session for the seat code and runs it.</summary>
     /// <remarks>
-    /// <para>Purpose: Gives a test a running match. A commander given by the test gets a deadline of 100 ms instead of 5 seconds, so a stuck one does not slow the run.</para>
+    /// <para>Purpose: Gives a test a running match with its own store, clients and limits.</para>
     /// <para>When to use: At the start of each session test, with <c>await using</c>.</para>
     /// <para>Expected outcome: The session is running when it returns.</para>
     /// <para>Exceptions: None.</para>
@@ -70,12 +79,13 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <param name="topology">How clients reach the session, or null for in process.</param>
     /// <param name="commander">The commander for AI seats, or null for a quick scripted one.</param>
     /// <param name="prepare">Changes the opening state before the session starts, or null to leave it.</param>
-    public SessionTestHarness(GameMap map, string seatCode, int turnLimit = 10, uint seed = 1, ITestTopology? topology = null, ICommander? commander = null, Func<MatchState, MatchState>? prepare = null)
+    /// <param name="commanderDeadline">How long a commander may take, or null for a limit that should never pass. Give a short one only to test a commander that is late.</param>
+    public SessionTestHarness(GameMap map, string seatCode, int turnLimit = 10, uint seed = 1, ITestTopology? topology = null, ICommander? commander = null, Func<MatchState, MatchState>? prepare = null, TimeSpan? commanderDeadline = null)
     {
         Map = map;
         Seats = SeatsFor(seatCode);
         _topology = topology ?? new InProcessTopology();
-        var pool = new CommanderPool(commander ?? new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromMilliseconds(commander is null ? 5000 : 100));
+        var pool = new CommanderPool(commander ?? new ScriptedCommander(TimeSpan.FromMilliseconds(1)), commanderDeadline ?? DefaultCommanderDeadline);
         var random = new SeededRandomSources();
         MatchState opening = new HostedMatch(map, Seats, seed, random).State;
         Session = new HostSession(Seats, turnLimit, pool, new HostedMatch(map, prepare?.Invoke(opening) ?? opening, random), Store);

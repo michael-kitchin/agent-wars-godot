@@ -12,6 +12,7 @@ namespace AgentWars.Core.Tests.ModelCalls;
 /// <para>Expected outcome: Each test passes.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
+[Collection("TimeLimits")]
 public sealed class OpenRouterClientTests
 {
     /// <summary>A made-up key. It is fake and only for tests.</summary>
@@ -32,14 +33,20 @@ public sealed class OpenRouterClientTests
     /// </remarks>
     private const string OkReply = """{"provider":"Novita","choices":[{"message":{"content":"hello"},"finish_reason":"stop"}]}""";
 
-    /// <summary>Makes short limits for tests.</summary>
+    /// <summary>Makes limits that should never fire, and a short retry delay.</summary>
     /// <remarks>
-    /// <para>Purpose: A failing test must end soon.</para>
+    /// <para>Purpose: No test here is about time, and a busy check machine can pause for many seconds. A limit only ends a test that hangs.</para>
     /// <para>When to use: For every client.</para>
-    /// <para>Expected outcome: Limits that a loopback server never misses.</para>
+    /// <para>Expected outcome: Five minutes for every limit, the idle one included, because its default of 15 seconds is too short for such a pause.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static ModelCallTimings Timings() => new() { Request = TimeSpan.FromSeconds(30), RetryDelay = () => TimeSpan.FromMilliseconds(10) };
+    private static ModelCallTimings Timings() => new()
+    {
+        Request = TimeSpan.FromMinutes(5),
+        ReplyIdle = TimeSpan.FromMinutes(5),
+        ReplyTotal = TimeSpan.FromMinutes(5),
+        RetryDelay = () => TimeSpan.FromMilliseconds(10),
+    };
 
     /// <summary>Makes a request with a system message and two user messages.</summary>
     /// <remarks>
