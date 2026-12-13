@@ -178,3 +178,4 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | The observer role | 3 | 0 | 0 | 0 | |
 | Starting and talking to a local match | 1 | 0 | 0 | 0 | |
 | Hex codes and the seat and interface colors | 2 | 0 | 0 | 0 | |
+| Side names, unit piles, marks, last-seen markers and camera framing | 2 | 0 | 0 | 0 | |
