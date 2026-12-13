@@ -89,6 +89,7 @@ public static class SeatEdits
             PlaceHireEdit hire => Hire(HireOrders.Place(map, state, seat, new HireRequest(hire.Hiring, hire.Cell, hire.Type, hire.Count, hire.NeutralUnit))),
             RemoveHireEdit remove => Hire(HireOrders.Remove(state, seat, remove.Number)),
             DismissMercenaryEdit dismiss => Dismiss(Dismissal.Dismiss(map, state, seat, dismiss.Unit)),
+            SetCargoSlotEdit cargo => Orders(state, seat, () => CargoEdits.SetSlot(map, state, seat, (cargo.Carrier, cargo.Slot, cargo.Unit))),
             _ => throw new ArgumentOutOfRangeException(nameof(edit), edit, "Unknown edit"),
         };
     }

@@ -46,8 +46,22 @@ internal sealed class CombatScene
     /// <param name="seats">The number of seats.</param>
     /// <param name="mapId">The map to play on.</param>
     public CombatScene(int seats, string mapId = "caribbean")
+        : this([.. Enumerable.Repeat(SeatKind.Ai, seats)], mapId)
     {
-        (Map, MatchState state) = MercenaryFixture.StartOn(mapId, false, [.. Enumerable.Repeat(SeatKind.Ai, seats)]);
+    }
+
+    /// <summary>Starts a scene with seats of the given kinds and no units.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a case mix human and AI seats, where the rules differ by kind of seat.</para>
+    /// <para>When to use: At the start of a case that needs a human seat.</para>
+    /// <para>Expected outcome: The scene.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kinds">The kind of each seat, in seat order.</param>
+    /// <param name="mapId">The map to play on.</param>
+    public CombatScene(SeatKind[] kinds, string mapId = "caribbean")
+    {
+        (Map, MatchState state) = MercenaryFixture.StartOn(mapId, false, kinds);
         State = state with { Units = [], Control = ImmutableSortedDictionary<HexCell, Owner>.Empty, FortifiedCells = ImmutableSortedDictionary<HexCell, ImmutableSortedSet<HexCell>>.Empty };
     }
 

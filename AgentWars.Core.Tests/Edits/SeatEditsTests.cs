@@ -209,4 +209,34 @@ public sealed class SeatEditsTests
         Assert.Equal(SeatEdits.CheckMove(Map, without, new SeatId(1), move), shown);
         Assert.Null(SeatEdits.CheckMove(Map, state, new SeatId(2), move));
     }
+
+    /// <summary>A cargo slot edit works for a human seat and an AI seat alike, and follows the order rules of phase and seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every seat may load a unit, only while it plans, and only while it is still in the match.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Seats 1 and 2 load a unit, a resolving match and a seat that is out are refused with the order texts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ACargoSlotEditWorksForEverySeatAndNeedsPlanning()
+    {
+        MatchState state = AgentWars.Core.Tests.Orders.CargoBoard.State(
+            (1, UnitType.Naval, 1, AgentWars.Core.Tests.Orders.CargoBoard.Coast), (1, UnitType.Infantry, 1, AgentWars.Core.Tests.Orders.CargoBoard.Coast),
+            (2, UnitType.Naval, 1, AgentWars.Core.Tests.Orders.CargoBoard.Coast), (2, UnitType.Infantry, 1, AgentWars.Core.Tests.Orders.CargoBoard.Coast));
+        GameMap map = AgentWars.Core.Tests.Orders.CargoBoard.Map();
+        foreach (int number in new[] { 1, 2 })
+        {
+            var seat = new SeatId(number);
+            UnitId ship = AgentWars.Core.Tests.Orders.CargoBoard.Id(state, number, UnitType.Naval, 1);
+            UnitId infantry = AgentWars.Core.Tests.Orders.CargoBoard.Id(state, number, UnitType.Infantry, 1);
+            var edit = new SetCargoSlotEdit(ship, 1, infantry);
+            EditResult done = SeatEdits.Apply(map, state, seat, edit);
+
+            Assert.Null(done.Refusal);
+            Assert.Equal(ship, done.State.Units.First(unit => unit.Id == infantry).Carrier);
+            Assert.Equal(SeatEdits.OrdersNotPlanning, SeatEdits.Apply(map, state with { Phase = MatchPhase.Resolving }, seat, edit).Refusal);
+            MatchState out1 = state.WithSeat(seat, row => row with { Knockout = new AgentWars.Core.Outcomes.SeatKnockout(1, null, []) });
+            Assert.Equal(SeatEdits.OrdersNotActive, SeatEdits.Apply(map, out1, seat, edit).Refusal);
+        }
+    }
 }

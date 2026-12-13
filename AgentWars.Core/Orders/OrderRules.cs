@@ -55,7 +55,8 @@ public static class OrderRules
             ?? Duplicate(orders.AirStrikes, order => order.Unit, "Duplicate strike order for {0}")
             ?? Duplicate(orders.Ferries, order => order.Unit, "Duplicate ferry order for {0}")
             ?? Duplicate(orders.AirDrops, order => order.Unit, "Duplicate air drop order for {0}")
-            ?? Duplicate(orders.MissileLaunches, order => order.Unit, "Duplicate missile launch for {0}.");
+            ?? Duplicate(orders.MissileLaunches, order => order.Unit, "Duplicate missile launch for {0}.")
+            ?? Duplicate(orders.Boardings, order => order.Unit, "Duplicate boarding order for {0}");
         if (repeated is not null)
         {
             return repeated;
@@ -68,13 +69,14 @@ public static class OrderRules
         }
 
         SeatPerspective view = SeatPerspective.For(map, state, seat);
-        return orders.Moves.Select(order => SeatEdits.CheckMove(map, state, seat, order))
+        string? other = orders.Moves.Select(order => SeatEdits.CheckMove(map, state, seat, order))
             .Concat(orders.RangedAttacks.Select(order => FireRules.Check(map, state, view, seat, order)))
             .Concat(orders.AirStrikes.Select(order => AirRules.Check(map, state, view, seat, order)))
             .Concat(orders.Ferries.Select(order => AirRules.Check(map, state, view, seat, order)))
             .Concat(orders.AirDrops.Select(order => AirRules.Check(map, state, seat, order)))
             .Concat(orders.MissileLaunches.Select(order => FireRules.Check(map, state, view, seat, order)))
             .FirstOrDefault(problem => problem is not null);
+        return other ?? FirstBoardingProblem(map, state, seat, orders.Boardings) ?? (BoardedAndMoving(state, seat, orders.Boardings, orders.Moves).Count > 0 ? MoveRules.Embarked : null);
     }
 
     /// <summary>Keeps the legal rows of a set.</summary>
@@ -103,14 +105,104 @@ public static class OrderRules
         ImmutableArray<AirDropOrder> drops = Keep(orders.AirDrops, order => order.Unit, order => AirRules.Check(map, state, seat, order), "Duplicate air drop order for {0}", problems);
         ImmutableArray<MissileLaunch> launches = Keep(orders.MissileLaunches, order => order.Unit, order => FireRules.Check(map, state, view, seat, order), "Duplicate missile launch for {0}.", problems);
 
+        ImmutableArray<BoardingOrder> boardings = KeepBoardings(map, state, seat, orders.Boardings, problems);
+        HashSet<UnitId> contradicting = BoardedAndMoving(state, seat, boardings, moves);
+        moves = [.. moves.Where(move => Allowed(!contradicting.Contains(move.Unit), MoveRules.Embarked, problems))];
         HashSet<UnitId> striking = [.. strikes.Select(order => order.Unit)];
         drops = [.. drops.Where(order => Allowed(!striking.Contains(order.Unit), $"Air unit {UnitLabels.Of(order.Unit)} cannot strike and drop in the same turn", problems))];
         HashSet<UnitId> dropping = [.. drops.Select(order => order.Unit)];
         ferries = [.. ferries.Where(order => Allowed(!striking.Contains(order.Unit), $"Air unit {UnitLabels.Of(order.Unit)} cannot strike and ferry in the same turn", problems)
             && Allowed(!dropping.Contains(order.Unit), $"Air unit {UnitLabels.Of(order.Unit)} cannot ferry and drop in the same turn", problems))];
         return new KeptOrders(
-            new OrderSet { Moves = moves, RangedAttacks = ranged, AirStrikes = strikes, Ferries = ferries, AirDrops = drops, MissileLaunches = launches },
+            new OrderSet { Boardings = boardings, Moves = moves, RangedAttacks = ranged, AirStrikes = strikes, Ferries = ferries, AirDrops = drops, MissileLaunches = launches },
             [.. problems]);
+    }
+
+    /// <summary>Finds the units that board and move in one plan of a seat whose moves do not unload.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human's unit that boards stays aboard, so its move contradicts the boarding. An AI's unit boards and then leaves with its move, as in the reference.</para>
+    /// <para>When to use: After the boarding rows have been checked.</para>
+    /// <para>Expected outcome: The units with both rows, or none for a seat whose moves unload.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="seat">The seat.</param>
+    /// <param name="boardings">The boarding rows, or only those that were kept.</param>
+    /// <param name="moves">The move rows.</param>
+    private static HashSet<UnitId> BoardedAndMoving(MatchState state, SeatId seat, ImmutableArray<BoardingOrder> boardings, ImmutableArray<UnitMove> moves)
+    {
+        if (AshoreRules.MoveUnloads(state, Owner.Of(seat)))
+        {
+            return [];
+        }
+
+        HashSet<UnitId> boarding = [.. boardings.Select(order => order.Unit)];
+        return [.. moves.Select(move => move.Unit).Where(boarding.Contains)];
+    }
+
+    /// <summary>Finds the first boarding order that is not legal.</summary>
+    /// <remarks>
+    /// <para>Purpose: Boarding rows depend on each other, so each is checked on the state after the rows before it. Every other kind of order is checked on the state without the boardings, as the reference does.</para>
+    /// <para>When to use: By <see cref="FindProblem"/>, after every other kind of order was checked.</para>
+    /// <para>Expected outcome: The refusal of the first bad row, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match state before the turn.</param>
+    /// <param name="seat">The seat that gave the orders.</param>
+    /// <param name="boardings">The rows, in the order sent.</param>
+    private static string? FirstBoardingProblem(GameMap map, MatchState state, SeatId seat, ImmutableArray<BoardingOrder> boardings)
+    {
+        MatchState current = state;
+        foreach (BoardingOrder order in boardings)
+        {
+            if (BoardingRules.Check(map, current, seat, order) is { } problem)
+            {
+                return problem;
+            }
+
+            current = BoardingRules.Board(current, order);
+        }
+
+        return null;
+    }
+
+    /// <summary>Keeps the legal boarding rows of an AI plan.</summary>
+    /// <remarks>
+    /// <para>Purpose: Drops a bad row with its reason, in the order sent, each row checked on the state after the kept rows before it. A row that is dropped as a duplicate never changes the running state.</para>
+    /// <para>When to use: By <see cref="KeepLegal"/>.</para>
+    /// <para>Expected outcome: The kept rows in the order sent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match state before the turn.</param>
+    /// <param name="seat">The seat that gave the orders.</param>
+    /// <param name="boardings">The rows, in the order sent.</param>
+    /// <param name="problems">Receives the reason for each dropped row.</param>
+    private static ImmutableArray<BoardingOrder> KeepBoardings(GameMap map, MatchState state, SeatId seat, ImmutableArray<BoardingOrder> boardings, List<string> problems)
+    {
+        HashSet<UnitId> seen = [];
+        List<BoardingOrder> kept = [];
+        MatchState current = state;
+        foreach (BoardingOrder order in boardings)
+        {
+            if (seen.Contains(order.Unit))
+            {
+                problems.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Duplicate boarding order for {0}", UnitLabels.Of(order.Unit)));
+            }
+            else if (BoardingRules.Check(map, current, seat, order) is { } problem)
+            {
+                problems.Add(problem);
+            }
+            else
+            {
+                seen.Add(order.Unit);
+                kept.Add(order);
+                current = BoardingRules.Board(current, order);
+            }
+        }
+
+        return [.. kept];
     }
 
     /// <summary>Lists the problems of unit pairs in one set.</summary>

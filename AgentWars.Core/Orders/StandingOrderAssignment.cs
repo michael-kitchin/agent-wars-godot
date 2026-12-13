@@ -30,7 +30,7 @@ public static class StandingOrderAssignment
     public static bool AvoidsEnemiesByDefault(Owner owner, MatchState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return owner.Seat is not { } seat || state.Seats.First(candidate => candidate.Id == seat).Kind != SeatKind.Human;
+        return !state.IsHuman(owner);
     }
 
     /// <summary>Gives a unit a standing order.</summary>

@@ -88,31 +88,67 @@ public sealed class TurnMovesTests
         Assert.Equal(next, ledger.Traversed[Owner.Of(OrderFixture.One)].Max);
     }
 
-    /// <summary>Cargo follows its ship, and a passenger with a move of its own goes ashore first.</summary>
+    /// <summary>Builds a ship with a rider and a walker aboard for one seat.</summary>
     /// <remarks>
-    /// <para>Purpose: Covers the internal entry that an AI's embarked unit uses. The checks refuse such a move for every seat.</para>
-    /// <para>When to use: Runs with the core tests.</para>
-    /// <para>Expected outcome: The ship's cargo ends on the ship's hex, the passenger that moves ends on its destination with no carrier, and the check refuses its order.</para>
+    /// <para>Purpose: Both cases of the two kinds of seat start from the same loaded ship.</para>
+    /// <para>When to use: By the two cases that follow.</para>
+    /// <para>Expected outcome: The fixture, the state with both passengers aboard, the three units and a legal land hex and a sea hex nearby.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [Fact]
-    public void CargoFollowsItsShipAndAPassengerWithAMoveGoesAshore()
+    /// <param name="seat">The seat that owns the ship, 1 for the human seat and 2 for the AI seat.</param>
+    private static (OrderFixture Fixture, MatchState State, MatchUnit Ship, MatchUnit Rider, MatchUnit Walker, HexCell Land, HexCell Sea) LoadedShip(int seat)
     {
         OrderFixture start = OrderFixture.Start(false);
         (OrderFixture probe, MatchUnit scout) = start.WithOwn(start.Base, UnitType.Infantry, 75);
         HexCell land = LegalStep(probe, scout);
         HexCell sea = start.Map.Hexes.Values.Where(hex => hex.Terrain == AgentWars.Core.Terrain.TerrainKind.Water).Select(hex => hex.Cell).Order().First();
-        (OrderFixture withShip, MatchUnit ship) = start.WithOwn(start.Base, UnitType.Naval, 71);
-        (OrderFixture withRider, MatchUnit rider) = withShip.WithOwn(start.Base, UnitType.Infantry, 72);
-        (OrderFixture withWalker, MatchUnit walker) = withRider.WithOwn(start.Base, UnitType.Infantry, 73);
-        MatchState state = withWalker.State with { Units = [.. withWalker.State.Units.Select(unit => unit.Id == rider.Id || unit.Id == walker.Id ? unit with { Carrier = ship.Id } : unit)] };
-        Assert.Equal(MoveRules.Embarked, MoveRules.Check(withWalker.Map, state, OrderFixture.One, new UnitMove(walker.Id, land)));
-        Assert.Null(MoveRules.Check(withWalker.Map, state, OrderFixture.One, new UnitMove(walker.Id, start.Base)));
-        CombatLedger ledger = Move(withWalker, state, new UnitMove(ship.Id, sea), new UnitMove(walker.Id, land));
+        MatchUnit Make(UnitType type, int number) => MercenaryFixture.Unit(start.State, Owner.Of(new SeatId(seat)), start.State.Seats[seat - 1].Code, type, start.Base, number);
+        MatchUnit ship = Make(UnitType.Naval, 71);
+        MatchUnit rider = Make(UnitType.Infantry, 72) with { Carrier = ship.Id };
+        MatchUnit walker = Make(UnitType.Infantry, 73) with { Carrier = ship.Id };
+        MatchState state = start.State with { Units = [.. start.State.Units, ship, rider, walker] };
+        return (start, state, ship, rider, walker, land, sea);
+    }
+
+    /// <summary>Cargo follows its ship, and a human seat's passenger with a move stays aboard.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human seat must unload on a landing hex first, so the check refuses the move, and a march that was merged before the unit boarded does not take it off.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Both passengers end on the ship's hex with the ship as carrier, and the check refuses the move.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void CargoFollowsItsShipAndAHumansPassengerWithAMoveStaysAboard()
+    {
+        (OrderFixture fixture, MatchState state, MatchUnit ship, MatchUnit rider, MatchUnit walker, HexCell land, HexCell sea) = LoadedShip(1);
+        Assert.Equal(MoveRules.Embarked, MoveRules.Check(fixture.Map, state, OrderFixture.One, new UnitMove(walker.Id, land)));
+        Assert.Null(MoveRules.Check(fixture.Map, state, OrderFixture.One, new UnitMove(walker.Id, fixture.Base)));
+        CombatLedger ledger = Move(fixture, state, new UnitMove(ship.Id, sea), new UnitMove(walker.Id, land));
+        Assert.Equal(sea, ledger.State.Units.First(unit => unit.Id == ship.Id).Cell);
+        Assert.All([rider.Id, walker.Id], id =>
+        {
+            MatchUnit aboard = ledger.State.Units.First(unit => unit.Id == id);
+            Assert.Equal((sea, ship.Id), (aboard.Cell, aboard.Carrier));
+        });
+    }
+
+    /// <summary>Cargo follows its ship, and an AI seat's passenger with a move goes ashore.</summary>
+    /// <remarks>
+    /// <para>Purpose: An AI seat's move takes the unit off its carrier, as in the reference, and the check accepts it.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The rider follows the ship, and the walker ends on its destination with no carrier.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void CargoFollowsItsShipAndAnAiPassengerWithAMoveGoesAshore()
+    {
+        (OrderFixture fixture, MatchState state, MatchUnit ship, MatchUnit rider, MatchUnit walker, HexCell land, HexCell sea) = LoadedShip(2);
+        var seat = new SeatId(2);
+        Assert.Null(MoveRules.Check(fixture.Map, state, seat, new UnitMove(walker.Id, land)));
+        CombatLedger ledger = Move(fixture, state, new UnitMove(ship.Id, sea), new UnitMove(walker.Id, land));
         Assert.Equal(sea, ledger.State.Units.First(unit => unit.Id == ship.Id).Cell);
         MatchUnit followed = ledger.State.Units.First(unit => unit.Id == rider.Id);
-        Assert.Equal(sea, followed.Cell);
-        Assert.Equal(ship.Id, followed.Carrier);
+        Assert.Equal((sea, ship.Id), (followed.Cell, followed.Carrier));
         MatchUnit ashore = ledger.State.Units.First(unit => unit.Id == walker.Id);
         Assert.Equal(land, ashore.Cell);
         Assert.Null(ashore.Carrier);

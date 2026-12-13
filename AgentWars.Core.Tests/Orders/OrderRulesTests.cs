@@ -167,9 +167,62 @@ public sealed class OrderRulesTests
     [Fact]
     public void ADefaultArrayIsNormalizedToEmpty()
     {
-        OrderSet raw = new() { Moves = default, RangedAttacks = default, AirStrikes = default, Ferries = default, AirDrops = default, MissileLaunches = default };
+        OrderSet raw = new() { Boardings = default, Moves = default, RangedAttacks = default, AirStrikes = default, Ferries = default, AirDrops = default, MissileLaunches = default };
         OrderSet set = raw.Normalized();
-        Assert.False(set.Moves.IsDefault || set.RangedAttacks.IsDefault || set.AirStrikes.IsDefault || set.Ferries.IsDefault || set.AirDrops.IsDefault || set.MissileLaunches.IsDefault);
+        Assert.False(set.Boardings.IsDefault || set.Moves.IsDefault || set.RangedAttacks.IsDefault || set.AirStrikes.IsDefault || set.Ferries.IsDefault || set.AirDrops.IsDefault || set.MissileLaunches.IsDefault);
+    }
+
+    /// <summary>A human set with a bad boarding is refused with its reason, and a repeated unit is named.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human's Ready is refused as a whole, and rows are checked in order, each on the state after the rows before it.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The reason of the first bad row, the duplicate text, and no problem for a set whose second row is legal only because the first made room.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void AHumanSetWithABadBoardingIsRefusedWithItsReason()
+    {
+        GameMap map = CargoBoard.Map();
+        MatchState state = CargoBoard.State([(1, UnitType.Naval, 1, CargoBoard.Coast), (1, UnitType.Naval, 2, CargoBoard.Coast), (1, UnitType.Armor, 1, CargoBoard.Coast), .. Enumerable.Range(1, 4).Select(number => (1, UnitType.Infantry, number, CargoBoard.Coast)), (1, UnitType.Infantry, 5, CargoBoard.Inland)]);
+        UnitId ship = CargoBoard.Id(state, 1, UnitType.Naval, 1);
+        UnitId other = CargoBoard.Id(state, 1, UnitType.Naval, 2);
+        UnitId armor = CargoBoard.Id(state, 1, UnitType.Armor, 1);
+        UnitId[] infantry = [.. Enumerable.Range(1, 5).Select(number => CargoBoard.Id(state, 1, UnitType.Infantry, number))];
+        MatchState full = state with { Units = [.. state.Units.Select(unit => unit.Type == UnitType.Infantry && unit.Id != infantry[4] && unit.Id != infantry[3] ? unit with { Carrier = ship } : unit)] };
+        full = full with { Units = [.. full.Units.Select(unit => unit.Id == infantry[3] ? unit with { Carrier = ship } : unit)] };
+        var human = new SeatId(1);
+
+        Assert.Equal(BoardingRules.OtherHex, OrderRules.FindProblem(map, state, human, new OrderSet { Boardings = [new BoardingOrder(infantry[4], ship)] }));
+        Assert.Equal($"Duplicate boarding order for {UnitLabels.Of(infantry[0])}", OrderRules.FindProblem(map, state, human, new OrderSet { Boardings = [new BoardingOrder(infantry[0], ship), new BoardingOrder(infantry[0], other)] }));
+        Assert.Null(OrderRules.FindProblem(map, full, human, new OrderSet { Boardings = [new BoardingOrder(infantry[0], other), new BoardingOrder(infantry[1], other), new BoardingOrder(armor, ship)] }));
+        Assert.Equal(CargoSlots.FullReason(UnitType.Naval), OrderRules.FindProblem(map, full, human, new OrderSet { Boardings = [new BoardingOrder(armor, ship)] }));
+    }
+
+    /// <summary>An AI plan loses only its bad boarding rows, and a dropped duplicate leaves no trace.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host drops bad rows of an AI plan one by one, each row on the state after the kept rows before it.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The legal rows stay in the order sent, and a duplicate that is dropped does not move its unit.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void AnAiPlanLosesOnlyItsBadBoardingRows()
+    {
+        GameMap map = CargoBoard.Map();
+        MatchState state = CargoBoard.State([(2, UnitType.Naval, 1, CargoBoard.Coast), (2, UnitType.Naval, 2, CargoBoard.Coast), (2, UnitType.Armor, 1, CargoBoard.Coast), .. Enumerable.Range(1, 3).Select(number => (2, UnitType.Infantry, number, CargoBoard.Coast)), (2, UnitType.Infantry, 4, CargoBoard.Inland)]);
+        UnitId ship = CargoBoard.Id(state, 2, UnitType.Naval, 1);
+        UnitId other = CargoBoard.Id(state, 2, UnitType.Naval, 2);
+        UnitId armor = CargoBoard.Id(state, 2, UnitType.Armor, 1);
+        UnitId[] infantry = [.. Enumerable.Range(1, 4).Select(number => CargoBoard.Id(state, 2, UnitType.Infantry, number))];
+        var ai = new SeatId(2);
+
+        KeptOrders kept = OrderRules.KeepLegal(map, state, ai, new OrderSet { Boardings = [new BoardingOrder(infantry[3], ship), new BoardingOrder(infantry[0], ship), new BoardingOrder(infantry[0], other), new BoardingOrder(armor, ship)] });
+        Assert.Equal([new BoardingOrder(infantry[0], ship), new BoardingOrder(armor, ship)], kept.Orders.Boardings);
+        Assert.Equal([BoardingRules.OtherHex, $"Duplicate boarding order for {UnitLabels.Of(infantry[0])}"], kept.Problems);
+
+        KeptOrders room = OrderRules.KeepLegal(map, state, ai, new OrderSet { Boardings = [new BoardingOrder(infantry[0], ship), new BoardingOrder(infantry[1], ship), new BoardingOrder(infantry[2], ship), new BoardingOrder(infantry[0], other), new BoardingOrder(armor, ship)] });
+        Assert.Equal(3, room.Orders.Boardings.Length);
+        Assert.Equal([$"Duplicate boarding order for {UnitLabels.Of(infantry[0])}", CargoSlots.FullReason(UnitType.Naval)], room.Problems);
     }
 
     /// <summary>Finds the problem of a set for seat 1.</summary>
@@ -182,4 +235,40 @@ public sealed class OrderRulesTests
     /// <param name="fixture">The match.</param>
     /// <param name="set">The set.</param>
     private static string? Problem(OrderFixture fixture, OrderSet set) => OrderRules.FindProblem(fixture.Map, fixture.State, OrderFixture.One, set);
+
+    /// <summary>A boarding and a move for one unit contradict each other for a human seat and not for an AI seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human's unit that boards stays aboard, while an AI's unit boards and then leaves with its move, as in the reference.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The human's set is refused with the embarked text, also for a move to its own hex, and its plan keeps only the boarding. A bad boarding leaves the move. The AI's plan keeps both.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void ABoardingAndAMoveForOneUnitAreHandledByKindOfSeat()
+    {
+        GameMap map = CargoBoard.Map();
+        MatchState state = CargoBoard.State([(1, UnitType.Naval, 1, CargoBoard.Coast), (1, UnitType.Infantry, 1, CargoBoard.Coast), (1, UnitType.Infantry, 2, CargoBoard.Inland), (2, UnitType.Naval, 1, CargoBoard.Coast), (2, UnitType.Infantry, 1, CargoBoard.Coast)]);
+        UnitId humanShip = CargoBoard.Id(state, 1, UnitType.Naval, 1);
+        UnitId humanInfantry = CargoBoard.Id(state, 1, UnitType.Infantry, 1);
+        UnitId farInfantry = CargoBoard.Id(state, 1, UnitType.Infantry, 2);
+        UnitId aiShip = CargoBoard.Id(state, 2, UnitType.Naval, 1);
+        UnitId aiInfantry = CargoBoard.Id(state, 2, UnitType.Infantry, 1);
+        var human = new OrderSet { Boardings = [new BoardingOrder(humanInfantry, humanShip)], Moves = [new UnitMove(humanInfantry, CargoBoard.Inland)] };
+        var inPlace = new OrderSet { Boardings = [new BoardingOrder(humanInfantry, humanShip)], Moves = [new UnitMove(humanInfantry, CargoBoard.Coast)] };
+        var badBoarding = new OrderSet { Boardings = [new BoardingOrder(farInfantry, humanShip)], Moves = [new UnitMove(farInfantry, CargoBoard.Coast)] };
+        var ai = new OrderSet { Boardings = [new BoardingOrder(aiInfantry, aiShip)], Moves = [new UnitMove(aiInfantry, CargoBoard.Inland)] };
+
+        Assert.Equal(MoveRules.Embarked, OrderRules.FindProblem(map, state, new SeatId(1), human));
+        Assert.Equal(MoveRules.Embarked, OrderRules.FindProblem(map, state, new SeatId(1), inPlace));
+        Assert.Null(OrderRules.FindProblem(map, state, new SeatId(2), ai));
+        KeptOrders keptHuman = OrderRules.KeepLegal(map, state, new SeatId(1), human);
+        Assert.Equal([new BoardingOrder(humanInfantry, humanShip)], keptHuman.Orders.Boardings);
+        Assert.Empty(keptHuman.Orders.Moves);
+        Assert.Equal([MoveRules.Embarked], keptHuman.Problems);
+        KeptOrders keptBad = OrderRules.KeepLegal(map, state, new SeatId(1), badBoarding);
+        Assert.Empty(keptBad.Orders.Boardings);
+        Assert.Equal([new UnitMove(farInfantry, CargoBoard.Coast)], keptBad.Orders.Moves);
+        KeptOrders keptAi = OrderRules.KeepLegal(map, state, new SeatId(2), ai);
+        Assert.Equal((1, 1, 0), (keptAi.Orders.Boardings.Length, keptAi.Orders.Moves.Length, keptAi.Problems.Length));
+    }
 }

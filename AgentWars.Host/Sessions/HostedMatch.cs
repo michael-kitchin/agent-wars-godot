@@ -262,7 +262,10 @@ internal sealed class HostedMatch
             }
         }
 
-        KeptOrders kept = OrderRules.KeepLegal(_map, State, seat, (orders ?? OrderSet.Empty).Normalized());
+        // The unit stays off its carrier even when KeepLegal then drops its move. That is the reference's bug, copied on purpose.
+        (MatchState unloaded, OrderSet unloadedOrders) = AshoreRules.UnloadForMoves(_map, State, seat, (orders ?? OrderSet.Empty).Normalized());
+        State = unloaded;
+        KeptOrders kept = OrderRules.KeepLegal(_map, State, seat, unloadedOrders);
         foreach (string problem in kept.Problems)
         {
             GameLog.Info("Dropped an order of the commander of {0} on turn {1}: {2}", seat, State.TurnNumber, problem);

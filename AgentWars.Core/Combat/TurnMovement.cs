@@ -21,18 +21,21 @@ internal static class TurnMovement
 {
     /// <summary>Makes the moves and the ferries of the turn.</summary>
     /// <remarks>
-    /// <para>Purpose: Orders of units that are gone are ignored, and so are orders of air units and missiles. A passenger that is told to enter another hex goes ashore first. Only a unit of an owner other than the human may be in that case, and no recorded turn has one.</para>
+    /// <para>Purpose: Orders of units that are gone are ignored, and so are orders of air units and missiles. A passenger that is told to enter another hex goes ashore first. Only a unit of an owner whose moves unload is in that case (<see cref="AshoreRules.MoveUnloads"/>). A move of any other unit aboard is ignored.</para>
     /// <para>When to use: Once a turn.</para>
     /// <para>Expected outcome: The ledger's state holds the new positions.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="ledger">The turn's ledger.</param>
-    /// <param name="moves">The moves of every owner, in resolution order.</param>
+    /// <param name="sentMoves">The moves of every owner, in resolution order.</param>
     /// <param name="ferries">The ferry orders of every owner, in resolution order.</param>
     /// <param name="random">The random sources.</param>
-    public static void Resolve(CombatLedger ledger, IReadOnlyList<UnitMove> moves, IReadOnlyList<FerryOrder> ferries, IRandomSources random)
+    public static void Resolve(CombatLedger ledger, IReadOnlyList<UnitMove> sentMoves, IReadOnlyList<FerryOrder> ferries, IRandomSources random)
     {
-        GameLog.Debug("Moving {0} units and flying {1} ferries", moves.Count, ferries.Count);
+        GameLog.Debug("Moving {0} units and flying {1} ferries", sentMoves.Count, ferries.Count);
+        // A march of a unit that boarded this turn was merged before it boarded, so a unit aboard whose owner's moves do not unload stays on its carrier.
+        HashSet<UnitId> staying = [.. ledger.State.Units.Where(unit => unit.Carrier is not null && !AshoreRules.MoveUnloads(ledger.State, unit.Owner)).Select(unit => unit.Id)];
+        List<UnitMove> moves = [.. sentMoves.Where(move => !staying.Contains(move.Unit))];
         ImmutableArray<MatchUnit> atStart = ledger.State.Units;
         (ImmutableArray<HeadOnRecord> contacts, HashSet<UnitId> cancelled) = HeadOnContact.Resolve(ledger.State, Movers(ledger.State, moves), random);
         ledger.HeadOnContacts = contacts;

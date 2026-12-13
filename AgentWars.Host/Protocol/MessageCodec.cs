@@ -41,6 +41,7 @@ public static class MessageCodec
         (typeof(PlaceHireEdit), "placeHire"),
         (typeof(RemoveHireEdit), "removeHire"),
         (typeof(DismissMercenaryEdit), "dismissMercenary"),
+        (typeof(SetCargoSlotEdit), "setCargoSlot"),
     ];
 
     /// <summary>Builds the serializer options.</summary>

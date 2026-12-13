@@ -1,6 +1,6 @@
 # Multiplayer
 
-*Version 1.0, December 2026. Design intent for the Godot port. The host plays the real match for human and AI seats, with Ready that can be taken back, reclaimed seats, edits, views that hold only what a seat may know, and seats that are knocked out, for two to six seats on any map, in one process or across several. Movement, standing orders, fog, control, production, fortifications, credits, mercenaries, combat, air power and weather are built, with every kind of order in one order set, and units fight. Cargo orders and tactical battles are not. Everything else here is design intent.*
+*Version 1.0, December 2026. Design intent for the Godot port. The host plays the real match for human and AI seats, with Ready that can be taken back, reclaimed seats, edits, views that hold only what a seat may know, and seats that are knocked out, for two to six seats on any map, in one process or across several. Movement, standing orders, fog, control, production, fortifications, credits, mercenaries, combat, air power and weather are built, with every kind of order in one order set, and units fight. Cargo slot edits and boarding orders for every seat, and Neutral's transports, are built. Tactical battles are not. Everything else here is design intent.*
 
 Multiplayer is designed in from the start of the port, not added later. This document says what a match with more than one human looks like, which reference rules change, and which questions must be answered before the code that depends on them. The host, seat and protocol design it rests on is in [architecture-v1.md](architecture-v1.md).
 
@@ -192,11 +192,31 @@ A seat that is knocked out this turn still gets this turn's report.
 
 ### Plans and Ready
 
-- **A human's Ready is refused as a whole when it holds a bad order.** An order of any kind (a move, ranged attack, air strike, ferry, air drop or missile launch) that is not legal, or two orders of one kind for one unit, refuses the whole Ready with the reason of the first bad order, and the seat stays as it was, so the player can fix the plan. A target under fog gets the same answer whether or not a hidden unit stands there. A Ready without a set of orders does not decode and is refused. The reference drops bad rows silently and refuses the whole plan only for two moves of one unit.
+- **A human's Ready is refused as a whole when it holds a bad order.** An order of any kind (a move, ranged attack, air strike, ferry, air drop, missile launch or boarding) that is not legal, or two orders of one kind for one unit, refuses the whole Ready with the reason of the first bad order, and the seat stays as it was, so the player can fix the plan. A target under fog gets the same answer whether or not a hidden unit stands there. A Ready without a set of orders does not decode and is refused. The reference drops bad rows silently and refuses the whole plan only for two moves of one unit.
+- **Going ashore differs by kind of seat.** See Boarding and Going Ashore, below.
 - **The host drops the bad rows of an AI plan one by one.** A bad edit or a bad order of any kind is logged with its seat, turn and reason and nothing else, and the good rows stand. A commander that times out or fails gives an empty plan.
 - **Edits change the state at once and are refused while the seat is Ready.** Ready commits a plan, and the player takes it back first. An edit is answered to its own seat. A queue edit may apply in part: the entries that can't be built are skipped, and the seat gets the reason for the first one and then its new view. Only a dismissal can change what other seats may see, so only it sends them a new view. An edit for another turn is refused as a stale turn.
 - **A seat that is out is not waited for.** The turn does not wait for it, its commander is not consulted, its edits are refused, and a Ready from it commits nothing. It still gets its view and the final view.
 - **Every hosted match has the same starting settings.** It is small, has fog on, has all four bonuses low (the reference's Default level), starts in January, and ends when one side is left or the turn limit passes. The host takes no match options yet. Choosing them comes with the client.
+
+### Boarding and Going Ashore
+
+Every seat, human or AI, can load land units in two ways:
+
+- **A cargo slot edit** loads a unit into a slot of a ship or an air unit, or unloads the slot, at once during planning. Only its own seat gets a new view, where `OwnUnit.Carrier` shows the result. No other seat's view ever shows a carrier.
+- **A boarding order** is part of the plan that Ready commits, and is applied when the turn opens.
+
+In the reference, only the human edits slots and only the AI commanders give boarding orders.
+
+Going ashore by a move is the one rule where what a seat may do depends on its kind. The user decided to keep this difference of the reference on December 13, 2026. It holds for every human seat in a match with several, and the code asks `AshoreRules.MoveUnloads`.
+
+| Case | Human seat | AI seat |
+|---|---|---|
+| A move to another hex for a unit aboard | The whole Ready is refused with the reference's text. The seat unloads the unit on a landing hex with a slot edit first, and the unit can then move on the same turn | The unit leaves its carrier at once, on any hex, when the plan is accepted. The move is then checked like any other |
+| That move is not legal | Nothing changes | The move is dropped and the unit stays off its carrier, also in open water. Only a destination off the map leaves it aboard. This is a kept reference bug ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port) |
+| A boarding and a move for one unit in one plan | The whole Ready is refused | Both stand: the unit boards when the turn opens, and then leaves with its move |
+| A boarding for a unit whose march is due on the same turn | The unit stays aboard | The unit boards, and then leaves with its march |
+| A move to the unit's own hex | A hold, which replaces the move of the unit's standing order for that turn | Dropped, so the standing order still runs. A unit aboard still leaves its carrier |
 
 ### Mercenaries and Hires
 

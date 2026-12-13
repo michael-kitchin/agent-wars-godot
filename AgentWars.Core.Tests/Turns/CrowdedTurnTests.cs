@@ -52,10 +52,18 @@ public sealed class CrowdedTurnTests
     public void ACrowdedTurnKeepsTheStateWholeInAnyRowOrder(string mapId, int seats)
     {
         int losses = 0;
+        int boardings = 0;
         for (int seed = 1; seed <= 2; seed++)
         {
             (GameMap map, MatchState state, Dictionary<SeatId, OrderSet> sent) = Scene(mapId, seats, seed);
-            Dictionary<SeatId, OrderSet> kept = sent.ToDictionary(pair => pair.Key, pair => OrderRules.KeepLegal(map, state, pair.Key, pair.Value).Orders);
+            // The host takes the units of an AI plan off their carriers before it checks the rows, so AI passengers go ashore here too.
+            Dictionary<SeatId, OrderSet> kept = [];
+            foreach ((SeatId seat, OrderSet orders) in sent)
+            {
+                (state, OrderSet unloaded) = AshoreRules.UnloadForMoves(map, state, seat, orders);
+                kept[seat] = OrderRules.KeepLegal(map, state, seat, unloaded).Orders;
+            }
+
             Assert.All(kept, pair => Assert.Null(OrderRules.FindProblem(map, state, pair.Key, pair.Value)));
             TurnResult played = StrategicTurn.Resolve(state, map, kept, new SeededRandomSources());
             TurnResult again = StrategicTurn.Resolve(state, map, kept.Reverse().ToDictionary(pair => pair.Key, pair => Reversed(pair.Value)), new SeededRandomSources());
@@ -69,11 +77,19 @@ public sealed class CrowdedTurnTests
                 Assert.Equal((carrier.Cell, carrier.Owner), (passenger.Cell, passenger.Owner));
             }
 
+            Assert.All(played.State.Units.Select(unit => unit.Carrier).OfType<UnitId>().Distinct(), carrierId =>
+            {
+                MatchUnit carrier = played.State.Units.First(unit => unit.Id == carrierId);
+                Assert.True(CargoSlots.Fits(carrier.Type, played.State.Units.Where(unit => unit.Carrier == carrierId).Select(unit => unit.Type)), $"{carrierId} carries more than it can");
+            });
+
+            boardings += kept.Values.Sum(orders => orders.Boardings.Length);
             losses += played.Reports.Sum(report => report.Combat.OwnLosses.Length);
             AssertReportsHideTheUnseen(map, state, played);
         }
 
         Assert.True(losses > 20, $"Only {losses} units were lost, so the turns are not crowded.");
+        Assert.True(boardings >= 5, $"Only {boardings} boarding orders were kept, so the turns do not test boarding.");
     }
 
     /// <summary>A refusal does not change with what the seat cannot see.</summary>
@@ -199,6 +215,18 @@ public sealed class CrowdedTurnTests
             }
         }
 
+        // One loaded ship and one loaded air unit of Neutral, so that its transports are prepared in the crowded turns too.
+        foreach (UnitType type in new[] { UnitType.Naval, UnitType.Air })
+        {
+            HexCell[] fitting = [.. places.Where(cell => type == UnitType.Naval ? map.Hexes[cell].Terrain is TerrainKind.Water or TerrainKind.Coastal : map.Hexes[cell].Infrastructure.Airports > 0)];
+            if (fitting.Length > 0)
+            {
+                MatchUnit carrier = MercenaryFixture.Unit(opening, Owner.Neutral, opening.Seats[0].Code, type, fitting[Pick(fitting.Length)], 300 + (int)type);
+                units.Add(carrier);
+                units.Add(MercenaryFixture.Unit(opening, Owner.Neutral, opening.Seats[0].Code, UnitType.Infantry, carrier.Cell, 400 + (int)type) with { Carrier = carrier.Id });
+            }
+        }
+
         HexCell[] damaged = [.. map.Hexes.Values.Where(hex => hex.Infrastructure.Seaports > 0).Select(hex => hex.Cell).Order().Where((_, index) => index % 3 == seed % 3)];
         MatchState state = opening with
         {
@@ -247,7 +275,26 @@ public sealed class CrowdedTurnTests
             Ferries = [.. own.Where(_ => pick(3) == 0).Select(unit => new FerryOrder(unit.Id, airports.Length > 0 ? airports[pick(airports.Length)] : Near(unit)))],
             AirDrops = [.. own.Where(_ => pick(3) == 0).Select(unit => new AirDropOrder(unit.Id, Near(unit)))],
             MissileLaunches = [.. own.Where(_ => pick(2) == 0).Select(unit => new MissileLaunch(unit.Id, EnemyNear(unit)))],
+            Boardings = [.. own.Where(unit => unit.Type is UnitType.Infantry or UnitType.Armor && pick(2) == 0).Select(unit => new BoardingOrder(unit.Id, CarrierFor(own, unit, pick)))],
         };
+    }
+
+    /// <summary>Picks the carrier of one boarding row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Half of the rows name a carrier on the unit's own hex and the rest any carrier of the seat, so legal and illegal rows both occur.</para>
+    /// <para>When to use: By <see cref="RandomOrders"/>.</para>
+    /// <para>Expected outcome: A carrier's ID, or the unit's own ID when the seat has no carrier, which the check refuses.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="own">The seat's units.</param>
+    /// <param name="unit">The unit that boards.</param>
+    /// <param name="pick">The draw of a number below the count.</param>
+    private static UnitId CarrierFor(MatchUnit[] own, MatchUnit unit, Func<int, int> pick)
+    {
+        MatchUnit[] carriers = [.. own.Where(other => other.Type is UnitType.Naval or UnitType.Air)];
+        MatchUnit[] here = [.. carriers.Where(other => other.Cell == unit.Cell)];
+        MatchUnit[] pool = here.Length > 0 && pick(2) == 0 ? here : carriers;
+        return pool.Length == 0 ? unit.Id : pool[pick(pool.Length)].Id;
     }
 
     /// <summary>Turns the rows of a set around.</summary>
@@ -260,6 +307,8 @@ public sealed class CrowdedTurnTests
     /// <param name="orders">The set.</param>
     private static OrderSet Reversed(OrderSet orders) => new()
     {
+        // The rows of boardings keep their order, because it decides who gets the last free slot.
+        Boardings = orders.Boardings,
         Moves = [.. Enumerable.Reverse(orders.Moves)],
         RangedAttacks = [.. Enumerable.Reverse(orders.RangedAttacks)],
         AirStrikes = [.. Enumerable.Reverse(orders.AirStrikes)],
