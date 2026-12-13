@@ -10,7 +10,7 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power and weather are ported too. Cargo orders and Neutral's transports are ported too. The AI's own order rules and tactical battles are not ported yet. The host writes every match it hosts to a file, but cannot load one yet. The OpenRouter client is built, but no AI seat calls a model yet.
 
-The Godot client runs a proof of the 3D map: it draws every map as raised terrain from elevation packs, with sample coins, trees and a route, and opens a battle on one hex. It uses made-up units and territory and no host state, and the user has accepted its look. All 24 maps have elevation packs.
+The Godot client opens on a new-game screen, starts a match and draws its map with units and marks, but takes no orders yet. It also keeps a proof of the 3D map: it draws every map as raised terrain from elevation packs, with sample coins, trees and a route, and opens a battle on one hex. It uses made-up units and territory and no host state, and the user has accepted its look. All 24 maps have elevation packs.
 
 The rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
 
@@ -116,7 +116,15 @@ A fresh clone holds only the zipped map packs in `data/generated/`. Nothing buil
 
 ### Running the Map
 
-The Godot client opens the map proof, which draws the global map or a region as raised terrain. It reads the elevation packs in `data/generated/elevation`, which a fresh clone already has. Run it from the repository root after `dotnet build`, in PowerShell with `GODOT_PATH` set:
+With no options, or with only `sides`, `observe`, `seed` or `matches`, the Godot client opens on the new-game screen, which lists the maps whose packs and elevation packs are installed. Start loads the map, starts a match in the same process with the first human seat and scripted commanders for the rest, and shows the map when the first view arrives. Cancel on the loading screen goes back to the new-game screen with its choices kept. Orders cannot be given yet.
+
+```powershell
+& $env:GODOT_PATH --path AgentWars.Godot -- match=western_europe sides=3 seed=1 matches=$SCRATCH/matches screenshot=$SCRATCH/start.png
+```
+
+`match=<map>` skips the screen and starts at once with the first free homes. The other match options are `sides=<2 to 6>` (2 when left out, and a number that the map does not take is a problem), `observe=on|off`, `seed=<number>` and `matches=<folder>`, where the match file goes. `match` works with `screenshot`, `view`, `look`, `turn` and `relief`, and is a problem together with `map`, `select`, `battle` or `busy`. With `match=`, `screenshot` waits for the first view. `screenshot=<file>` with `sides=` or `observe=` and no map option saves the new-game screen.
+
+Without a match option, the client opens the map proof, which draws the global map or a region as raised terrain. It reads the elevation packs in `data/generated/elevation`, which a fresh clone already has. Run it from the repository root after `dotnet build`, in PowerShell with `GODOT_PATH` set:
 
 ```powershell
 & $env:GODOT_PATH --path AgentWars.Godot -- map=western_europe view=close look=831f9dfffffffff

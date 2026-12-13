@@ -43,14 +43,17 @@ internal static class MapLoader
     /// <param name="gate">The gate for engine calls.</param>
     /// <param name="cancellation">The cancellation of the work.</param>
     /// <param name="proof">Whether to add the made-up coins and route of the map proof. A match passes false.</param>
-    public static LoadedMap? Load(string packFolder, MapLaunchOptions options, EngineGate gate, CancellationToken cancellation, bool proof = true)
+    /// <param name="step">Told the step that the load has reached, or null.</param>
+    public static LoadedMap? Load(string packFolder, MapLaunchOptions options, EngineGate gate, CancellationToken cancellation, bool proof = true, Action<string>? step = null)
     {
         var clock = Stopwatch.StartNew();
+        step?.Invoke("Reading the map data");
         GameMap map = GameMapLoader.Load(packFolder, options.MapId);
         long mapMilliseconds = clock.ElapsedMilliseconds;
         ElevationPack pack = ElevationPack.Open(packFolder, options.MapId);
         try
         {
+            step?.Invoke("Building the terrain");
             IMapProjection projection = new MillerProjection();
             SurfaceFrame frame = SurfaceFrames.ForMap(map, projection, pack.Manifest.StrategicZoom);
             int resolution = map.Profile.Resolutions.Strategic;

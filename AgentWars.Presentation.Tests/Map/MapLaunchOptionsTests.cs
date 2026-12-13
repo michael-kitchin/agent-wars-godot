@@ -149,6 +149,8 @@ public sealed class MapLaunchOptionsTests
         Assert.Equal(2, MapLaunchOptions.Parse([]).Sides);
         Assert.True(MapLaunchOptions.Parse(["map=global"]).OpensMapProof);
         Assert.True(MapLaunchOptions.Parse(["screenshot=a.png"]).OpensMapProof);
+        Assert.False(MapLaunchOptions.Parse(["screenshot=a.png", "sides=3"]).OpensMapProof);
+        Assert.True(MapLaunchOptions.Parse(["screenshot=a.png", "sides=3", "map=global"]).OpensMapProof);
         Assert.True(MapLaunchOptions.Parse(["measure=m.json"]).OpensMapProof);
     }
 

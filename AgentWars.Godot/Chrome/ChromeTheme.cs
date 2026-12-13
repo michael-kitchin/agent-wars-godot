@@ -1,0 +1,100 @@
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Style;
+using Godot;
+
+namespace AgentWars.Godot.Chrome;
+
+/// <summary>The one Godot theme of the client's interface.</summary>
+/// <remarks>
+/// <para>Purpose: Builds a <see cref="Theme"/> from <see cref="ChromeColors"/>, so every panel, button, dropdown and label of the client looks the same and no screen sets a color by hand.</para>
+/// <para>When to use: Set the result as the theme of the interface's root control.</para>
+/// <para>Expected outcome: Dark blue panels with light text, teal buttons, and a muted look for disabled controls.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal static class ChromeTheme
+{
+    /// <summary>The font size of text.</summary>
+    private const int FontSize = 16;
+
+    /// <summary>Builds the theme.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sets the styles of the controls that the client uses.</para>
+    /// <para>When to use: Once, when the interface starts.</para>
+    /// <para>Expected outcome: A theme.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static Theme Build()
+    {
+        var theme = new Theme { DefaultFontSize = FontSize };
+        theme.SetColor("font_color", "Label", ToColor(ChromeColors.Text));
+        foreach (string type in new[] { "Button", "OptionButton", "CheckBox" })
+        {
+            theme.SetColor("font_color", type, ToColor(ChromeColors.Text));
+            theme.SetColor("font_hover_color", type, ToColor(ChromeColors.Text));
+            theme.SetColor("font_pressed_color", type, ToColor(ChromeColors.Text));
+            theme.SetColor("font_focus_color", type, ToColor(ChromeColors.Text));
+            theme.SetColor("font_disabled_color", type, ToColor(ChromeColors.DisabledText));
+        }
+
+        foreach (string type in new[] { "Button", "OptionButton" })
+        {
+            theme.SetStylebox("normal", type, Box(ChromeColors.ButtonFace, ChromeColors.ButtonBorder, 4, 1));
+            theme.SetStylebox("hover", type, Box(Lighter(ChromeColors.ButtonFace), ChromeColors.ButtonBorder, 4, 1));
+            theme.SetStylebox("pressed", type, Box(Lighter(ChromeColors.ButtonFace), ChromeColors.Selection, 4, 2));
+            theme.SetStylebox("focus", type, Box(ChromeColors.ButtonFace, ChromeColors.Selection, 4, 2));
+            theme.SetStylebox("disabled", type, Box(ChromeColors.ButtonDisabled, ChromeColors.ButtonDisabled, 4, 1));
+        }
+
+        foreach (string state in new[] { "normal", "hover", "pressed", "focus", "disabled", "hover_pressed" })
+        {
+            theme.SetStylebox(state, "CheckBox", new StyleBoxEmpty());
+        }
+
+        theme.SetStylebox("panel", "PanelContainer", Box(ChromeColors.Panel, ChromeColors.Border, 6, 1));
+        theme.SetStylebox("panel", "PopupMenu", Box(ChromeColors.Panel, ChromeColors.Border, 2, 1));
+        theme.SetColor("font_color", "PopupMenu", ToColor(ChromeColors.Text));
+        theme.SetColor("font_hover_color", "PopupMenu", ToColor(ChromeColors.Text));
+        theme.SetStylebox("hover", "PopupMenu", Box(ChromeColors.ButtonFace, ChromeColors.ButtonFace, 2, 0));
+        return theme;
+    }
+
+    /// <summary>Makes a Godot color from a presentation color.</summary>
+    /// <remarks>
+    /// <para>Purpose: The presentation project knows no engine type.</para>
+    /// <para>When to use: Wherever a screen needs a color of the interface.</para>
+    /// <para>Expected outcome: The same color.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="color">The presentation color.</param>
+    public static Color ToColor(RgbColor color) => new(color.R / 255f, color.G / 255f, color.B / 255f);
+
+    /// <summary>Makes a flat box with a border.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one stylebox shape of the theme.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: A stylebox with margins that keep text off the border.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fill">The fill color.</param>
+    /// <param name="border">The border color.</param>
+    /// <param name="radius">The corner radius.</param>
+    /// <param name="width">The border width.</param>
+    private static StyleBoxFlat Box(RgbColor fill, RgbColor border, int radius, int width)
+    {
+        var box = new StyleBoxFlat { BgColor = ToColor(fill), BorderColor = ToColor(border), ContentMarginLeft = 10f, ContentMarginRight = 10f, ContentMarginTop = 6f, ContentMarginBottom = 6f };
+        box.SetCornerRadiusAll(radius);
+        box.SetBorderWidthAll(width);
+        return box;
+    }
+
+    /// <summary>Gives a lighter shade of a color.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hover and pressed faces.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: A color 15 percent toward white.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="color">The color.</param>
+    private static RgbColor Lighter(RgbColor color) =>
+        new((byte)(color.R + ((255 - color.R) * 0.15)), (byte)(color.G + ((255 - color.G) * 0.15)), (byte)(color.B + ((255 - color.B) * 0.15)));
+}

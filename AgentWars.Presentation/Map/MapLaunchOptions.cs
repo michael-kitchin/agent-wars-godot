@@ -149,7 +149,7 @@ public sealed record MapLaunchOptions
 
     /// <summary>Whether an option of the map proof was given.</summary>
     /// <remarks>
-    /// <para>Purpose: <c>map=</c>, <c>select=</c>, <c>battle=</c>, <c>busy=</c> and the older display options open the map proof, as before.</para>
+    /// <para>Purpose: <c>map=</c>, <c>select=</c>, <c>battle=</c>, <c>busy=</c> and the older display options open the map proof, as before. <c>screenshot=</c> alone does too, but <c>screenshot=</c> with <c>sides=</c> or <c>observe=</c> and no other proof option saves the new-game screen.</para>
     /// <para>When to use: Through <see cref="OpensMapProof"/>.</para>
     /// <para>Expected outcome: True when any of them was given.</para>
     /// <para>Exceptions: None.</para>
@@ -210,6 +210,11 @@ public sealed record MapLaunchOptions
             }
         }
 
+        if (options.Match is null && given.Contains("screenshot") && (given.Contains("sides") || given.Contains("observe")) && !given.Overlaps(ProofOnly))
+        {
+            options = options with { ProofRequested = false };
+        }
+
         if (options.Busy is not null && options.Measure is null)
         {
             problems.Add("Bad option 'busy'. It needs measure=<file>. It is ignored.");
@@ -220,6 +225,10 @@ public sealed record MapLaunchOptions
     }
 
     /// <summary>The options of the map proof that a match cannot share.</summary>
+    /// <summary>The options that always mean the map proof, whatever else is given.</summary>
+    private static readonly string[] ProofOnly = ["map", "relief", "view", "look", "turn", "select", "battle", "measure", "busy"];
+
+    /// <summary>The options that cannot be given with <c>match=</c>.</summary>
     private static readonly string[] MatchClashes = ["map", "select", "battle", "busy"];
 
     /// <summary>Lists the options that cannot be used with a match.</summary>
