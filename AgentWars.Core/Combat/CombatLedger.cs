@@ -100,6 +100,15 @@ internal sealed class CombatLedger(GameMap map, MatchState state, IRandomSource 
     /// </remarks>
     public List<MissileLaunchRecord> Launches { get; } = [];
 
+    /// <summary>The air drops carried out so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reports read it.</para>
+    /// <para>When to use: By <see cref="AirDrops"/>.</para>
+    /// <para>Expected outcome: In the order of the drops.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public List<AirDropRecord> Drops { get; } = [];
+
     /// <summary>The carriers lost whose cargo is still in the state.</summary>
     /// <remarks>
     /// <para>Purpose: A carrier shot down by a strike takes its cargo with it only after the phase, so passengers of a carrier lost earlier still count as units for the later strikes.</para>

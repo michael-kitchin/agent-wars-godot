@@ -8,7 +8,7 @@ namespace AgentWars.Core.Combat;
 
 /// <summary>Resolves the combat of one turn, step by step in the reference's order.</summary>
 /// <remarks>
-/// <para>Purpose: Opens the turn's one combat stream and calls each step in order: missiles, then air strikes.</para>
+/// <para>Purpose: Opens the turn's one combat stream and calls each step in order: missiles, air strikes, then air drops.</para>
 /// <para>When to use: By the strategic turn, after the moves are chosen. Tests call it with recorded orders.</para>
 /// <para>Expected outcome: The same ledger for the same state, orders and stream.</para>
 /// <para>Exceptions: None.</para>
@@ -51,6 +51,7 @@ internal static class TurnCombat
         var ledger = new CombatLedger(map, state, draws);
         MissileStrikes.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().MissileLaunches));
         AirStrikes.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().AirStrikes));
+        AirDrops.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().AirDrops));
         return ledger;
     }
 }

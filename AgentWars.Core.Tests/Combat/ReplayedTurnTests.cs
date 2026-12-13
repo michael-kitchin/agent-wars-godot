@@ -134,6 +134,42 @@ public sealed class ReplayedTurnTests
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(Environment.GetEnvironmentVariable("REPLAY_ALL") is null ? 4 : 80)));
     }
 
+    /// <summary>Every air drop of the reference lands or is shot down in the same way, and the strike phase is now equal as a whole.</summary>
+    /// <remarks>
+    /// <para>Purpose: Compares the drop rows, the whole air dice list, the whole strike loss list and the infrastructure rows.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: 3 recorded and 158 exported drops, 74 of them shot down, all equal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AirDropsLandAsInTheReference()
+    {
+        List<string> differences = [];
+        int[] counts = [0, 0];
+        foreach (ReplayCase replay in ReplayCases.All())
+        {
+            (CombatLedger ledger, List<double> drawn) = Run(replay);
+            if (FirstDifferentDraw(replay, drawn) is { } draw)
+            {
+                differences.Add($"{replay.Label}: {draw}");
+            }
+
+            counts[0] += ledger.Drops.Count;
+            counts[1] += ledger.Drops.Count(drop => !drop.ReturnsToBase);
+            Compare(differences, replay, "drops", [.. replay.Result.GetProperty("drops").EnumerateArray().Select(row => $"{row[0].GetString()}>{row[1].GetString()} {row[2].GetInt32()} [{(row[3].ValueKind == JsonValueKind.Null ? string.Empty : string.Join(",", row[3].EnumerateArray().Select(unit => unit.GetString())))}]")],
+                [.. ledger.Drops.Select(drop => $"{drop.Unit}>{drop.Target} {(drop.ReturnsToBase ? 1 : 0)} [{string.Join(",", drop.Infantry)}]")]);
+            Compare(differences, replay, "air dice", [.. replay.Result.GetProperty("dice")[0].EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString() ?? "-"}|{row[2].GetString()}|{row[3].GetInt32()}|{row[4].GetDouble().ToString("R", CultureInfo.InvariantCulture)}|{row[5].GetString()}")],
+                [.. ledger.AirDice.Select(roll => DiceText(replay, roll))]);
+            Compare(differences, replay, "losses", [.. replay.Result.GetProperty("strikeLosses").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}")],
+                [.. ledger.Losses.Where(loss => loss.Cause is not (LossCause.CarrierLost or LossCause.Missile)).Select(loss => $"{loss.Unit}|{NameOf(replay, loss.Owner)}|{loss.Cell}")]);
+            Compare(differences, replay, "destroyed", [.. replay.Result.GetProperty("destroyed").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetInt32()}|{row[3].GetInt32()}")],
+                [.. ledger.InfrastructureLosses.Select(loss => $"{loss.Cell}|{TargetName(loss.Type)}|{loss.Cells}|{loss.AirUnits}")]);
+        }
+
+        Assert.Equal([161, 74], counts);
+        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(4)));
+    }
+
     /// <summary>Adds a difference when two lists differ.</summary>
     /// <remarks>
     /// <para>Purpose: Names the first row that differs.</para>

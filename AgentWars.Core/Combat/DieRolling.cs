@@ -45,4 +45,22 @@ internal static class DieRolling
         list.Add(new DieRoll { Kind = source.Kind, Owner = source.Owner, Unit = source.Unit, Defense = source.Defense, Threshold = threshold, Face = face, Cell = source.Cell });
         return face <= threshold;
     }
+
+    /// <summary>Rolls one die the way the reference's air drops do.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a quirk of the reference. Its drop fire is given the raw random number from 0 to 1 and not a face from 1 to 20, so every number is at or below the threshold and the die always hits. The raw number is logged as the face.</para>
+    /// <para>When to use: Only for the anti-air fire at air drops.</para>
+    /// <para>Expected outcome: True whenever the threshold is 1 or more. One number is drawn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The turn's ledger.</param>
+    /// <param name="list">The list that keeps the roll.</param>
+    /// <param name="source">Who rolls.</param>
+    /// <param name="threshold">The number to roll at or below.</param>
+    public static bool RollRaw(CombatLedger ledger, List<DieRoll> list, RollSource source, int threshold)
+    {
+        double value = ledger.Dice.Next();
+        list.Add(new DieRoll { Kind = source.Kind, Owner = source.Owner, Unit = source.Unit, Defense = source.Defense, Threshold = threshold, Face = value, Cell = source.Cell });
+        return value <= threshold;
+    }
 }

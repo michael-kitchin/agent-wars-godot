@@ -24,12 +24,14 @@ internal static class AntiAirFire
     /// <param name="target">The hex of the strike.</param>
     /// <param name="defenders">The defenders that may fire, in creation order.</param>
     /// <param name="killed">The defender the strike just killed, or null. It still fires, but the reference looks its acclimation up in the unit table after the unit is gone, so it has no tags.</param>
-    public static MatchUnit? Roll(CombatLedger ledger, HexCell target, IEnumerable<MatchUnit> defenders, UnitId? killed)
+    /// <param name="raw">Whether the dice are the raw numbers of the reference's air drops, which always hit.</param>
+    public static MatchUnit? Roll(CombatLedger ledger, HexCell target, IEnumerable<MatchUnit> defenders, UnitId? killed, bool raw = false)
     {
         foreach (MatchUnit defender in defenders.Where(unit => CombatValues.WeaponRange(unit.Type) >= 1))
         {
             int threshold = RollNumbers.Ranged(ledger, defender, 0, defender.Id == killed);
-            if (DieRolling.Roll(ledger, ledger.AirDice, new RollSource(DieRollKind.AntiAir, defender.Owner, defender.Type, target), threshold))
+            var source = new RollSource(DieRollKind.AntiAir, defender.Owner, defender.Type, target);
+            if (raw ? DieRolling.RollRaw(ledger, ledger.AirDice, source, threshold) : DieRolling.Roll(ledger, ledger.AirDice, source, threshold))
             {
                 return defender;
             }

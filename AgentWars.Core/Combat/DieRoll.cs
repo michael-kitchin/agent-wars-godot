@@ -113,7 +113,7 @@ public sealed record DieRoll
 /// <remarks>
 /// <para>Purpose: Names the cause of a loss for reports.</para>
 /// <para>When to use: In <see cref="UnitLoss"/>.</para>
-/// <para>Expected outcome: One of nine values.</para>
+/// <para>Expected outcome: One of ten values.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public enum LossCause
@@ -141,6 +141,9 @@ public enum LossCause
 
     /// <summary>The air base was lost.</summary>
     AirBaseLost,
+
+    /// <summary>The infantry aboard an air drop that was shot down.</summary>
+    DropLost,
 
     /// <summary>A ferry that failed.</summary>
     FerryFailed,
