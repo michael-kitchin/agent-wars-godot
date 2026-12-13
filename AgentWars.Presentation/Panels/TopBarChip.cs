@@ -1,0 +1,27 @@
+using AgentWars.Core.Seats;
+
+namespace AgentWars.Presentation.Panels;
+
+/// <summary>One seat's chip in the top bar.</summary>
+/// <remarks>
+/// <para>Purpose: The numbered seat flag, the name, the status and the "You" mark.</para>
+/// <para>When to use: Listed by <see cref="TopBarModel.Chips"/>.</para>
+/// <para>Expected outcome: An immutable value.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Seat">The seat, which gives the number and the color of the flag.</param>
+/// <param name="Name">The seat's name.</param>
+/// <param name="Status">The status.</param>
+/// <param name="IsYou">Whether this is the seat that this client plays.</param>
+/// <param name="StatusText">The status in words, with the time for Thinking.</param>
+public sealed record TopBarChip(SeatId Seat, string Name, SeatStatusKind Status, bool IsYou, string StatusText)
+{
+    /// <summary>Whether the chip is drawn muted.</summary>
+    /// <remarks>
+    /// <para>Purpose: A knocked-out seat is muted.</para>
+    /// <para>When to use: When drawing the chip.</para>
+    /// <para>Expected outcome: True for Knocked out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsMuted => Status == SeatStatusKind.KnockedOut;
+}

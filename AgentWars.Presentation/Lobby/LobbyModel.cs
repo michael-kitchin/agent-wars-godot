@@ -1,0 +1,241 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Scenarios;
+using AgentWars.Core.Seats;
+
+namespace AgentWars.Presentation.Lobby;
+
+/// <summary>The choices of the new-game screen.</summary>
+/// <remarks>
+/// <para>Purpose: Holds the map, the sides (two up to the map's maximum), each side's home with no repeats, and Observe only, and turns them into the seats of a local match. It holds no node, no clock and no random source: the randomize button passes a picker.</para>
+/// <para>When to use: The screen keeps one and replaces it with the result of each change.</para>
+/// <para>Expected outcome: An immutable model. Every change returns a model that still obeys the rules: two to the map's maximum sides, and no home twice.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed record LobbyModel
+{
+    /// <summary>The fewest sides of a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match needs two sides.</para>
+    /// <para>When to use: By <see cref="RemoveSide"/>.</para>
+    /// <para>Expected outcome: 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int MinSides = 2;
+
+    /// <summary>The sentence shown when no map is installed.</summary>
+    /// <remarks>
+    /// <para>Purpose: An exported client may carry no map at all.</para>
+    /// <para>When to use: When the map list is empty.</para>
+    /// <para>Expected outcome: One sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string NoMapsText = "No map is installed.";
+
+    /// <summary>The maps whose data is installed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map list.</para>
+    /// <para>When to use: When drawing the map chooser.</para>
+    /// <para>Expected outcome: The summaries that the screen was given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<MapSummary> Maps { get; init; }
+
+    /// <summary>The chosen map, or null when none is installed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides the rows' maximum and the homes.</para>
+    /// <para>When to use: When drawing the screen.</para>
+    /// <para>Expected outcome: One of <see cref="Maps"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapSummary? Map { get; init; }
+
+    /// <summary>The sides.</summary>
+    /// <remarks>
+    /// <para>Purpose: One row per side.</para>
+    /// <para>When to use: When drawing the screen.</para>
+    /// <para>Expected outcome: Two to the map's maximum rows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<LobbyRow> Rows { get; init; } = [];
+
+    /// <summary>Whether every side is AI and the player only watches.</summary>
+    /// <remarks>
+    /// <para>Purpose: Observe only.</para>
+    /// <para>When to use: When drawing the checkbox and building the match.</para>
+    /// <para>Expected outcome: False by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ObserveOnly { get; init; }
+
+    /// <summary>Whether Start can be pressed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Start needs a map and a home for every row.</para>
+    /// <para>When to use: When drawing the Start button.</para>
+    /// <para>Expected outcome: True when Start is enabled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CanStart => Map is not null && Rows.Length >= MinSides && Rows.All(row => row.HomeId is not null);
+
+    /// <summary>The sentence that says what Start will do.</summary>
+    /// <remarks>
+    /// <para>Purpose: One caption under the choices.</para>
+    /// <para>When to use: When drawing the screen.</para>
+    /// <para>Expected outcome: For example "Start the regional game when ready." or "Watch the global game when ready.", or the no-maps sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string Caption => Map is null
+        ? NoMapsText
+        : $"{(ObserveOnly ? "Watch" : "Start")} the {(string.Equals(Map.Id, MapCatalog.GlobalId, StringComparison.Ordinal) ? "global" : "regional")} game when ready.";
+
+    /// <summary>Makes the model of a new screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Starts on the first map, or the given one, with two sides and the first free homes.</para>
+    /// <para>When to use: When the screen opens.</para>
+    /// <para>Expected outcome: A model. With no maps it has no map and no rows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="maps">The installed maps.</param>
+    /// <param name="mapId">The map to start on, or null for the first.</param>
+    public static LobbyModel Create(ImmutableArray<MapSummary> maps, string? mapId = null)
+    {
+        MapSummary? map = maps.FirstOrDefault(candidate => string.Equals(candidate.Id, mapId, StringComparison.Ordinal)) ?? (maps.IsEmpty ? null : maps[0]);
+        return new LobbyModel { Maps = maps, Map = map }.WithRows(Enumerable.Range(1, MinSides).Select(number => (number, (string?)null)));
+    }
+
+    /// <summary>Chooses another map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Choosing a map reloads the rows. A map with fewer sides drops the last rows, and choices that still fit are kept.</para>
+    /// <para>When to use: When the map chooser changes.</para>
+    /// <para>Expected outcome: A model on the new map. A home that the new map does not have, or that an earlier row already holds, is replaced by the first free one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="mapId">The map's ID.</param>
+    public LobbyModel ChooseMap(string mapId)
+    {
+        MapSummary? map = Maps.FirstOrDefault(candidate => string.Equals(candidate.Id, mapId, StringComparison.Ordinal));
+        return map is null ? this : (this with { Map = map }).WithRows(Rows.Take(map.MaxSides).Select(row => (row.Number, row.HomeId)));
+    }
+
+    /// <summary>Chooses a home for one row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Two rows cannot share a home.</para>
+    /// <para>When to use: When a home dropdown changes.</para>
+    /// <para>Expected outcome: The model with the home set, or unchanged when another row holds it or the map lacks it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row's index from 0.</param>
+    /// <param name="homeId">The home's ID.</param>
+    public LobbyModel SetHome(int row, string homeId) =>
+        Map is null || row < 0 || row >= Rows.Length || !Map.Homes.Any(home => string.Equals(home.Id, homeId, StringComparison.Ordinal)) || FreeHomes(row).All(home => !string.Equals(home.Id, homeId, StringComparison.Ordinal))
+            ? this
+            : this with { Rows = Rows.SetItem(row, Rows[row] with { HomeId = homeId }) };
+
+    /// <summary>Lists the homes that one row may choose.</summary>
+    /// <remarks>
+    /// <para>Purpose: The row's own home and every home that no other row holds.</para>
+    /// <para>When to use: When filling a home dropdown.</para>
+    /// <para>Expected outcome: Homes in the map's order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row's index from 0.</param>
+    public ImmutableArray<HomeSummary> FreeHomes(int row)
+    {
+        if (Map is null)
+        {
+            return [];
+        }
+
+        HashSet<string?> taken = [.. Rows.Where((_, index) => index != row).Select(other => other.HomeId)];
+        return [.. Map.Homes.Where(home => !taken.Contains(home.Id))];
+    }
+
+    /// <summary>Picks a free home for one row at random.</summary>
+    /// <remarks>
+    /// <para>Purpose: The randomize button. The picker is the caller's, because no match exists yet, so it uses a cryptographic number and not the match's random sources.</para>
+    /// <para>When to use: When a randomize button is pressed.</para>
+    /// <para>Expected outcome: The model with a free home chosen, which may be the row's own.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row's index from 0.</param>
+    /// <param name="pick">Gives a number from 0 up to but not including its argument.</param>
+    public LobbyModel Randomize(int row, Func<int, int> pick)
+    {
+        ArgumentNullException.ThrowIfNull(pick);
+        ImmutableArray<HomeSummary> free = FreeHomes(row);
+        return free.IsEmpty || row < 0 || row >= Rows.Length ? this : SetHome(row, free[Math.Clamp(pick(free.Length), 0, free.Length - 1)].Id);
+    }
+
+    /// <summary>Adds a side.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Add side control, up to the map's maximum.</para>
+    /// <para>When to use: When the control is pressed.</para>
+    /// <para>Expected outcome: One more row with the first free home, or no change at the maximum.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LobbyModel AddSide() =>
+        Map is null || Rows.Length >= Map.MaxSides ? this : WithRows([.. Rows.Select(row => (row.Number, row.HomeId)), (Rows.Length + 1, (string?)null)]);
+
+    /// <summary>Removes the last side.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Remove side control, down to two.</para>
+    /// <para>When to use: When the control is pressed.</para>
+    /// <para>Expected outcome: One fewer row, or no change at two.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LobbyModel RemoveSide() => Rows.Length <= MinSides ? this : this with { Rows = Rows.RemoveAt(Rows.Length - 1) };
+
+    /// <summary>Ticks or unticks Observe only.</summary>
+    /// <remarks>
+    /// <para>Purpose: With it every seat is AI.</para>
+    /// <para>When to use: When the checkbox changes.</para>
+    /// <para>Expected outcome: The model with every row's kind set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="observeOnly">Whether to observe only.</param>
+    public LobbyModel WithObserveOnly(bool observeOnly) =>
+        (this with { ObserveOnly = observeOnly }).WithRows(Rows.Select(row => (row.Number, row.HomeId)));
+
+    /// <summary>Gives the seats of the match to start.</summary>
+    /// <remarks>
+    /// <para>Purpose: The local match takes one seat request per row, the human first, or all AI when observing.</para>
+    /// <para>When to use: When Start is pressed and <see cref="CanStart"/> is true.</para>
+    /// <para>Expected outcome: One request per row in row order, each with its home.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<SeatRequest> ToSeatRequests() => [.. Rows.Select(row => new SeatRequest(row.Kind, row.HomeId))];
+
+    /// <summary>Rebuilds the rows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the homes that still fit and gives the first free home to a row that has none, so the rules always hold.</para>
+    /// <para>When to use: After any change of the map, the number of rows or Observe only.</para>
+    /// <para>Expected outcome: Rows numbered from 1 with a kind and a distinct home.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="wanted">The row numbers with the homes that they would like.</param>
+    private LobbyModel WithRows(IEnumerable<(int Number, string? HomeId)> wanted)
+    {
+        if (Map is null)
+        {
+            return this with { Rows = [] };
+        }
+
+        HashSet<string> valid = [.. Map.Homes.Select(home => home.Id)];
+        HashSet<string> used = [];
+        List<(int Number, string? HomeId)> kept = [];
+        foreach ((int number, string? homeId) in wanted)
+        {
+            bool fits = homeId is not null && valid.Contains(homeId) && used.Add(homeId);
+            kept.Add((number, fits ? homeId : null));
+        }
+
+        ImmutableArray<LobbyRow>.Builder rows = ImmutableArray.CreateBuilder<LobbyRow>();
+        foreach ((int number, string? homeId) in kept)
+        {
+            string? home = homeId ?? Map.Homes.Select(candidate => candidate.Id).FirstOrDefault(id => used.Add(id));
+            rows.Add(new LobbyRow(number, number == 1 && !ObserveOnly ? SeatKind.Human : SeatKind.Ai, home));
+        }
+
+        return this with { Rows = rows.ToImmutable() };
+    }
+}

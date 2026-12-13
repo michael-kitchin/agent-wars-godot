@@ -1,0 +1,18 @@
+using AgentWars.Core.Seats;
+using AgentWars.Presentation.Board;
+
+namespace AgentWars.Presentation.Panels;
+
+/// <summary>One row of the stack callout.</summary>
+/// <remarks>
+/// <para>Purpose: A unit of the hex with the words to show and whether it can be toggled.</para>
+/// <para>When to use: Listed by <see cref="StackCalloutModel.Rows"/>.</para>
+/// <para>Expected outcome: An immutable value.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Unit">The unit.</param>
+/// <param name="Text">The unit's name, or "{side} · {unit}" for another seat's unit in a match of three or more seats.</param>
+/// <param name="SeatFlag">The seat whose numbered flag goes before the text, or null.</param>
+/// <param name="HasToggle">Whether the row has a toggle: this seat's units that are not aboard a carrier.</param>
+/// <param name="IsSelected">Whether the unit is selected.</param>
+public sealed record CalloutRow(BoardUnit Unit, string Text, SeatId? SeatFlag, bool HasToggle, bool IsSelected);

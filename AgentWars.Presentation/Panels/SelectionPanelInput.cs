@@ -1,0 +1,90 @@
+using AgentWars.Core.Maps;
+using AgentWars.Core.Views;
+using AgentWars.Core.Units;
+using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Orders;
+using AgentWars.Presentation.Selection;
+
+namespace AgentWars.Presentation.Panels;
+
+/// <summary>The facts that decide what the selection panel shows.</summary>
+/// <remarks>
+/// <para>Purpose: The input of <see cref="SelectionPanelModel.Create"/>.</para>
+/// <para>When to use: Built by the panel each time the selection, the view, the drafts or the aim change.</para>
+/// <para>Expected outcome: An immutable value.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed record SelectionPanelInput
+{
+    /// <summary>The map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hex codes, terrain and homes.</para>
+    /// <para>When to use: Always set.</para>
+    /// <para>Expected outcome: The loaded map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required GameMap Map { get; init; }
+
+    /// <summary>The view on the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Seats, own orders and units.</para>
+    /// <para>When to use: Always set.</para>
+    /// <para>Expected outcome: The seat's view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MatchView View { get; init; }
+
+    /// <summary>The board of that view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Units by hex.</para>
+    /// <para>When to use: Always set.</para>
+    /// <para>Expected outcome: The board.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MapBoard Board { get; init; }
+
+    /// <summary>The selection.</summary>
+    /// <remarks>
+    /// <para>Purpose: The units to list.</para>
+    /// <para>When to use: Always set.</para>
+    /// <para>Expected outcome: This seat's units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required UnitSelection Selection { get; init; }
+
+    /// <summary>The drafts of this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The orders of the listed units.</para>
+    /// <para>When to use: Always set.</para>
+    /// <para>Expected outcome: The client's drafts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required OrderDrafts Drafts { get; init; }
+
+    /// <summary>The aim that is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Changes the hint and presses the aim button.</para>
+    /// <para>When to use: Always set.</para>
+    /// <para>Expected outcome: None by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public AimMode Aim { get; init; } = AimMode.None;
+
+    /// <summary>Whether a playback runs.</summary>
+    /// <remarks>
+    /// <para>Purpose: Changes the hint and hides Dismiss.</para>
+    /// <para>When to use: While a playback runs.</para>
+    /// <para>Expected outcome: False by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PlaybackRunning { get; init; }
+
+    /// <summary>The unit whose Dismiss waits for a confirmation, if any.</summary>
+    /// <remarks>
+    /// <para>Purpose: Switches that row to Cancel and Confirm.</para>
+    /// <para>When to use: After Dismiss was pressed.</para>
+    /// <para>Expected outcome: A unit of the selection, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public UnitId? DismissPending { get; init; }
+}
