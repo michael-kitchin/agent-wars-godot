@@ -386,6 +386,16 @@ public sealed partial class CameraRig : Node3D
         return new GroundRayStart(origin.X, origin.Y, origin.Z, direction.X, direction.Y, direction.Z);
     }
 
+    /// <summary>Gives where a world point is on the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Dice chips follow their hex on the screen.</para>
+    /// <para>When to use: Each frame that a chip shows.</para>
+    /// <para>Expected outcome: The viewport position, or null when the point is behind the camera.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="world">The point in world space.</param>
+    public Vector2? ScreenOf(Vector3 world) => _camera.IsPositionBehind(world) ? null : _camera.UnprojectPosition(world);
+
     /// <summary>Starts or ends a press of the left button.</summary>
     /// <remarks>
     /// <para>Purpose: Remembers the grabbed ground point, and raises <see cref="Clicked"/> on a release that did not move.</para>

@@ -2,6 +2,7 @@ using System.Globalization;
 using AgentWars.Core.Geometry;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Playback;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
 using Godot;
@@ -77,19 +78,119 @@ internal sealed class UnitLayer : IGroundLayer
         int next = 0;
         foreach (UnitPile pile in board.Piles)
         {
-            Place(ref next, pile.Cell, frame, stack =>
-            {
-                bool mixed = pile.IsMixed;
-                stack.Set(_kit, mixed ? SeatPalettes.Neutral.Bar : SeatPalettes.Of(pile.TopOwner).Bar, mixed ? "mixed" : UnitCoinKit.NameOf(pile.TopType), mixed, false, Math.Min(pile.Count, MaxCoins), pile.Count);
-            });
+            PlacePile(ref next, pile, frame);
         }
 
+        PlaceLastSeen(ref next, board, frame);
+        Finish(next);
+    }
+
+    /// <summary>Draws one moment of a playback.</summary>
+    /// <remarks>
+    /// <para>Purpose: Units at rest stand in piles, movers glide along their path or fade, and the last-seen markers of the board before stay. Movers that share a path are one coin. No node, mesh or material is made while it runs, except when the pool has to grow once.</para>
+    /// <para>When to use: Every frame while a playback runs.</para>
+    /// <para>Expected outcome: The coins of the moment.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="before">The board that the playback starts from.</param>
+    /// <param name="moment">The moment to draw.</param>
+    public void ShowMoment(MapBoard before, PlaybackMoment moment)
+    {
+        SurfaceFrame frame = _terrain.Ground!.Surface.Frame;
+        int next = 0;
+        foreach (UnitPile pile in moment.Piles)
+        {
+            PlacePile(ref next, pile, frame);
+        }
+
+        foreach (MoverGroup group in MoverGroups.Of(moment.Movers, before.Viewer))
+        {
+            PlaceMover(ref next, group, frame);
+        }
+
+        PlaceLastSeen(ref next, before, frame);
+        Finish(next);
+    }
+
+    /// <summary>Places a pile on its hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: A solid coin stack with a badge.</para>
+    /// <para>When to use: By <see cref="Show"/> and <see cref="ShowMoment"/>.</para>
+    /// <para>Expected outcome: The next node shows the pile.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="next">The index of the next free node.</param>
+    /// <param name="pile">The pile.</param>
+    /// <param name="frame">The surface frame.</param>
+    private void PlacePile(ref int next, UnitPile pile, SurfaceFrame frame)
+    {
+        WorldPoint at = frame.WorldAt(HexGrid.Center(pile.Cell));
+        CoinStack stack = Take(ref next, pile.Cell, at.X, at.Z, frame);
+        stack.Set(_kit, LookOf(pile, 1f), false);
+    }
+
+    /// <summary>Places a group of movers between two hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: A moving coin follows the ground at its usual height. A fading coin uses a material step of its opacity.</para>
+    /// <para>When to use: By <see cref="ShowMoment"/>.</para>
+    /// <para>Expected outcome: The next node shows the group, with the hex it is nearest to as its cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="next">The index of the next free node.</param>
+    /// <param name="group">The group.</param>
+    /// <param name="frame">The surface frame.</param>
+    private void PlaceMover(ref int next, MoverGroup group, SurfaceFrame frame)
+    {
+        (HexCell from, HexCell to, double fraction) = group.Leg;
+        WorldPoint start = frame.WorldAt(HexGrid.Center(from));
+        WorldPoint end = frame.WorldAt(HexGrid.Center(to));
+        double dx = end.X - start.X;
+        if (frame.Wraps)
+        {
+            dx -= Math.Round(dx / frame.WorldWidth) * frame.WorldWidth;
+        }
+
+        double x = start.X + (dx * fraction);
+        if (frame.Wraps)
+        {
+            x -= Math.Round(x / frame.WorldWidth) * frame.WorldWidth;
+        }
+
+        double z = start.Z + ((end.Z - start.Z) * fraction);
+        CoinStack stack = Take(ref next, fraction < 0.5 ? from : to, x, z, frame);
+        stack.Set(_kit, LookOf(group.Pile, FadeStep(group.Opacity)), false);
+    }
+
+    /// <summary>Places the last-seen markers of a board.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ghosts stay where they were last seen, also during a playback.</para>
+    /// <para>When to use: By <see cref="Show"/> and <see cref="ShowMoment"/>.</para>
+    /// <para>Expected outcome: One node for each group.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="next">The index of the next free node.</param>
+    /// <param name="board">The board.</param>
+    /// <param name="frame">The surface frame.</param>
+    private void PlaceLastSeen(ref int next, MapBoard board, SurfaceFrame frame)
+    {
         foreach (LastSeenGroup group in board.LastSeen)
         {
-            Place(ref next, group.Cell, frame, stack =>
-                stack.Set(_kit, SeatPalettes.Of(group.Units[0].Owner).Bar, UnitCoinKit.NameOf(group.Units[0].Unit.Type), false, true, 1, group.Units.Length));
+            WorldPoint at = frame.WorldAt(HexGrid.Center(group.Cell));
+            CoinStack stack = Take(ref next, group.Cell, at.X, at.Z, frame);
+            stack.Set(_kit, new CoinLook(SeatPalettes.Of(group.Units[0].Owner).Bar, UnitCoinKit.NameOf(group.Units[0].Unit.Type), false, 0.5f, 1, group.Units.Length), true);
         }
+    }
 
+    /// <summary>Hides the nodes that this frame did not use.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ends a frame or a view.</para>
+    /// <para>When to use: After the last node is placed.</para>
+    /// <para>Expected outcome: Unused nodes are hidden, heights are fitted and the selection rings are put back.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="next">How many nodes were used.</param>
+    private void Finish(int next)
+    {
         for (int index = next; index < _used; index++)
         {
             _pool[index].Root.Visible = false;
@@ -99,6 +200,31 @@ internal sealed class UnitLayer : IGroundLayer
         Refresh(_terrain.Ground!);
         ShowSelection(_selected);
     }
+
+    /// <summary>Gives how a pile looks as a coin stack.</summary>
+    /// <remarks>
+    /// <para>Purpose: A mixed pile is gray with a dark glyph. Otherwise the top unit decides.</para>
+    /// <para>When to use: By the place methods.</para>
+    /// <para>Expected outcome: A look.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pile">The pile.</param>
+    /// <param name="alpha">How solid.</param>
+    private static CoinLook LookOf(UnitPile pile, float alpha)
+    {
+        bool mixed = pile.IsMixed;
+        return new CoinLook(mixed ? SeatPalettes.Neutral.Bar : SeatPalettes.Of(pile.TopOwner).Bar, mixed ? "mixed" : UnitCoinKit.NameOf(pile.TopType), mixed, alpha, Math.Min(pile.Count, MaxCoins), pile.Count);
+    }
+
+    /// <summary>Rounds an opacity to one of the few steps that have a material.</summary>
+    /// <remarks>
+    /// <para>Purpose: The kit makes a material for each step once, and no material is made while a coin fades.</para>
+    /// <para>When to use: By <see cref="PlaceMover"/>.</para>
+    /// <para>Expected outcome: 1, or 0.25, 0.5 or 0.75.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="opacity">The opacity from 0 to 1.</param>
+    private static float FadeStep(double opacity) => opacity >= 1.0 ? 1f : Math.Clamp((float)(Math.Round(opacity * 4.0) / 4.0), 0.25f, 0.75f);
 
     /// <summary>Finds the coin under a ray.</summary>
     /// <remarks>
@@ -169,18 +295,19 @@ internal sealed class UnitLayer : IGroundLayer
         }
     }
 
-    /// <summary>Takes the next node of the pool for a cell and lets a caller fill it.</summary>
+    /// <summary>Takes the next node of the pool and puts it at a point.</summary>
     /// <remarks>
-    /// <para>Purpose: Makes a node when the pool is short, moves it under the cell's column and shows it.</para>
-    /// <para>When to use: By <see cref="Show"/>.</para>
-    /// <para>Expected outcome: The node is visible and set.</para>
+    /// <para>Purpose: Makes a node when the pool is short, moves it under the column of the point and shows it.</para>
+    /// <para>When to use: By the place methods.</para>
+    /// <para>Expected outcome: The node is visible, and the caller sets its look.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="next">The index of the next free node.</param>
-    /// <param name="cell">The cell.</param>
+    /// <param name="cell">The hex the node counts as.</param>
+    /// <param name="x">The world X, inside the home width.</param>
+    /// <param name="z">The world Z.</param>
     /// <param name="frame">The surface frame.</param>
-    /// <param name="fill">Sets the node's look.</param>
-    private void Place(ref int next, HexCell cell, SurfaceFrame frame, Action<CoinStack> fill)
+    private CoinStack Take(ref int next, HexCell cell, double x, double z, SurfaceFrame frame)
     {
         if (next == _pool.Count)
         {
@@ -188,20 +315,34 @@ internal sealed class UnitLayer : IGroundLayer
         }
 
         CoinStack stack = _pool[next++];
-        WorldPoint at = frame.WorldAt(HexGrid.Center(cell));
-        stack.X = at.X;
-        stack.Z = at.Z;
+        stack.X = x;
+        stack.Z = z;
         stack.Cell = cell;
-        Node3D column = _terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X));
+        Node3D column = _terrain.ColumnAt(TerrainColumns.IndexOf(frame, x));
         if (stack.Root.GetParent() != column)
         {
             stack.Root.GetParent()?.RemoveChild(stack.Root);
             column.AddChild(stack.Root);
         }
 
-        fill(stack);
         stack.Root.Visible = true;
+        return stack;
     }
+
+    /// <summary>How one coin stack looks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Groups the facts that a stack copies from a pile.</para>
+    /// <para>When to use: By <see cref="CoinStack.Set"/>.</para>
+    /// <para>Expected outcome: An immutable value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Color">The coin color.</param>
+    /// <param name="Symbol">The symbol's picture name.</param>
+    /// <param name="Dark">Whether the symbol is dark.</param>
+    /// <param name="Alpha">How solid the coin is.</param>
+    /// <param name="Coins">How many coins to show.</param>
+    /// <param name="Count">The count for the badge.</param>
+    private readonly record struct CoinLook(RgbColor Color, string Symbol, bool Dark, float Alpha, int Coins, int Count);
 
     /// <summary>One reusable node: up to three coins, a symbol and a badge.</summary>
     /// <remarks>
@@ -308,29 +449,26 @@ internal sealed class UnitLayer : IGroundLayer
         /// <para>Exceptions: None.</para>
         /// </remarks>
         /// <param name="kit">The shared materials.</param>
-        /// <param name="color">The coin color.</param>
-        /// <param name="symbol">The symbol's picture name.</param>
-        /// <param name="dark">Whether the symbol is dark.</param>
+        /// <param name="look">How the stack looks.</param>
         /// <param name="ghost">Whether this is a last-seen marker.</param>
-        /// <param name="coins">How many coins to show.</param>
-        /// <param name="count">The count for the badge.</param>
-        public void Set(UnitCoinKit kit, RgbColor color, string symbol, bool dark, bool ghost, int coins, int count)
+        public void Set(UnitCoinKit kit, CoinLook look, bool ghost)
         {
             IsGhost = ghost;
+            (RgbColor color, string symbol, bool dark, float alpha, int coins, int count) = look;
             float thickness = (float)TokenPlacement.Thickness;
             for (int index = 0; index < MaxCoins; index++)
             {
                 (MeshInstance3D body, MeshInstance3D rim) = _coins[index];
                 body.Visible = rim.Visible = index < coins;
-                body.MaterialOverride = kit.BodyOf(color, ghost);
-                rim.MaterialOverride = kit.RimOf(color, ghost);
+                body.MaterialOverride = kit.BodyOf(color, alpha);
+                rim.MaterialOverride = kit.RimOf(color, alpha);
             }
 
             var symbolNode = Root.GetChild<MeshInstance3D>(MaxCoins * 2);
             var badge = Root.GetChild<Label3D>((MaxCoins * 2) + 1);
             float top = ((coins - 1) * PileStep) + thickness + 0.02f;
             symbolNode.Position = new Vector3((coins - 1) * 0.25f, top, (coins - 1) * 0.12f);
-            symbolNode.MaterialOverride = kit.SymbolOf(symbol, dark, ghost);
+            symbolNode.MaterialOverride = kit.SymbolOf(symbol, dark, alpha);
             badge.Visible = count > 1;
             badge.Text = count.ToString(CultureInfo.InvariantCulture);
             badge.Position = new Vector3(0f, top + 1.2f, 0f);

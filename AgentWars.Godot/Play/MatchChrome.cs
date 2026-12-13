@@ -46,6 +46,15 @@ internal sealed partial class MatchChrome : Control
     /// <summary>The layer that popups open in.</summary>
     private readonly PopupLayer _popups = new() { Name = "Popups" };
 
+    /// <summary>The dice chips of a playback.</summary>
+    private readonly DiceChipLayer _chips = new() { Name = "DiceChips" };
+
+    /// <summary>Whether a playback is on the map.</summary>
+    private bool _playing;
+
+    /// <summary>The turn that plays.</summary>
+    private int _playingTurn;
+
     /// <summary>The map of the match.</summary>
     private GameMap? _map;
 
@@ -135,6 +144,7 @@ internal sealed partial class MatchChrome : Control
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
+        AddChild(_chips);
         AddChild(_bar);
         AddChild(_console);
         AddChild(_panel);
@@ -220,6 +230,32 @@ internal sealed partial class MatchChrome : Control
         RefreshPanel();
     }
 
+    /// <summary>The layer that draws dice chips.</summary>
+    /// <remarks>
+    /// <para>Purpose: The playback runner shows chips through it.</para>
+    /// <para>When to use: After the chrome is in the tree.</para>
+    /// <para>Expected outcome: The chrome's one chip layer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public DiceChipLayer Chips => _chips;
+
+    /// <summary>Tells the chrome that a playback began or ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ready reads Playback and selection and orders are off while it runs.</para>
+    /// <para>When to use: When the playback runner starts or finishes a playback.</para>
+    /// <para>Expected outcome: The bar and the panel are redrawn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="playing">Whether a playback is running.</param>
+    /// <param name="turn">The turn that plays.</param>
+    public void SetPlayback(bool playing, int turn)
+    {
+        _playing = playing;
+        _playingTurn = turn;
+        Redraw();
+        RefreshPanel();
+    }
+
     /// <summary>Shows a message on the toast.</summary>
     /// <remarks>
     /// <para>Purpose: A refused request shows its text.</para>
@@ -256,7 +292,7 @@ internal sealed partial class MatchChrome : Control
             .. _seats.Select(status => new SeatReadiness(status.Seat, status.Kind, status.Phase == SeatPhase.Ready, _view.Seats.Any(summary => summary.Id == status.Seat && summary.Knockout is not null))),
         ];
         int wait = _shown;
-        ReadyState ready = ReadyState.Of(new ReadyInput { Seats = readiness, Viewer = _viewer, AiWaitSeconds = wait });
+        ReadyState ready = ReadyState.Of(new ReadyInput { Seats = readiness, Viewer = _viewer, AiWaitSeconds = wait, PlaybackRunning = _playing, PlaybackTurn = _playingTurn });
         _bar.Show(TopBarModel.Create(_map, _view, readiness, _viewer, wait), ready);
         if (_input is not null)
         {
@@ -375,6 +411,7 @@ internal sealed partial class MatchChrome : Control
             Drafts = Drafts,
             Aim = _input.Aim,
             DismissPending = _dismissPending,
+            PlaybackRunning = _playing,
         });
         if (model is null)
         {

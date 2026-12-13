@@ -1,6 +1,7 @@
 using AgentWars.Core.Geometry;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Playback;
 using AgentWars.Presentation.Surface;
 using AgentWars.Godot.Terrain;
 using Godot;
@@ -39,6 +40,9 @@ internal sealed partial class MatchMap : Node3D
 
     /// <summary>The layer that draws order lines.</summary>
     private OrderLayer _orders = null!;
+
+    /// <summary>The layer that draws the lines and marks of a playback.</summary>
+    private PlaybackLayer _playback = null!;
 
     /// <summary>The input that turns clicks into a selection.</summary>
     private MapInput _input = null!;
@@ -94,6 +98,8 @@ internal sealed partial class MatchMap : Node3D
         _scene.AddLayer(_marks);
         _orders = new OrderLayer(_scene.Terrain);
         _scene.AddLayer(_orders);
+        _playback = new PlaybackLayer(_scene.Terrain);
+        _scene.AddLayer(_playback);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, view, (0.0, 0.0), turn);
         _view = string.Equals(view, "wide", StringComparison.Ordinal) ? "middle" : view;
@@ -157,6 +163,47 @@ internal sealed partial class MatchMap : Node3D
         {
             Frame(board, look);
         }
+    }
+
+    /// <summary>Draws one moment of a playback over the board that it started from.</summary>
+    /// <remarks>
+    /// <para>Purpose: The coins, lines and marks of the moment replace the board's own coins.</para>
+    /// <para>When to use: Every frame while a playback runs.</para>
+    /// <para>Expected outcome: The map shows the moment.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="before">The board that the playback started from.</param>
+    /// <param name="moment">The moment.</param>
+    public void ShowMoment(MapBoard before, PlaybackMoment moment)
+    {
+        _units.ShowMoment(before, moment);
+        _playback.Show(moment);
+    }
+
+    /// <summary>Removes the lines and marks of a playback.</summary>
+    /// <remarks>
+    /// <para>Purpose: The new view is drawn right after.</para>
+    /// <para>When to use: When a playback ends.</para>
+    /// <para>Expected outcome: The playback layer is empty.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void EndPlayback() => _playback.Clear();
+
+    /// <summary>Gives where a hex is on the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Dice chips follow their hex. The point is on the copy of the terrain that is nearest the camera.</para>
+    /// <para>When to use: Each frame that a chip shows.</para>
+    /// <para>Expected outcome: A viewport position, or null when the hex is behind the camera.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    public Vector2? ScreenOf(HexCell cell)
+    {
+        SurfaceFrame frame = _scene.Ground.Surface.Frame;
+        WorldPoint at = frame.WorldAt(HexGrid.Center(cell));
+        Node3D column = _scene.Terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X));
+        var local = new Vector3((float)at.X, (float)_scene.Ground.HeightAt(at.X, at.Z), (float)at.Z);
+        return _rig.ScreenOf(column.ToGlobal(local));
     }
 
     /// <summary>Points the camera at the seat's opening units, or at a named hex.</summary>

@@ -84,8 +84,11 @@ public sealed partial class GameClient : Node
     /// <summary>The input that turns double-clicks and buttons into orders.</summary>
     private OrderInput? _orders;
 
-    /// <summary>The statuses of the last view that had them.</summary>
-    private ImmutableArray<SeatStatus> _lastSeats = [];
+    /// <summary>The seats of the newest view that has arrived, whether or not it is shown yet.</summary>
+    private ImmutableArray<SeatStatus> _queuedSeats = [];
+
+    /// <summary>The queue that plays each turn on the map before its view shows.</summary>
+    private PlaybackRunner? _runner;
 
     /// <summary>The first-view target of the <c>look</c> option.</summary>
     private HexCell? _look;
@@ -188,6 +191,7 @@ public sealed partial class GameClient : Node
         if (_session is not null)
         {
             ReadUpdates();
+            _runner?.Process(delta);
         }
     }
 
@@ -404,35 +408,30 @@ public sealed partial class GameClient : Node
             _chrome.RefreshPanel();
         };
         _chrome.OrderCancelled += (unit, isDraft) => _orders.Cancel(unit, isDraft);
+        _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn));
         _loading.Visible = false;
         GameLog.Info("Match on {0} started", started.Loaded.Map.Profile.Id);
     }
 
-    /// <summary>Draws the newest view and logs what is not drawn yet.</summary>
+    /// <summary>Queues every view and finished match that waits.</summary>
     /// <remarks>
-    /// <para>Purpose: Takes every update that waits, and builds a board from the last view only.</para>
+    /// <para>Purpose: Takes every update that waits and builds a board for each view, in order. The playback runner shows them.</para>
     /// <para>When to use: From <see cref="_Process"/> while a match is on screen.</para>
-    /// <para>Expected outcome: The map shows the newest view.</para>
+    /// <para>Expected outcome: Each view is queued behind the ones before it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private void ReadUpdates()
     {
-        MapBoard? board = null;
-        MatchView? lastView = null;
-        ImmutableArray<SeatStatus> seats = [];
-        SeatId? viewer = null;
         while (_session!.TryRead(out ClientUpdate? update))
         {
             switch (update)
             {
                 case ViewArrived arrived:
-                    board = MapBoard.Create(_loaded!.Map, arrived.View, arrived.Viewer);
-                    (lastView, seats, viewer) = (arrived.View, arrived.Seats, arrived.Viewer);
+                    _queuedSeats = arrived.Seats;
+                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(_loaded!.Map, arrived.View, arrived.Viewer), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback));
                     break;
                 case MatchFinished finished:
-                    board = MapBoard.Create(_loaded!.Map, finished.View, finished.Viewer);
-                    (lastView, viewer) = (finished.View, finished.Viewer);
-                    seats = _lastSeats;
+                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(_loaded!.Map, finished.View, finished.Viewer), finished.View, _queuedSeats, finished.Viewer, finished.Playback));
                     break;
                 case RequestRefused refused:
                     GameLog.Info("A request was refused: {0}", refused.Detail);
@@ -445,18 +444,21 @@ public sealed partial class GameClient : Node
                     break;
             }
         }
+    }
 
-        if (board is not null)
-        {
-            _map!.Show(board, _look);
-        }
-
-        if (lastView is not null)
-        {
-            _lastSeats = seats;
-            _orders?.SetView(lastView, board!, viewer);
-            _chrome?.Update(_loaded!.Map, lastView, board!, seats, viewer);
-        }
+    /// <summary>Shows a view for good, after its playback.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws the board, hands the view to the order input and updates the chrome.</para>
+    /// <para>When to use: By the playback runner, when a view's turn is over or has nothing to show.</para>
+    /// <para>Expected outcome: The map and chrome show the view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The view to show.</param>
+    private void ShowView(PlaybackRunner.PendingView view)
+    {
+        _map!.Show(view.Board, _look);
+        _orders?.SetView(view.View, view.Board, view.Viewer);
+        _chrome?.Update(_loaded!.Map, view.View, view.Board, view.Seats, view.Viewer);
     }
 
     /// <summary>Sends what the Ready button asks for.</summary>
