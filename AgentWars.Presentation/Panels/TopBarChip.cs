@@ -14,7 +14,8 @@ namespace AgentWars.Presentation.Panels;
 /// <param name="Status">The status.</param>
 /// <param name="IsYou">Whether this is the seat that this client plays.</param>
 /// <param name="StatusText">The status in words, with the time for Thinking.</param>
-public sealed record TopBarChip(SeatId Seat, string Name, SeatStatusKind Status, bool IsYou, string StatusText)
+/// <param name="KnockoutTurn">The turn that the seat went out, or null while it is in.</param>
+public sealed record TopBarChip(SeatId Seat, string Name, SeatStatusKind Status, bool IsYou, string StatusText, int? KnockoutTurn = null)
 {
     /// <summary>Whether the chip is drawn muted.</summary>
     /// <remarks>

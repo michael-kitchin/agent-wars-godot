@@ -54,7 +54,7 @@ The Players tab and the host-only controls come with the multiplayer milestone. 
 
 ## Known Deviations
 
-- The client's console is still 300 px wide, with wider tabs that have no icons and no count, the status line at the top, and no footer: Ready and the observer's checkbox are in the top bar. The layout above replaces this in G4.1, where the interface is compared with the reference.
+- The tab icons are the port's own line drawings, because the reference's icon files are not copied. The commander status line has no dot or model name until the commanders play.
 - While observing, the console shows an empty list with the sentence "Nothing to order while observing." until the Commanders tab exists.
 - The model's name and the cost show once AI commanders play. Only the host's seat sees the cost.
 - The Players tab is new, for several humans. Build and Forces work in the port, and are only placeholders in the reference.

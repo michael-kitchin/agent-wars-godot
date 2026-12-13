@@ -65,7 +65,7 @@ Strategic only.
 
 ## Known Deviations
 
-- The client still reads "Resolving", "Playback" with the turn number, and "Next turn" while observing, shows no check mark, and has Ready in the top bar. The aim buttons still show words. The labels, the place and the icons above replace these in G4.1, where the interface is compared with the reference.
+- The aim buttons still show words, where the reference shows a reticle. The selection panel work brings them in line.
 - Un-ready and the two counts are not in the reference. They exist because several humans can be in one match, and each may take Ready back until the turn resolves.
 - The scripted commanders answer within milliseconds, so the Un-ready and AI wait states are rare until the model commanders arrive.
 - The Stop button and the deferred consultation after playback come with the hybrid AI.

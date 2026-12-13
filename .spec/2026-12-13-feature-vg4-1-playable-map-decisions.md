@@ -137,3 +137,6 @@
 | Complete the plan | User | A hex with two or more units shows two overlapping coins with the count badge, as the reference's two markers do. | User choice |
 | Complete the plan | User | While every side is watched, the unit symbols of odd-numbered sides face one way and those of even-numbered sides face the opposite way. | User choice |
 | Complete the plan | User | The unit symbols of human sides face the way player 1's do now, and those of all AI sides face the opposite way, which replaces the odd and even rule for a watched match. | User choice |
+| Complete the plan | Agent (sonnet) | The seat chips in the top bar drop the "vs" and show a status mark drawn in code: an arc for planning and thinking, a green check for ready. | The reference draws those two marks, and an AI seat that is thinking is planning in the reference's terms. |
+| Complete the plan | Agent (sonnet) | The console tab icons are line drawings made in code, not the reference's icon files. | The icon files are not part of this repository, and drawing them avoids copying assets. |
+| Complete the plan | Agent (sonnet) | While the console is folded, Ready sits at the foot of the rail as a 44 px button showing only its check mark. | The reference keeps a smaller Ready beside the folded rail, and the rail is the only column left. |

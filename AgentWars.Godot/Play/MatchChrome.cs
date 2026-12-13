@@ -194,9 +194,7 @@ internal sealed partial class MatchChrome : Control
         _console.Orders.CancelPressed += row => OrderCancelled?.Invoke(row.Unit, row.IsDraft);
         _console.Orders.RowPressed += unit => _input?.Select(UnitSelection.Of([unit]));
         _popups.Closed += () => _calloutPile = null;
-        _toast.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterTop);
-        _toast.OffsetTop = 84f;
-        _bar.ReadyControl.PressedWith += press =>
+        _console.ReadyControl.PressedWith += press =>
         {
             if (_view is not null)
             {
@@ -236,12 +234,17 @@ internal sealed partial class MatchChrome : Control
     public override void _Process(double delta)
     {
         _waited += delta;
+        if (_toast.Visible)
+        {
+            _toast.Place(ConsoleLeft(), Size);
+        }
+
         if ((int)_waited != _shown)
         {
             Redraw();
         }
 
-        if (_viewer is null && _view is not null && _ready is { } ready && AutoAdvance.ShouldPress(ready, _bar.AutoAdvance.ButtonPressed, _view.TurnNumber, _askedTurn))
+        if (_viewer is null && _view is not null && _ready is { } ready && AutoAdvance.ShouldPress(ready, _console.AutoAdvance.ButtonPressed, _view.TurnNumber, _askedTurn))
         {
             _askedTurn = _view.TurnNumber;
             ReadyChosen?.Invoke(ReadyPress.NextTurn, _view.TurnNumber);
@@ -255,7 +258,7 @@ internal sealed partial class MatchChrome : Control
     /// <para>Expected outcome: The footer checkbox's state.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool AutoAdvanceTicked => _bar.AutoAdvance.ButtonPressed;
+    public bool AutoAdvanceTicked => _console.AutoAdvance.ButtonPressed;
 
     /// <summary>Ticks or unticks the automatic advance.</summary>
     /// <remarks>
@@ -265,7 +268,7 @@ internal sealed partial class MatchChrome : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="ticked">Whether the next turn starts by itself.</param>
-    public void SetAutoAdvance(bool ticked) => _bar.AutoAdvance.ButtonPressed = ticked;
+    public void SetAutoAdvance(bool ticked) => _console.AutoAdvance.ButtonPressed = ticked;
 
     /// <summary>Shows a view.</summary>
     /// <remarks>
@@ -397,7 +400,8 @@ internal sealed partial class MatchChrome : Control
         int wait = _shown;
         ReadyState ready = ReadyState.Of(new ReadyInput { Seats = readiness, Viewer = _viewer, AiWaitSeconds = wait, PlaybackRunning = _playing, PlaybackTurn = _playingTurn });
         _ready = ready;
-        _bar.Show(TopBarModel.Create(_map, _view, readiness, _viewer, wait, _viewAs), ready);
+        _bar.Show(TopBarModel.Create(_map, _view, readiness, _viewer, wait, _viewAs));
+        _console.ReadyControl.Show(ready);
         if (_input is not null)
         {
             _input.Enabled = ready.Mode is ReadyMode.Ready or ReadyMode.AiThinking;

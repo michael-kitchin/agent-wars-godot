@@ -126,7 +126,7 @@ Start the client on the new-game screen, or skip it with `match=`:
 & $env:GODOT_PATH --path AgentWars.Godot -- match=western_europe sides=4 observe=on
 ```
 
-Seat 1 is the human unless `observe=on` makes every seat AI and the client only watches. A human double-clicks to move, gives orders from the selection panel, and presses Ready. An observer picks View as, presses Next turn, or ticks "Start the next turn when every commander is ready". A match against scripted commanders never ends by itself, so the knocked-out and match-over dialogs cannot be reached in a real match yet. On the development machine Western Europe takes about 13 seconds to the first picture and the global map with six sides about 20 seconds. The match file goes to the folder of `matches=`, or to the default folder described below.
+Seat 1 is the human unless `observe=on` makes every seat AI and the client only watches. A human double-clicks to move, gives orders from the selection panel, and presses Ready. An observer picks View as, presses Ready once every commander is ready, or ticks "Start the next turn when every commander is ready". A match against scripted commanders never ends by itself, so the knocked-out and match-over dialogs cannot be reached in a real match yet. On the development machine Western Europe takes about 13 seconds to the first picture and the global map with six sides about 20 seconds. The match file goes to the folder of `matches=`, or to the default folder described below.
 
 ### Running the Map
 

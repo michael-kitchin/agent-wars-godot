@@ -1,0 +1,56 @@
+using AgentWars.Presentation.Panels;
+using Godot;
+
+namespace AgentWars.Godot.Chrome;
+
+/// <summary>The mark of a seat's status in the top bar.</summary>
+/// <remarks>
+/// <para>Purpose: Draws the reference's marks: an arc for planning, and a green check for ready.</para>
+/// <para>When to use: Add one to a chip, with its status and the seat's text color.</para>
+/// <para>Expected outcome: A 14 pixel square with the mark.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed partial class SeatStatusMark : Control
+{
+    /// <summary>The check color of a seat that is ready.</summary>
+    private static readonly Color ReadyGreen = new(0.525f, 0.937f, 0.675f);
+
+    /// <summary>The status to draw.</summary>
+    public SeatStatusKind Status { get; init; }
+
+    /// <summary>The color of the planning arc.</summary>
+    public Color Tint { get; init; } = Colors.White;
+
+    /// <summary>Sets the size.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reserves room for the mark.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: A 14 pixel square that centers in the bar.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Ready()
+    {
+        CustomMinimumSize = new Vector2(14f, 14f);
+        SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    /// <summary>Draws the mark.</summary>
+    /// <remarks>
+    /// <para>Purpose: An arc for planning, a check for ready.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: The mark.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Draw()
+    {
+        if (Status == SeatStatusKind.Ready)
+        {
+            DrawPolyline([new Vector2(2f, 7.5f), new Vector2(5.5f, 11f), new Vector2(12f, 3.5f)], ReadyGreen, 2f, true);
+        }
+        else
+        {
+            DrawArc(new Vector2(7f, 7f), 5f, -Mathf.Pi / 2f, Mathf.Pi, 16, Tint, 2f, true);
+        }
+    }
+}

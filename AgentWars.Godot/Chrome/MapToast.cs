@@ -5,9 +5,9 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The message that appears over the map.</summary>
 /// <remarks>
-/// <para>Purpose: Shows an error, such as a refused request, for 24 seconds as the reference does, in the error color. A newer message replaces the older one.</para>
+/// <para>Purpose: Shows an error, such as a refused request, for 24 seconds as the reference does, with the error color on its border. A newer message replaces the older one.</para>
 /// <para>When to use: Add it to the interface, and call <see cref="Show"/>.</para>
-/// <para>Expected outcome: A panel under the top bar that hides itself.</para>
+/// <para>Expected outcome: A panel at the lower right of the map that hides itself or is dismissed.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed partial class MapToast : PanelContainer
@@ -16,7 +16,10 @@ internal sealed partial class MapToast : PanelContainer
     private const double LifetimeSeconds = 24.0;
 
     /// <summary>The text.</summary>
-    private readonly Label _text = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(360f, 0f) };
+    private readonly Label _text = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(220f, 0f), SizeFlagsHorizontal = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center };
+
+    /// <summary>The control that dismisses the toast.</summary>
+    private readonly Button _close = new() { Text = "\u00d7", Name = "ToastClose", Flat = true, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkBegin };
 
     /// <summary>Seconds left.</summary>
     private double _left;
@@ -30,8 +33,16 @@ internal sealed partial class MapToast : PanelContainer
     /// </remarks>
     public override void _Ready()
     {
-        _text.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.ErrorText));
-        AddChild(_text);
+        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.ErrorText), ContentMarginLeft = 12f, ContentMarginRight = 6f, ContentMarginTop = 8f, ContentMarginBottom = 8f };
+        box.SetBorderWidthAll(1);
+        box.SetCornerRadiusAll(2);
+        AddThemeStyleboxOverride("panel", box);
+        CustomMinimumSize = new Vector2(0f, 62f);
+        var row = new HBoxContainer();
+        row.AddChild(_text);
+        row.AddChild(_close);
+        _close.Pressed += () => Visible = false;
+        AddChild(row);
         Visible = false;
     }
 
@@ -48,6 +59,24 @@ internal sealed partial class MapToast : PanelContainer
         _text.Text = message;
         _left = LifetimeSeconds;
         Visible = true;
+    }
+
+    /// <summary>Puts the toast at the lower right of the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: 12 px from the right and bottom of the map, at most a third of its width and 40 percent of the window's height.</para>
+    /// <para>When to use: Each frame, with the map's right edge and the area's size.</para>
+    /// <para>Expected outcome: The toast keeps its corner as the console moves.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rightEdge">The map's right edge, where the console starts.</param>
+    /// <param name="area">The size of the window.</param>
+    public void Place(float rightEdge, Vector2 area)
+    {
+        float width = Math.Max(240f, rightEdge / 3f);
+        _text.CustomMinimumSize = new Vector2(width - 40f, 0f);
+        Size = new Vector2(width, 0f);
+        Size = new Vector2(width, Math.Min(Size.Y, area.Y * 0.4f));
+        Position = new Vector2(rightEdge - 12f - Size.X, area.Y - 12f - Size.Y);
     }
 
     /// <summary>Hides the toast when its time is up.</summary>

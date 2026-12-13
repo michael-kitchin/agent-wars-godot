@@ -113,10 +113,10 @@ public sealed class ReadyStateTests
     public void ResolvingAndPlaybackAreDisabled()
     {
         ReadyInput input = Input(Seat(1, SeatKind.Human, true), Seat(2, SeatKind.Ai, true));
-        Assert.Equal(new ReadyState(ReadyMode.Resolving, "Resolving", null, false, ReadyPress.None), ReadyState.Of(input with { IsResolving = true }));
+        Assert.Equal(new ReadyState(ReadyMode.Resolving, "Ready", null, false, ReadyPress.None), ReadyState.Of(input with { IsResolving = true }));
         ReadyState playback = ReadyState.Of(input with { IsResolving = true, PlaybackRunning = true, PlaybackTurn = 4 });
-        Assert.Equal("Playback", playback.Label);
-        Assert.Equal("Turn 4", playback.SecondLine);
+        Assert.Equal("Ready", playback.Label);
+        Assert.Null(playback.SecondLine);
         Assert.False(playback.IsEnabled);
     }
 
@@ -133,7 +133,7 @@ public sealed class ReadyStateTests
         ReadyInput waiting = new() { Seats = [Seat(1, SeatKind.Ai, true), Seat(2, SeatKind.Ai), Seat(3, SeatKind.Ai, false, true)] };
         Assert.False(ReadyState.Of(waiting).IsEnabled);
         ReadyState done = ReadyState.Of(waiting with { Seats = [Seat(1, SeatKind.Ai, true), Seat(2, SeatKind.Ai, true), Seat(3, SeatKind.Ai, false, true)] });
-        Assert.Equal(new ReadyState(ReadyMode.NextTurn, "Next turn", null, true, ReadyPress.NextTurn), done);
+        Assert.Equal(new ReadyState(ReadyMode.NextTurn, "Ready", null, true, ReadyPress.NextTurn), done);
     }
 
     /// <summary>A popup opens beside the click and slides back inside the window.</summary>

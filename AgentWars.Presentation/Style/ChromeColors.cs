@@ -49,12 +49,12 @@ public static class ChromeColors
 
     /// <summary>A panel's edge, before it is halved in strength.</summary>
     /// <remarks>
-    /// <para>Purpose: Muted steel blue. The guide gives it at half strength for a border.</para>
-    /// <para>When to use: As a border color at 50 percent alpha, and as the button hover color.</para>
+    /// <para>Purpose: Muted steel blue, the reference's border color.</para>
+    /// <para>When to use: As a border color.</para>
     /// <para>Expected outcome: Steel blue.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static RgbColor Border { get; } = RgbColor.FromHex("3A6A8F");
+    public static RgbColor Border { get; } = RgbColor.FromHex("5A7090");
 
     /// <summary>Body text.</summary>
     /// <remarks>
@@ -163,4 +163,31 @@ public static class ChromeColors
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static RgbColor Loss { get; } = RgbColor.FromHex("E53935");
+
+    /// <summary>The face of a hovered button.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's hover color.</para>
+    /// <para>When to use: As the fill of a hovered or pressed button.</para>
+    /// <para>Expected outcome: Steel blue.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static RgbColor ButtonHover { get; } = RgbColor.FromHex("3A6A8F");
+
+    /// <summary>The text of a field or dropdown.</summary>
+    /// <remarks>
+    /// <para>Purpose: Dark teal on the light field.</para>
+    /// <para>When to use: As the text color on <see cref="Field"/>.</para>
+    /// <para>Expected outcome: Dark teal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static RgbColor FieldText { get; } = RgbColor.FromHex("0B3B37");
+
+    /// <summary>The border of a field or dropdown.</summary>
+    /// <remarks>
+    /// <para>Purpose: Teal edge of a light field.</para>
+    /// <para>When to use: As the border on <see cref="Field"/>.</para>
+    /// <para>Expected outcome: Teal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static RgbColor FieldBorder { get; } = RgbColor.FromHex("0F766E");
 }

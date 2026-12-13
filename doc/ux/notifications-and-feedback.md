@@ -80,7 +80,7 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 
 ## Known Deviations
 
-The client still shows the map toast in the middle of the map's top edge, with red text and no dismiss control. It moves and changes in G4.1, where the interface is compared with the reference.
+The map toast has the reference's place, size and dismiss control. Its text uses the normal text color with an error-colored border, as the reference does.
 
 Banners and the chimes are new in the port. Banners are for several humans, and the user chose the chimes.
 

@@ -6,7 +6,7 @@ namespace AgentWars.Godot.Chrome;
 /// <summary>The button that ends planning.</summary>
 /// <remarks>
 /// <para>Purpose: Shows a <see cref="ReadyState"/>: its label, an optional second line and whether it can be pressed. It decides nothing; the state says which press the click means.</para>
-/// <para>When to use: Add it to the top bar, call <see cref="Show"/> whenever the state changes, and listen to <see cref="PressedWith"/>.</para>
+/// <para>When to use: Add it to the console footer, call <see cref="Show"/> whenever the state changes, and listen to <see cref="PressedWith"/>.</para>
 /// <para>Expected outcome: <see cref="PressedWith"/> is raised with the state's press when an enabled button is clicked.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
@@ -26,14 +26,16 @@ internal sealed partial class ReadyButton : Button
 
     /// <summary>Sets the size and connects the click.</summary>
     /// <remarks>
-    /// <para>Purpose: A fixed width keeps the bar from moving when the label changes.</para>
+    /// <para>Purpose: Full width and 46 px, the reference's.</para>
     /// <para>When to use: Called by the engine.</para>
-    /// <para>Expected outcome: A button of 150 pixels.</para>
+    /// <para>Expected outcome: A button across its parent, 46 pixels high.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public override void _Ready()
     {
-        CustomMinimumSize = new Vector2(150f, 0f);
+        CustomMinimumSize = new Vector2(0f, 46f);
+        SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        AddThemeFontSizeOverride("font_size", 16);
         Pressed += () =>
         {
             if (_press != ReadyPress.None)
@@ -55,6 +57,50 @@ internal sealed partial class ReadyButton : Button
     {
         _press = state.Press;
         Disabled = !state.IsEnabled;
-        Text = state.SecondLine is { } second ? $"{state.Label}\n{second}" : state.Label;
+        _state = state;
+        Apply();
+    }
+
+    /// <summary>The last state shown.</summary>
+    private ReadyState? _state;
+
+    /// <summary>Whether the console is folded, so the button is small.</summary>
+    private bool _folded;
+
+    /// <summary>Shrinks the button to the folded form.</summary>
+    /// <remarks>
+    /// <para>Purpose: Folded, only the check mark remains, 44 px high, and the AI wait wraps onto two lines.</para>
+    /// <para>When to use: When the console folds or unfolds.</para>
+    /// <para>Expected outcome: The button redraws.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="folded">Whether the console is folded.</param>
+    public void SetFolded(bool folded)
+    {
+        _folded = folded;
+        CustomMinimumSize = new Vector2(0f, folded ? 44f : 46f);
+        AddThemeFontSizeOverride("font_size", folded ? 12 : 16);
+        Apply();
+    }
+
+    /// <summary>Applies the last state to the text and the icon.</summary>
+    /// <remarks>
+    /// <para>Purpose: The check mark sits with "Ready"; a wait label has no check.</para>
+    /// <para>When to use: After a state or a fold.</para>
+    /// <para>Expected outcome: The label matches the reference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void Apply()
+    {
+        if (_state is null)
+        {
+            return;
+        }
+
+        bool isReadyWord = _state.Mode is ReadyMode.Ready or ReadyMode.Playback or ReadyMode.Resolving or ReadyMode.NextTurn;
+        string text = _state.SecondLine is { } second ? $"{_state.Label}\n{second}" : _state.Label;
+        Icon = isReadyWord ? ChromeIcons.Check : null;
+        Text = _folded && isReadyWord ? string.Empty : _folded ? text.Replace(" (", "\n(", StringComparison.Ordinal) : text;
+        ExpandIcon = false;
     }
 }

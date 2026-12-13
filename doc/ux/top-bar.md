@@ -63,7 +63,6 @@ Every human seat has a chip with its own status. The first chip is always this s
 
 ## Known Deviations
 
-- The client's bar is still higher, starts with the date, writes every status as a word, offers "All sides" without "no fog", and holds Ready and the checkbox "Start the next turn when every commander is ready". The layout above replaces it in G4.1, where the interface is compared with the reference.
 - Every seat has the numbered seat flag where the reference has a colored dot, by the user's decision. This seat's chip says "You", because several seats can be human.
 - Settings opens only the match's options in the reference. The This computer tab beside them is the user's decision. The Match tab is not built yet and comes with the console and panels work (G4.2), so today the dialog holds only Relief exaggeration.
 - The game menu, Load game, Help, the readouts and the turn limit come with the console and panels work (G4.2) and later milestones. The statuses of seats that people left, and the turn-timer pill, come with the multiplayer milestone (G6).

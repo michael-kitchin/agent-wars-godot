@@ -110,7 +110,7 @@ The client plays one seat in G4.1. A seat that is not Ready shows as Planning in
 
 - Join, the title screen, the game menu, Battle offer, Battle, Annihilation, replay and the charts overlay are not built. They come with the milestones named in [../devleopment-plan-godot-v2.md](../devleopment-plan-godot-v2.md).
 - Scripted commanders never knock a side out or end a match, so the two dialogs have been seen only by opening them from a script.
-- The match-over dialog still reads "{Winner} won." for everyone, under a title of its own. The client's button still reads Resolving, Playback and Next turn, and View as offers "All sides". The wording above replaces these in G4.1, where the interface is compared with the reference.
+- The match-over dialog still reads "{Winner} won." for everyone, under a title of its own.
 - The knocked-out dialog offers Leave, where the reference offers "End game" and then shows the standings. The user chose Leave, because the match may go on for others.
 - Waiting and Un-ready are not in the reference. They exist because several humans can be in one match.
 - The knocked-out and match-over dialogs are short, by the user's decision. The reference's standings, placing text and model cost wait for the results screen.

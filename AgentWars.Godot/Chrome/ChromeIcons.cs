@@ -1,3 +1,5 @@
+using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Style;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -53,9 +55,27 @@ internal static class ChromeIcons
     /// </remarks>
     public static ImageTexture Check => Of("check", [(3f, 8.5f, 6.5f, 12f), (6.5f, 12f, 13f, 4.5f)]);
 
+    /// <summary>The icon of a console tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: A white line drawing above the tab's label.</para>
+    /// <para>When to use: On a rail button.</para>
+    /// <para>Expected outcome: A texture of 16 by 16 pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tab">The tab.</param>
+    public static ImageTexture ForTab(ConsoleTab tab) => tab switch
+    {
+        ConsoleTab.Orders => Of("tab-orders", [(5f, 4f, 13f, 4f), (5f, 8f, 13f, 8f), (5f, 12f, 13f, 12f), (2.5f, 4f, 3f, 4f), (2.5f, 8f, 3f, 8f), (2.5f, 12f, 3f, 12f)]),
+        ConsoleTab.Reports => Of("tab-reports", [(3.5f, 2f, 3.5f, 14f), (3.5f, 14f, 12.5f, 14f), (12.5f, 14f, 12.5f, 2f), (12.5f, 2f, 3.5f, 2f), (6f, 6f, 10f, 6f), (6f, 9f, 10f, 9f)]),
+        ConsoleTab.Command => Of("tab-command", [(8f, 2f, 9.8f, 6.2f), (9.8f, 6.2f, 14f, 6.6f), (14f, 6.6f, 10.8f, 9.4f), (10.8f, 9.4f, 11.8f, 13.8f), (11.8f, 13.8f, 8f, 11.6f), (8f, 11.6f, 4.2f, 13.8f), (4.2f, 13.8f, 5.2f, 9.4f), (5.2f, 9.4f, 2f, 6.6f), (2f, 6.6f, 6.2f, 6.2f), (6.2f, 6.2f, 8f, 2f)]),
+        ConsoleTab.Build => Of("tab-build", [(2f, 13f, 14f, 13f), (3.5f, 13f, 3.5f, 7f), (3.5f, 7f, 8f, 3f), (8f, 3f, 12.5f, 7f), (12.5f, 7f, 12.5f, 13f)]),
+        ConsoleTab.Players => Of("tab-players", [(8f, 3f, 8f, 3.5f), (5.5f, 5.5f, 8f, 3f), (8f, 3f, 10.5f, 5.5f), (10.5f, 5.5f, 8f, 8f), (8f, 8f, 5.5f, 5.5f), (3f, 14f, 4f, 10.5f), (4f, 10.5f, 12f, 10.5f), (12f, 10.5f, 13f, 14f)]),
+        _ => Of("tab-forces", [(8f, 2f, 13f, 4f), (13f, 4f, 12f, 10f), (12f, 10f, 8f, 14f), (8f, 14f, 4f, 10f), (4f, 10f, 3f, 4f), (3f, 4f, 8f, 2f)]),
+    };
+
     /// <summary>The picture of an unticked check box.</summary>
     /// <remarks>
-    /// <para>Purpose: A hollow rounded square with a light border, so a check box reads as a control on the dark panels.</para>
+    /// <para>Purpose: A light teal rounded square with a teal border, the reference's field look.</para>
     /// <para>When to use: As the unchecked icon of the theme's check box.</para>
     /// <para>Expected outcome: A texture of 22 by 22 pixels.</para>
     /// <para>Exceptions: None.</para>
@@ -64,7 +84,7 @@ internal static class ChromeIcons
 
     /// <summary>The picture of a ticked check box.</summary>
     /// <remarks>
-    /// <para>Purpose: A gold rounded square with a dark tick, so the checked state shows at a glance.</para>
+    /// <para>Purpose: A light teal rounded square with a dark tick, so the checked state shows at a glance.</para>
     /// <para>When to use: As the checked icon of the theme's check box.</para>
     /// <para>Expected outcome: A texture of 22 by 22 pixels.</para>
     /// <para>Exceptions: None.</para>
@@ -89,8 +109,8 @@ internal static class ChromeIcons
 
         const int side = 22;
         const float half = side / 2f;
-        Color border = on ? new Color(0.949f, 0.757f, 0.306f) : new Color(0.718f, 0.769f, 0.831f);
-        Color fill = on ? border : new Color(0.059f, 0.09f, 0.133f);
+        Color border = ChromeTheme.ToColor(ChromeColors.FieldBorder);
+        Color fill = ChromeTheme.ToColor(ChromeColors.Field);
         (float, float, float, float)[] tick = [(5f, 11.5f, 9.5f, 16f), (9.5f, 16f, 17f, 6.5f)];
         Image image = Image.CreateEmpty(side, side, false, Image.Format.Rgba8);
         for (int y = 0; y < side; y++)
@@ -105,7 +125,7 @@ internal static class ChromeIcons
                 if (on)
                 {
                     float mark = Math.Clamp(1.9f - tick.Min(segment => DistanceToSegment(x + 0.5f, y + 0.5f, segment)), 0f, 1f);
-                    color = color.Lerp(new Color(0.059f, 0.09f, 0.133f), mark);
+                    color = color.Lerp(ChromeTheme.ToColor(ChromeColors.FieldText), mark);
                 }
 
                 image.SetPixel(x, y, new Color(color.R, color.G, color.B, inside));

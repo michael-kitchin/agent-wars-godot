@@ -106,7 +106,7 @@ public sealed class TopBarModel
                 .Select(summary => ChipOf(map, summary, seats.FirstOrDefault(seat => seat.Seat == summary.Id), viewer, aiWaitSeconds)),
         ];
         ImmutableArray<ViewAsChoice> choices = viewer is null
-            ? [new ViewAsChoice(null, "All sides", true) { IsCurrent = viewAs is null }, .. view.Seats.OrderBy(summary => summary.Id.Number).Select(summary => new ViewAsChoice(summary.Id, SideNames.Of(map, summary), summary.Knockout is null) { IsCurrent = summary.Id == viewAs })]
+            ? [new ViewAsChoice(null, "All sides, no fog", true) { IsCurrent = viewAs is null }, .. view.Seats.OrderBy(summary => summary.Id.Number).Select(summary => new ViewAsChoice(summary.Id, SideNames.Of(map, summary), summary.Knockout is null) { IsCurrent = summary.Id == viewAs })]
             : [];
         return new TopBarModel(chips, choices, DateText(map, view), string.Create(CultureInfo.InvariantCulture, $"Turn {view.TurnNumber} · {(viewer is null ? "Observing" : "Planning")}"));
     }
@@ -163,6 +163,6 @@ public sealed class TopBarModel
             SeatStatusKind.Thinking => string.Create(CultureInfo.InvariantCulture, $"Thinking {Math.Max(0, aiWaitSeconds) / 60}:{Math.Max(0, aiWaitSeconds) % 60:00}"),
             _ => "Planning",
         };
-        return new TopBarChip(summary.Id, SideNames.Of(map, summary), status, summary.Id == viewer, text);
+        return new TopBarChip(summary.Id, SideNames.Of(map, summary), status, summary.Id == viewer, text, summary.Knockout?.Turn);
     }
 }

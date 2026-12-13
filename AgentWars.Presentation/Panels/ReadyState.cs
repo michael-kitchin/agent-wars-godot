@@ -18,7 +18,7 @@ public sealed record ReadyState(ReadyMode Mode, string Label, string? SecondLine
 {
     /// <summary>Works out the button for the current facts.</summary>
     /// <remarks>
-    /// <para>Purpose: Playback and Resolving win over everything. An observer gets Next turn, enabled when every commander that is still in is ready. A seat that is ready gets Un-ready with the number of seats it waits on, or the AI wait when only AI seats are left. A seat that is not ready gets Ready, with "{ready} of {humans} ready" when the match has more than one human, or the AI wait while an AI seat still plans.</para>
+    /// <para>Purpose: Playback and Resolving win over everything. An observer gets the reference's Ready label, enabled when every commander that is still in is ready. A seat that is ready gets Un-ready with the number of seats it waits on, or the AI wait when only AI seats are left. A seat that is not ready gets Ready, with "{ready} of {humans} ready" when the match has more than one human, or the AI wait while an AI seat still plans.</para>
     /// <para>When to use: Each time the inputs change.</para>
     /// <para>Expected outcome: The state.</para>
     /// <para>Exceptions: None.</para>
@@ -29,19 +29,19 @@ public sealed record ReadyState(ReadyMode Mode, string Label, string? SecondLine
         ArgumentNullException.ThrowIfNull(input);
         if (input.PlaybackRunning)
         {
-            return new ReadyState(ReadyMode.Playback, "Playback", string.Create(CultureInfo.InvariantCulture, $"Turn {input.PlaybackTurn}"), false, ReadyPress.None);
+            return new ReadyState(ReadyMode.Playback, "Ready", null, false, ReadyPress.None);
         }
 
         if (input.IsResolving)
         {
-            return new ReadyState(ReadyMode.Resolving, "Resolving", null, false, ReadyPress.None);
+            return new ReadyState(ReadyMode.Resolving, "Ready", null, false, ReadyPress.None);
         }
 
         SeatReadiness[] active = [.. input.Seats.Where(seat => !seat.IsKnockedOut)];
         if (input.Viewer is not { } viewer)
         {
             bool allReady = active.All(seat => seat.IsReady);
-            return new ReadyState(ReadyMode.NextTurn, "Next turn", null, allReady, allReady ? ReadyPress.NextTurn : ReadyPress.None);
+            return new ReadyState(ReadyMode.NextTurn, "Ready", null, allReady, allReady ? ReadyPress.NextTurn : ReadyPress.None);
         }
 
         SeatReadiness[] others = [.. active.Where(seat => seat.Seat != viewer && !seat.IsReady)];

@@ -14,7 +14,7 @@ namespace AgentWars.Godot.Chrome;
 internal static class ChromeTheme
 {
     /// <summary>The font size of text.</summary>
-    private const int FontSize = 16;
+    private const int FontSize = 13;
 
     /// <summary>Builds the theme.</summary>
     /// <remarks>
@@ -25,7 +25,7 @@ internal static class ChromeTheme
     /// </remarks>
     public static Theme Build()
     {
-        var theme = new Theme { DefaultFontSize = FontSize };
+        var theme = new Theme { DefaultFontSize = FontSize, DefaultFont = new SystemFont { FontNames = new[] { "system-ui", "Segoe UI", "sans-serif" } } };
         theme.SetColor("font_color", "Label", ToColor(ChromeColors.Text));
         foreach (string type in new[] { "Button", "OptionButton", "CheckBox" })
         {
@@ -38,11 +38,21 @@ internal static class ChromeTheme
 
         foreach (string type in new[] { "Button", "OptionButton" })
         {
-            theme.SetStylebox("normal", type, Box(ChromeColors.ButtonFace, ChromeColors.ButtonBorder, 4, 1));
-            theme.SetStylebox("hover", type, Box(Lighter(ChromeColors.ButtonFace), ChromeColors.ButtonBorder, 4, 1));
-            theme.SetStylebox("pressed", type, Box(Lighter(ChromeColors.ButtonFace), ChromeColors.Selection, 4, 2));
-            theme.SetStylebox("focus", type, Box(ChromeColors.ButtonFace, ChromeColors.Selection, 4, 2));
-            theme.SetStylebox("disabled", type, Box(ChromeColors.ButtonDisabled, ChromeColors.ButtonDisabled, 4, 1));
+            theme.SetStylebox("normal", type, Box(ChromeColors.ButtonFace, ChromeColors.ButtonBorder, 2, 1));
+            theme.SetStylebox("hover", type, Box(ChromeColors.ButtonHover, ChromeColors.ButtonBorder, 2, 1));
+            theme.SetStylebox("pressed", type, Box(ChromeColors.ButtonHover, ChromeColors.ButtonBorder, 2, 1));
+            theme.SetStylebox("focus", type, Box(ChromeColors.ButtonFace, ChromeColors.ButtonBorder, 2, 1, true));
+            theme.SetStylebox("disabled", type, Box(ChromeColors.ButtonDisabled, ChromeColors.ButtonDisabled, 2, 1));
+        }
+
+        foreach (string state in new[] { "normal", "hover", "pressed" })
+        {
+            theme.SetStylebox(state, "OptionButton", Box(ChromeColors.Field, ChromeColors.FieldBorder, 2, 1));
+        }
+
+        foreach (string color in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color" })
+        {
+            theme.SetColor(color, "OptionButton", ToColor(ChromeColors.FieldText));
         }
 
         foreach (string state in new[] { "normal", "hover", "pressed", "focus", "disabled", "hover_pressed" })
@@ -64,7 +74,7 @@ internal static class ChromeTheme
             theme.SetIcon(icon, "PopupMenu", ChromeIcons.Radio(icon.Contains("_checked", StringComparison.Ordinal) && !icon.Contains("unchecked", StringComparison.Ordinal)));
         }
 
-        theme.SetStylebox("hover", "PopupMenu", Box(ChromeColors.ButtonFace, ChromeColors.ButtonFace, 2, 0));
+        theme.SetStylebox("hover", "PopupMenu", Box(ChromeColors.ButtonHover, ChromeColors.ButtonHover, 2, 0));
         return theme;
     }
 
@@ -89,22 +99,12 @@ internal static class ChromeTheme
     /// <param name="border">The border color.</param>
     /// <param name="radius">The corner radius.</param>
     /// <param name="width">The border width.</param>
-    private static StyleBoxFlat Box(RgbColor fill, RgbColor border, int radius, int width)
+    /// <param name="outlineOnly">True for a focus outline that leaves the face showing.</param>
+    private static StyleBoxFlat Box(RgbColor fill, RgbColor border, int radius, int width, bool outlineOnly = false)
     {
-        var box = new StyleBoxFlat { BgColor = ToColor(fill), BorderColor = ToColor(border), ContentMarginLeft = 10f, ContentMarginRight = 10f, ContentMarginTop = 6f, ContentMarginBottom = 6f };
+        var box = new StyleBoxFlat { DrawCenter = !outlineOnly, BgColor = ToColor(fill), BorderColor = ToColor(border), ContentMarginLeft = 10f, ContentMarginRight = 10f, ContentMarginTop = 6f, ContentMarginBottom = 6f };
         box.SetCornerRadiusAll(radius);
         box.SetBorderWidthAll(width);
         return box;
     }
-
-    /// <summary>Gives a lighter shade of a color.</summary>
-    /// <remarks>
-    /// <para>Purpose: Hover and pressed faces.</para>
-    /// <para>When to use: By <see cref="Build"/>.</para>
-    /// <para>Expected outcome: A color 15 percent toward white.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="color">The color.</param>
-    private static RgbColor Lighter(RgbColor color) =>
-        new((byte)(color.R + ((255 - color.R) * 0.15)), (byte)(color.G + ((255 - color.G) * 0.15)), (byte)(color.B + ((255 - color.B) * 0.15)));
 }
