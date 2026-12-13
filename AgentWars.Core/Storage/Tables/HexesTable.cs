@@ -44,23 +44,7 @@ internal static class HexesTable
         using RowInsert insert = writer.Insert("INSERT INTO hexes (h3_index, terrain, terrain_kind, map_role) VALUES ($1, $2, $3, $4)", 4);
         foreach (StrategicHex hex in map.Hexes.Values)
         {
-            insert.Run(StoredText.Of(hex.Cell), Passability(hex.Terrain), StoredText.Of(hex.Terrain), StoredText.Of(hex.Role));
+            insert.Run(StoredText.Of(hex.Cell), TerrainKindNames.Passability(hex.Terrain), StoredText.Of(hex.Terrain), StoredText.Of(hex.Role));
         }
     }
-
-    /// <summary>Gives the passability text of a terrain kind.</summary>
-    /// <remarks>
-    /// <para>Purpose: Ports the reference's mapping from a kind to <c>land</c>, <c>water</c>, <c>coastal</c> or <c>wetlands</c>.</para>
-    /// <para>When to use: By <see cref="Write"/>.</para>
-    /// <para>Expected outcome: One of the four texts.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="kind">The terrain kind.</param>
-    private static string Passability(TerrainKind kind) => kind switch
-    {
-        TerrainKind.Water => "water",
-        TerrainKind.Coastal => "coastal",
-        TerrainKind.Wetlands => "wetlands",
-        _ => "land",
-    };
 }

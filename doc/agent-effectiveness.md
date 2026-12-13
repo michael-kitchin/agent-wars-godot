@@ -194,3 +194,4 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | The JSON schema of the answer | 2 | 0 | 0 | 0 | |
 | The commander workspace and the tools for memory, orders, production and mercenaries | 3 | 1 | 0 | 0 | |
 | The operational map, and the map, route and distance tools | 3 | 3 | 0 | 0 | |
+| Assessment and combat estimates | 1 | 1 | 0 | 0 | |

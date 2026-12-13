@@ -25,16 +25,7 @@ public sealed class MapToolRefusalTests
     /// <para>Expected outcome: A fresh workspace.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static ConsultWorkspace Workspace()
-    {
-        ExportedAiMatch match = ExportedAi.Match("europe");
-        (GameMap map, MatchState start) = AiStates.Start(match);
-        string[] names = AiStates.NamesOf(match);
-        ExportedAiStep step = ExportedConsultations.Consultations(match).First();
-        MatchState state = AiStates.Build(map, start, names, step.Before);
-        SeatId seat = state.Seats[Array.IndexOf(names, step.Json.GetProperty("seat").GetString() ?? string.Empty)].Id;
-        return new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat), seat);
-    }
+    private static ConsultWorkspace Workspace() => ExportedWorkspace.First("europe");
 
     /// <summary>Calls a tool with arguments written as JSON.</summary>
     /// <remarks>

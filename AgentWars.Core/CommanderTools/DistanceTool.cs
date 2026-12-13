@@ -103,7 +103,7 @@ public static class DistanceTool
     /// <param name="steps">The number of steps.</param>
     /// <param name="range">The steps of a turn.</param>
     /// <param name="fromSeaport">True when the ship starts in a land seaport.</param>
-    private static int NavalTurns(int steps, int range, bool fromSeaport)
+    internal static int NavalTurns(int steps, int range, bool fromSeaport)
     {
         if (steps <= 0)
         {
