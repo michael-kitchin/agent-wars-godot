@@ -1,0 +1,25 @@
+{
+  "appVersion": "3.10.3",
+  "files": {
+    "europe": {
+      "cases": 61,
+      "sha256": "0625067f815f162f5921c0991f2faf04f3557264b5f6c915cfd8be18b7f4b703"
+    },
+    "world": {
+      "cases": 61,
+      "sha256": "67ba4120370b13184e4cec4e200a24285864e7fe608947f61272dffa272a8c61"
+    },
+    "islands": {
+      "cases": 93,
+      "sha256": "0932cc230c92def4f5ad9d9846051c876a09a693d76a0977d47edbd5ba86e00e"
+    },
+    "with-human": {
+      "cases": 31,
+      "sha256": "3b79298426babc5ef286ceeaa5dc99d07f2301f676c39fb88d2e5140083a8037"
+    },
+    "lines": {
+      "cases": 13816,
+      "sha256": "577487b61cceb8986f432c338022b59bc3d04f97fbe3fb66e2d055bc6b6fadbe"
+    }
+  }
+}

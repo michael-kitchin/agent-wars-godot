@@ -178,3 +178,10 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Going ashore by a move, with one rule for each kind of seat | 1 | 0 | 2 | 0 | |
 | Neutral transports | 0 | 0 | 1 | 0 | |
 | Exported turns compared whole, crowded turns with cargo, hosted matches | 3 | 0 | 0 | 0 | |
+
+## G3.5 The Hybrid AI
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Consultations exported from the reference, and the reader of their tables | 1 | 0 | 0 | 0 | |
+| Operations of the recorded matches | 0 | 0 | 0 | 0 | |
