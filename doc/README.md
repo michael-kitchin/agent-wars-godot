@@ -20,6 +20,12 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [architecture-v1.md](architecture-v1.md) | Projects, state ownership, host and protocol, threading, data, map rendering, the AI layer, verification and guardrails | **Target design,** with the solution, the map packs and their loader, hex geometry, the match state, the strategic turn, a host that plays the real match and writes it to a file, the OpenRouter client, the guardrail checks and the map proof built |
 | [multiplayer-v1.md](multiplayer-v1.md) | Human and AI seats in one match, the turn with several humans, which reference rules change, and open decisions | **Target design,** with the host, edits, views and knocked-out seats built, and new matches for any mix of seats built in the core |
 | [ux-specification.md](ux-specification.md) | What the Godot client shows and how it behaves: modes, the screen inventory against the reference UX suite, and the surfaces for several humans. Mockups are on the [design canvas](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB), with PNG copies in [.spec/mockups](../.spec/mockups/) | **Draft (G1),** with the December 11, 2026 decisions. Reference element documents apply until port ones exist |
+| [ui-style-guide.md](ui-style-guide.md) | Interface colors, the six seat colors, the numbered seat flag against the origin flag, and how the chrome is built in Godot | **Written for G4.1, being built** |
+| [ux/modes-and-transitions.md](ux/modes-and-transitions.md) | The modes of the client after G4.1 and how a match moves between them | **Written for G4.1, being built** |
+| [ux/selection-model.md](ux/selection-model.md) | What a seat can select, and what clears or keeps the selection | **Written for G4.1, being built** |
+| [ux/input-map.md](ux/input-map.md) | Mouse and keyboard bindings, with Escape's order | **Written for G4.1, being built** |
+| [ux/order-lifecycle.md](ux/order-lifecycle.md) | How orders are drafted, previewed, committed and cancelled | **Written for G4.1, being built** |
+| [ux/notifications-and-feedback.md](ux/notifications-and-feedback.md) | The feedback channels, and which exist | **Written for G4.1, being built** |
 | [combat-rules-v4.md](combat-rules-v4.md) | Combat, movement, production, fog, lift, missiles, economy, win rules and tactical battles | **Current rules,** carried over from the reference with port notes. Reference symbols until parity |
 | [licensing-and-data-v1.md](licensing-and-data-v1.md) | What the port takes, replaces and must credit, and the checks that enforce it | **Plan.** [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) grows as dependencies are added. Its check is built (`AgentWars.Guardrails.Tests`) |
 | [naming-conventions.md](naming-conventions.md) | How projects, files, namespaces and symbols are named in C#, the role suffixes, the frozen names, and the check that enforces them | **Current.** Enforced by `dotnet test AgentWars.Guardrails.Tests` |
@@ -49,8 +55,8 @@ The reference repository's `doc/` folder is the port's primary input. Each refer
 | `devleopment-plan-v3.4.md` (historical) | [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md) | Done |
 | `combat-rules-v3.md` | [combat-rules-v4.md](combat-rules-v4.md) | Done |
 | `ux-specification.md` | [ux-specification.md](ux-specification.md), with the screen inventory and the multiplayer surfaces | Draft done (G1) |
-| `ux/` (33 element documents) | `ux/`, translated to Godot terms, each one just before its screen is built | G4, and G5 for the three tactical battle documents |
-| `ui-style-guide.md` | `ui-style-guide.md` | Start of G4 |
+| `ux/` (33 element documents) | `ux/`, translated to Godot terms, each one just before its screen is built. The five cross-cutting ones are written (G4.1) | G4, and G5 for the three tactical battle documents |
+| `ui-style-guide.md` | [ui-style-guide.md](ui-style-guide.md) | Written for G4.1 |
 | `naming-conventions.md` and `naming-conventions-contract-v1.md` | [naming-conventions.md](naming-conventions.md), one C# naming contract, checked by `AgentWars.Guardrails.Tests` | Done (G2.2) |
 | `terrain-pipeline.md` | [terrain-pipeline.md](terrain-pipeline.md), without the Electron parts | Done (G2.2) |
 | `game-size-unit-caps.md`, `region-vs-region.md`, `region-summary-1.md` | [region-vs-region.md](region-vs-region.md), with the caps and the regional map facts folded in | Done (G3.1) |

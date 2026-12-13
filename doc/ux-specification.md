@@ -129,7 +129,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 
 ### Cross-Cutting
 
-The reference's five cross-cutting documents (`modes-and-transitions.md`, `selection-model.md`, `input-map.md`, `order-lifecycle.md`, `notifications-and-feedback.md`) become port documents at the start of G4, before the first screen is built. Until then the reference documents apply. The Interaction Model above replaces the mode list. The selection model, input map and order lifecycle carry over unchanged except that "human units" means this seat's units.
+The reference's five cross-cutting documents are port documents now, written for G4.1: [modes-and-transitions.md](ux/modes-and-transitions.md), [selection-model.md](ux/selection-model.md), [input-map.md](ux/input-map.md), [order-lifecycle.md](ux/order-lifecycle.md) and [notifications-and-feedback.md](ux/notifications-and-feedback.md). The colors and the chrome rules are in [ui-style-guide.md](ui-style-guide.md). The Interaction Model above lists every mode, and the modes document says which of them the client has built. The selection model, input map and order lifecycle carry over except that "human units" means this seat's units, and Q, E and Home are added.
 
 ### Map Look
 
@@ -275,7 +275,7 @@ Decided on December 11, 2026, and recorded in [multiplayer-v1.md](multiplayer-v1
 - **Turn timer.** When it runs out, unready human seats commit what they have. It never cuts off an AI consultation, which keeps its own deadline.
 - **A dropped player.** By default their seat plays its standing orders, with no pause. The "Pause and ask the host" match option pauses instead, and the host chooses: wait, standing orders, or hand the seat to the optional stand-in commander (added December 12, 2026) until the player rejoins and takes it back.
 - **Joining.** Added December 12, 2026: an optional match password, and a rejoin token that holds a dropped player's seat for them.
-- **Six sides.** Added December 12, 2026: the global map and two regional maps allow six, so seats 5 and 6 need a color each that stays distinct from the other four and from Neutral. The colors are chosen with `ui-style-guide.md` at the start of G4, and the top bar, charts and lobby must fit six.
+- **Six sides.** Added December 12, 2026: the global map and two regional maps allow six, so seats 5 and 6 need a color each that stays distinct from the other four and from Neutral. The colors are in [ui-style-guide.md](ui-style-guide.md) (seat 5 purple, seat 6 gold), and the top bar, charts and lobby must fit six.
 - **Duplicate names.** Added December 12, 2026: allowed, because the numbered flag tells seats apart (see Status and Authority above).
 - **Everyone disconnects.** Added December 12, 2026: the Pause on disconnect match option pauses any match by default, or only all-human ones.
 - **Messages after the match.** The recording opens fog-lifted to everyone. Public messages and messages to and from AIs are revealed. Direct messages between humans stay private forever.

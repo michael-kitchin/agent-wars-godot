@@ -1,0 +1,108 @@
+# Order Lifecycle
+
+How this seat drafts, previews, commits and cancels an order.
+
+## Purpose
+
+Separate queued orders from the selection and from playback, so a change to one never silently drops the others.
+
+## Availability
+
+Orders are given in Strategic planning, while this seat is not Ready. Nothing can be edited while Ready, because the host refuses it. Taking Ready back (Un-ready) makes the drafts editable again.
+
+## Information Displayed
+
+Every queued order that Ready will submit is visible in one of the four order groups of the Orders tab, and drawn on the map as a line. See `orders-tab.md` and `map-overlays.md`.
+
+## Inputs and Responses
+
+### Where an Order Lives
+
+| Order | Lives | Sent to the host |
+|---|---|---|
+| March | As a standing order on the host, from the moment it is placed | At once, as an edit |
+| Ranged attack, air strike, ferry, air drop, missile launch | As a draft in the client | With Ready, in one set |
+
+A draft belongs to the client until Ready. A resolved turn clears the drafts that were submitted. After Un-ready, or after the host refuses a Ready, the drafts stay.
+
+A new draft of a unit replaces that unit's earlier draft of the same kind. An air unit holds at most one of strike, ferry and air drop, and the newest wins, because the host refuses a whole Ready when one unit has two of them.
+
+### March
+
+A double-click on a hex with a land or sea selection and no aim plans a grouped march. Each unit gets its own standing order, checked with the core's rules on the planning state. If every selected unit is already on that hex and the click missed the coins, the selection clears instead. A selection that mixes air and non-air units is refused with an error toast.
+
+Cancelling a march from the Orders tab sends a cancel edit for that unit.
+
+### Ferry
+
+A double-click with an all-air selection and no aim checks whether a ferry is legal: a chain of this seat's intact airports with each hop within ferry range. An illegal ferry on empty ground clears the selection. An illegal ferry on a coin shows an error toast and keeps the selection.
+
+### Ranged Attack
+
+With the ranged aim on, a double-click on a hex checks the target for every selected unit. Success queues one attack per unit, turns the aim off and clears the selection. Failure shows an error toast, queues nothing, and keeps the aim and the selection. A single click does nothing.
+
+### Air Strike
+
+With the strike aim on, a double-click checks the target and the chosen target type: Enemy Units, Production, Airports or Seaports. Success and failure behave as for a ranged attack.
+
+### Air Drop
+
+With the air-drop aim on, a double-click checks one land hex within strike range for every selected air unit. The button is on only when every selected unit is an air unit with infantry aboard. Success queues one drop per air unit. The air unit stays at its airport. One illegal target queues nothing. Air drops list in the Air strikes group.
+
+### Missile Launch
+
+With the launch aim on, a double-click checks the target hex for every selected missile. There is no target type. Success and failure behave as for a ranged attack. Each missile launches once.
+
+### Hover Preview
+
+While units are selected and no aim is on, the pointer over a hex shows the route that a double-click would order. It is worked out when the pointer enters another hex. The preview drops when the selection changes, when an aim turns on or off, and when Ready is pressed.
+
+### Rejected Orders
+
+A refused order shows its reason in the map toast, marked as an error. The reason is the core's own text, or, for a mixed selection, one of the refusals in this document. The host's refusal of an edit shows the same way.
+
+## States
+
+| State | Meaning |
+|---|---|
+| Draft | In the client, listed on the Orders tab |
+| Standing | A march on the host, listed on the Orders tab |
+| Submitted | Sent with Ready. The seat is Ready |
+| Cleared | The turn resolved. Standing marches stay until reached or cancelled |
+
+## Invariants
+
+- A rejected order never replaces a queued order of the same kind for that unit.
+- Right-click never cancels a queued order.
+- A rejected aimed double-click never turns the aim off. An aim ends by the pressed button, a successful double-click, right-click, the panel's close control, a selection that can no longer use it, or a confirmed Dismiss.
+- Every draft that Ready will submit is visible in one of the four order groups.
+- The client's checks are previews. The host judges every order, and its answer always wins.
+
+## Strategic and Tactical Differences
+
+Only strategic orders exist in G4.1. Sealift, boarding and landing are not drafts: they apply at once from the stack callout, which comes with the sealift work.
+
+## Several Humans
+
+Another human's orders and drafts are never drawn. Un-ready is the only way to change an order after Ready, and it is a request to the host like any other.
+
+## Related Documents
+
+- [selection-model.md](selection-model.md)
+- [input-map.md](input-map.md)
+- [modes-and-transitions.md](modes-and-transitions.md)
+- [notifications-and-feedback.md](notifications-and-feedback.md)
+
+## Known Deviations
+
+- Build and hire orders, and Dismiss as an order, are not drafts here. They come with the console and panels work.
+- Tactical battle orders and beats wait for the battle milestone.
+- Boarding and landing and the Transport tab wait for the sealift and airlift work (G3.4) and the preview after it.
+
+## Open Questions
+
+None.
+
+## Code Entry Points
+
+Filled in when the code is built: `OrderPlanner`, `OrderDrafts` and `OrderRows` in `AgentWars.Presentation/Orders`, `OrderInput` in `AgentWars.Godot/Play`.

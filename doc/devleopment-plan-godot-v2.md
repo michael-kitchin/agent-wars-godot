@@ -173,10 +173,10 @@ Each column runs from top to bottom, and the two run at the same time. A milesto
 | G3.4 Sealift and airlift | G4.1 Map, units, orders and turn flow |
 | G3.5 The hybrid AI | G4.5 Electron match replay. The side-by-side video can be filmed once it is merged |
 | | G4.2 Console, panels and dialogs, then G8.4 Signed builds |
-| G3.6 Commander messages and agreements | A short visual pass, from G7.1 and G7.2: light, water and unit tokens. Drop it if time is short |
+| G3.6 Commander messages and agreements | A short visual pass, from G7.1 and G7.2: light, water, unit tokens, place names, borders, roads and rails. Drop it if time is short |
 | Review of the combined build | The chat panel, from G4.3, once G3.6 is merged. Then G8.5 Public source and preview |
 
-The new-game screen in G4.2 can be built with scripted commanders, and is joined to the real ones once G3.5 is merged.
+The new-game screen of G4.1 uses scripted commanders, and is joined to the real ones once G3.5 is merged. G4.2 adds the Transport tab of the stack callout once G3.4 and G4.1 are both merged.
 
 G3.5 is much the largest piece, so the client column will probably wait for it. The chat panel's layout, G8.4 and the preparation in G8.5 can all fill that time. Signing the Electron build needs nothing from the port, so it can start as soon as the Windows account is open.
 
@@ -600,8 +600,8 @@ The phases below run in order, except for the parts that The Preview Release tak
 
 | Milestone | Scope |
 |---|---|
-| G4.1 Map, units, orders and turn flow | The map scene driven by seat views, the relief from G2.4 for every map, the Relief exaggeration setting, plain coin tokens and stacks that hover over it, every order mode, Ready, resolution playback, the minimap. Solo matches and Observe, where every seat is AI |
-| G4.2 Console, panels and dialogs | Top bar, console tabs, selection panel, build popups, stack callout, the title screen, the new-game screen with commander settings and keys, Settings, tooltips, notifications |
+| G4.1 Map, units, orders and turn flow | The map scene driven by seat views, the relief from G2.4 for every map, the Relief exaggeration setting, plain coin tokens and stacks that hover over it, every order mode, Ready, resolution playback, the minimap. Solo matches and Observe, where every seat is AI. Also moved here from G4.2: the selection panel and the stack callout (without its Transport tab, which waits for G3.4 and G4.1 to be merged), the console frame with its Orders tab and Ready, the top bar's side chips, date, View as and Settings button, the Settings dialog with the relief setting only, the map toast for errors, the new-game screen with the map, sides, homes and Observe, the short knocked-out and end-of-match dialogs, and unit origin flags |
+| G4.2 Console, panels and dialogs | What G4.1 leaves of each: the other console tabs, build popups, the Transport tab of the stack callout, the title screen, the new-game screen's commander settings, keys and map preview, the full Settings and game menu, tooltips, the rest of the notifications, turn summaries, production labels, weather and tech icons on the map, the minimap's tabs, the legend, and the two chimes |
 | G4.3 Chat, charts, replay and results | The chat panel, which is built first and on its own for the preview, and a plain end-of-match screen with it. After the preview: the charts dialog and relationship graph, replay, the end-of-match screen, save and load screens |
 | G4.4 Build and Forces tabs | New work, not reference parity, started after G4.1 to G4.3 and G4.5: the side-wide Build tab and the Forces order of battle ([ux-specification.md](ux-specification.md)) |
 | G4.5 Electron match replay | Built right after G4.1, for the video: open an Electron `.agentwars` recording and replay its turns on the 3D map, below |
