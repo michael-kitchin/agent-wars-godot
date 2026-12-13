@@ -83,7 +83,7 @@ public sealed class HostSessionEditTests(MapFixture maps) : IClassFixture<MapFix
         await using var harness = new SessionTestHarness(maps.Map, "HH");
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         MatchView opening = (await first.WaitForViewAsync(_ => true)).View;
-        await first.SendAsync(new ReadyRequest(1, []));
+        await first.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await first.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Ready);
 
         await first.SendAsync(new EditRequest(1, MarchEdit(opening)));

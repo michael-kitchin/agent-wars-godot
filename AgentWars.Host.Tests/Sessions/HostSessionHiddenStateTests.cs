@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
@@ -110,7 +111,7 @@ public sealed class HostSessionHiddenStateTests(MapFixture maps) : IClassFixture
         for (int turn = 1; turn <= 3; turn++)
         {
             await client.WaitForViewAsync(update => update.View.TurnNumber == turn);
-            await client.SendAsync(new ReadyRequest(turn, []));
+            await client.SendAsync(new ReadyRequest(turn, OrderSet.Empty));
         }
 
         await client.WaitForViewAsync(update => update.View.TurnNumber == 4);

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Commanders;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Movement;
 using AgentWars.Core.Views;
@@ -26,7 +27,7 @@ internal static class TestPlans
     /// <exception cref="InvalidOperationException">The script has no move for the view.</exception>
     public static UnitMove FirstMove(MatchView view, GameMap map)
     {
-        ImmutableArray<UnitMove> moves = ScriptedPlay.Plan(view, map).Moves;
+        ImmutableArray<UnitMove> moves = ScriptedPlay.Plan(view, map).Orders.Moves;
         return moves.IsEmpty ? throw new InvalidOperationException("The script has no move for this view.") : moves[0];
     }
 }

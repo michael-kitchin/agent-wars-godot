@@ -111,7 +111,7 @@ Built today, in `AgentWars.Host/Sessions`:
 
 - **One event queue.** `HostSession.RunAsync` is the only code that touches the match. It reads one bounded queue of events (client attached, request received, client dropped, consultation settled) and handles them one at a time, so nothing needs a lock.
 - **One reader and one writer for each client.** The reader posts requests, then a drop event when the connection ends. The writer sends from a bounded queue of 256 messages. A client whose queue fills is cut off, so a slow client cannot stall the loop. A view that has not been sent yet is replaced by a newer one instead of taking another place in the queue, so requests from one client cannot get another client cut off. Any failure in one connection drops that client only.
-- **The match.** `HostedMatch` owns the map, the `MatchState` and the random sources, and is the only class that changes the state. It applies edits, checks moves, resolves each turn with `StrategicTurn`, and ends the match at the turn limit with `TurnLifecycle.EndByHost`. `HostSession` keeps connections, seats and the moves that each seat committed. A seat's kind comes from the seat list and never from the state. Every hosted match is small, has fog of war, and ends when one side is left or the turn limit passes.
+- **The match.** `HostedMatch` owns the map, the `MatchState` and the random sources, and is the only class that changes the state. It applies edits, checks orders (`FindOrderProblem` for a human's whole Ready, `ApplyAiPlan` for an AI's rows one by one, both through `OrderRules`), resolves each turn with `StrategicTurn`, and ends the match at the turn limit with `TurnLifecycle.EndByHost`. `HostSession` keeps connections, seats and the moves that each seat committed. A seat's kind comes from the seat list and never from the state. Every hosted match is small, has fog of war, and ends when one side is left or the turn limit passes.
 - **The commander pool.** `AiConsultations` starts one consultation for each AI seat that is still in the match, against a deadline in `AgentWars.Core`, off the loop, and each posts its plan as an event. A timeout or a failure counts as an empty plan, and the host drops the bad edits and moves of a plan one by one and logs each without private data.
 - **Edits.** An edit changes the state at once, through `SeatEdits`, and is answered to its own seat only. Only a dismissal can change what other seats may see, so only it sends every seat a new view. An edit is refused while the seat is Ready, for an old turn, and from a seat that is out.
 - **The host decides the seat.** Only the claim request names a seat. Every other request is for the seat the connection holds.
@@ -147,7 +147,7 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 |---|---|---|
 | Client to host | `claimSeat` | The seat to claim |
 | Client to host | `edit` | The turn number and one edit: a standing order, a build queue, a hire or a dismissal, each with its own `kind` |
-| Client to host | `ready` | The turn number and all of the seat's explicit moves for it |
+| Client to host | `ready` | The turn number and the seat's explicit orders for it: moves, ranged attacks, air strikes, ferries, air drops and missile launches |
 | Client to host | `unready` | The turn number |
 | Host to client | `seatView` | The seat's `MatchView`, and the public status of every seat |
 | Host to client | `rejected` | A reason and one sentence of detail |

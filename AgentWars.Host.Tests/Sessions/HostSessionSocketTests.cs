@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Tests.Support;
@@ -68,7 +69,7 @@ public sealed class HostSessionSocketTests(MapFixture maps) : IClassFixture<MapF
         TestClient second = await harness.ConnectSeatedClientAsync(2);
 
         await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
-        await second.SendAsync(new ReadyRequest(1, []));
+        await second.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         MatchEnded ended = await second.PlayToEndAsync();
 
         Assert.Equal(4, ended.FinalView.TurnNumber);

@@ -4,6 +4,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Movement;
+using AgentWars.Core.Orders;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
@@ -56,7 +57,7 @@ public static class ScriptedPlay
             .OfType<UnitMove>()];
         HexBuildPlan? building = view.Own.Queues.FirstOrDefault(plan => !plan.Queue.IsDefaultOrEmpty && plan.KeepBuilding is null);
         ImmutableArray<SeatEdit> edits = building is null ? [] : [new KeepBuildingEdit(building.Cell, true)];
-        return new CommanderPlan(edits, moves);
+        return new CommanderPlan(edits, OrderSet.Empty with { Moves = moves });
     }
 
     /// <summary>Finds the first step of the shortest walk from a unit to a hex its seat does not hold.</summary>
