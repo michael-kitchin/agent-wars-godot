@@ -26,6 +26,17 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/input-map.md](ux/input-map.md) | Mouse and keyboard bindings, with Escape's order | **Written for G4.1, being built** |
 | [ux/order-lifecycle.md](ux/order-lifecycle.md) | How orders are drafted, previewed, committed and cancelled | **Written for G4.1, being built** |
 | [ux/notifications-and-feedback.md](ux/notifications-and-feedback.md) | The feedback channels, and which exist | **Written for G4.1, being built** |
+| [ux/map-surface.md](ux/map-surface.md) | The 3D map, its camera, and what it draws from a view | **Written for G4.1, being built** |
+| [ux/map-overlays.md](ux/map-overlays.md) | Order lines, reach outlines and the marks of a resolved turn | **Written for G4.1, being built** |
+| [ux/minimap.md](ux/minimap.md) | The top-down picture with the camera outline | **Written for G4.1, being built** |
+| [ux/resolution-playback.md](ux/resolution-playback.md) | The stages and dice of a resolved turn, and what an unseen part shows | **Written for G4.1, being built** |
+| [ux/stack-callout.md](ux/stack-callout.md) | The list of units in a hex, with origin flags | **Written for G4.1, being built** |
+| [ux/selection-panel.md](ux/selection-panel.md) | The panel for the selected units, their orders and the aim buttons | **Written for G4.1, being built** |
+| [ux/console.md](ux/console.md) | The docked console, its rail and footer | **Written for G4.1, being built** |
+| [ux/console-command-bar.md](ux/console-command-bar.md) | Ready and its four states, the aim buttons | **Written for G4.1, being built** |
+| [ux/orders-tab.md](ux/orders-tab.md) | The four groups of queued orders | **Written for G4.1, being built** |
+| [ux/top-bar.md](ux/top-bar.md) | Seat chips, View as, the date and Settings | **Written for G4.1, being built** |
+| [ux/new-game-dialog.md](ux/new-game-dialog.md) | Map, sides, homes, Observe and Start | **Written for G4.1, being built** |
 | [combat-rules-v4.md](combat-rules-v4.md) | Combat, movement, production, fog, lift, missiles, economy, win rules and tactical battles | **Current rules,** carried over from the reference with port notes. Reference symbols until parity |
 | [licensing-and-data-v1.md](licensing-and-data-v1.md) | What the port takes, replaces and must credit, and the checks that enforce it | **Plan.** [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) grows as dependencies are added. Its check is built (`AgentWars.Guardrails.Tests`) |
 | [naming-conventions.md](naming-conventions.md) | How projects, files, namespaces and symbols are named in C#, the role suffixes, the frozen names, and the check that enforces them | **Current.** Enforced by `dotnet test AgentWars.Guardrails.Tests` |

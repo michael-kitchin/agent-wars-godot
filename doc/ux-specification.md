@@ -88,29 +88,29 @@ Each row is a reference element document. "Godot" says what changes in the port'
 
 | Element (reference doc) | Godot | Several humans |
 |---|---|---|
-| Map surface (`map-surface.md`) | Own viewport; basemap, hex layers and units drawn from the per-seat view. Tilted 3D camera over exaggerated relief, with terrain hints and hovering coin tokens (see Map Look and Camera below) | Camera framing and the selected hex use this seat's color and units. Last-known enemy markers come from this seat's view |
-| Map overlays (`map-overlays.md`) | Drawn in the map viewport; the 180° deviation is fixed rather than carried over | Other humans' queued orders are never drawn. Sight-cue lines only while observing |
+| Map surface ([map-surface.md](ux/map-surface.md)) | Own viewport; basemap, hex layers and units drawn from the per-seat view. Tilted 3D camera over exaggerated relief, with terrain hints and hovering coin tokens (see Map Look and Camera below) | Camera framing and the selected hex use this seat's color and units. Last-known enemy markers come from this seat's view |
+| Map overlays ([map-overlays.md](ux/map-overlays.md)) | Drawn in the map viewport; the 180° deviation is fixed rather than carried over | Other humans' queued orders are never drawn. Sight-cue lines only while observing |
 | Hex tooltips (`hex-tooltips.md`) | Shared tooltip layer | Control line names seats by name; "Unknown" only for a hex that this seat has not explored and that is in no home region; an explored hex out of sight shows its current controller and fortifications |
-| Stack callout (`stack-callout.md`) | Popup layer | Toggles only on this seat's units. Rows read "{side} · {unit}" with 3+ seats, as in the reference |
+| Stack callout ([stack-callout.md](ux/stack-callout.md)) | Popup layer | Toggles only on this seat's units. Rows read "{side} · {unit}" with 3+ seats, as in the reference |
 | Build popup (`build-popup.md`) | Popup layer | This seat's production hexes only |
 | Multi-hex build popup (`multi-hex-build-popup.md`) | Popup layer | None |
 | Tactical entry markers (`tactical-entry-markers.md`) | Map viewport | Shown only on hexes holding this seat and exactly one other owner. Whether a human-against-human hex gets one follows the battle option |
-| Minimap (`minimap.md`) | A top-down render of the same relief, while the main map is tilted; it outlines the camera's footprint | None |
+| Minimap ([minimap.md](ux/minimap.md)) | A top-down render of the same relief, while the main map is tilted; it outlines the camera's footprint | None |
 | Terrain legend (`terrain-legend.md`) | Popup beside the minimap | None |
 
 ### Chrome
 
 | Element (reference doc) | Godot | Several humans |
 |---|---|---|
-| Top bar (`top-bar.md`) | Fixed top panel; three forms kept (match, battle header, new-game) | Every seat gets a chip with a status: Planning, Ready, Thinking (AI, with time), Away on standing orders, Stand-in playing, Vacant, Knocked out. This seat's chip is first and marked "You". A turn-timer pill appears when the match has one |
+| Top bar ([top-bar.md](ux/top-bar.md)) | Fixed top panel; three forms kept (match, battle header, new-game) | Every seat gets a chip with a status: Planning, Ready, Thinking (AI, with time), Away on standing orders, Stand-in playing, Vacant, Knocked out. This seat's chip is first and marked "You". A turn-timer pill appears when the match has one |
 | Game menu (`game-menu.md`) | Popup from the menu button (board 13). Settings holds camera rotation, speed and tilt; relief exaggeration (Off, Default, High); the two chimes and their volume; display; and an AI and keys tab that only the host sees | Save is host-only. New match and End match for everyone are host-only. Leave match keeps the seat for a rejoin. Offer tactical battles becomes a per-seat preference within the host's battle option |
-| Console (`console.md`) | Docked right panel with the 56 px rail | New **Players** tab (below). Build and Forces are designed (below), not placeholders |
-| Console command bar (`console-command-bar.md`) | Ready in the console footer | Ready shows "{ready} of {humans} ready" and becomes Un-ready after it's pressed, until the turn resolves. States: Ready, Un-ready, Resolving, Playback |
-| Orders tab (`orders-tab.md`) | Console tab | None (always this seat's orders) |
+| Console ([console.md](ux/console.md)) | Docked right panel with the 56 px rail | New **Players** tab (below). Build and Forces are designed (below), not placeholders |
+| Console command bar ([console-command-bar.md](ux/console-command-bar.md)) | Ready in the console footer | Ready shows "{ready} of {humans} ready" and becomes Un-ready after it's pressed, until the turn resolves. States: Ready, Un-ready, Resolving, Playback |
+| Orders tab ([orders-tab.md](ux/orders-tab.md)) | Console tab | None (always this seat's orders) |
 | Reports tab (`reports-tab.md`) | Console tab (board 12) | Filter lists every seat. Human-to-human messages are filed like commander messages |
 | Commanders tab (`opponent-tab-commander.md`, `opponent-tab-tool-groups.md`) | Console tab (board 10, with a commander message toast and a hex tooltip) | Host seat edits keys, models and doctrine; other humans see each AI seat's status and model, read-only, and never a key. The host also sets up the stand-in commander here during a match. With no AI seat and no stand-in, the tab says the match has no AI commanders |
 | AI activity log (`ai-activity-log.md`) | Bottom of the Commanders tab | Host seat only. Other humans see status lines, not the log |
-| Selection panel (`selection-panel.md`) | Bottom-left panel | None |
+| Selection panel ([selection-panel.md](ux/selection-panel.md)) | Bottom-left panel | None |
 | Chat panel (`chat-panel.md`) | Bottom-right panel | Tabs replace the recipient list: a Public tab first, then one direct-message tab per other seat, human or AI, each with an unread count. Staged lines read "sent when you mark Ready" |
 | Notifications (`notifications-and-feedback.md`) | Toast layer | New **banner** channel for connection and waiting events (below). "Your Losses" means this seat's |
 | Control tooltips (`control-tooltips.md`) | Shared tooltip layer; one tip, 1 s delay | Host-only controls tip their reason when disabled ("Only the host changes match options") |
@@ -119,11 +119,11 @@ Each row is a reference element document. "Godot" says what changes in the port'
 
 | Element (reference doc) | Godot | Several humans |
 |---|---|---|
-| New game dialog (`new-game-dialog.md`) | Becomes the **Lobby** for the host (below) | Seats get a "Played by" column; Observe only stays for AI-only matches |
+| New game dialog ([new-game-dialog.md](ux/new-game-dialog.md)) | Becomes the **Lobby** for the host (below) | Seats get a "Played by" column; Observe only stays for AI-only matches |
 | Save and load (`save-and-load.md`) | Native file dialogs | Load opens the lobby with each human seat vacant; the host maps old seats to people or AI |
 | Charts dialog (`charts-dialog.md`) | Modal overlay, 90% of the window (board 11) | Shows only what this seat could know until the match ends, then everything |
 | Replay panel (`replay-panel.md`) | Takes the selection panel's place (board 12) | Each seat replays its own view until the match ends, then every view |
-| Resolution playback (`resolution-playback.md`) | Map viewport animation | Each client plays its own seat's view; nobody waits for anyone else's animation |
+| Resolution playback ([resolution-playback.md](ux/resolution-playback.md)) | Map viewport animation | Each client plays its own seat's view; nobody waits for anyone else's animation |
 | Tactical battles list (`tactical-battles-list.md`) | Becomes the **Battle offer** dialog | Names the humans who wait and can watch |
 | Tactical battle controls (`tactical-battle-controls.md`) | Battle header and annihilation dialog | Watchers get a "Watching" tag and "World map (view only)" instead of Exit Battle |
 

@@ -12,7 +12,7 @@ Orders are given in Strategic planning, while this seat is not Ready. Nothing ca
 
 ## Information Displayed
 
-Every queued order that Ready will submit is visible in one of the four order groups of the Orders tab, and drawn on the map as a line. See `orders-tab.md` and `map-overlays.md`.
+Every queued order that Ready will submit is visible in one of the four order groups of the Orders tab, and drawn on the map as a line. See [orders-tab.md](orders-tab.md) and [map-overlays.md](map-overlays.md).
 
 ## Inputs and Responses
 

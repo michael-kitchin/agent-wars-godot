@@ -20,15 +20,15 @@ None. This document lists bindings.
 
 | Input | Context | Result | Details in |
 |---|---|---|---|
-| Drag | Map | Pans the camera | `map-surface.md` |
-| Wheel | Map | Zooms toward the pointer | `map-surface.md` |
+| Drag | Map | Pans the camera | [map-surface.md](map-surface.md) |
+| Wheel | Map | Zooms toward the pointer | [map-surface.md](map-surface.md) |
 | Click | Map | Selects a hex or a stack, or opens the stack callout | [selection-model.md](selection-model.md) |
 | Shift-click | Map | Toggles one unit, or opens the callout when a plain click would | [selection-model.md](selection-model.md) |
 | Double-click | Map | With no aim: plans a march or a ferry, or clears the selection. With an aim on: places that order | [order-lifecycle.md](order-lifecycle.md) |
 | Right-click | Map | Clears the selection, the hover preview and every aim. Queued orders stay | [selection-model.md](selection-model.md) |
 | Click | Panel, bar, console | Goes to the panel and never reaches the map | each element |
-| Click | Minimap | Nothing. The minimap shows the view and takes no click | `minimap.md` |
-| Click | Press outside a popup | Closes that popup | `stack-callout.md` |
+| Click | Minimap | Nothing. The minimap shows the view and takes no click | [minimap.md](minimap.md) |
+| Click | Press outside a popup | Closes that popup | [stack-callout.md](stack-callout.md) |
 
 A press on a panel never starts a pan. A drag that began on the map keeps panning even when the pointer crosses a panel.
 
@@ -36,12 +36,12 @@ A press on a panel never starts a pan. A drag that began on the map keeps pannin
 
 | Key | Result | Details in |
 |---|---|---|
-| W, A, S, D, arrows | Pan. Opposite keys cancel | `map-surface.md` |
-| Q, E | Turn the camera. Turning never changes the zoom | `map-surface.md` |
-| Home | Resets the camera to the view that fits the map in the window | `map-surface.md` |
-| `=`, `+`, `-`, numpad plus and minus | Zoom one step | `map-surface.md` |
+| W, A, S, D, arrows | Pan. Opposite keys cancel | [map-surface.md](map-surface.md) |
+| Q, E | Turn the camera. Turning never changes the zoom | [map-surface.md](map-surface.md) |
+| Home | Resets the camera to the view that fits the map in the window | [map-surface.md](map-surface.md) |
+| `=`, `+`, `-`, numpad plus and minus | Zoom one step | [map-surface.md](map-surface.md) |
 | Escape | Closes one thing per press, in the order below | below |
-| Enter | Starts the match on the new-game screen when Start is enabled | `new-game-dialog.md` |
+| Enter | Starts the match on the new-game screen when Start is enabled | [new-game-dialog.md](new-game-dialog.md) |
 
 Keys not listed here do nothing. A text field that has focus keeps its own keys, and the pan keys do not act while it has focus.
 

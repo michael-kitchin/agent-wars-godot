@@ -23,7 +23,7 @@ The map toast exists from G4.1. The other channels come later.
 | Hex tooltip | The hex readout | While the pointer rests | No |
 | Control tip | Why a control exists and what it takes | While the pointer rests | No |
 | Bonuses tooltip | A unit's birth bonuses | While the pointer rests | No |
-| Stack callout | The units in a hex | Until closed | Yes. See `stack-callout.md` |
+| Stack callout | The units in a hex | Until closed | Yes. See [stack-callout.md](stack-callout.md) |
 | Chimes | One when Ready becomes usable and two at the end of a match | Instant | No |
 
 ### The Map Toast

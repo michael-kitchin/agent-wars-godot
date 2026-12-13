@@ -14,7 +14,7 @@ These are the modes after G4.1: Lobby (this client's own matches only), Strategi
 
 ### Lobby
 
-The new-game screen, in its final form: the map, two to the map's maximum of sides, each side's home with a randomize button, an Observe only choice and Start. See `new-game-dialog.md`. The title screen, game options and map preview come later. A map's packs must be installed to be listed.
+The new-game screen, in its final form: the map, two to the map's maximum of sides, each side's home with a randomize button, an Observe only choice and Start. See [new-game-dialog.md](new-game-dialog.md). The title screen, game options and map preview come later. A map's packs must be installed to be listed.
 
 Start leads to a loading screen with the map's name, the current step (map data, terrain, starting the match), a moving indicator, and Cancel. Cancel frees what was loaded and returns to the lobby with its choices kept. A load error shows one sentence and Back.
 
@@ -34,7 +34,7 @@ The host is resolving the turn. The button reads Resolving. Nothing can be edite
 
 ### Playback
 
-The turn's resolution plays on the map, stage by stage, with dice chips. The date block already shows the next turn. The button reads Playback with the turn number. Map gestures that change orders or the selection are ignored. Pan, zoom and right-click work, and the selection panel's close control clears the selection. Playback has no skip or pause. It ends when its last stage ends. A turn in which nothing happens goes straight to planning. See `resolution-playback.md`.
+The turn's resolution plays on the map, stage by stage, with dice chips. The date block already shows the next turn. The button reads Playback with the turn number. Map gestures that change orders or the selection are ignored. Pan, zoom and right-click work, and the selection panel's close control clears the selection. Playback has no skip or pause. It ends when its last stage ends. A turn in which nothing happens goes straight to planning. See [resolution-playback.md](resolution-playback.md).
 
 ### Knocked Out
 
@@ -80,7 +80,7 @@ A dialog with the winner and its numbered seat flag, or "No side won.", and New 
 
 ## States
 
-Ready's four states and the checkbox are described in `console-command-bar.md`.
+Ready's four states and the checkbox are described in [console-command-bar.md](console-command-bar.md).
 
 ## Invariants
 
