@@ -185,3 +185,4 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 |---|---|---|---|---|---|
 | Consultations exported from the reference, and the reader of their tables | 1 | 0 | 0 | 0 | |
 | Operations of the recorded matches | 0 | 0 | 0 | 0 | |
+| Exported tables as a match state, and the 50 exported turns replayed | 0 | 3 | 0 | 0 | |

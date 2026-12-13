@@ -136,6 +136,16 @@ internal sealed record ExportedAiStep(string Match, string Kind, JsonElement Jso
 /// <param name="Rows">The rows of each table, as the reference wrote them.</param>
 internal sealed record AiTables(ImmutableDictionary<string, ImmutableArray<JsonElement>> Rows)
 {
+    /// <summary>Returns the rows of one table.</summary>
+    /// <remarks>
+    /// <para>Purpose: A table that the match never wrote is empty, not missing.</para>
+    /// <para>When to use: Whenever a test reads a table by name.</para>
+    /// <para>Expected outcome: The rows in the exported order, or none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="table">The table name.</param>
+    public ImmutableArray<JsonElement> Of(string table) => Rows.TryGetValue(table, out ImmutableArray<JsonElement> rows) ? rows : [];
+
     /// <summary>Applies the changes of one step.</summary>
     /// <remarks>
     /// <para>Purpose: Rebuilds each changed table from its new row list, where a number is the place of an unchanged row in the table before and an object is a new row.</para>

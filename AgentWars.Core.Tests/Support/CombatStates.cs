@@ -41,14 +41,27 @@ internal static class CombatStates
     /// </remarks>
     /// <param name="match">The case's <c>match</c> argument.</param>
     /// <param name="seed">The game seed.</param>
-    public static (GameMap Map, MatchState Start) Start(JsonElement match, uint seed)
+    public static (GameMap Map, MatchState Start) Start(JsonElement match, uint seed) => Start(match, seed, GameSize.Small, false);
+
+    /// <summary>Creates the match of a case, with its own size and fog.</summary>
+    /// <remarks>
+    /// <para>Purpose: The exported commander matches differ in size and fog, which the combat cases never did.</para>
+    /// <para>When to use: By the tests that build a state from a commander match.</para>
+    /// <para>Expected outcome: The map and the opening state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="match">The case's <c>match</c> argument.</param>
+    /// <param name="seed">The game seed.</param>
+    /// <param name="size">The size of the match.</param>
+    /// <param name="fog">Whether fog of war is on.</param>
+    public static (GameMap Map, MatchState Start) Start(JsonElement match, uint seed, GameSize size, bool fog)
     {
         GameMap map = RecordedStates.MapOf(match.GetProperty("mapId").GetString() ?? string.Empty);
         string[] homes = [.. match.GetProperty("homes").EnumerateArray().Select(home => home.GetString() ?? string.Empty)];
         SeatKind[] kinds = [.. match.GetProperty("kinds").EnumerateArray().Select(kind => kind.GetString() == "human" ? SeatKind.Human : SeatKind.Ai)];
         BonusLevel[] levels = [.. match.GetProperty("levels").EnumerateArray().Select(level => Enum.Parse<BonusLevel>(level.GetString() ?? string.Empty, true))];
         var bonuses = new MatchBonuses(levels[0], levels[1], levels[2], levels[3], match.GetProperty("startMonth").GetInt32());
-        var settings = new MatchSettings(GameSize.Small, new VictorySettings(VictoryRule.LastSideStanding, null), false) { Bonuses = bonuses };
+        var settings = new MatchSettings(size, new VictorySettings(VictoryRule.LastSideStanding, null), fog) { Bonuses = bonuses };
         SeatRequest[] requests = [.. kinds.Select((kind, index) => new SeatRequest(kind, map.Homes.First(home => home.Id == homes[index] || home.DisplayName == homes[index]).Id, kind == SeatKind.Ai ? DoctrineChoice.Random : DoctrineChoice.Balanced))];
         return (map, MatchSetup.Create(map, new NewMatchRequest(settings, [.. requests], seed), new SeededRandomSources()));
     }
@@ -144,7 +157,7 @@ internal static class CombatStates
     /// <param name="map">The map.</param>
     /// <param name="birth">The strategic birth hex.</param>
     /// <param name="tactical">The tactical birth cell, or null.</param>
-    private static UnitOrigin OriginOf(GameMap map, HexCell birth, HexCell? tactical)
+    internal static UnitOrigin OriginOf(GameMap map, HexCell birth, HexCell? tactical)
     {
         AgentWars.Core.Terrain.TerrainKind hexTerrain = map.Hexes.TryGetValue(birth, out StrategicHex? hex) ? hex.Terrain : AgentWars.Core.Terrain.TerrainKind.Water;
         if (tactical is not { } cell)

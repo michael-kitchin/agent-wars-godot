@@ -1,0 +1,149 @@
+using System.Collections.Immutable;
+using System.Globalization;
+using System.Text.Json;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Mercenaries;
+using AgentWars.Core.Production;
+using AgentWars.Core.State;
+using AgentWars.Core.Storage;
+using AgentWars.Core.Units;
+
+namespace AgentWars.Core.Tests.Support;
+
+/// <summary>Compares a match state with the tables that the reference exported.</summary>
+/// <remarks>
+/// <para>Purpose: Turns both sides into the same lines of text, one for each row, so that a difference names its table and its row.</para>
+/// <para>When to use: By the tests that build a state from tables, and by the tests that play an exported turn.</para>
+/// <para>Expected outcome: A list of differences, empty when the tables agree.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal static class AiComparison
+{
+    /// <summary>The tables that a turn must reproduce exactly.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names what the turn tests compare. Cargo, standing orders and intel are left out because operations change them after the turn, and intel is checked on its own.</para>
+    /// <para>When to use: As the default of <see cref="Differences"/>.</para>
+    /// <para>Expected outcome: Table names in the order they are reported.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImmutableArray<string> TurnTables { get; } = ["units", "control", "rubble", "fortified", "infrastructure", "queues", "progress", "credits", "hire_orders", "out", "turn"];
+
+    /// <summary>Every table that a state can be rebuilt from.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names what the round trip of a state through its tables compares.</para>
+    /// <para>When to use: By the tests of <see cref="AiStates"/>.</para>
+    /// <para>Expected outcome: The turn tables, with cargo and intel.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImmutableArray<string> AllTables { get; } = [.. TurnTables, "cargo", "hex_intel", "unit_intel"];
+
+    /// <summary>Lists the differences between a state and exported tables.</summary>
+    /// <remarks>
+    /// <para>Purpose: Compares the named tables, and describes each difference with the label, the table and the first rows that only one side has.</para>
+    /// <para>When to use: After building a state from tables, or after playing a turn.</para>
+    /// <para>Expected outcome: One text for each table that differs.</para>
+    /// <para>Exceptions: <see cref="InvalidDataException"/> for a row that cannot be read.</para>
+    /// </remarks>
+    /// <param name="label">The match, turn and step, for the text of each difference.</param>
+    /// <param name="map">The map, to find the hex of a cell.</param>
+    /// <param name="state">The state.</param>
+    /// <param name="names">The seat names.</param>
+    /// <param name="wanted">The exported tables.</param>
+    /// <param name="tables">The names of the tables to compare.</param>
+    public static List<string> Differences(string label, GameMap map, MatchState state, string[] names, AiTables wanted, IEnumerable<string> tables)
+    {
+        List<string> differences = [];
+        foreach (string table in tables)
+        {
+            (string[] got, string[] expected, bool ordered) = Rows(table, map, state, names, wanted);
+            string[] left = ordered ? got : [.. got.Order(StringComparer.Ordinal)];
+            string[] right = ordered ? expected : [.. expected.Order(StringComparer.Ordinal)];
+            if (!left.SequenceEqual(right, StringComparer.Ordinal))
+            {
+                differences.Add($"{label}: {table}: the port has {got.Length} rows and the reference {expected.Length}; only the port [{string.Join("; ", got.Except(expected, StringComparer.Ordinal).Take(3))}], only the reference [{string.Join("; ", expected.Except(got, StringComparer.Ordinal).Take(3))}]{(left.Length == right.Length && !got.Except(expected, StringComparer.Ordinal).Any() ? " (order differs)" : string.Empty)}");
+            }
+        }
+
+        return differences;
+    }
+
+    /// <summary>Writes the rows of one table from both sides.</summary>
+    /// <remarks>
+    /// <para>Purpose: One place that defines the text of each table's rows.</para>
+    /// <para>When to use: By <see cref="Differences"/>.</para>
+    /// <para>Expected outcome: The rows of the state, the rows of the export, and whether their order counts.</para>
+    /// <para>Exceptions: <see cref="ArgumentException"/> for an unknown table.</para>
+    /// </remarks>
+    /// <param name="table">The table name.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The state.</param>
+    /// <param name="names">The seat names.</param>
+    /// <param name="wanted">The exported tables.</param>
+    private static (string[] Got, string[] Expected, bool Ordered) Rows(string table, GameMap map, MatchState state, string[] names, AiTables wanted)
+    {
+        string Name(Owner owner) => MatchSnapshots.NameOf(state, names, owner);
+        string Flag(bool value) => value ? "1" : "0";
+        string Cell(HexCell? cell) => cell?.ToString() ?? "-";
+        string Number(JsonElement row, string column) => AiStates.Number(row, column).ToString(CultureInfo.InvariantCulture);
+        string Optional(JsonElement row, string column) => AiStates.OptionalText(row, column) ?? "-";
+        HashSet<HexCell> damaged = [.. wanted.Of("rubble").Where(row => AiStates.Number(row, "is_rubble") == 1).Select(row => AiStates.Cell(row, "parent_h3_index"))];
+        return table switch
+        {
+            "units" => (
+                [.. state.Units.Select(unit => $"{unit.Id}|{Name(unit.Owner)}|{StoredText.Of(unit.Type)}|{unit.DisplayOrder}|{unit.Cell}|{Cell(unit.Origin.StrategicCell)}|{Cell(unit.Origin.TacticalCell)}|{StoredText.Of(unit.Origin.Terrain)}|{Flag(unit.Origin.IsUrban)}|{unit.Origin.CountryName ?? "-"}|{unit.Origin.CountryCode ?? "-"}|{unit.Origin.AreaId ?? "-"}|{unit.Origin.AreaName ?? "-"}|{unit.FormedTurn}|{Flag(unit.IsMercenary)}")],
+                [.. wanted.Of("units").Select(row => $"{AiStates.Text(row, "id")}|{AiStates.Text(row, "player")}|{AiStates.Text(row, "unit_type")}|{Number(row, "display_order")}|{AiStates.Text(row, "h3_index")}|{Optional(row, "birth_h3_index")}|{Optional(row, "birth_res_t_h3_index")}|{Optional(row, "birth_terrain_kind")}|{Number(row, "birth_is_urban")}|{Optional(row, "birth_country_name")}|{Optional(row, "birth_country_code")}|{Optional(row, "birth_area_id")}|{Optional(row, "birth_area_name")}|{Number(row, "formed_turn")}|{Number(row, "is_mercenary")}")],
+                true),
+            "cargo" => (
+                [.. state.Units.Where(unit => unit.Carrier is not null).Select(unit => $"{unit.Id}|{unit.Carrier}")],
+                [.. wanted.Of("unit_transport_assignments").Select(row => $"{AiStates.Text(row, "land_unit_id")}|{AiStates.Text(row, "naval_unit_id")}")],
+                false),
+            "control" => (
+                [.. state.Control.Select(pair => $"{pair.Key}|{Name(pair.Value)}")],
+                [.. wanted.Of("res_s_control").Select(row => $"{AiStates.Text(row, "h3_index")}|{AiStates.Text(row, "controller_player_id")}")],
+                false),
+            "rubble" => (
+                [.. state.Rubble.Select(pair => $"{pair.Key}|{Flag(pair.Value.IsUrban)}|{Flag(pair.Value.IsAirport)}|{Flag(pair.Value.IsSeaport)}")],
+                [.. wanted.Of("rubble").Where(row => AiStates.Number(row, "is_rubble") == 1).Select(row => $"{AiStates.Text(row, "h3_index")}|{Number(row, "is_urban")}|{Number(row, "is_airport")}|{Number(row, "is_seaport")}")],
+                false),
+            "fortified" => (
+                [.. state.FortifiedCells.Values.SelectMany(cells => cells).Select(cell => cell.ToString())],
+                [.. wanted.Of("rubble").Where(row => AiStates.Number(row, "is_fortified") == 1).Select(row => AiStates.Text(row, "h3_index"))],
+                false),
+            "infrastructure" => (
+                [.. state.Infrastructure.Where(pair => state.Rubble.Keys.Any(cell => map.Profile.Resolutions.StrategicParentOf(cell) == pair.Key)).Select(pair => $"{pair.Key}|{pair.Value.UrbanCells}|{pair.Value.Airports}|{pair.Value.Seaports}")],
+                [.. wanted.Of("infrastructure").Where(row => damaged.Contains(AiStates.Cell(row, "h3_index"))).Select(row => $"{AiStates.Text(row, "h3_index")}|{Number(row, "urban_hex_count")}|{Number(row, "airport_count")}|{Number(row, "seaport_count")}")],
+                false),
+            "queues" => (
+                [.. state.Production.SelectMany(pair => pair.Value.Queue.Select((entry, place) => $"{pair.Key}|{place}|{BuildRules.ItemName(entry.Item)}|{entry.Count}"))],
+                [.. wanted.Of("res_s_build_queue").Select(row => $"{AiStates.Text(row, "h3_index")}|{Number(row, "queue_index")}|{AiStates.Text(row, "unit_type")}|{Number(row, "remaining_count")}")],
+                false),
+            "progress" => (
+                [.. state.Production.Where(pair => pair.Value.StoredPoints > 0 || pair.Value.KeepBuilding is not null).Select(pair => $"{pair.Key}|{pair.Value.StoredPoints}|{Flag(pair.Value.KeepBuilding is not null)}|{(pair.Value.KeepBuilding is { } keep ? BuildRules.ItemName(keep) : "-")}")],
+                [.. wanted.Of("res_s_build_progress").Where(row => AiStates.Number(row, "stored_points") > 0 || AiStates.Number(row, "keep_building") == 1).Select(row => $"{AiStates.Text(row, "h3_index")}|{Number(row, "stored_points")}|{Number(row, "keep_building")}|{(AiStates.Number(row, "keep_building") == 1 ? AiStates.Text(row, "keep_building_unit_type") : "-")}")],
+                false),
+            "credits" => (
+                [.. state.Seats.Select((seat, index) => $"{names[index]}|{seat.Credits}")],
+                [.. names.Select(name => $"{name}|{wanted.Of("res_s_treasury").Where(row => AiStates.Text(row, "player_id") == name).Select(row => AiStates.Number(row, "credits")).FirstOrDefault()}")],
+                false),
+            "hire_orders" => (
+                [.. state.Seats.SelectMany((seat, index) => seat.HireOrders.Select(order => $"{names[index]}|{StoredText.Of(order.Kind)}|{order.Cell}|{StoredText.Of(order.Type)}|{order.Count}|{order.NeutralUnit?.ToString() ?? "-"}|{order.ReservedCredits}"))],
+                [.. wanted.Of("res_s_hire_orders").Select(row => $"{AiStates.Text(row, "player_id")}|{AiStates.Text(row, "kind")}|{AiStates.Text(row, "h3_index")}|{AiStates.Text(row, "unit_type")}|{Number(row, "unit_count")}|{Optional(row, "neutral_unit_id")}|{Number(row, "reserved_credits")}")],
+                false),
+            "out" => (
+                [.. state.Seats.Select((seat, index) => (seat, index)).Where(pair => pair.seat.Knockout is not null).Select(pair => $"{names[pair.index]}|{pair.seat.Knockout?.Turn}|{(pair.seat.Knockout?.By is { } by ? names[state.Seats.ToList().FindIndex(candidate => candidate.Id == by)] : "-")}|{pair.seat.Place?.ToString(CultureInfo.InvariantCulture) ?? "-"}")],
+                [.. wanted.Of("seats").Where(row => row.GetProperty("out_turn").ValueKind == JsonValueKind.Number).Select(row => $"{AiStates.Text(row, "seat_id")}|{Number(row, "out_turn")}|{Optional(row, "out_by")}|{(row.GetProperty("place").ValueKind == JsonValueKind.Number ? Number(row, "place") : "-")}")],
+                false),
+            "turn" => ([$"{state.TurnNumber}"], [Number(wanted.Of("turn_state")[0], "turn_number")], true),
+            "hex_intel" => (
+                [.. state.Seats.SelectMany((seat, index) => seat.Intel.Hexes.Select(pair => $"{names[index]}|{pair.Key}|{(pair.Value.IsVisible ? "visible" : "stale")}|{pair.Value.LastSeenTurn}"))],
+                [.. wanted.Of("player_hex_intel").Select(row => $"{AiStates.Text(row, "player_id")}|{AiStates.Text(row, "h3_index")}|{AiStates.Text(row, "seen_state")}|{Number(row, "last_seen_turn")}")],
+                false),
+            "unit_intel" => (
+                [.. state.Seats.SelectMany((seat, index) => seat.Intel.Units.Values.Select(intel => $"{names[index]}|{intel.Unit}|{intel.Cell}|{(intel.IsCurrent ? "current" : "stale")}|{intel.LastSeenTurn}|{intel.StaleUntilTurn}|{Name(intel.Owner)}"))],
+                [.. wanted.Of("player_unit_intel").Select(row => $"{AiStates.Text(row, "player_id")}|{AiStates.Text(row, "enemy_unit_id")}|{AiStates.Text(row, "last_known_h3_index")}|{AiStates.Text(row, "intel_state")}|{Number(row, "last_seen_turn")}|{Number(row, "stale_until_turn")}|{AiStates.Text(row, "enemy_player")}")],
+                false),
+            _ => throw new ArgumentException("Unknown table " + table, nameof(table)),
+        };
+    }
+}
