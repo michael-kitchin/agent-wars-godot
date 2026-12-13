@@ -10,7 +10,7 @@ namespace AgentWars.Core.Storage.Tables;
 
 /// <summary>The <c>standing_orders</c> table.</summary>
 /// <remarks>
-/// <para>Purpose: Stores each unit's standing order. <c>player_id</c> is the owner. <c>params</c> is JSON with the reference's keys where the meaning matches (<c>defendHex</c> for the target of a defend order, <c>destination</c> for that of any other type, <c>targetUnitId</c>, <c>maxDistance</c>, <c>avoidEnemies</c>, <c>waypoints</c>) and a new <c>waypointIndex</c>. <c>computed_route</c> has <c>turnsRemaining</c>, <c>nextMoveHex</c> and a new <c>turnEnds</c>. Hexes are H3 text here, and not the reference's number pairs.</para>
+/// <para>Purpose: Stores each unit's standing order. <c>player_id</c> is the owner. <c>params</c> is JSON with the reference's keys where the meaning matches (<c>defendHex</c> for the target of a defend order, <c>destination</c> for that of any other type, <c>targetUnitId</c>, <c>maxDistance</c>, <c>avoidEnemies</c>, <c>engageEnRoute</c>, <c>waypoints</c>) and a new <c>waypointIndex</c>. <c>computed_route</c> has <c>turnsRemaining</c>, <c>nextMoveHex</c> and a new <c>turnEnds</c>. Hexes are H3 text here, and not the reference's number pairs.</para>
 /// <para>When to use: In <see cref="MatchTables.All"/>.</para>
 /// <para>Expected outcome: One row for each order.</para>
 /// <para>Exceptions: <see cref="MatchStorageException"/> for unreadable JSON.</para>
@@ -73,6 +73,7 @@ internal sealed class StandingOrdersTable : IMatchTable
                 TargetUnitId = order.TargetUnit,
                 MaxDistance = order.MaxDistance,
                 AvoidEnemies = order.AvoidsEnemies,
+                EngageEnRoute = order.EngagesEnRoute,
                 Waypoints = order.Waypoints.IsDefault ? [] : order.Waypoints,
                 WaypointIndex = order.WaypointIndex,
             };
@@ -114,6 +115,7 @@ internal sealed class StandingOrdersTable : IMatchTable
                     TargetUnit = parameters.TargetUnitId,
                     MaxDistance = parameters.MaxDistance,
                     AvoidsEnemies = parameters.AvoidEnemies,
+                    EngagesEnRoute = parameters.EngageEnRoute,
                     Waypoints = parameters.Waypoints,
                     WaypointIndex = parameters.WaypointIndex,
                     TurnEnds = route.TurnEnds,
@@ -186,6 +188,16 @@ internal sealed class StandingOrdersTable : IMatchTable
         /// </remarks>
         [JsonPropertyName("avoidEnemies")]
         public bool AvoidEnemies { get; init; }
+
+        /// <summary>Gets whether a march fires at enemies on its way.</summary>
+        /// <remarks>
+        /// <para>Purpose: The fire choice of a march.</para>
+        /// <para>When to use: In the JSON.</para>
+        /// <para>Expected outcome: A flag.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        [JsonPropertyName("engageEnRoute")]
+        public bool EngageEnRoute { get; init; }
 
         /// <summary>Gets the patrol waypoints.</summary>
         /// <remarks>

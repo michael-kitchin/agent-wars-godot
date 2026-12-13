@@ -4,6 +4,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
 using AgentWars.Core.Tests.Support;
+using AgentWars.Core.Units;
 using Microsoft.Data.Sqlite;
 
 namespace AgentWars.Core.Tests.Storage;
@@ -81,13 +82,60 @@ public sealed class StoredStateRoundTripTests
         Assert.Contains("not an Agent Wars", Assert.Throws<MatchStorageException>(() => MatchStateReader.Read(other, map)).Message, StringComparison.Ordinal);
 
         string versioned = Path.Combine(folder.Path, "versioned.sqlite");
-        Pragma(versioned, $"PRAGMA application_id = {MatchFileSettings.ApplicationId}; PRAGMA user_version = 2");
-        Assert.Contains("version 2", Assert.Throws<MatchStorageException>(() => MatchStateReader.Read(versioned, map)).Message, StringComparison.Ordinal);
+        Pragma(versioned, $"PRAGMA application_id = {MatchFileSettings.ApplicationId}; PRAGMA user_version = {MatchFileSettings.FormatVersion - 1}");
+        Assert.Contains($"version {MatchFileSettings.FormatVersion - 1}", Assert.Throws<MatchStorageException>(() => MatchStateReader.Read(versioned, map)).Message, StringComparison.Ordinal);
 
         string notDatabase = Path.Combine(folder.Path, "text.sqlite");
         File.WriteAllText(notDatabase, "this is not a database, and it is long enough to be read as one by SQLite " + new string('x', 200));
         Assert.Throws<MatchStorageException>(() => MatchStateReader.Read(notDatabase, map));
         Assert.Throws<MatchStorageException>(() => MatchStateReader.Read(Path.Combine(folder.Path, "missing.sqlite"), map));
+    }
+
+    /// <summary>Damage and cargo are stored in the reference's columns.</summary>
+    /// <remarks>
+    /// <para>Purpose: A round trip alone would pass with swapped columns or a wrong count.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: One row for each unit aboard, the rubble flag on each damaged cell with the features it kept, and no damaged cell among those that can be fortified.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void DamageAndCargoAreInTheReferenceColumns()
+    {
+        GameMap map = StoredStates.Map("global");
+        MatchState state = StoredStates.Busy();
+        using var folder = new TemporaryFolder();
+        using MatchFile file = MatchFile.Create(folder.Path, TimeProvider.System);
+        MatchTables.Initialize(file, map);
+        MatchTables.Replace(file, map, state);
+        var reader = new RowReader(file.Connection);
+
+        string[] aboard = [.. state.Units.Where(unit => unit.Carrier is not null).Select(unit => $"{unit.Id} on {unit.Carrier}").Order(StringComparer.Ordinal)];
+        Assert.Equal(2, aboard.Length);
+        Assert.Equal(aboard, reader.Query("SELECT land_unit_id, naval_unit_id FROM unit_transport_assignments", row => $"{row.GetString(0)} on {row.GetString(1)}").Order(StringComparer.Ordinal));
+
+        Assert.Equal(
+            state.Rubble.Select(pair => $"{pair.Key} {(pair.Value.IsUrban ? 1 : 0)}{(pair.Value.IsAirport ? 1 : 0)}{(pair.Value.IsSeaport ? 1 : 0)}").Order(StringComparer.Ordinal),
+            reader.Query("SELECT h3_index, is_urban, is_airport, is_seaport FROM res_t_feature_overrides WHERE is_rubble = 1", row => $"{row.GetString(0)} {row.GetInt32(1)}{row.GetInt32(2)}{row.GetInt32(3)}").Order(StringComparer.Ordinal));
+
+        long open = reader.Query("SELECT COUNT(*) FROM res_t_feature_overrides WHERE is_urban = 1 AND is_rubble = 0 AND is_fortified = 0 AND parent_h3_index IN (SELECT h3_index FROM res_s_infrastructure)", row => row.GetInt64(0))[0];
+        Assert.Equal(open, reader.Query("SELECT SUM(fortifiable_count) FROM res_s_infrastructure", row => row.GetInt64(0))[0]);
+    }
+
+    /// <summary>A unit aboard a carrier that is not in the file is refused.</summary>
+    /// <remarks>
+    /// <para>Purpose: A lost row must not silently put the unit on the ground.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A storage exception that names the carrier.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void MissingCarrierIsRefused()
+    {
+        GameMap map = StoredStates.Map("global");
+        MatchState state = StoredStates.Busy();
+        UnitId carrier = state.Units.First(unit => unit.Carrier is not null).Carrier!.Value;
+        MatchState broken = state with { Units = [.. state.Units.Where(unit => unit.Id != carrier)] };
+        Assert.Contains(carrier.ToString(), Assert.Throws<MatchStorageException>(() => StoredStates.RoundTrip(map, broken)).Message, StringComparison.Ordinal);
     }
 
     /// <summary>A file of another map or without the opening state is refused.</summary>

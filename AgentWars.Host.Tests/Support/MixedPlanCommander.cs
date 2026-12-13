@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using AgentWars.Core.Commanders;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Movement;
@@ -42,6 +43,6 @@ internal sealed class MixedPlanCommander : ICommander
         Legal.TryAdd(view.Seat, legal);
         UnitMove again = legal with { To = map.Hexes.Keys.First() };
         var missing = new UnitMove(new UnitId(view.Seats[0].Code, UnitType.Naval, 99), legal.To);
-        return Task.FromResult(new CommanderPlan([null!, new CancelOrderEdit(new UnitId(view.Seats[0].Code, UnitType.Naval, 99))], [legal, again, missing]));
+        return Task.FromResult(new CommanderPlan([null!, new CancelOrderEdit(new UnitId(view.Seats[0].Code, UnitType.Naval, 99))], OrderSet.Empty with { Moves = [legal, again, missing] }));
     }
 }

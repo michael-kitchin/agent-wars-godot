@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using AgentWars.Core.Commanders;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Movement;
@@ -40,6 +41,6 @@ internal sealed class IllegalCommander : ICommander
         Start.TryAdd(view.Seat, view.Own.Units);
         OwnUnit unit = view.Own.Units[0];
         var far = map.Hexes.Keys.First(cell => AgentWars.Core.Geometry.HexLines.Distance(unit.Cell, cell) is > 3);
-        return Task.FromResult(new CommanderPlan([new DismissMercenaryEdit(unit.Id)], [new UnitMove(unit.Id, far)]));
+        return Task.FromResult(new CommanderPlan([new DismissMercenaryEdit(unit.Id)], OrderSet.Empty with { Moves = [new UnitMove(unit.Id, far)] }));
     }
 }

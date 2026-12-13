@@ -125,6 +125,7 @@ public static class GameMapLoader
             TacticalNaming = tacticalNaming,
             OriginUnits = originUnits,
             OriginCatalog = originCatalog,
+            Weather = PackReader.Read<WeatherPackJson>(PackPaths.StrategicWeather(packFolder, mapId)),
         };
         return Build(sources, homes);
     }
@@ -189,7 +190,13 @@ public static class GameMapLoader
             ? BirthCountries.Build(strategicNames, tacticalNames)
             : FrozenDictionary<HexCell, BirthCountry>.Empty;
         FrozenDictionary<HexCell, OriginArea> areas = OriginAreas.Build(sources.OriginUnits, sources.OriginCatalog);
-        return new GameMap(profile, homes, withSea, tactical.ToFrozenDictionary(), countries, areas);
+        return new GameMap(profile, homes, withSea, tactical.ToFrozenDictionary(), countries, areas)
+        {
+            Weather = WeatherYears.Build(sources.Weather, label, profile.Resolutions.Strategic),
+            MajorityAreas = MajorityAreas.Build(profile, countries, areas),
+            MajorityCountries = MajorityAreas.BuildCountries(profile, countries),
+            FeatureCells = FeatureCellIndex.Build(tactical, profile.Resolutions),
+        };
     }
 
     /// <summary>Checks the headers, the water shares and that the packs cover exactly the map's hexes.</summary>

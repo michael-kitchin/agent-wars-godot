@@ -1,6 +1,8 @@
 using System.Collections.Frozen;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using AgentWars.Core.Bonuses;
+using AgentWars.Core.Combat;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
@@ -45,6 +47,9 @@ internal sealed class StoredEnumConverter : JsonConverterFactory
         [typeof(QueuePauseReason)] = new EnumNames<QueuePauseReason>(StoredText.Of, StoredText.ParsePauseReason),
         [typeof(TerrainKind)] = new EnumNames<TerrainKind>(StoredText.Of, StoredText.ParseTerrain),
         [typeof(MatchPhase)] = new EnumNames<MatchPhase>(StoredText.Of, StoredText.ParsePhase),
+        [typeof(BonusLevel)] = new EnumNames<BonusLevel>(StoredCombatText.Of, StoredCombatText.ParseBonusLevel),
+        [typeof(LossCause)] = new EnumNames<LossCause>(StoredCombatText.Of, StoredCombatText.ParseLossCause),
+        [typeof(StrikeTarget)] = new EnumNames<StrikeTarget>(StoredCombatText.Of, StoredCombatText.ParseStrikeTarget),
     }.ToFrozenDictionary();
 
     /// <summary>Says whether this factory handles a type.</summary>

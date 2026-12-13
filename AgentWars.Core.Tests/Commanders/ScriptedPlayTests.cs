@@ -1,4 +1,5 @@
 using AgentWars.Core.Commanders;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Seats;
@@ -31,10 +32,10 @@ public sealed class ScriptedPlayTests
         MatchState state = FogFixture.Start([SeatKind.Human, SeatKind.Ai]);
         CommanderPlan plan = ScriptedPlay.Plan(MatchViewProjection.For(FogFixture.Map, state, new SeatId(1)), FogFixture.Map);
 
-        Assert.NotEmpty(plan.Moves);
-        Assert.All(plan.Moves, move => Assert.Null(SeatEdits.CheckMove(FogFixture.Map, state, new SeatId(1), move)));
-        Assert.All(plan.Moves, move => Assert.Equal(UnitType.Infantry, move.Unit.Type));
-        Assert.Equal(plan.Moves.Length, plan.Moves.Select(move => move.Unit).Distinct().Count());
+        Assert.NotEmpty(plan.Orders.Moves);
+        Assert.All(plan.Orders.Moves, move => Assert.Null(SeatEdits.CheckMove(FogFixture.Map, state, new SeatId(1), move)));
+        Assert.All(plan.Orders.Moves, move => Assert.Equal(UnitType.Infantry, move.Unit.Type));
+        Assert.Equal(plan.Orders.Moves.Length, plan.Orders.Moves.Select(move => move.Unit).Distinct().Count());
     }
 
     /// <summary>The same view gives the same plan.</summary>
@@ -49,7 +50,7 @@ public sealed class ScriptedPlayTests
     {
         MatchView view = MatchViewProjection.For(FogFixture.Map, FogFixture.Start([SeatKind.Ai, SeatKind.Ai]), new SeatId(2));
 
-        Assert.Equal(ScriptedPlay.Plan(view, FogFixture.Map).Moves, ScriptedPlay.Plan(view, FogFixture.Map).Moves);
+        Assert.Equal(ScriptedPlay.Plan(view, FogFixture.Map).Orders.Moves, ScriptedPlay.Plan(view, FogFixture.Map).Orders.Moves);
     }
 
     /// <summary>A seat that is out gets an empty plan.</summary>

@@ -21,6 +21,7 @@ internal static class ConfigGroups
     public static IReadOnlyList<IConfigGroup> All { get; } =
     [
         new MatchSettingsConfig(),
+        new BonusConfig(),
         new ResultConfig(),
         new UnitSequenceConfig(),
         new QueuePauseConfig(),

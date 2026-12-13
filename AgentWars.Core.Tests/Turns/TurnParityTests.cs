@@ -69,7 +69,7 @@ public sealed class TurnParityTests
                 moves[seat] = moves.GetValueOrDefault(seat, []).Add(move);
             }
 
-            state = StrategicTurn.Resolve(state, map, moves, new SeededRandomSources()).State;
+            state = StrategicTurn.Resolve(state, map, MoveOrders.Wrap(moves), new SeededRandomSources()).State;
             string? difference = MatchSnapshots.FirstDifference(state, names, recordedTurn.GetProperty("after"));
             Assert.True(difference is null, $"{label} turn {turn}: {difference}.");
         }

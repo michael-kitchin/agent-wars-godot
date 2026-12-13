@@ -1,3 +1,4 @@
+using AgentWars.Core.Bonuses;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Units;
 
@@ -13,4 +14,14 @@ namespace AgentWars.Core.State;
 /// <param name="Size">The match size, which sets the unit caps.</param>
 /// <param name="Victory">The win rule and its limit.</param>
 /// <param name="FogOfWar">Whether sides see only what their units see. It is stored now and used when the host plays this match.</param>
-public sealed record MatchSettings(GameSize Size, VictorySettings Victory, bool FogOfWar);
+public sealed record MatchSettings(GameSize Size, VictorySettings Victory, bool FogOfWar)
+{
+    /// <summary>The four optional bonuses and the start month.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets every rule read the levels that the host chose for this match.</para>
+    /// <para>When to use: By the weather, tech and origin rules.</para>
+    /// <para>Expected outcome: <see cref="MatchBonuses.Off"/> when the match named none, so older results stay as they were.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MatchBonuses Bonuses { get; init; } = MatchBonuses.Off;
+}

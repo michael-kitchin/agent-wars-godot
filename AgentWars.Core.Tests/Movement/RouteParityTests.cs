@@ -44,7 +44,7 @@ public sealed class RouteParityTests
         foreach (GoldenCase entry in StrategicRulesGolden.Routes().Where(entry => entry.Text(0) == mapId))
         {
             UnitType type = Enum.Parse<UnitType>(entry.Text(1), ignoreCase: true);
-            RouteResult result = RoutePlanner.Plan(ground, new RouteRequest(type, HexCell.Parse(entry.Text(2)), HexCell.Parse(entry.Text(3))));
+            RouteResult result = RoutePlanner.Plan(ground, new RouteRequest(type, HexCell.Parse(entry.Text(2)), HexCell.Parse(entry.Text(3))) { Range = OneTurnMoves.RangeOf(type) });
             string? difference = Difference(entry.Answer, result);
             if (difference is not null)
             {

@@ -41,7 +41,17 @@ public sealed record TurnReport(
     int Refunded,
     ImmutableArray<UnitId> Deserted,
     ImmutableArray<HexCell> Gained,
-    ImmutableArray<LostHex> Lost);
+    ImmutableArray<LostHex> Lost)
+{
+    /// <summary>Gets what the seat may know about the fights of the turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Its losses, the losses it may know of others, damage, missile strikes, fortifications, ferries, drops and head-on holds.</para>
+    /// <para>When to use: By the seat's briefing and its view.</para>
+    /// <para>Expected outcome: An empty report when nothing was fought.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CombatReport Combat { get; init; } = CombatReport.Empty;
+}
 
 /// <summary>The result of resolving a turn.</summary>
 /// <remarks>

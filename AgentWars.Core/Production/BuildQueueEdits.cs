@@ -28,12 +28,10 @@ public static class BuildQueueEdits
     /// <param name="seat">The seat that edits.</param>
     /// <param name="hex">The strategic hex.</param>
     /// <param name="entries">The new queue in build order.</param>
-    /// <param name="rubble">The tactical cells that are rubble.</param>
-    public static BuildQueueEditResult SetQueue(GameMap map, MatchState state, SeatId seat, HexCell hex, ImmutableArray<QueueEntry> entries, IReadOnlySet<HexCell> rubble)
+    public static BuildQueueEditResult SetQueue(GameMap map, MatchState state, SeatId seat, HexCell hex, ImmutableArray<QueueEntry> entries)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(rubble);
         GameLog.Debug("Setting the queue of {0} for {1} with {2} entries", hex, seat, entries.IsDefault ? 0 : entries.Length);
         if (Refuse(map, state, seat, hex) is { } refusal)
         {
@@ -41,7 +39,7 @@ public static class BuildQueueEdits
         }
 
         ImmutableArray<QueueEntry> wanted = entries.IsDefault ? [] : entries;
-        ImmutableArray<QueueItem> available = BuildRules.AvailableItems(map, state, hex, rubble);
+        ImmutableArray<QueueItem> available = BuildRules.AvailableItems(map, state, hex);
         if (available.IsEmpty && !wanted.IsEmpty)
         {
             return BuildQueueEditResult.Refused(state, BuildQueueMessages.NoProduction);

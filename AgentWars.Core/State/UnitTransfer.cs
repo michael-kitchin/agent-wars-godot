@@ -55,7 +55,7 @@ public static class UnitTransfer
     /// <para>Purpose: Removes the unit's standing order and the seat's intel about it, gives it the seat's next display number of its type, and makes it a mercenary.</para>
     /// <para>When to use: When a rehire is filled.</para>
     /// <para>Expected outcome: The new state.</para>
-    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the unit is missing, is not Neutral or cannot be hired.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the unit is missing, is not Neutral, cannot be hired, has a carrier or holds cargo.</para>
     /// </remarks>
     /// <param name="state">The match.</param>
     /// <param name="unit">The Neutral unit.</param>
@@ -68,6 +68,11 @@ public static class UnitTransfer
         if (found.Owner != Owner.Neutral || found.Type == UnitType.Missile)
         {
             throw new InvalidOperationException("The unit is not a Neutral unit that can be hired.");
+        }
+
+        if (found.Carrier is not null || state.Units.Any(candidate => candidate.Carrier == unit))
+        {
+            throw new InvalidOperationException("A unit with a carrier or with cargo cannot be hired.");
         }
 
         MatchSeat taker = state.Seats.First(candidate => candidate.Id == seat);

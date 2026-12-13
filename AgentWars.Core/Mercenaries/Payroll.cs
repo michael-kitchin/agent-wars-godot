@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Bonuses;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Maps;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -16,7 +18,26 @@ namespace AgentWars.Core.Mercenaries;
 /// </remarks>
 /// <param name="Id">The unit.</param>
 /// <param name="Upkeep">Its upkeep for one turn.</param>
-public readonly record struct PayrollUnit(UnitId Id, int Upkeep);
+public readonly record struct PayrollUnit(UnitId Id, int Upkeep)
+{
+    /// <summary>The ship or air unit that carries this mercenary, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A mercenary aboard a carrier never deserts alone.</para>
+    /// <para>When to use: Set by <see cref="Payroll.Run"/>.</para>
+    /// <para>Expected outcome: Null for a unit that is not aboard.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public UnitId? Carrier { get; init; }
+
+    /// <summary>The units aboard this mercenary, whether or not they are mercenaries.</summary>
+    /// <remarks>
+    /// <para>Purpose: A loaded carrier deserts with all its cargo.</para>
+    /// <para>When to use: Set by <see cref="Payroll.Run"/>. Read it with <c>IsDefaultOrEmpty</c>.</para>
+    /// <para>Expected outcome: The default value or an empty array when nothing is aboard.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<UnitId> Cargo { get; init; }
+}
 
 /// <summary>What the desertion choice left.</summary>
 /// <remarks>
@@ -56,20 +77,22 @@ public static class Payroll
     /// <para>Expected outcome: The new state and one entry for each seat that lost units.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="map">The map, which gives each unit's birth hex its printed urban count.</param>
     /// <param name="state">The match.</param>
     /// <param name="random">The random sources.</param>
     /// <param name="upkeepOf">Gives the upkeep of a unit, or null for the plain price.</param>
-    public static (MatchState State, ImmutableArray<Desertion> Desertions) Run(MatchState state, IRandomSources random, Func<MatchUnit, int>? upkeepOf = null)
+    public static (MatchState State, ImmutableArray<Desertion> Desertions) Run(GameMap map, MatchState state, IRandomSources random, Func<MatchUnit, int>? upkeepOf = null)
     {
+        ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(random);
         GameLog.Debug("Paying mercenaries for turn {0}", state.TurnNumber);
-        Func<MatchUnit, int> price = upkeepOf ?? (unit => MercenaryPrices.Upkeep(unit.Type));
+        Func<MatchUnit, int> price = upkeepOf ?? (unit => MercenaryPrices.Upkeep(unit.Type, state.Settings.Bonuses.Tech != BonusLevel.Off && TechRules.IsAdvanced(map, unit.Origin.StrategicCell)));
         MatchState current = state;
         ImmutableArray<Desertion>.Builder lost = ImmutableArray.CreateBuilder<Desertion>();
         foreach (MatchSeat seat in state.Seats.Where(candidate => candidate.IsActive))
         {
-            ImmutableArray<PayrollUnit> units = [.. current.Units.Where(unit => unit.IsMercenary && unit.Owner == Owner.Of(seat.Id)).Select(unit => new PayrollUnit(unit.Id, price(unit)))];
+            ImmutableArray<PayrollUnit> units = [.. current.Units.Where(unit => unit.IsMercenary && unit.Owner == Owner.Of(seat.Id)).Select(unit => new PayrollUnit(unit.Id, price(unit)) { Carrier = unit.Carrier, Cargo = [.. Cargo.Passengers(current, unit.Id).Select(passenger => passenger.Id)] })];
             if (units.IsEmpty)
             {
                 continue;
@@ -90,7 +113,7 @@ public static class Payroll
 
     /// <summary>Chooses who deserts when a seat cannot pay.</summary>
     /// <remarks>
-    /// <para>Purpose: Sorts the units by ID text, shuffles them from the end with the seed, takes units from the front until the rest is affordable, and gives back every unit it can still afford, last drawn first. Ships with cargo, which the reference groups with their cargo and shuffles with the seed plus 1, do not exist here yet, so every unit stands alone.</para>
+    /// <para>Purpose: Sorts the units by ID text, shuffles them from the end with the seed, takes units from the front until the rest is affordable, and gives back every unit it can still afford, last drawn first. Mercenary carriers are grouped with their cargo and shuffled in a second pool with the seed plus 1, and a mercenary aboard a carrier that is not a mercenary stays on the payroll without being drawn.</para>
     /// <para>When to use: Once for each seat that has mercenaries.</para>
     /// <para>Expected outcome: The deserters and the credits left. A seat that can pay loses nobody.</para>
     /// <para>Exceptions: None.</para>
@@ -110,35 +133,105 @@ public static class Payroll
             return new PayrollResult([], credits - total);
         }
 
-        PayrollUnit[] walkers = [.. units.Where(unit => unit.Upkeep > 0).OrderBy(unit => unit.Id.ToString(), StringComparer.Ordinal)];
-        PayrollUnit[] pool = Shuffle(walkers, seed, random);
-        int remaining = pool.Sum(unit => unit.Upkeep);
-        List<PayrollUnit> drawn = [];
-        foreach (PayrollUnit unit in pool)
+        HashSet<UnitId> listed = [.. units.Select(unit => unit.Id)];
+        Dictionary<UnitId, int> upkeepById = units.ToDictionary(unit => unit.Id, unit => unit.Upkeep);
+        List<PayGroup> walkers = [];
+        List<PayGroup> carriers = [];
+        int riderUpkeep = 0;
+        foreach (PayrollUnit unit in units)
+        {
+            if (unit.Carrier is { } carrier && !listed.Contains(carrier))
+            {
+                riderUpkeep += unit.Upkeep;
+                continue;
+            }
+
+            if (unit.Carrier is not null)
+            {
+                continue;
+            }
+
+            if (unit.Cargo.IsDefaultOrEmpty)
+            {
+                AddPayable(walkers, unit.Upkeep, [unit.Id]);
+                continue;
+            }
+
+            int groupUpkeep = unit.Upkeep + unit.Cargo.Sum(id => upkeepById.GetValueOrDefault(id));
+            AddPayable(carriers, groupUpkeep, [unit.Id, .. unit.Cargo]);
+        }
+
+        PayGroup[] pool =
+        [
+            .. Shuffle(ByFirstUnit(walkers), seed, random),
+            .. Shuffle(ByFirstUnit(carriers), unchecked(seed + 1), random),
+        ];
+        int remaining = pool.Sum(group => group.Upkeep);
+        List<PayGroup> drawn = [];
+        foreach (PayGroup group in pool)
         {
             if (remaining <= credits)
             {
                 break;
             }
 
-            drawn.Add(unit);
-            remaining -= unit.Upkeep;
+            drawn.Add(group);
+            remaining -= group.Upkeep;
         }
 
         List<UnitId> deserters = [];
-        foreach (PayrollUnit unit in Enumerable.Reverse(drawn))
+        foreach (PayGroup group in Enumerable.Reverse(drawn))
         {
-            if (unit.Upkeep <= credits - remaining)
+            if (group.Upkeep <= credits - remaining)
             {
-                remaining += unit.Upkeep;
+                remaining += group.Upkeep;
                 continue;
             }
 
-            deserters.Add(unit.Id);
+            deserters.AddRange(group.Units);
         }
 
-        return new PayrollResult([.. deserters], Math.Max(0, credits - remaining));
+        return new PayrollResult([.. deserters], Math.Max(0, credits - remaining - riderUpkeep));
     }
+
+    /// <summary>A group of units that desert together.</summary>
+    /// <remarks>
+    /// <para>Purpose: A walker is a group of one, and a loaded carrier is a group with its cargo.</para>
+    /// <para>When to use: By <see cref="Settle"/>.</para>
+    /// <para>Expected outcome: An immutable value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Upkeep">The upkeep that the group costs.</param>
+    /// <param name="Units">The units that desert with it, the carrier first.</param>
+    private sealed record PayGroup(int Upkeep, ImmutableArray<UnitId> Units);
+
+    /// <summary>Adds a group when it has upkeep to pay.</summary>
+    /// <remarks>
+    /// <para>Purpose: Groups with no upkeep are left out of the draw.</para>
+    /// <para>When to use: By <see cref="Settle"/>.</para>
+    /// <para>Expected outcome: The group is in the list when its upkeep is above zero.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="groups">The list to add to.</param>
+    /// <param name="upkeep">The group's upkeep.</param>
+    /// <param name="units">The units of the group.</param>
+    private static void AddPayable(List<PayGroup> groups, int upkeep, ImmutableArray<UnitId> units)
+    {
+        if (upkeep > 0)
+        {
+            groups.Add(new PayGroup(upkeep, units));
+        }
+    }
+
+    /// <summary>Sorts groups by the text of their first unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The shuffle starts from the reference's text order.</para>
+    /// <para>When to use: By <see cref="Settle"/>.</para>
+    /// <para>Expected outcome: The groups in ordinal text order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="groups">The groups.</param>
+    private static PayGroup[] ByFirstUnit(List<PayGroup> groups) => [.. groups.OrderBy(group => group.Units[0].ToString(), StringComparer.Ordinal)];
 
     /// <summary>Shuffles a list with a seeded source, from the end.</summary>
     /// <remarks>

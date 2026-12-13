@@ -46,7 +46,17 @@ public sealed record MatchView(
     ImmutableArray<HexFortification> Fortifications,
     ImmutableArray<SeenUnit> OtherUnits,
     ImmutableArray<HexSighting> HexSightings,
-    ImmutableArray<UnitIntel> UnitSightings);
+    ImmutableArray<UnitIntel> UnitSightings)
+{
+    /// <summary>Gets the hexes whose current counts differ from the printed ones, where the seat knows them.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat knows the current counts of every hex it has explored, as it knows the controller and the fortifications.</para>
+    /// <para>When to use: By the client's drawing of damage.</para>
+    /// <para>Expected outcome: Rows in hex order, empty until something is damaged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<HexDamage> Damage { get; init; } = [];
+}
 
 /// <summary>The public facts about one seat.</summary>
 /// <remarks>
@@ -108,7 +118,19 @@ public sealed record OwnView(
 /// <param name="DisplayOrder">Its display number.</param>
 /// <param name="FormedTurn">The turn it was formed.</param>
 /// <param name="IsMercenary">Whether it is a mercenary.</param>
-public sealed record OwnUnit(UnitId Id, HexCell Cell, int DisplayOrder, int FormedTurn, bool IsMercenary);
+/// <param name="Carrier">The unit that carries it, or null.</param>
+public sealed record OwnUnit(UnitId Id, HexCell Cell, int DisplayOrder, int FormedTurn, bool IsMercenary, UnitId? Carrier = null);
+
+/// <summary>The current counts of a damaged hex.</summary>
+/// <remarks>
+/// <para>Purpose: Shows what a seat knows of damage, which follows the rule for fortifications.</para>
+/// <para>When to use: In <see cref="MatchView.Damage"/>.</para>
+/// <para>Expected outcome: An immutable value.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Cell">The hex.</param>
+/// <param name="Infrastructure">Its current urban cells, airports and seaports.</param>
+public sealed record HexDamage(HexCell Cell, Maps.HexInfrastructure Infrastructure);
 
 /// <summary>A unit of another owner that the seat can see.</summary>
 /// <remarks>

@@ -507,14 +507,14 @@ internal static class StoredText
     /// <summary>Finds the value whose text is the given one.</summary>
     /// <remarks>
     /// <para>Purpose: Reverses an <c>Of</c> by looking through every value of the enum, so a new value with text is found without another edit.</para>
-    /// <para>When to use: By the <c>Parse</c> methods of enums.</para>
+    /// <para>When to use: By the <c>Parse</c> methods of enums here and in <see cref="StoredCombatText"/>.</para>
     /// <para>Expected outcome: The matching value.</para>
     /// </remarks>
     /// <exception cref="MatchStorageException">No value matches.</exception>
     /// <typeparam name="T">The enum.</typeparam>
     /// <param name="text">The stored text.</param>
     /// <param name="name">Gives the text of a value.</param>
-    private static T Find<T>(string text, Func<T, string> name)
+    internal static T Find<T>(string text, Func<T, string> name)
         where T : struct, Enum
     {
         GameLog.Trace("Reading stored {0} text", typeof(T).Name);

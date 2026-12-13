@@ -1,3 +1,5 @@
+using AgentWars.Core.Bonuses;
+using AgentWars.Core.Combat;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Mercenaries;
@@ -66,6 +68,9 @@ public sealed class StoredTextTests
         RoundTrips<HexRole>(StoredText.Of, StoredText.ParseRole);
         RoundTrips<TerrainKind>(StoredText.Of, text => StoredText.ParseTerrain(text!));
         RoundTrips<MatchPhase>(phase => StoredText.Of(phase), text => StoredText.ParsePhase(text!), MatchPhase.Ended);
+        RoundTrips<BonusLevel>(level => StoredCombatText.Of(level), text => StoredCombatText.ParseBonusLevel(text!), BonusLevel.Off);
+        RoundTrips<LossCause>(StoredCombatText.Of, text => StoredCombatText.ParseLossCause(text!));
+        RoundTrips<StrikeTarget>(StoredCombatText.Of, text => StoredCombatText.ParseStrikeTarget(text!));
     }
 
     /// <summary>The reference's values are written.</summary>

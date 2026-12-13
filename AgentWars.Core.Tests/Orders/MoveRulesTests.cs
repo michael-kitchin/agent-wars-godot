@@ -93,7 +93,7 @@ public sealed class MoveRulesTests
             foreach (HexCell origin in map.Hexes.Keys)
             {
                 (MatchState state, MatchUnit unit) = With(opening with { Units = [] }, type, origin);
-                foreach (HexCell to in OneTurnMoves.Destinations(ground, type, origin).Where(to => to != origin))
+                foreach (HexCell to in OneTurnMoves.Destinations(ground, type, origin, OneTurnMoves.RangeOf(type)).Where(to => to != origin))
                 {
                     if (MoveRules.Check(map, state, One, new UnitMove(unit.Id, to)) is { } refusal)
                     {
@@ -158,24 +158,5 @@ public sealed class MoveRulesTests
         Assert.Equal(MoveRules.NavalStart, MoveRules.Check(map, onLand, One, new UnitMove(ship.Id, inland)));
         Assert.Equal(MoveRules.NavalDestination, MoveRules.Check(map, atSea, One, new UnitMove(sailor.Id, inland)));
         Assert.Null(MoveRules.Check(map, atSea, One, new UnitMove(sailor.Id, sea)));
-    }
-
-    /// <summary>Two moves for one unit are refused with the unit's label.</summary>
-    /// <remarks>
-    /// <para>Purpose: Ports the duplicate order cases.</para>
-    /// <para>When to use: Runs with the core tests.</para>
-    /// <para>Expected outcome: Null for distinct units and the label for a repeat.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    [Fact]
-    public void ADuplicateMoveNamesTheUnit()
-    {
-        var side = new SideCode(SeatKind.Human, 1);
-        HexCell cell = HexCell.Parse("83391afffffffff");
-        UnitId a = new(side, UnitType.Infantry, 2);
-        UnitId b = new(side, UnitType.Infantry, 3);
-
-        Assert.Null(MoveRules.DuplicateProblem([new UnitMove(a, cell), new UnitMove(b, cell)]));
-        Assert.Equal("Duplicate order for 2nd Infantry", MoveRules.DuplicateProblem([new UnitMove(a, cell), new UnitMove(b, cell), new UnitMove(a, cell)]));
     }
 }

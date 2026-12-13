@@ -8,7 +8,7 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 ## The Project
 
-This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power, weather and the AI's own order rules are not ported yet. The host writes every match it hosts to a file, but cannot load one yet. The OpenRouter client is built, but no AI seat calls a model yet.
+This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power and weather are ported too. The AI's own order rules, cargo orders and tactical battles are not ported yet. The host writes every match it hosts to a file, but cannot load one yet. The OpenRouter client is built, but no AI seat calls a model yet.
 
 The Godot client runs a proof of the 3D map: it draws every map as raised terrain from elevation packs, with sample coins, trees and a route, and opens a battle on one hex. It uses made-up units and territory and no host state, and the user has accepted its look. All 24 maps have elevation packs.
 
@@ -36,6 +36,7 @@ When you port behavior:
 
 - Read the reference document first, then the reference code to settle ambiguity. When the code shows a document here is wrong, correct the document.
 - Keep the behavior the same. The exceptions are the changes for several humans that [doc/multiplayer-v1.md](doc/multiplayer-v1.md) lists. Other rule changes and prompt changes wait until the core passes its parity gate ([doc/devleopment-plan-godot-v2.md](doc/devleopment-plan-godot-v2.md)).
+- Copy a bug you find in the reference instead of fixing it, and add it to **Reference Bugs Kept Until the End of the Port** in [doc/combat-rules-v4.md](doc/combat-rules-v4.md). Milestone G8.2 fixes them all.
 - Draw every random number through the host's random number interface, in the same order as the reference. Never use `Random.Shared` or Godot's random functions for game outcomes.
 - Use `CultureInfo.InvariantCulture` and `\n` line endings for any text a model, a save file, or a parity test reads. Compare strings with `StringComparison.Ordinal`.
 - Match the reference's rounding and iteration order. `Math.Round` in C# rounds halves to even by default, while JavaScript's `Math.round` rounds them toward positive infinity. JavaScript's `Map` and `Set` keep insertion order, while the order of a C# `Dictionary` or `HashSet` is not guaranteed.
@@ -99,9 +100,9 @@ When you add a project, script, or check, add its command to this section.
 
 `reference/scenarios/` holds the reference's loaded maps and starting positions, and the parity tests read it. You only need to write it again when the reference tag changes. Run `node export-scenarios.cjs <output folder>` in a compiled copy of the reference at `v3.10.3`, with Node 24, and compare the hashes in the new `manifest.json` with the committed one. [reference/README.md](reference/README.md) has the steps to make the copy. The reference clone itself is only read.
 
-`reference/strategic-rules/` holds the movement, route, production and whole-turn results of the running reference. Write it again the same way, with `node export-strategic-rules.cjs <output folder>` in the same compiled copy. It takes about six minutes.
+`reference/strategic-rules/` holds the movement, route, production and whole-turn results of the running reference. Write it again the same way, with `node export-strategic-rules.cjs <output folder>` in the same compiled copy. It takes about six minutes. `reference/combat-rules/` holds crowded single turns, automatic fire and weather: run `node export-combat.cjs <output folder>` in the same copy, which takes about 12 minutes.
 
-`reference/recordings/` holds extracts of two recorded matches. Copy the recorded `.agentwars` files into a scratch folder first, and run `node extract-recorded-turns.cjs <output folder> <name>=<copy> ...` with Node 24 on the copies. The extractor reads no prompt, reply or message, and the matches themselves are never committed.
+`reference/recordings/` holds extracts of two recorded matches. Copy the recorded `.agentwars` files into a scratch folder first, and run `node extract-recorded-turns.cjs <output folder> <name>=<copy> ...` with Node 24 on the copies. The extractor reads no prompt, reply or message, and the matches themselves are never committed. `reference/recordings/combat/` holds their combat facts: run `node extract-recorded-combat.cjs <output folder> <name>=<copy> ...` the same way.
 
 ### Map Packs
 
@@ -154,7 +155,7 @@ The options:
 - `--data` names the folder of the map packs, and defaults to `data/generated` beside `AgentWars.slnx`. The loader reads the committed zips, so there is nothing to unpack.
 - `--turns` and `--seed` set the length and the seed.
 
-The scripted players march infantry toward hexes they do not hold and keep one hex building. They never fight yet.
+The scripted players march infantry toward hexes they do not hold and keep one hex building. They also fire, strike and launch missiles.
 
 It logs one `seatN finished 10 turns` line for each human seat and then `Match finished after 10 turns`. It exits with 0 on success, 1 on a failure or Ctrl+C, and 2 with the usage line for bad options, an unknown map, a missing pack folder or more seats than the map takes.
 

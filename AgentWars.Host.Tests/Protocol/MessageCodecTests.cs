@@ -51,11 +51,11 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
     [Fact]
     public void ReadyRequestEncodesToTheDocumentedJson()
     {
-        ClientMessage message = new ReadyRequest(2, [new UnitMove(Unit, Cell)]);
+        ClientMessage message = new ReadyRequest(2, OrderSet.Empty with { Moves = [new UnitMove(Unit, Cell)] });
 
         string json = Encoding.UTF8.GetString(MessageCodec.Encode(message));
 
-        Assert.Equal("""{"kind":"ready","turnNumber":2,"moves":[{"unit":"h1-i1","to":"83391afffffffff"}]}""", json);
+        Assert.Equal("""{"kind":"ready","turnNumber":2,"orders":{"moves":[{"unit":"h1-i1","to":"83391afffffffff"}],"rangedAttacks":[],"airStrikes":[],"ferries":[],"airDrops":[],"missileLaunches":[]}}""", json);
     }
 
     /// <summary>Every edit kind survives a round trip.</summary>

@@ -72,7 +72,10 @@ public static class TestMaps
         var profile = new MapProfile("test_map", "Test Map", resolutions, MapCatalog.Global.Rules, MapCatalog.Global.Scaleranks, homes);
         return new GameMap(
             profile, [.. homeRegions], strategic.ToImmutableSortedDictionary(), tactical.ToFrozenDictionary(),
-            FrozenDictionary<HexCell, BirthCountry>.Empty, FrozenDictionary<HexCell, OriginArea>.Empty);
+            FrozenDictionary<HexCell, BirthCountry>.Empty, FrozenDictionary<HexCell, OriginArea>.Empty)
+        {
+            FeatureCells = FeatureCellIndex.Build(tactical, resolutions),
+        };
     }
 
     /// <summary>Makes a copy of a map in which every home hex has one terrain.</summary>

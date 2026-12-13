@@ -35,6 +35,15 @@ public sealed record MatchUnit(UnitId Id, Owner Owner, HexCell Cell, UnitOrigin 
     /// </remarks>
     public bool IsMercenary { get; init; }
 
+    /// <summary>The ship or air unit that carries this land unit, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A carried unit follows its carrier, is lost with it, lands in an air drop, and takes no part in fights at sea or in the air. No order boards a unit in this milestone, but recorded turns hold loaded carriers.</para>
+    /// <para>When to use: By <see cref="Cargo"/> and the rules that it serves.</para>
+    /// <para>Expected outcome: Null for a unit that is not aboard.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public UnitId? Carrier { get; init; }
+
     /// <summary>The unit's type.</summary>
     /// <remarks>
     /// <para>Purpose: Read from the ID so the two cannot disagree.</para>

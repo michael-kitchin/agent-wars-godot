@@ -77,6 +77,15 @@ public sealed record MatchState(string MapId, uint Seed, MatchSettings Settings,
     /// </remarks>
     public ImmutableSortedDictionary<HexCell, ImmutableSortedSet<HexCell>> FortifiedCells { get; init; } = ImmutableSortedDictionary<HexCell, ImmutableSortedSet<HexCell>>.Empty;
 
+    /// <summary>The tactical cells that were damaged and the features each still has.</summary>
+    /// <remarks>
+    /// <para>Purpose: A cell in this dictionary is rubble. A city cell whose airport was destroyed is rubble and still counts as urban.</para>
+    /// <para>When to use: By the damage, fortification and cover rules.</para>
+    /// <para>Expected outcome: A sorted map. A cell that was never hit has no entry, and its features are the map's own.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableSortedDictionary<HexCell, TacticalFeatures> Rubble { get; init; } = ImmutableSortedDictionary<HexCell, TacticalFeatures>.Empty;
+
     /// <summary>The standing orders of all seats.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps what each unit does from turn to turn.</para>

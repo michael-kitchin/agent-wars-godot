@@ -1,3 +1,4 @@
+using AgentWars.Core.Orders;
 using System.Collections.Concurrent;
 using System.Threading.Channels;
 using AgentWars.Host.Protocol;
@@ -151,7 +152,7 @@ internal sealed class TestClient : IAsyncDisposable
                     return ended;
                 case SeatViewUpdate update when update.View.TurnNumber > lastTurn:
                     lastTurn = update.View.TurnNumber;
-                    await SendAsync(new ReadyRequest(lastTurn, []));
+                    await SendAsync(new ReadyRequest(lastTurn, OrderSet.Empty));
                     break;
             }
         }

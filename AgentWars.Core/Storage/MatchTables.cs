@@ -27,6 +27,7 @@ internal static class MatchTables
         new TurnStateTable(),
         new GameConfigTable(),
         new UnitsTable(),
+        new UnitTransportTable(),
         new TreasuryTable(),
         new ControlTable(),
         new BuildQueueTable(),

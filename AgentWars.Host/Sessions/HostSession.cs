@@ -5,6 +5,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Movement;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -266,7 +267,7 @@ public sealed class HostSession
     /// <param name="stop">Ends the new consultations when the match ends.</param>
     private void ResolveTurn(CancellationToken stop)
     {
-        _match.Resolve(_commitments.Moves);
+        _match.Resolve(_commitments.Orders);
         _commitments = new TurnCommitments();
         if (!_match.IsEnded && _match.State.TurnNumber > _turnLimit)
         {
@@ -389,7 +390,7 @@ public sealed class HostSession
             return;
         }
 
-        _commitments.Commit(settled.Seat, _match.ApplyAiPlan(settled.Seat, settled.Plan.Edits, settled.Plan.Moves));
+        _commitments.Commit(settled.Seat, _match.ApplyAiPlan(settled.Seat, settled.Plan.Edits, settled.Plan.Orders));
     }
 
     /// <summary>Handles one request from a client.</summary>
@@ -438,9 +439,9 @@ public sealed class HostSession
 
     /// <summary>Applies a ready request.</summary>
     /// <remarks>
-    /// <para>Purpose: Checks the turn and the moves, then commits them in place of any earlier ones. A bad move or two moves for one unit refuse the whole Ready, so the player can fix it.</para>
+    /// <para>Purpose: Checks the turn and the orders, then commits them in place of any earlier ones. A bad order or two orders of a kind for one unit refuse the whole Ready, so the player can fix it.</para>
     /// <para>When to use: Called by <see cref="HandleRequest"/>.</para>
-    /// <para>Expected outcome: Null when the moves are committed, or the rejection to send. A rejection leaves earlier moves in place. A seat that is out commits nothing and is never waited for.</para>
+    /// <para>Expected outcome: Null when the orders are committed, or the rejection to send. A rejection leaves earlier moves in place. A seat that is out commits nothing and is never waited for.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The seat of the connection.</param>
@@ -452,19 +453,24 @@ public sealed class HostSession
             return new RequestRejected(RejectionReason.StaleTurn, "That is not the current turn.");
         }
 
-        ImmutableArray<UnitMove> moves = ready.Moves.IsDefault ? [] : ready.Moves;
+        if (ready.Orders is null)
+        {
+            return new RequestRejected(RejectionReason.InvalidOrders, "The orders are missing.");
+        }
+
+        OrderSet orders = ready.Orders.Normalized();
         if (!_match.IsActive(seat))
         {
-            _commitments.Commit(seat, []);
+            _commitments.Commit(seat, OrderSet.Empty);
             return null;
         }
 
-        if (_match.FindMoveProblem(seat, moves) is { } problem)
+        if (_match.FindOrderProblem(seat, orders) is { } problem)
         {
             return new RequestRejected(RejectionReason.InvalidOrders, problem);
         }
 
-        _commitments.Commit(seat, moves);
+        _commitments.Commit(seat, orders);
         return null;
     }
 

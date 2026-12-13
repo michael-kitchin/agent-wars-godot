@@ -80,7 +80,7 @@ The map ID is `global` or one of the 23 region IDs of `MapCatalog`.
 
 ### Reading and Checking
 
-The global map reads `terrain_res1_*` and `terrain_res4_*`. A region reads its own `regions/<id>/terrain_res_s_*`, `terrain_res_t_*`, the naming packs, `region_manifest.json.zip` and the origin units pack. Weather, road and rail, and the hillshade are not read yet.
+The global map reads `terrain_res1_*` and `terrain_res4_*`. A region reads its own `regions/<id>/terrain_res_s_*`, `terrain_res_t_*`, the naming packs, `region_manifest.json.zip` and the origin units pack. The weather pack is read now, and road and rail and the hillshade are not read yet.
 
 A pack must pass these checks:
 

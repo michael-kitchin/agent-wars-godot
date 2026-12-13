@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
+using AgentWars.Core.Bonuses;
+using AgentWars.Core.Combat;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -108,7 +110,7 @@ public static class StoredStates
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static MatchState TwoSeats() => Start(
-        "caribbean", new MatchSettings(GameSize.Medium, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), false), uint.MaxValue - 5,
+        "caribbean", new MatchSettings(GameSize.Medium, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), false) { Bonuses = new MatchBonuses(BonusLevel.High, BonusLevel.Off, BonusLevel.Low, BonusLevel.Low, 12) }, uint.MaxValue - 5,
         new SeatRequest(SeatKind.Human), new SeatRequest(SeatKind.Ai));
 
     /// <summary>A state with a knocked-out seat, paused queues, a kept item and stored points.</summary>
@@ -152,7 +154,7 @@ public static class StoredStates
             .WithSeat(new SeatId(3), seat => seat with { Credits = 0, Knockout = new SeatKnockout(10, null, [SeatOutReason.HomeCitiesDestroyed]), Place = 5 });
     }
 
-    /// <summary>A mid-match state that has orders of every type and status, fog, hires of both kinds, fortified cells and reports.</summary>
+    /// <summary>A mid-match state that has orders of every type and status, fog, hires of both kinds, fortified and damaged cells, units aboard and reports.</summary>
     /// <remarks>
     /// <para>Purpose: Reaches the members that a played match does not, with values that satisfy the table checks.</para>
     /// <para>When to use: By the samples.</para>
@@ -191,6 +193,7 @@ public static class StoredStates
                 TargetUnit = pursues ? neutral.Id : null,
                 MaxDistance = index % 2 == 0 ? 3 + index : null,
                 AvoidsEnemies = index % 3 == 0,
+                EngagesEnRoute = index == 1,
                 Waypoints = kinds[index].Item1 == StandingOrderType.Patrol ? [land[4], land[5], land[6]] : [],
                 WaypointIndex = kinds[index].Item1 == StandingOrderType.Patrol ? 2 : 0,
                 TurnEnds = index == 1 ? [land[2], land[3]] : [],
@@ -212,14 +215,14 @@ public static class StoredStates
             new ProductionReport(
                 new SeatId(1), ImmutableSortedDictionary<UnitType, int>.Empty.Add(UnitType.Infantry, 2).Add(UnitType.Armor, 1), [UnitType.Air, UnitType.Naval], 3, 40,
                 [new QueuePause(land[0], [QueuePauseReason.Occupation, QueuePauseReason.UnitCap]), new QueuePause(land[1], [QueuePauseReason.AllCellsFortified])]),
-            2, 1, 30, [own[1].Id, own[2].Id], [land[3], land[4]], [new LostHex(land[1], null), new LostHex(land[2], Owner.Of(new SeatId(3)))]);
+            2, 1, 30, [own[1].Id, own[2].Id], [land[3], land[4]], [new LostHex(land[1], null), new LostHex(land[2], Owner.Of(new SeatId(3)))]) { Combat = Fought(own, land) };
         MatchState busy = state with
         {
             StandingOrders = orders.ToImmutableSortedDictionary(order => order.Unit, order => order),
             Infrastructure = state.Infrastructure.SetItem(land[0], new HexInfrastructure(5, 1, 0)).SetItem(land[1], new HexInfrastructure(0, 0, 2)),
             FortifiedCells = ImmutableSortedDictionary<HexCell, ImmutableSortedSet<HexCell>>.Empty.Add(parentA, [.. fortifiedA]).Add(parentB, [fortifiedB]),
         };
-        return busy
+        return WithCargo(Damaged(map, busy, [.. fortifiedA, fortifiedB]))
             .WithSeat(new SeatId(1), seat => seat with
             {
                 NextHireNumber = 6,
@@ -237,6 +240,73 @@ public static class StoredStates
             .WithSeat(new SeatId(5), seat => seat with { Doctrine = null });
     }
 
+    /// <summary>Damages three cells, so that each kind of feature is kept by one cell and lost by another.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reaches the damaged cells, including one that is still urban.</para>
+    /// <para>When to use: By <see cref="Busy"/>.</para>
+    /// <para>Expected outcome: Three cells of rubble that are not fortified.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="fortified">The fortified cells, which cannot be rubble.</param>
+    private static MatchState Damaged(GameMap map, MatchState state, HexCell[] fortified)
+    {
+        KeyValuePair<HexCell, TacticalCell>[] cells = [.. map.TacticalCells.Where(pair => !fortified.Contains(pair.Key)).OrderBy(pair => pair.Key)];
+        HexCell[] airports = [.. cells.Where(pair => pair.Value.IsUrban && pair.Value.IsAirport && !pair.Value.IsSeaport).Select(pair => pair.Key).Take(2)];
+        HexCell seaport = cells.First(pair => pair.Value.IsUrban && pair.Value.IsSeaport && !pair.Value.IsAirport).Key;
+        state = InfrastructureDamage.Destroy(map, state, airports[0], new TacticalFeatures(false, true, false));
+        state = InfrastructureDamage.Destroy(map, state, airports[1], new TacticalFeatures(true, false, false));
+        return InfrastructureDamage.Destroy(map, state, seaport, new TacticalFeatures(true, false, false));
+    }
+
+    /// <summary>Puts one infantry unit aboard a ship and one aboard an air unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reaches the units aboard. An opening has none.</para>
+    /// <para>When to use: By <see cref="Busy"/>.</para>
+    /// <para>Expected outcome: Two units with a carrier of their own side, in its hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    private static MatchState WithCargo(MatchState state)
+    {
+        foreach (UnitType type in (UnitType[])[UnitType.Naval, UnitType.Air])
+        {
+            MatchUnit carrier = state.Units.First(unit => unit.Type == type && unit.Owner.Seat is not null
+                && state.Units.Any(other => other.Type == UnitType.Infantry && other.Owner == unit.Owner && other.Carrier is null));
+            MatchUnit cargo = state.Units.Last(unit => unit.Type == UnitType.Infantry && unit.Owner == carrier.Owner && unit.Carrier is null);
+            state = state with { Units = [.. state.Units.Select(unit => unit.Id == cargo.Id ? cargo with { Carrier = carrier.Id, Cell = carrier.Cell } : unit)] };
+        }
+
+        return state;
+    }
+
+    /// <summary>A combat report with two different entries in every list.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reaches every member of the report, with and without the parts that may be missing.</para>
+    /// <para>When to use: By <see cref="Busy"/>.</para>
+    /// <para>Expected outcome: A report that no real turn would give, with every list filled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="units">At least seven units.</param>
+    /// <param name="land">At least eight hexes.</param>
+    private static CombatReport Fought(MatchUnit[] units, HexCell[] land)
+    {
+        Owner first = Owner.Of(new SeatId(1));
+        Owner second = Owner.Of(new SeatId(2));
+        return new CombatReport
+        {
+            OwnLosses = [new UnitLoss(units[0].Id, first, land[0], LossCause.Melee, second), new UnitLoss(units[1].Id, second, land[1], LossCause.AirBaseLost, null)],
+            EnemyLosses = [new UnitLoss(units[2].Id, Owner.Neutral, land[2], LossCause.ReturnFire, first)],
+            Infrastructure = [new InfrastructureLoss(land[3], StrikeTarget.Airport, 2, 1, second), new InfrastructureLoss(land[4], StrikeTarget.Urban, 5, 0, first)],
+            MissileStrikes = [new MissileStrikeReport(first, land[5], 4, 1, 0, 2, units[3].Id, land[6]), new MissileStrikeReport(second, land[6], 1, 0, 1, 0)],
+            Fortifications = [new FortificationReport(land[0], first, 2, 1), new FortificationReport(land[1], null, 1, 0)],
+            Ferries = [new FerryReport(units[4].Id, land[0], land[2], [land[1], land[2]]), new FerryReport(units[5].Id, land[3], land[4], [land[4]])],
+            AirDrops = [new AirDropReport(units[4].Id, land[1], land[5], true, [units[0].Id]), new AirDropReport(units[5].Id, land[2], land[6], false, [units[1].Id, units[2].Id])],
+            HeadOnHeld = [units[6].Id, units[3].Id],
+        };
+    }
+
     /// <summary>A state of an ended match.</summary>
     /// <remarks>
     /// <para>Purpose: Reaches the result and the ended phase.</para>
@@ -246,7 +316,7 @@ public static class StoredStates
     /// </remarks>
     public static MatchState Ended() => SixSeats() with
     {
-        Settings = new MatchSettings(GameSize.Large, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 100), false),
+        Settings = new MatchSettings(GameSize.Large, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 100), false) { Bonuses = new MatchBonuses(BonusLevel.Low, BonusLevel.High, BonusLevel.Off, BonusLevel.High, 7) },
         TurnNumber = 31,
         Phase = MatchPhase.Ended,
         Result = new MatchResult(GameEndReason.TurnLimit, new SeatId(4)),

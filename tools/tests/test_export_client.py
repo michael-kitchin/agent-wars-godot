@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -66,12 +67,12 @@ class MapDataTests(unittest.TestCase):
         self.addCleanup(holder.cleanup)
         root = Path(holder.name)
         (root / "SHA256SUMS").write_text("sums")
-        for name in export.GLOBAL_MAP_FILES + ("terrain_res4_weather.json.zip",):
+        for name in export.GLOBAL_MAP_FILES + ("terrain_res4_road_rail_sides.json.zip",):
             (root / name).write_text("x")
         for map_id in map_ids:
             if map_id != export.GLOBAL_MAP_ID:
                 (root / "regions" / map_id).mkdir(parents=True)
-                for name in export.REGION_MAP_FILES + ("terrain_res_s_weather.json.zip",):
+                for name in export.REGION_MAP_FILES + ("terrain_res_t_road_rail_sides.json.zip",):
                     (root / "regions" / map_id / name).write_text("x")
             (root / "elevation" / map_id).mkdir(parents=True)
             (root / "elevation" / map_id / "elevation_pack.json.zip").write_text("x")
@@ -81,7 +82,7 @@ class MapDataTests(unittest.TestCase):
         return root
 
     def test_global_map_files_are_its_packs_and_its_elevation(self) -> None:
-        """The global map needs five packs and its elevation folder, and no weather or basemap."""
+        """The global map needs the packs of its list and its elevation folder, and no road, rail or basemap."""
         root = self.make_generated(["global"])
         names = sorted(path.as_posix() for path in export.map_files("global", root))
         self.assertEqual(
@@ -127,6 +128,18 @@ class MapDataTests(unittest.TestCase):
         self.assertEqual(["global", "western_europe"], export.parse_maps(export.DEFAULT_MAPS))
         self.assertEqual([], export.parse_maps("none"))
         self.assertEqual(["global"], export.parse_maps("global, global"))
+
+    def test_every_pack_that_the_map_loader_reads_is_exported(self) -> None:
+        """PackPaths in the C# core names every pack the loader reads, and an exported map cannot load without one of them."""
+        source = (export.REPO_ROOT / "AgentWars.Core" / "Maps" / "PackPaths.cs").read_text(encoding="utf-8")
+        code = "\n".join(line for line in source.splitlines() if not line.strip().startswith("///"))
+        named = re.findall(r'(StrategicPrefix\(mapId\) \+ |TacticalPrefix\(mapId\) \+ )?"([a-z_]+\.json\.zip)"', code)
+        self.assertGreater(len(named), 5)
+        regional = {("terrain_res_s_" if prefix.startswith("Strategic") else "terrain_res_t_" if prefix else "") + name for prefix, name in named}
+        self.assertEqual(regional, set(export.REGION_MAP_FILES))
+        only_regional = {"region_manifest.json.zip", "terrain_res_t_origin_units.json.zip"}
+        as_global = {name.replace("_res_s_", "_res1_").replace("_res_t_", "_res4_") for name in regional - only_regional}
+        self.assertEqual(as_global, set(export.GLOBAL_MAP_FILES))
 
     def test_real_maps_list_the_packs_that_exist(self) -> None:
         """Both shipped maps resolve against the committed data, so a renamed pack fails here."""

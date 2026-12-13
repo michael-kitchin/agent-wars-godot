@@ -1,4 +1,5 @@
 using AgentWars.Core.Movement;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Views;
@@ -35,7 +36,7 @@ public sealed class HostSessionDropTests(MapFixture maps) : IClassFixture<MapFix
 
         await first.DisposeAsync();
         await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
-        await second.SendAsync(new ReadyRequest(1, []));
+        await second.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await second.WaitForViewAsync(update => update.View.TurnNumber == 2);
         TestClient replacement = await harness.ConnectSeatedClientAsync(1);
         SeatViewUpdate view = await replacement.WaitForViewAsync(_ => true);
@@ -58,11 +59,11 @@ public sealed class HostSessionDropTests(MapFixture maps) : IClassFixture<MapFix
         TestClient second = await harness.ConnectSeatedClientAsync(2);
         UnitMove move = TestPlans.FirstMove((await first.WaitForViewAsync(_ => true)).View, maps.Map);
 
-        await first.SendAsync(new ReadyRequest(1, [move]));
+        await first.SendAsync(new ReadyRequest(1, OrderSet.Empty with { Moves = [move] }));
         await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Ready);
         await first.DisposeAsync();
         await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
-        await second.SendAsync(new ReadyRequest(1, []));
+        await second.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         MatchState final = await harness.Running;
 
         Assert.Equal(move.To, final.Units.Single(unit => unit.Id == move.Unit).Cell);
@@ -82,7 +83,7 @@ public sealed class HostSessionDropTests(MapFixture maps) : IClassFixture<MapFix
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
         UnitMove move = TestPlans.FirstMove((await first.WaitForViewAsync(_ => true)).View, maps.Map);
-        await first.SendAsync(new ReadyRequest(1, [move]));
+        await first.SendAsync(new ReadyRequest(1, OrderSet.Empty with { Moves = [move] }));
         await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Ready);
         await first.DisposeAsync();
         await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) == SeatPhase.Vacant);
@@ -135,7 +136,7 @@ public sealed class HostSessionDropTests(MapFixture maps) : IClassFixture<MapFix
 
         for (int count = 0; count < 300; count++)
         {
-            await flooder.SendAsync(new ReadyRequest(1, []));
+            await flooder.SendAsync(new ReadyRequest(1, OrderSet.Empty));
             await flooder.SendAsync(new UnreadyRequest(1));
         }
 
@@ -143,7 +144,7 @@ public sealed class HostSessionDropTests(MapFixture maps) : IClassFixture<MapFix
         await flooder.SendAsync(new ClaimSeatRequest(new SeatId(2)));
         await flooder.WaitForAsync<RequestRejected>(_ => true);
         slow.Open();
-        await flooder.SendAsync(new ReadyRequest(1, []));
+        await flooder.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await flooder.PlayToEndAsync();
         MatchView final = await slowPlayer;
 

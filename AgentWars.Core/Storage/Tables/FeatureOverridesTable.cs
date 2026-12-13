@@ -5,9 +5,9 @@ using AgentWars.Core.State;
 
 namespace AgentWars.Core.Storage.Tables;
 
-/// <summary>The <c>res_t_feature_overrides</c> table, which holds the tactical cells that have a city, airport or seaport.</summary>
+/// <summary>The <c>res_t_feature_overrides</c> table, which holds the tactical cells that have, or had, a city, airport or seaport.</summary>
 /// <remarks>
-/// <para>Purpose: Writes one row for each such cell of the map, as the reference seeds it, with <c>is_fortified</c> from <see cref="MatchState.FortifiedCells"/>. A map has up to about 8,000 such cells, and finding them takes a few milliseconds. Cells are read back only for the fortified ones.</para>
+/// <para>Purpose: Writes one row for each such cell of the map, as the reference seeds it, with <c>is_fortified</c> from <see cref="MatchState.FortifiedCells"/>. A damaged cell has <c>is_rubble</c> and only the features it still has, from <see cref="MatchState.Rubble"/>. A map has up to about 8,000 such cells, and finding them takes a few milliseconds. Only the fortified and the damaged cells are read back.</para>
 /// <para>When to use: In <see cref="MatchTables.All"/>.</para>
 /// <para>Expected outcome: A fortified cell is urban and not rubble, which the table's check demands.</para>
 /// <para>Exceptions: <see cref="Microsoft.Data.Sqlite.SqliteException"/> for a fortified cell that is not urban.</para>
@@ -46,7 +46,7 @@ internal sealed class FeatureOverridesTable : IMatchTable
 
     /// <summary>Writes a row for each tactical cell with a feature.</summary>
     /// <remarks>
-    /// <para>Purpose: Stores the features and which cells are fortified.</para>
+    /// <para>Purpose: Stores the features each cell still has, and which cells are damaged or fortified.</para>
     /// <para>When to use: By <see cref="MatchTables.Replace"/>.</para>
     /// <para>Expected outcome: One row for each cell.</para>
     /// </remarks>
@@ -61,21 +61,21 @@ internal sealed class FeatureOverridesTable : IMatchTable
         ArgumentNullException.ThrowIfNull(state);
         HashSet<HexCell> fortified = [.. state.FortifiedCells.Values.SelectMany(cells => cells)];
         using RowInsert insert = writer.Insert(
-            "INSERT INTO res_t_feature_overrides (h3_index, parent_h3_index, terrain_kind, is_urban, is_airport, is_seaport, is_rubble, is_fortified) VALUES ($1, $2, $3, $4, $5, $6, 0, $7)", 7);
+            "INSERT INTO res_t_feature_overrides (h3_index, parent_h3_index, terrain_kind, is_urban, is_airport, is_seaport, is_rubble, is_fortified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)", 8);
         foreach (KeyValuePair<HexCell, TacticalCell> pair in map.TacticalCells.Where(pair => pair.Value.IsUrban || pair.Value.IsAirport || pair.Value.IsSeaport).OrderBy(pair => pair.Key))
         {
-            TacticalCell cell = pair.Value;
+            TacticalFeatures features = CellFeatures.Now(map, state, pair.Key);
             insert.Run(
-                StoredText.Of(pair.Key), StoredText.Of(map.Profile.Resolutions.StrategicParentOf(pair.Key)), StoredText.Of(cell.Terrain),
-                cell.IsUrban ? 1 : 0, cell.IsAirport ? 1 : 0, cell.IsSeaport ? 1 : 0, fortified.Contains(pair.Key) ? 1 : 0);
+                StoredText.Of(pair.Key), StoredText.Of(map.Profile.Resolutions.StrategicParentOf(pair.Key)), StoredText.Of(pair.Value.Terrain),
+                features.IsUrban ? 1 : 0, features.IsAirport ? 1 : 0, features.IsSeaport ? 1 : 0, state.Rubble.ContainsKey(pair.Key) ? 1 : 0, fortified.Contains(pair.Key) ? 1 : 0);
         }
     }
 
-    /// <summary>Reads the fortified cells into the state.</summary>
+    /// <summary>Reads the fortified and the damaged cells into the state.</summary>
     /// <remarks>
-    /// <para>Purpose: Rebuilds <see cref="MatchState.FortifiedCells"/> from the rows that are fortified.</para>
+    /// <para>Purpose: Rebuilds <see cref="MatchState.FortifiedCells"/> and <see cref="MatchState.Rubble"/>.</para>
     /// <para>When to use: By <see cref="MatchTables.ReadAll"/>.</para>
-    /// <para>Expected outcome: The state with its fortified cells.</para>
+    /// <para>Expected outcome: The state with its fortified and damaged cells.</para>
     /// </remarks>
     /// <exception cref="MatchStorageException">A stored value cannot be read.</exception>
     /// <param name="reader">The reader on the file.</param>
@@ -90,6 +90,11 @@ internal sealed class FeatureOverridesTable : IMatchTable
         ImmutableSortedDictionary<HexCell, ImmutableSortedSet<HexCell>> fortified = rows
             .GroupBy(row => row.Parent)
             .ToImmutableSortedDictionary(group => group.Key, group => group.Select(row => row.Cell).ToImmutableSortedSet());
-        return state with { FortifiedCells = fortified };
+        ImmutableSortedDictionary<HexCell, TacticalFeatures> rubble = reader
+            .Query(
+                "SELECT h3_index, is_urban, is_airport, is_seaport FROM res_t_feature_overrides WHERE is_rubble = 1",
+                row => KeyValuePair.Create(StoredText.ParseCell(RowReader.Text(row, 0)), new TacticalFeatures(row.GetInt32(1) == 1, row.GetInt32(2) == 1, row.GetInt32(3) == 1)))
+            .ToImmutableSortedDictionary();
+        return state with { FortifiedCells = fortified, Rubble = rubble };
     }
 }

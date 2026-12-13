@@ -35,22 +35,20 @@ public static class Fortifications
     /// <remarks>
     /// <para>Purpose: A cell can be fortified when it is urban, not rubble and not fortified, which is how the reference counts a hex after bombing. The cells come from the map's tactical cells of the hex, and a neutral border hex counts like any other because the reference rolls up every tactical cell by its parent hex.</para>
     /// <para>When to use: When a fortification item is built and when a queue edit is checked.</para>
-    /// <para>Expected outcome: The cells ordered by cell. Rubble does not exist in the match state yet, so callers pass an empty set until combat adds it.</para>
+    /// <para>Expected outcome: The cells ordered by cell. Cells in <see cref="MatchState.Rubble"/> are left out.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The match state.</param>
     /// <param name="hex">The strategic hex.</param>
-    /// <param name="rubble">The tactical cells that are rubble.</param>
-    public static ImmutableArray<HexCell> FortifiableCells(GameMap map, MatchState state, HexCell hex, IReadOnlySet<HexCell> rubble)
+    public static ImmutableArray<HexCell> FortifiableCells(GameMap map, MatchState state, HexCell hex)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(rubble);
         GameLog.Trace("Listing the fortifiable cells of {0}", hex);
         state.FortifiedCells.TryGetValue(hex, out ImmutableSortedSet<HexCell>? fortified);
         return [.. HexGrid.Children(hex, map.Profile.Resolutions.Tactical)
-            .Where(cell => map.TacticalCells.TryGetValue(cell, out TacticalCell found) && found.IsUrban && !rubble.Contains(cell) && fortified?.Contains(cell) != true)
+            .Where(cell => map.TacticalCells.TryGetValue(cell, out TacticalCell found) && found.IsUrban && !state.Rubble.ContainsKey(cell) && fortified?.Contains(cell) != true)
             .Order()];
     }
 }

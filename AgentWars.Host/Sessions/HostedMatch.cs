@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Bonuses;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
@@ -28,10 +29,13 @@ internal sealed class HostedMatch
     /// <remarks>
     /// <para>Purpose: The session takes no settings, so every match is small, has fog of war and ends when one side is left or the host's turn limit passes.</para>
     /// <para>When to use: When the opening state is built.</para>
-    /// <para>Expected outcome: Small size, last side standing, fog on.</para>
+    /// <para>Expected outcome: Small size, last side standing, fog on, and every bonus low from January.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly MatchSettings Settings = new(GameSize.Small, new VictorySettings(VictoryRule.LastSideStanding, null), true);
+    private static readonly MatchSettings Settings = new(GameSize.Small, new VictorySettings(VictoryRule.LastSideStanding, null), true)
+    {
+        Bonuses = MatchBonuses.Default,
+    };
 
     /// <summary>The match's map.</summary>
     /// <remarks>
@@ -184,32 +188,32 @@ internal sealed class HostedMatch
         }
     }
 
-    /// <summary>Checks a human's explicit moves as a whole.</summary>
+    /// <summary>Checks a human's explicit orders as a whole.</summary>
     /// <remarks>
-    /// <para>Purpose: Gives a player the reason for the first bad move, or for two moves of one unit, so the plan can be fixed.</para>
+    /// <para>Purpose: Gives a player the reason for the first bad order, or for two orders of one kind for one unit, so the plan can be fixed. The set comes from outside, so it is normalized first.</para>
     /// <para>When to use: On a human's Ready.</para>
-    /// <para>Expected outcome: Null when every move is legal and no unit has two, or the first reason.</para>
+    /// <para>Expected outcome: Null when every order is legal and no unit has two of a kind, or the first reason. A reason never says more than the seat's view does.</para>
     /// </remarks>
-    /// <param name="seat">The seat that moves.</param>
-    /// <param name="moves">The moves.</param>
-    public string? FindMoveProblem(SeatId seat, ImmutableArray<UnitMove> moves)
+    /// <param name="seat">The seat that orders.</param>
+    /// <param name="orders">The orders.</param>
+    public string? FindOrderProblem(SeatId seat, OrderSet orders)
     {
-        GameLog.Debug("Checking {0} moves of {1}", moves.Length, seat);
-        return MoveRules.DuplicateProblem(moves) ?? moves.Select(move => SeatEdits.CheckMove(_map, State, seat, move)).FirstOrDefault(problem => problem is not null);
+        GameLog.Debug("Checking {0} moves and other orders of {1}", orders.Moves.IsDefault ? 0 : orders.Moves.Length, seat);
+        return OrderRules.FindProblem(_map, State, seat, orders.Normalized());
     }
 
     /// <summary>Applies an AI seat's plan, dropping each bad row.</summary>
     /// <remarks>
-    /// <para>Purpose: A faulty or hasty commander cannot stop a match or spoil its seat's whole plan. Each edit is applied in order, and then each move is kept only if it is legal and is the first for its unit.</para>
+    /// <para>Purpose: A faulty or hasty commander cannot stop a match or spoil its seat's whole plan. Each edit is applied in order, and then each order is kept only if it is legal and is the first of its kind for its unit.</para>
     /// <para>When to use: When an AI seat's consultation settles for the current turn.</para>
-    /// <para>Expected outcome: The legal moves. Each dropped row is logged with its seat and reason and nothing more.</para>
+    /// <para>Expected outcome: The legal orders. Each dropped row is logged with its seat and reason and nothing more.</para>
     /// </remarks>
     /// <param name="seat">The AI seat.</param>
     /// <param name="edits">The planned edits.</param>
-    /// <param name="moves">The planned moves.</param>
-    public ImmutableArray<UnitMove> ApplyAiPlan(SeatId seat, ImmutableArray<SeatEdit> edits, ImmutableArray<UnitMove> moves)
+    /// <param name="orders">The planned orders.</param>
+    public OrderSet ApplyAiPlan(SeatId seat, ImmutableArray<SeatEdit> edits, OrderSet orders)
     {
-        GameLog.Debug("Applying the plan of {0}: {1} edits, {2} moves", seat, edits.Length, moves.Length);
+        GameLog.Debug("Applying the plan of {0}: {1} edits", seat, edits.IsDefault ? 0 : edits.Length);
         foreach (SeatEdit edit in edits.IsDefault ? [] : edits)
         {
             if (ApplyEdit(seat, edit) is { } refusal)
@@ -218,35 +222,26 @@ internal sealed class HostedMatch
             }
         }
 
-        HashSet<UnitId> planned = [];
-        List<UnitMove> kept = [];
-        foreach (UnitMove move in moves.IsDefault ? [] : moves)
+        KeptOrders kept = OrderRules.KeepLegal(_map, State, seat, (orders ?? OrderSet.Empty).Normalized());
+        foreach (string problem in kept.Problems)
         {
-            string? problem = planned.Contains(move.Unit) ? MoveRules.DuplicateProblem([move, move]) : SeatEdits.CheckMove(_map, State, seat, move);
-            if (problem is not null)
-            {
-                GameLog.Info("Dropped a move of the commander of {0} on turn {1}: {2}", seat, State.TurnNumber, problem);
-                continue;
-            }
-
-            planned.Add(move.Unit);
-            kept.Add(move);
+            GameLog.Info("Dropped an order of the commander of {0} on turn {1}: {2}", seat, State.TurnNumber, problem);
         }
 
-        return [.. kept];
+        return kept.Orders;
     }
 
-    /// <summary>Resolves the turn with the committed moves.</summary>
+    /// <summary>Resolves the turn with the committed orders.</summary>
     /// <remarks>
-    /// <para>Purpose: Plays the strategic turn: moves, control, production, hires and the end-of-turn rules.</para>
+    /// <para>Purpose: Plays the strategic turn: orders, combat, control, production, hires and the end-of-turn rules.</para>
     /// <para>When to use: When every seat that counts has committed.</para>
     /// <para>Expected outcome: The state of the next turn, or an ended match.</para>
     /// </remarks>
-    /// <param name="moves">The moves of each seat that committed.</param>
-    public void Resolve(IReadOnlyDictionary<SeatId, ImmutableArray<UnitMove>> moves)
+    /// <param name="orders">The orders of each seat that committed.</param>
+    public void Resolve(IReadOnlyDictionary<SeatId, OrderSet> orders)
     {
         GameLog.Debug("Resolving turn {0}", State.TurnNumber);
-        State = StrategicTurn.Resolve(State, _map, moves, _random).State;
+        State = StrategicTurn.Resolve(State, _map, orders, _random).State;
     }
 
     /// <summary>Ends the match at the host's turn limit.</summary>

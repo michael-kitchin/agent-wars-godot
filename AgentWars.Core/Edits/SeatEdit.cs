@@ -30,7 +30,17 @@ public abstract record SeatEdit;
 /// <param name="MaxDistance">The farthest a unit goes from its post, or null for the default.</param>
 /// <param name="Waypoints">The waypoints of a patrol.</param>
 /// <param name="AvoidsEnemies">Whether a march keeps away from known enemies, or null for the seat's default.</param>
-public sealed record AssignOrderEdit(UnitId Unit, StandingOrderType Type, HexCell? Target, UnitId? TargetUnit, int? MaxDistance, ImmutableArray<HexCell> Waypoints, bool? AvoidsEnemies) : SeatEdit;
+public sealed record AssignOrderEdit(UnitId Unit, StandingOrderType Type, HexCell? Target, UnitId? TargetUnit, int? MaxDistance, ImmutableArray<HexCell> Waypoints, bool? AvoidsEnemies) : SeatEdit
+{
+    /// <summary>Whether a march fires at the nearest enemy on the way.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only a march reads it. Null means false.</para>
+    /// <para>When to use: For march orders.</para>
+    /// <para>Expected outcome: True, false or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool? EngagesEnRoute { get; init; }
+}
 
 /// <summary>Cancels a unit's standing order.</summary>
 /// <remarks>

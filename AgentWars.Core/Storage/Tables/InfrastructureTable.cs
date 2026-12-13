@@ -8,7 +8,7 @@ namespace AgentWars.Core.Storage.Tables;
 
 /// <summary>The <c>res_s_infrastructure</c> table, which holds the city, airport and seaport counts of each hex.</summary>
 /// <remarks>
-/// <para>Purpose: Stores <see cref="MatchState.Infrastructure"/>. <c>fortified_count</c> comes from <see cref="MatchState.FortifiedCells"/> and <c>fortifiable_count</c> from <see cref="Fortifications.FortifiableCells"/> with no rubble, because nothing can be destroyed yet. Those two are never read back.</para>
+/// <para>Purpose: Stores <see cref="MatchState.Infrastructure"/>. <c>fortified_count</c> comes from <see cref="MatchState.FortifiedCells"/> and <c>fortifiable_count</c> from <see cref="Fortifications.FortifiableCells"/> which leaves out rubble. Those two are never read back.</para>
 /// <para>When to use: In <see cref="MatchTables.All"/>.</para>
 /// <para>Expected outcome: One row for each hex that has an entry.</para>
 /// <para>Exceptions: <see cref="MatchStorageException"/> for a value that cannot be read.</para>
@@ -59,12 +59,11 @@ internal sealed class InfrastructureTable : IMatchTable
         ArgumentNullException.ThrowIfNull(state);
         using RowInsert insert = writer.Insert(
             "INSERT INTO res_s_infrastructure (h3_index, urban_hex_count, airport_count, seaport_count, fortified_count, fortifiable_count) VALUES ($1, $2, $3, $4, $5, $6)", 6);
-        IReadOnlySet<HexCell> noRubble = new HashSet<HexCell>();
         foreach (KeyValuePair<HexCell, HexInfrastructure> pair in state.Infrastructure)
         {
             insert.Run(
                 StoredText.Of(pair.Key), pair.Value.UrbanCells, pair.Value.Airports, pair.Value.Seaports,
-                Fortifications.FortifiedCount(state, pair.Key), Fortifications.FortifiableCells(map, state, pair.Key, noRubble).Length);
+                Fortifications.FortifiedCount(state, pair.Key), Fortifications.FortifiableCells(map, state, pair.Key).Length);
         }
     }
 

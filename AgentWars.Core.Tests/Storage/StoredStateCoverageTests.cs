@@ -1,13 +1,15 @@
-using System.Collections.Immutable;
-using AgentWars.Core.Geometry;
+using AgentWars.Core.Bonuses;
+using AgentWars.Core.Commanders;
+using AgentWars.Core.Edits;
 using AgentWars.Core.Maps;
-using AgentWars.Core.Movement;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Randomness;
+using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Support;
 using AgentWars.Core.Turns;
-using AgentWars.Core.Units;
+using AgentWars.Core.Views;
 
 namespace AgentWars.Core.Tests.Storage;
 
@@ -82,57 +84,56 @@ public sealed class StoredStateCoverageTests
         }
     }
 
-    /// <summary>A match played for several turns survives, and the next turn resolves the same from the copy.</summary>
+    /// <summary>A match with combat that is played for several turns survives, and the next turn resolves the same from the copy.</summary>
     /// <remarks>
-    /// <para>Purpose: Proves a real state, with orders and reports it earned, carries everything the rules read.</para>
+    /// <para>Purpose: Proves a real state, with losses, damage and reports it earned, carries everything the rules read.</para>
     /// <para>When to use: Runs with the core tests.</para>
-    /// <para>Expected outcome: The copy equals the state, and the turn after it equals the turn after the original.</para>
+    /// <para>Expected outcome: The state has a damaged cell and losses, the copy equals it, and the turn after it equals the turn after the original.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void PlayedMatchResolvesTheSameFromItsCopy()
     {
-        (GameMap map, MatchState opening) = MercenaryFixture.StartOn("caribbean", true, SeatKind.Human, SeatKind.Ai, SeatKind.Human, SeatKind.Ai);
-        MatchState played = opening;
-        for (int turn = 1; turn <= 4; turn++)
+        GameMap map = StoredStates.Map("western_europe");
+        SeatRequest[] seats = [new(SeatKind.Human), new(SeatKind.Ai), new(SeatKind.Human), new(SeatKind.Ai)];
+        MatchState played = StoredStates.Start("western_europe", StoredStates.Settings(true) with { Bonuses = MatchBonuses.Default }, 424242, seats);
+        played = InfrastructureDamage.Destroy(map, played, map.TacticalCells.Where(pair => pair.Value.IsUrban).Min(pair => pair.Key), new TacticalFeatures(true, false, false));
+        int lost = 0;
+        for (int turn = 1; turn <= 10; turn++)
         {
-            played = StrategicTurn.Resolve(played, map, MovesFor(map, played), new SeededRandomSources()).State;
+            TurnResult result = PlayScriptedTurn(map, played);
+            lost += result.Reports.Sum(report => report.Combat.OwnLosses.Length);
+            played = result.State;
         }
 
+        Assert.True(lost > 0, "No unit was lost, so the match proves nothing about combat.");
         MatchState copy = StoredStates.RoundTrip(map, played);
         Assert.Null(StateWalker.FirstDifference(played, copy));
-        TurnResult fromOriginal = StrategicTurn.Resolve(played, map, MovesFor(map, played), new SeededRandomSources());
-        TurnResult fromCopy = StrategicTurn.Resolve(copy, map, MovesFor(map, copy), new SeededRandomSources());
+        TurnResult fromOriginal = PlayScriptedTurn(map, played);
+        TurnResult fromCopy = PlayScriptedTurn(map, copy);
         Assert.Null(StateWalker.FirstDifference(fromOriginal.State, fromCopy.State));
         Assert.Null(StateWalker.FirstDifference(fromOriginal.Reports, fromCopy.Reports));
     }
 
-    /// <summary>Gives each seat a move for its first infantry unit that can move.</summary>
+    /// <summary>Plays one turn with the scripted plan of every seat.</summary>
     /// <remarks>
-    /// <para>Purpose: Makes the turns change something.</para>
+    /// <para>Purpose: The scripted plan fires, strikes and launches, so the turns change everything that combat changes.</para>
     /// <para>When to use: By the played match test.</para>
-    /// <para>Expected outcome: The moves.</para>
+    /// <para>Expected outcome: The result of the turn.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The map.</param>
-    /// <param name="state">The match.</param>
-    private static Dictionary<SeatId, ImmutableArray<UnitMove>> MovesFor(GameMap map, MatchState state)
+    /// <param name="state">The match, in planning.</param>
+    private static TurnResult PlayScriptedTurn(GameMap map, MatchState state)
     {
-        var ground = new MovementGround(map, state.Infrastructure);
-        Dictionary<SeatId, ImmutableArray<UnitMove>> moves = [];
-        foreach (MatchSeat seat in state.Seats)
+        Dictionary<SeatId, OrderSet> orders = [];
+        foreach (SeatId seat in state.Seats.Where(candidate => candidate.IsActive).Select(candidate => candidate.Id))
         {
-            foreach (MatchUnit unit in state.Units.Where(unit => unit.Owner == Owner.Of(seat.Id) && unit.Type == UnitType.Infantry))
-            {
-                HexCell[] options = [.. OneTurnMoves.Destinations(ground, UnitType.Infantry, unit.Cell).Where(cell => cell != unit.Cell)];
-                if (options.Length > 0)
-                {
-                    moves[seat.Id] = [new UnitMove(unit.Id, options[(state.TurnNumber + seat.Id.Number) % options.Length])];
-                    break;
-                }
-            }
+            CommanderPlan plan = ScriptedPlay.Plan(MatchViewProjection.For(map, state, seat), map);
+            state = plan.Edits.Aggregate(state, (edited, edit) => SeatEdits.Apply(map, edited, seat, edit).State);
+            orders[seat] = plan.Orders;
         }
 
-        return moves;
+        return StrategicTurn.Resolve(state, map, orders, new SeededRandomSources());
     }
 }
