@@ -175,30 +175,6 @@ public static class MoveRules
         };
     }
 
-    /// <summary>Finds a unit that has two moves in a list.</summary>
-    /// <remarks>
-    /// <para>Purpose: A repeated unit is a hard error, not a silent drop.</para>
-    /// <para>When to use: Before the moves of one seat are checked one by one.</para>
-    /// <para>Expected outcome: Null when every unit appears once, otherwise <c>Duplicate order for</c> and the label of the first repeated unit.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="moves">The moves of one seat.</param>
-    public static string? DuplicateProblem(IEnumerable<UnitMove> moves)
-    {
-        ArgumentNullException.ThrowIfNull(moves);
-        GameLog.Trace("Looking for repeated units in the moves");
-        HashSet<UnitId> seen = [];
-        foreach (UnitMove move in moves)
-        {
-            if (!seen.Add(move.Unit))
-            {
-                return $"Duplicate order for {UnitLabels.Of(move.Unit)}";
-            }
-        }
-
-        return null;
-    }
-
     /// <summary>Checks a ship's move.</summary>
     /// <remarks>
     /// <para>Purpose: A ship may only go where its one-turn destinations reach, and the text says why when it cannot.</para>

@@ -129,6 +129,33 @@ public static class OrderMessages
     /// </remarks>
     public const string LaunchUnexplored = "A missile can only target a hex its side has explored.";
 
+    /// <summary>The refusal for a ferry by a unit that is not an air unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only air units ferry.</para>
+    /// <para>When to use: By <see cref="AirRules"/>.</para>
+    /// <para>Expected outcome: The reference's text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string OnlyAirFerries = "Only air units can ferry";
+
+    /// <summary>The refusal for a ferry destination that is not on the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: A ferry needs a hex on the map.</para>
+    /// <para>When to use: By <see cref="AirRules"/>.</para>
+    /// <para>Expected outcome: The reference's text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string DestinationOffMap = "Destination hex not on map";
+
+    /// <summary>The refusal for a ferry from a hex with no intact airport.</summary>
+    /// <remarks>
+    /// <para>Purpose: A ferry starts at an airport.</para>
+    /// <para>When to use: By <see cref="AirRules"/>.</para>
+    /// <para>Expected outcome: The reference's text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string OriginNotIntact = "Origin airport is not intact";
+
     /// <summary>Words the refusal for a unit that is not found or not the seat's.</summary>
     /// <remarks>
     /// <para>Purpose: A unit that does not exist and a unit of another seat get the same text, so a seat learns nothing about foreign units.</para>

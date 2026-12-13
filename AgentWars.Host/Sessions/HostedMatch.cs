@@ -199,7 +199,7 @@ internal sealed class HostedMatch
     public string? FindMoveProblem(SeatId seat, ImmutableArray<UnitMove> moves)
     {
         GameLog.Debug("Checking {0} moves of {1}", moves.Length, seat);
-        return MoveRules.DuplicateProblem(moves) ?? moves.Select(move => SeatEdits.CheckMove(_map, State, seat, move)).FirstOrDefault(problem => problem is not null);
+        return OrderRules.DuplicateMoveProblem(moves) ?? moves.Select(move => SeatEdits.CheckMove(_map, State, seat, move)).FirstOrDefault(problem => problem is not null);
     }
 
     /// <summary>Applies an AI seat's plan, dropping each bad row.</summary>
@@ -226,7 +226,7 @@ internal sealed class HostedMatch
         List<UnitMove> kept = [];
         foreach (UnitMove move in moves.IsDefault ? [] : moves)
         {
-            string? problem = planned.Contains(move.Unit) ? MoveRules.DuplicateProblem([move, move]) : SeatEdits.CheckMove(_map, State, seat, move);
+            string? problem = planned.Contains(move.Unit) ? OrderRules.DuplicateMoveProblem([move, move]) : SeatEdits.CheckMove(_map, State, seat, move);
             if (problem is not null)
             {
                 GameLog.Info("Dropped a move of the commander of {0} on turn {1}: {2}", seat, State.TurnNumber, problem);

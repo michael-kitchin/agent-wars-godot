@@ -112,6 +112,68 @@ public static class AirRules
         return unit is null ? missing : Drop(map, state, unit, order.Target);
     }
 
+    /// <summary>Checks the ferry order of a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A destination airport that the seat does not control is judged by what the seat knows, so the two texts cannot tell it whether an airport out of sight was bombed.</para>
+    /// <para>When to use: When a seat gives the order. A ferry is not checked again when it is carried out, but its route is found again.</para>
+    /// <para>Expected outcome: Null or a refusal.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null map or state.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="seat">The seat that gave the order.</param>
+    /// <param name="order">The order.</param>
+    public static string? Check(GameMap map, MatchState state, SeatId seat, FerryOrder order)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(state);
+        return Check(map, state, SeatPerspective.For(map, state, seat), seat, order);
+    }
+
+    /// <summary>Checks the ferry order of a seat against a perspective that the caller built once.</summary>
+    /// <remarks>
+    /// <para>Purpose: A whole set builds the perspective once.</para>
+    /// <para>When to use: By the check of whole order sets.</para>
+    /// <para>Expected outcome: Null or a refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="view">The seat's perspective.</param>
+    /// <param name="seat">The seat that gave the order.</param>
+    /// <param name="order">The order.</param>
+    internal static string? Check(GameMap map, MatchState state, SeatPerspective view, SeatId seat, FerryOrder order)
+    {
+        GameLog.Trace("Checking the ferry of {0} for {1}", order.Unit, seat);
+        MatchUnit? unit = OrderTargets.Own(state, seat, order.Unit, out string? missing);
+        if (unit is null)
+        {
+            return missing;
+        }
+
+        if (unit.Type != UnitType.Air)
+        {
+            return OrderMessages.OnlyAirFerries;
+        }
+
+        if (order.Destination == unit.Cell)
+        {
+            return FerryRoutes.AlreadyBased;
+        }
+
+        if (!map.Hexes.ContainsKey(order.Destination))
+        {
+            return OrderMessages.DestinationOffMap;
+        }
+
+        if (state.Infrastructure.GetValueOrDefault(unit.Cell).Airports <= 0)
+        {
+            return OrderMessages.OriginNotIntact;
+        }
+
+        return FerryRoutes.Find(map, state, unit, order.Destination, view).Reason;
+    }
+
     /// <summary>Judges a strike by a unit that is known to be the asker's.</summary>
     /// <remarks>
     /// <para>Purpose: The shared body of the strike forms.</para>
