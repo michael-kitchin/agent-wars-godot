@@ -134,7 +134,8 @@ The Preview Release, below, gives the order of work across steps 1 and 3.
 | Create an OpenRouter key with a spending limit, choose an inexpensive model, and approve the real matches | The preview's rehearsal matches |
 | Open the signing accounts, which check the owner's identity: Azure Artifact Signing for Windows, and the Apple Developer Program for macOS | As early as possible, since a check can take days. G8.4 needs them |
 | Decide how the repository goes public: with its history as it is, with the history rewritten, or as a new repository | G8.5 |
-| Film and publish the video | The preview |
+| Film the video | Any time after G4.5 |
+| Publish the video | The preview |
 | Judge the map's look, exaggeration and projection (G2.4) | The end of step 2. Done on December 12, 2026 |
 | Run the mockup playtest (G1.2), or decide to skip it | Useful before G4.2. Nothing waits for it |
 | Arrange the playtests and the people for them. Two or three have agreed to a networked match (confirmed December 12, 2026) | The end of each phase from G4 |
@@ -147,14 +148,14 @@ These are optional, and nothing waits for them: the check of the MCP servers fro
 
 ## The Preview Release
 
-**Goal:** Film a full match of the port beside the same kind of match in the Electron build, and publish the source and a playable build with the video or shortly before it.
+**Goal:** Film the same recorded match in the port and in the Electron build, side by side, and publish the source and a playable build with the video or shortly before it.
 
 **The preview is** one human against AI commanders, or AI commanders only, on any map. It has strategic play from start to finish, commanders that talk and make agreements, and enough interface to set up, play and finish a match. Viewers should be able to see that it is the same game.
 
 **The preview is not finished, and says so.** It points to the Electron build's README and play documents, and lists these as coming soon:
 
-- Tactical battles. Fights are settled by strategic dice, so decline battles in the Electron build while filming.
-- Save and load, charts and replay.
+- Tactical battles. Fights are settled by strategic dice. The Electron replay of a match with battles shows their results on the world map.
+- Save and load, charts, and replay of the port's own matches.
 - The Build and Forces tabs.
 - Multiplayer on a network.
 - The fixes to the bugs copied from the reference (G8.2).
@@ -166,7 +167,8 @@ Each column runs from top to bottom, and the two run at the same time. A milesto
 | Core | Client and release |
 |---|---|
 | G3.4 Sealift and airlift | G4.1 Map, units, orders and turn flow |
-| G3.5 The hybrid AI | G4.2 Console, panels and dialogs, then G8.4 Signed builds |
+| G3.5 The hybrid AI | G4.5 Electron match replay. The side-by-side video can be filmed once it is merged |
+| | G4.2 Console, panels and dialogs, then G8.4 Signed builds |
 | G3.6 Commander messages and agreements | A short visual pass, from G7.1 and G7.2: light, water and unit tokens. Drop it if time is short |
 | Review of the combined build | The chat panel, from G4.3, once G3.6 is merged. Then G8.5 Public source and preview |
 
@@ -174,10 +176,16 @@ G3.5 is much the largest piece, so the client column will probably wait for it. 
 
 **After the preview:** G3.7, G3.8 and the core parity gate, then the rest of G4, and G5 to G8 in order.
 
+### The Video
+
+Both games replay the same Electron recording, so the matches are identical and no model is called. It can be filmed as soon as G4.5 is merged, long before the preview is published, and filmed again at no cost after the visual pass.
+
+The video says that the match was played in the Electron build and is replayed in both. It shows the port's map, and not its AI. A short clip of the port's own commanders can be added once G3.6 is merged.
+
 ### Before It Is Published
 
 1. Every automated check passes on the combined code, and the AI's briefings match the reference's as G3.5 requires.
-2. Matches on the global map and on two regional maps finish in the client with a real model, after the user's go-ahead and on the limited key. One of them is a rehearsal of the filmed match.
+2. Matches on the global map and on two regional maps finish in the client with a real model, after the user's go-ahead and on the limited key. At least one has several AI commanders.
 3. A person who has not built the project downloads the Windows build, types a key and finishes a match.
 4. The work in G8.4 and G8.5 is done.
 
@@ -557,7 +565,7 @@ If a later run fails, find the work that runs on Godot's main thread and move it
 
 **Goal:** Turn the verified core and the accepted map into a game people can download and play together.
 
-The phases below run in order, except for the parts that The Preview Release takes first: G4.1, G4.2, the chat panel of G4.3, a short visual pass, G8.4 and G8.5. Each phase ends with a build the user can play and review.
+The phases below run in order, except for the parts that The Preview Release takes first: G4.1, G4.5, G4.2, the chat panel of G4.3, a short visual pass, G8.4 and G8.5. Each phase ends with a build the user can play and review.
 
 **How the client is checked.** The reference's renderer has no tests of its own, so the client has no automatic answer key like the core's. Use four checks instead:
 
@@ -587,7 +595,29 @@ The phases below run in order, except for the parts that The Preview Release tak
 | G4.1 Map, units, orders and turn flow | The map scene driven by seat views, the relief from G2.4 for every map, the Relief exaggeration setting, plain coin tokens and stacks that hover over it, every order mode, Ready, resolution playback, the minimap. Solo matches and Observe, where every seat is AI |
 | G4.2 Console, panels and dialogs | Top bar, console tabs, selection panel, build popups, stack callout, the title screen, the new-game screen with commander settings and keys, Settings, tooltips, notifications |
 | G4.3 Chat, charts, replay and results | The chat panel, which is built first and on its own for the preview, and a plain end-of-match screen with it. After the preview: the charts dialog and relationship graph, replay, the end-of-match screen, save and load screens |
-| G4.4 Build and Forces tabs | New work, not reference parity, started after G4.1 to G4.3: the side-wide Build tab and the Forces order of battle ([ux-specification.md](ux-specification.md)) |
+| G4.4 Build and Forces tabs | New work, not reference parity, started after G4.1 to G4.3 and G4.5: the side-wide Build tab and the Forces order of battle ([ux-specification.md](ux-specification.md)) |
+| G4.5 Electron match replay | Built right after G4.1, for the video: open an Electron `.agentwars` recording and replay its turns on the 3D map, below |
+
+### Milestone G4.5: Electron Match Replay
+
+The Electron build's replay computes nothing. Its file holds the state at the start of every turn and the result of each turn, and replay shows them. The port reads the same records and shows them on its own map.
+
+**What it covers:**
+
+- **A reader for `.agentwars` files** of the reference's version, opened read-only and never changed. It turns the recorded states and turn results into what the map scene already draws. The scripts in `reference/recordings/` show how the records are laid out.
+- **Playback:** play, pause, step forward and back, go to a turn, and the turn number on screen. Movement and combat use the resolution playback from G4.1. The replay of the port's own matches (G4.3) uses the same controls.
+- **Timing close to the Electron build's,** including its half-second hold on each turn, so the two films are easy to line up by turn.
+- **The view of every side,** as the Electron build shows a finished match or one with only AI seats.
+
+**What it leaves out:**
+
+- Playing on from an Electron save. The commanders' memory, agreements and operations would have to come over too, and the two matches would still drift apart, because a model answers differently each time.
+- Battles beat by beat, which wait for G5. Their results show on the world map.
+- Charts and the commanders' messages, which come with their own screens.
+
+Recordings hold the prompts and replies of the commanders. The reader does not load or log them, and no recording is committed.
+
+**Done when** both recorded matches play from the first turn to the last, and on every turn the units, territory and damage match the file.
 
 **Before G5 and G6.** In G4 there are no battle screens yet, so a battle that would be offered is settled by strategic dice, as when a player declines one in the reference. AI-only battles run in the engine without a screen. The title screen hides Host and Join until G6.
 
@@ -747,6 +777,7 @@ Not a phase you start. Fixes ran about 16% of logged time on the Electron build,
 | Decision | Decide by | Notes |
 |---|---|---|
 | What comes first, the full release or a filmed preview | Decided December 13, 2026 | The preview, with the source and a playable build (The Preview Release) |
+| How the two games are compared in the video | Decided December 13, 2026 | Both replay the same Electron recording (G4.5). Playing on from an Electron save is not planned |
 | How the repository's history is published | G8.5 | As it is, rewritten, or as a new repository. The commits carry the author's email address |
 | Which platforms the preview includes | G8.5 | Windows for certain, then Linux, then macOS, decided December 13, 2026. The last two depend on a machine to test on |
 | Map presentation, 2D or tilted 3D | Decided December 11, 2026 | A tilted 3D camera over exaggerated relief, with light terrain hints, coin tokens that hover over both, and a top-down minimap. Step 2 tested relief, picking, projection and performance |
