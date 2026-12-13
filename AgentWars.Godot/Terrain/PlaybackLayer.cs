@@ -23,9 +23,6 @@ internal sealed class PlaybackLayer : IGroundLayer
     /// <summary>The half width of a line's light casing.</summary>
     private const double CasingHalfWidth = 0.8;
 
-    /// <summary>The half width of a hex outline.</summary>
-    private const double OutlineHalfWidth = 0.6;
-
     /// <summary>The progress after which an arrowhead shows.</summary>
     private const double ArrowAt = 0.95;
 
@@ -39,10 +36,9 @@ internal sealed class PlaybackLayer : IGroundLayer
     private readonly Dictionary<PlaybackLine, LineNodes> _lines = [];
 
     /// <summary>The hex outlines made so far.</summary>
-    private readonly Dictionary<PlaybackMark, List<MeshInstance3D>> _marks = [];
+    private readonly Dictionary<PlaybackMark, List<Node3D>> _marks = [];
 
     /// <summary>The materials of the outlines, by kind.</summary>
-    private readonly Dictionary<PlaybackMarkKind, ShaderMaterial> _outlineMaterials = [];
 
     /// <summary>The lines shown in the last frame.</summary>
     private readonly List<LineNodes> _shownLines = [];
@@ -121,9 +117,9 @@ internal sealed class PlaybackLayer : IGroundLayer
             nodes.Free();
         }
 
-        foreach (List<MeshInstance3D> outline in _marks.Values)
+        foreach (List<Node3D> outline in _marks.Values)
         {
-            foreach (MeshInstance3D node in outline)
+            foreach (Node3D node in outline)
             {
                 node.QueueFree();
             }
@@ -156,9 +152,9 @@ internal sealed class PlaybackLayer : IGroundLayer
     /// <param name="visible">Whether it shows.</param>
     private void SetMarkVisible(PlaybackMark mark, bool visible)
     {
-        if (_marks.TryGetValue(mark, out List<MeshInstance3D>? nodes))
+        if (_marks.TryGetValue(mark, out List<Node3D>? nodes))
         {
-            foreach (MeshInstance3D node in nodes)
+            foreach (Node3D node in nodes)
             {
                 node.Visible = visible;
             }
@@ -167,31 +163,32 @@ internal sealed class PlaybackLayer : IGroundLayer
 
     /// <summary>Builds the outline of a marked hex.</summary>
     /// <remarks>
-    /// <para>Purpose: A closed ribbon along the hex's boundary, in yellow or red.</para>
+    /// <para>Purpose: A picture above the hex: the reference's lightning bolt for a fight, and its X for a loss.</para>
     /// <para>When to use: The first time a mark shows.</para>
     /// <para>Expected outcome: Hidden nodes in the terrain's columns.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="mark">The mark.</param>
-    private List<MeshInstance3D> BuildOutline(PlaybackMark mark)
+    private List<Node3D> BuildOutline(PlaybackMark mark)
     {
-        ImmutableArray<LatLng> ring = HexGrid.Boundary(mark.Cell);
-        List<LatLng> loop = [.. ring, ring[0]];
-        if (!_outlineMaterials.TryGetValue(mark.Kind, out ShaderMaterial? material))
+        SurfaceFrame frame = _terrain.Ground!.Surface.Frame;
+        WorldPoint at = frame.WorldAt(HexGrid.Center(mark.Cell));
+        bool loss = mark.Kind == PlaybackMarkKind.Loss;
+        float size = loss ? 4.2f : 3.6f;
+        var sprite = new Sprite3D
         {
-            material = MaterialOf(mark.Kind == PlaybackMarkKind.Loss ? ChromeColors.Loss : ChromeColors.Combat, 0.9f, 0f, 0f, 1);
-            _outlineMaterials[mark.Kind] = material;
-        }
-
-        List<MeshInstance3D> nodes = [];
-        foreach (RoutePart part in RouteLine.Build(_terrain.Ground!, loop))
-        {
-            MeshInstance3D node = Node(part, RibbonMeshes.Ribbon(part.Points, OutlineHalfWidth), material, 0.15);
-            node.Visible = false;
-            nodes.Add(node);
-        }
-
-        return nodes;
+            Texture = GD.Load<Texture2D>(loss ? "res://Assets/Marks/x_destroyed.svg" : "res://Assets/Marks/lightning_bolt.svg"),
+            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+            Shaded = false,
+            NoDepthTest = true,
+            Transparent = true,
+            RenderPriority = 4,
+            PixelSize = size / 256f,
+            Position = new Vector3((float)at.X, (float)TokenPlacement.UndersideHeight(_terrain.Ground!, at.X, at.Z) + 4f, (float)at.Z),
+            Visible = false,
+        };
+        _terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X)).AddChild(sprite);
+        return [sprite];
     }
 
     /// <summary>Builds the ribbons of a line.</summary>
@@ -205,7 +202,7 @@ internal sealed class PlaybackLayer : IGroundLayer
     private LineNodes BuildLine(PlaybackLine line)
     {
         bool returning = line.Kind == PlaybackLineKind.Return;
-        RgbColor core = returning && line.Owner is { } owner ? SeatPalettes.Of(owner).Bar : ChromeColors.Attack;
+        RgbColor core = returning && line.Owner is { } owner ? SeatPalettes.Of(owner).Map : ChromeColors.Attack;
         (float dash, float gap) = line.Kind switch
         {
             PlaybackLineKind.Launch => (0.7f, 1.3f),

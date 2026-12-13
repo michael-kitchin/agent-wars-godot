@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The bytes of the two small textures that tell the shader how each hex looks.</summary>
 /// <remarks>
-/// <para>Purpose: Each texture has one column for each cell number, so column 0 is the ground off the map. <c>cell_colors</c> is RGBA with two rows: the ground color, then the side color with the tint strength as alpha. <c>cell_flags</c> is RGBA with one row: fog in red, selection in green, and 255 in blue when the cell is on the map.</para>
+/// <para>Purpose: Each texture has one column for each cell number, so column 0 is the ground off the map. <c>cell_colors</c> is RGBA with three rows: the ground color, then the border color with 255 as alpha when the hex has a border, then the home line color with 255 as alpha on a home hex. <c>cell_flags</c> is RGBA with one row: fog in red, selection in green, and 255 in blue when the cell is on the map.</para>
 /// <para>When to use: When a map loads, and again for the flags when the selection changes.</para>
 /// <para>Expected outcome: Byte arrays that upload as textures.</para>
 /// <para>Exceptions: None.</para>
@@ -11,9 +11,9 @@ public static class CellLookTable
 {
     /// <summary>Encodes the colors of every cell.</summary>
     /// <remarks>
-    /// <para>Purpose: Row 0 holds the ground colors and row 1 the side colors with tint alpha, each with <paramref name="offMap"/> in column 0.</para>
+    /// <para>Purpose: Row 0 holds the ground colors, row 1 the border colors and row 2 the home line colors, each with <paramref name="offMap"/> in column 0.</para>
     /// <para>When to use: When a map loads.</para>
-    /// <para>Expected outcome: <c>(looks.Count + 1) * 8</c> bytes, row after row.</para>
+    /// <para>Expected outcome: <c>(looks.Count + 1) * 12</c> bytes, row after row.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="looks">The looks of the cells in cell order, so that cell number n is <c>looks[n - 1]</c>.</param>
@@ -21,7 +21,7 @@ public static class CellLookTable
     public static byte[] EncodeColors(IReadOnlyList<CellLook> looks, CellLook offMap)
     {
         int width = looks.Count + 1;
-        byte[] bytes = new byte[width * 8];
+        byte[] bytes = new byte[width * 12];
         for (int column = 0; column < width; column++)
         {
             CellLook look = column == 0 ? offMap : looks[column - 1];
@@ -29,6 +29,8 @@ public static class CellLookTable
             int side = (width + column) * 4;
             (bytes[ground], bytes[ground + 1], bytes[ground + 2], bytes[ground + 3]) = (look.Ground.R, look.Ground.G, look.Ground.B, 255);
             (bytes[side], bytes[side + 1], bytes[side + 2], bytes[side + 3]) = (look.Side.R, look.Side.G, look.Side.B, (byte)Math.Round(Math.Clamp(look.Tint, 0.0, 1.0) * 255.0));
+            int home = ((2 * width) + column) * 4;
+            (bytes[home], bytes[home + 1], bytes[home + 2], bytes[home + 3]) = (look.Home.R, look.Home.G, look.Home.B, look.HasHome ? (byte)255 : (byte)0);
         }
 
         return bytes;

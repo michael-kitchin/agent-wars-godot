@@ -24,7 +24,7 @@ internal sealed class CellLookLayer
     /// <remarks>
     /// <para>Purpose: Kept so that <c>ImageTexture.Update</c> can reuse it.</para>
     /// <para>When to use: By <see cref="Update"/>.</para>
-    /// <para>Expected outcome: Two rows of RGBA texels.</para>
+    /// <para>Expected outcome: Three rows of RGBA texels.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly Image _colorsImage;
@@ -60,7 +60,7 @@ internal sealed class CellLookLayer
     public CellLookLayer(ShaderMaterial material, byte[] colors, byte[] flags)
     {
         int width = flags.Length / 4;
-        _colorsImage = Image.CreateFromData(width, 2, false, Image.Format.Rgba8, colors);
+        _colorsImage = Image.CreateFromData(width, 3, false, Image.Format.Rgba8, colors);
         _colorsTexture = ImageTexture.CreateFromImage(_colorsImage);
         material.SetShaderParameter("cell_colors", _colorsTexture);
         _flagsImage = Image.CreateFromData(width, 1, false, Image.Format.Rgba8, flags);
@@ -93,7 +93,7 @@ internal sealed class CellLookLayer
     /// <param name="flags">The flag bytes, the same length as before.</param>
     public void Update(byte[] colors, byte[] flags)
     {
-        _colorsImage.SetData(flags.Length / 4, 2, false, Image.Format.Rgba8, colors);
+        _colorsImage.SetData(flags.Length / 4, 3, false, Image.Format.Rgba8, colors);
         _colorsTexture.Update(_colorsImage);
         UpdateFlags(flags);
     }

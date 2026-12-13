@@ -125,15 +125,15 @@ internal sealed class OrderLayer : IGroundLayer
     private void Add(ImmutableArray<RoutePart> parts, OrderLineStyle style, bool arrow, bool preview, float speed)
     {
         bool attack = style is OrderLineStyle.AttackSolid or OrderLineStyle.AttackDashed or OrderLineStyle.AttackDotted;
-        RgbColor core = attack ? ChromeColors.Attack : SeatPalettes.Of(_seat ?? new SeatId(1)).Bar;
-        float alpha = preview ? 0.55f : 1f;
+        RgbColor core = attack ? ChromeColors.Attack : SeatPalettes.Of(_seat ?? new SeatId(1)).Map;
+        float alpha = preview || attack ? 0.55f : 1f;
         (float dash, float gap) = style switch
         {
             OrderLineStyle.MovementDashed or OrderLineStyle.AttackDashed => (2.4f, 1.8f),
             OrderLineStyle.AttackDotted => (0.7f, 1.3f),
             _ => (0f, 0f),
         };
-        ShaderMaterial casing = MaterialOf(new RgbColor(235, 238, 242), alpha * 0.9f, dash, gap, speed);
+        ShaderMaterial casing = MaterialOf(new RgbColor(235, 238, 242), alpha * 0.8f, dash, gap, speed);
         ShaderMaterial body = MaterialOf(core, alpha, dash, gap, speed);
         ShaderMaterial head = MaterialOf(core, alpha, 0f, 0f, 0f);
         for (int index = 0; index < parts.Length; index++)

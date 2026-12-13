@@ -148,15 +148,15 @@ public sealed class MinimapPainterTests
         Assert.Equal(((int)Math.Round(off.R * 0.7), (int)Math.Round(off.G * 0.7), (int)Math.Round(off.B * 0.7)), Pixel(image, 0, 20));
     }
 
-    /// <summary>A fogged cell is darker than the same cell in the open.</summary>
+    /// <summary>Fog does not change the minimap.</summary>
     /// <remarks>
-    /// <para>Purpose: Fog follows the board, as on the main map.</para>
+    /// <para>Purpose: The reference's minimap shows no fog, territory or units, only the terrain.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: Every component of a fogged pixel is lower.</para>
+    /// <para>Expected outcome: The same pixel with and without fog.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void FogDarkensACell()
+    public void FogLeavesTheMinimapAlone()
     {
         GameMap map = _maps.Map("western_europe");
         MapBoard foggy = BoardOf(map, true);
@@ -167,7 +167,7 @@ public sealed class MinimapPainterTests
         (int fogR, int fogG, int fogB) = Pixel(MinimapPainter.Paint(surface, foggy), 10, 20);
         (int openR, int openG, int openB) = Pixel(MinimapPainter.Paint(surface, BoardOf(map, false)), 10, 20);
 
-        Assert.True(fogR < openR && fogG < openG && fogB < openB);
+        Assert.Equal((openR, openG, openB), (fogR, fogG, fogB));
     }
 
     /// <summary>A slope that falls toward the south-east is lighter than flat ground.</summary>

@@ -8,12 +8,17 @@ shader_type spatial;
 uniform sampler2D heights : filter_linear_mipmap, repeat_enable;
 uniform sampler2D cover : filter_linear_mipmap, repeat_enable;
 uniform sampler2D cell_numbers : filter_nearest, repeat_enable;
-// One column for each cell number, column 0 is off the map. Two rows: ground color,
-// then side color with the tint strength as alpha.
+// One column for each cell number, column 0 is off the map. Three rows: ground color,
+// then the territory border color with 1 as alpha when the hex has a border,
+// then the home line color with 1 as alpha on a home hex.
 uniform sampler2D cell_colors : source_color, filter_nearest;
 // One row: fog in red, selection in green, and 1 in blue when the cell is on the map.
 uniform sampler2D cell_flags : filter_nearest;
 uniform float height_scale;
+// The selected hex's outline, in the viewing seat's map color.
+uniform vec3 selection_color = vec3(1.0, 0.85, 0.25);
+// The width of a territory border in pixels, three times the hex edge and at least 2.7.
+uniform float border_px = 3.0;
 uniform vec2 world_size;
 uniform bool wraps;
 varying vec2 map_uv;
@@ -90,6 +95,8 @@ void fragment() {
 	float line = 0.0;
 	float ring = 0.0;
 	float selected_near = 0.0;
+	float border_band = 0.0;
+	float edge_px = 1000.0;
 	if (texels_per_pixel < 2.0) {
 		float texels_from_border = surface.g * 8.0;
 		ivec2 size = textureSize(cell_numbers, 0);
@@ -118,6 +125,8 @@ void fragment() {
 		float smooth_width = max(0.75 * texels_per_pixel, 0.05);
 		float line_half = clamp(max(0.5, 1.3 * texels_per_pixel), 0.5, 3.0);
 		line = 1.0 - smoothstep(line_half - smooth_width, line_half + smooth_width, texels_from_border);
+		edge_px = texels_from_border / max(texels_per_pixel, 0.0001);
+		border_band = 1.0 - smoothstep(border_px - 0.6, border_px + 0.6, edge_px);
 		float ring_half = line_half + max(0.5, 1.2 * texels_per_pixel);
 		ring = 1.0 - smoothstep(ring_half - smooth_width, ring_half + smooth_width, texels_from_border);
 		selected_near = texelFetch(cell_flags, ivec2(number, 0), 0).g;
@@ -145,21 +154,49 @@ void fragment() {
 			selected_sum += texelFetch(cell_flags, ivec2(here, 0), 0).g;
 		}
 		line = min(1.0, different * 0.8);
+		float wide_different = 0.0;
+		for (int i = 0; i < 4; i++) {
+			vec2 offset = (i < 2 ? across : down) * (i % 2 == 0 ? border_px : -border_px);
+			wide_different += cell_number_at(map_uv + offset) != number ? 1.0 : 0.0;
+		}
+		border_band = min(1.0, wide_different);
 		ring = selected_sum > 0.5 && selected_sum < 4.5 ? 1.0 : 0.0;
 		selected_near = 1.0;
 	}
 
+	// The dashed home line lies 1.5 border widths inside the border and is half as wide.
+	// The cells at the four screen directions tell whether the pixel is in that band, which works at every zoom.
+	// The dashes are stripes of the screen, so they look alike on every edge: 2.6 line widths on, 1.8 off.
+	float dash = 0.0;
+	if (texelFetch(cell_colors, ivec2(number, 2), 0).a > 0.5) {
+		float outer = 0.0;
+		float inner = 0.0;
+		float reach_outer = border_px * 1.75;
+		float reach_inner = border_px * 1.25;
+		for (int i = 0; i < 4; i++) {
+			vec2 axis = (i < 2 ? across : down) * (i % 2 == 0 ? 1.0 : -1.0);
+			outer += cell_number_at(map_uv + axis * reach_outer) != number ? 1.0 : 0.0;
+			inner += cell_number_at(map_uv + axis * reach_inner) != number ? 1.0 : 0.0;
+		}
+		float line_width = border_px * 0.5;
+		float period = 4.4 * line_width;
+		float stripe = step(fract(dot(FRAGCOORD.xy, vec2(0.7071)) / period), 2.6 / 4.4);
+		dash = (outer > 0.5 && inner < 0.5) ? stripe : 0.0;
+	}
+
 	vec3 ground = texelFetch(cell_colors, ivec2(number, 0), 0).rgb;
 	vec4 side = texelFetch(cell_colors, ivec2(number, 1), 0);
+	vec4 home = texelFetch(cell_colors, ivec2(number, 2), 0);
 	vec4 flags = texelFetch(cell_flags, ivec2(number, 0), 0);
 
-	// Order: ground or water, the side's tint, the border, fog, then the selection.
+	// Order: ground or water, the thin hex edge, fog, the territory border, the home line, then the selection.
 	vec3 color = mix(ground, vec3(0.025, 0.13, 0.36), water);
 	color = flags.b > 0.5 ? color : vec3(dot(color, vec3(0.333))) * 0.7;
-	color = mix(color, side.rgb, side.a);
 	color = mix(color, vec3(0.04, 0.05, 0.07), line * 0.85);
 	color = mix(color, mix(color, vec3(0.35, 0.37, 0.40), 0.3) * 0.62, flags.r);
-	color = mix(color, vec3(1.0, 0.85, 0.25), ring * selected_near * 0.95);
+	color = mix(color, side.rgb, side.a * border_band * 0.75);
+	color = mix(color, home.rgb, home.a * dash * side.a);
+	color = mix(color, selection_color, ring * selected_near * 0.95);
 	ALBEDO = color;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

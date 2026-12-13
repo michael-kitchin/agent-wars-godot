@@ -123,7 +123,7 @@ internal sealed class MarkLayer : IGroundLayer
 
         if (marks.TicksPerEdge > 0 && marks.Controller.Seat is not null)
         {
-            Color tick = TokenLayer.ToColor(SeatPalettes.Of(marks.Controller).Bar);
+            Color tick = TokenLayer.ToColor(SeatPalettes.Of(marks.Controller).Map);
             foreach (TickSegment segment in FortificationTicks.Segments(ring, ring.Length < 6 ? ring.Length : 6, marks.TicksPerEdge, Math.Max(radius * 0.18, 0.8)))
             {
                 Mesh("ticks").AddLine(segment.From, segment.To, Math.Max(size * 0.5, 0.2), tick);

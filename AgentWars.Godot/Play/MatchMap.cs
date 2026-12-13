@@ -3,6 +3,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Playback;
+using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
 using AgentWars.Godot.Terrain;
 using Godot;
@@ -378,6 +379,10 @@ internal sealed partial class MatchMap : Node3D
         }
 
         _scene.ApplyLooks(looks);
+        if (_board.Viewer is { } viewer)
+        {
+            _scene.SetSelectionColor(Chrome.ChromeTheme.ToColor(SeatPalettes.Of(viewer).Map));
+        }
     }
 
     /// <summary>Redraws the hex look and the rings after the selection changed.</summary>

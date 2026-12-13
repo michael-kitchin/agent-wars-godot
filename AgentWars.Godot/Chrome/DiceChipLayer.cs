@@ -30,10 +30,10 @@ internal sealed partial class DiceChipLayer : Control
     private const float Lift = 34f;
 
     /// <summary>The color of a hit.</summary>
-    private const string HitColor = "6FCF73";
+    private const string HitColor = "86EFAC";
 
     /// <summary>The color of a miss.</summary>
-    private const string MissColor = "8A9DB5";
+    private const string MissColor = "8AA0B8";
 
     /// <summary>The chip panels, made on demand.</summary>
     private readonly List<ChipPanel> _pool = [];
@@ -128,7 +128,7 @@ internal sealed partial class DiceChipLayer : Control
                 text.Append('\n');
             }
 
-            string roller = row.Owner is { } owner ? $"[color=#{HexOf(SeatPalettes.Of(owner).Bar)}]{UnitName(row.Unit)}[/color]" : "[color=#B7C4D4]gun[/color]";
+            string roller = row.Owner is { } owner ? $"[color=#{HexOf(SeatPalettes.Of(owner).Map)}]{UnitName(row.Unit)}[/color]" : "[color=#B7C4D4]gun[/color]";
             text.Append(CultureInfo.InvariantCulture, $"[b]{row.Tag.ToString().ToUpperInvariant()}[/b] {roller} ");
             if (row.Faces.IsDefaultOrEmpty)
             {
@@ -230,8 +230,8 @@ internal sealed partial class DiceChipLayer : Control
             };
             style.SetBorderWidthAll(1);
             AddThemeStyleboxOverride("panel", style);
-            _label.AddThemeFontSizeOverride("normal_font_size", 14);
-            _label.AddThemeFontSizeOverride("bold_font_size", 14);
+            _label.AddThemeFontSizeOverride("normal_font_size", 10);
+            _label.AddThemeFontSizeOverride("bold_font_size", 10);
             _label.AddThemeColorOverride("default_color", new Color(0.96f, 0.97f, 0.97f));
             AddChild(_label);
         }

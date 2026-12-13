@@ -136,6 +136,16 @@ internal sealed partial class MapScene : Node3D
     public void ApplyLooks(IReadOnlyList<CellLook> looks) =>
         _looks.Update(CellLookTable.EncodeColors(looks, new CellLook(TerrainPalette.OffMap, default, 0.0, false, false)), CellLookTable.EncodeFlags(looks));
 
+    /// <summary>Sets the color of the selected hex's outline.</summary>
+    /// <remarks>
+    /// <para>Purpose: The outline takes the viewing seat's map color.</para>
+    /// <para>When to use: When a view arrives.</para>
+    /// <para>Expected outcome: The shader draws the outline in this color.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="color">The color.</param>
+    public void SetSelectionColor(Color color) => _terrain.Material!.SetShaderParameter("selection_color", new Vector3(color.R, color.G, color.B));
+
     /// <summary>Finds the cell under a ray.</summary>
     /// <remarks>
     /// <para>Purpose: Casts the ray through the picker, which accepts any X on a wrapping map.</para>

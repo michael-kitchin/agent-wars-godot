@@ -21,9 +21,6 @@ public static class MinimapPainter
     /// <summary>The color of open water, as on the main map.</summary>
     private static readonly (double R, double G, double B) Sea = (0.025 * 255.0, 0.13 * 255.0, 0.36 * 255.0);
 
-    /// <summary>The color that fog is mixed toward, as on the main map.</summary>
-    private static readonly (double R, double G, double B) FogGray = (0.35 * 255.0, 0.37 * 255.0, 0.40 * 255.0);
-
     /// <summary>How many meters of height difference across a step shift the shade by one.</summary>
     private const double MetersPerShade = 600.0;
 
@@ -155,19 +152,8 @@ public static class MinimapPainter
         double water = surface.WaterAt(column, row) / 255.0;
         (double r, double g, double b) = (look.Ground.R, look.Ground.G, look.Ground.B);
         (r, g, b) = Mix((r, g, b), Sea, water);
-        if (look.Tint > 0.0)
-        {
-            (r, g, b) = Mix((r, g, b), (look.Side.R, look.Side.G, look.Side.B), look.Tint);
-        }
-
         double shade = Shade(surface, column, row, step) * (1.0 - water);
         (r, g, b) = (r * (1.0 + shade), g * (1.0 + shade), b * (1.0 + shade));
-        if (look.Fogged)
-        {
-            (double fr, double fg, double fb) = Mix((r, g, b), FogGray, 0.3);
-            (r, g, b) = (fr * 0.62, fg * 0.62, fb * 0.62);
-        }
-
         return (r, g, b);
     }
 

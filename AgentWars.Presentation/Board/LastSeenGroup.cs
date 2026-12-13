@@ -13,4 +13,4 @@ namespace AgentWars.Presentation.Board;
 /// </remarks>
 /// <param name="Cell">The hex where they were seen.</param>
 /// <param name="Units">What the viewer last saw there.</param>
-public sealed record LastSeenGroup(HexCell Cell, ImmutableArray<UnitIntel> Units);
+public sealed record LastSeenGroup(HexCell Cell, ImmutableArray<UnitIntel> Units, double Opacity = 0.5);

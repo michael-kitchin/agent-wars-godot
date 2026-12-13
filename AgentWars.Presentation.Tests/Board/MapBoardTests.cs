@@ -157,6 +157,45 @@ public sealed class MapBoardTests
         Assert.Throws<ArgumentException>(() => MapBoard.Create(map, view, new SeatId(2)));
     }
 
+    /// <summary>Human seats are unmirrored, and AI seats and Neutral are mirrored.</summary>
+    /// <remarks>
+    /// <para>Purpose: The symbols' facing depends on the owner's kind and not on who looks.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: False for the human seat, true for the AI seat and for Neutral.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyHumanSeatsAreUnmirrored()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MatchView view = OpeningMatch.ViewOf(map, OpeningMatch.Start(map, false, SeatKind.Human, SeatKind.Ai), 1);
+        MapBoard board = MapBoard.Create(map, view, new SeatId(1));
+        Assert.False(board.IsMirrored(Owner.Of(new SeatId(1))));
+        Assert.True(board.IsMirrored(Owner.Of(new SeatId(2))));
+        Assert.True(board.IsMirrored(Owner.Neutral));
+    }
+
+    /// <summary>A last-seen marker fades with its age and goes after two turns.</summary>
+    /// <remarks>
+    /// <para>Purpose: 50 percent for one turn, 30 percent for two, nothing after that.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The opacity of each age.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALastSeenMarkerFadesWithAge()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MatchView view = OpeningMatch.ViewOf(map, OpeningMatch.Start(map, true, SeatKind.Human, SeatKind.Ai), 1);
+        HexCell far = map.Hexes.Keys.First(cell => !view.HexSightings.Any(sighting => sighting.Cell == cell && sighting.IsVisible));
+        var enemy = new UnitId(new SideCode(SeatKind.Ai, 1), UnitType.Armor, 7);
+        var intel = new UnitIntel(enemy, Owner.Of(new SeatId(2)), far, false, 1, 9);
+        MatchView stale = view with { OtherUnits = [], UnitSightings = [intel] };
+        Assert.Equal(0.5, Assert.Single(MapBoard.Create(map, stale with { TurnNumber = 2 }, new SeatId(1)).LastSeen).Opacity);
+        Assert.Equal(0.3, Assert.Single(MapBoard.Create(map, stale with { TurnNumber = 3 }, new SeatId(1)).LastSeen).Opacity);
+        Assert.Empty(MapBoard.Create(map, stale with { TurnNumber = 4 }, new SeatId(1)).LastSeen);
+    }
+
     /// <summary>A sighting that is not current becomes a last-seen marker until its hex is seen.</summary>
     /// <remarks>
     /// <para>Purpose: A seen enemy stays on the map as a muted marker.</para>
@@ -194,9 +233,9 @@ public sealed class MapBoardTests
         HexControl held = view.Controllers.First(control => control.Owner.Seat == new SeatId(2));
         CellLook look = board.LookOf(held.Cell, true);
         Assert.Equal(SeatPalettes.Of(new SeatId(2)).Map, look.Side);
-        Assert.Equal(MapBoard.TintStrength, look.Tint);
+        Assert.Equal(1.0, look.Tint);
         Assert.True(look.Selected);
-        HexCell free = map.Hexes.Keys.First(cell => view.Controllers.All(control => control.Cell != cell));
+        HexCell free = map.Hexes.Keys.First(cell => view.Controllers.All(control => control.Cell != cell) && map.Homes.All(home => !home.Hexes.Contains(cell)));
         Assert.Equal(0.0, board.LookOf(free, false).Tint);
     }
 

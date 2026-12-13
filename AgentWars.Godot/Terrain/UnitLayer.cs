@@ -1,5 +1,6 @@
 using System.Globalization;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.State;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Playback;
@@ -21,8 +22,29 @@ internal sealed class UnitLayer : IGroundLayer
     /// <summary>The vertical step between coins of one pile.</summary>
     private const float PileStep = 0.4f;
 
+    /// <summary>How much larger than the placement radius a coin is drawn, so type and side read at the middle zoom.</summary>
+    private const float CoinScale = 1.3f;
+
+    /// <summary>The second coin of a pile lies a third of a radius to the right, as the reference's 6 px of 18.</summary>
+    private const float PileDx = (float)TokenPlacement.Radius / 3f;
+
+    /// <summary>The second coin lies a sixth of a radius up, as the reference's 3 px of 18.</summary>
+    private const float PileDz = -(float)TokenPlacement.Radius / 6f;
+
+    /// <summary>The coin radius in world units.</summary>
+    private const float Radius = (float)TokenPlacement.Radius;
+
+    /// <summary>The white of a seat's rim and glyph.</summary>
+    private static readonly RgbColor RimWhite = new(255, 255, 255);
+
+    /// <summary>The gray body of a pile of several owners.</summary>
+    private static readonly RgbColor MixedBody = RgbColor.FromHex("B0B0B0");
+
+    /// <summary>The dark glyph of a pile of several owners.</summary>
+    private static readonly RgbColor MixedGlyph = RgbColor.FromHex("222222");
+
     /// <summary>The most coins drawn for one pile.</summary>
-    private const int MaxCoins = 3;
+    private const int MaxCoins = 2;
 
     /// <summary>The terrain that coins stand on.</summary>
     private readonly TerrainView _terrain;
@@ -78,7 +100,7 @@ internal sealed class UnitLayer : IGroundLayer
         int next = 0;
         foreach (UnitPile pile in board.Piles)
         {
-            PlacePile(ref next, pile, frame);
+            PlacePile(ref next, board, pile, frame);
         }
 
         PlaceLastSeen(ref next, board, frame);
@@ -100,12 +122,12 @@ internal sealed class UnitLayer : IGroundLayer
         int next = 0;
         foreach (UnitPile pile in moment.Piles)
         {
-            PlacePile(ref next, pile, frame);
+            PlacePile(ref next, before, pile, frame);
         }
 
         foreach (MoverGroup group in MoverGroups.Of(moment.Movers, before.Viewer))
         {
-            PlaceMover(ref next, group, frame);
+            PlaceMover(ref next, before, group, frame);
         }
 
         PlaceLastSeen(ref next, before, frame);
@@ -122,11 +144,11 @@ internal sealed class UnitLayer : IGroundLayer
     /// <param name="next">The index of the next free node.</param>
     /// <param name="pile">The pile.</param>
     /// <param name="frame">The surface frame.</param>
-    private void PlacePile(ref int next, UnitPile pile, SurfaceFrame frame)
+    private void PlacePile(ref int next, MapBoard board, UnitPile pile, SurfaceFrame frame)
     {
         WorldPoint at = frame.WorldAt(HexGrid.Center(pile.Cell));
         CoinStack stack = Take(ref next, pile.Cell, at.X, at.Z, frame);
-        stack.Set(_kit, LookOf(pile, 1f), false);
+        stack.Set(_kit, LookOf(board, pile, 1f), false);
     }
 
     /// <summary>Places a group of movers between two hexes.</summary>
@@ -139,7 +161,7 @@ internal sealed class UnitLayer : IGroundLayer
     /// <param name="next">The index of the next free node.</param>
     /// <param name="group">The group.</param>
     /// <param name="frame">The surface frame.</param>
-    private void PlaceMover(ref int next, MoverGroup group, SurfaceFrame frame)
+    private void PlaceMover(ref int next, MapBoard board, MoverGroup group, SurfaceFrame frame)
     {
         (HexCell from, HexCell to, double fraction) = group.Leg;
         WorldPoint start = frame.WorldAt(HexGrid.Center(from));
@@ -158,7 +180,7 @@ internal sealed class UnitLayer : IGroundLayer
 
         double z = start.Z + ((end.Z - start.Z) * fraction);
         CoinStack stack = Take(ref next, fraction < 0.5 ? from : to, x, z, frame);
-        stack.Set(_kit, LookOf(group.Pile, FadeStep(group.Opacity)), false);
+        stack.Set(_kit, LookOf(board, group.Pile, FadeStep(group.Opacity)), false);
     }
 
     /// <summary>Places the last-seen markers of a board.</summary>
@@ -177,7 +199,7 @@ internal sealed class UnitLayer : IGroundLayer
         {
             WorldPoint at = frame.WorldAt(HexGrid.Center(group.Cell));
             CoinStack stack = Take(ref next, group.Cell, at.X, at.Z, frame);
-            stack.Set(_kit, new CoinLook(SeatPalettes.Of(group.Units[0].Owner).Bar, UnitCoinKit.NameOf(group.Units[0].Unit.Type), false, 0.5f, 1, group.Units.Length), true);
+            stack.Set(_kit, LookOfOwner(board, group.Units[0].Owner, UnitCoinKit.NameOf(group.Units[0].Unit.Type), (float)group.Opacity, 1, group.Units.Length, false), true);
         }
     }
 
@@ -201,29 +223,47 @@ internal sealed class UnitLayer : IGroundLayer
         ShowSelection(_selected);
     }
 
-    /// <summary>Gives how a pile looks as a coin stack.</summary>
+    /// <summary>Gives the look of a pile's coins.</summary>
     /// <remarks>
-    /// <para>Purpose: A mixed pile is gray with a dark glyph. Otherwise the top unit decides.</para>
-    /// <para>When to use: By the place methods.</para>
-    /// <para>Expected outcome: A look.</para>
+    /// <para>Purpose: A pile of one owner takes that owner's map color with a white rim. A pile of several owners is gray with a dark symbol. A pile of more than one unit shows two coins.</para>
+    /// <para>When to use: When a pile is placed.</para>
+    /// <para>Expected outcome: The colors, symbol, mirroring and counts of the pile.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="board">The board, which says which owners are mirrored.</param>
     /// <param name="pile">The pile.</param>
-    /// <param name="alpha">How solid.</param>
-    private static CoinLook LookOf(UnitPile pile, float alpha)
+    /// <param name="alpha">How solid it is.</param>
+    private static CoinLook LookOf(MapBoard board, UnitPile pile, float alpha)
     {
-        bool mixed = pile.IsMixed;
-        return new CoinLook(mixed ? SeatPalettes.Neutral.Bar : SeatPalettes.Of(pile.TopOwner).Bar, mixed ? "mixed" : UnitCoinKit.NameOf(pile.TopType), mixed, alpha, Math.Min(pile.Count, MaxCoins), pile.Count);
+        if (pile.IsMixed)
+        {
+            return new CoinLook(MixedBody, RimWhite, "mixed", MixedGlyph, false, alpha, Math.Min(pile.Count, MaxCoins), pile.Count, pile.Units.Any(unit => unit.IsMercenary));
+        }
+
+        return LookOfOwner(board, pile.TopOwner, UnitCoinKit.NameOf(pile.TopType), alpha, Math.Min(pile.Count, MaxCoins), pile.Count, pile.Units.Any(unit => unit.IsMercenary));
     }
 
-    /// <summary>Rounds an opacity to one of the few steps that have a material.</summary>
+    /// <summary>Gives the look of the coins of one owner.</summary>
     /// <remarks>
-    /// <para>Purpose: The kit makes a material for each step once, and no material is made while a coin fades.</para>
-    /// <para>When to use: By <see cref="PlaceMover"/>.</para>
-    /// <para>Expected outcome: 1, or 0.25, 0.5 or 0.75.</para>
+    /// <para>Purpose: The seat's map color with a white rim, or Neutral's near black with a light gray rim and glyph.</para>
+    /// <para>When to use: By <see cref="LookOf"/> and for last-seen markers.</para>
+    /// <para>Expected outcome: A coin look.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="opacity">The opacity from 0 to 1.</param>
+    /// <param name="board">The board.</param>
+    /// <param name="owner">The owner.</param>
+    /// <param name="symbol">The symbol's picture name.</param>
+    /// <param name="alpha">How solid it is.</param>
+    /// <param name="coins">How many coins to draw.</param>
+    /// <param name="count">How many units the coin stands for.</param>
+    /// <param name="hired">Whether a unit of the pile was hired.</param>
+    private static CoinLook LookOfOwner(MapBoard board, Owner owner, string symbol, float alpha, int coins, int count, bool hired)
+    {
+        SeatColors colors = SeatPalettes.Of(owner);
+        bool neutral = owner.Seat is null;
+        return new CoinLook(colors.Map, neutral ? colors.Text : RimWhite, symbol, neutral ? colors.Text : RimWhite, board.IsMirrored(owner), alpha, coins, count, hired);
+    }
+
     private static float FadeStep(double opacity) => opacity >= 1.0 ? 1f : Math.Clamp((float)(Math.Round(opacity * 4.0) / 4.0), 0.25f, 0.75f);
 
     /// <summary>Finds the coin under a ray.</summary>
@@ -342,7 +382,7 @@ internal sealed class UnitLayer : IGroundLayer
     /// <param name="Alpha">How solid the coin is.</param>
     /// <param name="Coins">How many coins to show.</param>
     /// <param name="Count">The count for the badge.</param>
-    private readonly record struct CoinLook(RgbColor Color, string Symbol, bool Dark, float Alpha, int Coins, int Count);
+    private readonly record struct CoinLook(RgbColor Body, RgbColor Rim, string Symbol, RgbColor Glyph, bool Mirror, float Alpha, int Coins, int Count, bool Hired);
 
     /// <summary>One reusable node: up to three coins, a symbol and a badge.</summary>
     /// <remarks>
@@ -369,12 +409,12 @@ internal sealed class UnitLayer : IGroundLayer
             float thickness = (float)TokenPlacement.Thickness;
             for (int index = 0; index < MaxCoins; index++)
             {
-                var body = new MeshInstance3D { Mesh = kit.Body, Position = new Vector3(index * 0.25f, (index * PileStep) + (thickness / 2f), index * 0.12f) };
+                var body = new MeshInstance3D { Mesh = kit.Body, Position = new Vector3(index * PileDx, (index * PileStep) + (thickness / 2f), index * PileDz) };
                 var rim = new MeshInstance3D
                 {
                     Mesh = kit.Rim,
                     Scale = new Vector3(1f, 0.45f, 1f),
-                    Position = new Vector3(index * 0.25f, (index * PileStep) + thickness, index * 0.12f),
+                    Position = new Vector3(index * PileDx, (index * PileStep) + thickness, index * PileDz),
                     CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 };
                 Root.AddChild(body);
@@ -389,8 +429,21 @@ internal sealed class UnitLayer : IGroundLayer
                 FontSize = 96,
                 PixelSize = 0.012f,
                 NoDepthTest = true,
-                Modulate = Colors.White,
+                Modulate = Colors.Black,
+                OutlineModulate = Colors.White,
                 OutlineSize = 24,
+            });
+            Root.AddChild(new Label3D
+            {
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                FontSize = 96,
+                PixelSize = 0.012f,
+                NoDepthTest = true,
+                Modulate = Colors.Black,
+                OutlineModulate = Colors.White,
+                OutlineSize = 24,
+                Text = "\u00a4",
+                Visible = false,
             });
             Ring = new MeshInstance3D
             {
@@ -402,6 +455,7 @@ internal sealed class UnitLayer : IGroundLayer
                 Visible = false,
             };
             Root.AddChild(Ring);
+            Root.Scale = new Vector3(CoinScale, CoinScale, CoinScale);
             Root.Visible = false;
         }
 
@@ -454,24 +508,28 @@ internal sealed class UnitLayer : IGroundLayer
         public void Set(UnitCoinKit kit, CoinLook look, bool ghost)
         {
             IsGhost = ghost;
-            (RgbColor color, string symbol, bool dark, float alpha, int coins, int count) = look;
+            (RgbColor body, RgbColor rim, string symbol, RgbColor glyph, bool mirror, float alpha, int coins, int count, bool hired) = look;
             float thickness = (float)TokenPlacement.Thickness;
             for (int index = 0; index < MaxCoins; index++)
             {
-                (MeshInstance3D body, MeshInstance3D rim) = _coins[index];
-                body.Visible = rim.Visible = index < coins;
-                body.MaterialOverride = kit.BodyOf(color, alpha);
-                rim.MaterialOverride = kit.RimOf(color, alpha);
+                (MeshInstance3D coinBody, MeshInstance3D coinRim) = _coins[index];
+                coinBody.Visible = coinRim.Visible = index < coins;
+                coinBody.MaterialOverride = kit.BodyOf(body, alpha);
+                coinRim.MaterialOverride = kit.RimOf(rim, alpha);
             }
 
             var symbolNode = Root.GetChild<MeshInstance3D>(MaxCoins * 2);
             var badge = Root.GetChild<Label3D>((MaxCoins * 2) + 1);
             float top = ((coins - 1) * PileStep) + thickness + 0.02f;
-            symbolNode.Position = new Vector3((coins - 1) * 0.25f, top, (coins - 1) * 0.12f);
-            symbolNode.MaterialOverride = kit.SymbolOf(symbol, dark, alpha);
+            symbolNode.Position = new Vector3((coins - 1) * PileDx, top, (coins - 1) * PileDz);
+            symbolNode.MaterialOverride = kit.SymbolOf(symbol, glyph, alpha);
+            symbolNode.Scale = new Vector3(mirror ? -1f : 1f, 1f, 1f);
+            var money = Root.GetChild<Label3D>((MaxCoins * 2) + 2);
+            money.Visible = hired;
+            money.Position = new Vector3(0f, top + 0.6f, 0f);
             badge.Visible = count > 1;
             badge.Text = count.ToString(CultureInfo.InvariantCulture);
-            badge.Position = new Vector3(0f, top + 1.2f, 0f);
+            badge.Position = new Vector3(Radius, top + 1.4f, 0f);
         }
     }
 }

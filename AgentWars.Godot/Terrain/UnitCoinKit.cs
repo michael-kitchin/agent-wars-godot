@@ -53,8 +53,8 @@ internal sealed class UnitCoinKit
     /// <summary>The rim materials by color and see-through flag.</summary>
     private readonly Dictionary<(Color, float), StandardMaterial3D> _rims = [];
 
-    /// <summary>The symbol materials by type, dark flag and see-through flag.</summary>
-    private readonly Dictionary<(string, bool, float), StandardMaterial3D> _symbols = [];
+    /// <summary>The symbol materials by type, glyph color and see-through flag.</summary>
+    private readonly Dictionary<(string, Color, float), StandardMaterial3D> _symbols = [];
 
     /// <summary>The coin radius in world units.</summary>
     private static readonly float Radius = (float)AgentWars.Presentation.Surface.TokenPlacement.Radius;
@@ -69,22 +69,22 @@ internal sealed class UnitCoinKit
     /// <para>Expected outcome: A material.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="color">The seat's bar color.</param>
-    /// <param name="alpha">How solid the coin is: 1 for a solid coin, 0.5 for a last-seen marker, and steps between for a coin that fades.</param>
+    /// <param name="color">The seat's map color.</param>
+    /// <param name="alpha">How solid the coin is: 1 for a solid coin, 0.5 or 0.3 for a last-seen marker, and steps between for a coin that fades.</param>
     public StandardMaterial3D BodyOf(RgbColor color, float alpha) =>
-        Cached(_bodies, (TokenLayer.ToColor(color), alpha), key => Make(key.Item1.Darkened(0.15f), key.Item2, 0.7f));
+        Cached(_bodies, (TokenLayer.ToColor(color), alpha), key => Make(key.Item1, key.Item2, 0.7f));
 
     /// <summary>Gives the rim material of a seat color.</summary>
     /// <remarks>
-    /// <para>Purpose: The rim is a lighter shade of the body.</para>
+    /// <para>Purpose: The rim has its own color: white for a seat, light gray for Neutral.</para>
     /// <para>When to use: When a coin gets its color.</para>
     /// <para>Expected outcome: A material.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="color">The seat's bar color.</param>
+    /// <param name="color">The rim color.</param>
     /// <param name="alpha">How solid the coin is: 1 for a solid coin, 0.5 for a last-seen marker, and steps between for a coin that fades.</param>
     public StandardMaterial3D RimOf(RgbColor color, float alpha) =>
-        Cached(_rims, (TokenLayer.ToColor(color), alpha), key => Make(key.Item1.Lightened(0.45f), key.Item2, 0.5f));
+        Cached(_rims, (TokenLayer.ToColor(color), alpha), key => Make(key.Item1, key.Item2, 0.5f));
 
     /// <summary>Gives the material of a type's symbol.</summary>
     /// <remarks>
@@ -94,15 +94,15 @@ internal sealed class UnitCoinKit
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="name">The picture's name: a unit type in lower case, or <c>mixed</c>.</param>
-    /// <param name="dark">Whether to draw the glyph dark, for a mixed pile.</param>
+    /// <param name="glyph">The glyph color: white, the Neutral light gray, or dark for a mixed pile.</param>
     /// <param name="alpha">How solid the coin is: 1 for a solid coin, 0.5 for a last-seen marker, and steps between for a coin that fades.</param>
-    public StandardMaterial3D SymbolOf(string name, bool dark, float alpha) =>
-        Cached(_symbols, (name, dark, alpha), key =>
+    public StandardMaterial3D SymbolOf(string name, RgbColor glyph, float alpha) =>
+        Cached(_symbols, (name, TokenLayer.ToColor(glyph), alpha), key =>
         {
             var material = new StandardMaterial3D
             {
                 AlbedoTexture = GD.Load<Texture2D>($"res://Assets/Units/{key.Item1}.svg"),
-                AlbedoColor = key.Item2 ? new Color(0.1f, 0.1f, 0.1f, key.Item3 < 1f ? key.Item3 * 1.2f : 1f) : new Color(1f, 1f, 1f, key.Item3 < 1f ? key.Item3 * 1.2f : 1f),
+                AlbedoColor = new Color(key.Item2, key.Item3 < 1f ? key.Item3 * 1.2f : 1f),
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 CullMode = BaseMaterial3D.CullModeEnum.Disabled,
@@ -164,6 +164,9 @@ internal sealed class UnitCoinKit
     {
         AlbedoColor = alpha < 1f ? new Color(color, alpha) : color,
         Roughness = roughness,
+        EmissionEnabled = true,
+        Emission = color,
+        EmissionEnergyMultiplier = 0.35f,
         Transparency = alpha < 1f ? BaseMaterial3D.TransparencyEnum.Alpha : BaseMaterial3D.TransparencyEnum.Disabled,
     };
 }

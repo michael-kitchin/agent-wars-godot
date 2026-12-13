@@ -21,14 +21,11 @@ namespace AgentWars.Presentation.Board;
 /// </remarks>
 public sealed class MapBoard
 {
-    /// <summary>How strongly a controller's color tints a hex.</summary>
-    /// <remarks>
-    /// <para>Purpose: The strength that the map proof settled on.</para>
-    /// <para>When to use: By <see cref="LookOf"/>.</para>
-    /// <para>Expected outcome: 0.32.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public const double TintStrength = 0.32;
+    /// <summary>The border of a home hex that nobody holds or whose holder the seat does not know.</summary>
+    private static readonly RgbColor UnknownBorder = RgbColor.FromHex("B0B0B0");
+
+    /// <summary>The home line of a hex that several homes share.</summary>
+    private static readonly RgbColor SharedHome = RgbColor.FromHex("222222");
 
     /// <summary>The map the board lies on.</summary>
     private readonly GameMap _map;
@@ -36,8 +33,14 @@ public sealed class MapBoard
     /// <summary>The controller of each known hex.</summary>
     private readonly FrozenDictionary<HexCell, Owner> _controllers;
 
+    /// <summary>The seats whose home holds each home hex.</summary>
+    private readonly FrozenDictionary<HexCell, ImmutableArray<SeatId>> _homeSeats;
+
     /// <summary>The hexes that the viewer sees now.</summary>
     private readonly FrozenSet<HexCell> _visible;
+
+    /// <summary>The seats that an AI commander plays.</summary>
+    private readonly FrozenSet<SeatId> _aiSeats;
 
     /// <summary>The hexes that the viewer has explored, when fog is on.</summary>
     private readonly FrozenSet<HexCell> _explored;
@@ -67,6 +70,8 @@ public sealed class MapBoard
         IsObserving = observing;
         _fog = viewer is not null && view.Settings.FogOfWar;
         _controllers = view.Controllers.ToFrozenDictionary(control => control.Cell, control => control.Owner);
+        _homeSeats = HomeSeatsOf(map, view);
+        _aiSeats = view.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => seat.Id).ToFrozenSet();
         _visible = view.HexSightings.Where(sighting => sighting.IsVisible).Select(sighting => sighting.Cell).ToFrozenSet();
         _explored = view.HexSightings.Select(sighting => sighting.Cell).ToFrozenSet();
         Piles = piles;
@@ -74,6 +79,16 @@ public sealed class MapBoard
         Marks = MarksFor(map, view);
         LastSeen = viewer is null ? [] : LastSeenFor(view, piles, _visible);
     }
+
+    /// <summary>Tells whether an owner's unit symbols are drawn mirrored.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference draws its one human unmirrored and every other owner mirrored. Here a human seat is unmirrored and every AI seat and Neutral is mirrored, whoever looks.</para>
+    /// <para>When to use: When drawing a coin's symbol.</para>
+    /// <para>Expected outcome: False for a human seat, true for an AI seat and for Neutral.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="owner">The owner.</param>
+    public bool IsMirrored(Owner owner) => owner.Seat is not { } seat || _aiSeats.Contains(seat);
 
     /// <summary>The seat whose view this is, or null for every side.</summary>
     /// <remarks>
@@ -211,9 +226,9 @@ public sealed class MapBoard
 
     /// <summary>Gives how a hex is drawn on the ground.</summary>
     /// <remarks>
-    /// <para>Purpose: Joins terrain color, controller tint, fog and selection into one look.</para>
+    /// <para>Purpose: Joins terrain color, the territory border, the home line, fog and selection into one look. The ground is never tinted.</para>
     /// <para>When to use: For every hex when a view arrives, and when the selected hex changes.</para>
-    /// <para>Expected outcome: The terrain's color, the controller's map color at <see cref="TintStrength"/> when a seat controls the hex, whether the hex is fogged, and whether it is selected.</para>
+    /// <para>Expected outcome: The terrain's color. A hex whose controller the seat knows has a border in the controller's map color, or in the Neutral outline color for Neutral. A home hex always has a border, gray when nobody holds it or the seat does not know, and a dashed line in its seat's map color, or dark gray when several homes share it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cell">The hex.</param>
@@ -221,8 +236,50 @@ public sealed class MapBoard
     public CellLook LookOf(HexCell cell, bool selected)
     {
         RgbColor ground = _map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.ColorOf(hex.Terrain) : TerrainPalette.OffMap;
-        bool held = _controllers.TryGetValue(cell, out Owner controller) && controller.Seat is not null;
-        return new CellLook(ground, held ? SeatPalettes.Of(controller).Map : default, held ? TintStrength : 0.0, IsFogged(cell), selected);
+        bool known = _controllers.TryGetValue(cell, out Owner controller);
+        ImmutableArray<SeatId> homes = _homeSeats.GetValueOrDefault(cell, []);
+        if (!known && homes.IsEmpty)
+        {
+            return new CellLook(ground, default, 0.0, IsFogged(cell), selected);
+        }
+
+        RgbColor border = !known ? UnknownBorder : SeatPalettes.Of(controller).Outline;
+        if (known && controller.Seat is not null)
+        {
+            border = SeatPalettes.Of(controller).Map;
+        }
+
+        RgbColor home = homes.Length == 1 ? SeatPalettes.Of(homes[0]).Map : SharedHome;
+        return new CellLook(ground, border, 1.0, IsFogged(cell), selected, home, !homes.IsEmpty);
+    }
+
+    /// <summary>Lists the seats whose home holds each home hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The dashed home line shows whose home a hex is.</para>
+    /// <para>When to use: By the constructor.</para>
+    /// <para>Expected outcome: One entry per home hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="view">The view.</param>
+    private static FrozenDictionary<HexCell, ImmutableArray<SeatId>> HomeSeatsOf(GameMap map, MatchView view)
+    {
+        var seats = new Dictionary<HexCell, List<SeatId>>();
+        foreach (SeatSummary summary in view.Seats.OrderBy(seat => seat.Id.Number))
+        {
+            HomeRegion? region = map.Homes.FirstOrDefault(home => string.Equals(home.Id, summary.HomeId, StringComparison.Ordinal));
+            foreach (HexCell cell in region?.Hexes ?? [])
+            {
+                if (!seats.TryGetValue(cell, out List<SeatId>? list))
+                {
+                    seats[cell] = list = [];
+                }
+
+                list.Add(summary.Id);
+            }
+        }
+
+        return seats.ToFrozenDictionary(pair => pair.Key, pair => pair.Value.ToImmutableArray());
     }
 
     /// <summary>Ranks an owner in a pile.</summary>
@@ -303,7 +360,9 @@ public sealed class MapBoard
                 .Where(sighting => !sighting.IsCurrent && sighting.Owner != Owner.Of(view.Seat) && !visible.Contains(sighting.Cell) && !present.Contains(sighting.Unit))
                 .GroupBy(sighting => sighting.Cell)
                 .OrderBy(group => group.Key)
-                .Select(group => new LastSeenGroup(group.Key, [.. group.OrderBy(sighting => sighting.Unit)])),
+                .Select(group => (Cell: group.Key, Age: view.TurnNumber - group.Max(sighting => sighting.LastSeenTurn), Units: group.OrderBy(sighting => sighting.Unit).ToImmutableArray()))
+                .Where(group => group.Age <= 2)
+                .Select(group => new LastSeenGroup(group.Cell, group.Units, group.Age <= 1 ? 0.5 : 0.3)),
         ];
     }
 }
