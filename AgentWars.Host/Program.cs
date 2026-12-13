@@ -6,6 +6,7 @@ RunnerOptions options;
 try
 {
     options = RunnerOptions.Parse(args);
+    PackFolders.Check(options);
 }
 catch (FormatException exception)
 {

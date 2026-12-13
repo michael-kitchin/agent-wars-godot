@@ -1,0 +1,55 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Production;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Units;
+
+namespace AgentWars.Core.Turns;
+
+/// <summary>A hex that a seat lost to another owner.</summary>
+/// <remarks>
+/// <para>Purpose: A seat knows it lost a hex because it controlled it, but it learns who took the hex only when it knows the controller.</para>
+/// <para>When to use: In <see cref="TurnReport.Lost"/>.</para>
+/// <para>Expected outcome: An immutable value.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Cell">The hex.</param>
+/// <param name="TakenBy">The new controller, or null when the seat does not know it.</param>
+public readonly record struct LostHex(HexCell Cell, Owner? TakenBy);
+
+/// <summary>What one seat may know about how a turn went.</summary>
+/// <remarks>
+/// <para>Purpose: Holds the seat's own production, hires, desertions and control changes, and nothing about the other seats.</para>
+/// <para>When to use: In <see cref="TurnResult.Reports"/>.</para>
+/// <para>Expected outcome: An immutable value.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Seat">The seat.</param>
+/// <param name="Production">What the seat built, which caps it reached, what it paused and the credits it earned.</param>
+/// <param name="Hired">The units the seat raised or rehired.</param>
+/// <param name="HiresUnfilled">The hire orders that filled no unit.</param>
+/// <param name="Refunded">The reserved credits that went back to the seat.</param>
+/// <param name="Deserted">The mercenaries that left the seat, in text order.</param>
+/// <param name="Gained">The hexes the seat took, in hex order.</param>
+/// <param name="Lost">The hexes the seat lost, in hex order.</param>
+public sealed record TurnReport(
+    SeatId Seat,
+    ProductionReport Production,
+    int Hired,
+    int HiresUnfilled,
+    int Refunded,
+    ImmutableArray<UnitId> Deserted,
+    ImmutableArray<HexCell> Gained,
+    ImmutableArray<LostHex> Lost);
+
+/// <summary>The result of resolving a turn.</summary>
+/// <remarks>
+/// <para>Purpose: Holds the new match state and one report for each seat.</para>
+/// <para>When to use: As the result of <see cref="StrategicTurn.Resolve"/>.</para>
+/// <para>Expected outcome: An immutable value. The reports follow the order of the seats in the state.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="State">The state after the turn.</param>
+/// <param name="Reports">One report for each seat.</param>
+public sealed record TurnResult(MatchState State, ImmutableArray<TurnReport> Reports);

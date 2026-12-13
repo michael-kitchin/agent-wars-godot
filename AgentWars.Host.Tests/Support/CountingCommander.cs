@@ -1,43 +1,59 @@
-using System.Collections.Immutable;
+using System.Collections.Concurrent;
 using AgentWars.Core.Commanders;
-using AgentWars.Core.Orders;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 
 namespace AgentWars.Host.Tests.Support;
 
-/// <summary>A commander that counts how often it is asked.</summary>
+/// <summary>A commander that counts its calls and answers with an empty plan.</summary>
 /// <remarks>
-/// <para>Purpose: Proves that a match with no AI seat never consults a commander.</para>
-/// <para>When to use: Pass it to the harness and read <see cref="Calls"/> at the end of the test.</para>
-/// <para>Expected outcome: Every call is counted and answered with no orders.</para>
+/// <para>Purpose: Proves when the host does and does not consult a commander, and for which seat.</para>
+/// <para>When to use: Pass it to a harness.</para>
+/// <para>Expected outcome: <see cref="Calls"/> is the number of consultations, and <see cref="Seats"/> lists the seat of each.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class CountingCommander : ICommander
 {
-    /// <summary>How many times the commander was asked to plan.</summary>
-    private int _calls;
-
-    /// <summary>Gets how many times the commander was asked to plan.</summary>
+    /// <summary>The seat of every consultation, in arrival order.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets a test check the count after the match, because the commander pool catches an exception from a commander.</para>
-    /// <para>When to use: At the end of a test.</para>
-    /// <para>Expected outcome: The number of calls so far.</para>
+    /// <para>Purpose: Lets a test see which seats were consulted.</para>
+    /// <para>When to use: Written by <see cref="PlanAsync"/>, read after the match.</para>
+    /// <para>Expected outcome: One entry for each call.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public int Calls => Volatile.Read(ref _calls);
+    private readonly ConcurrentQueue<SeatId> _seats = new();
 
-    /// <summary>Counts the call and answers with no orders.</summary>
+    /// <summary>The number of consultations so far.</summary>
     /// <remarks>
-    /// <para>Purpose: Records that a commander was consulted.</para>
-    /// <para>When to use: Through the commander pool, as for any commander.</para>
-    /// <para>Expected outcome: An empty order list.</para>
+    /// <para>Purpose: Lets a test assert that no commander was called.</para>
+    /// <para>When to use: After the match.</para>
+    /// <para>Expected outcome: The count.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="view">The view, ignored.</param>
+    public int Calls => _seats.Count;
+
+    /// <summary>The seats that were consulted.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test check that a knocked-out seat was never consulted.</para>
+    /// <para>When to use: After the match.</para>
+    /// <para>Expected outcome: A snapshot of the seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlyCollection<SeatId> Seats => [.. _seats];
+
+    /// <summary>Counts the call and returns an empty plan.</summary>
+    /// <remarks>
+    /// <para>Purpose: Implements <see cref="ICommander"/> for the counting tests.</para>
+    /// <para>When to use: Only the commander pool calls it.</para>
+    /// <para>Expected outcome: The empty plan.</para>
+    /// </remarks>
+    /// <param name="view">The view, of which only the seat is used.</param>
+    /// <param name="map">The map, ignored.</param>
     /// <param name="cancellationToken">The token, ignored.</param>
-    public Task<ImmutableArray<MoveOrder>> PlanAsync(SeatView view, CancellationToken cancellationToken)
+    public Task<CommanderPlan> PlanAsync(MatchView view, GameMap map, CancellationToken cancellationToken)
     {
-        Interlocked.Increment(ref _calls);
-        return Task.FromResult(ImmutableArray<MoveOrder>.Empty);
+        _seats.Enqueue(view.Seat);
+        return Task.FromResult(CommanderPlan.Empty);
     }
 }

@@ -11,6 +11,7 @@ namespace AgentWars.Host.Protocol;
 /// </remarks>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(ClaimSeatRequest), "claimSeat")]
+[JsonDerivedType(typeof(EditRequest), "edit")]
 [JsonDerivedType(typeof(ReadyRequest), "ready")]
 [JsonDerivedType(typeof(UnreadyRequest), "unready")]
 public abstract record ClientMessage;

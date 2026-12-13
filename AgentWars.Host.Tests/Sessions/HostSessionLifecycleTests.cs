@@ -11,7 +11,7 @@ namespace AgentWars.Host.Tests.Sessions;
 /// <para>Expected outcome: All tests pass.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-public sealed class HostSessionLifecycleTests
+public sealed class HostSessionLifecycleTests(MapFixture maps) : IClassFixture<MapFixture>
 {
     /// <summary>Two AI seats whose commander never finishes.</summary>
     /// <remarks>
@@ -23,9 +23,9 @@ public sealed class HostSessionLifecycleTests
     [Fact]
     public async Task CommanderThatNeverFinishesDoesNotStopTheMatch()
     {
-        await using var harness = new SessionTestHarness("AA", turnLimit: 3, commander: new NeverFinishingCommander());
+        await using var harness = new SessionTestHarness(maps.Map, "AA", turnLimit: 3, commander: new NeverFinishingCommander());
 
-        GameState final = await harness.Running;
+        MatchState final = await harness.Running;
 
         Assert.Equal(4, final.TurnNumber);
     }
@@ -40,7 +40,7 @@ public sealed class HostSessionLifecycleTests
     [Fact]
     public async Task CancellingTheRunEndsItAndClosesClients()
     {
-        await using var harness = new SessionTestHarness("HH");
+        await using var harness = new SessionTestHarness(maps.Map, "HH");
         TestClient client = await harness.ConnectSeatedClientAsync(1);
         await client.WaitForViewAsync(_ => true);
 
@@ -60,12 +60,14 @@ public sealed class HostSessionLifecycleTests
     [Fact]
     public async Task IllegalCommanderOrdersCountAsNone()
     {
-        await using var harness = new SessionTestHarness("AA", turnLimit: 3, commander: new IllegalCommander());
+        var commander = new IllegalCommander();
+        await using var harness = new SessionTestHarness(maps.Map, "AA", turnLimit: 3, commander: commander);
 
-        GameState final = await harness.Running;
+        MatchState final = await harness.Running;
 
         Assert.Equal(4, final.TurnNumber);
-        Assert.Equal(StubScenario.CreateInitialState(harness.Seats).Units, final.Units.AsEnumerable());
+        Assert.Equal(2, commander.Start.Count);
+        Assert.All(commander.Start.Values.SelectMany(units => units), start => Assert.Equal(start.Cell, final.Units.Single(unit => unit.Id == start.Id).Cell));
     }
 
     /// <summary>A match of three human seats and no AI seat.</summary>
@@ -79,10 +81,10 @@ public sealed class HostSessionLifecycleTests
     public async Task AllHumanMatchNeverConsultsACommander()
     {
         var commander = new CountingCommander();
-        await using var harness = new SessionTestHarness("HHH", turnLimit: 3, commander: commander);
-        Task<SeatView>[] players = [.. Enumerable.Range(1, 3).Select(harness.PlayAsync)];
+        await using var harness = new SessionTestHarness(maps.Map, "HHH", turnLimit: 3, commander: commander);
+        Task<MatchView>[] players = [.. Enumerable.Range(1, 3).Select(harness.PlayAsync)];
 
-        GameState final = await harness.Running;
+        MatchState final = await harness.Running;
         await Task.WhenAll(players);
 
         Assert.Equal(4, final.TurnNumber);

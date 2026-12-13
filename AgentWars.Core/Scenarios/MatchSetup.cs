@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Fog;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Outcomes;
@@ -40,12 +42,26 @@ public static class MatchSetup
         ImmutableArray<ImmutableArray<PlannedUnit>> plans = OpeningPlacement.Plan(map, seats, UnitCaps.ForSize(request.Settings.Size));
         ImmutableArray<MatchUnit> units = [.. seats.SelectMany((seat, index) => FormUnits(map, seed, seat, plans[index]))];
         VictorySettings victory = VictorySettings.ForRequest(request.Settings.Victory.Rule, request.Settings.Victory.TurnLimit);
-        return new MatchState(map.Profile.Id, seed, request.Settings with { Victory = victory }, seats, units)
+        seats = [.. seats.Select(seat => seat with { Sequences = SequencesOf(units, seat) })];
+        var opening = new MatchState(map.Profile.Id, seed, request.Settings with { Victory = victory }, seats, units)
         {
             Control = OpeningControl.Build(seats, units),
             Infrastructure = map.Hexes.ToImmutableSortedDictionary(pair => pair.Key, pair => pair.Value.Infrastructure),
         };
+        return IntelRefresh.Apply(map, opening, ImmutableDictionary<Owner, ImmutableSortedSet<HexCell>>.Empty);
     }
+
+    /// <summary>Works out the last unit numbers that a seat used.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each type has been numbered from 1 in the order placed, so the last number is the count, and the display number is the same.</para>
+    /// <para>When to use: By Create, so that the first unit that production forms takes the next number.</para>
+    /// <para>Expected outcome: One entry for each type that the seat has units of.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="units">The opening units of all seats.</param>
+    /// <param name="seat">The seat.</param>
+    private static ImmutableSortedDictionary<UnitType, UnitSequence> SequencesOf(ImmutableArray<MatchUnit> units, MatchSeat seat) =>
+        units.Where(unit => unit.Owner.Seat == seat.Id).GroupBy(unit => unit.Type).ToImmutableSortedDictionary(group => group.Key, group => new UnitSequence(group.Count(), group.Count()));
 
     /// <summary>Gives a seat's planned units their IDs and origins.</summary>
     /// <remarks>

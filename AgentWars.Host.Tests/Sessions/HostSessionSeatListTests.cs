@@ -1,3 +1,4 @@
+using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Views;
@@ -12,7 +13,7 @@ namespace AgentWars.Host.Tests.Sessions;
 /// <para>Expected outcome: All tests pass.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-public sealed class HostSessionSeatListTests
+public sealed class HostSessionSeatListTests(MapFixture maps) : IClassFixture<MapFixture>
 {
     /// <summary>Seat lists of two, three and four seats, written as H for human and A for AI.</summary>
     /// <remarks>
@@ -33,7 +34,7 @@ public sealed class HostSessionSeatListTests
     /// <param name="seatCode">The seat list.</param>
     [Theory]
     [MemberData(nameof(SeatCodes))]
-    public Task PlaysTenTurnsForEverySeatList(string seatCode) => CheckTenTurnsAsync(seatCode, null);
+    public Task PlaysTenTurnsForEverySeatList(string seatCode) => CheckTenTurnsAsync(maps.Map, seatCode, null);
 
     /// <summary>Plays ten turns for a seat list and checks every player and the session.</summary>
     /// <remarks>
@@ -44,13 +45,13 @@ public sealed class HostSessionSeatListTests
     /// </remarks>
     /// <param name="seatCode">The seat list.</param>
     /// <param name="topology">How clients reach the session, or null for in process.</param>
-    internal static async Task CheckTenTurnsAsync(string seatCode, ITestTopology? topology)
+    internal static async Task CheckTenTurnsAsync(GameMap map, string seatCode, ITestTopology? topology)
     {
-        await using var harness = new SessionTestHarness(seatCode, topology: topology);
-        Task<SeatView>[] players = [.. Enumerable.Range(1, seatCode.Length).Where(number => seatCode[number - 1] == 'H').Select(harness.PlayAsync)];
+        await using var harness = new SessionTestHarness(map, seatCode, topology: topology);
+        Task<MatchView>[] players = [.. Enumerable.Range(1, seatCode.Length).Where(number => seatCode[number - 1] == 'H').Select(harness.PlayAsync)];
 
-        GameState final = await harness.Running;
-        SeatView[] views = await Task.WhenAll(players);
+        MatchState final = await harness.Running;
+        MatchView[] views = await Task.WhenAll(players);
 
         Assert.Equal(11, final.TurnNumber);
         Assert.All(views, view => Assert.Equal(11, view.TurnNumber));
@@ -61,17 +62,18 @@ public sealed class HostSessionSeatListTests
     /// <remarks>
     /// <para>Purpose: Proves a seed replays a match, whatever order messages arrive in.</para>
     /// <para>When to use: Run it after a change to the session loop.</para>
-    /// <para>Expected outcome: Equal unit cells and the same last roll.</para>
+    /// <para>Expected outcome: Equal unit cells, control and credits.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public async Task SameSeedGivesSameResult()
     {
-        GameState first = await PlayHumanWithAiAsync();
-        GameState second = await PlayHumanWithAiAsync();
+        MatchState first = await PlayHumanWithAiAsync(maps.Map);
+        MatchState second = await PlayHumanWithAiAsync(maps.Map);
 
         Assert.Equal(first.Units.Select(unit => (unit.Id, unit.Cell)), second.Units.Select(unit => (unit.Id, unit.Cell)));
-        Assert.Equal(first.LastRoll, second.LastRoll);
+        Assert.Equal(first.Control.Select(pair => (pair.Key, pair.Value)), second.Control.Select(pair => (pair.Key, pair.Value)));
+        Assert.Equal(first.Seats.Select(seat => seat.Credits), second.Seats.Select(seat => seat.Credits));
     }
 
     /// <summary>Plays a human seat and an AI seat with seed 7.</summary>
@@ -81,11 +83,11 @@ public sealed class HostSessionSeatListTests
     /// <para>Expected outcome: The final state.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static async Task<GameState> PlayHumanWithAiAsync()
+    private static async Task<MatchState> PlayHumanWithAiAsync(GameMap map)
     {
-        await using var harness = new SessionTestHarness("HA", seed: 7);
-        Task<SeatView> player = harness.PlayAsync(1);
-        GameState final = await harness.Running;
+        await using var harness = new SessionTestHarness(map, "HA", seed: 7);
+        Task<MatchView> player = harness.PlayAsync(1);
+        MatchState final = await harness.Running;
         await player;
         return final;
     }

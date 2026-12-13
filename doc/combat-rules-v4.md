@@ -30,7 +30,9 @@ Links to other reference documents point at the reference repository at the same
 
 ### Ported So Far
 
-The core builds these, and no game uses them yet. The reference symbols stay in the sections below until the gate.
+The core builds these, and the host plays them in a real match. Units do not fight yet. The reference symbols stay in the sections below until the gate.
+
+What works differently from the reference, or is still missing from a ported rule, is under Differences From the Reference, after the table.
 
 | Rule | C# |
 |---|---|
@@ -39,8 +41,51 @@ The core builds these, and no game uses them yet. The reference symbols stay in 
 | Unit caps by game size (§2) | `UnitCaps` in `AgentWars.Core/Units`, see [region-vs-region.md](region-vs-region.md) |
 | Opening units, where each is born and opening control (§2, seeding) | `OpeningPlacement`, `BirthOriginSelection` and `OpeningControl` in `AgentWars.Core/Scenarios` |
 | Home loss, the knockout tests, shared places, last side standing, the turn limit and mutual elimination (§14) | `HomeLoss`, `CityHexes`, `EndOfTurnRules` and `MatchOutcomeFacts` in `AgentWars.Core/Outcomes` |
-| Knockout consequences, owner and control only (§14.1) | `KnockoutConsequences` in `AgentWars.Core/Outcomes`. Standing orders, treasury, build queues, fog intel, AI memory and agreement limits wait for the systems that hold them |
+| Knockout consequences (§14.1) | `KnockoutConsequences` in `AgentWars.Core/Outcomes` and `UnitTransfer` in `AgentWars.Core/State` |
 | The turn closes with the outcome and the next turn number (§14) | `TurnLifecycle.FinishTurn` in `AgentWars.Core/Turns` |
+| Rugged, arctic and city hexes, where armor must end its move, and sea access (§5) | `HexTraits`, `HexTraitRules` and `StrategicHex.HasSeaAccess` in `AgentWars.Core/Maps`, set by `GameMapLoader` |
+| Where a unit can go in one turn: land masses, armor stops, ships and land seaports (§3, movement) | `OneTurnMoves`, `MovementGround` and the internal `LandMovement`, `NavalMovement` and `MovementWalk` in `AgentWars.Core/Movement` |
+| Routes over several turns, with enemy avoidance, a ship's change of destination toward water, and the split into turns (§3, movement) | `RoutePlanner`, `RouteRequest`, `Route` and `RouteResult` in `AgentWars.Core/Movement` |
+| Fog for each seat: vision, the home hexes always shown, remembered hexes and unit sightings, and the hexes that each owner crossed (§12, visibility) | `SeatSight`, `IntelRefresh`, `SeatPerspective` and `SeatIntel` in `AgentWars.Core/Fog`, and `Traversal` and `UnitMove` in `AgentWars.Core/Movement` |
+| Standing orders: assigning and cancelling, the refresh that ends done and void orders, and the moves they give each turn, without ranged attacks (§3, §8) | `StandingOrderAssignment`, `StandingOrderRefresh` and `StandingOrderMoves` in `AgentWars.Core/Orders` |
+| What a hex can build, and edits to its build queue (§2, production) | `BuildRules`, `BuildQueueEdits` and `BuildQueueEditResult` in `AgentWars.Core/Production` |
+| Control after combat and movement, and production with caps, credits, fortifications, kept items and queue pauses (§2, §14) | `ControlResolution`, `ProductionPass`, `FortificationPlacement` and `ProductionReport` in `AgentWars.Core/Production` |
+| Mercenaries: prices, hire orders, hire rules, payroll and desertion, filling the orders, and dismissal with its fire risk check (§13) | `MercenaryPrices`, `HireOrders`, `HireRules`, `HireFilling`, `Payroll`, `Dismissal`, `FireRisk` and `ReferenceSeatText` in `AgentWars.Core/Mercenaries` |
+| The check of explicit moves, the duplicate check, and unit labels in refusals (§3) | `MoveRules` in `AgentWars.Core/Orders` and `UnitLabels` in `AgentWars.Core/Units` |
+| A whole strategic turn: standing orders, explicit moves, control, production, payroll, hires, the outcome and the intel refresh (§2, §3, §13, §14) | `StrategicTurn`, `TurnResult` and `TurnReport` in `AgentWars.Core/Turns`. How it is compared with the reference is in [architecture-v1.md](architecture-v1.md), Verification Against the Reference |
+| A seat's planning edits and what a seat is shown: orders, queues, hires, dismissals, and the view of a match for one seat ([multiplayer-v1.md](multiplayer-v1.md)) | `SeatEdit` and `SeatEdits` in `AgentWars.Core/Edits`, and `MatchView`, `MatchViewProjection` and `ViewJson` in `AgentWars.Core/Views` |
+
+### Differences From the Reference
+
+The rules that change because a match may have several humans are in [multiplayer-v1.md](multiplayer-v1.md), Reference Rules That Change. They cover what a seat knows under fog, what a refusal may say, a Ready with a bad move, and hires. The other differences in the ported rules are here.
+
+#### What a Player May Notice
+
+- **Armor moves.** A human can make some armor moves that the reference refuses. The reference refuses a human's move when the straight line to the hex crosses a hex that armor cannot pass, even when its own screen offers that hex as a one-turn destination. Its AI commanders may go to any hex in that list. Here every seat gets the commanders' rule, so a listed hex is never refused (`MoveRules`), and no armor move that the reference accepts is refused.
+- **Who took a lost hex.** A seat's turn report lists only the hexes that the seat itself gained or lost, and it names the taker only when the seat knows who controls the hex after the turn. The reference always names the taker, and also tells the player how many hexes each other side lost.
+- **A taker that is knocked out on the same turn.** The report still names that seat, although the hex is already Neutral when the player sees the map. Control is settled before knockouts, and the report keeps the change as it happened. The reference's report names it too.
+- **Unit names in refusals.** A refusal names a hired or transferred unit by the number in its ID, while the reference uses the unit's display number when the two differ (`UnitLabels`). Only the text differs.
+- **Build queues.** A seat sets the whole queue of a hex in one edit, where the reference has separate add, remove and count edits. Entries that cannot be built there are skipped and reported, and the rest apply.
+
+#### What Is Not Ported Yet
+
+- **Combat (G3.3).** Enemy units may share a hex without a fight, and control does not change on a shared hex. There is no rubble, so every urban cell of a hex can be fortified.
+- **Weather (G3.3).** A unit that weather would slow goes as far as any other, and routes count their turns that way.
+- **Air units and missiles (G3.3).** They may only hold under a move order until their ferry and launch orders are ported.
+- **The tech bonus (G3.3) and cargo (G3.4).** Mercenary prices and upkeep are those of a unit without the bonus, and every unit deserts alone.
+- **Knockout consequences.** Clearing the seat's AI memory and its agreements waits for the AI (G3.5) and the agreements (G3.6).
+
+#### How the Code Does It
+
+None of these changes a result:
+
+- The order statuses `arrived`, `target_lost` and `target_destroyed` are never stored. The order is removed instead, which the reference does in the same pass.
+- A march avoids enemies by default for an AI seat and for Neutral, and not for a human seat. Routes are planned from the owner's `SeatPerspective`, so a hidden enemy changes neither a route nor a refusal.
+- A stored route keeps the hexes where each turn ends, not the whole path.
+- A seat crosses hexes with infantry, armor and naval units, and Neutral with infantry and armor. A crossed cell that is not on the map is left out, because a straight path on a regional map can leave it.
+- New units are formed after the last hex, in the order they were built, and count against the caps at once, so their IDs and display numbers equal the reference's.
+- A queue entry's count is 1 to 99 (`BuildRules.MaxEntryCount`).
+- `HexRange` measures distances and paths, and falls back to a search near a pentagon as the reference does. A test checks that every one-turn destination on the global map is accepted as a move.
 
 ### Seats
 
@@ -552,11 +597,13 @@ No player input during steps 2–12 except the melee-intercept dialog at step 10
 - **Knockout of a fortified hex:** The hex becomes Neutral and its fortifications stay. Neutral does not strip them by the knockout itself (§14.1).
 - **A contested fortified hex:** Units fight, and the controller's losses are soaked (§4.9). The controller does not change while any fortification remains.
 - **No interception in transit:** Air units executing a ferry order cannot be attacked during transit. The ferry is an instantaneous relocation.
-- **Visibility (fog on):** Vision is a per-type H3 disk (`VISION_RANGE_BY_UNIT_TYPE`): infantry **1**, armor **2**, naval **2**, air **3** (air measured from the base airport), missile **0**. A missile does not reveal hexes. Unexplored hexes are never seen, and they do not show fortification ticks or the fortified count. An explored hex shows those the same way it shows city and rubble. Explored-but-not-visible hexes show last-known terrain without current enemy units.
+- **Visibility (fog on):** Vision is a per-type H3 disk (`VISION_RANGE_BY_UNIT_TYPE`): infantry **1**, armor **2**, naval **2**, air **3** (measured from the unit's own hex), missile **0**. A missile does not reveal hexes. Unexplored hexes are never seen, and they do not show fortification ticks or the fortified count. An explored hex shows those the same way it shows city and rubble. Explored-but-not-visible hexes show last-known terrain without current enemy units.
+
+  Every seat, human or AI, is also told the current controller and fortifications of each explored hex, even out of sight, which is what the reference tells its AI commanders. Its own screen shows its human the controller only of hexes in sight and of home regions, and the port does not copy that ([multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views).
 
   Last-known enemy positions persist for `STALE_INTEL_TURNS` (2) turns, then drop. The marker's color is the owner stored on that report (`player_unit_intel.enemy_player`). When the report has no owner, the color follows the side encoded in the unit id.
 
-  Own home-region hexes and the shared home-region intersection are force-visible in the `region_vs_region` scenario. Fog can be turned off for a match; then every cell is visible.
+  Each seat's own home-region hexes and the hexes that two or more homes share are always visible to it, in every scenario. Homes of seats that are out still count for the shared hexes. A hex that is only crossed by a move is explored with the turn as its last turn but is not visible. Fog can be turned off for a match; then every cell is visible.
 - **hold_fire:** A standing order that suppresses both DEFEND auto-engagement and the tempo sweep for that unit until replaced. Omitting an attack is not the same as `hold_fire`. A missile is built with `hold_fire`, and that order cannot be cancelled. `hold_fire` silences one unit against every side, and `holdAutomaticFireAgainst` stops the automatic fire of every unit of a commander at the listed sides.
 - **A missile alone against another side:** A hex that holds units of two sides is a melee hex, including when one side's only unit there is a missile. The missile does not roll (`unitTypeRollsInCombat`). The other side's units that do roll can still hit it. It is removed last on its side (`compareCasualtyOrder`).
 - **Several missiles on one hex:** Each missile with a pending launch fires its own launch. They do not combine into one roll. In melee they still do not roll, and they are removed after every non-missile on that side.

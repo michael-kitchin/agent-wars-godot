@@ -25,6 +25,15 @@ public static class SeatResolution
     /// </remarks>
     private const uint DoctrineSeedStep = 104729;
 
+    /// <summary>The home that no seat gets unless it asks for it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Antarctica has no cities, so a seat that starts there is knocked out on the first turn. It comes first on the global map, and the reference also leaves it out when a match starts without chosen homes.</para>
+    /// <para>When to use: By <see cref="ChooseHome"/>, for a seat that names no home.</para>
+    /// <para>Expected outcome: The ID of the home on the global map. No regional map has it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string CitylessHomeId = "Antarctica";
+
     /// <summary>The doctrines in the order that a draw indexes.</summary>
     /// <remarks>
     /// <para>Purpose: Aggressive, balanced, cautious.</para>
@@ -83,7 +92,7 @@ public static class SeatResolution
 
     /// <summary>Picks the home of one seat.</summary>
     /// <remarks>
-    /// <para>Purpose: A named home must exist and must not be taken. A seat that names no home gets the first one that no earlier seat has.</para>
+    /// <para>Purpose: A named home must exist and must not be taken. A seat that names no home gets the first one that no earlier seat has, and Antarctica only when nothing else is left.</para>
     /// <para>When to use: By <see cref="Resolve"/>.</para>
     /// <para>Expected outcome: The home, which is added to the used set.</para>
     /// </remarks>
@@ -106,7 +115,9 @@ public static class SeatResolution
         }
         else
         {
-            chosen = map.Homes.FirstOrDefault(home => !used.Contains(home.Id))
+            HomeRegion[] free = [.. map.Homes.Where(home => !used.Contains(home.Id))];
+            chosen = free.FirstOrDefault(home => !string.Equals(home.Id, CitylessHomeId, StringComparison.Ordinal))
+                ?? free.FirstOrDefault()
                 ?? throw new ArgumentException($"{map.Profile.DisplayName} has no home region left for another side.");
         }
 

@@ -1,4 +1,5 @@
 using AgentWars.Core.Commanders;
+using AgentWars.Core.Maps;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
@@ -76,11 +77,12 @@ public static class MatchRunner
     /// </remarks>
     /// <param name="options">The parsed options.</param>
     /// <param name="seats">The seat list made from the options.</param>
+    /// <param name="map">The map of the match.</param>
     /// <exception cref="ArgumentOutOfRangeException">The options hold a turn count below 1.</exception>
-    internal static HostSession CreateSession(RunnerOptions options, SeatList seats)
+    internal static HostSession CreateSession(RunnerOptions options, SeatList seats, GameMap map)
     {
         var pool = new CommanderPool(new ScriptedCommander(ThinkingTime), ConsultationDeadline);
-        return new HostSession(seats, options.Turns, pool, new SeededRandomSource(options.Seed));
+        return new HostSession(map, seats, options.Turns, pool, new SeededRandomSources(), options.Seed);
     }
 
     /// <summary>Runs a session with one in-process scripted player for each given seat.</summary>
@@ -91,13 +93,14 @@ public static class MatchRunner
     /// </remarks>
     /// <param name="session">A session that has not started.</param>
     /// <param name="ownSeats">The human seats to play in this process, possibly none.</param>
+    /// <param name="map">The map the players use to plan.</param>
     /// <param name="stop">Ends the match early when cancelled, and is cancelled here when the match ends.</param>
     /// <exception cref="OperationCanceledException">The match was cancelled.</exception>
     /// <exception cref="InvalidOperationException">The host rejected a player's request.</exception>
     /// <exception cref="IOException">The session closed a player's connection before the match ended.</exception>
-    internal static async Task<int> PlayAsync(HostSession session, IEnumerable<Seat> ownSeats, CancellationTokenSource stop)
+    internal static async Task<int> PlayAsync(HostSession session, IEnumerable<Seat> ownSeats, GameMap map, CancellationTokenSource stop)
     {
-        Task<GameState> running = session.RunAsync(stop.Token);
+        Task<MatchState> running = session.RunAsync(stop.Token);
         List<Task> tasks = [running];
         try
         {
@@ -105,7 +108,7 @@ public static class MatchRunner
             {
                 InProcessConnection connection = InProcessConnection.Create();
                 await session.AttachAsync(connection.HostEnd, stop.Token).ConfigureAwait(false);
-                tasks.Add(LoggedPlayer.PlayAsync(connection.ClientEnd, seat.Id, stop.Token));
+                tasks.Add(LoggedPlayer.PlayAsync(connection.ClientEnd, seat.Id, _ => map, stop.Token));
             }
 
             await foreach (Task task in Task.WhenEach(tasks).ConfigureAwait(false))
@@ -134,7 +137,8 @@ public static class MatchRunner
     private static async Task<int> RunLocalAsync(RunnerOptions options, CancellationToken cancellationToken)
     {
         SeatList seats = SeatList.Create(options.Seats);
+        GameMap map = await PackFolders.LoadAsync(options, options.MapId).ConfigureAwait(false);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        return await PlayAsync(CreateSession(options, seats), seats.Seats.Where(seat => seat.Kind == SeatKind.Human), stop).ConfigureAwait(false);
+        return await PlayAsync(CreateSession(options, seats, map), seats.Seats.Where(seat => seat.Kind == SeatKind.Human), map, stop).ConfigureAwait(false);
     }
 }

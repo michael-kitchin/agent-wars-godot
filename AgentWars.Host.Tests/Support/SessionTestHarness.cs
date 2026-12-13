@@ -1,4 +1,5 @@
 using AgentWars.Core.Commanders;
+using AgentWars.Core.Maps;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -62,21 +63,35 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <para>Expected outcome: The session is running when it returns.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="map">The map of the match.</param>
     /// <param name="seatCode">One letter for each seat in order: H for human, A for AI.</param>
     /// <param name="turnLimit">The number of turns to play.</param>
-    /// <param name="seed">The seed of the random source.</param>
+    /// <param name="seed">The seed of the match.</param>
     /// <param name="topology">How clients reach the session, or null for in process.</param>
     /// <param name="commander">The commander for AI seats, or null for a quick scripted one.</param>
-    public SessionTestHarness(string seatCode, int turnLimit = 10, uint seed = 1, ITestTopology? topology = null, ICommander? commander = null)
+    /// <param name="prepare">Changes the opening state before the session starts, or null to leave it.</param>
+    public SessionTestHarness(GameMap map, string seatCode, int turnLimit = 10, uint seed = 1, ITestTopology? topology = null, ICommander? commander = null, Func<MatchState, MatchState>? prepare = null)
     {
+        Map = map;
         Seats = SeatsFor(seatCode);
         _topology = topology ?? new InProcessTopology();
         var pool = new CommanderPool(commander ?? new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromMilliseconds(commander is null ? 5000 : 100));
-        Session = new HostSession(Seats, turnLimit, pool, new SeededRandomSource(seed));
+        var random = new SeededRandomSources();
+        MatchState opening = new HostedMatch(map, Seats, seed, random).State;
+        Session = new HostSession(Seats, turnLimit, pool, new HostedMatch(map, prepare?.Invoke(opening) ?? opening, random));
         _topology.Start(Session, Token);
         _sessionStop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_sessionStop.Token));
     }
+
+    /// <summary>The map of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test build legal moves and run scripted players on the same map.</para>
+    /// <para>When to use: When a test needs the map.</para>
+    /// <para>Expected outcome: The map the harness was given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public GameMap Map { get; }
 
     /// <summary>The seats of the match.</summary>
     /// <remarks>
@@ -103,7 +118,7 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <para>Expected outcome: Completes when the match ends or is cancelled.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public Task<GameState> Running { get; }
+    public Task<MatchState> Running { get; }
 
     /// <summary>The test's cancellation token.</summary>
     /// <remarks>
@@ -169,8 +184,8 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <exception cref="InvalidOperationException">The host rejected the player.</exception>
     /// <exception cref="IOException">The connection ended before the match did.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public async Task<SeatView> PlayAsync(int seatNumber) =>
-        await ScriptedPlayer.PlayAsync(await ConnectAsync(), new SeatId(seatNumber), Token);
+    public async Task<MatchView> PlayAsync(int seatNumber) =>
+        await ScriptedPlayer.PlayAsync(await ConnectAsync(), new SeatId(seatNumber), _ => Map, Token);
 
     /// <summary>Finds the phase of one seat in a view update.</summary>
     /// <remarks>

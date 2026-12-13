@@ -81,6 +81,26 @@ public sealed class SeatResolutionTests
         Assert.Equal(["home1", "home2", "home3"], seats.Select(seat => seat.Home.Id));
     }
 
+    /// <summary>A seat with no home gets Antarctica only when nothing else is left, and a seat may still name it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Antarctica is the first home of the global map and has no cities, so a match with default homes would end on turn 1.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The other homes go first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AntarcticaIsTheLastDefaultHome()
+    {
+        GameMap map = TestMaps.Create();
+        map = map with { Homes = [map.Homes[0] with { Id = "Antarctica" }, map.Homes[1], map.Homes[2]] };
+
+        ImmutableArray<MatchSeat> byDefault = Resolve(map, new(SeatKind.Human), new(SeatKind.Ai), new(SeatKind.Ai));
+        ImmutableArray<MatchSeat> named = Resolve(map, new(SeatKind.Human, "Antarctica"), new(SeatKind.Ai));
+
+        Assert.Equal(["home2", "home3", "Antarctica"], byDefault.Select(seat => seat.Home.Id));
+        Assert.Equal(["Antarctica", "home2"], named.Select(seat => seat.Home.Id));
+    }
+
     /// <summary>A named home that an earlier seat was given by default is a duplicate.</summary>
     /// <remarks>
     /// <para>Purpose: Seats are handled once, in order.</para>

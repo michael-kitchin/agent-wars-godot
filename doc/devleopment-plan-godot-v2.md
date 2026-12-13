@@ -86,7 +86,7 @@ Milestone names stay the same, because other documents refer to them.
 
 | Step | Milestones | Starts when | Ends when |
 |---|---|---|---|
-| Groundwork | G0, G1 and G2.1 | Built | The reference matches are recorded and the mockups are playtested. Neither holds up the start of step 1 |
+| Groundwork | G0, G1 and G2.1 | Built | Two recorded matches stand in for the three finished reference matches, and the mockups are playtested. Neither holds up the start of step 1 |
 | 1. Port the core | G2.2, G2.3 and G3 | Now | The core parity gate passes |
 | 2. Prove the map | G2.4 | G2.2 is done, then alongside the rest of step 1 | The map check passes, including the user's acceptance |
 | 3. Build the client and release it | G4 to G8 | Steps 1 and 2 have both ended, and the check that joins them passes | The first release is out and has passed its playtest (G8) |
@@ -117,7 +117,6 @@ Milestone names stay the same, because other documents refer to them.
 
 | Task | Needed by |
 |---|---|
-| Record the three reference matches (G0.1), read them for anything private, and add them to `reference/recordings/` | Core 2. The ported tests are enough to start without them |
 | Create an OpenRouter key with a spending limit, choose an inexpensive model, and approve the real AI-only matches | Core 4 |
 | Judge the map's look, exaggeration and projection (G2.4) | The end of step 2 |
 | Run the mockup playtest (G1.2) | The start of G4 |
@@ -145,7 +144,7 @@ The full design is in [architecture-v1.md](architecture-v1.md), and the multipla
 
 **Goal:** Freeze the reference, harvest the data only it can produce, and learn the Godot .NET toolchain on a throwaway project.
 
-**What you'll have at the end of G0:** A frozen, tagged reference build with recorded reference matches and golden data; a working Godot 4.7 .NET toolchain with Cursor rules and MCP servers; and a first set of agent-effectiveness numbers.
+**What you'll have at the end of G0:** A frozen, tagged reference build with two recorded matches and golden data; a working Godot 4.7 .NET toolchain with Cursor rules and MCP servers; and a first set of agent-effectiveness numbers.
 
 ### Milestone G0.1: Reference Freeze and Golden Data
 
@@ -154,7 +153,16 @@ The full design is in [architecture-v1.md](architecture-v1.md), and the multipla
 1. **Pin the reference.** The reference is tag `v3.10.3`, which has the same rules and prompts as 3.10.2 and adds full-detail recording. The leftover 3.10.2 execution plan has already been moved out of `.spec/`. From here on, fix Electron bugs only when they would corrupt reference data or embarrass a public match.
 2. **Extend the match recorder where parity needs it.** The recorder already writes frames per strategic turn and tactical beat, the committed orders of every owner, consultation summaries, and combat dice for playback (reference `doc/match-recording.md`). Add what the port's verification needs and the recorder lacks: every random draw in order (not only combat dice), each seat's view at the turn start, and every consultation's full briefing text and reply.
 3. **Export golden data.** From h3-js: `latLngToCell` for a few hundred sample points, and boundaries, children, rings, local IJ and grid paths for the cells of the global map and two regional maps. The reference's production code imports 18 h3-js functions, including three directed-edge functions used for range perimeters; cover each one.
-4. **Record reference matches.** At least one global and two regional matches with three or more sides, covering sealift and airlift, missiles, air strikes on each infrastructure type, fortifications, mercenaries, agreements and messages, and at least one tactical battle of each kind (human and AI-only).
+4. **Use two recorded matches.** On December 12, 2026 the user chose to use matches that don't have an end instead of recording three finished ones. There are two full-detail recordings of global matches with four AI sides: one with fog off and 14 resolved turns, and one with fog on and 13. `reference/recordings/` holds small extracts of both, with no prompt, reply or message. `recording:coverage` rejects a match without an end, so that check is no longer required.
+
+   What the recordings don't cover is checked by other means:
+
+   - **A regional map, a human seat, pursuit, desertion, rehire and dismissal:** matches and passes exported from the running reference (`reference/strategic-rules/`), and ported tests.
+   - **A human battle, air strikes on airports and seaports, and an air drop under fog:** ported tests and exported results, when those rules are ported.
+   - **Several human seats:** the port's own tests.
+   - **The end of a match:** the tests of the win rules, because neither recording is finished.
+
+   A difference that nobody can explain is a bug. One that is explained and harmless may be written down and kept, because the user doesn't need the port to repeat every calculation of the Electron version. This never allows an expected value to be changed, or a comparison loosened, to hide a difference that isn't explained.
 
 **Hypothesis:** Each recorded turn holds everything the documents say a turn's outcome depends on. Check it against the reference combat rules and AI documents input by input before freezing.
 
@@ -165,7 +173,7 @@ The full design is in [architecture-v1.md](architecture-v1.md), and the multipla
 - **Reference build.** 3.10.3 adds the opt-in full-detail recording (`AGENT_WARS_RECORD_FULL_DETAIL`), the `recording:coverage` check and the `golden:h3` export, and the reference is pinned to it.
 - **Golden data.** The h3-js golden files are in `reference/h3/`, described in [reference/README.md](../reference/README.md).
 - **Input audit.** It is the section What a Turn's Outcome Depends On in the reference's `doc/match-recording.md`. It found no unrecorded input that changes a result.
-- **Still to do.** Play the three reference matches by following the reference's `doc/reference-matches.md`, check them with `recording:coverage`, and put them in `reference/recordings/`.
+- **Matches.** The user chose two recorded matches that have no end in place of three finished ones (December 12, 2026). Extracts of both are in `reference/recordings/`, and what they don't cover is listed under the fourth build item above.
 
 ### Milestone G0.2: Godot .NET Learning Project
 
@@ -313,7 +321,7 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 
 ### Outcome of G3.1
 
-**Outcome so far (December 12, 2026):** The core can load every map, start a match on it for two to six seats, and decide at the end of each turn who is knocked out and who has won. The host still plays the stub game and does not use any of it yet. The measurements for Core 1 are under Relative Size, in Measured at Core 1.
+**Outcome so far (December 12, 2026):** The core can load every map, start a match on it for two to six seats, and decide at the end of each turn who is knocked out and who has won. The measurements for Core 1 are under Relative Size, in Measured at Core 1.
 
 - **Maps.** `GameMapLoader` reads the global map and all 23 regions straight from the committed zips into an immutable `GameMap`: classified terrain, features, home regions, birth countries and origin areas. Each map has its own maximum number of sides, six on the global map and one for each side group on a regional map, and a new match refuses a count outside two to that maximum. Weather, road and rail are not read yet ([terrain-pipeline.md](terrain-pipeline.md)).
 - **Randomness.** `IRandomSources` gives one stream for each purpose, with seeded, unseeded and replay versions. The replay version has no recording to run with yet ([architecture-v1.md](architecture-v1.md), Randomness as Built).
@@ -323,7 +331,26 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 - **Compared with the reference itself, not with recorded turns.** `reference/scenarios/` holds the 24 maps that the reference loads and the 35 matches it starts, exported by running its own engine. All 24 maps and all 35 starts match, hex by hex and unit by unit, with every birth field and the control map, and no case is exempt. A start has no turn in it, so this proves the start and nothing after it. One reference answer, the order of two equally distant hexes in Central Thailand, is kept as a named constant until the parity gate.
 - **Size.** About 6,350 lines of core code and 4,400 lines of tests in the core and host test projects, both including the comments that the rules require.
 - **Ported tests.** The reference tests ported are the 16 of `endOfTurnOutcomeRules`, the 10 of `homeControlProgress`, the 8 of `tacticalBirthCountry`, the 5 of `initialFlexAirSlot`, the 5 of `unitBirthCellSelection`, the 3 of `endOfTurnOutcome` and the request, share, city hex and ranking cases of `victoryRules`, with the seat and home cases of `newMatchSeats`, the placement cases of `regionScenarioSeeding` and `initialPlacementSides`, and the home spawning case of `sideGroupSeed`. The beat limit and sight cue cases and the case that refuses two humans are left out, because the beat limit and sight cues are not built and several humans are allowed.
-- **Left for later.** Moving the host onto `MatchState`, orders, movement and combat between `BeginResolution` and `FinishTurn`, fog and the views, the rest of the knockout consequences, regenerating any pack (after the parity gate), and a playtest of five and six sides.
+- **Left for later.** Combat between `BeginResolution` and `FinishTurn`, regenerating any pack (after the parity gate), and a playtest of five and six sides. G3.2 then added orders, movement, fog, the views and most of the other knockout consequences, and moved the host onto `MatchState`.
+
+### Outcome of G3.2
+
+**Outcome so far (December 12, 2026):** The core plays a whole strategic turn, and the host plays a real match on any map for human and AI seats in one process or several. Units do not fight yet, because combat belongs to G3.3.
+
+- **Rules.** Movement over land masses and sea with armor stops and sea access, routes over several turns, standing orders, fog of war for each seat, control, production with caps and credits, fortifications, mercenaries with payroll and desertion, and the knockout consequences are ported, except those for AI memory and agreements. `StrategicTurn` resolves a turn from standing orders and explicit moves. What differs from the reference is in [combat-rules-v4.md](combat-rules-v4.md), Differences From the Reference.
+- **Compared with the reference itself.** `reference/strategic-rules/` holds the movement, route, production and whole-turn results of the running reference. Three exported matches (the global match with three AI seats, and `northern_america` with and without fog) play every turn, including every scripted move of every seat, to the same state. All 27 turns of the two recorded matches agree too, from the units left after combat and movement to the end of the turn. What these comparisons leave out is in [architecture-v1.md](architecture-v1.md), Limits of the Whole-Turn Comparison.
+- **Seat edits and views.** A seat edits its standing orders, queues and hires, and each seat is sent a `MatchView` that holds only what it may see. A test strips what a view may show and checks that no other seat's unit ID is left. An unknown unit and another seat's unit get the same refusal text.
+- **The host.** `HostedMatch` is the only class that changes the state, and the stub game is deleted with its types and tests. A human's Ready with a bad move is refused as a whole, an AI plan loses its bad rows one by one, and a knocked-out seat is not waited for. The socket line limit rose to 1 MB. Every hosted match is small, has fog on and ends when one side is left or the turn limit passes.
+- **The console program.** `--map` and `--data` pick the map and the pack folder. A line that cannot be played ends with the usage line and exit code 2 before any large pack is read, and the two-process tests play `western_europe`.
+- **Scripted play.** One shared plan marches infantry toward hexes the seat does not hold and keeps one hex building. It finds no move on islands such as the Caribbean, so the tests use `western_europe`.
+- **Left for later.** Combat, air power, weather, the AI's own order rules and prompts, the match options of the host, the Pause on disconnect option, saving, and a playtest of five and six sides.
+
+### To Settle in G3.5
+
+Two points from G3.2 wait for the AI commanders:
+
+- **An AI move to the unit's own hex.** The reference drops such a move as `already arrived` (`explicitMoveAlreadyArrivedReason`), so the unit's standing order still runs that turn. The port currently treats it as a hold, as it does for a human, and the standing order does not move the unit. Settle this when the AI commanders' order rules are ported.
+- **AI operations need their own comparison.** The exported global match in `reference/strategic-rules/` was made with the reference's end-of-turn AI operations (`advanceOperationsAfterTurn`) switched off, so it says nothing about them. Export or record turns that have operations when they are ported.
 
 ### How the Core Is Checked
 
@@ -331,11 +358,13 @@ Three checks, in the order they become available:
 
 1. **Ported tests.** The reference has about 730 test files, all for its engine and shared code. Port the ones that cover a slice with that slice, unchanged in meaning. Leave one out only with a recorded reason, such as a test that reads TypeScript source text or checks an Electron detail.
 2. **Golden data.** pocketken.H3 must match h3-js on every golden case, or each mismatch needs a verified workaround.
-3. **Recorded turns.** These wait for the reference matches from G0.1. Until those exist, say that a slice passes its ported tests only. Do not report it as matching the reference.
+3. **Recorded and exported turns.** The port must reach the results of the two recorded matches in `reference/recordings/` and those exported from the running reference in `reference/strategic-rules/`. Where a slice has neither, say that it passes its ported tests only. Do not report it as matching the reference.
 
-Replay each recorded reference turn with its recorded draws and compare movement, control, production, casualties, infrastructure and briefing text exactly, with briefing text compared after whitespace normalization. Briefings are compared section by section from Core 3 on, and whole at Core 4, because they also cover messages, agreements and battles. The briefing comparison is the single most important check: AI behavior depends on it, and drift there is invisible in play.
+Compare movement, control, production, casualties, infrastructure and briefing text exactly, with briefing text compared after whitespace normalization. Until combat is ported (G3.3), compare a recorded turn in two parts: while the seats plan, and after combat and movement. Units die between the two.
 
-**Several humans.** The recordings have at most one human seat, so they cannot check the rules that change for several. Write tests for those from [multiplayer-v1.md](multiplayer-v1.md). With one human seat or none, briefings and prompts must match the reference exactly, including its wording for "the player." Use the new wording only when a match has more than one human.
+Briefings are compared section by section from Core 3 on, and whole at Core 4, because they also cover messages, agreements and battles. The briefing comparison is the single most important check: AI behavior depends on it, and drift there is invisible in play.
+
+**Several humans.** The recordings have no human seat, and the exported matches have at most one, so they cannot check the rules that change for several. Write tests for those from [multiplayer-v1.md](multiplayer-v1.md). With one human seat or none, briefings and prompts must match the reference exactly, including its wording for "the player." Use the new wording only when a match has more than one human.
 
 **Five and six sides.** The reference stops at four, so these matches have no recordings either. Test them against the rules for any number of sides, and never let them change a result or a prompt for two to four.
 
@@ -347,7 +376,7 @@ Replay each recorded reference turn with its recorded draws and compare movement
 
 Step 1 ends when:
 
-1. The verification suite passes for every reference turn, or each remaining mismatch is a documented correction.
+1. The verification suite passes for every turn of the recorded matches and every exported result, or each remaining mismatch is documented and explained.
 2. pocketken.H3 matches h3-js on the golden set, or every mismatch has a verified workaround.
 3. The console runner completes AI-only matches on the global map and at least five regional maps with two to four sides. They also complete with five and six sides on the global map and on one regional map that allows six. Scripted commanders must finish all of them first. The final run uses a real, inexpensive model on the user's limited key, after the user's go-ahead, and includes one six-sided match.
 4. A match saved at any point, including mid-battle, reloads and finishes with the same final state as an uninterrupted run, with AI replies replayed from the consultation log.

@@ -79,3 +79,24 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Home loss, knockouts and win rules | 3 | 0 | 2 | 0 | |
 | Turn lifecycle and all-human matches | 3 | 0 | 1 | 0 | |
 | Remaining documents | 0 | 0 | 1 | 0 | |
+
+## G3.2 Movement, Fog and Production
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Movement, production and turn results exported from the reference | 0 | 0 | 0 | 0 | |
+| Two recorded matches and the documents that required three | 0 | 0 | 0 | 0 | |
+| Movement traits and sea access | 0 | 0 | 0 | 0 | |
+| One-turn moves | 1 | 0 | 0 | 0 | |
+| Routes | 2 | 0 | 0 | 0 | |
+| Match state with orders, production and intel | 0 | 0 | 0 | 0 | |
+| Fog for each seat | 3 | 0 | 0 | 0 | |
+| Standing orders | 2 | 0 | 1 | 0 | |
+| Build queues | 1 | 0 | 0 | 0 | |
+| Control and production | 4 | 0 | 1 | 0 | |
+| Mercenaries and knockouts | 3 | 0 | 0 | 0 | |
+| A whole turn | 4 | 0 | 1 | 0 | |
+| Seat edits and seat views | 4 | 0 | 0 | 0 | |
+| The host plays the real match and the stub is deleted | 6 | 0 | 2 | 0 | |
+| The console runner plays a real map | 0 | 0 | 0 | 0 | |
+| Remaining documents | 0 | 0 | 0 | 0 | |

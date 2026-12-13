@@ -16,10 +16,10 @@ public sealed class TwoProcessMatchTests
     /// <remarks>
     /// <para>Purpose: Turns a hang into a failure.</para>
     /// <para>When to use: Used by each test.</para>
-    /// <para>Expected outcome: Thirty seconds.</para>
+    /// <para>Expected outcome: A minute, which leaves time to load the map in each process.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly TimeSpan MatchLimit = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan MatchLimit = TimeSpan.FromSeconds(60);
 
     /// <summary>Plays three seat lists across processes.</summary>
     /// <remarks>
@@ -41,7 +41,7 @@ public sealed class TwoProcessMatchTests
         List<ChildProcess> processes = [];
         try
         {
-            ChildProcess host = ChildProcess.Start("host", "--port", "0", "--seats", seats);
+            ChildProcess host = ChildProcess.Start("host", "--port", "0", "--seats", seats, "--map", "western_europe");
             processes.Add(host);
             string port = (await host.WaitForLineAsync("Listening on port ", limit.Token))["Listening on port ".Length..].Trim();
             string[] seatNumbers = joiners.Split(',');

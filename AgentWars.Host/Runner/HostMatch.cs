@@ -1,4 +1,5 @@
 using AgentWars.Core.Logging;
+using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Sessions;
@@ -31,14 +32,15 @@ internal static class HostMatch
     {
         GameLog.Debug("Hosting on port {0}", options.Port);
         SeatList seats = SeatList.Create(options.Seats);
-        HostSession session = MatchRunner.CreateSession(options, seats);
+        GameMap map = await PackFolders.LoadAsync(options, options.MapId).ConfigureAwait(false);
+        HostSession session = MatchRunner.CreateSession(options, seats, map);
         using var listener = new SocketListener(options.Port);
         GameLog.Info("Listening on port {0}", listener.Port);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Task accepting = AcceptAllAsync(listener, session, stop);
         try
         {
-            return await MatchRunner.PlayAsync(session, seats.Seats.Where(seat => seat.Kind == SeatKind.Human).Take(1), stop).ConfigureAwait(false);
+            return await MatchRunner.PlayAsync(session, seats.Seats.Where(seat => seat.Kind == SeatKind.Human).Take(1), map, stop).ConfigureAwait(false);
         }
         finally
         {

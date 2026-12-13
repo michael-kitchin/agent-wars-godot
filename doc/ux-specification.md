@@ -90,7 +90,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 |---|---|---|
 | Map surface (`map-surface.md`) | Own viewport; basemap, hex layers and units drawn from the per-seat view. Tilted 3D camera over exaggerated relief, with terrain hints and hovering coin tokens (see Map Look and Camera below) | Camera framing and the selected hex use this seat's color and units. Last-known enemy markers come from this seat's view |
 | Map overlays (`map-overlays.md`) | Drawn in the map viewport; the 180° deviation is fixed rather than carried over | Other humans' queued orders are never drawn. Sight-cue lines only while observing |
-| Hex tooltips (`hex-tooltips.md`) | Shared tooltip layer | Control line names seats by name; "Unknown" under this seat's fog |
+| Hex tooltips (`hex-tooltips.md`) | Shared tooltip layer | Control line names seats by name; "Unknown" only for a hex that this seat has not explored and that is in no home region; an explored hex out of sight shows its current controller and fortifications |
 | Stack callout (`stack-callout.md`) | Popup layer | Toggles only on this seat's units. Rows read "{side} · {unit}" with 3+ seats, as in the reference |
 | Build popup (`build-popup.md`) | Popup layer | This seat's production hexes only |
 | Multi-hex build popup (`multi-hex-build-popup.md`) | Popup layer | None |

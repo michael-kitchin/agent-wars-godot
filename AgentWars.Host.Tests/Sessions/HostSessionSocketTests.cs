@@ -15,7 +15,7 @@ namespace AgentWars.Host.Tests.Sessions;
 /// <para>Expected outcome: All tests pass.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-public sealed class HostSessionSocketTests
+public sealed class HostSessionSocketTests(MapFixture maps) : IClassFixture<MapFixture>
 {
     /// <summary>Seat lists played over sockets.</summary>
     /// <remarks>
@@ -37,7 +37,7 @@ public sealed class HostSessionSocketTests
     [Theory]
     [MemberData(nameof(SeatCodes))]
     public async Task PlaysTenTurnsOverSockets(string seatCode) =>
-        await HostSessionSeatListTests.CheckTenTurnsAsync(seatCode, new SocketTopology());
+        await HostSessionSeatListTests.CheckTenTurnsAsync(maps.Map, seatCode, new SocketTopology());
 
     /// <summary>The hidden-state check over sockets.</summary>
     /// <remarks>
@@ -48,7 +48,7 @@ public sealed class HostSessionSocketTests
     /// </remarks>
     [Fact]
     public async Task NoClientReceivesAnotherSeatsUnitsOverSockets() =>
-        await HostSessionHiddenStateTests.CheckNoLeakAsync(new SocketTopology());
+        await HostSessionHiddenStateTests.CheckNoLeakAsync(maps.Map, new SocketTopology());
 
     /// <summary>A client claims a seat and then sends a line that is not a message.</summary>
     /// <remarks>
@@ -61,7 +61,7 @@ public sealed class HostSessionSocketTests
     public async Task ClientThatSendsGarbageIsDroppedAndTheMatchContinues()
     {
         var topology = new SocketTopology();
-        await using var harness = new SessionTestHarness("HH", turnLimit: 3, topology: topology);
+        await using var harness = new SessionTestHarness(maps.Map, "HH", turnLimit: 3, topology: topology);
         using var raw = new TcpClient();
         await raw.ConnectAsync(IPAddress.Loopback, topology.Port, harness.Token);
         await raw.GetStream().WriteAsync(Encoding.UTF8.GetBytes("{\"kind\":\"claimSeat\",\"seat\":\"seat1\"}\nthis is not json\n"), harness.Token);
