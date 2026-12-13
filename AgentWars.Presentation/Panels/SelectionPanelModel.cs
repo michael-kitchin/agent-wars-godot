@@ -273,7 +273,7 @@ public sealed class SelectionPanelModel
 
     /// <summary>Builds the chips of the panel's hex.</summary>
     /// <remarks>
-    /// <para>Purpose: Terrain, then Home, "{side} home" or Neutral, each only when it applies.</para>
+    /// <para>Purpose: Terrain (only on an explored hex, as the reference tells no terrain of an unexplored one), then Home, "{side} home" or Neutral, each only when it applies.</para>
     /// <para>When to use: By <see cref="Create"/>.</para>
     /// <para>Expected outcome: The chips.</para>
     /// <para>Exceptions: None.</para>
@@ -285,7 +285,11 @@ public sealed class SelectionPanelModel
         ImmutableArray<PanelChip>.Builder chips = ImmutableArray.CreateBuilder<PanelChip>();
         if (input.Map.Hexes.TryGetValue(cell, out StrategicHex? hex))
         {
-            chips.Add(new PanelChip("terrain", hex.Terrain.ToString()));
+            if (input.Board.IsExplored(cell))
+            {
+                chips.Add(new PanelChip("terrain", hex.Terrain.ToString()));
+            }
+
             if (hex.Role == HexRole.NeutralBorder)
             {
                 chips.Add(new PanelChip("neutral", "Neutral"));

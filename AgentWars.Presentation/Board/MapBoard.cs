@@ -76,7 +76,7 @@ public sealed class MapBoard
         _explored = view.HexSightings.Select(sighting => sighting.Cell).ToFrozenSet();
         Piles = piles;
         _pileByCell = piles.ToFrozenDictionary(pile => pile.Cell);
-        Marks = MarksFor(map, view);
+        Marks = MarksFor(map, view, IsExplored);
         LastSeen = viewer is null ? [] : LastSeenFor(view, piles, _visible);
     }
 
@@ -214,19 +214,9 @@ public sealed class MapBoard
     /// <param name="cell">The hex.</param>
     public bool IsExplored(HexCell cell) => !_fog || _explored.Contains(cell);
 
-    /// <summary>Tells whether a hex is drawn fogged.</summary>
-    /// <remarks>
-    /// <para>Purpose: Fog is grayed and darkened, and units there are not current.</para>
-    /// <para>When to use: When coloring a hex or deciding whether an order may start there.</para>
-    /// <para>Expected outcome: True when fog is on and the viewer does not see the hex now. Always false for every side.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="cell">The hex.</param>
-    public bool IsFogged(HexCell cell) => _fog && !_visible.Contains(cell);
-
     /// <summary>Gives how a hex is drawn on the ground.</summary>
     /// <remarks>
-    /// <para>Purpose: Joins terrain color, the territory border, the home line, fog and selection into one look. The ground is never tinted.</para>
+    /// <para>Purpose: Joins terrain color, the territory border, the home line, whether the hex is explored, and selection into one look. The ground is never tinted.</para>
     /// <para>When to use: For every hex when a view arrives, and when the selected hex changes.</para>
     /// <para>Expected outcome: The terrain's color. A hex whose controller the seat knows has a border in the controller's map color, or in the Neutral outline color for Neutral. A home hex always has a border, gray when nobody holds it or the seat does not know, and a dashed line in its seat's map color, or dark gray when several homes share it.</para>
     /// <para>Exceptions: None.</para>
@@ -235,12 +225,13 @@ public sealed class MapBoard
     /// <param name="selected">Whether it is the selected hex.</param>
     public CellLook LookOf(HexCell cell, bool selected)
     {
-        RgbColor ground = _map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.ColorOf(hex.Terrain) : TerrainPalette.OffMap;
+        bool explored = IsExplored(cell);
+        RgbColor ground = !_map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.OffMap : explored ? TerrainPalette.ColorOf(hex.Terrain) : TerrainPalette.Unexplored;
         bool known = _controllers.TryGetValue(cell, out Owner controller);
         ImmutableArray<SeatId> homes = _homeSeats.GetValueOrDefault(cell, []);
         if (!known && homes.IsEmpty)
         {
-            return new CellLook(ground, default, 0.0, IsFogged(cell), selected);
+            return new CellLook(ground, default, 0.0, explored, selected);
         }
 
         RgbColor border = !known ? UnknownBorder : SeatPalettes.Of(controller).Outline;
@@ -250,7 +241,7 @@ public sealed class MapBoard
         }
 
         RgbColor home = homes.Length == 1 ? SeatPalettes.Of(homes[0]).Map : SharedHome;
-        return new CellLook(ground, border, 1.0, IsFogged(cell), selected, home, !homes.IsEmpty);
+        return new CellLook(ground, border, 1.0, explored, selected, home, !homes.IsEmpty);
     }
 
     /// <summary>Lists the seats whose home holds each home hex.</summary>
@@ -320,7 +311,8 @@ public sealed class MapBoard
     /// </remarks>
     /// <param name="map">The map.</param>
     /// <param name="view">The view.</param>
-    private static ImmutableArray<HexMarks> MarksFor(GameMap map, MatchView view)
+    /// <param name="explored">Whether a hex is explored. An unexplored hex has no marks, because the ticks would tell its urban cells.</param>
+    private static ImmutableArray<HexMarks> MarksFor(GameMap map, MatchView view, Func<HexCell, bool> explored)
     {
         Dictionary<HexCell, HexInfrastructure> damaged = view.Damage.ToDictionary(damage => damage.Cell, damage => damage.Infrastructure);
         Dictionary<HexCell, int> fortified = view.Fortifications.ToDictionary(item => item.Cell, item => item.Count);
@@ -328,6 +320,11 @@ public sealed class MapBoard
         ImmutableArray<HexMarks>.Builder marks = ImmutableArray.CreateBuilder<HexMarks>();
         foreach (StrategicHex hex in map.Hexes.Values)
         {
+            if (!explored(hex.Cell))
+            {
+                continue;
+            }
+
             HexInfrastructure start = hex.Infrastructure;
             int count = fortified.GetValueOrDefault(hex.Cell);
             if (start.UrbanCells == 0 && start.Airports == 0 && start.Seaports == 0 && count == 0)

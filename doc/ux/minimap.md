@@ -12,7 +12,7 @@ Shown in a match, at the map's top left, 12 px in from the edges, as in the refe
 
 ## Information Displayed
 
-- An overview of the whole map from straight above, 280 by 200 px: the terrain in the colors of the main map, with simple shading from the heights. It shows no territory, fog or units, as in the reference, and does not follow the relief setting beyond the heights' shading.
+- An overview of the whole map from straight above, 280 by 200 px: the terrain in the colors of the main map, with simple shading from the heights, and the neutral land of the main map on a hex that this seat has not explored. It shows no territory, fog or units, as in the reference, and does not follow the relief setting beyond the heights' shading.
 - The outline of the camera's footprint, 2 px wide in `#5a7090`. Where it crosses the edge of the global map, it is cut and drawn in both parts. It is hidden while the camera shows the whole map.
 - A collapse button on the overview's upper-left corner, 32 px square, with a chevron that points up while the minimap shows and down while it is collapsed.
 - A button on the overview's lower-left corner, the same size, that shows or hides a row of five tabs under the overview: Weather, Tech, Control, Production and Legend. Each tab is 56 by 58 px, with an 18 px icon above a 9 px label. The row is hidden at first.

@@ -50,7 +50,7 @@ public static class CellLookTable
         for (int index = 0; index < looks.Count; index++)
         {
             int at = (index + 1) * 4;
-            bytes[at] = looks[index].Fogged ? (byte)255 : (byte)0;
+            bytes[at] = looks[index].Explored ? (byte)0 : (byte)255;
             bytes[at + 1] = looks[index].Selected ? (byte)255 : (byte)0;
             bytes[at + 2] = 255;
             bytes[at + 3] = 255;

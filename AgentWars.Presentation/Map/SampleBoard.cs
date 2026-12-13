@@ -19,7 +19,7 @@ public readonly record struct SampleCoin(HexCell Cell, int Count, int Side);
 
 /// <summary>Made-up board content for trying the map.</summary>
 /// <remarks>
-/// <para>Purpose: This is sample content for trying the map, and seat views replace it. It is the same every time and uses no random numbers. Territory is the hexes of the first four home regions, one color each: #115E59, #C2410C, #2563EB and #9D174D, with fewer sides when the map has fewer homes. Other land has no side. Fog covers every hex more than three steps from a hex of the first side.</para>
+/// <para>Purpose: This is sample content for trying the map, and seat views replace it. It is the same every time and uses no random numbers. Territory is the hexes of the first four home regions, one color each: #115E59, #C2410C, #2563EB and #9D174D, with fewer sides when the map has fewer homes. Other land has no side. Every hex more than three steps from a hex of the first side is unexplored.</para>
 /// <para>When to use: Until real views drive the map.</para>
 /// <para>Expected outcome: Two calls for the same map give equal boards.</para>
 /// <para>Exceptions: None.</para>
@@ -63,14 +63,14 @@ public sealed class SampleBoard
     /// </remarks>
     /// <param name="map">The map.</param>
     /// <param name="sides">The side index of each territory hex.</param>
-    /// <param name="fogged">The hexes under fog.</param>
+    /// <param name="unexplored">The hexes that count as unexplored.</param>
     /// <param name="coins">The sample coins.</param>
     /// <param name="route">The sample route.</param>
-    private SampleBoard(GameMap map, ImmutableDictionary<HexCell, int> sides, ImmutableHashSet<HexCell> fogged, ImmutableArray<SampleCoin> coins, ImmutableArray<HexCell> route)
+    private SampleBoard(GameMap map, ImmutableDictionary<HexCell, int> sides, ImmutableHashSet<HexCell> unexplored, ImmutableArray<SampleCoin> coins, ImmutableArray<HexCell> route)
     {
         Map = map;
         Sides = sides;
-        Fogged = fogged;
+        Unexplored = unexplored;
         Coins = coins;
         Route = route;
     }
@@ -111,14 +111,14 @@ public sealed class SampleBoard
     /// </remarks>
     public ImmutableDictionary<HexCell, int> Sides { get; }
 
-    /// <summary>The hexes under fog.</summary>
+    /// <summary>The hexes that count as unexplored.</summary>
     /// <remarks>
     /// <para>Purpose: Everything more than three steps from the first side.</para>
     /// <para>When to use: By <see cref="Looks"/> and tests.</para>
     /// <para>Expected outcome: Empty when the map has no homes.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ImmutableHashSet<HexCell> Fogged { get; }
+    public ImmutableHashSet<HexCell> Unexplored { get; }
 
     /// <summary>The side colors.</summary>
     /// <remarks>
@@ -148,7 +148,7 @@ public sealed class SampleBoard
             }
         }
 
-        ImmutableHashSet<HexCell> fogged = [];
+        ImmutableHashSet<HexCell> unexplored = [];
         if (map.Homes.Length > 0)
         {
             HashSet<HexCell> clear = [];
@@ -157,10 +157,10 @@ public sealed class SampleBoard
                 clear.UnionWith(HexGrid.Disk(origin, ClearSteps));
             }
 
-            fogged = [.. map.Hexes.Keys.Where(cell => !clear.Contains(cell))];
+            unexplored = [.. map.Hexes.Keys.Where(cell => !clear.Contains(cell))];
         }
 
-        return new SampleBoard(map, sides.ToImmutable(), fogged, CoinsFor(map), RouteFor(map));
+        return new SampleBoard(map, sides.ToImmutable(), unexplored, CoinsFor(map), RouteFor(map));
     }
 
     /// <summary>Gives the steep and flat test hexes of a map.</summary>
@@ -257,7 +257,7 @@ public sealed class SampleBoard
 
     /// <summary>Gives the look of each cell of a surface.</summary>
     /// <remarks>
-    /// <para>Purpose: Ground from the terrain, the side's tint, fog and selection.</para>
+    /// <para>Purpose: Ground from the terrain, the side's tint, whether it is explored, and selection.</para>
     /// <para>When to use: When a map loads, and again for the flags when the selection changes.</para>
     /// <para>Expected outcome: One look for each cell, in the same order.</para>
     /// <para>Exceptions: None.</para>
@@ -271,7 +271,7 @@ public sealed class SampleBoard
         {
             RgbColor ground = Map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.ColorOf(hex.Terrain) : TerrainPalette.OffMap;
             bool held = Sides.TryGetValue(cell, out int side) && side < colors.Length;
-            return new CellLook(ground, held ? colors[side] : default, held ? TintStrength : 0.0, Fogged.Contains(cell), selected == cell);
+            return new CellLook(ground, held ? colors[side] : default, held ? TintStrength : 0.0, !Unexplored.Contains(cell), selected == cell);
         })];
     }
 }

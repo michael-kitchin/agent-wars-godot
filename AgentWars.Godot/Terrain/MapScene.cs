@@ -50,6 +50,9 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     private readonly List<IGroundLayer> _layers = [];
 
+    /// <summary>The trees, which an unexplored hex does not have.</summary>
+    private readonly TreeLayer _trees = new();
+
     /// <summary>The content that the scene was built from.</summary>
     /// <remarks>
     /// <para>Purpose: Gives the looks, route and description.</para>
@@ -102,11 +105,10 @@ internal sealed partial class MapScene : Node3D
         _terrain.Build(content.Images, content.Ground);
         _picker = new SurfacePicker(content.Ground.Surface);
         var looks = content.Looks(null);
-        var offMap = new CellLook(TerrainPalette.OffMap, default, 0.0, false, false);
+        var offMap = new CellLook(TerrainPalette.OffMap, default, 0.0, true, false);
         _looks = new CellLookLayer(_terrain.Material!, CellLookTable.EncodeColors(looks, offMap), CellLookTable.EncodeFlags(looks));
-        var trees = new TreeLayer();
-        trees.Build(_terrain, content.ForestCells, content.KeepFree);
-        _layers.Add(trees);
+        _trees.Build(_terrain, content.ForestCells, content.KeepFree);
+        _layers.Add(_trees);
         if (content.Proof is ProofContent proof)
         {
             var layer = new ProofLayer(_terrain, proof) { Name = "Proof" };
@@ -133,8 +135,15 @@ internal sealed partial class MapScene : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="looks">One look for each surface cell, in surface order.</param>
-    public void ApplyLooks(IReadOnlyList<CellLook> looks) =>
-        _looks.Update(CellLookTable.EncodeColors(looks, new CellLook(TerrainPalette.OffMap, default, 0.0, false, false)), CellLookTable.EncodeFlags(looks));
+    public void ApplyLooks(IReadOnlyList<CellLook> looks)
+    {
+        System.Collections.Immutable.ImmutableArray<HexCell> cells = _content.Ground.Surface.Cells;
+        _trees.Hide([.. cells.Where((_, index) => index < looks.Count && !looks[index].Explored)]);
+        ApplyTable(looks);
+    }
+
+    private void ApplyTable(IReadOnlyList<CellLook> looks) =>
+        _looks.Update(CellLookTable.EncodeColors(looks, new CellLook(TerrainPalette.OffMap, default, 0.0, true, false)), CellLookTable.EncodeFlags(looks));
 
     /// <summary>Sets the color of the selected hex's outline.</summary>
     /// <remarks>

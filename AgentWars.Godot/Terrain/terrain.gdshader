@@ -12,7 +12,7 @@ uniform sampler2D cell_numbers : filter_nearest, repeat_enable;
 // then the territory border color with 1 as alpha when the hex has a border,
 // then the home line color with 1 as alpha on a home hex.
 uniform sampler2D cell_colors : source_color, filter_nearest;
-// One row: fog in red, selection in green, and 1 in blue when the cell is on the map.
+// One row: 1 in red when the seat has not explored the cell, selection in green, and 1 in blue when the cell is on the map.
 uniform sampler2D cell_flags : filter_nearest;
 uniform float height_scale;
 // The selected hex's outline, in the viewing seat's map color.
@@ -189,11 +189,12 @@ void fragment() {
 	vec4 home = texelFetch(cell_colors, ivec2(number, 2), 0);
 	vec4 flags = texelFetch(cell_flags, ivec2(number, 0), 0);
 
-	// Order: ground or water, the thin hex edge, fog, the territory border, the home line, then the selection.
-	vec3 color = mix(ground, vec3(0.025, 0.13, 0.36), water);
+	// Order: ground or water, the thin hex edge, the territory border, the home line, then the selection.
+	// An unexplored cell has a neutral land and a pale sea, as the reference's base map shows under it.
+	vec3 sea = mix(vec3(0.025, 0.13, 0.36), vec3(0.55, 0.69, 0.80), flags.r);
+	vec3 color = mix(ground, sea, water);
 	color = flags.b > 0.5 ? color : vec3(dot(color, vec3(0.333))) * 0.7;
 	color = mix(color, vec3(0.04, 0.05, 0.07), line * 0.85);
-	color = mix(color, mix(color, vec3(0.35, 0.37, 0.40), 0.3) * 0.62, flags.r);
 	color = mix(color, side.rgb, side.a * border_band * 0.75);
 	color = mix(color, home.rgb, home.a * dash * side.a);
 	color = mix(color, selection_color, ring * selected_near * 0.95);

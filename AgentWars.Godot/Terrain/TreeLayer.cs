@@ -31,6 +31,14 @@ internal sealed class TreeLayer : IGroundLayer
     /// <para>Expected outcome: One entry for each multimesh.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    private TerrainView? _terrain;
+
+    private ImmutableArray<HexCell> _forestCells = [];
+
+    private ImmutableArray<HexCell> _keepFree = [];
+
+    private HashSet<HexCell> _hidden = [];
+
     private readonly List<(MultiMeshInstance3D Node, ImmutableArray<WorldPoint> Trees)> _groups = [];
 
     /// <summary>Places the trees and adds the multimeshes to their columns.</summary>
@@ -45,6 +53,43 @@ internal sealed class TreeLayer : IGroundLayer
     /// <param name="keepFree">The cells whose center keeps no tree, because a coin may stand there.</param>
     public void Build(TerrainView terrain, ImmutableArray<HexCell> forestCells, ImmutableArray<HexCell> keepFree)
     {
+        _terrain = terrain;
+        _forestCells = forestCells;
+        _keepFree = keepFree;
+        Populate(new HashSet<HexCell>());
+    }
+
+    /// <summary>Plants the trees again without those of some hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Trees tell the terrain class, so a hex that the seat has not explored has none.</para>
+    /// <para>When to use: When a view arrives, with the unexplored hexes. It does nothing when the set is the one already drawn.</para>
+    /// <para>Expected outcome: Only the trees of the other hexes stand.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hidden">The hexes whose trees are left out.</param>
+    public void Hide(HashSet<HexCell> hidden)
+    {
+        if (_terrain is null || hidden.SetEquals(_hidden))
+        {
+            return;
+        }
+
+        foreach ((MultiMeshInstance3D node, _) in _groups)
+        {
+            node.GetParent()?.RemoveChild(node);
+            node.QueueFree();
+        }
+
+        _groups.Clear();
+        Populate(hidden);
+    }
+
+    private void Populate(HashSet<HexCell> hidden)
+    {
+        _hidden = hidden;
+        TerrainView terrain = _terrain!;
+        ImmutableArray<HexCell> forestCells = [.. _forestCells.Where(cell => !hidden.Contains(cell))];
+        ImmutableArray<HexCell> keepFree = _keepFree;
         MapSurface surface = terrain.Ground!.Surface;
         SurfaceFrame frame = surface.Frame;
         HashSet<HexCell> coinCells = [.. keepFree];

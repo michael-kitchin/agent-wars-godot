@@ -148,26 +148,27 @@ public sealed class MinimapPainterTests
         Assert.Equal(((int)Math.Round(off.R * 0.7), (int)Math.Round(off.G * 0.7), (int)Math.Round(off.B * 0.7)), Pixel(image, 0, 20));
     }
 
-    /// <summary>Fog does not change the minimap.</summary>
+    /// <summary>An unexplored hex has the neutral ground on the minimap.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's minimap shows no fog, territory or units, only the terrain.</para>
+    /// <para>Purpose: The minimap shows no class of terrain that the seat has not explored, and no fog.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: The same pixel with and without fog.</para>
+    /// <para>Expected outcome: A different pixel from the one without fog, because the unexplored hex has the neutral ground.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void FogLeavesTheMinimapAlone()
+    public void TheMinimapHidesTheTerrainOfUnexploredHexes()
     {
         GameMap map = _maps.Map("western_europe");
         MapBoard foggy = BoardOf(map, true);
-        HexCell hidden = map.Hexes.Keys.First(foggy.IsFogged);
-        HexCell other = map.Hexes.Keys.First(cell => cell != hidden);
-        MapSurface surface = Surface([hidden, other], (_, _) => 100.0);
+        MapBoard open = BoardOf(map, false);
+        HexCell hidden = map.Hexes.Keys.First(cell => !foggy.IsExplored(cell));
+        MapSurface surface = Surface([hidden, map.Hexes.Keys.First(cell => cell != hidden)], (_, _) => 100.0);
 
-        (int fogR, int fogG, int fogB) = Pixel(MinimapPainter.Paint(surface, foggy), 10, 20);
-        (int openR, int openG, int openB) = Pixel(MinimapPainter.Paint(surface, BoardOf(map, false)), 10, 20);
+        MinimapImage fog = MinimapPainter.Paint(surface, foggy);
+        MinimapImage all = MinimapPainter.Paint(surface, open);
 
-        Assert.Equal((openR, openG, openB), (fogR, fogG, fogB));
+        Assert.Equal(TerrainPalette.Unexplored, foggy.LookOf(hidden, false).Ground);
+        Assert.NotEqual(Pixel(all, 10, 20), Pixel(fog, 10, 20));
     }
 
     /// <summary>A slope that falls toward the south-east is lighter than flat ground.</summary>

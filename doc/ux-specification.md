@@ -153,9 +153,9 @@ The reference's five cross-cutting documents are port documents now, written for
 
 The map has three layers, from the ground up. Boards 3 and 4 show them on the strategic map and in a battle. How they're built is in [architecture-v1.md](architecture-v1.md), Map Rendering.
 
-**Relief.** The ground is raised from real elevation and exaggerated, so mountains and valleys read at a glance. The amount differs by scale: strong on the global map, less on regional maps, and slight in battles. Hex borders, territory borders and fog lie on the raised ground.
+**Relief.** The ground is raised from real elevation and exaggerated, so mountains and valleys read at a glance. The amount differs by scale: strong on the global map, less on regional maps, and slight in battles. Hex borders and territory borders lie on the raised ground.
 
-**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are dark, nearly opaque lines with no jagged steps at any zoom. Fog grays and darkens a hex but leaves its terrain readable, and its territory border too when this seat knows who controls it.
+**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are dark, nearly opaque lines with no jagged steps at any zoom. A hex has one of two looks, as in the reference: explored, with its full terrain color whether or not this seat sees it now, and unexplored, with a neutral pale land and pale sea like the reference's base map and nothing that tells its terrain class (no color, trees, urban or rubble marks, airport or seaport marks, fortification ticks or terrain name). The thin hex edge, the territory borders and home lines that this seat knows, and the selection outline show on both. There is no gray fog. Fog still decides which units show, and last-seen coins fade by age. With fog off, and while watching every side, every hex is explored.
 
 **Territory.** Thick borders in the controlling seat's map color follow the raised ground, with a dashed inner line around home hexes, as in the reference. Whole hexes are not tinted, so the terrain keeps its own colors. The exact rule is in [ux/map-surface.md](ux/map-surface.md).
 

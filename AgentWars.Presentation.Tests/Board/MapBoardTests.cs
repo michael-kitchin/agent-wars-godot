@@ -104,11 +104,11 @@ public sealed class MapBoardTests
         Assert.True(pile.Count >= 2);
     }
 
-    /// <summary>The opening view of a seat draws the seat's own units and fog.</summary>
+    /// <summary>The opening view of a seat draws the seat's own units and explores around them.</summary>
     /// <remarks>
-    /// <para>Purpose: With fog on, the viewer's own hexes are clear and far hexes are fogged.</para>
+    /// <para>Purpose: With fog on, the viewer's own hexes are clear and far hexes are unexplored and have the neutral ground.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Every own unit is in a pile, its hex is not fogged, and some hex is fogged.</para>
+    /// <para>Expected outcome: Every own unit is in a pile, its hex is explored, and some hex is not.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -118,8 +118,10 @@ public sealed class MapBoardTests
         MatchView view = OpeningMatch.ViewOf(map, OpeningMatch.Start(map, true, SeatKind.Human, SeatKind.Ai, SeatKind.Ai), 1);
         MapBoard board = MapBoard.Create(map, view, new SeatId(1));
         Assert.All(view.Own.Units, unit => Assert.NotNull(board.PileAt(unit.Cell)));
-        Assert.All(view.Own.Units, unit => Assert.False(board.IsFogged(unit.Cell)));
-        Assert.Contains(map.Hexes.Keys, cell => board.IsFogged(cell));
+        Assert.All(view.Own.Units, unit => Assert.True(board.IsExplored(unit.Cell)));
+        Assert.Contains(map.Hexes.Keys, cell => !board.IsExplored(cell));
+        Assert.All(map.Hexes.Keys.Where(board.IsExplored), cell => Assert.Equal(TerrainPalette.ColorOf(map.Hexes[cell].Terrain), board.LookOf(cell, false).Ground));
+        Assert.All(map.Hexes.Keys.Where(cell => !board.IsExplored(cell)), cell => Assert.Equal(TerrainPalette.Unexplored, board.LookOf(cell, false).Ground));
         Assert.All(board.Piles.SelectMany(pile => pile.Units).Where(unit => unit.Owner == Owner.Of(new SeatId(1))), unit => Assert.NotNull(unit.OriginCode));
     }
 
@@ -127,7 +129,7 @@ public sealed class MapBoardTests
     /// <remarks>
     /// <para>Purpose: An observer of every side must see every unit and never read the view's seat.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: All units are in piles, nothing is fogged, and nothing is last seen.</para>
+    /// <para>Expected outcome: All units are in piles, every hex is explored, and nothing is last seen.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -137,7 +139,7 @@ public sealed class MapBoardTests
         MatchState state = OpeningMatch.Start(map, true, SeatKind.Ai, SeatKind.Ai, SeatKind.Ai);
         MapBoard board = MapBoard.Create(map, AllSidesView.For(map, state), null);
         Assert.Equal(state.Units.Length, board.Piles.Sum(pile => pile.Count));
-        Assert.DoesNotContain(map.Hexes.Keys, cell => board.IsFogged(cell));
+        Assert.All(map.Hexes.Keys, cell => Assert.True(board.IsExplored(cell)));
         Assert.Empty(board.LastSeen);
         Assert.Null(board.Viewer);
     }

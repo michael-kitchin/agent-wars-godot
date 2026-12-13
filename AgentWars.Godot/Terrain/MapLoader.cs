@@ -108,7 +108,7 @@ internal static class MapLoader
             map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.ColorOf(hex.Terrain) : TerrainPalette.OffMap,
             default,
             0.0,
-            false,
+            true,
             selected == cell)),
     ];
 

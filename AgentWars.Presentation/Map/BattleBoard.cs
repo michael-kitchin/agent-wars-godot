@@ -89,6 +89,6 @@ public sealed class BattleBoard
             _map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) ? TerrainPalette.ColorOf(tactical.Terrain) : TerrainPalette.OffMap,
             default,
             0.0,
-            !_core.Contains(cell),
+            _core.Contains(cell),
             selected == cell))];
 }

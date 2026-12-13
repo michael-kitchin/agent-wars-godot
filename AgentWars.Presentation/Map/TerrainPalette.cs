@@ -20,6 +20,15 @@ public static class TerrainPalette
     /// </remarks>
     public static RgbColor OffMap { get; } = RgbColor.FromHex("52565C");
 
+    /// <summary>The ground color of a hex that the seat has not explored.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference fills only explored hexes, so an unexplored hex shows the pale land of its base map. This is that land, a little darker so the 3D light does not wash it out.</para>
+    /// <para>When to use: As the ground of an unexplored hex.</para>
+    /// <para>Expected outcome: A pale warm gray with no terrain class in it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static RgbColor Unexplored { get; } = RgbColor.FromHex("D9D6CC");
+
     /// <summary>Gives the ground color of a terrain kind.</summary>
     /// <remarks>
     /// <para>Purpose: The palette lookup.</para>
