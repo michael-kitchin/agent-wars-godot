@@ -196,3 +196,4 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | The operational map, and the map, route and distance tools | 3 | 3 | 0 | 0 | |
 | Assessment and combat estimates | 1 | 1 | 0 | 0 | |
 | The tool list and the tool runner | 0 | 0 | 0 | 0 | |
+| Postures and campaigns by land | 2 | 0 | 2 | 0 | |

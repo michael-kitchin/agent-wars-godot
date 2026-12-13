@@ -30,6 +30,6 @@ internal static class ExportedWorkspace
         ExportedAiStep step = ExportedConsultations.Consultations(match).First();
         MatchState state = AiStates.Build(map, start, names, step.Before);
         SeatId seat = state.Seats[Array.IndexOf(names, step.Json.GetProperty("seat").GetString() ?? string.Empty)].Id;
-        return new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat), seat);
+        return new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat, false), seat);
     }
 }

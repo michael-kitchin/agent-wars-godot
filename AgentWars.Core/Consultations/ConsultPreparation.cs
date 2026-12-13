@@ -1,3 +1,4 @@
+using AgentWars.Core.Campaigns;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
@@ -16,9 +17,9 @@ namespace AgentWars.Core.Consultations;
 /// </remarks>
 public static class ConsultPreparation
 {
-    /// <summary>Refreshes the standing orders of the seat and expires its notes.</summary>
+    /// <summary>Refreshes the standing orders of the seat, expires its notes and resolves its campaign.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports the reference's order: orders first, then notes.</para>
+    /// <para>Purpose: Ports the reference's order: orders first, then notes, then the campaign objective when the orders group is on.</para>
     /// <para>When to use: Called before a consultation's workspace is opened.</para>
     /// <para>Expected outcome: The prepared state.</para>
     /// <para>Exceptions: An argument null exception when the map or the state is missing.</para>
@@ -26,12 +27,14 @@ public static class ConsultPreparation
     /// <param name="map">The loaded map</param>
     /// <param name="state">The match state</param>
     /// <param name="seat">The seat that is consulted</param>
-    public static MatchState Prepare(GameMap map, MatchState state, SeatId seat)
+    /// <param name="ordersEnabled">Whether the orders group is on for this consultation</param>
+    public static MatchState Prepare(GameMap map, MatchState state, SeatId seat, bool ordersEnabled)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
         GameLog.Debug("Preparing the consultation of {0} on turn {1}", seat, state.TurnNumber);
         MatchState refreshed = StandingOrderRefresh.Apply(map, state, Owner.Of(seat));
-        return refreshed.WithSeat(seat, own => own with { Memory = own.Memory with { Entries = MemoryBook.ExpireAndTrigger(own.Memory.Entries, refreshed.TurnNumber) } });
+        MatchState expired = refreshed.WithSeat(seat, own => own with { Memory = own.Memory with { Entries = MemoryBook.ExpireAndTrigger(own.Memory.Entries, refreshed.TurnNumber) } });
+        return ordersEnabled ? CampaignObjectiveFlow.ResolveForSeat(map, expired, seat) : expired;
     }
 }

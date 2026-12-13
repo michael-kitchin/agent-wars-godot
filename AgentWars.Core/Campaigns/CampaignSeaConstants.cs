@@ -62,4 +62,58 @@ public static partial class CampaignSeaConstants
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const int LiftCancelCooldownTurns = 10;
+
+    /// <summary>The most sea steps that a city may be from the force to count as reachable by sea</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the number in one place, as the reference does.</para>
+    /// <para>When to use: Read by the sea rules.</para>
+    /// <para>Expected outcome: 16.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int MaxSeaSteps = 16;
+
+    /// <summary>The sea steps within which a stored sea target stays reachable</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the number in one place, as the reference does.</para>
+    /// <para>When to use: Read by the sea rules.</para>
+    /// <para>Expected outcome: 30.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int SeaReachLimitSteps = 30;
+
+    /// <summary>The most ports tested for a sea route</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the number in one place, as the reference does.</para>
+    /// <para>When to use: Read by the sea rules.</para>
+    /// <para>Expected outcome: 3.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int SeaPortLimit = 3;
+
+    /// <summary>The most cities tested for a sea route</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the number in one place, as the reference does.</para>
+    /// <para>When to use: Read by the sea rules.</para>
+    /// <para>Expected outcome: 16.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int SeaCityTestLimit = 16;
+
+    /// <summary>The most landing hexes tested for each port</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the number in one place, as the reference does.</para>
+    /// <para>When to use: Read by the sea rules.</para>
+    /// <para>Expected outcome: 3.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int SeaLandingTestLimit = 3;
+
+    /// <summary>The most land steps from a landing hex to the target</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the number in one place, as the reference does.</para>
+    /// <para>When to use: Read by the sea rules.</para>
+    /// <para>Expected outcome: 6.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int LiftLandingMaxSteps = 6;
 }

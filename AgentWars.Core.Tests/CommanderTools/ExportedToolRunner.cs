@@ -62,7 +62,7 @@ internal static partial class ExportedToolRunner
                 string seatName = step.Json.GetProperty("seat").GetString() ?? string.Empty;
                 MatchState state = AiStates.Build(map, start, names, step.Before);
                 SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
-                var workspace = new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat), seat);
+                var workspace = new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat, false), seat);
                 foreach (ExportedToolCall call in group.OrderBy(candidate => candidate.Index))
                 {
                     count++;

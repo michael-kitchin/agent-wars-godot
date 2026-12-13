@@ -16,6 +16,15 @@ namespace AgentWars.Core.Outcomes;
 /// </remarks>
 public static class CityHexes
 {
+    /// <summary>The city hexes a side may hold and still count as close to knockout</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>NEAR_KNOCKOUT_MAX_CITY_HEXES</c>.</para>
+    /// <para>When to use: When the campaign favors the cities of a side that is nearly out.</para>
+    /// <para>Expected outcome: 5.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int NearKnockoutMax = 5;
+
     /// <summary>Counts the city hexes of each seat.</summary>
     /// <remarks>
     /// <para>Purpose: Goes through the control map and counts the hexes whose current urban count is above 0.</para>
