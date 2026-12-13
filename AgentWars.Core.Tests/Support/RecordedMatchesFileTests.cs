@@ -59,9 +59,9 @@ public sealed class RecordedMatchesFileTests
     [Fact]
     public void TheExtractsHoldNoForbiddenText()
     {
-        string folder = Path.Combine(AppContext.BaseDirectory, "RecordedMatches");
+        string[] folders = [Path.Combine(AppContext.BaseDirectory, "RecordedMatches"), Path.Combine(AppContext.BaseDirectory, "RecordedCombat")];
         string[] forbidden = ["\\", "@", "http", "prompt", "message", "nickname", "apiKey", "Users"];
-        foreach (string file in Directory.GetFiles(folder, "*.gz"))
+        foreach (string file in folders.SelectMany(folder => Directory.GetFiles(folder, "*.gz")))
         {
             using var gzip = new System.IO.Compression.GZipStream(File.OpenRead(file), System.IO.Compression.CompressionMode.Decompress);
             using var buffer = new MemoryStream();

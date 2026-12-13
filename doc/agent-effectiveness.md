@@ -100,3 +100,9 @@ The agents that built this milestone did not record their build-fix and runtime-
 | The host plays the real match and the stub is deleted | 6 | 0 | 2 | 0 | |
 | The console runner plays a real map | 0 | 0 | 0 | 0 | |
 | Remaining documents | 0 | 0 | 0 | 0 | |
+
+## G3.3 Combat and Air Power
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Combat facts of the two recorded matches | 0 | 0 | 0 | 0 | |

@@ -93,7 +93,7 @@ When you add a project, script, or check, add its command to this section.
 
 `reference/strategic-rules/` holds the movement, route, production and whole-turn results of the running reference. Write it again the same way, with `node export-strategic-rules.cjs <output folder>` in the same compiled copy. It takes about six minutes.
 
-`reference/recordings/` holds extracts of two recorded matches. Copy the recorded `.agentwars` files into a scratch folder first, and run `node extract-recorded-turns.cjs <output folder> <name>=<copy> ...` with Node 24 on the copies. The extractor reads no prompt, reply or message, and the matches themselves are never committed.
+`reference/recordings/` holds extracts of two recorded matches. Copy the recorded `.agentwars` files into a scratch folder first, and run `node extract-recorded-turns.cjs <output folder> <name>=<copy> ...` with Node 24 on the copies. The extractor reads no prompt, reply or message, and the matches themselves are never committed. `reference/recordings/combat/` holds their combat facts: run `node extract-recorded-combat.cjs <output folder> <name>=<copy> ...` the same way.
 
 ### Map Packs
 
