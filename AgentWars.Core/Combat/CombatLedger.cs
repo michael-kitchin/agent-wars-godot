@@ -1,0 +1,101 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Randomness;
+using AgentWars.Core.State;
+
+namespace AgentWars.Core.Combat;
+
+/// <summary>The record of one turn's combat while it is resolved.</summary>
+/// <remarks>
+/// <para>Purpose: The only mutable object of the resolution. It holds the state as it changes, the turn's one dice source, and the rolls, losses and fortification losses so far.</para>
+/// <para>When to use: Created by the turn's combat step and never leaves the method that resolves the turn.</para>
+/// <para>Expected outcome: Filled in order by the steps of the turn.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="map">The map.</param>
+/// <param name="state">The state at the start of the combat.</param>
+/// <param name="draws">The turn's combat stream.</param>
+internal sealed class CombatLedger(GameMap map, MatchState state, IRandomSource draws)
+{
+    /// <summary>The map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rules read printed counts from it.</para>
+    /// <para>When to use: By every step.</para>
+    /// <para>Expected outcome: The map of the match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public GameMap Map { get; } = map;
+
+    /// <summary>The state as the combat changes it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each step reads it and replaces it.</para>
+    /// <para>When to use: By every step.</para>
+    /// <para>Expected outcome: The current state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MatchState State { get; set; } = state;
+
+    /// <summary>The turn's dice.</summary>
+    /// <remarks>
+    /// <para>Purpose: One stream for the whole turn, so the draw order matches the reference.</para>
+    /// <para>When to use: By every roll and pick.</para>
+    /// <para>Expected outcome: The dice over the combat stream.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CombatDice Dice { get; } = new(draws);
+
+    /// <summary>The air dice rolled so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: Strikes and anti-air.</para>
+    /// <para>When to use: By the air steps.</para>
+    /// <para>Expected outcome: In the order they were rolled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public List<DieRoll> AirDice { get; } = [];
+
+    /// <summary>The ranged dice rolled so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ranged attacks, return fire and counter-fire.</para>
+    /// <para>When to use: By the ranged step.</para>
+    /// <para>Expected outcome: In the order they were rolled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public List<DieRoll> RangedDice { get; } = [];
+
+    /// <summary>The melee dice rolled so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: Melee and siege rolls.</para>
+    /// <para>When to use: By the melee step.</para>
+    /// <para>Expected outcome: In the order they were rolled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public List<DieRoll> MeleeDice { get; } = [];
+
+    /// <summary>The units lost so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reports read it.</para>
+    /// <para>When to use: By every step that removes a unit.</para>
+    /// <para>Expected outcome: In the order of the losses.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public List<UnitLoss> Losses { get; } = [];
+
+    /// <summary>The infrastructure destroyed so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reports read it.</para>
+    /// <para>When to use: By every step that destroys infrastructure.</para>
+    /// <para>Expected outcome: In the order of the damage.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public List<InfrastructureLoss> InfrastructureLosses { get; } = [];
+
+    /// <summary>The fortified cells lost in each hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Becomes the fortification reports, in cell order.</para>
+    /// <para>When to use: By <see cref="FortificationCombat"/>.</para>
+    /// <para>Expected outcome: Counts above zero.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SortedDictionary<HexCell, int> FortificationsLost { get; } = [];
+}
