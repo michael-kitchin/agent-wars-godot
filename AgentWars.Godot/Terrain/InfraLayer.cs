@@ -297,6 +297,7 @@ internal sealed class InfraLayer : IGroundLayer
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled,
+                BillboardKeepScale = true,
                 CullMode = BaseMaterial3D.CullModeEnum.Disabled,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
             };

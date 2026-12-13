@@ -166,7 +166,12 @@ void fragment() {
 
 	// The dashed home line lies 1.5 border widths inside the border and is half as wide.
 	// The cells at the four screen directions tell whether the pixel is in that band, which works at every zoom.
-	// The dashes are stripes of the screen, so they look alike on every edge: 2.6 line widths on, 1.8 off.
+	// The dashes run along the edge: the distance to the border changes fastest across the edge, so the
+	// screen direction of that change gives the way across, and the way along is its turn by a quarter.
+	// Each period is 4.4 line widths of the screen, 2.6 on and 1.8 off.
+	vec2 across_edge = vec2(dFdx(surface.g), dFdy(surface.g));
+	float across_length = length(across_edge);
+	vec2 along_edge = across_length > 1e-5 ? vec2(-across_edge.y, across_edge.x) / across_length : vec2(0.7071);
 	float dash = 0.0;
 	if (texelFetch(cell_colors, ivec2(number, 2), 0).a > 0.5) {
 		float outer = 0.0;
@@ -180,7 +185,7 @@ void fragment() {
 		}
 		float line_width = border_px * 0.5;
 		float period = 4.4 * line_width;
-		float stripe = step(fract(dot(FRAGCOORD.xy, vec2(0.7071)) / period), 2.6 / 4.4);
+		float stripe = step(fract(dot(FRAGCOORD.xy, along_edge) / period), 2.6 / 4.4);
 		dash = (outer > 0.5 && inner < 0.5) ? stripe : 0.0;
 	}
 

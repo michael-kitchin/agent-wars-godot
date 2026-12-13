@@ -46,6 +46,9 @@ internal sealed class UnitLayer : IGroundLayer
     /// <summary>The most coins drawn for one pile.</summary>
     private const int MaxCoins = 2;
 
+    /// <summary>The bold face of the count badge and the credits sign, as the reference's <c>bold 13px</c>.</summary>
+    private static readonly SystemFont BoldFont = new() { FontNames = new[] { "system-ui", "Segoe UI", "Segoe UI Symbol", "sans-serif" }, FontWeight = 700 };
+
     /// <summary>The terrain that coins stand on.</summary>
     private readonly TerrainView _terrain;
 
@@ -85,6 +88,36 @@ internal sealed class UnitLayer : IGroundLayer
     /// </remarks>
     /// <param name="terrain">The built terrain.</param>
     public UnitLayer(TerrainView terrain) => _terrain = terrain;
+
+    /// <summary>The turn of the coins' faces, in degrees around the vertical axis, that matches the camera.</summary>
+    private double _yaw;
+
+    /// <summary>The tilt that stands a coin up toward the camera, which looks down at 55 degrees.</summary>
+    private static readonly float Tilt = Mathf.DegToRad(90f - (float)CameraPose.TiltDegrees);
+
+    /// <summary>Turns every coin to face the camera.</summary>
+    /// <remarks>
+    /// <para>Purpose: A coin that lies flat is seen as a flat ellipse. The reference's marker is a round disk that faces the viewer, so the coin is tipped toward the camera.</para>
+    /// <para>When to use: When the camera turns, and after each view.</para>
+    /// <para>Expected outcome: The coins' faces look at the camera. Their hover and their shadows stay as they were.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="yawDegrees">The camera's turn around the vertical axis.</param>
+    public void Face(double yawDegrees)
+    {
+        if (yawDegrees == _yaw)
+        {
+            return;
+        }
+
+        _yaw = yawDegrees;
+        for (int index = 0; index < _used; index++)
+        {
+            _pool[index].Face(Facing());
+        }
+    }
+
+    private Vector3 Facing() => new(Tilt, Mathf.DegToRad((float)_yaw), 0f);
 
     /// <summary>Draws the piles and last-seen groups of a board.</summary>
     /// <remarks>
@@ -199,7 +232,7 @@ internal sealed class UnitLayer : IGroundLayer
         {
             WorldPoint at = frame.WorldAt(HexGrid.Center(group.Cell));
             CoinStack stack = Take(ref next, group.Cell, at.X, at.Z, frame);
-            stack.Set(_kit, LookOfOwner(board, group.Units[0].Owner, UnitCoinKit.NameOf(group.Units[0].Unit.Type), (float)group.Opacity, 1, group.Units.Length, false), true);
+            stack.Set(_kit, LookOfGroup(board, group), true);
         }
     }
 
@@ -235,12 +268,15 @@ internal sealed class UnitLayer : IGroundLayer
     /// <param name="alpha">How solid it is.</param>
     private static CoinLook LookOf(MapBoard board, UnitPile pile, float alpha)
     {
+        string symbol = pile.Units.Select(unit => unit.Type).Distinct().Skip(1).Any() ? "mixed" : UnitCoinKit.NameOf(pile.TopType);
+        bool hired = pile.Units.Any(unit => unit.IsMercenary);
+        int coins = Math.Min(pile.Count, MaxCoins);
         if (pile.IsMixed)
         {
-            return new CoinLook(MixedBody, RimWhite, "mixed", MixedGlyph, false, alpha, Math.Min(pile.Count, MaxCoins), pile.Count, pile.Units.Any(unit => unit.IsMercenary));
+            return new CoinLook(MixedBody, RimWhite, symbol, MixedGlyph, false, alpha, coins, pile.Count, hired);
         }
 
-        return LookOfOwner(board, pile.TopOwner, UnitCoinKit.NameOf(pile.TopType), alpha, Math.Min(pile.Count, MaxCoins), pile.Count, pile.Units.Any(unit => unit.IsMercenary));
+        return LookOfOwner(board, pile.TopOwner, symbol, alpha, coins, pile.Count, hired);
     }
 
     /// <summary>Gives the look of the coins of one owner.</summary>
@@ -262,6 +298,27 @@ internal sealed class UnitLayer : IGroundLayer
         SeatColors colors = SeatPalettes.Of(owner);
         bool neutral = owner.Seat is null;
         return new CoinLook(colors.Map, neutral ? colors.Text : RimWhite, symbol, neutral ? colors.Text : RimWhite, board.IsMirrored(owner), alpha, coins, count, hired);
+    }
+
+    /// <summary>Gives the look of a last-seen group.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's stale marker uses the mixed symbol when the types differ and the mixed fill when the owners do.</para>
+    /// <para>When to use: By <see cref="PlaceLastSeen"/>.</para>
+    /// <para>Expected outcome: A look at the group's fade.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="board">The board.</param>
+    /// <param name="group">The group.</param>
+    private static CoinLook LookOfGroup(MapBoard board, LastSeenGroup group)
+    {
+        string symbol = group.Units.Select(intel => intel.Unit.Type).Distinct().Skip(1).Any() ? "mixed" : UnitCoinKit.NameOf(group.Units[0].Unit.Type);
+        float alpha = (float)group.Opacity;
+        if (group.Units.Select(intel => intel.Owner).Distinct().Skip(1).Any())
+        {
+            return new CoinLook(MixedBody, RimWhite, symbol, MixedGlyph, false, alpha, 1, group.Units.Length, false);
+        }
+
+        return LookOfOwner(board, group.Units[0].Owner, symbol, alpha, 1, group.Units.Length, false);
     }
 
     private static float FadeStep(double opacity) => opacity >= 1.0 ? 1f : Math.Clamp((float)(Math.Round(opacity * 4.0) / 4.0), 0.25f, 0.75f);
@@ -365,6 +422,7 @@ internal sealed class UnitLayer : IGroundLayer
             column.AddChild(stack.Root);
         }
 
+        stack.Face(Facing());
         stack.Root.Visible = true;
         return stack;
     }
@@ -427,21 +485,23 @@ internal sealed class UnitLayer : IGroundLayer
             {
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
                 FontSize = 96,
-                PixelSize = 0.012f,
+                PixelSize = 0.019f,
                 NoDepthTest = true,
                 Modulate = Colors.Black,
                 OutlineModulate = Colors.White,
-                OutlineSize = 24,
+                OutlineSize = 18,
+                Font = BoldFont,
             });
             Root.AddChild(new Label3D
             {
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
                 FontSize = 96,
-                PixelSize = 0.012f,
+                PixelSize = 0.019f,
                 NoDepthTest = true,
                 Modulate = Colors.Black,
                 OutlineModulate = Colors.White,
-                OutlineSize = 24,
+                OutlineSize = 18,
+                Font = BoldFont,
                 Text = "\u00a4",
                 Visible = false,
             });
@@ -467,6 +527,43 @@ internal sealed class UnitLayer : IGroundLayer
         /// <para>Exceptions: None.</para>
         /// </remarks>
         public MeshInstance3D Ring { get; }
+
+        /// <summary>Turns the coins and their symbol to the camera.</summary>
+        /// <remarks>
+        /// <para>Purpose: Keeps the label, the credits sign and the selection ring where they are.</para>
+        /// <para>When to use: When the stack is placed and when the camera turns.</para>
+        /// <para>Expected outcome: The bodies, rims and symbol are rotated.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        /// <param name="rotation">The Euler angles.</param>
+        public void Face(Vector3 rotation)
+        {
+            _rotation = rotation;
+            for (int index = 0; index < Root.GetChildCount(); index++)
+            {
+                if (Root.GetChild(index) is MeshInstance3D mesh && mesh != Ring)
+                {
+                    mesh.Rotation = rotation;
+                }
+            }
+
+            PlaceSymbol();
+        }
+
+        private Vector3 _rotation;
+
+        private int _coinCount = 1;
+
+        /// <summary>Puts the symbol on the face of the top coin, along the coin's own normal.</summary>
+        private void PlaceSymbol()
+        {
+            var symbolNode = Root.GetChild<MeshInstance3D>(MaxCoins * 2);
+            int top = Math.Max(1, _coinCount) - 1;
+            float thickness = (float)TokenPlacement.Thickness;
+            var center = new Vector3(top * PileDx, (top * PileStep) + (thickness / 2f), top * PileDz);
+            Vector3 normal = Basis.FromEuler(_rotation) * Vector3.Up;
+            symbolNode.Position = center + (normal * ((thickness / 2f) + 0.03f));
+        }
 
         /// <summary>The hex that the stack stands in.</summary>
         /// <remarks>
@@ -521,9 +618,11 @@ internal sealed class UnitLayer : IGroundLayer
             var symbolNode = Root.GetChild<MeshInstance3D>(MaxCoins * 2);
             var badge = Root.GetChild<Label3D>((MaxCoins * 2) + 1);
             float top = ((coins - 1) * PileStep) + thickness + 0.02f;
-            symbolNode.Position = new Vector3((coins - 1) * PileDx, top, (coins - 1) * PileDz);
+            _coinCount = coins;
+            PlaceSymbol();
             symbolNode.MaterialOverride = kit.SymbolOf(symbol, glyph, alpha);
-            symbolNode.Scale = new Vector3(mirror ? -1f : 1f, 1f, 1f);
+            bool mixed = string.Equals(symbol, "mixed", StringComparison.Ordinal);
+            symbolNode.Scale = new Vector3((mirror && !mixed ? -1f : 1f) * (mixed ? 0.5f : 1f), 1f, mixed ? 0.5f : 1f);
             var money = Root.GetChild<Label3D>((MaxCoins * 2) + 2);
             money.Visible = hired;
             money.Position = new Vector3(0f, top + 0.6f, 0f);
