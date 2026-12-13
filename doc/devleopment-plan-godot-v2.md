@@ -1,6 +1,6 @@
 # Strategic Development Plan: Agent Wars Godot Port
 
-*Version 2.1, December 12, 2026. Reorganizes the remaining work of version 2.0 (December 10, 2026) into three steps. Version 2.0 superseded the Godot port plan v1.1 (September 2026). The filename keeps the project's historical spelling.*
+*Version 2.2, December 13, 2026. Puts a playable preview, shown in a video and released with the source, ahead of the full release. Version 2.1 (December 12, 2026) reorganized the remaining work of version 2.0 (December 10, 2026) into three steps. Version 2.0 superseded the Godot port plan v1.1 (September 2026). The filename keeps the project's historical spelling.*
 
 ---
 
@@ -16,6 +16,17 @@ Two decisions were made on December 10, 2026:
 A match may have any mix of human and AI seats, from two up to the map's maximum (six on the global map, three to six on a regional map), **including no AI seat at all** (made explicit on December 12, 2026).
 
 This plan replaces v1.1 because the reference game is roughly three times the size v1.1 planned for, and because multiplayer changes who owns the game state.
+
+### What Changed in Version 2.2
+
+The user wants to film the port beside the Electron build for YouTube and other platforms, and to publish the source and a playable build at about the same time. The finished game has the same scope. What changed is the order:
+
+- **A preview release comes first,** with its own section, The Preview Release. It is playable but not polished.
+- **The client starts now.** G4.1 runs beside the rest of the core, and no longer waits for the core parity gate.
+- **Battles, saves, charts, replay, networking and most of the polish come after the preview.**
+- **Builds are signed,** for the port and for the Electron build. Earlier versions of this plan shipped them unsigned.
+
+In the documents of this repository, "the first release" still means the full release (G8.3). The earlier build is always called the preview.
 
 ### What Changed in Version 2.1
 
@@ -87,17 +98,19 @@ Milestone names stay the same, because other documents refer to them.
 | Step | Milestones | Starts when | Ends when |
 |---|---|---|---|
 | Groundwork | G0, G1 and G2.1 | Built | Two recorded matches stand in for the three finished reference matches, and the mockups are playtested. Neither holds up the start of step 1 |
-| 1. Port the core | G2.2, G2.3 and G3 | Now | The core parity gate passes |
+| 1. Port the core | G2.2, G2.3 and G3 | Built up to G3.3, with G2.3 | The core parity gate passes. G3.7 and G3.8 come after the preview |
 | 2. Prove the map | G2.4 | G2.2 is done, then alongside the rest of step 1 | The map check passes, including the user's acceptance. It passed on December 12, 2026 |
-| 3. Build the client and release it | G4 to G8 | Steps 1 and 2 have both ended, and the check that joins them passes | The first release is out and has passed its playtest (G8) |
+| 3. Build the client and release it | G4 to G8 | Step 2 has ended and the check that joins the map with the host has passed, both on December 12, 2026. G4.1 starts now, beside step 1 | The preview is out first, then the first release, which has passed its playtest (G8) |
+
+The Preview Release, below, gives the order of work across steps 1 and 3.
 
 ### How a Step Runs
 
 - **One execution plan per step,** in `.spec`, divided into slices. It stays open until the step's last pull request. Detail the next few slices closely and the later ones lightly, then fill those in as the earlier ones land.
 - **One slice at a time within a step.** Port the reference's tests with the code they cover, make them pass, compare with the reference, have a fresh agent audit the result, and fix what it finds. Update the documents it changes, and write the port's copy of a reference document when [README.md](README.md) says its milestone needs one. A slice with an unexplained mismatch is not done.
-- **Steps 1 and 2 run on separate branches.** They meet only in the shared hex and map code from G2.2, so port that first.
+- **Two branches at a time.** One works on the core and the other on the client. They meet in the seat views, the host protocol and the documents. The core's branch owns changes to the first two. Whichever branch merges second takes the new `main`, and every test runs again on the combined code.
 - **No pause between slices or at core review points.** At each core review point, agents open a pull request and continue on a branch built on top of it. Fixes the user asks for go into the branch under review and are then carried into the later ones.
-- **Stop only when needed:** for a question only the user can answer, a mismatch the agents cannot explain, or work that depends on a check that has not passed. Step 3 waits for the core parity gate, the map check and the check that joins them.
+- **Stop only when needed:** for a question only the user can answer, a mismatch the agents cannot explain, or work that depends on a check that has not passed. The full release waits for the core parity gate. The preview waits only for the checks in its own section.
 - **Real model calls need the user's go-ahead.** Develop and test with scripted commanders and recorded replies, which cost nothing. Before the first real call, the user creates a separate OpenRouter key with a spending limit. Agents read it from the environment and never log or commit it.
 - **Every pull request is checked automatically** on Windows and Linux, from the first slice of G2.2. A slice with a failing check is not done. The checks need no model key, no Godot window and no elevation sources.
 - **Commits and pull requests still need the user's permission,** given for the run. Agents never merge, so a stack of open pull requests waits for the user, who merges them in order.
@@ -109,6 +122,7 @@ Milestone names stay the same, because other documents refer to them.
 | Core 1, after G2.2 and G3.1 | The copied map data and pipelines, ported geometry, maps, scenarios and the turn lifecycle, and the first measured porting rate |
 | Core 2, after G3.2 to G3.4 | Strategic rules, with headless turns compared with the reference |
 | Core 3, after G2.3 and G3.5 | Model calls and the AI commanders, with the briefing sections built so far compared with the reference. This is the largest review: the AI is about 65,000 of the engine's 140,000 lines |
+| Preview, before it is published | The build that will be filmed, the public repository's contents, and the signed download |
 | Core 4, after G3.6 to G3.8 | Messages, agreements, battles and saves, AI-only matches from the console, and the core parity gate |
 | Map, after G2.4 | A running map to pan, zoom, turn and click. Reviewed and accepted on December 12, 2026 |
 | Client, after each of G4 to G8 | A build to play |
@@ -117,14 +131,57 @@ Milestone names stay the same, because other documents refer to them.
 
 | Task | Needed by |
 |---|---|
-| Create an OpenRouter key with a spending limit, choose an inexpensive model, and approve the real AI-only matches | Core 4 |
+| Create an OpenRouter key with a spending limit, choose an inexpensive model, and approve the real matches | The preview's rehearsal matches |
+| Open the signing accounts, which check the owner's identity: Azure Artifact Signing for Windows, and the Apple Developer Program for macOS | As early as possible, since a check can take days. G8.4 needs them |
+| Decide how the repository goes public: with its history as it is, with the history rewritten, or as a new repository | G8.5 |
+| Film and publish the video | The preview |
 | Judge the map's look, exaggeration and projection (G2.4) | The end of step 2. Done on December 12, 2026 |
-| Run the mockup playtest (G1.2) | The start of G4 |
+| Run the mockup playtest (G1.2), or decide to skip it | Useful before G4.2. Nothing waits for it |
 | Arrange the playtests and the people for them. Two or three have agreed to a networked match (confirmed December 12, 2026) | The end of each phase from G4 |
-| Find a macOS and a Linux machine to test the release on | The start of G8 |
-| Make the repository public | The first release (G8.3) |
+| Find a Linux and a macOS machine to test builds on | The preview, for each of the two that it includes. Otherwise the start of G8 |
+| Make the repository public | The preview (G8.5) |
 
 These are optional, and nothing waits for them: the check of the MCP servers from inside Cursor (G0.2), and the hours and hypothesis verdicts in [agent-effectiveness.md](agent-effectiveness.md).
+
+---
+
+## The Preview Release
+
+**Goal:** Film a full match of the port beside the same kind of match in the Electron build, and publish the source and a playable build with the video or shortly before it.
+
+**The preview is** one human against AI commanders, or AI commanders only, on any map. It has strategic play from start to finish, commanders that talk and make agreements, and enough interface to set up, play and finish a match. Viewers should be able to see that it is the same game.
+
+**The preview is not finished, and says so.** It points to the Electron build's README and play documents, and lists these as coming soon:
+
+- Tactical battles. Fights are settled by strategic dice, so decline battles in the Electron build while filming.
+- Save and load, charts and replay.
+- The Build and Forces tabs.
+- Multiplayer on a network.
+- The fixes to the bugs copied from the reference (G8.2).
+
+### Order of Work
+
+Each column runs from top to bottom, and the two run at the same time. A milestone starts when the one above it in its column is merged.
+
+| Core | Client and release |
+|---|---|
+| G3.4 Sealift and airlift | G4.1 Map, units, orders and turn flow |
+| G3.5 The hybrid AI | G4.2 Console, panels and dialogs, then G8.4 Signed builds |
+| G3.6 Commander messages and agreements | A short visual pass, from G7.1 and G7.2: light, water and unit tokens. Drop it if time is short |
+| Review of the combined build | The chat panel, from G4.3, once G3.6 is merged. Then G8.5 Public source and preview |
+
+G3.5 is much the largest piece, so the client column will probably wait for it. The chat panel's layout, G8.4 and the preparation in G8.5 can all fill that time.
+
+**After the preview:** G3.7, G3.8 and the core parity gate, then the rest of G4, and G5 to G8 in order.
+
+### Before It Is Published
+
+1. Every automated check passes on the combined code, and the AI's briefings match the reference's as G3.5 requires.
+2. Matches on the global map and on two regional maps finish in the client with a real model, after the user's go-ahead and on the limited key. One of them is a rehearsal of the filmed match.
+3. A person who has not built the project downloads the Windows build, types a key and finishes a match.
+4. The work in G8.4 and G8.5 is done.
+
+**What starting the client early costs.** Views and orders still change as the core grows, so some client code will be changed twice. The preview also goes out before the core parity gate, so a difference from the reference may be found after it. The README says that this is a preview.
 
 ---
 
@@ -228,7 +285,7 @@ The check from inside Cursor, the hours and the hypothesis verdicts are optional
 
 **Build:** Low-fidelity mockups of the main screen, the new-game and lobby flow, the console tabs, the chat panel, the charts dialog, replay, a tactical battle, and the end-of-match screen. Decide the map presentation: a flat 2D map like the reference, or the tilted, relief-shaded 3D map in the spirit of a Total War campaign map that v1.1 proposed. Record the choice and why. G2.4 then tests that choice.
 
-**Outcome so far (December 11, 2026):** Thirteen boards are drawn, on the [design canvas](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB) with PNG copies in [.spec/mockups](../.spec/mockups/), and the presentation is decided: a tilted 3D map with exaggerated relief, terrain hints and hovering coin tokens ([ux-specification.md](ux-specification.md)). The hypothesis below hasn't been tested with a playtester yet. That test is the last work in G1 and comes before G4 starts. Its script is in [.spec](../.spec/2026-12-11-mockup-playtest-script.md).
+**Outcome so far (December 11, 2026):** Thirteen boards are drawn, on the [design canvas](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB) with PNG copies in [.spec/mockups](../.spec/mockups/), and the presentation is decided: a tilted 3D map with exaggerated relief, terrain hints and hovering coin tokens ([ux-specification.md](ux-specification.md)). The hypothesis below hasn't been tested with a playtester yet. That test is the last work in G1. It's most useful before G4.2, and since December 13, 2026 nothing waits for it. Its script is in [.spec](../.spec/2026-12-11-mockup-playtest-script.md).
 
 **Hypothesis:** A playtester shown the mockups can say how they would do a full turn without explanation.
 
@@ -274,7 +331,7 @@ Counts are in [agent-effectiveness.md](agent-effectiveness.md), with the hours l
 
 ### Slices
 
-Work through these in order. A milestone may be several slices, and G3.5 will be many.
+Work through these in order. The preview comes out after G3.6, and G3.7 and G3.8 follow it. A milestone may be several slices, and G3.5 will be many.
 
 The reference's modules do not divide as cleanly as this table. Strategic turn code calls tactical battle code, for example, and a knockout ends agreements. When a slice needs code from a later milestone, port that piece early with its tests. Do not leave a silent stub.
 
@@ -409,7 +466,7 @@ Step 1 ends when:
 5. All-human matches finish with every number of scripted players from two to six on the global map and on one regional map that allows six, with no key and no model call.
 6. With the real game state, a three-seat match runs over the socket transport and no client receives another seat's hidden state.
 
-After this gate the C# engine becomes first authority on the rules, and prompt tuning may resume. The reference bugs that the port copied stay until G8.2, so that builds remain comparable with the reference while the client is built. If a criterion fails, fix it before step 3 starts.
+After this gate the C# engine becomes first authority on the rules, and prompt tuning may resume. The reference bugs that the port copied stay until G8.2, so that builds remain comparable with the reference while the client is built. If a criterion fails, fix it before the work goes on to G5.
 
 ---
 
@@ -490,7 +547,7 @@ When G2.3 and G2.4 are both built, run a model consultation and a full save whil
 - One sends chat requests of about 60 KB and reads a reply of about 64 KB that arrives over about two seconds.
 - The other stores the state of a six-seat match and saves a copy of the match file, about twice a second.
 
-On an NVIDIA GeForce GTX 1060 6GB at 1,920 by 1,080, the worst frame of any of the six views was 15.3 ms, with 2 to 3 finished calls and 8 to 9 finished saves in each five-second view and no failure. The exported Windows client passed too, with a worst frame of 12.3 ms, so SQLite's native library is in the export. Step 3 now waits only for the end of step 1.
+On an NVIDIA GeForce GTX 1060 6GB at 1,920 by 1,080, the worst frame of any of the six views was 15.3 ms, with 2 to 3 finished calls and 8 to 9 finished saves in each five-second view and no failure. The exported Windows client passed too, with a worst frame of 12.3 ms, so SQLite's native library is in the export. Step 3 starts with G4.1, beside the rest of step 1.
 
 If a later run fails, find the work that runs on Godot's main thread and move it off. Client work does not go on until this passes again, because every screen would inherit the stall.
 
@@ -500,7 +557,7 @@ If a later run fails, find the work that runs on Godot's main thread and move it
 
 **Goal:** Turn the verified core and the accepted map into a game people can download and play together.
 
-The phases below run in order. Each ends with a build the user can play and review.
+The phases below run in order, except for the parts that The Preview Release takes first: G4.1, G4.2, the chat panel of G4.3, a short visual pass, G8.4 and G8.5. Each phase ends with a build the user can play and review.
 
 **How the client is checked.** The reference's renderer has no tests of its own, so the client has no automatic answer key like the core's. Use four checks instead:
 
@@ -513,7 +570,7 @@ The phases below run in order. Each ends with a build the user can play and revi
 
 ## Step 3: Client Parity (G4)
 
-**Goal:** Make the verified core playable in Godot at parity with the reference UI, to the G1 design.
+**Goal:** Make the core playable in Godot at parity with the reference UI, to the G1 design.
 
 **What you'll have at the end of G4:** The complete strategic game playable single-player in Godot, with the console, chat panel, charts, replay, save and load, and the end-of-match screen. Then the Build and Forces tabs, which the reference only has as placeholders.
 
@@ -529,7 +586,7 @@ The phases below run in order. Each ends with a build the user can play and revi
 |---|---|
 | G4.1 Map, units, orders and turn flow | The map scene driven by seat views, the relief from G2.4 for every map, the Relief exaggeration setting, plain coin tokens and stacks that hover over it, every order mode, Ready, resolution playback, the minimap. Solo matches and Observe, where every seat is AI |
 | G4.2 Console, panels and dialogs | Top bar, console tabs, selection panel, build popups, stack callout, the title screen, the new-game screen with commander settings and keys, Settings, tooltips, notifications |
-| G4.3 Chat, charts, replay and results | The chat panel, the charts dialog and relationship graph, replay, the end-of-match screen, save and load screens |
+| G4.3 Chat, charts, replay and results | The chat panel, which is built first and on its own for the preview, and a plain end-of-match screen with it. After the preview: the charts dialog and relationship graph, replay, the end-of-match screen, save and load screens |
 | G4.4 Build and Forces tabs | New work, not reference parity, started after G4.1 to G4.3: the side-wide Build tab and the Forces order of battle ([ux-specification.md](ux-specification.md)) |
 
 **Before G5 and G6.** In G4 there are no battle screens yet, so a battle that would be offered is settled by strategic dice, as when a player declines one in the reference. AI-only battles run in the engine without a screen. The title screen hides Host and Join until G6.
@@ -598,11 +655,49 @@ The terrain hints and the coin tokens are new art inside the same limit. The hin
 |---|---|
 | G8.1 Settings, first run and resilience | First run, a check of key storage on every platform, graceful failures, logs a player can find and send |
 | G8.2 Reference bug fixes | Fix the bugs that the port copied from the reference, below |
-| G8.3 Export and release | Before anything else, get the repository ready to be public: check its whole history for keys, personal data and private match recordings, and confirm the notices. The user then makes it public. Export presets for Windows, macOS and Linux, a scripted headless export, the dedicated host program inside each platform's download with instructions for running it, clean-machine tests of both programs, the notices bundle, the first release |
+| G8.3 Export and release | The first full release. Export presets for Windows, macOS and Linux, a scripted headless export, the dedicated host program inside each platform's download with instructions for running it, clean-machine tests of both programs, the notices bundle, the port's own README and play documents, the first release |
+| G8.4 Signed builds | Before the preview: certificates and signing for the port and the Electron build, below |
+| G8.5 Public source and preview | Before the preview: the repository made public, and the preview's downloads, below |
+
+### Milestone G8.4: Signed Builds
+
+Players should not have to work around a warning to start the game. Both games are signed by the same publisher, so the trust that one earns helps the other.
+
+| Platform | How it is signed | Cost, checked December 13, 2026 | What a player sees |
+|---|---|---|---|
+| Windows | Azure Artifact Signing, open to individuals in the United States and Canada. The publisher shown is the owner's legal name | $9.99 a month | The publisher's name instead of "Unknown publisher." SmartScreen can still warn at first (below) |
+| Linux | No system-wide signing exists. Publish SHA-256 sums with the downloads | None | No warning. The file may need to be marked as executable |
+| macOS | A Developer ID certificate and Apple's notarization. Godot can do both from Windows or Linux with `rcodesign` | $99 a year for the Apple Developer Program | The usual question about an app from the internet, and no block |
+
+- **Signing does not end the SmartScreen warning on its own.** Microsoft says that every new signed file can be warned about until enough people have downloaded it, whatever certificate is used. An expensive EV certificate no longer changes that. The Microsoft Store is the one route without the warning. It costs nothing for an MSIX package, so consider it if the warning puts players off.
+- **Sign every program in the download:** the game, its libraries that can be signed, and later the dedicated host.
+- **Keys stay out of the repository.** Certificates, passwords and account IDs live in the owner's accounts or in GitHub's encrypted secrets, and no pull request check can read them.
+- **The Electron build** is signed in its own repository, as a new release made there. Its tag `v3.10.3` stays the reference, and nothing here changes it.
+
+**Done when** a downloaded copy of each signed game shows the right publisher on a clean Windows machine, and, when macOS is included, opens on a Mac without a block.
+
+### Milestone G8.5: Public Source and Preview
+
+**The repository:**
+
+- Check its whole history for keys, personal data and private match recordings. The commits carry the author's email address, so the user decides how the history is published.
+- Decide what else is public, such as the agents' plans and decision logs in `.spec`.
+- Keep the code under the MIT license, and list every third-party license and data term as they are. The README says that the terrain data allows non-commercial use only. The preview does not wait for replacement data.
+- Write a short README: what works, what is coming soon, known bugs, how to build it, and links to the Electron build's documents.
+
+**The downloads,** in order of priority. A later platform never holds up an earlier one:
+
+1. **Windows,** signed. The preview needs it.
+2. **Linux,** if it passes a test on a real Linux machine.
+3. **macOS,** signed and notarized, if it passes a test on a real Mac.
+
+Each carries Godot's, .NET's and the data's notices ([licensing-and-data-v1.md](licensing-and-data-v1.md), What a Release Must Carry), stores a typed key safely, and has a log that a player can find.
+
+**Done when** the repository is public, the Windows download is published as a GitHub pre-release, and the checks in The Preview Release have passed.
 
 ### Milestone G8.2: Reference Bug Fixes
 
-The port copies the reference's behavior, bugs included, because that is how it is checked. This milestone fixes those bugs, after the rest of the port is done and before the first release, so the release and its playtest have the corrected game.
+The port copies the reference's behavior, bugs included, because that is how it is checked. This milestone fixes those bugs, after the rest of the port is done and before the first release, so the release and its playtest have the corrected game. The preview comes earlier and still has them.
 
 **What it covers:** the three combat bugs known today, the air drop among them, and every other reference bug found before then. The list is in [combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port. It is open: work that finds another bug in the reference, in any part of the game, copies the behavior and adds an entry. Mistakes in the port are not on the list. They are fixed when they are found.
 
@@ -617,7 +712,7 @@ The port copies the reference's behavior, bugs included, because that is how it 
 
 **Playtest hypothesis:** Three people outside the project download, install and finish a match on at least two platforms, and at least one of those matches is networked.
 
-**This is the endpoint milestone.** The Godot build then replaces the Electron build as the live game.
+**G8.3 is the endpoint milestone.** The Godot build then replaces the Electron build as the live game.
 
 **After the endpoint:** a free Steam build, with Steam invites for joining a match. It isn't part of this plan. Scope it once the GitHub release is out.
 
@@ -651,6 +746,9 @@ Not a phase you start. Fixes ran about 16% of logged time on the Electron build,
 
 | Decision | Decide by | Notes |
 |---|---|---|
+| What comes first, the full release or a filmed preview | Decided December 13, 2026 | The preview, with the source and a playable build (The Preview Release) |
+| How the repository's history is published | G8.5 | As it is, rewritten, or as a new repository. The commits carry the author's email address |
+| Which platforms the preview includes | G8.5 | Windows for certain, then Linux, then macOS, decided December 13, 2026. The last two depend on a machine to test on |
 | Map presentation, 2D or tilted 3D | Decided December 11, 2026 | A tilted 3D camera over exaggerated relief, with light terrain hints, coin tokens that hover over both, and a top-down minimap. Step 2 tested relief, picking, projection and performance |
 | Relief exaggeration setting | Decided December 11, 2026 | Three values in Settings: Off, Default and High, where High is twice the Default ([ux-specification.md](ux-specification.md)) |
 | Default exaggeration for each map scale | Decided December 12, 2026 | 30, 15 and 10 on the strategic map and 3.5, 2 and 1.5 in a battle, accepted by the user after trying the running map ([architecture-v1.md](architecture-v1.md), Map Rendering) |
@@ -667,7 +765,7 @@ Not a phase you start. Fixes ran about 16% of logged time on the Electron build,
 | Who controls a match on a dedicated host | Decided December 12, 2026 | A settings file and environment variables set it up. The first human seat makes the in-match choices ([multiplayer-v1.md](multiplayer-v1.md)) |
 | Automatic checks on GitHub | Decided December 12, 2026 | Windows and Linux on every pull request. macOS is checked before release |
 | What the host does when every human seat is vacant | Decided December 12, 2026 | The Pause on disconnect match option: any match pauses by default, or only all-human ones. Built in G6.1 ([multiplayer-v1.md](multiplayer-v1.md)) |
-| Target platforms and signing | Decided | Windows, macOS and Linux, unsigned, as the reference ships ([game-vision-v3.md](game-vision-v3.md)) |
+| Target platforms and signing | Decided December 13, 2026 | Windows, Linux and macOS, with Windows and macOS signed. The Electron build is signed too (G8.4) |
 | Whether the release includes the dedicated host | Decided December 12, 2026 | Yes, inside the game download for each platform |
 | How AI-only test matches call models | Decided December 12, 2026 | Scripted or recorded replies first. The final matches use an inexpensive real model on a separate key with a spending limit, after the user's go-ahead |
 | Release channels | Decided December 11, 2026 | GitHub first, then a free Steam build after G8 |
@@ -677,7 +775,7 @@ Not a phase you start. Fixes ran about 16% of logged time on the Electron build,
 | Who plays a dropped player's seat | Decided December 12, 2026 | Standing orders, or an optional stand-in commander set up on the host. Built in G6.1 ([multiplayer-v1.md](multiplayer-v1.md)) |
 | How the remaining work is organized | Decided December 12, 2026 | Three steps: the core port, the map alongside it, then the client and release. Replaces the foundation spike, its gate and the hour caps |
 | Stabilization reserve size | Decided December 11, 2026 | About 20% on top of any forecast |
-| When to fix the bugs copied from the reference | Decided December 13, 2026 | At the end of the port, in G8.2, before the first release. Until then each one found is copied and listed |
+| When to fix the bugs copied from the reference | Decided December 13, 2026 | At the end of the port, in G8.2, before the first release. The preview still has them and lists them. Until then each one found is copied and listed |
 | G7 fallback if the visual pass is cut short | Decided December 11, 2026 | Stop at a plainer 3D look, not 2D |
 
 ---
@@ -724,4 +822,4 @@ Counted on December 12, 2026 from the repository, with G3.1 still under review a
 
 **What can move if time runs short:** G5 can follow G8, because the battle rules still run in the core. G7 can end early at its hypothesis test, or stop at a plainer 3D look. G6 can ship after G8 as an update. G8 cannot be dropped: a distributable build is the endpoint.
 
-**The next checkpoint that matters** is Core 1, which gives the first real porting rate. The map check, which settled the largest unknown, passed on December 12, 2026.
+**What comes next** is G3.4 in the core and G4.1 in the client, at the same time. **The next checkpoint that matters** is the preview. The short visual pass and the Linux and macOS downloads are the first things to drop if it runs late.
