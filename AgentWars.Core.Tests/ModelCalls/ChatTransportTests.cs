@@ -6,13 +6,24 @@ using AgentWars.Core.Tests.Support;
 
 namespace AgentWars.Core.Tests.ModelCalls;
 
+/// <summary>Tests of time limits measure real time, so they run when no other test does.</summary>
+/// <remarks>
+/// <para>Purpose: Names the xUnit collection that keeps the heavy rule tests from using every thread. On a small machine those delay a reply by seconds, and a limit then fires that should not.</para>
+/// <para>When to use: Mark any test class whose result depends on which time limit fires first.</para>
+/// <para>Expected outcome: Tests in the collection run one at a time, apart from the parallel ones.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+[CollectionDefinition("TimeLimits", DisableParallelization = true)]
+public sealed class TimeLimitsGroup;
+
 /// <summary>Tests the chat transport against a scripted server.</summary>
 /// <remarks>
 /// <para>Purpose: Ports the transport cases of the reference that do not use its hang simulation, with real sockets.</para>
 /// <para>When to use: Runs with the core tests.</para>
-/// <para>Expected outcome: Each test passes. Limits are 100 to 500 ms, with margins of three times or more.</para>
+/// <para>Expected outcome: Each test passes. A limit that should fire is 100 ms to 2 seconds, and one that should not has a margin of at least 1.5 seconds.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
+[Collection("TimeLimits")]
 public sealed class ChatTransportTests
 {
     /// <summary>A made-up key. It is fake and only for tests.</summary>
@@ -37,15 +48,15 @@ public sealed class ChatTransportTests
     /// <remarks>
     /// <para>Purpose: Keeps the limits that a test does not check far away from the one that it does.</para>
     /// <para>When to use: In every send.</para>
-    /// <para>Expected outcome: Five seconds for each limit that is not given, and a short retry delay.</para>
+    /// <para>Expected outcome: Thirty seconds for each limit that is not given, and a short retry delay.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static ModelCallTimings Timings(int requestMs = 5000, int idleMs = 5000, int totalMs = 5000, int retryMs = 10) => new()
+    private static ModelCallTimings Timings(int requestMs = 30_000, int idleMs = 30_000, int totalMs = 30_000) => new()
     {
         Request = TimeSpan.FromMilliseconds(requestMs),
         ReplyIdle = TimeSpan.FromMilliseconds(idleMs),
         ReplyTotal = TimeSpan.FromMilliseconds(totalMs),
-        RetryDelay = () => TimeSpan.FromMilliseconds(retryMs),
+        RetryDelay = () => TimeSpan.FromMilliseconds(10),
     };
 
     /// <summary>Makes a request body.</summary>
@@ -183,12 +194,12 @@ public sealed class ChatTransportTests
     {
         await using var server = new ScriptedModelServer();
         server.Enqueue(new ScriptedReply { NeverAnswer = true });
-        Sent sent = await SendAsync(server, Timings(requestMs: 300));
+        Sent sent = await SendAsync(server, Timings(requestMs: 2000));
         Assert.Single(server.Requests);
-        Assert.Equal("Model call timed out after 0s.", sent.Reply.Error);
+        Assert.Equal("Model call timed out after 2s.", sent.Reply.Error);
         Assert.Equal(ModelCallOutcome.Timeout, sent.Observer.Attempts.Single().Outcome);
         Assert.False(sent.Observer.Attempts.Single().IsRetried);
-        Assert.Contains("Model call timed out after 0s (attempt 1 of 2). Not retried.", sent.Observer.LineTexts);
+        Assert.Contains("Model call timed out after 2s (attempt 1 of 2). Not retried.", sent.Observer.LineTexts);
         Assert.DoesNotContain(sent.Observer.LineTexts, l => l.Contains("Retrying", StringComparison.Ordinal));
     }
 
@@ -205,10 +216,10 @@ public sealed class ChatTransportTests
         await using var server = new ScriptedModelServer();
         server.Enqueue(new ScriptedReply
         {
-            Pieces = [.. Enumerable.Repeat("{\"a\":1}"u8.ToArray(), 6)],
-            PauseBetweenPieces = TimeSpan.FromMilliseconds(150),
+            Pieces = [.. Enumerable.Repeat("{\"a\":1}"u8.ToArray(), 12)],
+            PauseBetweenPieces = TimeSpan.FromMilliseconds(300),
         });
-        Sent sent = await SendAsync(server, Timings(requestMs: 400, idleMs: 3000, totalMs: 5000));
+        Sent sent = await SendAsync(server, Timings(requestMs: 1000));
         Assert.Single(server.Requests);
         Assert.Equal(ModelCallOutcome.Timeout, sent.Observer.Attempts.Single().Outcome);
     }
@@ -245,15 +256,15 @@ public sealed class ChatTransportTests
         server.Enqueue(new ScriptedReply
         {
             Pieces = [.. Enumerable.Repeat("{\"a\":1}"u8.ToArray(), 12)],
-            PauseBetweenPieces = TimeSpan.FromMilliseconds(100),
+            PauseBetweenPieces = TimeSpan.FromMilliseconds(300),
         });
-        Sent sent = await SendAsync(server, Timings(requestMs: 5000, idleMs: 3000, totalMs: 400));
+        Sent sent = await SendAsync(server, Timings(totalMs: 400));
         Assert.Equal(ModelCallOutcome.StreamStall, sent.Observer.Attempts.Single().Outcome);
     }
 
     /// <summary>A slow body whose pieces keep arriving succeeds.</summary>
     /// <remarks>
-    /// <para>Purpose: The idle limit restarts after each piece.</para>
+    /// <para>Purpose: The idle limit restarts after each piece. The whole body takes about 3 seconds, which is longer than the limit.</para>
     /// <para>When to use: Runs with the core tests.</para>
     /// <para>Expected outcome: Success.</para>
     /// <para>Exceptions: None.</para>
@@ -265,9 +276,9 @@ public sealed class ChatTransportTests
         server.Enqueue(new ScriptedReply
         {
             Pieces = [.. Encoding.UTF8.GetBytes(OkBody).Chunk(7)],
-            PauseBetweenPieces = TimeSpan.FromMilliseconds(40),
+            PauseBetweenPieces = TimeSpan.FromMilliseconds(500),
         });
-        Sent sent = await SendAsync(server, Timings(idleMs: 500));
+        Sent sent = await SendAsync(server, Timings(idleMs: 2000));
         Assert.Null(sent.Reply.Error);
         Assert.Equal(OkBody, sent.Reply.Body);
     }
@@ -309,11 +320,11 @@ public sealed class ChatTransportTests
         await using var server = new ScriptedModelServer();
         server.Enqueue(ScriptedReply.Text(402, "{\"error\":{\"message\":\"can only afford 1000\"}}"));
         server.Enqueue(new ScriptedReply { NeverAnswer = true });
-        Sent sent = await SendAsync(server, Timings(requestMs: 300));
+        Sent sent = await SendAsync(server, Timings(requestMs: 2000));
         Assert.Equal(2, server.Requests.Count);
         Assert.Equal(2, sent.Observer.Attempts[1].Attempt);
         Assert.Equal(ModelCallOutcome.Timeout, sent.Observer.Attempts[1].Outcome);
-        Assert.Contains("Model call timed out after 0s (attempt 2 of 2). Not retried.", sent.Observer.LineTexts);
+        Assert.Contains("Model call timed out after 2s (attempt 2 of 2). Not retried.", sent.Observer.LineTexts);
     }
 
     /// <summary>Another call with the key lowers the size before the send.</summary>
@@ -371,13 +382,21 @@ public sealed class ChatTransportTests
     {
         await using var server = new ScriptedModelServer();
         server.Enqueue(ScriptedReply.Text(408, "{}"));
+        var delayStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ModelCallTimings timings = Timings() with
+        {
+            RetryDelay = () =>
+            {
+                delayStarted.TrySetResult();
+                return TimeSpan.FromMinutes(1);
+            },
+        };
         using var http = OpenRouterHttp.CreateClient();
-        var transport = new ChatTransport(http, new Uri(server.Address, "chat/completions"), Timings(retryMs: 60_000));
+        var transport = new ChatTransport(http, new Uri(server.Address, "chat/completions"), timings);
         var observer = new RecordingModelCallObserver();
         using var cancel = new CancellationTokenSource();
         Task<ChatReply> call = transport.SendAsync(new ChatCall(Key, new KeyLimits(TimeProvider.System), Body(), "test", observer), cancel.Token);
-        await server.WaitForRequestsAsync(1);
-        await Task.Delay(200, TestContext.Current.CancellationToken);
+        await delayStarted.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         await cancel.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
         ModelCallAttempt attempt = observer.Attempts.Single();

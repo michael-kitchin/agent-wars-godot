@@ -39,7 +39,7 @@ public sealed class OpenRouterClientTests
     /// <para>Expected outcome: Limits that a loopback server never misses.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static ModelCallTimings Timings() => new() { Request = TimeSpan.FromSeconds(5), RetryDelay = () => TimeSpan.FromMilliseconds(10) };
+    private static ModelCallTimings Timings() => new() { Request = TimeSpan.FromSeconds(30), RetryDelay = () => TimeSpan.FromMilliseconds(10) };
 
     /// <summary>Makes a request with a system message and two user messages.</summary>
     /// <remarks>

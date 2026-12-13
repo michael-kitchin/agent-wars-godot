@@ -96,7 +96,7 @@ public sealed class KeyStaysHiddenTests : IDisposable
         server.Enqueue(ScriptedReply.Text(400, error));
         server.Enqueue(ScriptedReply.Text(401, error));
         server.Enqueue(ScriptedReply.Text(500, error));
-        using var client = new OpenRouterClient(server.Address, new ModelCallTimings { Request = TimeSpan.FromSeconds(5) });
+        using var client = new OpenRouterClient(server.Address, new ModelCallTimings { Request = TimeSpan.FromSeconds(30) });
         var observer = new RecordingModelCallObserver();
         var key = new ApiKey(FakeKey);
         var request = new ChatRequest { Messages = [new JsonObject { ["role"] = "user", ["content"] = "hi" }], Label = "test", Observer = observer };
