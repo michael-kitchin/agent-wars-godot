@@ -64,7 +64,7 @@ Milestone names stay the same, because other documents refer to them.
 
 ## Planning Assumptions
 
-**Agents write the code.** No hand-authored production code. The user's time goes to recording matches, judging the map, playtesting, answering questions and reviewing pull requests.
+**Agents write the code.** No hand-authored production code. The user's time goes to playtesting, answering questions and reviewing pull requests. Judging the map is done, and two matches that were already recorded stand in for new ones.
 
 **The reference decides what is correct.** Agents can compare rules, briefings and geometry with the reference without the user. The look of the map and the feel of the client cannot be checked that way, so the user judges those.
 
@@ -88,7 +88,7 @@ Milestone names stay the same, because other documents refer to them.
 |---|---|---|---|
 | Groundwork | G0, G1 and G2.1 | Built | Two recorded matches stand in for the three finished reference matches, and the mockups are playtested. Neither holds up the start of step 1 |
 | 1. Port the core | G2.2, G2.3 and G3 | Now | The core parity gate passes |
-| 2. Prove the map | G2.4 | G2.2 is done, then alongside the rest of step 1 | The map check passes, including the user's acceptance |
+| 2. Prove the map | G2.4 | G2.2 is done, then alongside the rest of step 1 | The map check passes, including the user's acceptance. It passed on December 12, 2026 |
 | 3. Build the client and release it | G4 to G8 | Steps 1 and 2 have both ended, and the check that joins them passes | The first release is out and has passed its playtest (G8) |
 
 ### How a Step Runs
@@ -110,7 +110,7 @@ Milestone names stay the same, because other documents refer to them.
 | Core 2, after G3.2 to G3.4 | Strategic rules, with headless turns compared with the reference |
 | Core 3, after G2.3 and G3.5 | Model calls and the AI commanders, with the briefing sections built so far compared with the reference. This is the largest review: the AI is about 65,000 of the engine's 140,000 lines |
 | Core 4, after G3.6 to G3.8 | Messages, agreements, battles and saves, AI-only matches from the console, and the core parity gate |
-| Map, after G2.4 | A running map to pan, zoom, tilt and click |
+| Map, after G2.4 | A running map to pan, zoom, turn and click. Reviewed and accepted on December 12, 2026 |
 | Client, after each of G4 to G8 | A build to play |
 
 ### What Only the User Can Do
@@ -118,7 +118,7 @@ Milestone names stay the same, because other documents refer to them.
 | Task | Needed by |
 |---|---|
 | Create an OpenRouter key with a spending limit, choose an inexpensive model, and approve the real AI-only matches | Core 4 |
-| Judge the map's look, exaggeration and projection (G2.4) | The end of step 2 |
+| Judge the map's look, exaggeration and projection (G2.4) | The end of step 2. Done on December 12, 2026 |
 | Run the mockup playtest (G1.2) | The start of G4 |
 | Arrange the playtests and the people for them. Two or three have agreed to a networked match (confirmed December 12, 2026) | The end of each phase from G4 |
 | Find a macOS and a Linux machine to test the release on | The start of G8 |
@@ -415,13 +415,13 @@ After this gate the C# engine becomes first authority on the rules, and prompt t
 - **Picking.** Click selection against the raised surface, from the CPU copy of the heights.
 - **Tokens.** One token and one stack that hover over the relief, on flat and on steep hexes.
 - **One battle.** Cut a battle heightmap from the battle tiles for one steep hex, and draw it.
-- **Projection.** Compare Web Mercator with one compromise projection and record the choice. Hold the final tile format until this is settled.
-- **One trial export.** Export the map build for Windows and start it outside the editor. No Godot export of a `net10.0` project has been tried yet, and G8 is too late to find out that it fails.
-- **Every map.** After the user accepts the map, run the elevation step for the other regional maps and commit the tiles.
+- **Projection.** Compare Web Mercator with one compromise projection, and record the choice. The elevation tiles do not depend on it.
+- **One trial export.** Export the map build for Windows and start it outside the editor. It is the first Godot export of a `net10.0` project, and G8 is too late to find out that it fails.
+- **Every map.** After the user accepts the map, run the elevation step for the other 22 regional maps and commit the tiles.
 
 Terrain hints are represented by one instanced placeholder (trees), to measure their cost. No hint art, no token art.
 
-**Hypothesis:** The map reads at a glance at every zoom level, and relief doesn't hide tokens, borders or tint at any camera rotation, on Default or High. It holds 60 frames per second on the development machine with every hex on screen. Selection agrees 100% with the golden `latLngToCell` values for points more than one texel from a cell boundary. The 180° meridian draws correctly (the reference still has two Known Deviations there).
+**Hypothesis:** The map reads at a glance at every zoom level, and relief doesn't hide tokens, borders or tint at any camera rotation, on Default or High. It holds 60 frames per second on the development machine: the global map at its widest allowed zoom, and a regional map or a battle with every hex on screen. The camera stops before the east and west ends of the world could show, so the whole global map is never on screen at once (the user decided this on December 12, 2026). Selection agrees 100% with the golden `latLngToCell` values for points more than one texel from a cell boundary. The 180° meridian draws correctly (the reference still has two Known Deviations there).
 
 **If relief fails:** lower the exaggeration and the mesh detail first. If it still hides information or misses the frame rate, keep the tilted camera over a flat map, which is the plainer 3D look the plan already accepts.
 
@@ -439,6 +439,33 @@ Step 2 ends when:
 4. Routes, borders and selection draw correctly across the 180° meridian.
 5. The exported Windows build starts and shows the map.
 6. The elevation tile format is recorded, and the tiles for every map are built and committed.
+
+### Outcome So Far
+
+The map proof is built, measured and accepted by the user, and every point of the Map Check is met as of December 12, 2026. The check that joins the map with model calls and saves, below, stays open until G2.3 is built.
+
+| Map Check point | State |
+|---|---|
+| 1. Selection and overlay agree with the golden cells on the raised surface | **Met.** On both maps in Miller, at Default and High, every ray that counts hit the right cell. The numbers are below the table |
+| 2. The frame rate target | **Met on the development machine.** On the finished map the highest 99th percentile of any view is 13.2 ms, against 16.7 ms, for the global map, Western Europe and Eastern Europe at Default and High and for two battles ([architecture-v1.md](architecture-v1.md), Measured Frame Times). It was missed at first and fixed with a shorter shadow distance |
+| 3. The user has used the map and accepted its look, Default exaggeration and projection | **Met.** What the user accepted is below the table |
+| 4. Routes, borders and selection draw correctly across 180° | **Met.** A route crosses 180° with no jump, borders and a selection draw on both sides, and no end of the world shows. The user accepted how it looks. Australia and New Zealand and Eastern Europe, which cross 180° (Eastern Europe is almost a full turn wide and holds the pole), draw whole in screenshots |
+| 5. The exported Windows build starts and shows the map | **Met.** The export, copied outside the repository, drew both maps and measured Western Europe. It now carries every map |
+| 6. The tile format is recorded and the tiles of every map are built and committed | **Met.** The format is recorded ([tools/basemap_pipeline](../tools/basemap_pipeline/README.md), Elevation Packs). All 24 maps have a pack, 457 MiB in all, and a test opens every pack and checks every strategic hex center against its tiles |
+
+The hypothesis holds on what was measured.
+
+**What the user accepted.** On December 12, 2026 the user tried the running map and accepted:
+
+- The Default exaggerations: 30, 15 and 10 on the strategic map, and 3.5, 2 and 1.5 in battles.
+- The Miller projection. The Web Mercator display projection was then removed.
+- The tile zooms.
+- The widest zoom of the global map, its visible north and south edges, and the drawing across 180°.
+- The fixed camera tilt of 55 degrees.
+
+The user first asked for hex edges that are less transparent and not jagged, and for bolder colors. Both were changed, and the user accepted the new look the same day.
+
+**What the picking check covered.** It left out 1 of 1,766 points on the global map and none of 2,469 on Western Europe, for being within one texel of a cell edge. The poles are among the points checked. At least 93% of the tilted rays were kept, and the rest were stopped by a ridge before their point ([architecture-v1.md](architecture-v1.md), Heights on the CPU).
 
 ### Check Before Step 3
 
@@ -587,12 +614,12 @@ Not a phase you start. Fixes ran about 16% of logged time on the Electron build,
 
 | Decision | Decide by | Notes |
 |---|---|---|
-| Map presentation, 2D or tilted 3D | Decided December 11, 2026 | A tilted 3D camera over exaggerated relief, with light terrain hints, coin tokens that hover over both, and a top-down minimap. Step 2 tests relief, picking, projection and performance |
+| Map presentation, 2D or tilted 3D | Decided December 11, 2026 | A tilted 3D camera over exaggerated relief, with light terrain hints, coin tokens that hover over both, and a top-down minimap. Step 2 tested relief, picking, projection and performance |
 | Relief exaggeration setting | Decided December 11, 2026 | Three values in Settings: Off, Default and High, where High is twice the Default ([ux-specification.md](ux-specification.md)) |
-| Default exaggeration for each map scale | End of G2.4 | Starting values are in [architecture-v1.md](architecture-v1.md), Map Rendering |
-| Elevation tile levels, format and size budget | End of G2.4 | Two levels for each map. Western Europe measured 15 MB or 55 MB at the battle level, depending on detail |
-| Levels of detail or a terrain plugin | End of G2.4 | Only if a plain grid mesh misses the frame rate |
-| Map projection | End of G2.4 | Web Mercator for continuity, or Miller or Equal Earth. Elevation tiles follow the choice |
+| Default exaggeration for each map scale | Decided December 12, 2026 | 30, 15 and 10 on the strategic map and 3.5, 2 and 1.5 in a battle, accepted by the user after trying the running map ([architecture-v1.md](architecture-v1.md), Map Rendering) |
+| Elevation tile levels, format and size budget | Decided December 12, 2026 | Two levels for each map: zooms 5 and 6 for the global map, 5 and 7 for the larger regions, and 6 and 8 for the smaller ones. The user accepted them as sharp enough. All 24 packs are 457 MiB. Zoom 9 for Western Europe would be about 55 MB, and was not built |
+| Levels of detail or a terrain plugin | Decided December 12, 2026 | Neither was built. The plain grid mesh met the frame time target on the development machine, and the user accepted the map |
+| Map projection | Decided December 12, 2026 | Miller, chosen by the user. Web Mercator was built for the comparison and removed. Equal Earth was not built. The elevation tiles are in Web Mercator tiles and do not depend on the choice |
 | How tactical battles work with more than one human | Decided December 11, 2026 | A match option. Human against AI by default, or every battle when all seats are human ([multiplayer-v1.md](multiplayer-v1.md)) |
 | What each human seat sees in charts, replay and messages | Decided December 11, 2026 | Only what that seat could know until the match ends, then everything ([multiplayer-v1.md](multiplayer-v1.md)) |
 | Save format for a multi-seat host | Start of G3.8 | Records which seats are human. Every human seat is open again after a load, and no token or password is saved |
@@ -659,4 +686,4 @@ Counted on December 12, 2026 from the repository, with G3.1 still under review a
 
 **What can move if time runs short:** G5 can follow G8, because the battle rules still run in the core. G7 can end early at its hypothesis test, or stop at a plainer 3D look. G6 can ship after G8 as an update. G8 cannot be dropped: a distributable build is the endpoint.
 
-**The next checkpoints that matter** are Core 1, which gives the first real porting rate, and the map check, which settles the largest unknown.
+**The next checkpoint that matters** is Core 1, which gives the first real porting rate. The map check, which settled the largest unknown, passed on December 12, 2026.

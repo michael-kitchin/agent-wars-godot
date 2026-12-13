@@ -8,7 +8,11 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 ## The Project
 
-This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power and weather are ported too. The AI's own order rules, cargo orders and tactical battles are not ported yet. The rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
+This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power and weather are ported too. The AI's own order rules, cargo orders and tactical battles are not ported yet.
+
+The Godot client runs a proof of the 3D map: it draws every map as raised terrain from elevation packs, with sample coins, trees and a route, and opens a battle on one hex. It uses made-up units and territory and no host state, and the user has accepted its look. All 24 maps have elevation packs.
+
+The rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
 
 The design rules in [doc/architecture-v1.md](doc/architecture-v1.md) do not bend. Read them before you write any code:
 
@@ -72,6 +76,7 @@ dotnet test learning/HexToy/HexToy.Logic.Tests
 & $env:GODOT_PATH --headless --path learning/HexToy/HexToy.Client --import
 & $env:GODOT_PATH --headless --path AgentWars.Godot --import
 python tools/check_scene.py
+python -m tools.export_client --clean --maps global,western_europe
 python learning/HexToy/check_scene.py
 python -m tools.generated_packs verify
 python -m pip install -r tools/basemap_pipeline/requirements.txt -c tools/pipeline-constraints.txt
@@ -102,6 +107,32 @@ A fresh clone holds only the zipped map packs in `data/generated/`. Nothing buil
 - `unpack` extracts the eight global packs, and `unpack --region ID` a region's ten.
 - `zip FILE...` or `zip --region ID` rebuilds zips from extracted JSON and updates `SHA256SUMS`.
 - `verify` checks every pack against `SHA256SUMS`.
+
+### Running the Map
+
+The Godot client opens the map proof, which draws the global map or a region as raised terrain. It reads the elevation packs in `data/generated/elevation`, which a fresh clone already has. Run it from the repository root after `dotnet build`, in PowerShell with `GODOT_PATH` set:
+
+```powershell
+& $env:GODOT_PATH --path AgentWars.Godot -- map=western_europe view=close look=831f9dfffffffff
+```
+
+Everything after `--` is an option as `name=value`:
+
+| Option | Value |
+|---|---|
+| `map` | Any map ID of the catalog, such as `global` (the default) or `western_europe` |
+| `relief` | `off`, `default` or `high` |
+| `view` | `wide` (the default), `middle` or `close` |
+| `look`, `select`, `battle` | An H3 cell to look at, to select, or to open a battle on |
+| `turn` | The camera's rotation in degrees |
+| `screenshot` | A file. Saves a picture and quits. It needs a window, and exits with 1 when the map or battle cannot be loaded |
+| `measure` | A file. Measures three views at 1,920 by 1,080, writes JSON and quits. When nothing could be measured it still exits with 0, so read `refusal` in the file |
+
+Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex. The global map takes 20 to 30 seconds from start to first picture.
+
+A temporary panel in the top left corner switches the map and relief and opens a battle.
+
+To export the client with its data, run `python -m tools.export_client --clean`. It copies the packs of the global map and Western Europe next to the program and proves that it draws a picture. `--maps` takes a comma separated list of other map IDs, or `none`. The packs of all 24 maps add about 457 MiB.
 
 ### Playing a Match
 
@@ -138,6 +169,12 @@ The Godot work uses the 4.7.2 .NET (mono) release, even when a newer one exists.
 - Compare the zip's SHA-512 sum with its line in the sums file before you unpack it. Stop if they differ.
 - Unpack it outside the repository, then set the user environment variable `GODOT_PATH` to the **console** program (`..._console.exe`), because that is the one that returns its output.
 - Check the install: `& $env:GODOT_PATH --version` prints a value that starts with `4.7.2.stable.mono`.
+
+`python -m tools.export_client`, which exports the client to `dist/windows`, also needs the export templates. Install them once:
+
+- Download `Godot_v4.7.2-stable_mono_export_templates.tpz` and `SHA512-SUMS.txt` from the same release, and compare the SHA-512 sum.
+- Unpack the zip and move the contents of its `templates` folder to `%APPDATA%\Godot\export_templates\4.7.2.stable.mono`.
+- Check that its `version.txt` reads `4.7.2.stable.mono`.
 
 Never commit a machine path. A shell started before you set the variable does not see it, so read it again with `[Environment]::GetEnvironmentVariable('GODOT_PATH', 'User')`.
 

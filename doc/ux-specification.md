@@ -1,6 +1,6 @@
 # UX Specification
 
-*Version 0.2, December 2026. Milestone G1.1, with the G1.2 mockups and the December 11, 2026 decisions. Nothing here is built yet.*
+*Version 0.2, December 2026. Milestone G1.1, with the G1.2 mockups and the December 11, 2026 decisions. The map proof of G2.4 builds the relief, the colors and edges and the camera below, with sample trees and coins. Nothing else here is built yet.*
 
 This document says what the Godot client shows and how it behaves. It starts from the reference build's UX suite at tag `v3.10.3` (`doc/ux-specification.md` and 33 documents in `doc/ux/`), keeps the behavior, drops the DOM, and adds the surfaces a match with several humans needs. The host, seat and view design it rests on is in [architecture-v1.md](architecture-v1.md) and [multiplayer-v1.md](multiplayer-v1.md).
 
@@ -137,6 +137,8 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 
 **Relief.** The ground is raised from real elevation and exaggerated, so mountains and valleys read at a glance. The amount differs by scale: strong on the global map, less on regional maps, and slight in battles. Hex borders, territory tint and fog lie on the raised ground.
 
+**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are dark, nearly opaque lines with no jagged steps at any zoom. Fog grays and darkens a hex but leaves its terrain readable, and its territory tint too when this seat knows who controls it.
+
 Settings has a Relief exaggeration choice with three values, under General, Display. It's each player's own display setting, not a match option. It applies at once to the strategic map, battles and the minimap, and it changes nothing about the rules or what a seat can see. Tokens hover above the ground at every setting.
 
 | Setting | What it shows |
@@ -164,7 +166,13 @@ Nothing on the map relies on relief or hints alone. The terrain legend and the h
 
 ### Camera
 
-The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as in the reference, Q and E rotate the camera, and Home resets the view. The minimap stays top-down and outlines the camera's footprint. Tactical battles use the same tilted camera.
+The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as in the reference, Q and E rotate the camera, a click selects a hex, and Home resets the view. The minimap stays top-down and outlines the camera's footprint. Tactical battles use the same tilted camera.
+
+The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once. It does end visibly at the north and south. A regional map can be seen whole. The minimap still shows the whole map.
+
+Turning the camera never changes the zoom. The zoom limits follow the window's shape, and so does the view that Home returns to. The map proof fixes the camera's tilt at 55 degrees, and whether a player can change it is under Open Questions.
+
+The user accepted this camera and the look of the map on December 12, 2026, in the map proof ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2). The proof's test panel in the top left corner is temporary and not part of this specification.
 
 ### Build Tab
 
@@ -258,7 +266,7 @@ One results card for every seat (board 6): winner, how and when, and a table of 
 
 Decided on December 11, 2026, and recorded in [multiplayer-v1.md](multiplayer-v1.md) and the [development plan](devleopment-plan-godot-v2.md):
 
-- **Map presentation.** A tilted 3D camera (see Camera above). The minimap stays top-down. The map work in G2.4 still tests projection and performance.
+- **Map presentation.** A tilted 3D camera (see Camera above). The minimap stays top-down. The map proof built in G2.4 uses the Miller projection, which the user chose on December 12, 2026, and met its frame time target.
 - **Map look.** Exaggerated relief from the elevation data behind the hillshade, subtle 3D terrain hints on top of it, and coin-like tokens and stacks that hover just above both (see Map Look above). The coins replace the upright tokens chosen earlier the same day.
 - **Relief exaggeration setting.** Three values in Settings: Off, Default and High. Default is about what the boards show, and High is twice that.
 - **Wetland and coastal hints.** Sparse reeds for wetlands, and nothing for coast.
@@ -287,4 +295,7 @@ Decided on December 11, 2026, and recorded in [multiplayer-v1.md](multiplayer-v1
 
 ## Open Questions
 
-None at present. Add one here when the spec is silent or ambiguous.
+- **Does the player tilt the camera?** The Settings row above lists a camera tilt. The map proof fixes it at 55 degrees, which the user accepted on December 12, 2026, and the tests that relief hides no token hold for that angle only. Decide whether the setting stays, and its range, before Settings is built.
+- **What does the player see while a map loads?** The map proof shows one line of text, and the global map takes 20 to 30 seconds from the start of the program to the first picture on the development machine. Decide whether a match needs a loading screen, before the map scene of G4.1 is built.
+
+Add one here when the spec is silent or ambiguous.

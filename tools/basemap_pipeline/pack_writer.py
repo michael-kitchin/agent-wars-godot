@@ -134,15 +134,15 @@ def encode_rgba_webp(rgba: np.ndarray) -> bytes:
     return _encode(image)
 
 
-def write_stored_zip(destination: Path, members: dict[str, bytes]) -> str:
+def write_stored_zip(destination: Path, members: dict[str, bytes], deflate: bool = False) -> str:
     """
     Why this exists:
         Write a zip whose bytes depend only on its members.
     When to use:
         For a partition, the index archive, and the manifest archive.
     What to expect:
-        Members are stored, not deflated, in sorted name order, with a fixed timestamp.
-        Returns the sha256 of the zip file.
+        Members are stored, not deflated, unless ``deflate`` is set, in which case they use level 9.
+        Names are in sorted order with a fixed timestamp. Returns the sha256 of the zip file.
     """
 
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -150,9 +150,9 @@ def write_stored_zip(destination: Path, members: dict[str, bytes]) -> str:
     with zipfile.ZipFile(destination, "w") as archive:
         for name in sorted(members):
             info = zipfile.ZipInfo(filename=name, date_time=ZIP_TIMESTAMP)
-            info.compress_type = zipfile.ZIP_STORED
+            info.compress_type = zipfile.ZIP_DEFLATED if deflate else zipfile.ZIP_STORED
             info.external_attr = 0o644 << 16
-            archive.writestr(info, members[name])
+            archive.writestr(info, members[name], compresslevel=9 if deflate else None)
     return hashlib.sha256(destination.read_bytes()).hexdigest()
 
 

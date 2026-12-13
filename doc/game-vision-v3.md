@@ -40,7 +40,7 @@ This version of the game is a port. The Electron build (3.10.3) is complete and 
 
 **Tactical level.** A battle shows the contested hex's 343 child cells (286 under one of H3's pentagons) plus three rings of neighboring cells, three resolutions finer. Terrain matters here: mountain passes, river valleys, coastal approaches, forests, roads and rails.
 
-**Presentation.** The Electron build draws a flat map over a self-hosted hillshade. The port uses a tilted 3D map with exaggerated relief, light terrain details and coin-like unit tokens, chosen in its UI design phase (December 11, 2026), and tests that choice in G2.4, before any client is built. The target is a stylized campaign map in the spirit of a Total War campaign map, not Total War fidelity.
+**Presentation.** The Electron build draws a flat map over a self-hosted hillshade. The port uses a tilted 3D map with exaggerated relief, light terrain details and coin-like unit tokens, chosen in its UI design phase (December 11, 2026). A proof of that map was built and tested in G2.4, before the rest of the client, and the user accepted it on December 12, 2026. The target is a stylized campaign map in the spirit of a Total War campaign map, not Total War fidelity.
 
 ## Unit Roster: Design Approach
 

@@ -65,6 +65,41 @@ def load_water_geometry_3857(data_root: Path, clip_box: LonLatBox, paths: Output
     return geometry
 
 
+def load_water_layers_3857(data_root: Path, clip_box: LonLatBox, work_dir: Path) -> tuple[BaseGeometry, BaseGeometry]:
+    """
+    Why this exists:
+        Give the elevation tiles the sea and the lakes as two geometries, because a lake keeps its height
+        and the sea does not, which ``load_water_geometry_3857`` cannot tell apart.
+    When to use:
+        Before rendering an elevation pack.
+    What to expect:
+        ``(ocean, lakes)`` in EPSG:3857, each cached in ``work_dir`` and rebuilt when its shapefile or the clip changes.
+    Exceptions:
+        ``FileNotFoundError`` or ``ValueError`` from the shapefile loader when a source is missing or empty.
+    """
+
+    names = (InputRasterSet().ocean_shapefile_name, InputRasterSet().lake_shapefile_name)
+    layers: list[BaseGeometry] = []
+    for kind, name in zip(("ocean", "lakes"), names, strict=True):
+        source = data_root / name
+        description = {"clip_box": [clip_box.west, clip_box.south, clip_box.east, clip_box.north], "source": _source_stamp(source)}
+        cache = work_dir / f"elevation_{kind}_3857.wkb"
+        info = work_dir / f"elevation_{kind}_3857.json"
+        if cache.is_file() and info.is_file() and json.loads(info.read_text(encoding="utf-8")) == json.loads(json.dumps(description, sort_keys=True)):
+            print(f"{kind} geometry: cached")
+            layers.append(load_wkb(cache.read_bytes()))
+            continue
+        union = load_ocean_union_wgs84(source)
+        clipped = clip_polygonal_to_bounds(union, (clip_box.west, clip_box.south, clip_box.east, clip_box.north))
+        projected = make_valid(transform(Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True).transform, clipped))
+        work_dir.mkdir(parents=True, exist_ok=True)
+        cache.write_bytes(dump_wkb(projected))
+        info.write_text(json.dumps(description, sort_keys=True), encoding="utf-8")
+        print(f"{kind} geometry: built")
+        layers.append(projected)
+    return layers[0], layers[1]
+
+
 def water_coverage(
     geometry_3857: BaseGeometry,
     bounds_3857: tuple[float, float, float, float],
