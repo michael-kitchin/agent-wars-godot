@@ -22,11 +22,17 @@ internal sealed class MatchFile : IDisposable
     /// <remarks><para>Purpose: Keeps the path with its connection.</para><para>When to use: By <see cref="Create"/> and <see cref="OpenRead"/>.</para><para>Expected outcome: A file that owns the connection.</para><para>Exceptions: None.</para></remarks>
     /// <param name="filePath">The path of the file.</param>
     /// <param name="connection">The open connection.</param>
-    private MatchFile(string filePath, SqliteConnection connection)
+    /// <param name="matchId">The match ID in the file name, or an empty ID for a file that is only read.</param>
+    private MatchFile(string filePath, SqliteConnection connection, Guid matchId)
     {
         FilePath = filePath;
         _connection = connection;
+        MatchId = matchId;
     }
+
+    /// <summary>Gets the match ID that the file name holds.</summary>
+    /// <remarks><para>Purpose: Lets the fixed keys of the file repeat the ID of the name.</para><para>When to use: When a new file is initialized.</para><para>Expected outcome: The GUID of a created file, and an empty one for a file opened for reading.</para><para>Exceptions: None.</para></remarks>
+    public Guid MatchId { get; }
 
     /// <summary>Gets the path of the file.</summary>
     /// <remarks><para>Purpose: Names the file in logs and messages.</para><para>When to use: When reporting a failure.</para><para>Expected outcome: An absolute or relative path as given.</para><para>Exceptions: None.</para></remarks>
@@ -51,10 +57,11 @@ internal sealed class MatchFile : IDisposable
         ArgumentNullException.ThrowIfNull(time);
         GameLog.Debug("Creating a match file in {0}", folder);
         string path;
+        Guid matchId = Guid.NewGuid();
         try
         {
             Directory.CreateDirectory(folder);
-            path = Path.Combine(folder, MatchFileSettings.FileName(time.GetUtcNow(), Guid.NewGuid()));
+            path = Path.Combine(folder, MatchFileSettings.FileName(time.GetUtcNow(), matchId));
             using var created = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -69,7 +76,7 @@ internal sealed class MatchFile : IDisposable
             connection = Open(path, "ReadWrite");
             Prepare(connection);
             GameLog.Info("Created the match file {0}", path);
-            return new MatchFile(path, connection);
+            return new MatchFile(path, connection, matchId);
         }
         catch (Exception exception) when (exception is SqliteException or IOException or UnauthorizedAccessException)
         {
@@ -99,7 +106,7 @@ internal sealed class MatchFile : IDisposable
 
         try
         {
-            return new MatchFile(path, Open(path, "ReadOnly"));
+            return new MatchFile(path, Open(path, "ReadOnly"), Guid.Empty);
         }
         catch (SqliteException exception)
         {
