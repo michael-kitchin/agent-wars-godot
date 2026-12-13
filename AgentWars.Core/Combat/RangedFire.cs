@@ -1,0 +1,230 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Logging;
+using AgentWars.Core.Orders;
+using AgentWars.Core.State;
+using AgentWars.Core.Terrain;
+using AgentWars.Core.Units;
+
+namespace AgentWars.Core.Combat;
+
+/// <summary>Resolves the ranged attacks and the return fire of a turn.</summary>
+/// <remarks>
+/// <para>Purpose: Attackers that share a target hex and an owner fight the defenders there as one group. All dice of a group are rolled before its casualties fall, so a defender that dies has still fired back.</para>
+/// <para>When to use: After air drops, at the positions before movement.</para>
+/// <para>Expected outcome: The units lost, the fortifications stripped and the dice in the ledger.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal static class RangedFire
+{
+    /// <summary>Resolves the ranged attacks.</summary>
+    /// <remarks>
+    /// <para>Purpose: The list of units that may fight is made once, before the first group, so a passenger at sea never joins in, even after its ship is lost in an earlier group. The attacks are not checked again. Groups run by target hex, then by owner text.</para>
+    /// <para>When to use: Once per turn.</para>
+    /// <para>Expected outcome: The ledger is updated, and the cargo of lost ships and air units goes at the end.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The turn's ledger.</param>
+    /// <param name="attacks">The attacks of all owners in the order they were given.</param>
+    public static void Resolve(CombatLedger ledger, IEnumerable<RangedAttack> attacks)
+    {
+        ArgumentNullException.ThrowIfNull(ledger);
+        ArgumentNullException.ThrowIfNull(attacks);
+        GameLog.Debug("Resolving the ranged attacks of turn {0}", ledger.State.TurnNumber);
+        MatchState state = ledger.State;
+        List<MatchUnit> listed = [.. state.Units.Where(unit => unit.Type is not (UnitType.Infantry or UnitType.Armor) || !Cargo.SitsOut(ledger.Map, state, unit))];
+        Dictionary<UnitId, MatchUnit> byId = listed.ToDictionary(unit => unit.Id);
+        List<(HexCell Target, Owner Owner, List<UnitId> Attackers)> groups = [];
+        foreach (RangedAttack attack in attacks)
+        {
+            if (!byId.TryGetValue(attack.Unit, out MatchUnit? unit))
+            {
+                continue;
+            }
+
+            int found = groups.FindIndex(group => group.Target == attack.Target && group.Owner == unit.Owner);
+            if (found < 0)
+            {
+                groups.Add((attack.Target, unit.Owner, [unit.Id]));
+            }
+            else if (!groups[found].Attackers.Contains(unit.Id))
+            {
+                groups[found].Attackers.Add(unit.Id);
+            }
+        }
+
+        HashSet<UnitId> removed = [];
+        foreach ((HexCell target, Owner owner, List<UnitId> attackers) in groups
+            .OrderBy(group => group.Target)
+            .ThenBy(group => OwnerTexts.Of(state, group.Owner), StringComparer.Ordinal))
+        {
+            Fight(ledger, listed, removed, target, owner, [.. attackers.Select(id => byId[id]).Where(unit => !removed.Contains(unit.Id))]);
+        }
+
+        CombatLosses.RemoveStrandedCargo(ledger);
+    }
+
+    /// <summary>Resolves one group.</summary>
+    /// <remarks>
+    /// <para>Purpose: With defenders, attackers roll and the defenders that can reach any attacker's hex fire back. Without defenders, against a fortified hex, the attackers roll until none is left. Otherwise nothing happens.</para>
+    /// <para>When to use: By <see cref="Resolve"/>.</para>
+    /// <para>Expected outcome: The ledger and the removed set are updated.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The turn's ledger.</param>
+    /// <param name="listed">The units that may fight.</param>
+    /// <param name="removed">The units lost so far.</param>
+    /// <param name="target">The target hex.</param>
+    /// <param name="owner">The attacking owner.</param>
+    /// <param name="attackers">The living attackers in list order.</param>
+    private static void Fight(CombatLedger ledger, List<MatchUnit> listed, HashSet<UnitId> removed, HexCell target, Owner owner, List<MatchUnit> attackers)
+    {
+        if (attackers.Count == 0)
+        {
+            return;
+        }
+
+        List<MatchUnit> defenders = [.. listed.Where(unit => unit.Cell == target && unit.Owner != owner && !removed.Contains(unit.Id))];
+        if (defenders.Count == 0)
+        {
+            SiegeFortifications(ledger, target, owner, attackers);
+            return;
+        }
+
+        int attackerHits = 0;
+        foreach (MatchUnit attacker in attackers.Where(unit => CombatValues.RollsInCombat(unit.Type)))
+        {
+            int cover = HitNumbers.Cover(ledger.Map, target, attacker.Type == UnitType.Air ? TerrainCoverShooter.Air : TerrainCoverShooter.Surface);
+            int threshold = RollNumbers.Ranged(ledger, attacker, cover);
+            if (DieRolling.Roll(ledger, ledger.RangedDice, new RollSource(DieRollKind.Ranged, attacker.Owner, attacker.Type, attacker.Cell), threshold))
+            {
+                attackerHits++;
+            }
+        }
+
+        int returnHits = 0;
+        foreach (MatchUnit defender in defenders.Where(unit => CombatValues.RollsInCombat(unit.Type)))
+        {
+            if (CanReturnFire(ledger, defender, attackers)
+                && DieRolling.Roll(ledger, ledger.RangedDice, new RollSource(DieRollKind.ReturnFire, defender.Owner, defender.Type, defender.Cell), RollNumbers.Ranged(ledger, defender, 0)))
+            {
+                returnHits++;
+            }
+        }
+
+        List<MatchUnit> ordered = [.. defenders.OrderBy(unit => unit, CasualtyComparer)];
+        foreach (MatchUnit lost in FortificationCombat.TakeHits(ledger, ordered, attackerHits))
+        {
+            removed.Add(lost.Id);
+            CombatLosses.RemoveKeepingCargo(ledger, lost, lost.Cell, LossCause.RangedAttack, owner);
+        }
+
+        for (int hit = 0; hit < returnHits; hit++)
+        {
+            MatchUnit? best = NextReturnVictim(attackers, removed);
+            if (best is null)
+            {
+                break;
+            }
+
+            if (FortificationCombat.AbsorbHit(ledger, best.Cell, best.Owner))
+            {
+                continue;
+            }
+
+            removed.Add(best.Id);
+            CombatLosses.RemoveKeepingCargo(ledger, best, best.Cell, LossCause.ReturnFire, defenders[0].Owner);
+        }
+    }
+
+    /// <summary>Rolls the attackers against a fortified hex without defenders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each attacker rolls, with the cover of the hex, until no fortification is left. Each hit strips one.</para>
+    /// <para>When to use: By <see cref="Fight"/> when nobody defends the hex.</para>
+    /// <para>Expected outcome: Nothing is rolled when the hex is not fortified against the owner.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The turn's ledger.</param>
+    /// <param name="target">The target hex.</param>
+    /// <param name="owner">The attacking owner.</param>
+    /// <param name="attackers">The attackers.</param>
+    private static void SiegeFortifications(CombatLedger ledger, HexCell target, Owner owner, List<MatchUnit> attackers)
+    {
+        foreach (MatchUnit attacker in attackers.Where(unit => CombatValues.RollsInCombat(unit.Type)))
+        {
+            if (!FortificationCombat.IsEnemyFortified(ledger.State, target, attacker.Owner))
+            {
+                break;
+            }
+
+            int cover = HitNumbers.Cover(ledger.Map, target, attacker.Type == UnitType.Air ? TerrainCoverShooter.Air : TerrainCoverShooter.Surface);
+            if (DieRolling.Roll(ledger, ledger.RangedDice, new RollSource(DieRollKind.Ranged, owner, attacker.Type, attacker.Cell), RollNumbers.Ranged(ledger, attacker, cover)))
+            {
+                FortificationCombat.Strip(ledger, target);
+            }
+        }
+    }
+
+    /// <summary>Tells whether a defender can fire back at any attacker's hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: An air unit needs an intact airport at its base and a strike distance, any other unit its weapon range.</para>
+    /// <para>When to use: Before a defender's return fire is rolled.</para>
+    /// <para>Expected outcome: True when some attacker hex is in reach.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The turn's ledger.</param>
+    /// <param name="defender">The defender.</param>
+    /// <param name="attackers">The attackers.</param>
+    private static bool CanReturnFire(CombatLedger ledger, MatchUnit defender, List<MatchUnit> attackers)
+    {
+        int range;
+        if (defender.Type == UnitType.Air)
+        {
+            if (ledger.State.Infrastructure.GetValueOrDefault(defender.Cell).Airports <= 0)
+            {
+                return false;
+            }
+
+            range = CombatValues.AirStrikeRange;
+        }
+        else
+        {
+            range = CombatValues.WeaponRange(defender.Type);
+            if (range < 1)
+            {
+                return false;
+            }
+        }
+
+        return attackers.Select(unit => unit.Cell).Distinct().Any(cell => HexRange.IsWithin(defender.Cell, cell, range));
+    }
+
+    /// <summary>Picks the attacker that the next return hit falls on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hit goes to the hex with the most attackers still alive, a tie to the lowest hex, and there to the first in casualty order.</para>
+    /// <para>When to use: For each return hit.</para>
+    /// <para>Expected outcome: The unit, or null when no attacker is left.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="attackers">The attackers.</param>
+    /// <param name="removed">The units lost so far.</param>
+    private static MatchUnit? NextReturnVictim(List<MatchUnit> attackers, HashSet<UnitId> removed)
+    {
+        IGrouping<HexCell, MatchUnit>? best = attackers
+            .Where(unit => !removed.Contains(unit.Id))
+            .GroupBy(unit => unit.Cell)
+            .OrderByDescending(group => group.Count())
+            .ThenBy(group => group.Key)
+            .FirstOrDefault();
+        return best?.OrderBy(unit => unit, CasualtyComparer).First();
+    }
+
+    /// <summary>Orders units the way casualties fall.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shared by defenders and attackers.</para>
+    /// <para>When to use: In the sorts above. The sort is stable, so ties keep their order.</para>
+    /// <para>Expected outcome: A comparer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly Comparer<MatchUnit> CasualtyComparer = Comparer<MatchUnit>.Create((left, right) => CombatValues.CompareCasualtyOrder(left.Type, right.Type));
+}

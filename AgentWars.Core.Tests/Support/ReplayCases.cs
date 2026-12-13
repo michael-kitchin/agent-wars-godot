@@ -1,8 +1,10 @@
+using System.Collections.Immutable;
 using System.Text.Json;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
 using AgentWars.Core.State;
+using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Tests.Support;
 
@@ -97,8 +99,38 @@ internal static class ReplayCases
                 state = RecordedStates.WithIntel(turn, state, turn.HexIntelBefore, RecordedStates.UnitIntelBefore(turn));
             }
 
-            yield return new ReplayCase($"{name} turn {turn.Turn}", map, state, OrdersOf(state, names, facts.Result), facts.Result, names, facts.Result.GetProperty("combatSeed").GetUInt32());
+            state = WithNeutralOrders(state, facts.Result, turn.Turn);
+            List<(Owner Owner, OrderSet Orders)> orders = OrdersOf(state, names, facts.Result);
+            orders.Add((Owner.Neutral, StandingOrderActions.Generate(map, state, Owner.Neutral).Orders));
+            yield return new ReplayCase($"{name} turn {turn.Turn}", map, state, orders, facts.Result, names, facts.Result.GetProperty("combatSeed").GetUInt32());
         }
+    }
+
+    /// <summary>Gives Neutral's units the standing orders that the recording holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Neutral's units defend where they stand, and fire on their own under that order. Its orders come last in the list.</para>
+    /// <para>When to use: By <see cref="Recorded"/>.</para>
+    /// <para>Expected outcome: One defend order for each recorded row.</para>
+    /// <para>Exceptions: <see cref="InvalidDataException"/> for a type other than defend.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
+    /// <param name="result">The recorded facts.</param>
+    /// <param name="turn">The turn.</param>
+    private static MatchState WithNeutralOrders(MatchState state, JsonElement result, int turn)
+    {
+        ImmutableSortedDictionary<UnitId, StandingOrder>.Builder orders = state.StandingOrders.ToBuilder();
+        foreach (JsonElement row in result.GetProperty("neutralOrders").EnumerateArray())
+        {
+            if (row[1].GetString() != "defend")
+            {
+                throw new InvalidDataException($"Neutral has an order of type {row[1].GetString()}.");
+            }
+
+            MatchUnit unit = state.Units.First(candidate => candidate.Id.ToString() == row[0].GetString());
+            orders[unit.Id] = NewUnitOrders.Defend(unit.Id, Owner.Neutral, unit.Cell, turn);
+        }
+
+        return state with { StandingOrders = orders.ToImmutable() };
     }
 
     /// <summary>Reads each owner's orders in the recorded order.</summary>

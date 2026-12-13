@@ -123,7 +123,7 @@ public sealed class ReplayedTurnTests
             string[] dice = [.. ledger.AirDice.Select(roll => DiceText(replay, roll))];
             string[] wantedDice = [.. replay.Result.GetProperty("dice")[0].EnumerateArray().Take(dice.Length).Select(row => $"{row[0].GetString()}|{row[1].GetString() ?? "-"}|{row[2].GetString()}|{row[3].GetInt32()}|{row[4].GetDouble().ToString("R", CultureInfo.InvariantCulture)}|{row[5].GetString()}")];
             Compare(differences, replay, "air dice", wantedDice, dice);
-            string[] losses = [.. ledger.Losses.Where(loss => loss.Cause is not (LossCause.CarrierLost or LossCause.Missile)).Select(loss => $"{loss.Unit}|{NameOf(replay, loss.Owner)}|{loss.Cell}")];
+            string[] losses = [.. ledger.Losses.Where(loss => loss.Cause is LossCause.AirStrike or LossCause.AntiAir or LossCause.AirBaseLost or LossCause.DropLost).Select(loss => $"{loss.Unit}|{NameOf(replay, loss.Owner)}|{loss.Cell}")];
             string[] wantedLosses = [.. replay.Result.GetProperty("strikeLosses").EnumerateArray().Take(losses.Length).Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}")];
             Compare(differences, replay, "losses", wantedLosses, losses);
             string[] destroyed = [.. ledger.InfrastructureLosses.Select(loss => $"{loss.Cell}|{TargetName(loss.Type)}|{loss.Cells}|{loss.AirUnits}")];
@@ -161,12 +161,40 @@ public sealed class ReplayedTurnTests
             Compare(differences, replay, "air dice", [.. replay.Result.GetProperty("dice")[0].EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString() ?? "-"}|{row[2].GetString()}|{row[3].GetInt32()}|{row[4].GetDouble().ToString("R", CultureInfo.InvariantCulture)}|{row[5].GetString()}")],
                 [.. ledger.AirDice.Select(roll => DiceText(replay, roll))]);
             Compare(differences, replay, "losses", [.. replay.Result.GetProperty("strikeLosses").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}")],
-                [.. ledger.Losses.Where(loss => loss.Cause is not (LossCause.CarrierLost or LossCause.Missile)).Select(loss => $"{loss.Unit}|{NameOf(replay, loss.Owner)}|{loss.Cell}")]);
+                [.. ledger.Losses.Where(loss => loss.Cause is LossCause.AirStrike or LossCause.AntiAir or LossCause.AirBaseLost or LossCause.DropLost).Select(loss => $"{loss.Unit}|{NameOf(replay, loss.Owner)}|{loss.Cell}")]);
             Compare(differences, replay, "destroyed", [.. replay.Result.GetProperty("destroyed").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetInt32()}|{row[3].GetInt32()}")],
                 [.. ledger.InfrastructureLosses.Select(loss => $"{loss.Cell}|{TargetName(loss.Type)}|{loss.Cells}|{loss.AirUnits}")]);
         }
 
         Assert.Equal([161, 74], counts);
+        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(4)));
+    }
+
+    /// <summary>Every ranged attack and return fire of the reference ends with the same dice and losses.</summary>
+    /// <remarks>
+    /// <para>Purpose: Compares the ranged dice and the ranged losses in order.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Equal on all turns.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void RangedFireEndsAsInTheReference()
+    {
+        List<string> differences = [];
+        foreach (ReplayCase replay in ReplayCases.All())
+        {
+            (CombatLedger ledger, List<double> drawn) = Run(replay);
+            if (FirstDifferentDraw(replay, drawn) is { } draw)
+            {
+                differences.Add($"{replay.Label}: {draw}");
+            }
+
+            Compare(differences, replay, "ranged dice", [.. replay.Result.GetProperty("dice")[1].EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString() ?? "-"}|{row[2].GetString()}|{row[3].GetInt32()}|{row[4].GetDouble().ToString("R", CultureInfo.InvariantCulture)}|{row[5].GetString()}")],
+                [.. ledger.RangedDice.Select(roll => DiceText(replay, roll))]);
+            Compare(differences, replay, "ranged losses", [.. replay.Result.GetProperty("rangedLosses").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}")],
+                [.. ledger.Losses.Where(loss => loss.Cause is LossCause.RangedAttack or LossCause.ReturnFire).Select(loss => $"{loss.Unit}|{NameOf(replay, loss.Owner)}|{loss.Cell}")]);
+        }
+
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(4)));
     }
 

@@ -118,3 +118,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Missile launches and the replay of reference turns | 4 | 0 | 0 | 0 | |
 | Air strikes with anti-air and counter-fire | 3 | 0 | 0 | 0 | |
 | Air drops | 0 | 0 | 0 | 0 | |
+| Ranged fire and return fire | 2 | 0 | 0 | 0 | |

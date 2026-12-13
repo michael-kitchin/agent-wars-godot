@@ -52,6 +52,7 @@ internal static class TurnCombat
         MissileStrikes.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().MissileLaunches));
         AirStrikes.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().AirStrikes));
         AirDrops.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().AirDrops));
+        RangedFire.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().RangedAttacks));
         return ledger;
     }
 }
