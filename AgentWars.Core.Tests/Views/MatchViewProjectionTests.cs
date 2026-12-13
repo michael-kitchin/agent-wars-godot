@@ -77,6 +77,20 @@ public sealed class MatchViewProjectionTests
         return FogFixture.Map.Hexes.Keys.Where(cell => !perspective.KnowsController(cell) && !perspective.Visible.Contains(cell) && !state.Units.Any(unit => unit.Cell == cell)).Skip(skip).First();
     }
 
+    /// <summary>Gives a hex counts that differ from the printed ones.</summary>
+    /// <remarks>
+    /// <para>Purpose: A view that read the true counts of an unexplored hex would change with it.</para>
+    /// <para>When to use: By <see cref="ChangeWhatIsHidden"/>.</para>
+    /// <para>Expected outcome: The printed counts with one more urban cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    private static HexInfrastructure FogFixtureDamage(HexCell cell)
+    {
+        HexInfrastructure printed = FogFixture.Map.Hexes[cell].Infrastructure;
+        return printed with { UrbanCells = printed.UrbanCells + 1 };
+    }
+
     /// <summary>Changes everything that seat 1 cannot see.</summary>
     /// <remarks>
     /// <para>Purpose: The second state of the hidden state test.</para>
@@ -85,12 +99,6 @@ public sealed class MatchViewProjectionTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="state">The match.</param>
-    private static HexInfrastructure FogFixtureDamage(HexCell cell)
-    {
-        HexInfrastructure printed = FogFixture.Map.Hexes[cell].Infrastructure;
-        return printed with { UrbanCells = printed.UrbanCells + 1 };
-    }
-
     private static MatchState ChangeWhatIsHidden(MatchState state)
     {
         SeatId viewer = new(1);

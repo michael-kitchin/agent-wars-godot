@@ -102,13 +102,13 @@ internal static class RangedFire
             }
         }
 
-        int returnHits = 0;
+        List<Owner> returnHits = [];
         foreach (MatchUnit defender in defenders.Where(unit => CombatValues.RollsInCombat(unit.Type)))
         {
             if (CanReturnFire(ledger, defender, attackers.Select(unit => unit.Cell))
                 && DieRolling.Roll(ledger, ledger.RangedDice, new RollSource(DieRollKind.ReturnFire, defender.Owner, defender.Type, defender.Cell), RollNumbers.Ranged(ledger, defender, 0)))
             {
-                returnHits++;
+                returnHits.Add(defender.Owner);
             }
         }
 
@@ -119,7 +119,7 @@ internal static class RangedFire
             CombatLosses.RemoveKeepingCargo(ledger, lost, lost.Cell, LossCause.RangedAttack, owner);
         }
 
-        for (int hit = 0; hit < returnHits; hit++)
+        foreach (Owner shooter in returnHits)
         {
             MatchUnit? best = NextReturnVictim(attackers, removed);
             if (best is null)
@@ -133,7 +133,7 @@ internal static class RangedFire
             }
 
             removed.Add(best.Id);
-            CombatLosses.RemoveKeepingCargo(ledger, best, best.Cell, LossCause.ReturnFire, defenders[0].Owner);
+            CombatLosses.RemoveKeepingCargo(ledger, best, best.Cell, LossCause.ReturnFire, shooter);
         }
     }
 

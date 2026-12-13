@@ -119,7 +119,7 @@ public static class MoveRules
 
     /// <summary>The text for an air unit or missile that is told to move.</summary>
     /// <remarks>
-    /// <para>Purpose: Air and missile units change hex by ferry and launch orders, which the port does not have yet, so a move order may only hold them.</para>
+    /// <para>Purpose: Air and missile units change hex by ferry and launch orders, so a move order may only hold them.</para>
     /// <para>When to use: In <see cref="Check"/>.</para>
     /// <para>Expected outcome: A fixed sentence.</para>
     /// <para>Exceptions: None.</para>

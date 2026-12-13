@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using AgentWars.Core.Combat;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -61,7 +62,7 @@ public sealed class RecordedTurnTests
 
     /// <summary>No report names a unit of another owner that its seat could not know of.</summary>
     /// <remarks>
-    /// <para>Purpose: Over the 13 recorded turns with fog, every unit of another owner that a combat report names was seen before or after the turn, was in a fight with the seat, or was lost to it.</para>
+    /// <para>Purpose: Over the 13 recorded turns with fog, every unit of another owner that a combat report names was seen before or after the turn, was in a fight with the seat, or was lost to its missile.</para>
     /// <para>When to use: Runs with the core tests.</para>
     /// <para>Expected outcome: No hidden unit is named, and a missile's ID and origin go to its launcher alone.</para>
     /// <para>Exceptions: None.</para>
@@ -82,7 +83,7 @@ public sealed class RecordedTurnTests
                 Owner owner = Owner.Of(report.Seat);
                 HashSet<HexCell> seen = [.. SeatPerspective.For(cases[index].Map, state, report.Seat).Visible, .. SeatPerspective.For(cases[index].Map, played.State, report.Seat).Visible];
                 HashSet<HexCell> fought = [.. state.Units.Where(unit => unit.Owner == owner).Select(unit => unit.Cell), .. played.State.Units.Where(unit => unit.Owner == owner).Select(unit => unit.Cell), .. report.Combat.OwnLosses.Select(loss => loss.Cell)];
-                named.AddRange(report.Combat.EnemyLosses.Where(loss => loss.By != owner && !seen.Contains(loss.Cell) && !fought.Contains(loss.Cell)).Select(loss => $"{cases[index].Label}: {report.Seat} hears of {loss.Unit}"));
+                named.AddRange(report.Combat.EnemyLosses.Where(loss => !(loss.By == owner && loss.Cause == LossCause.Missile) && !seen.Contains(loss.Cell) && !fought.Contains(loss.Cell)).Select(loss => $"{cases[index].Label}: {report.Seat} hears of {loss.Unit}"));
                 named.AddRange(report.Combat.MissileStrikes.Where(strike => strike.Owner != owner && (strike.Missile is not null || strike.From is not null)).Select(strike => $"{cases[index].Label}: {report.Seat} learns a missile of {strike.Owner}"));
             }
         }
@@ -241,6 +242,17 @@ public sealed class RecordedTurnTests
     /// <param name="value">The flag.</param>
     private static string Flag(JsonElement value) => value.ValueKind == JsonValueKind.True || (value.ValueKind == JsonValueKind.Number && value.GetInt32() != 0) ? "1" : "0";
 
+    /// <summary>Compares what each seat knows after a turn with the recording.</summary>
+    /// <remarks>
+    /// <para>Purpose: Intel is refreshed last, so it shows an error of any step before it.</para>
+    /// <para>When to use: By the chain, for a recording with fog.</para>
+    /// <para>Expected outcome: Lines in the list for hex and unit intel that differ.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="differences">The list to add to.</param>
+    /// <param name="result">The recorded turn.</param>
+    /// <param name="known">The state at the end of the chain.</param>
+    /// <param name="names">The recorded name of each seat, in seat order.</param>
     private static void CheckIntel(List<string> differences, JsonElement result, MatchState known, string[] names)
     {
         Check(differences, "hex intel", [.. result.GetProperty("hexIntelAfter").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}|{row[3].GetInt32()}")],

@@ -11,7 +11,7 @@ namespace AgentWars.Core.Turns;
 
 /// <summary>Works out what each seat may know about the fights of a turn.</summary>
 /// <remarks>
-/// <para>Purpose: Holds the visibility rules in one place. A seat sees a hex when it is visible before or after the turn. With fog off, every hex is.</para>
+/// <para>Purpose: Holds the visibility rules in one place. A seat sees a hex when it is visible before or after the turn. With fog off, every hex is. A loss the seat caused is not enough: return fire can hit an attacker in a hex out of sight, and the infantry of a drop that was shot down is recorded at its base. Only a missile strike tells its launcher what it destroyed in a hex it cannot see.</para>
 /// <para>When to use: By the turn, once for each seat.</para>
 /// <para>Expected outcome: A <see cref="CombatReport"/> with only the rows the seat may know, and never a unit ID or hex of a hidden attacker.</para>
 /// <para>Exceptions: None.</para>
@@ -39,10 +39,12 @@ internal static class CombatReports
         SeatPerspective seenAfter = SeatPerspective.For(map, after, seat);
         bool Sees(HexCell cell) => seenBefore.Visible.Contains(cell) || seenAfter.Visible.Contains(cell);
         HashSet<HexCell> fought = [.. before.Units.Where(unit => unit.Owner == owner).Select(unit => unit.Cell), .. after.Units.Where(unit => unit.Owner == owner).Select(unit => unit.Cell), .. ledger.Losses.Where(loss => loss.Owner == owner).Select(loss => loss.Cell)];
+        HashSet<HexCell> launchedAt = [.. ledger.Launches.Where(launch => launch.Owner == owner).Select(launch => launch.Target)];
+        bool Knows(UnitLoss loss) => fought.Contains(loss.Cell) || Sees(loss.Cell) || (loss.By == owner && loss.Cause is LossCause.Missile or LossCause.CarrierLost && launchedAt.Contains(loss.Cell));
         return new CombatReport
         {
             OwnLosses = [.. ledger.Losses.Where(loss => loss.Owner == owner)],
-            EnemyLosses = [.. ledger.Losses.Where(loss => loss.Owner != owner && (loss.By == owner || fought.Contains(loss.Cell) || Sees(loss.Cell)))],
+            EnemyLosses = [.. ledger.Losses.Where(loss => loss.Owner != owner && Knows(loss))],
             Infrastructure = [.. ledger.InfrastructureLosses.Where(loss => loss.By == owner || before.Control.GetValueOrDefault(loss.Cell) == owner || Sees(loss.Cell))],
             MissileStrikes =
             [

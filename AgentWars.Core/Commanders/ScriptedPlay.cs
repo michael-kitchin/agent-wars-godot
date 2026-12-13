@@ -52,7 +52,7 @@ public static class ScriptedPlay
         Owner viewer = Owner.Of(view.Seat);
         HashSet<HexCell> held = [.. view.Controllers.Where(control => control.Owner == viewer).Select(control => control.Cell)];
         ImmutableArray<UnitMove> moves = [.. view.Own.Units
-            .Where(unit => unit.Id.Type == UnitType.Infantry)
+            .Where(unit => unit.Id.Type == UnitType.Infantry && unit.Carrier is null)
             .Select(unit => StepToward(ground, held, unit.Cell, unit.Id))
             .OfType<UnitMove>()];
         HexBuildPlan? building = view.Own.Queues.FirstOrDefault(plan => !plan.Queue.IsDefaultOrEmpty && plan.KeepBuilding is null);

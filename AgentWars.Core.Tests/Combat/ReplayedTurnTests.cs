@@ -18,42 +18,51 @@ namespace AgentWars.Core.Tests.Combat;
 /// </remarks>
 public sealed class ReplayedTurnTests
 {
+    /// <summary>One reference turn and what the port's combat made of it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every case below compares another part of the same result.</para>
+    /// <para>When to use: Through <see cref="Played"/>.</para>
+    /// <para>Expected outcome: A plain value. The cases only read it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Replay">The case.</param>
+    /// <param name="Ledger">The ledger after the last step of the combat.</param>
+    /// <param name="Sources">The sources, with every stream and value that was drawn.</param>
+    private sealed record PlayedCase(ReplayCase Replay, CombatLedger Ledger, RememberingRandomSources Sources);
+
+    /// <summary>The 87 turns, each resolved once.</summary>
+    /// <remarks>
+    /// <para>Purpose: Resolving them takes long, and the result of a turn does not change between the cases.</para>
+    /// <para>When to use: By every case below.</para>
+    /// <para>Expected outcome: One entry for each recorded and exported turn.</para>
+    /// <para>Exceptions: A failure to resolve a turn reaches every case.</para>
+    /// </remarks>
+    private static readonly Lazy<PlayedCase[]> Played = new(() => [.. ReplayCases.All().Select(Play)]);
+
     /// <summary>Resolves the combat of one case with the seeded sources behind a source that remembers.</summary>
     /// <remarks>
-    /// <para>Purpose: The steps ported so far run on the state and orders of the turn.</para>
-    /// <para>When to use: By every case below.</para>
-    /// <para>Expected outcome: The ledger and the values drawn from the combat stream.</para>
+    /// <para>Purpose: The combat runs on the state and orders of the turn.</para>
+    /// <para>When to use: By <see cref="Played"/>.</para>
+    /// <para>Expected outcome: The ledger and the sources.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="replay">The case.</param>
-    private static (CombatLedger Ledger, List<double> Drawn) Run(ReplayCase replay)
+    private static PlayedCase Play(ReplayCase replay)
     {
         var sources = new RememberingRandomSources(new SeededRandomSources());
-        CombatLedger ledger = TurnCombat.Resolve(replay.Map, replay.State, replay.Orders, sources, BattleHexes(replay));
-        _lastSources = sources;
-        return (ledger, sources.Drawn(RandomPurpose.Combat));
+        return new PlayedCase(replay, TurnCombat.Resolve(replay.Map, replay.State, replay.Orders, sources, BattleHexes(replay)), sources);
     }
 
     /// <summary>Reads the hex that a recorded turn left to a tactical battle.</summary>
     /// <remarks>
     /// <para>Purpose: Melee and siege leave that hex out, as the reference does when the battle is chosen.</para>
-    /// <para>When to use: By <see cref="Run"/>.</para>
+    /// <para>When to use: By <see cref="Play"/>.</para>
     /// <para>Expected outcome: A set with the hex, or an empty set when the turn has none.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="replay">The case.</param>
     private static HashSet<HexCell> BattleHexes(ReplayCase replay) =>
         replay.Result.TryGetProperty("battleHex", out JsonElement hex) && hex.ValueKind == JsonValueKind.String ? [HexCell.Parse(hex.GetString() ?? string.Empty)] : [];
-
-    /// <summary>The sources of the last run, for the head-on streams.</summary>
-    /// <remarks>
-    /// <para>Purpose: Lets a case read the seeds and values of the head-on streams.</para>
-    /// <para>When to use: By the head-on case, right after a run on the same thread.</para>
-    /// <para>Expected outcome: The sources of the last run.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    [ThreadStatic]
-    private static RememberingRandomSources? _lastSources;
 
     /// <summary>The head-on contacts and ferries end as in the reference.</summary>
     /// <remarks>
@@ -68,16 +77,16 @@ public sealed class ReplayedTurnTests
         List<string> differences = [];
         int contacts = 0;
         int ferries = 0;
-        foreach (ReplayCase replay in ReplayCases.All())
+        foreach ((ReplayCase replay, CombatLedger ledger, RememberingRandomSources sources) in Played.Value)
         {
-            (CombatLedger ledger, List<double> drawn) = Run(replay);
+            List<double> drawn = sources.Drawn(RandomPurpose.Combat);
             if (FirstDifferentDraw(replay, drawn) is { } draw)
             {
                 differences.Add($"{replay.Label}: {draw}");
             }
 
             string[] wantedDraws = [.. replay.Result.GetProperty("headOnDraws").EnumerateArray().Select(row => $"{row[0].GetUInt32()}|{row[1].GetDouble().ToString("R", CultureInfo.InvariantCulture)}")];
-            string[] gotDraws = [.. (_lastSources?.Streams ?? []).Where(row => row.Stream.Purpose == RandomPurpose.HeadOnContact).Select(row => $"{row.Stream.Seed}|{row.Values[0].ToString("R", CultureInfo.InvariantCulture)}")];
+            string[] gotDraws = [.. sources.Streams.Where(row => row.Stream.Purpose == RandomPurpose.HeadOnContact).Select(row => $"{row.Stream.Seed}|{row.Values[0].ToString("R", CultureInfo.InvariantCulture)}")];
             contacts += wantedDraws.Length;
             Compare(differences, replay, "head-on draws", wantedDraws, gotDraws);
             string[] wantedFerries = [.. replay.Result.GetProperty("ferries").EnumerateArray().Select(row => $"{row[0].GetString()}|{string.Join(",", row[1].EnumerateArray().Select(cell => cell.GetString()))}")];
@@ -93,7 +102,7 @@ public sealed class ReplayedTurnTests
 
     /// <summary>Finds the first draw that differs from the recorded ones.</summary>
     /// <remarks>
-    /// <para>Purpose: The values drawn so far must be the start of the recorded list, and the report names the first one that is not.</para>
+    /// <para>Purpose: The values drawn so far must be the start of the recorded list, and the result names the first one that is not.</para>
     /// <para>When to use: By every case below.</para>
     /// <para>Expected outcome: Null when they agree.</para>
     /// <para>Exceptions: None.</para>
@@ -131,9 +140,9 @@ public sealed class ReplayedTurnTests
     {
         List<string> differences = [];
         int[] launches = [0, 0, 0];
-        foreach (ReplayCase replay in ReplayCases.All())
+        foreach ((ReplayCase replay, CombatLedger ledger, RememberingRandomSources sources) in Played.Value)
         {
-            (CombatLedger ledger, List<double> drawn) = Run(replay);
+            List<double> drawn = sources.Drawn(RandomPurpose.Combat);
             launches[replay.Label.StartsWith("fog-off", StringComparison.Ordinal) ? 0 : replay.Label.StartsWith("fog-on", StringComparison.Ordinal) ? 1 : 2] += ledger.Launches.Count;
             if (FirstDifferentDraw(replay, drawn) is { } draw)
             {
@@ -162,40 +171,41 @@ public sealed class ReplayedTurnTests
 
     /// <summary>Every air strike of the reference is carried out with the same dice and the same losses.</summary>
     /// <remarks>
-    /// <para>Purpose: Compares the air dice rolled so far with the start of the recorded list, the losses with the start of the recorded losses, and the infrastructure rows.</para>
+    /// <para>Purpose: Compares the whole list of air dice, the whole list of strike losses and every infrastructure row. Drops are in them too, because they share the phase.</para>
     /// <para>When to use: Runs with the core tests.</para>
-    /// <para>Expected outcome: Every row equals the recorded row at the same place.</para>
+    /// <para>Expected outcome: 548 air dice in all, and no row missing, extra or different.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void AirStrikesHitAsInTheReference()
     {
         List<string> differences = [];
-        foreach (ReplayCase replay in ReplayCases.All())
+        int dice = 0;
+        foreach ((ReplayCase replay, CombatLedger ledger, RememberingRandomSources sources) in Played.Value)
         {
-            (CombatLedger ledger, List<double> drawn) = Run(replay);
+            List<double> drawn = sources.Drawn(RandomPurpose.Combat);
             if (FirstDifferentDraw(replay, drawn) is { } draw)
             {
                 differences.Add($"{replay.Label}: {draw}");
             }
 
-            string[] dice = [.. ledger.AirDice.Select(roll => DiceText(replay, roll))];
-            string[] wantedDice = [.. replay.Result.GetProperty("dice")[0].EnumerateArray().Take(dice.Length).Select(row => $"{row[0].GetString()}|{row[1].GetString() ?? "-"}|{row[2].GetString()}|{row[3].GetInt32()}|{row[4].GetDouble().ToString("R", CultureInfo.InvariantCulture)}|{row[5].GetString()}")];
-            Compare(differences, replay, "air dice", wantedDice, dice);
+            dice += ledger.AirDice.Count;
+            Compare(differences, replay, "air dice", RecordedDice(replay, 0), [.. ledger.AirDice.Select(roll => DiceText(replay, roll))]);
             string[] losses = [.. ledger.Losses.Where(loss => loss.Cause is LossCause.AirStrike or LossCause.AntiAir or LossCause.AirBaseLost or LossCause.DropLost).Select(loss => $"{loss.Unit}|{NameOf(replay, loss.Owner)}|{loss.Cell}")];
-            string[] wantedLosses = [.. replay.Result.GetProperty("strikeLosses").EnumerateArray().Take(losses.Length).Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}")];
+            string[] wantedLosses = [.. replay.Result.GetProperty("strikeLosses").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}")];
             Compare(differences, replay, "losses", wantedLosses, losses);
             string[] destroyed = [.. ledger.InfrastructureLosses.Select(loss => $"{loss.Cell}|{TargetName(loss.Type)}|{loss.Cells}|{loss.AirUnits}")];
-            string[] wantedDestroyed = [.. replay.Result.GetProperty("destroyed").EnumerateArray().Take(destroyed.Length).Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetInt32()}|{row[3].GetInt32()}")];
+            string[] wantedDestroyed = [.. replay.Result.GetProperty("destroyed").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetInt32()}|{row[3].GetInt32()}")];
             Compare(differences, replay, "destroyed", wantedDestroyed, destroyed);
         }
 
-        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(Environment.GetEnvironmentVariable("REPLAY_ALL") is null ? 4 : 80)));
+        Assert.Equal(548, dice);
+        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(4)));
     }
 
-    /// <summary>Every air drop of the reference lands or is shot down in the same way, and the strike phase is now equal as a whole.</summary>
+    /// <summary>Every air drop of the reference lands or is shot down in the same way.</summary>
     /// <remarks>
-    /// <para>Purpose: Compares the drop rows, the whole air dice list, the whole strike loss list and the infrastructure rows.</para>
+    /// <para>Purpose: Compares the drop rows: the unit, the target, whether it was shot down, and the infantry aboard. The dice and losses are in <see cref="AirStrikesHitAsInTheReference"/>.</para>
     /// <para>When to use: Runs with the core tests.</para>
     /// <para>Expected outcome: 3 recorded and 158 exported drops, 74 of them shot down, all equal.</para>
     /// <para>Exceptions: None.</para>
@@ -205,9 +215,9 @@ public sealed class ReplayedTurnTests
     {
         List<string> differences = [];
         int[] counts = [0, 0];
-        foreach (ReplayCase replay in ReplayCases.All())
+        foreach ((ReplayCase replay, CombatLedger ledger, RememberingRandomSources sources) in Played.Value)
         {
-            (CombatLedger ledger, List<double> drawn) = Run(replay);
+            List<double> drawn = sources.Drawn(RandomPurpose.Combat);
             if (FirstDifferentDraw(replay, drawn) is { } draw)
             {
                 differences.Add($"{replay.Label}: {draw}");
@@ -217,12 +227,6 @@ public sealed class ReplayedTurnTests
             counts[1] += ledger.Drops.Count(drop => !drop.ReturnsToBase);
             Compare(differences, replay, "drops", [.. replay.Result.GetProperty("drops").EnumerateArray().Select(row => $"{row[0].GetString()}>{row[1].GetString()} {row[2].GetInt32()} [{(row[3].ValueKind == JsonValueKind.Null ? string.Empty : string.Join(",", row[3].EnumerateArray().Select(unit => unit.GetString())))}]")],
                 [.. ledger.Drops.Select(drop => $"{drop.Unit}>{drop.Target} {(drop.ReturnsToBase ? 1 : 0)} [{string.Join(",", drop.Infantry)}]")]);
-            Compare(differences, replay, "air dice", [.. replay.Result.GetProperty("dice")[0].EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString() ?? "-"}|{row[2].GetString()}|{row[3].GetInt32()}|{row[4].GetDouble().ToString("R", CultureInfo.InvariantCulture)}|{row[5].GetString()}")],
-                [.. ledger.AirDice.Select(roll => DiceText(replay, roll))]);
-            Compare(differences, replay, "losses", [.. replay.Result.GetProperty("strikeLosses").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}")],
-                [.. ledger.Losses.Where(loss => loss.Cause is LossCause.AirStrike or LossCause.AntiAir or LossCause.AirBaseLost or LossCause.DropLost).Select(loss => $"{loss.Unit}|{NameOf(replay, loss.Owner)}|{loss.Cell}")]);
-            Compare(differences, replay, "destroyed", [.. replay.Result.GetProperty("destroyed").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetInt32()}|{row[3].GetInt32()}")],
-                [.. ledger.InfrastructureLosses.Select(loss => $"{loss.Cell}|{TargetName(loss.Type)}|{loss.Cells}|{loss.AirUnits}")]);
         }
 
         Assert.Equal([161, 74], counts);
@@ -240,15 +244,15 @@ public sealed class ReplayedTurnTests
     public void RangedFireEndsAsInTheReference()
     {
         List<string> differences = [];
-        foreach (ReplayCase replay in ReplayCases.All())
+        foreach ((ReplayCase replay, CombatLedger ledger, RememberingRandomSources sources) in Played.Value)
         {
-            (CombatLedger ledger, List<double> drawn) = Run(replay);
+            List<double> drawn = sources.Drawn(RandomPurpose.Combat);
             if (FirstDifferentDraw(replay, drawn) is { } draw)
             {
                 differences.Add($"{replay.Label}: {draw}");
             }
 
-            Compare(differences, replay, "ranged dice", [.. replay.Result.GetProperty("dice")[1].EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString() ?? "-"}|{row[2].GetString()}|{row[3].GetInt32()}|{row[4].GetDouble().ToString("R", CultureInfo.InvariantCulture)}|{row[5].GetString()}")],
+            Compare(differences, replay, "ranged dice", RecordedDice(replay, 1),
                 [.. ledger.RangedDice.Select(roll => DiceText(replay, roll))]);
             Compare(differences, replay, "ranged losses", [.. replay.Result.GetProperty("rangedLosses").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}")],
                 [.. ledger.Losses.Where(loss => loss.Cause is LossCause.RangedAttack or LossCause.ReturnFire).Select(loss => $"{loss.Unit}|{NameOf(replay, loss.Owner)}|{loss.Cell}")]);
@@ -269,16 +273,16 @@ public sealed class ReplayedTurnTests
     {
         List<string> differences = [];
         int[] dice = [0, 0, 0];
-        foreach (ReplayCase replay in ReplayCases.All())
+        foreach ((ReplayCase replay, CombatLedger ledger, RememberingRandomSources sources) in Played.Value)
         {
-            (CombatLedger ledger, List<double> drawn) = Run(replay);
+            List<double> drawn = sources.Drawn(RandomPurpose.Combat);
             if (FirstDifferentDraw(replay, drawn) is { } draw)
             {
                 differences.Add($"{replay.Label}: {draw}");
             }
 
             dice[replay.Label.StartsWith("fog-off", StringComparison.Ordinal) ? 0 : replay.Label.StartsWith("fog-on", StringComparison.Ordinal) ? 1 : 2] += ledger.MeleeDice.Count;
-            Compare(differences, replay, "melee dice", [.. replay.Result.GetProperty("dice")[2].EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString() ?? "-"}|{row[2].GetString()}|{row[3].GetInt32()}|{row[4].GetDouble().ToString("R", CultureInfo.InvariantCulture)}|{row[5].GetString()}")],
+            Compare(differences, replay, "melee dice", RecordedDice(replay, 2),
                 [.. ledger.MeleeDice.Select(roll => DiceText(replay, roll))]);
             Compare(differences, replay, "melee losses", [.. replay.Result.GetProperty("meleeLosses").EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString()}|{row[2].GetString()}")],
                 [.. ledger.Losses.Where(loss => loss.Cause is LossCause.Melee).Select(loss => $"{loss.Unit}|{NameOf(replay, loss.Owner)}|{loss.Cell}")]);
@@ -302,9 +306,9 @@ public sealed class ReplayedTurnTests
     {
         List<string> differences = [];
         int[] totals = [0, 0, 0];
-        foreach (ReplayCase replay in ReplayCases.All())
+        foreach ((ReplayCase replay, _, RememberingRandomSources sources) in Played.Value)
         {
-            (_, List<double> drawn) = Run(replay);
+            List<double> drawn = sources.Drawn(RandomPurpose.Combat);
             if (FirstDifferentDraw(replay, drawn) is { } draw)
             {
                 differences.Add($"{replay.Label}: {draw}");
@@ -360,6 +364,18 @@ public sealed class ReplayedTurnTests
     /// <param name="owner">The owner.</param>
     private static string NameOf(ReplayCase replay, Owner owner) =>
         owner == Owner.Neutral ? "neutral" : replay.Names[replay.State.Seats.ToList().FindIndex(seat => Owner.Of(seat.Id) == owner)];
+
+    /// <summary>Writes the recorded dice of one phase as text, in the form of <see cref="DiceText"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Compares dice as strings.</para>
+    /// <para>When to use: By the dice cases.</para>
+    /// <para>Expected outcome: One row for each die, in the recorded order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="replay">The case.</param>
+    /// <param name="phase">0 for the air phase, 1 for ranged fire and 2 for melee.</param>
+    private static string[] RecordedDice(ReplayCase replay, int phase) =>
+        [.. replay.Result.GetProperty("dice")[phase].EnumerateArray().Select(row => $"{row[0].GetString()}|{row[1].GetString() ?? "-"}|{row[2].GetString()}|{row[3].GetInt32()}|{row[4].GetDouble().ToString("R", CultureInfo.InvariantCulture)}|{row[5].GetString()}")];
 
     /// <summary>Writes a die as text, in the form the files use.</summary>
     /// <remarks>

@@ -52,7 +52,7 @@ public sealed record AirDropReport(UnitId Unit, HexCell From, HexCell Target, bo
 
 /// <summary>What one seat may know about the fights of a turn.</summary>
 /// <remarks>
-/// <para>Purpose: Holds only what the seat caused, fought in, controlled or saw, so a report never names a hidden attacker's unit or hex.</para>
+/// <para>Purpose: Holds only what the rules of <see cref="CombatReports"/> let the seat know, so a report never names a hidden attacker's unit or hex.</para>
 /// <para>When to use: As <see cref="TurnReport.Combat"/>.</para>
 /// <para>Expected outcome: An immutable value, empty when nothing was fought.</para>
 /// <para>Exceptions: None.</para>
@@ -79,7 +79,7 @@ public sealed record CombatReport
 
     /// <summary>Gets the lost units of other owners that the seat may know.</summary>
     /// <remarks>
-    /// <para>Purpose: A seat knows an enemy loss when it caused it, fought in the hex, or sees the hex.</para>
+    /// <para>Purpose: A seat knows an enemy loss when it had a unit in the hex, sees the hex, or destroyed the unit with its own missile. Causing the loss in another way is not enough.</para>
     /// <para>When to use: By the seat's briefing.</para>
     /// <para>Expected outcome: Rows in the order the losses happened.</para>
     /// <para>Exceptions: None.</para>

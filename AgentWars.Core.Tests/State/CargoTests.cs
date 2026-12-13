@@ -3,6 +3,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Orders;
+using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Support;
@@ -191,5 +192,30 @@ public sealed class CargoTests
         MatchState state = MercenaryFixture.WithCredits(opening, One, 1000) with { Units = [.. opening.Units, free, ship, aboard] };
         HexHire hire = HireRules.Evaluate(map, state, One, hex, null)!;
         Assert.Equal([free.Id], hire.Rehires.Select(candidate => candidate.Unit));
+    }
+
+    /// <summary>A rehire of a Neutral unit that is secretly aboard a ship is accepted, and refunded in full when the turn ends.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat cannot see who is aboard, so a refusal would tell it more than its view does.</para>
+    /// <para>When to use: After a change to how hires are placed or filled.</para>
+    /// <para>Expected outcome: No refusal, the fee reserved, and then the fee back with the unit still Neutral and aboard.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARehireOfAHiddenPassengerIsAcceptedAndRefunded()
+    {
+        (GameMap map, MatchState opening) = MercenaryFixture.Start(false, SeatKind.Human, SeatKind.Ai);
+        HexCell hex = MercenaryFixture.OpenHex(map, opening);
+        MatchUnit ship = MercenaryFixture.Unit(opening, Owner.Neutral, opening.Seats[0].Code, UnitType.Naval, hex, 71);
+        MatchUnit aboard = MercenaryFixture.Unit(opening, Owner.Neutral, opening.Seats[0].Code, UnitType.Infantry, hex, 72) with { Carrier = ship.Id };
+        MatchState state = MercenaryFixture.WithCredits(opening, One, 1000) with { Units = [.. opening.Units, ship, aboard] };
+
+        HireResult placed = HireOrders.Place(map, state, One, new HireRequest(HireKind.Rehire, hex, UnitType.Infantry, 1, aboard.Id));
+        HireOutcome filled = HireFilling.Fill(map, placed.State, new SeededRandomSources());
+
+        Assert.Null(placed.Refusal);
+        Assert.True(placed.State.Seats[0].Credits < 1000);
+        Assert.Equal(1000, filled.State.Seats[0].Credits);
+        Assert.Equal((Owner.Neutral, ship.Id), (filled.State.Units.Single(unit => unit.Id == aboard.Id).Owner, filled.State.Units.Single(unit => unit.Id == aboard.Id).Carrier!.Value));
     }
 }

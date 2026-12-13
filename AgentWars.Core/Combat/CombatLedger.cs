@@ -113,10 +113,10 @@ internal sealed class CombatLedger(GameMap map, MatchState state, IRandomSource 
     /// <remarks>
     /// <para>Purpose: A carrier shot down by a strike takes its cargo with it only after the phase, so passengers of a carrier lost earlier still count as units for the later strikes.</para>
     /// <para>When to use: By the steps that remove a carrier and by the cleanup after them.</para>
-    /// <para>Expected outcome: In the order the carriers were lost.</para>
+    /// <para>Expected outcome: In the order the carriers were lost, each with the owner responsible, so the loss of the cargo names the same owner.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public List<UnitId> LostCarriers { get; } = [];
+    public List<(UnitId Carrier, Owner? By)> LostCarriers { get; } = [];
 
     /// <summary>The fortified cells lost in each hex.</summary>
     /// <remarks>

@@ -154,6 +154,17 @@ public sealed class RecordedProductionTests
         return HireFilling.FillOrdered(map, withIntel, shuffled).State;
     }
 
+    /// <summary>Compares two lists of rows without their order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the first rows that are missing or extra, so a failure can be read.</para>
+    /// <para>When to use: By the recorded turn cases, once for each field.</para>
+    /// <para>Expected outcome: One line in the list when the rows or their number differ.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="differences">The list to add to.</param>
+    /// <param name="label">The field that is compared.</param>
+    /// <param name="wanted">The recorded rows.</param>
+    /// <param name="got">The rows of the port.</param>
     private static void Check(List<string> differences, string label, string[] wanted, string[] got)
     {
         string[] missing = [.. wanted.Except(got, StringComparer.Ordinal).Take(3)];

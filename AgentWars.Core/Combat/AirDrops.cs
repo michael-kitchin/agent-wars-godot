@@ -65,7 +65,7 @@ internal static class AirDrops
         {
             ImmutableArray<MatchUnit> aboard = [.. Cargo.Passengers(state, carrier.Id)];
             CombatLosses.RemoveKeepingCargo(ledger, carrier, target, LossCause.AntiAir, shooter.Owner);
-            ledger.LostCarriers.Remove(carrier.Id);
+            ledger.LostCarriers.RemoveAll(row => row.Carrier == carrier.Id);
             ledger.State = Cargo.RemovePassengers(ledger.State, [carrier.Id]).State;
             foreach (MatchUnit unit in aboard)
             {

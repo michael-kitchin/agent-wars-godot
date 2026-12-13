@@ -133,7 +133,7 @@ public sealed class StandingOrderActionsTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void ADefendOrderWalksBackAndHoldFireMoves()
+    public void ADefendOrderWalksBackAndHoldFireStays()
     {
         GameMap map = OrderBoard.Map();
         HexCell center = OrderBoard.Center;

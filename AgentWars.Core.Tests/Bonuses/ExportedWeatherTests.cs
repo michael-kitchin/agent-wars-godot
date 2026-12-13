@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Text.Json;
 using AgentWars.Core.Bonuses;
@@ -18,6 +19,25 @@ namespace AgentWars.Core.Tests.Bonuses;
 /// </remarks>
 public sealed class ExportedWeatherTests
 {
+    /// <summary>The maps that the cases name, each loaded once.</summary>
+    /// <remarks>
+    /// <para>Purpose: Eighteen cases name three maps, and loading a map takes about two seconds.</para>
+    /// <para>When to use: By <see cref="Map"/>.</para>
+    /// <para>Expected outcome: One entry for each map ID that a case named.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly ConcurrentDictionary<string, GameMap> Loaded = new(StringComparer.Ordinal);
+
+    /// <summary>Gives a map, loading it on first use.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the two tests from loading the same map again and again.</para>
+    /// <para>When to use: In place of the loader.</para>
+    /// <para>Expected outcome: The same map object for the same ID.</para>
+    /// <para>Exceptions: Whatever the loader throws.</para>
+    /// </remarks>
+    /// <param name="mapId">The map ID.</param>
+    private static GameMap Map(string mapId) => Loaded.GetOrAdd(mapId, id => GameMapLoader.Load(PackFolder.Root(), id));
+
     /// <summary>The weather of every hex and the tags of the sampled hexes equal the reference.</summary>
     /// <remarks>
     /// <para>Purpose: Guards the weather lookup and the acclimation tags on three maps.</para>
@@ -33,7 +53,7 @@ public sealed class ExportedWeatherTests
             string mapId = entry.Text(0);
             int month = entry.Number(2);
             int turn = entry.Number(3);
-            GameMap map = GameMapLoader.Load(PackFolder.Root(), mapId);
+            GameMap map = Map(mapId);
             string[] expected = [.. entry.Answer.GetProperty("weather").EnumerateArray().Select(item => item.GetString() ?? string.Empty)];
             string[] actual = [.. map.Hexes.Keys.Select(cell => WeatherRules.StateAt(map, cell, turn, month).ToString().ToLowerInvariant())];
             Assert.Equal(expected, actual);
@@ -60,7 +80,7 @@ public sealed class ExportedWeatherTests
         List<string> differences = [];
         foreach (GoldenCase entry in ExportedCombat.Weather())
         {
-            GameMap map = GameMapLoader.Load(PackFolder.Root(), entry.Text(0));
+            GameMap map = Map(entry.Text(0));
             BonusLevel level = Enum.Parse<BonusLevel>(entry.Text(1), ignoreCase: true);
             var pace = new MovementPace(map, new MatchBonuses(BonusLevel.Off, BonusLevel.Off, level, level, entry.Number(2)), entry.Number(3));
             var ground = new MovementGround(map, ImmutableDictionary<HexCell, HexInfrastructure>.Empty);

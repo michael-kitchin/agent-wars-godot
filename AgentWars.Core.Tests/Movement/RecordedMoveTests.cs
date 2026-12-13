@@ -12,7 +12,7 @@ namespace AgentWars.Core.Tests.Movement;
 /// <remarks>
 /// <para>Purpose: Takes each move of the 27 recorded turns that is not by an air unit or a carried unit, and checks that it ends on a one-turn destination of its unit or on the unit's own hex.</para>
 /// <para>When to use: Runs with the core tests.</para>
-/// <para>Expected outcome: No illegal move. Weather is not ported, so the port lets a slowed unit go farther than the recording did, and the recorded move is still legal.</para>
+/// <para>Expected outcome: No illegal move. The test plans without weather, so it lets a slowed unit go farther than the recording did, and the recorded move is still legal.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class RecordedMoveTests

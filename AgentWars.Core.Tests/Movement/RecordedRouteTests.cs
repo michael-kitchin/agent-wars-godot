@@ -12,7 +12,7 @@ namespace AgentWars.Core.Tests.Movement;
 /// <remarks>
 /// <para>Purpose: Takes each march that the recorded commanders planned, avoids the units that stood on other hexes while they planned, and with fog on only those that the owner could see.</para>
 /// <para>When to use: Runs with the core tests.</para>
-/// <para>Expected outcome: Every route has the recorded hexes. Turns are not compared, because weather slowed some armor and weather is not ported.</para>
+/// <para>Expected outcome: Every route has the recorded hexes. Turns are not compared, because weather slowed some armor and this test plans without weather.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class RecordedRouteTests

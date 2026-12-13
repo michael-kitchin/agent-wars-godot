@@ -204,4 +204,31 @@ public sealed class FortificationCombatTests
         Assert.Empty(ledger.Losses);
         Assert.Single(ledger.State.Units);
     }
+
+    /// <summary>A hit that a fortification absorbs in a fight of three sides removes nobody.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the multi-side case of the reference: the absorbed hit is used up and no other side takes it.</para>
+    /// <para>When to use: After a change to melee or to absorbed hits.</para>
+    /// <para>Expected outcome: One fortification is gone, every unit stays and one hit drew one victim and one cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnAbsorbedHitBetweenThreeSidesRemovesNobody()
+    {
+        var scene = new CombatScene(3);
+        HexCell cell = scene.Land(0);
+        int[] order = [.. Enumerable.Range(1, 3).OrderBy(seat => OwnerTexts.Of(scene.State, scene.OwnerOf(seat)), StringComparer.Ordinal)];
+        foreach (int seat in order)
+        {
+            scene.Place(seat, UnitType.Infantry, cell);
+        }
+
+        scene.Fortify(cell, order[1], 2);
+        (CombatLedger ledger, ScriptedRandomSource source) = scene.Ledger(0.99, 0.99, 0.0, 0.99, 0.99, 0.0, 0.0);
+        Melee.Resolve(ledger, new HashSet<HexCell>());
+        Assert.Empty(ledger.Losses);
+        Assert.Equal(3, ledger.State.Units.Length);
+        Assert.Equal(1, ledger.FortificationsLost[cell]);
+        Assert.Equal(2 + 3 + 2, source.Draws);
+    }
 }

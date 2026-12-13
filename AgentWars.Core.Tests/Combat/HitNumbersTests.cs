@@ -36,6 +36,18 @@ public sealed class HitNumbersTests
         Assert.Equal(17, HitNumbers.Attack(UnitType.Armor, 0, 0, 4, 4));
         Assert.Equal(6, HitNumbers.Attack(UnitType.Armor, 3, 1, 0, 0));
         Assert.Equal(12, HitNumbers.Attack(UnitType.Armor, 0, 0, 0, 2));
+        Assert.Equal(14, HitNumbers.Attack(UnitType.Armor, 0, 0, 4, 0));
+        Assert.Equal(8, HitNumbers.Attack(UnitType.Armor, 0, 2, 0, 0));
+        Assert.Equal(3, HitNumbers.Attack(UnitType.Armor, 5, 2, 0, 0));
+        Assert.Equal(7, HitNumbers.Attack(UnitType.Armor, 5, 2, 4, 0));
+        Assert.Equal(6, HitNumbers.Attack(UnitType.Infantry, 5, 0, 4, 0));
+        Assert.Equal(4, HitNumbers.Attack(UnitType.Infantry, 0, 2, 2, 0));
+        Assert.Equal(17, HitNumbers.Attack(UnitType.Armor, 0, 0, 4, 10));
+        Assert.All(new[] { UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Air }, type =>
+        {
+            Assert.InRange(HitNumbers.Attack(type, 5, 2, 0, 0), 2, 17);
+            Assert.InRange(HitNumbers.Attack(type, 0, 0, 4, 2), 2, 17);
+        });
         Assert.Equal(0, HitNumbers.Attack(UnitType.Missile, 0, 0, 0, 0));
     }
 
@@ -51,6 +63,8 @@ public sealed class HitNumbersTests
     {
         Assert.Equal(7, HitNumbers.Defense(UnitType.Armor, 0, 0));
         Assert.Equal(9, HitNumbers.Defense(UnitType.Armor, 2, 0));
+        Assert.Equal(9, HitNumbers.Defense(UnitType.Armor, 0, 2));
+        Assert.Equal(11, HitNumbers.Defense(UnitType.Infantry, 4, 0));
         Assert.Equal(3, HitNumbers.Defense(UnitType.Air, 0, 0));
         Assert.Equal(13, HitNumbers.Defense(UnitType.Naval, 4, 2));
         Assert.Equal(17, HitNumbers.Defense(UnitType.Naval, 4, 8));
@@ -69,7 +83,7 @@ public sealed class HitNumbersTests
     {
         UnitType[] sorted = [.. new[] { UnitType.Missile, UnitType.Naval, UnitType.Armor, UnitType.Air, UnitType.Infantry }.OrderBy(type => type, Comparer<UnitType>.Create(CombatValues.CompareCasualtyOrder))];
         Assert.Equal([UnitType.Air, UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Missile], sorted);
-        Assert.Equal([3, 7, 7, 7, 0], new[] { UnitType.Air, UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Missile }.Select(CombatValues.Defense).Select((value, index) => index == 4 ? 0 : value));
+        Assert.Equal([3, 7, 7, 7, 0], new[] { UnitType.Air, UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Missile }.Select(CombatValues.Defense));
         Assert.Equal([0, 1, 2, 3, 0], new[] { UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Air, UnitType.Missile }.Select(CombatValues.WeaponRange));
         Assert.Equal([3, 10, 7, 10, 10], new[] { UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Air, UnitType.Missile }.Select(CombatValues.Attack));
     }

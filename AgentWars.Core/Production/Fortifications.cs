@@ -35,7 +35,7 @@ public static class Fortifications
     /// <remarks>
     /// <para>Purpose: A cell can be fortified when it is urban, not rubble and not fortified, which is how the reference counts a hex after bombing. The cells come from the map's tactical cells of the hex, and a neutral border hex counts like any other because the reference rolls up every tactical cell by its parent hex.</para>
     /// <para>When to use: When a fortification item is built and when a queue edit is checked.</para>
-    /// <para>Expected outcome: The cells ordered by cell. Rubble does not exist in the match state yet, so callers pass an empty set until combat adds it.</para>
+    /// <para>Expected outcome: The cells ordered by cell. Cells in <see cref="MatchState.Rubble"/> are left out.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The loaded map.</param>

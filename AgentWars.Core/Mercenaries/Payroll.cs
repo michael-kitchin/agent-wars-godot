@@ -113,7 +113,7 @@ public static class Payroll
 
     /// <summary>Chooses who deserts when a seat cannot pay.</summary>
     /// <remarks>
-    /// <para>Purpose: Sorts the units by ID text, shuffles them from the end with the seed, takes units from the front until the rest is affordable, and gives back every unit it can still afford, last drawn first. Ships with cargo, which the reference groups with their cargo and shuffles with the seed plus 1, do not exist here yet, so every unit stands alone.</para>
+    /// <para>Purpose: Sorts the units by ID text, shuffles them from the end with the seed, takes units from the front until the rest is affordable, and gives back every unit it can still afford, last drawn first. Mercenary carriers are grouped with their cargo and shuffled in a second pool with the seed plus 1, and a mercenary aboard a carrier that is not a mercenary stays on the payroll without being drawn.</para>
     /// <para>When to use: Once for each seat that has mercenaries.</para>
     /// <para>Expected outcome: The deserters and the credits left. A seat that can pay loses nobody.</para>
     /// <para>Exceptions: None.</para>

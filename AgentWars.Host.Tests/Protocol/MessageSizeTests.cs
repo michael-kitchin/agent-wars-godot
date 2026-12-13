@@ -21,15 +21,29 @@ namespace AgentWars.Host.Tests.Protocol;
 
 /// <summary>Tests that a very large view fits the socket's line limit with room to spare.</summary>
 /// <remarks>
-/// <para>Purpose: A view grows from about 10 KB at the opening to about 0.4 MB late in a match, so this proves the 1 MB limit still leaves room then.</para>
+/// <para>Purpose: A view grows from about 10 KB at the opening to about 0.4 MB late in a match, and to about 0.65 MB with the largest report, so this proves the 1 MB limit still leaves room then.</para>
 /// <para>When to use: Runs with the host tests. It loads the global map, which has the most strategic hexes.</para>
 /// <para>Expected outcome: All tests pass.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class MessageSizeTests
 {
+    /// <summary>How many turns each march takes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Longer than a walk across the global map.</para>
+    /// <para>When to use: For the routes of the late view.</para>
+    /// <para>Expected outcome: 60.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int RouteTurns = 60;
 
+    /// <summary>A build queue with every entry at its highest count.</summary>
+    /// <remarks>
+    /// <para>Purpose: A city's queue is as long in text as it can be.</para>
+    /// <para>When to use: For every city of the late view.</para>
+    /// <para>Expected outcome: Three entries.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly ImmutableArray<QueueEntry> FullQueue =
     [
         new(QueueItem.Fortification, BuildRules.MaxEntryCount),
@@ -60,6 +74,27 @@ public sealed class MessageSizeTests
         Assert.True(late < SocketLimits.MaxLineBytes / 2, $"The late view takes {late} bytes.");
     }
 
+    /// <summary>A late view of a six-seat global match with a full combat report and damage in every city leaves a quarter of the limit free.</summary>
+    /// <remarks>
+    /// <para>Purpose: The report lists every unit in the match as lost, every hex as both gained and lost, and a row for every city of each kind, which is more than any real turn holds. A view over the limit would cut the client off, and every attempt to rejoin would fail the same way.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The encoded update stays under three quarters of the socket's line limit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void LateViewWithAFullCombatReportLeavesAQuarterOfTheLineLimit()
+    {
+        GameMap map = GameMapLoader.Load(PackFolder.Root(), MapCatalog.GlobalId);
+        var settings = new MatchSettings(GameSize.Large, new VictorySettings(VictoryRule.LastSideStanding, null), true);
+        SeatList seats = SeatList.Create(SeatKind.Human, SeatKind.Ai, SeatKind.Human, SeatKind.Ai, SeatKind.Human, SeatKind.Ai);
+        var request = new NewMatchRequest(settings, [.. seats.Seats.Select(seat => new SeatRequest(seat.Kind))], 1);
+        MatchState opening = MatchSetup.Create(map, request, new SeededRandomSources());
+
+        int late = EncodedSize(map, LateMatch(map, opening, withReport: true), seats);
+
+        Assert.True(late < SocketLimits.MaxLineBytes * 3 / 4, $"The late view with a full combat report takes {late} bytes.");
+    }
+
     /// <summary>Measures the first seat's update.</summary>
     /// <remarks>
     /// <para>Purpose: Encodes the view and every seat's status the way the host sends them.</para>
@@ -70,27 +105,6 @@ public sealed class MessageSizeTests
     /// <param name="map">The global map.</param>
     /// <param name="state">The state to show.</param>
     /// <param name="seats">The seats of the match.</param>
-    /// <summary>A late view of a six-seat global match with a full combat report and damage in every city is below the limit.</summary>
-    /// <remarks>
-    /// <para>Purpose: The report lists every unit lost and a row for every city of each kind, which is more than any real turn holds.</para>
-    /// <para>When to use: Runs with the host tests.</para>
-    /// <para>Expected outcome: The encoded update stays under the socket's line limit.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    [Fact]
-    public void LateViewWithAFullCombatReportIsBelowTheLineLimit()
-    {
-        GameMap map = GameMapLoader.Load(PackFolder.Root(), MapCatalog.GlobalId);
-        var settings = new MatchSettings(GameSize.Large, new VictorySettings(VictoryRule.LastSideStanding, null), true);
-        SeatList seats = SeatList.Create(SeatKind.Human, SeatKind.Ai, SeatKind.Human, SeatKind.Ai, SeatKind.Human, SeatKind.Ai);
-        var request = new NewMatchRequest(settings, [.. seats.Seats.Select(seat => new SeatRequest(seat.Kind))], 1);
-        MatchState opening = MatchSetup.Create(map, request, new SeededRandomSources());
-
-        int late = EncodedSize(map, LateMatch(map, opening, withReport: true), seats);
-
-        Assert.True(late < SocketLimits.MaxLineBytes, $"The late view with a full combat report takes {late} bytes.");
-    }
-
     private static int EncodedSize(GameMap map, MatchState state, SeatList seats)
     {
         ImmutableArray<SeatStatus> statuses = [.. seats.Seats.Select(seat => new SeatStatus(seat.Id, seat.Kind, seat.Nickname, SeatPhase.Planning))];
@@ -106,6 +120,7 @@ public sealed class MessageSizeTests
     /// </remarks>
     /// <param name="map">The global map.</param>
     /// <param name="opening">The opening state.</param>
+    /// <param name="withReport">Whether the seat also gets a full combat report and knows of damage in every city.</param>
     private static MatchState LateMatch(GameMap map, MatchState opening, bool withReport = false)
     {
         SeatId viewer = opening.Seats[0].Id;
@@ -132,23 +147,25 @@ public sealed class MessageSizeTests
             FortifiedCells = cities.ToImmutableSortedDictionary(cell => cell, cell => ImmutableSortedSet.Create(cell)),
         };
         late = late with { Infrastructure = withReport ? cities.ToImmutableSortedDictionary(cell => cell, cell => map.Hexes[cell].Infrastructure with { UrbanCells = 0 }) : late.Infrastructure };
-        return late.WithSeat(viewer, seat => seat with { Intel = intel, LastTurn = withReport ? FullReport(viewer, units, cities) : null });
+        return late.WithSeat(viewer, seat => seat with { Intel = intel, LastTurn = withReport ? FullReport(viewer, units, cells, cities) : null });
     }
 
-    /// <summary>Gives a unit a march with a long route.</summary>
+    /// <summary>Makes a turn report with more in it than any turn can hold.</summary>
     /// <remarks>
-    /// <para>Purpose: A view lists where each turn of a march ends, so long marches are the largest part of a late view.</para>
-    /// <para>When to use: For each unit of the viewing seat.</para>
-    /// <para>Expected outcome: A march that is under way.</para>
+    /// <para>Purpose: Every unit in the match is lost, every hex changes hands, and every city is bombed, hit by a missile of the seat and stripped.</para>
+    /// <para>When to use: For the late view with a report.</para>
+    /// <para>Expected outcome: A report for measuring only.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="unit">The marching unit.</param>
-    /// <param name="turnEnds">Where each turn of the march ends.</param>
-    private static TurnReport FullReport(SeatId viewer, ImmutableArray<MatchUnit> units, ImmutableArray<HexCell> cities)
+    /// <param name="viewer">The seat that gets the report.</param>
+    /// <param name="units">Every unit in the match.</param>
+    /// <param name="cells">Every hex of the map.</param>
+    /// <param name="cities">Every hex with a city.</param>
+    private static TurnReport FullReport(SeatId viewer, ImmutableArray<MatchUnit> units, ImmutableArray<HexCell> cells, ImmutableArray<HexCell> cities)
     {
         var owner = Owner.Of(viewer);
         ImmutableArray<UnitLoss> losses = [.. units.Select(unit => new UnitLoss(unit.Id, unit.Owner, unit.Cell, LossCause.Melee, unit.Owner == owner ? Owner.Neutral : owner))];
-        return new TurnReport(viewer, new ProductionReport(viewer, ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []), 0, 0, 0, [], [], [])
+        return new TurnReport(viewer, new ProductionReport(viewer, ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []), 0, 0, 0, [], cells, [.. cells.Select(cell => new LostHex(cell, Owner.Neutral))])
         {
             Combat = new CombatReport
             {
@@ -164,6 +181,15 @@ public sealed class MessageSizeTests
         };
     }
 
+    /// <summary>Gives a unit a march with a long route.</summary>
+    /// <remarks>
+    /// <para>Purpose: A view lists where each turn of a march ends, so long marches are the largest part of a late view.</para>
+    /// <para>When to use: For each unit of the viewing seat.</para>
+    /// <para>Expected outcome: A march that is under way.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The marching unit.</param>
+    /// <param name="turnEnds">Where each turn of the march ends.</param>
     private static StandingOrder LongMarch(MatchUnit unit, ImmutableArray<HexCell> turnEnds) =>
         new()
         {

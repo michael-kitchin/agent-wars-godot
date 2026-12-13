@@ -1,12 +1,15 @@
 using System.Collections.Immutable;
 using System.Text;
+using AgentWars.Core.Combat;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Movement;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
@@ -24,12 +27,44 @@ namespace AgentWars.Host.Tests.Sessions;
 /// </remarks>
 public sealed class HostSessionOrderTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>The kinds of order besides moves.</summary>
+    /// <remarks>
+    /// <para>Purpose: A case runs once for each kind.</para>
+    /// <para>When to use: With <see cref="BadRow"/>.</para>
+    /// <para>Expected outcome: Five names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly string[] Kinds = ["ranged", "strike", "launch", "drop", "ferry"];
 
+    /// <summary>Finds a hex beside another.</summary>
+    /// <remarks>
+    /// <para>Purpose: The fights need a target within armor range.</para>
+    /// <para>When to use: By the scene and by the attacks on it.</para>
+    /// <para>Expected outcome: The same neighbor for the same hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
     private HexCell Neighbor(HexCell cell) => HexGrid.Disk(cell, 1).First(near => near != cell && maps.Map.Hexes.ContainsKey(near));
 
+    /// <summary>Names the armor that the scene gives a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The scene and the cases agree on the unit without passing it around.</para>
+    /// <para>When to use: By the scene and by the attacks on it.</para>
+    /// <para>Expected outcome: An ID that the opening does not use.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
+    /// <param name="seat">The index of the seat.</param>
     private static UnitId ArmorOf(MatchState state, int seat) => new(state.Seats[seat].Code, UnitType.Armor, 90 + seat);
 
+    /// <summary>Puts a fight in front of the first and the third seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The opening units are too far apart for an attack on the first turn.</para>
+    /// <para>When to use: As the <c>prepare</c> function of a harness.</para>
+    /// <para>Expected outcome: Each of the two seats has an armor at its home with an enemy infantry beside it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The opening state.</param>
     private MatchState WithFight(MatchState state)
     {
         MatchState current = state;
@@ -45,8 +80,27 @@ public sealed class HostSessionOrderTests(MapFixture maps) : IClassFixture<MapFi
         return current;
     }
 
+    /// <summary>Orders a seat's armor to fire at the enemy beside it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives a case one legal order.</para>
+    /// <para>When to use: On a state from <see cref="WithFight"/>.</para>
+    /// <para>Expected outcome: A legal ranged attack.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
+    /// <param name="seat">The index of the seat.</param>
     private RangedAttack Attack(MatchState state, int seat) => new(ArmorOf(state, seat), Neighbor(state.Units.First(unit => unit.Id == ArmorOf(state, seat)).Cell));
 
+    /// <summary>Makes a set with one bad row of a kind.</summary>
+    /// <remarks>
+    /// <para>Purpose: The unit of the row does not exist, which is wrong for every kind.</para>
+    /// <para>When to use: With each of <see cref="Kinds"/>.</para>
+    /// <para>Expected outcome: A set with one row, which the host refuses.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
+    /// <param name="kind">The kind of order.</param>
+    /// <param name="seat">The index of the seat.</param>
     private static OrderSet BadRow(MatchState state, string kind, int seat)
     {
         var missing = new UnitId(state.Seats[seat].Code, UnitType.Naval, 99);
@@ -71,15 +125,20 @@ public sealed class HostSessionOrderTests(MapFixture maps) : IClassFixture<MapFi
     [Fact]
     public async Task ALegalRangedAttackIsAcceptedForTheFirstAndTheThirdSeat()
     {
-        await using var harness = new SessionTestHarness(maps.Map, "HAH", prepare: WithFight);
+        // With this seed both attacks hit. A hit is unlikely, because the targets stand in cities.
+        const uint Seed = 17;
+        await using var harness = new SessionTestHarness(maps.Map, "HAH", seed: Seed, prepare: WithFight);
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient third = await harness.ConnectSeatedClientAsync(3);
-        MatchState state = WithFight(new HostedMatch(maps.Map, harness.Seats, 1, new SeededRandomSources()).State);
+        MatchState state = WithFight(new HostedMatch(maps.Map, harness.Seats, Seed, new SeededRandomSources()).State);
         await first.SendAsync(new ReadyRequest(1, OrderSet.Empty with { RangedAttacks = [Attack(state, 0)] }));
         await third.SendAsync(new ReadyRequest(1, OrderSet.Empty with { RangedAttacks = [Attack(state, 2)] }));
-        SeatViewUpdate next = await first.WaitForViewAsync(update => update.View.TurnNumber == 2);
-
-        Assert.Equal(2, next.View.TurnNumber);
+        foreach (TestClient client in new[] { first, third })
+        {
+            SeatViewUpdate next = await client.WaitForViewAsync(update => update.View.TurnNumber == 2);
+            CombatReport fights = next.View.Own.LastTurn!.Combat;
+            Assert.Contains([.. fights.OwnLosses.Select(loss => loss.Cause), .. fights.EnemyLosses.Select(loss => loss.Cause)], cause => cause == LossCause.RangedAttack);
+        }
     }
 
     /// <summary>A Ready with one bad row of each kind is refused whole, and the seat can send another.</summary>
@@ -168,7 +227,7 @@ public sealed class HostSessionOrderTests(MapFixture maps) : IClassFixture<MapFi
     /// <remarks>
     /// <para>Purpose: A faulty commander cannot spoil its seat's good rows.</para>
     /// <para>When to use: Runs with the host tests.</para>
-    /// <para>Expected outcome: Every bad row goes, and the call does not fail.</para>
+    /// <para>Expected outcome: Every bad row goes, and the legal move and ranged attack stay.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -176,14 +235,20 @@ public sealed class HostSessionOrderTests(MapFixture maps) : IClassFixture<MapFi
     {
         SeatList seats = SessionTestHarness.SeatsFor("HAH");
         MatchState opening = WithFight(new HostedMatch(maps.Map, seats, 1, new SeededRandomSources()).State);
-        var hosted = new HostedMatch(maps.Map, opening, new SeededRandomSources());
         SeatId ai = opening.Seats[1].Id;
         MatchUnit own = opening.Units.First(unit => unit.Owner == Owner.Of(ai));
         var missing = new UnitId(opening.Seats[1].Code, UnitType.Naval, 99);
         HexCell cell = own.Cell;
+        var armor = new MatchUnit(new UnitId(opening.Seats[1].Code, UnitType.Armor, 91), own.Owner, cell, own.Origin, 91);
+        MatchUnit enemy = opening.Units.First(unit => unit.Owner == Owner.Of(opening.Seats[0].Id)) with { Cell = Neighbor(cell) };
+        opening = opening with { Units = [.. opening.Units.Where(unit => unit.Id != enemy.Id), armor, enemy] };
+        var hosted = new HostedMatch(maps.Map, opening, new SeededRandomSources());
+        var stay = new UnitMove(armor.Id, cell);
+        var attack = new RangedAttack(armor.Id, enemy.Cell);
         OrderSet plan = OrderSet.Empty with
         {
-            RangedAttacks = [new RangedAttack(missing, cell)],
+            Moves = [new UnitMove(missing, cell), stay],
+            RangedAttacks = [new RangedAttack(missing, cell), attack],
             AirStrikes = [new AirStrike(missing, cell, StrikeTarget.Units)],
             MissileLaunches = [new MissileLaunch(missing, cell)],
             AirDrops = [new AirDropOrder(missing, cell)],
@@ -192,6 +257,8 @@ public sealed class HostSessionOrderTests(MapFixture maps) : IClassFixture<MapFi
 
         OrderSet kept = hosted.ApplyAiPlan(ai, [], plan);
 
-        Assert.Equal((0, 0, 0, 0, 0, 0), (kept.Moves.Length, kept.RangedAttacks.Length, kept.AirStrikes.Length, kept.MissileLaunches.Length, kept.AirDrops.Length, kept.Ferries.Length));
+        Assert.Equal([stay], kept.Moves);
+        Assert.Equal([attack], kept.RangedAttacks);
+        Assert.Equal((0, 0, 0, 0), (kept.AirStrikes.Length, kept.MissileLaunches.Length, kept.AirDrops.Length, kept.Ferries.Length));
     }
 }

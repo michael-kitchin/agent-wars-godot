@@ -66,24 +66,25 @@ internal static class CombatLosses
     {
         ledger.State = ledger.State with { Units = [.. ledger.State.Units.Where(candidate => candidate.Id != unit.Id)] };
         ledger.Losses.Add(new UnitLoss(unit.Id, unit.Owner, cell, cause, by));
-        ledger.LostCarriers.Add(unit.Id);
+        ledger.LostCarriers.Add((unit.Id, by));
     }
 
     /// <summary>Removes the cargo of the carriers lost so far.</summary>
     /// <remarks>
     /// <para>Purpose: Cleans up after a phase, in the order the carriers were lost.</para>
     /// <para>When to use: After the last strike or drop.</para>
-    /// <para>Expected outcome: The passengers are gone and recorded as cargo of a lost carrier.</para>
+    /// <para>Expected outcome: The passengers are gone and recorded as cargo of a lost carrier, with the owner that took the carrier.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="ledger">The turn's ledger.</param>
     public static void RemoveStrandedCargo(CombatLedger ledger)
     {
-        (MatchState rest, ImmutableArray<(MatchUnit Passenger, UnitId Carrier)> cargo) = Cargo.RemovePassengers(ledger.State, ledger.LostCarriers);
+        (MatchState rest, ImmutableArray<(MatchUnit Passenger, UnitId Carrier)> cargo) = Cargo.RemovePassengers(ledger.State, ledger.LostCarriers.Select(row => row.Carrier));
         ledger.State = rest;
-        foreach ((MatchUnit passenger, _) in cargo)
+        foreach ((MatchUnit passenger, UnitId carrier) in cargo)
         {
-            ledger.Losses.Add(new UnitLoss(passenger.Id, passenger.Owner, passenger.Cell, LossCause.CarrierLost, null));
+            Owner? by = ledger.LostCarriers.First(row => row.Carrier == carrier).By;
+            ledger.Losses.Add(new UnitLoss(passenger.Id, passenger.Owner, passenger.Cell, LossCause.CarrierLost, by));
         }
 
         ledger.LostCarriers.Clear();

@@ -64,7 +64,7 @@ public sealed class RangedFireTests
     /// <remarks>
     /// <para>Purpose: Casualty order decides who falls.</para>
     /// <para>When to use: Runs with the core tests.</para>
-    /// <para>Expected outcome: The defender with the lowest casualty rank is lost.</para>
+    /// <para>Expected outcome: The infantry is lost and the armor stays.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -73,8 +73,7 @@ public sealed class RangedFireTests
         (CombatLedger ledger, MatchUnit attacker, HexCell cell, _) = Start(UnitType.Armor, [UnitType.Infantry, UnitType.Armor], 0.0, 0.99, 0.99);
         RangedFire.Resolve(ledger, [new RangedAttack(attacker.Id, cell)]);
         UnitLoss lost = Assert.Single(ledger.Losses);
-        UnitType first = CombatValues.CompareCasualtyOrder(UnitType.Infantry, UnitType.Armor) <= 0 ? UnitType.Infantry : UnitType.Armor;
-        Assert.Equal(first, lost.Unit.Type);
+        Assert.Equal(UnitType.Infantry, lost.Unit.Type);
         Assert.Equal(LossCause.RangedAttack, lost.Cause);
         Assert.Equal(2, ledger.State.Units.Length);
     }
@@ -111,5 +110,47 @@ public sealed class RangedFireTests
         Assert.Equal(1, source.Draws);
         Assert.Equal(DieRollKind.Ranged, Assert.Single(ledger.RangedDice).Kind);
         Assert.Equal(LossCause.RangedAttack, Assert.Single(ledger.Losses).Cause);
+    }
+
+    /// <summary>Return fire names the seat that hit.</summary>
+    /// <remarks>
+    /// <para>Purpose: When two seats defend one hex, the attacker learns which of them took its unit, and the other seat is not told that it did.</para>
+    /// <para>When to use: After a change to return fire.</para>
+    /// <para>Expected outcome: The loss names the owner of the defender whose die hit, also when another seat stands first in the hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AReturnFireLossNamesTheSeatWhoseDieHit()
+    {
+        var scene = new CombatScene(3);
+        MatchUnit attacker = scene.Place(1, UnitType.Armor, scene.Land(0));
+        scene.Place(2, UnitType.Infantry, scene.Land(0));
+        scene.Place(2, UnitType.Armor, scene.Land(0));
+        scene.Place(3, UnitType.Armor, scene.Land(0));
+        (CombatLedger ledger, _) = scene.Ledger(0.99, 0.99, 0.0);
+        RangedFire.Resolve(ledger, [new RangedAttack(attacker.Id, scene.Land(0))]);
+        UnitLoss lost = Assert.Single(ledger.Losses);
+        Assert.Equal((attacker.Id, LossCause.ReturnFire, (Owner?)scene.OwnerOf(3)), (lost.Unit, lost.Cause, lost.By));
+    }
+
+    /// <summary>Cargo lost with its ship names the owner that sank the ship.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat is told the side behind each of its losses, and the cargo goes only when the phase ends.</para>
+    /// <para>When to use: After a change to the losses of carriers.</para>
+    /// <para>Expected outcome: Both losses name the attacker.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void CargoLostWithItsShipNamesTheAttacker()
+    {
+        var scene = new CombatScene(2);
+        MatchUnit attacker = scene.Place(1, UnitType.Armor, scene.Land(0));
+        MatchUnit ship = scene.Place(2, UnitType.Naval, scene.Land(0));
+        MatchUnit passenger = scene.Place(2, UnitType.Missile, scene.Land(0));
+        scene.SetCarrier(passenger.Id, ship.Id);
+        (CombatLedger ledger, _) = scene.Ledger(0.0, 0.99);
+        RangedFire.Resolve(ledger, [new RangedAttack(attacker.Id, scene.Land(0))]);
+        Assert.Equal([(ship.Id, LossCause.RangedAttack), (passenger.Id, LossCause.CarrierLost)], ledger.Losses.Select(loss => (loss.Unit, loss.Cause)));
+        Assert.All(ledger.Losses, loss => Assert.Equal(attacker.Owner, loss.By));
     }
 }

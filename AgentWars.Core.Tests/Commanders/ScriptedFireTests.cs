@@ -24,14 +24,54 @@ namespace AgentWars.Core.Tests.Commanders;
 /// </remarks>
 public sealed class ScriptedFireTests
 {
+    /// <summary>The number of turns to play.</summary>
+    /// <remarks>
+    /// <para>Purpose: Long enough for the seats to meet and fight on this map.</para>
+    /// <para>When to use: By <see cref="Play"/>.</para>
+    /// <para>Expected outcome: At most this many turns, fewer when the match ends.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int Turns = 10;
 
+    /// <summary>The seed of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fixes the dice, so the counts below stay the same.</para>
+    /// <para>When to use: By <see cref="Play"/>.</para>
+    /// <para>Expected outcome: The same match on every run.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const uint Seed = 424242;
 
+    /// <summary>The seats of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Humans and AI seats alternate, because both use the same scripted plan.</para>
+    /// <para>When to use: By <see cref="Play"/>.</para>
+    /// <para>Expected outcome: Two human and two AI seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatKind[] Kinds = [SeatKind.Human, SeatKind.Ai, SeatKind.Human, SeatKind.Ai];
 
+    /// <summary>What one scripted match ended with.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds what the cases check, so they share one way of playing.</para>
+    /// <para>When to use: As the result of <see cref="Play"/>.</para>
+    /// <para>Expected outcome: A plain value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="State">The state after the last turn.</param>
+    /// <param name="Lost">The units lost by all seats.</param>
+    /// <param name="Fire">The kinds of fire that were ordered.</param>
+    /// <param name="Problems">Each plan that the order rules refused, with its turn and seat.</param>
     private sealed record Played(MatchState State, int Lost, HashSet<string> Fire, List<string> Problems);
 
+    /// <summary>Plays one match in which every seat follows the scripted plan.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each seat plans from its own view, and the plan goes through the same check as in the host.</para>
+    /// <para>When to use: By every case below.</para>
+    /// <para>Expected outcome: The end of the match, and no exception when a plan is refused, because the refusal is in the result.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fog">Whether the match has fog of war.</param>
     private static Played Play(bool fog)
     {
         GameMap map = RecordedStates.MapOf("western_europe");
@@ -71,6 +111,16 @@ public sealed class ScriptedFireTests
         return new Played(state, lost, fire, problems);
     }
 
+    /// <summary>Notes a kind of fire that a plan used.</summary>
+    /// <remarks>
+    /// <para>Purpose: A case needs to know which kinds were used and not how often.</para>
+    /// <para>When to use: By <see cref="Play"/>, for each plan.</para>
+    /// <para>Expected outcome: The kind is in the set when the count is above zero.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fire">The kinds so far.</param>
+    /// <param name="kind">The name of the kind.</param>
+    /// <param name="count">The orders of that kind in the plan.</param>
     private static void AddKind(HashSet<string> fire, string kind, int count)
     {
         if (count > 0)

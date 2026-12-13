@@ -284,7 +284,7 @@ The reference's modules do not divide as cleanly as this table. Strategic turn c
 | G3.1 State, seats, turn lifecycle, maps and scenarios | Game state, the seat collection, the turn state machine, the random number interface with one generator for each purpose, as in the reference, and a replay version, map pack loading for the global and all regional maps, each with its own maximum number of sides, region-versus-region seeding, win rules and knockout |
 | G3.2 Movement, fog and production | Standing orders, routes, terrain, fog per seat, control, production, caps, credits, fortifications, mercenaries |
 | G3.3 Combat and air power | The full resolution order from embark to melee, missiles, air strikes and drops, ranged fire, head-on contact, sieges, bonuses, weather, infrastructure |
-| G3.4 Sealift and airlift | Cargo, embark and disembark, transport loss |
+| G3.4 Sealift and airlift | Embark and disembark orders, transport slots, Neutral transports. Carriers and transport loss came with G3.3 ([Left for G3.4](#left-for-g34)) |
 | G2.3 Model calls and storage | The OpenRouter client with `HttpClient`: request construction, the per-seat key, cancellation, streaming and errors. The SQLite worker with one writer |
 | G3.5 The hybrid AI | Pre-computation, the briefing generator, callbacks and overrides, the tool services, the response envelope, memory, operations, postures, campaigns and their lifts, the commander pool and its deadlines |
 | G3.6 Commander messages and agreements | Messages between any seats, the humans' Public channel, the talk round, stances, agreements and their limits, propaganda |
@@ -350,19 +350,33 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 **Outcome so far (December 12, 2026):** The core resolves a whole turn with combat for any mix of two to six seats, and the scripted seats of a hosted match fight.
 
 - **Rules.** Missiles, air strikes with anti-air fire, air drops, ranged fire with return fire, head-on contact, moves and ferries, melee between any number of sides and sieges of fortified hexes are ported, with the die numbers from origin, terrain, weather and tech, rubble and infrastructure damage, and the loss of air units without a base. Every seat's explicit orders are merged with its standing orders in a fixed order, so the order in which a client lists them changes no die. What differs from the reference is in [combat-rules-v4.md](combat-rules-v4.md), Differences From the Reference.
-- **Compared with the reference itself.** All 87 reference turns (27 recorded and 60 exported) match draw for draw through melee, and every die is equal. The 60 exported turns end whole in the same state, cargo and unit origins included, and the 27 recorded turns end as recorded with the recorded battle hex as an input. The cargo boundary and what is still left out are in [architecture-v1.md](architecture-v1.md), Limits of the Whole-Turn Comparison.
-- **Reports and views.** A turn report holds what its seat caused, fought in, controlled or saw, and never the unit or hex of a hidden attacker. A view shows the carrier of a seat's own units and the current counts of damaged hexes the seat has explored.
-- **The host.** A Ready and a commander plan carry a whole order set. A human's bad row of any kind refuses the whole Ready, and an AI's bad rows are dropped one by one.
+- **Compared with the reference itself.** All 87 reference turns (27 recorded and 60 exported) match draw for draw through melee, and every die is equal. The 60 exported turns end whole in the same state, cargo and unit origins included, and the 27 recorded turns end as recorded with the recorded battle hex as an input. What this proves and what it leaves out, such as the recorded battles and the AI's operations, is in [architecture-v1.md](architecture-v1.md), Limits of the Whole-Turn Comparison.
+- **Several humans, and five or six sides.** The reference cannot play these, so nothing compares them with it. Crowded random turns with three, five and six seats, human and AI, check that the state stays whole, that the order of rows changes nothing, and that no refusal or report tells a seat what it cannot see.
+- **Reports and views.** A turn report holds only what its seat may know ([multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views), and never the unit or hex of a hidden attacker. A view shows the carrier of a seat's own units and the current counts of damaged hexes the seat has explored.
+- **The host.** A Ready and a commander plan carry a whole order set. A human's bad row of any kind refuses the whole Ready, and an AI's bad rows are dropped one by one. Every hosted match has low bonuses and starts in January until the host can choose ([multiplayer-v1.md](multiplayer-v1.md), Plans and Ready).
 - **Scripted play.** Armor and ships fire at the nearest visible unit, air units strike from their own airports, and missiles launch at explored enemy cities. They do not ferry or drop.
-- **A quirk kept for parity.** The reference gives the anti-air fire at an air drop the raw random number and not a die, so the first defender that can fire always shoots the drop down.
-- **Left for later.** Cargo orders and Neutral transports (G3.4), the AI's operations and the owners it spares (G3.5), and tactical battles (G3.7).
+- **Three reference bugs kept for parity.** They concern the origin bonus on regional maps, anti-air fire from a defender that was just destroyed, and air drops. The user decides on each after the parity gate ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the Parity Gate).
+- **Left for later.** Cargo orders and Neutral transports (G3.4), the AI's operations and the owners it spares (G3.5), tactical battles with the strike and return fire tests that need one (G3.7), and the host's choice of bonuses and starting month (with the client).
+
+### Left for G3.4
+
+G3.3 built what a loaded carrier does in a turn: its cargo moves with it, sits out or joins a fight, is lost with it, and is dropped by air. These parts of sealift and airlift are left:
+
+- **Embark and disembark orders.** No order boards a unit, and only an air drop lands one. The embark step that opens the turn (§4.0 of [combat-rules-v4.md](combat-rules-v4.md)) does not exist yet.
+- **Transport slots.** Nothing checks how much a carrier holds, because nothing can board it.
+- **Neutral transports.** The reference's `prepareNeutralTransportsForTurn` is not ported.
+- **A move for a unit aboard.** It is refused for every seat today. The reference puts an AI's unit ashore first, so settle this together with the disembark order.
+- **Reference results.** No recorded or exported turn holds an embark order, so this milestone needs its own exported turns.
 
 ### To Settle in G3.5
 
-Two points from G3.2 wait for the AI commanders:
+These points from G3.2 and G3.3 wait for the AI commanders:
 
 - **An AI move to the unit's own hex.** The reference drops such a move as `already arrived` (`explicitMoveAlreadyArrivedReason`), so the unit's standing order still runs that turn. The port currently treats it as a hold, as it does for a human, and the standing order does not move the unit. Settle this when the AI commanders' order rules are ported.
 - **AI operations need their own comparison.** The exported global match in `reference/strategic-rules/` was made with the reference's end-of-turn AI operations (`advanceOperationsAfterTurn`) switched off, so it says nothing about them. Export or record turns that have operations when they are ported.
+- **Boardings and landings at the end of recorded turns.** In the two recorded matches the AI's operations boarded 48 units and landed 15 after a turn was resolved. `RecordedTurnTests` counts these 63 differences in cargo and accepts them. When operations are ported, both counts must fall to zero.
+- **Owners that an AI spares.** An AI can hold its automatic fire against chosen owners (`holdAutomaticFireAgainst` in the reference), a list that only its memory fills. `AutomaticFire` spares nobody yet.
+- **Dismissing a loaded ship.** The reference refuses this to a commander (`executeCommanderDismissMercenary`) but not to its human. Today every seat may do it, and the cargo turns Neutral with the ship.
 
 ### How the Core Is Checked
 
@@ -370,7 +384,7 @@ Three checks, in the order they become available:
 
 1. **Ported tests.** The reference has about 730 test files, all for its engine and shared code. Port the ones that cover a slice with that slice, unchanged in meaning. Leave one out only with a recorded reason, such as a test that reads TypeScript source text or checks an Electron detail.
 2. **Golden data.** pocketken.H3 must match h3-js on every golden case, or each mismatch needs a verified workaround.
-3. **Recorded and exported turns.** The port must reach the results of the two recorded matches in `reference/recordings/` and those exported from the running reference in `reference/strategic-rules/`. Where a slice has neither, say that it passes its ported tests only. Do not report it as matching the reference.
+3. **Recorded and exported turns.** The port must reach the results of the two recorded matches in `reference/recordings/` and those exported from the running reference in `reference/strategic-rules/` and `reference/combat-rules/`. Where a slice has neither, say that it passes its ported tests only. Do not report it as matching the reference.
 
 Compare movement, control, production, casualties, infrastructure and briefing text exactly, with briefing text compared after whitespace normalization. A recorded turn is compared whole, from its orders to the intel refresh, with the recorded battle hex as an input.
 
@@ -395,7 +409,7 @@ Step 1 ends when:
 5. All-human matches finish with every number of scripted players from two to six on the global map and on one regional map that allows six, with no key and no model call.
 6. With the real game state, a three-seat match runs over the socket transport and no client receives another seat's hidden state.
 
-After this gate the C# engine becomes first authority on the rules, and prompt tuning may resume. If a criterion fails, fix it before step 3 starts.
+After this gate the C# engine becomes first authority on the rules, and prompt tuning may resume. The user then also decides on the three reference bugs that the port keeps until here ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the Parity Gate). If a criterion fails, fix it before step 3 starts.
 
 ---
 

@@ -105,7 +105,7 @@ A seat with no name left stores none, and the code that shows names will supply 
 
 ### Settings
 
-`MatchSettings` holds the game size, the win rule and whether fog of war is on. `VictorySettings.ForRequest` gives last side standing no turn limit. For most city hexes at the turn limit it takes 20, 30, 40, 50 or 100 turns, and any other number becomes 50. `MatchSetup.Create` applies it to every request. The bonuses and the other match options arrive with the rules that read them.
+`MatchSettings` holds the game size, the win rule, whether fog of war is on, and the bonus levels with the starting month (`MatchBonuses`). `VictorySettings.ForRequest` gives last side standing no turn limit. For most city hexes at the turn limit it takes 20, 30, 40, 50 or 100 turns, and any other number becomes 50. `MatchSetup.Create` applies it to every request. The bonuses and the other match options arrive with the rules that read them.
 
 ### Game Size and Unit Caps
 

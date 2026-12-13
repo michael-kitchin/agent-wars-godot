@@ -21,7 +21,7 @@ public sealed record DismissResult(MatchState State, string? Refusal, ImmutableA
 
 /// <summary>Dismisses a mercenary during planning.</summary>
 /// <remarks>
-/// <para>Purpose: Turns one of the seat's mercenaries Neutral at once, so that it can be rehired. Cargo rules are not ported yet.</para>
+/// <para>Purpose: Turns one of the seat's mercenaries Neutral at once, so that it can be rehired. A carrier goes with its cargo, and cargo cannot be dismissed on its own.</para>
 /// <para>When to use: When a seat fires a mercenary.</para>
 /// <para>Expected outcome: A <see cref="DismissResult"/>.</para>
 /// <para>Exceptions: None.</para>
