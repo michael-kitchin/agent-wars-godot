@@ -105,7 +105,8 @@ public sealed class EndDialogsTests
 
         Assert.Equal(EndDialog.MatchOver, EndDialogs.Which(won, new SeatId(1)));
         Assert.Equal(EndDialog.None, EndDialogs.Which(KnockedOutView(map, null, null), null));
-        Assert.EndsWith(" won.", EndDialogs.MatchOver(map, won).Heading, StringComparison.Ordinal);
+        Assert.EndsWith(" wins.", EndDialogs.MatchOver(map, won).Heading, StringComparison.Ordinal);
+        Assert.StartsWith("You placed ", EndDialogs.MatchOver(map, won, new SeatId(1)).Heading, StringComparison.Ordinal);
         Assert.Equal(new SeatId(2), EndDialogs.MatchOver(map, won).Winner);
         Assert.Equal(new MatchOverText("No side won.", null), EndDialogs.MatchOver(map, draw));
     }

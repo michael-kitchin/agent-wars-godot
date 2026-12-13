@@ -82,7 +82,7 @@ internal sealed partial class EndDialogLayer : Control
         if (which == EndDialog.MatchOver)
         {
             _knockedOut.Close();
-            _matchOver.Show(EndDialogs.MatchOver(map, view));
+            _matchOver.Show(EndDialogs.MatchOver(map, view, viewer));
         }
         else if (viewer is { } seat)
         {

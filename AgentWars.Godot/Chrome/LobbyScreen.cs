@@ -43,11 +43,8 @@ internal sealed partial class LobbyScreen : Control
         var backdrop = new ColorRect { Color = ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.Bar) };
         backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(backdrop);
-        var center = new CenterContainer();
-        center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(center);
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(620f, 0f) };
-        center.AddChild(panel);
+        var panel = new PanelContainer { CustomMinimumSize = new Vector2(432f, 0f), Position = new Vector2(12f, 12f) };
+        AddChild(panel);
         var margin = new MarginContainer();
         foreach (string side in new[] { "left", "right", "top", "bottom" })
         {
@@ -127,7 +124,7 @@ internal sealed partial class LobbyScreen : Control
             child.QueueFree();
         }
 
-        _content.AddChild(new Label { Text = "New Game" });
+        _content.AddChild(new Label { Text = "New game", CustomMinimumSize = new Vector2(0f, 30f), VerticalAlignment = VerticalAlignment.Center });
         if (_model is null)
         {
             _content.AddChild(new Label { Text = "Looking for maps." });
@@ -148,15 +145,16 @@ internal sealed partial class LobbyScreen : Control
 
         var sides = new HBoxContainer();
         sides.AddThemeConstantOverride("separation", 8);
-        sides.AddChild(Action("Add side", _model.Rows.Length < _model.Map.MaxSides, () => Use(_model.AddSide())));
-        sides.AddChild(Action("Remove side", _model.Rows.Length > LobbyModel.MinSides, () => Use(_model.RemoveSide())));
+        sides.AddChild(Action("Add another opponent", _model.Rows.Length < _model.Map.MaxSides, () => Use(_model.AddSide())));
+        sides.AddChild(Action("Remove opponent", _model.Rows.Length > LobbyModel.MinSides, () => Use(_model.RemoveSide())));
         _content.AddChild(sides);
         var observe = new CheckBox { Text = "Observe only", ButtonPressed = _model.ObserveOnly };
         observe.Toggled += pressed => Use(_model.WithObserveOnly(pressed));
         _content.AddChild(observe);
         _content.AddChild(new Label { Text = _model.Caption });
-        var start = Action("Start", _model.CanStart, () => StartRequested?.Invoke(_model));
-        start.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        var start = Action("Start game", _model.CanStart, () => StartRequested?.Invoke(_model));
+        start.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        start.CustomMinimumSize = new Vector2(0f, 42f);
         _content.AddChild(start);
     }
 
@@ -205,7 +203,7 @@ internal sealed partial class LobbyScreen : Control
         var badge = new SeatBadge();
         badge.Show(row.Number);
         line.AddChild(badge);
-        line.AddChild(new Label { Text = row.Kind == SeatKind.Human ? "Human" : "AI", CustomMinimumSize = new Vector2(60f, 0f) });
+        line.AddChild(new Label { Text = row.Kind == SeatKind.Human ? "You" : $"Opponent {row.Number - 1}", CustomMinimumSize = new Vector2(84f, 0f) });
         var homes = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill, FitToLongestItem = false };
         ImmutableArray<HomeSummary> free = model.FreeHomes(index);
         for (int item = 0; item < free.Length; item++)

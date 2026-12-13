@@ -13,13 +13,13 @@ namespace AgentWars.Godot.Chrome;
 internal sealed partial class KnockedOutDialog : ModalDialog
 {
     /// <summary>The lead sentence.</summary>
-    private readonly Label _lead = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+    private readonly Label _lead = new() { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart };
 
     /// <summary>The place sentence.</summary>
-    private readonly Label _place = new();
+    private readonly Label _place = new() { HorizontalAlignment = HorizontalAlignment.Center };
 
     /// <summary>The title.</summary>
-    private readonly Label _title = new();
+    private readonly Label _title = new() { HorizontalAlignment = HorizontalAlignment.Center };
 
     /// <summary>Raised by Watch the rest.</summary>
     /// <remarks>

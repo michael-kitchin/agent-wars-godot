@@ -16,7 +16,7 @@ internal sealed partial class MatchOverDialog : ModalDialog
     private readonly SeatBadge _badge = new() { Visible = false };
 
     /// <summary>The sentence.</summary>
-    private readonly Label _heading = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+    private readonly Label _heading = new() { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
     /// <summary>Raised by New game.</summary>
     /// <remarks>
@@ -36,7 +36,7 @@ internal sealed partial class MatchOverDialog : ModalDialog
     /// </remarks>
     public MatchOverDialog()
     {
-        Body.AddChild(new Label { Text = "Match over" });
+        Body.AddChild(new Label { Text = "Match over", HorizontalAlignment = HorizontalAlignment.Center });
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 10);
         row.AddChild(_badge);

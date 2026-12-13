@@ -1,3 +1,4 @@
+using AgentWars.Presentation.Style;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -32,12 +33,16 @@ internal abstract partial class ModalDialog : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Stop;
         Visible = false;
-        var backdrop = new ColorRect { Color = new Color(0f, 0f, 0f, 0.45f), MouseFilter = MouseFilterEnum.Ignore };
+        var backdrop = new ColorRect { Color = new Color(0f, 0f, 0f, 0.5f), MouseFilter = MouseFilterEnum.Ignore };
         backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(backdrop);
         var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var panel = new PanelContainer { CustomMinimumSize = new Vector2(380f, 0f) };
+        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border) };
+        box.SetBorderWidthAll(1);
+        box.SetCornerRadiusAll(4);
+        panel.AddThemeStyleboxOverride("panel", box);
         var margin = new MarginContainer();
         foreach (string side in new[] { "left", "right", "top", "bottom" })
         {

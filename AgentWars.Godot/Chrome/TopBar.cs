@@ -72,6 +72,8 @@ internal sealed partial class TopBar : PanelContainer
         _date.HorizontalAlignment = HorizontalAlignment.Right;
         _turn.HorizontalAlignment = HorizontalAlignment.Right;
         _turn.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        _date.AddThemeFontSizeOverride("font_size", 14);
+        _turn.AddThemeFontSizeOverride("font_size", 11);
         when.AddChild(_date);
         when.AddChild(_turn);
         row.AddChild(when);

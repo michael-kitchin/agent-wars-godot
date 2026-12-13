@@ -42,16 +42,16 @@ internal sealed partial class StackCallout : PanelContainer
         content.AddThemeConstantOverride("separation", 6);
         var header = new HBoxContainer();
         header.AddThemeConstantOverride("separation", 8);
-        header.AddChild(new Label { Text = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{model.Rows.Length} here"), SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        var close = new Button { Icon = ChromeIcons.Cross, Name = "Close", FocusMode = FocusModeEnum.None, TooltipText = "Close" };
+        close.Pressed += () => CloseRequested?.Invoke();
+        header.AddChild(close);
+        header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         if (model.HasAll)
         {
             _all.Pressed += () => AllPressed?.Invoke(Input.IsKeyPressed(Key.Shift));
             header.AddChild(_all);
         }
 
-        var close = new Button { Icon = ChromeIcons.Cross, Name = "Close", FocusMode = FocusModeEnum.None, TooltipText = "Close" };
-        close.Pressed += () => CloseRequested?.Invoke();
-        header.AddChild(close);
         content.AddChild(header);
         foreach (CalloutRow row in model.Rows)
         {
@@ -131,17 +131,6 @@ internal sealed partial class StackCallout : PanelContainer
     {
         var box = new HBoxContainer();
         box.AddThemeConstantOverride("separation", 8);
-        if (row.HasToggle)
-        {
-            var toggle = new RowToggle(row.IsSelected) { Name = "Toggle" };
-            toggle.Pressed += () => RowPressed?.Invoke(row, Input.IsKeyPressed(Key.Shift));
-            box.AddChild(toggle);
-        }
-        else
-        {
-            box.AddChild(new Control { CustomMinimumSize = new Vector2(22f, 22f) });
-        }
-
         var flag = new OriginFlag();
         flag.Show(atlas, row.Unit.OriginCode);
         box.AddChild(flag);
@@ -153,6 +142,13 @@ internal sealed partial class StackCallout : PanelContainer
         }
 
         box.AddChild(new Label { Text = row.Text, SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        if (row.HasToggle)
+        {
+            var toggle = new Button { Name = "Toggle", Text = row.IsSelected ? "-" : "+", FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(28f, 0f) };
+            toggle.Pressed += () => RowPressed?.Invoke(row, Input.IsKeyPressed(Key.Shift));
+            box.AddChild(toggle);
+        }
+
         return box;
     }
 }

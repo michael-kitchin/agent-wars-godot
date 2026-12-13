@@ -76,12 +76,21 @@ public static class EndDialogs
     /// </remarks>
     /// <param name="map">The map.</param>
     /// <param name="view">The finished match's view.</param>
-    public static MatchOverText MatchOver(GameMap map, MatchView view)
+    public static MatchOverText MatchOver(GameMap map, MatchView view, SeatId? viewer = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(view);
         SeatSummary? winner = view.Result?.Winner is { } seat ? view.Seats.FirstOrDefault(candidate => candidate.Id == seat) : null;
-        return winner is null ? new MatchOverText(NoWinner, null) : new MatchOverText(string.Create(CultureInfo.InvariantCulture, $"{SideNames.Of(map, winner)} won."), winner.Id);
+        if (winner is null)
+        {
+            return new MatchOverText(NoWinner, null);
+        }
+
+        SeatSummary? player = viewer is { } playing ? view.Seats.FirstOrDefault(candidate => candidate.Id == playing) : null;
+        string heading = player is null
+            ? string.Create(CultureInfo.InvariantCulture, $"{SideNames.Of(map, winner)} wins.")
+            : string.Create(CultureInfo.InvariantCulture, $"You placed {Ordinals.Of(player.Place ?? view.Seats.Length)} of {view.Seats.Length}.");
+        return new MatchOverText(heading, winner.Id);
     }
 
     /// <summary>Writes why a seat is out when no side is credited.</summary>
@@ -98,7 +107,9 @@ public static class EndDialogs
         List<string> sentences = [];
         if (reasons.Contains(SeatOutReason.HomeControl))
         {
-            sentences.Add(string.Create(CultureInfo.InvariantCulture, $"Other sides and Neutral hold {Math.Round(share * 100.0, MidpointRounding.AwayFromZero):0}% of your home's cities."));
+            sentences.Add(share >= 1.0
+                ? "Other sides and Neutral hold all of your home."
+                : string.Create(CultureInfo.InvariantCulture, $"Other sides and Neutral hold {Math.Round(share * 100.0, MidpointRounding.AwayFromZero):0}% of your home's cities."));
         }
 
         if (reasons.Contains(SeatOutReason.NoCityHexes))

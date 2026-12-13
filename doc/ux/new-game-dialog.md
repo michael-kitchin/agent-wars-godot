@@ -56,7 +56,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 ## Known Deviations
 
-- The client still shows a centered panel on an empty background, with one list of all maps, a title, and other wording: "Human" and "AI", "Add side", "Random" and "Start". The layout and the words above replace this in G4.1, where the interface is compared with the reference.
+- The panel has the reference's place, width, wording and 42 px Start game, but no Global and Regional tabs yet: one list holds every installed map. The empty area behind it has no map preview.
 - The Forces section, Game Options, the commander button with its settings and keys, the map preview with the T key, and the title screen are not built. They come with the console and panels work (G4.2).
 - The numbered seat flags, and more than four sides, are the user's decisions.
 - Enter starts the match. The reference has no such key, and the user has not decided on it yet. It goes on the list of differences that the G4.1 comparison gives the user.

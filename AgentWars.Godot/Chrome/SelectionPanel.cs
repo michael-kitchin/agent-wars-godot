@@ -39,7 +39,7 @@ internal sealed partial class SelectionPanel : PanelContainer
     private readonly Button _support = new() { Name = "Aim", ToggleMode = true, FocusMode = FocusModeEnum.None };
 
     /// <summary>The aim button of an air drop.</summary>
-    private readonly Button _drop = new() { Name = "Drop", ToggleMode = true, FocusMode = FocusModeEnum.None, Text = "Drop" };
+    private readonly Button _drop = new() { Name = "Drop", ToggleMode = true, FocusMode = FocusModeEnum.None, Icon = ChromeIcons.ArrowDown, TooltipText = "Air drop" };
 
     /// <summary>The close control.</summary>
     private readonly Button _close = new() { Name = "Close", Icon = ChromeIcons.Cross, FocusMode = FocusModeEnum.None, TooltipText = "Deselect" };
@@ -239,11 +239,18 @@ internal sealed partial class SelectionPanel : PanelContainer
         lines.AddThemeConstantOverride("separation", 0);
         lines.AddChild(_first);
         _hint.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        _hint.AddThemeFontSizeOverride("font_size", 13);
+        _hint.AddThemeFontSizeOverride("font_size", 11);
         lines.AddChild(_hint);
-        foreach (Control control in new Control[] { _expand, _strikeTargets, _drop, _support, _close })
+        foreach (Control control in new Control[] { _strikeTargets })
         {
             control.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        }
+
+        foreach (Button control in new[] { _expand, _drop, _support, _close })
+        {
+            control.CustomMinimumSize = new Vector2(32f, 0f);
+            control.SizeFlagsVertical = SizeFlags.Fill;
+            control.IconAlignment = HorizontalAlignment.Center;
         }
 
         bar.AddChild(_expand);
@@ -303,12 +310,14 @@ internal sealed partial class SelectionPanel : PanelContainer
     /// <param name="activeAim">The aim that is on.</param>
     private void FillAim(SelectionPanelModel model, AimMode activeAim)
     {
-        _support.Text = model.Support.Kind switch
+        _support.Icon = ChromeIcons.Reticle;
+        _support.SetMeta("label", model.Support.Kind switch
         {
-            AimMode.Strike => "Strike",
-            AimMode.Launch => "Launch",
-            _ => "Fire",
-        };
+            AimMode.Strike => "Air strike",
+            AimMode.Launch => "Missile launch",
+            _ => "Ranged attack",
+        });
+        _drop.SetMeta("label", "Air drop");
         StyleAim(_support, model.Support, activeAim);
         StyleAim(_drop, model.Drop, activeAim);
         _strikeTargets.Visible = model.ShowsStrikeTargets;
@@ -336,7 +345,7 @@ internal sealed partial class SelectionPanel : PanelContainer
         button.Visible = model.IsVisible;
         button.Disabled = !model.IsEnabled;
         button.SetPressedNoSignal(model.IsEnabled && activeAim == model.Kind);
-        button.TooltipText = model.Reason ?? string.Empty;
+        button.TooltipText = model.Reason ?? (string)button.GetMeta("label", string.Empty);
         foreach (string state in new[] { "pressed", "hover_pressed" })
         {
             button.AddThemeStyleboxOverride(state, CrimsonBox(true));

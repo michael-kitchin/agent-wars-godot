@@ -1,3 +1,4 @@
+using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
 using Godot;
 
@@ -37,15 +38,44 @@ internal sealed partial class SettingsDialog : PanelContainer
         GrowHorizontal = GrowDirection.Both;
         GrowVertical = GrowDirection.Both;
         Visible = false;
+        var frame = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 18f, ContentMarginRight = 18f, ContentMarginTop = 14f, ContentMarginBottom = 18f };
+        frame.SetBorderWidthAll(1);
+        frame.SetCornerRadiusAll(4);
+        AddThemeStyleboxOverride("panel", frame);
+        CustomMinimumSize = new Vector2(380f, 0f);
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 12);
         var head = new HBoxContainer();
-        head.AddChild(new Label { Text = "Settings", SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        var title = new Label { Text = "Settings", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        title.AddThemeFontSizeOverride("font_size", 14);
+        head.AddChild(title);
         var close = new Button { Icon = ChromeIcons.Cross, Flat = true, FocusMode = FocusModeEnum.None };
         close.Pressed += () => Visible = false;
         head.AddChild(close);
         content.AddChild(head);
-        content.AddChild(new Label { Text = "Display" });
+        var tabs = new HBoxContainer();
+        tabs.AddThemeConstantOverride("separation", 0);
+        var matchPage = new VBoxContainer { Visible = false };
+        matchPage.AddChild(new Label { Text = "The match's options are not built yet." });
+        var computerPage = new VBoxContainer();
+        var matchTab = TabButton("Match");
+        var computerTab = TabButton("This computer");
+        void Choose(bool match)
+        {
+            matchPage.Visible = match;
+            computerPage.Visible = !match;
+            StyleTab(matchTab, match);
+            StyleTab(computerTab, !match);
+        }
+
+        matchTab.Pressed += () => Choose(true);
+        computerTab.Pressed += () => Choose(false);
+        tabs.AddChild(matchTab);
+        tabs.AddChild(computerTab);
+        content.AddChild(tabs);
+        content.AddChild(matchPage);
+        content.AddChild(computerPage);
+        Choose(false);
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 16);
         row.AddChild(new Label { Text = "Relief exaggeration" });
@@ -57,7 +87,7 @@ internal sealed partial class SettingsDialog : PanelContainer
         _relief.Select(1);
         _relief.ItemSelected += index => ReliefChosen?.Invoke((ReliefExaggeration)(int)index);
         row.AddChild(_relief);
-        content.AddChild(row);
+        computerPage.AddChild(row);
         AddChild(content);
     }
 
@@ -69,6 +99,19 @@ internal sealed partial class SettingsDialog : PanelContainer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="relief">The value in use.</param>
+    private static Button TabButton(string text) => new() { Text = text, ToggleMode = true, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0f, 30f) };
+
+    private static void StyleTab(Button tab, bool on)
+    {
+        tab.SetPressedNoSignal(on);
+        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(on ? ChromeColors.ButtonFace : ChromeColors.ButtonDisabled), BorderColor = ChromeTheme.ToColor(ChromeColors.ButtonBorder), ContentMarginLeft = 12f, ContentMarginRight = 12f, ContentMarginTop = 4f, ContentMarginBottom = 4f };
+        box.BorderWidthBottom = on ? 2 : 0;
+        foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed" })
+        {
+            tab.AddThemeStyleboxOverride(state, box);
+        }
+    }
+
     public void Show(ReliefExaggeration relief) => _relief.Select((int)relief);
 
     /// <summary>Opens the dialog when closed, and closes it when open.</summary>

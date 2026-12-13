@@ -55,6 +55,24 @@ internal static class ChromeIcons
     /// </remarks>
     public static ImageTexture Check => Of("check", [(3f, 8.5f, 6.5f, 12f), (6.5f, 12f, 13f, 4.5f)]);
 
+    /// <summary>A target reticle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The aim button shows a reticle and no text, as the reference's does.</para>
+    /// <para>When to use: On the selection panel's aim button.</para>
+    /// <para>Expected outcome: A white ring with four ticks.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Reticle => Of("reticle", [(8f, 2f, 8f, 5f), (8f, 11f, 8f, 14f), (2f, 8f, 5f, 8f), (11f, 8f, 14f, 8f), (8f, 5.5f, 10.5f, 6.5f), (10.5f, 6.5f, 10.5f, 9.5f), (10.5f, 9.5f, 8f, 10.5f), (8f, 10.5f, 5.5f, 9.5f), (5.5f, 9.5f, 5.5f, 6.5f), (5.5f, 6.5f, 8f, 5.5f)]);
+
+    /// <summary>An arrow that points down.</summary>
+    /// <remarks>
+    /// <para>Purpose: The air-drop button.</para>
+    /// <para>When to use: On a button.</para>
+    /// <para>Expected outcome: A white arrow.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture ArrowDown => Of("arrow-down", [(8f, 2f, 8f, 13f), (3.5f, 8.5f, 8f, 13f), (12.5f, 8.5f, 8f, 13f)]);
+
     /// <summary>The icon of a console tab.</summary>
     /// <remarks>
     /// <para>Purpose: A white line drawing above the tab's label.</para>

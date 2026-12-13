@@ -59,7 +59,7 @@ Toggles exist only on this seat's units. Another human's units read like any ene
 
 ## Known Deviations
 
-- The client still shows a heading with the number of units, toggles on the left with a check mark, and one All control. This changes in G4.1, where the interface is compared with the reference.
+- The callout has one All button that changes with Shift, where the reference has a "- All" beside a "+ All". Its rows are not yet sorted by side, type and name by the client.
 - The numbered seat flag before a side's name is the user's decision.
 - The Transport tab, with boarding and landing, is not built yet. The rules and the cargo slot edit behind it are in the host, and G4.2 adds the tab.
 - The Bonuses tooltip on a flag or a single coin, with its birth lines, waits for the tooltips of the console and panels work.
