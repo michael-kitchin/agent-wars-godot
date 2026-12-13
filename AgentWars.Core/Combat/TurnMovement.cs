@@ -21,7 +21,7 @@ internal static class TurnMovement
 {
     /// <summary>Makes the moves and the ferries of the turn.</summary>
     /// <remarks>
-    /// <para>Purpose: Orders of units that are gone are ignored, and so are orders of air units and missiles. A passenger that is told to enter another hex goes ashore first. Only a unit of an owner other than the human may be in that case, and no recorded turn has one.</para>
+    /// <para>Purpose: Orders of units that are gone are ignored, and so are orders of air units and missiles. A passenger that is told to enter another hex goes ashore first. Only a unit of an owner whose moves unload is in that case (<see cref="AshoreRules.MoveUnloads"/>). A move of any other unit aboard is ignored.</para>
     /// <para>When to use: Once a turn.</para>
     /// <para>Expected outcome: The ledger's state holds the new positions.</para>
     /// <para>Exceptions: None.</para>

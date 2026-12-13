@@ -91,7 +91,7 @@ public static class BoardingRules
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
-        GameLog.Trace("Checking a boarding order of {0}", seat);
+        GameLog.Trace("Checking the boarding of {0} on {1} for {2}", order.Unit, order.Carrier, seat);
         if (OrderTargets.Own(state, seat, order.Unit, out string? refusal) is not { } unit || OrderTargets.Own(state, seat, order.Carrier, out refusal) is not { } carrier)
         {
             return refusal;

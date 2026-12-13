@@ -1,6 +1,6 @@
 # Architecture
 
-*Version 1.0, December 2026. Target design for the Godot port. The solution, the map packs and their loader, hex geometry, terrain cover rules, the match state with its opening units, the end of turn rules, movement, standing orders, fog of war, control, production, fortifications, credits, mercenaries, seat edits and seat views, a host that plays the real match and writes it to a file, the OpenRouter client, the guardrail checks and a proof of the 3D map are built. Combat, air power and weather are ported, and cargo orders and Neutral's transports are ported too, and the AI's own order rules and tactical battles are not. The map proof draws any of the 24 maps with made-up units and territory and no host state, and the user has accepted its look. Sections that say "as built" describe the code, and the rest is target design.*
+*Version 1.0, December 2026. Target design for the Godot port. The solution, the map packs and their loader, hex geometry, terrain cover rules, the match state with its opening units, the end of turn rules, movement, standing orders, fog of war, control, production, fortifications, credits, mercenaries, seat edits and seat views, a host that plays the real match and writes it to a file, the OpenRouter client, the guardrail checks and a proof of the 3D map are built. Combat, air power, weather, cargo orders and Neutral's transports are ported. The AI's own order rules and tactical battles are not. The map proof draws any of the 24 maps with made-up units and territory and no host state, and the user has accepted its look. Sections that say "as built" describe the code, and the rest is target design.*
 
 This document describes how the Godot port is put together: which projects exist, who owns the game state, how clients and the host talk, how work is split across threads, and how the port is checked against the reference build. The multiplayer rules that sit on top of this design are in [multiplayer-v1.md](multiplayer-v1.md). The phases that build it are in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md).
 
@@ -14,7 +14,7 @@ These rules do not bend. Everything else in this document may change as the port
 
 1. **`AgentWars.Core` has no reference to Godot.** It is tested with `dotnet test` and no engine in the loop.
 2. **One host owns the game.** Only the host mutates authoritative state. Only the host rolls dice, calls models, and writes the database.
-3. **Every seat is a peer.** A seat is human or AI. No code path assumes a single human seat. A single-player match is a host with one human seat. The one deliberate exception is how a move takes a unit off its carrier, which differs by kind of seat as the reference does ([multiplayer-v1.md](multiplayer-v1.md), Plans and Ready).
+3. **Every seat is a peer.** A seat is human or AI. No code path assumes a single human seat. A single-player match is a host with one human seat. The one deliberate exception is a move for a unit aboard a carrier, where the port keeps the reference's different rules for human and AI seats ([multiplayer-v1.md](multiplayer-v1.md), Boarding and Going Ashore).
 4. **A client sees only its seat's view.** The host never sends a client state its seat may not see. Fog of war is enforced by what is sent, not by what is drawn. The match's rules say what a seat may see: fog can be off, and a seat that is observing or whose match has ended may see every side ([multiplayer-v1.md](multiplayer-v1.md)).
 5. **The Godot project is presentation and input.** It renders seat views and turns input into requests. It holds no rules.
 
@@ -46,22 +46,22 @@ Anything in the table above that is not listed here is target design.
   - `Randomness`, with one random source for each purpose, a replay version and the stable hash (see Randomness as Built).
   - `Maps`, which loads a map from the packs into an immutable `GameMap` (see Map and Data).
   - `Units`, with the unit types, unit IDs, game sizes and unit caps, and `Seats`, with seat IDs, side codes and nickname cleaning.
-  - `State`, with the `MatchState`: its seats, units, control, infrastructure, rubble, production, fortified cells, standing orders, phase, turn number and result. A seat holds its credits, hire orders, intel and unit number sequences. A hex that nobody controls has no entry in the control map, which is not the same as Neutral control.
+  - `State`, with the `MatchState`: its seats, units, control, infrastructure, rubble, production, fortified cells, standing orders, phase, turn number and result. It also holds the cargo rules: the slots of a carrier (`CargoSlots`) and the hexes where a ship loads and unloads (`TransportHexes`). A seat holds its credits, hire orders, intel and unit number sequences. A hex that nobody controls has no entry in the control map, which is not the same as Neutral control.
   - `Scenarios`, where `MatchSetup.Create` is the only public way to start a match: it resolves the seats, places the opening units, picks where each unit was born, and decides who controls what.
   - `Movement`, with the one-turn destinations of a unit, the route planner and the hexes that moves cross.
-  - `Orders`, which assigns, refreshes and follows standing orders and checks every kind of explicit order (`OrderRules`).
+  - `Orders`, which assigns, refreshes and follows standing orders and checks every kind of explicit order (`OrderRules`), with boarding in `BoardingRules` and going ashore by a move in `AshoreRules`.
   - `Bonuses`, with the bonus levels, the calendar, weather and tech rules, and `Combat`, with the die rolls, losses, fortification fights and each step of a turn's combat (`TurnCombat`).
   - `Production`, with what a hex can build, the build queues, control after movement, and the production pass with its fortifications and credits.
   - `Mercenaries`, with prices, hire orders, payroll, desertion and dismissal.
   - `Fog`, with what each seat sees and remembers, and the perspective that rules use in place of the whole state.
   - `Outcomes`, with the home loss count, the end of turn rules, the knockout consequences and the win rules, all of them pure functions.
-  - `Turns`, where `TurnLifecycle` is the only code that changes a match's phase, turn number or result, and `StrategicTurn` resolves a whole turn: the orders of every seat merged with its standing orders, combat, moves, control, production, payroll, hiring and the end of turn rules.
-  - `Edits`, where `SeatEdits` applies one edit of a seat (standing orders, build queues, hires, dismissals) and checks one explicit move.
+  - `Turns`, where `TurnLifecycle` is the only code that changes a match's phase, turn number or result, and `StrategicTurn` resolves a whole turn: Neutral's loaded transports prepared (`NeutralTransports`), the orders of every seat merged with its standing orders, boarding, combat, moves, control, production, payroll, hiring and the end of turn rules.
+  - `Edits`, where `SeatEdits` applies one edit of a seat (standing orders, build queues, hires, dismissals, cargo slots) and checks one explicit move.
   - `Views`, where `MatchViewProjection` builds the view of one seat and `ViewJson` writes it.
   - `Commanders`, with the commander pool, the scripted commander and `ScriptedPlay`, the one scripted plan that the scripted AI seats and the scripted players share, with its fire in `ScriptedFire`.
   - `ModelCalls`, with the OpenRouter client, and `Storage`, with the match file and its background writer (see Model Calls as Built and Storage as Built).
 
-  Units fight: a whole turn runs missiles, strikes, drops, ranged fire, head-on contact, moves, ferries, melee and sieges before control.
+  Units fight: a whole turn runs boardings, missiles, strikes, drops, ranged fire, head-on contact, moves, ferries, melee and sieges before control.
 - **`AgentWars.Host`:** the session, the protocol, both transports and the console program. A hosted match writes its file through `MatchDatabase`.
 - **`AgentWars.Presentation`:** three folders of display logic that no rule reads.
   - `Map` aligns longitudes for a flat map, finds the longitude interval and bounding box of a set of hexes across the 180° meridian, and builds the extent key that tells the camera when to refit. The reference keeps the longitude it draws around in module variables. Here it is a `DrawReference` object that its owner holds, because several clients can share one process. It also holds the sample board, the territory looks, the battle area and the launch options of the map proof.
@@ -91,7 +91,7 @@ This keeps database marshaling and model calls off the UI's critical path, which
 `IRandomSources` opens a stream of draws for a purpose and a seed, and `IRandomSource` is one such stream. The purposes are in `RandomPurpose`: combat, head-on contact, fortification placement, mercenary order, doctrine, battle placement, the game seed and agreement limits.
 
 - **Play.** `SeededRandomSources` uses the reference's mulberry32 generator, so a seed gives the same draws in both builds. The two unseeded purposes, the game seed and agreement limits, use `UnseededRandomSource`.
-- **Order of draws in a turn.** The merge draws nothing. One combat stream runs through missiles, strikes, drops, ranged fire, melee and sieges, each head-on contact has a stream of its own, and production, payroll and hires open theirs after control. Seats are merged in seat order, then Neutral, and explicit rows go in text order of their units, so the order in which a client lists its orders changes no draw.
+- **Order of draws in a turn.** The merge draws nothing. One combat stream runs through missiles, strikes, drops, ranged fire, melee and sieges, each head-on contact has a stream of its own, and production, payroll and hires open theirs after control. Seats are merged in seat order, then Neutral, and explicit rows go in text order of their units, so the order in which a client lists them changes no draw. Boardings are the exception: they draw nothing, but they keep the order sent, because the last free slot goes to the first row.
 - **Replay.** `ReplayRandomSources` plays a `RandomDrawLog` back, and fails when the code opens streams or draws in another order than the log. It is built, but no test runs a recorded turn with it. `ReplayedTurnTests` goes the other way: it plays with the seeded generator, remembers the draws, and compares them with the combat and head-on draws in `reference/recordings/combat/` and `reference/combat-rules/`.
 
 **Anti-pattern warning:** This needs a request queue and `async` methods, not an actor framework, a job system or a message bus. If a threading abstraction takes more than a page to explain, it is too big.
@@ -193,8 +193,8 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 | Direction | `kind` | Contents |
 |---|---|---|
 | Client to host | `claimSeat` | The seat to claim |
-| Client to host | `edit` | The turn number and one edit: a standing order, a build queue, a hire or a dismissal, each with its own `kind` |
-| Client to host | `ready` | The turn number and the seat's explicit orders for it: moves, ranged attacks, air strikes, ferries, air drops and missile launches |
+| Client to host | `edit` | The turn number and one edit: a standing order, a build queue, a hire, a dismissal or a cargo slot, each with its own `kind` |
+| Client to host | `ready` | The turn number and the seat's explicit orders for it: boardings, moves, ranged attacks, air strikes, ferries, air drops and missile launches |
 | Client to host | `unready` | The turn number |
 | Host to client | `seatView` | The seat's `MatchView`, and the public status of every seat |
 | Host to client | `rejected` | A reason and one sentence of detail |
@@ -209,6 +209,7 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 | `keepBuilding` | Turns Keep building on or off for a hex |
 | `placeHire`, `removeHire` | Places an order to raise or rehire mercenaries, or withdraws one by its number |
 | `dismissMercenary` | Dismisses a mercenary |
+| `setCargoSlot` | Loads a land unit into a slot of a ship or an air unit, replaces the unit in it, or unloads the slot |
 
 **Views.** Every seated client gets a new `seatView` after each accepted request, settled consultation, dropped player and resolved turn. The exception is an accepted `edit`: it is answered to its own seat only, unless it is a dismissal.
 
@@ -483,6 +484,7 @@ The reference build supplies data, not code.
 - **Recorded turns.** The reference writes everything a turn needs when `AGENT_WARS_RECORD_FULL_DETAIL` is on. The flag is off by default, so only matches recorded with it count as reference matches (G0.1). There are two, both global matches that have no end, one with fog off and one with fog on, and `reference/recordings/` holds extracts of them. The table below lists what each turn holds, and the reference's `doc/match-recording.md` at tag `v3.10.3` defines each event.
 - **Rules and whole turns exported from the reference.** `reference/strategic-rules/` holds the moves, routes, production passes and three scripted matches that the running reference produced. `TurnParityTests` plays the three matches turn by turn and compares the whole state after each one.
 - **Combat turns exported from the reference.** `reference/combat-rules/` holds 60 crowded single turns, 15 cases of automatic fire and 18 of weather, because the recordings have no human seat, no regional map and no strike on an airport or seaport.
+- **Sealift exported from the reference.** `reference/sealift-rules/` holds 30 single turns with cargo, 540 cargo slot edits, 15 preparations of Neutral's transports and 1,419 landing hexes, because no other turn holds a boarding order.
 - **Draws compared in order.** `ReplayedTurnTests` compares the port's combat draws with the reference's. If the port draws at a different point than the reference did, the test fails there, which exposes a step-order bug.
 - **Maps and starts are compared with the reference itself.** `reference/scenarios/` holds the 24 maps that the reference loads and the 35 matches that it starts, exported by running its engine. `ScenarioParityTests` loads each map and starts each recorded match, and compares the units, their birth fields and the control hex by hex. It covers the start, not a turn.
 - **Exact comparison.** Movement, control, production, casualties, infrastructure and briefing text are compared exactly, briefing text after whitespace normalization.
@@ -491,20 +493,20 @@ The reference build supplies data, not code.
 
 ### Limits of the Whole-Turn Comparison
 
-Every turn that the port is compared on agrees with the reference: the turns of the three exported matches, the 60 exported combat turns and the 27 turns of the two recorded matches. These comparisons prove less than a whole match played side by side would.
+Every turn that the port is compared on agrees with the reference: the turns of the three exported matches, the 60 exported combat turns, the 30 exported sealift turns and the 27 turns of the two recorded matches. These comparisons prove less than a whole match played side by side would.
 
 **What is compared:**
 
 - **Every combat draw.** `ReplayedTurnTests` resolves the combat of the 87 combat turns and compares every combat and head-on draw, every die, and the losses, in order.
 - **A recorded turn, whole.** `RecordedTurnTests` starts each turn from the recorded state, orders, hire orders and intel, and runs it from missiles to the intel refresh. Units, control, rubble, fortifications, queues, credits, knockouts and intel must end as recorded.
 - **An exported combat turn, whole.** `ExportedTurnTests` does the same through the public entry, with cargo and unit origins. These turns have one human seat and one or two AI seats on three maps, with fog off.
-- **An exported sealift turn, whole.** `ExportedSealiftTurnTests` plays 30 turns with boarding orders, moves of units aboard, loaded Neutral transports and the plan checks of each kind of seat, and compares the kept moves, the cargo and every table. The same files also compare 540 slot edits, 1,419 landing hexes and 15 preparations of Neutral. These turns have one human seat and two AI seats on three maps, with fog and bonuses off, and each stands alone. No exported turn holds a human boarding order, because the reference's human cannot give one.
+- **An exported sealift turn, whole.** `ExportedSealiftTurnTests` plays 30 turns with boarding orders, moves of units aboard, loaded Neutral transports and the plan checks of each kind of seat, and compares the kept moves, the cargo and every table. The same files also compare 540 slot edits, 1,419 landing hexes and 15 preparations of Neutral. These turns have one human seat and one or two AI seats on three maps, with fog and bonuses off, and each stands alone. No exported turn holds a human boarding order, because the reference's human cannot give one.
 
 **What they do not prove:**
 
 - **Each turn stands alone.** A recorded turn starts from the recorded state, not from the port's result of the turn before, so this is not a whole recorded match played by the port.
 - **The fights that went to a battle.** In 21 of the 27 recorded turns, one hex was left to a tactical battle. The test passes that hex in, and the port leaves its melee and siege out. Nothing checks how such a fight ends.
-- **How orders come about.** Recorded turns use the reference's final orders, so they do not test the port's order checks, the merge, or a seat's automatic fire. The order tests and 15 exported cases of automatic fire do.
+- **How orders come about.** Recorded turns use the reference's final orders, so they do not test the port's order checks, the merge, or a seat's automatic fire. The order tests, the 30 sealift turns and 15 exported cases of automatic fire do.
 - **Some inputs come from the reference.** Hire orders are fed in the order that the reference placed them, because the port sorts them by seat and number. The exported turns do not hold the unit number counters, so the test takes those from the units formed.
 - **AI operations.** The exported turns have none. After a recorded turn the AI's operations boarded 48 units and landed 15. The test counts these cargo differences, and checks only that both units of each pair live and share a hex ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), To Settle in G3.5).
 - **The draws of production, payroll and hires.** Only their results are compared, such as which cells are fortified. A different draw with the same result would not be noticed.
@@ -514,7 +516,8 @@ Every turn that the port is compared on agrees with the reference: the turns of 
 **Several human seats, and five or six sides.** The reference cannot play these, so there are no results to compare with. `CrowdedTurnTests` plays random crowded turns with fog on: six seats on the global map, five on Northern America and three in the Caribbean, human and AI in turn, with every kind of order and many bad rows. It checks what must hold in any turn:
 
 - Every unit stands on the map once, and every passenger is with a living carrier of its own side.
-- The order of the seats and of their rows changes nothing.
+- The order of the seats and of their rows changes nothing, except the order of one seat's boarding rows.
+- No carrier holds more than its slots.
 - A refusal and a ship's route are the same when everything hidden from the seat is taken away.
 - A report names no enemy loss that the seat could not know of.
 

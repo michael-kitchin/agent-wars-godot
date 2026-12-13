@@ -191,11 +191,30 @@ A seat that is knocked out this turn still gets this turn's report.
 ### Plans and Ready
 
 - **A human's Ready is refused as a whole when it holds a bad order.** An order of any kind (a move, ranged attack, air strike, ferry, air drop, missile launch or boarding) that is not legal, or two orders of one kind for one unit, refuses the whole Ready with the reason of the first bad order, and the seat stays as it was, so the player can fix the plan. A target under fog gets the same answer whether or not a hidden unit stands there. A Ready without a set of orders does not decode and is refused. The reference drops bad rows silently and refuses the whole plan only for two moves of one unit.
-- **Going ashore differs by kind of seat.** This is the one place where the port does not treat every seat the same way, and the user decided to keep it on December 13, 2026. A human seat must unload a unit on a landing hex with a cargo slot edit before the unit can move, and a Ready that gives a unit aboard a move is refused with the reference's text. After the edit, the unit can move on the same turn. An AI seat's move for a unit aboard takes the unit off its carrier at once, on any hex, when its plan is accepted, and then the move is checked like any other. If the move is then refused, the unit stays off its carrier, also in open water, which is a kept reference bug. The code is `AshoreRules.MoveUnloads`, and the rule holds for every human seat in a match with several. A human's unit that boards on a turn stays aboard, so a Ready with a boarding and a move for one unit is refused. A move to the unit's own hex is a hold for a human seat, which replaces the move of its standing order for that turn. For an AI seat it is dropped, so its standing order still runs.
+- **Going ashore differs by kind of seat.** See Boarding and Going Ashore, below.
 - **The host drops the bad rows of an AI plan one by one.** A bad edit or a bad order of any kind is logged with its seat, turn and reason and nothing else, and the good rows stand. A commander that times out or fails gives an empty plan.
-- **Edits change the state at once and are refused while the seat is Ready.** Ready commits a plan, and the player takes it back first. An edit is answered to its own seat. A cargo slot edit, which loads a unit into a slot of a ship or an air unit or unloads the slot, is one of the edits that change the state at once. It is open to every seat, and sends a new view only to its own seat, where `OwnUnit.Carrier` shows the result. A queue edit may apply in part: the entries that can't be built are skipped, and the seat gets the reason for the first one and then its new view. Only a dismissal can change what other seats may see, so only it sends them a new view. An edit for another turn is refused as a stale turn.
+- **Edits change the state at once and are refused while the seat is Ready.** Ready commits a plan, and the player takes it back first. An edit is answered to its own seat. A queue edit may apply in part: the entries that can't be built are skipped, and the seat gets the reason for the first one and then its new view. Only a dismissal can change what other seats may see, so only it sends them a new view. An edit for another turn is refused as a stale turn.
 - **A seat that is out is not waited for.** The turn does not wait for it, its commander is not consulted, its edits are refused, and a Ready from it commits nothing. It still gets its view and the final view.
 - **Every hosted match has the same starting settings.** It is small, has fog on, has all four bonuses low (the reference's Default level), starts in January, and ends when one side is left or the turn limit passes. The host takes no match options yet. Choosing them comes with the client.
+
+### Boarding and Going Ashore
+
+Every seat, human or AI, can load land units in two ways:
+
+- **A cargo slot edit** loads a unit into a slot of a ship or an air unit, or unloads the slot, at once during planning. Only its own seat gets a new view, where `OwnUnit.Carrier` shows the result. No other seat's view ever shows a carrier.
+- **A boarding order** is part of the plan that Ready commits, and is applied when the turn opens.
+
+In the reference, only the human edits slots and only the AI commanders give boarding orders.
+
+Going ashore by a move is the one rule where what a seat may do depends on its kind. The user decided to keep this difference of the reference on December 13, 2026. It holds for every human seat in a match with several, and the code asks `AshoreRules.MoveUnloads`.
+
+| Case | Human seat | AI seat |
+|---|---|---|
+| A move to another hex for a unit aboard | The whole Ready is refused with the reference's text. The seat unloads the unit on a landing hex with a slot edit first, and the unit can then move on the same turn | The unit leaves its carrier at once, on any hex, when the plan is accepted. The move is then checked like any other |
+| That move is not legal | Nothing changes | The move is dropped and the unit stays off its carrier, also in open water. Only a destination off the map leaves it aboard. This is a kept reference bug ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port) |
+| A boarding and a move for one unit in one plan | The whole Ready is refused | Both stand: the unit boards when the turn opens, and then leaves with its move |
+| A boarding for a unit whose march is due on the same turn | The unit stays aboard | The unit boards, and then leaves with its march |
+| A move to the unit's own hex | A hold, which replaces the move of the unit's standing order for that turn | Dropped, so the standing order still runs. A unit aboard still leaves its carrier |
 
 ### Mercenaries and Hires
 

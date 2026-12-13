@@ -58,6 +58,7 @@ public static class TransportHexes
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
+        GameLog.Trace("Checking whether {0} may unload on a hex", owner);
         if (!map.Hexes.TryGetValue(cell, out StrategicHex? hex))
         {
             return false;

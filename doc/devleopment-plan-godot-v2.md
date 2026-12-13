@@ -429,22 +429,24 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 - **The host.** A Ready and a commander plan carry a whole order set. A human's bad row of any kind refuses the whole Ready, and an AI's bad rows are dropped one by one. Every hosted match has low bonuses and starts in January until the host can choose ([multiplayer-v1.md](multiplayer-v1.md), Plans and Ready).
 - **Scripted play.** Armor and ships fire at the nearest visible unit, air units strike from their own airports, and missiles launch at explored enemy cities. They do not ferry or drop.
 - **Three reference bugs kept for parity.** They concern the origin bonus on regional maps, anti-air fire from a defender that was just destroyed, and air drops. They are fixed in G8.2 ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port).
-- **Left for later.** Cargo orders and Neutral transports (G3.4), the AI's operations and the owners it spares (G3.5), tactical battles with the strike and return fire tests that need one (G3.7), and the host's choice of bonuses and starting month (with the client).
+- **Left for later.** Cargo orders and Neutral transports, which G3.4 then added ([Outcome of G3.4](#outcome-of-g34)), the AI's operations and the owners it spares (G3.5), tactical battles with the strike and return fire tests that need one (G3.7), and the host's choice of bonuses and starting month (with the client).
 
 ### Outcome of G3.4
 
-**Outcome so far (December 13, 2026):** Every seat can load land units onto ships and air units and unload them, and Neutral's loaded transports unload or sail each turn. All of it is compared with turns exported from the running reference.
+**Outcome so far (December 13, 2026):** Every seat can load land units onto ships and air units and unload them, and Neutral's loaded transports unload or sail each turn. Everything that the reference can play is compared with results exported from it. Its human gives no boarding orders and it has no match with several humans, so only the port's own tests check those.
 
 - **Rules.** A ship has 4 cargo slots and an air unit 2, infantry takes 1 and armor 2, and a ship loads only on the reference's boarding hexes (`CargoSlots`, `TransportHexes`). A **cargo slot edit** takes effect at once during planning, and a **boarding order** is part of the plan that Ready commits and is applied when the turn opens, before missiles. Both are open to every seat, where the reference's human only edits slots.
-- **Going ashore by a move.** The two kinds of seat differ, as in the reference: a human seat unloads on a landing hex first, and an AI seat's move takes the unit off its carrier. The difference is in one method, `AshoreRules.MoveUnloads`, and is recorded in [multiplayer-v1.md](multiplayer-v1.md), Plans and Ready. An AI unit whose move is then refused stays off its carrier, a reference bug kept in [combat-rules-v4.md](combat-rules-v4.md).
+- **Going ashore by a move.** The two kinds of seat differ, as in the reference: a human seat unloads on a landing hex first, and an AI seat's move takes the unit off its carrier. The difference is in one method, `AshoreRules.MoveUnloads`, and is recorded in [multiplayer-v1.md](multiplayer-v1.md), Boarding and Going Ashore. An AI unit whose move is then refused stays off its carrier, a reference bug kept in [combat-rules-v4.md](combat-rules-v4.md).
 - **Neutral transports.** A loaded Neutral ship unloads on a landing hex or sails to one, and is deleted with its cargo when none has a route, as in the reference (`NeutralTransports`). A second reference bug is kept for how it measures distances.
-- **Compared with the reference itself.** `reference/sealift-rules/` holds 30 whole turns, 540 slot edits, 15 preparations of Neutral and 1,419 landing hexes. All agree ([architecture-v1.md](architecture-v1.md), Limits of the Whole-Turn Comparison). Crowded turns with three, five and six seats now hold boardings and loaded Neutral transports, and hosted matches with two human seats and an AI seat load, board and unload in process and over a socket.
+- **Compared with the reference itself.** `reference/sealift-rules/` holds 30 whole turns, 540 slot edits, 15 preparations of Neutral and 1,419 landing hexes. All agree ([architecture-v1.md](architecture-v1.md), Limits of the Whole-Turn Comparison). Crowded turns with three, five and six seats now hold boardings and loaded Neutral transports, and hosted matches with two human seats and an AI seat load, board and unload. Loading and boarding also run over a socket.
+- **Scripted play.** Scripted seats do not use transports. Real use of them belongs to the AI commanders (G3.5).
 - **Left for later.** The AI's operations that board and unload units, and the change of a too-long AI move into a march (G3.5), boarding inside a tactical battle (G3.7), and in the client the stack callout where a player picks slots (G4).
 
 ### To Settle in G3.5
 
-These points from G3.2 and G3.3 wait for the AI commanders:
+These points from G3.2 to G3.4 wait for the AI commanders:
 
+- **Two orders of one kind for one unit in an AI plan.** The reference keeps the last one when it reads a reply (`dedupeByUnitKeepLast`), also for boardings. The port's `OrderRules.KeepLegal` keeps the first legal one of every kind. Settle this for all kinds together when a model's reply is parsed.
 - **AI operations need their own comparison.** The exported global match in `reference/strategic-rules/` was made with the reference's end-of-turn AI operations (`advanceOperationsAfterTurn`) switched off, so it says nothing about them. Export or record turns that have operations when they are ported.
 - **Boardings and landings at the end of recorded turns.** In the two recorded matches the AI's operations boarded 48 units and landed 15 after a turn was resolved. `RecordedTurnTests` counts these 63 differences in cargo and accepts them. When operations are ported, both counts must fall to zero.
 - **Owners that an AI spares.** An AI can hold its automatic fire against chosen owners (`holdAutomaticFireAgainst` in the reference), a list that only its memory fills. `AutomaticFire` spares nobody yet.
@@ -456,7 +458,7 @@ Three checks, in the order they become available:
 
 1. **Ported tests.** The reference has about 730 test files, all for its engine and shared code. Port the ones that cover a slice with that slice, unchanged in meaning. Leave one out only with a recorded reason, such as a test that reads TypeScript source text or checks an Electron detail.
 2. **Golden data.** pocketken.H3 must match h3-js on every golden case, or each mismatch needs a verified workaround.
-3. **Recorded and exported turns.** The port must reach the results of the two recorded matches in `reference/recordings/` and those exported from the running reference in `reference/strategic-rules/` and `reference/combat-rules/`. Where a slice has neither, say that it passes its ported tests only. Do not report it as matching the reference.
+3. **Recorded and exported turns.** The port must reach the results of the two recorded matches in `reference/recordings/` and those exported from the running reference in `reference/strategic-rules/`, `reference/combat-rules/` and `reference/sealift-rules/`. Where a slice has neither, say that it passes its ported tests only. Do not report it as matching the reference.
 
 Compare movement, control, production, casualties, infrastructure and briefing text exactly, with briefing text compared after whitespace normalization. A recorded turn is compared whole, from its orders to the intel refresh, with the recorded battle hex as an input.
 

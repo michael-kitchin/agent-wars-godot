@@ -69,7 +69,7 @@ public static class CargoEdits
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
-        GameLog.Debug("{0} edits a cargo slot", seat);
+        GameLog.Debug("{0} sets slot {1} of {2} to {3}", seat, edit.Slot, edit.Carrier, edit.Unit);
         var owner = Owner.Of(seat);
         MatchUnit? carrier = state.Units.FirstOrDefault(unit => unit.Id == edit.Carrier && unit.Owner == owner);
         if (carrier is null || CargoSlots.CountOf(carrier.Type) == 0 || (carrier.Type == UnitType.Air && !HasInfantry(state, carrier)))

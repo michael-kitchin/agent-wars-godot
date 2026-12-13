@@ -172,15 +172,6 @@ public sealed class OrderRulesTests
         Assert.False(set.Boardings.IsDefault || set.Moves.IsDefault || set.RangedAttacks.IsDefault || set.AirStrikes.IsDefault || set.Ferries.IsDefault || set.AirDrops.IsDefault || set.MissileLaunches.IsDefault);
     }
 
-    /// <summary>Finds the problem of a set for seat 1.</summary>
-    /// <remarks>
-    /// <para>Purpose: Shortens the cases.</para>
-    /// <para>When to use: By the cases.</para>
-    /// <para>Expected outcome: The first problem or null.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="fixture">The match.</param>
-    /// <param name="set">The set.</param>
     /// <summary>A human set with a bad boarding is refused with its reason, and a repeated unit is named.</summary>
     /// <remarks>
     /// <para>Purpose: A human's Ready is refused as a whole, and rows are checked in order, each on the state after the rows before it.</para>
@@ -234,6 +225,15 @@ public sealed class OrderRulesTests
         Assert.Equal([$"Duplicate boarding order for {UnitLabels.Of(infantry[0])}", CargoSlots.FullReason(UnitType.Naval)], room.Problems);
     }
 
+    /// <summary>Finds the problem of a set for seat 1.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shortens the cases.</para>
+    /// <para>When to use: By the cases.</para>
+    /// <para>Expected outcome: The first problem or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fixture">The match.</param>
+    /// <param name="set">The set.</param>
     private static string? Problem(OrderFixture fixture, OrderSet set) => OrderRules.FindProblem(fixture.Map, fixture.State, OrderFixture.One, set);
 
     /// <summary>A boarding and a move for one unit contradict each other for a human seat and not for an AI seat.</summary>
