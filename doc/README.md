@@ -57,8 +57,8 @@ The reference repository's `doc/` folder is the port's primary input. Each refer
 | `hybrid-ai.md`, `ai-tools.md`, `ai-commander-prompts/` | Same names | G3 |
 | `commander-messages.md` | Same name, restated for several human seats | G3 |
 | `save-files.md`, `match-recording.md`, `match-statistics.md` | Same names, for the host's formats | G3 |
-| `how-to-play.md` | `how-to-play.md`. Hosting and joining are added in G6, and running the dedicated host in G8 | G4 |
-| `releasing.md`, `release-notes/` | Same names | G8 |
+| `how-to-play.md` | `how-to-play.md`. Hosting and joining are added in G6, and running the dedicated host in G8. The preview links to the reference copy instead | G4, after the preview |
+| `releasing.md`, `release-notes/` | Same names | G8, starting with the preview (G8.4 and G8.5) |
 | `match-video.md` | Only if the video tools move to this repository | When needed |
 | `poc-analysis.md` (historical) | None. Read in the reference for context | Not ported |
 
