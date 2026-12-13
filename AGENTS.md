@@ -86,6 +86,8 @@ python -m tools.generated_packs verify
 python -m pip install -r tools/basemap_pipeline/requirements.txt -c tools/pipeline-constraints.txt
 python -m unittest discover -s tools/tests -t . -p "test_*.py"
 foreach ($name in 'terrain','weather','regional','basemap','naming') { python -m unittest discover -s "tools/${name}_pipeline/tests" -t . -p "test_*.py" }
+# Needed only when the codes in the map packs or the reference tag change. Rebuilds the flag picture and its index:
+python -m tools.flag_atlas.build --reference ../agent-wars-public
 ```
 
 Tests in the `TwoProcess` category start the host program as separate operating system processes. They are slow, so targeted runs leave them out with the filter above, and a full run of the solution includes them.

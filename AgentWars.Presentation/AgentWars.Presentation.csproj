@@ -4,4 +4,9 @@
     <ProjectReference Include="..\AgentWars.Core\AgentWars.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The index of the flag picture. tools/flag_atlas writes it. -->
+    <EmbeddedResource Include="Style\flags.json" LogicalName="flags.json" />
+  </ItemGroup>
+
 </Project>
