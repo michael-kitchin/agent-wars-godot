@@ -42,7 +42,8 @@ internal static class MapLoader
     /// <param name="options">The launch options.</param>
     /// <param name="gate">The gate for engine calls.</param>
     /// <param name="cancellation">The cancellation of the work.</param>
-    public static LoadedMap? Load(string packFolder, MapLaunchOptions options, EngineGate gate, CancellationToken cancellation)
+    /// <param name="proof">Whether to add the made-up coins and route of the map proof. A match passes false.</param>
+    public static LoadedMap? Load(string packFolder, MapLaunchOptions options, EngineGate gate, CancellationToken cancellation, bool proof = true)
     {
         var clock = Stopwatch.StartNew();
         GameMap map = GameMapLoader.Load(packFolder, options.MapId);
@@ -67,9 +68,18 @@ internal static class MapLoader
             }
 
             GameLog.Info("Map {0} loaded: map data {1} ms, surface {2} ms, ground and images {3} ms, {4} by {5} texels", options.MapId, mapMilliseconds, surfaceMilliseconds - mapMilliseconds, clock.ElapsedMilliseconds - surfaceMilliseconds, frame.Columns, frame.Rows);
-            var board = SampleBoard.Create(map);
             ImmutableArray<HexCell> forests = [.. map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Forest).Select(hex => hex.Cell)];
-            var content = new SceneContent(ground, images, selected => board.Looks(surface.Cells, selected), board.Coins, board.SideColors, forests, board.Route, cell => CellDescription.Describe(map, surface, cell), resolution, false);
+            SceneContent content;
+            if (proof)
+            {
+                var board = SampleBoard.Create(map);
+                content = new SceneContent(ground, images, selected => board.Looks(surface.Cells, selected), new ProofContent(board.Coins, board.SideColors, board.Route), forests, [.. board.Coins.Select(coin => coin.Cell)], cell => CellDescription.Describe(map, surface, cell), resolution, false);
+            }
+            else
+            {
+                content = new SceneContent(ground, images, selected => TerrainLooks(map, surface.Cells, selected), null, forests, forests, cell => CellDescription.Describe(map, surface, cell), resolution, false);
+            }
+
             return new LoadedMap(map, pack, content);
         }
         catch
@@ -78,6 +88,26 @@ internal static class MapLoader
             throw;
         }
     }
+
+    /// <summary>Gives every cell the color of its terrain, with no territory and no fog.</summary>
+    /// <remarks>
+    /// <para>Purpose: The look of a match's map before its first view arrives.</para>
+    /// <para>When to use: For the looks of a match's content.</para>
+    /// <para>Expected outcome: One look for each cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="cells">The cells of the surface.</param>
+    /// <param name="selected">The selected cell, or null.</param>
+    private static ImmutableArray<CellLook> TerrainLooks(GameMap map, ImmutableArray<HexCell> cells, HexCell? selected) =>
+    [
+        .. cells.Select(cell => new CellLook(
+            map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.ColorOf(hex.Terrain) : TerrainPalette.OffMap,
+            default,
+            0.0,
+            false,
+            selected == cell)),
+    ];
 
     /// <summary>Turns a relief name into the setting.</summary>
     /// <remarks>

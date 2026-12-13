@@ -13,7 +13,7 @@ namespace AgentWars.Godot.Terrain;
 /// <para>Expected outcome: About 40 trees in each forest hex.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed class TreeLayer
+internal sealed class TreeLayer : IGroundLayer
 {
     /// <summary>The height of a tree in world units.</summary>
     /// <remarks>
@@ -42,12 +42,12 @@ internal sealed class TreeLayer
     /// </remarks>
     /// <param name="terrain">The terrain view.</param>
     /// <param name="forestCells">The forest cells that get trees.</param>
-    /// <param name="coins">The sample coins, whose cells keep their center free.</param>
-    public void Build(TerrainView terrain, ImmutableArray<HexCell> forestCells, ImmutableArray<SampleCoin> coins)
+    /// <param name="keepFree">The cells whose center keeps no tree, because a coin may stand there.</param>
+    public void Build(TerrainView terrain, ImmutableArray<HexCell> forestCells, ImmutableArray<HexCell> keepFree)
     {
         MapSurface surface = terrain.Ground!.Surface;
         SurfaceFrame frame = surface.Frame;
-        HashSet<HexCell> coinCells = [.. coins.Select(coin => coin.Cell)];
+        HashSet<HexCell> coinCells = [.. keepFree];
         Dictionary<(int Column, int Row), List<WorldPoint>> groups = [];
         foreach (HexCell cell in forestCells)
         {

@@ -7,7 +7,7 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>The terrain and everything on it for one map or battle.</summary>
 /// <remarks>
-/// <para>Purpose: Holds the terrain view, the cell looks, the picker, the coins, the trees and the route, and acts on selection and relief. A strategic map and a battle are two scenes of the same class, so they share the shader, the picking and the layers. The map view keeps the strategic scene in memory and hides it while a battle is open.</para>
+/// <para>Purpose: Holds the terrain view, the cell looks, the picker, the trees and the layers that stand on the ground, and acts on selection and relief. A strategic map and a battle are two scenes of the same class, so they share the shader, the picking and the layers. The map view keeps the strategic scene in memory and hides it while a battle is open.</para>
 /// <para>When to use: Add one under the map view, call <see cref="Build"/> once on the main thread.</para>
 /// <para>Expected outcome: The ground is drawn with its layers.</para>
 /// <para>Exceptions: None.</para>
@@ -41,32 +41,14 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     private SurfacePicker _picker = null!;
 
-    /// <summary>The coins.</summary>
+    /// <summary>The layers that stand on the ground.</summary>
     /// <remarks>
-    /// <para>Purpose: Hover over the ground.</para>
-    /// <para>When to use: By <see cref="SetRelief"/>.</para>
-    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Purpose: Each follows the relief when it changes.</para>
+    /// <para>When to use: By <see cref="SetExaggeration"/>.</para>
+    /// <para>Expected outcome: The trees, and whatever <see cref="AddLayer"/> added.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly TokenLayer _tokens = new();
-
-    /// <summary>The trees.</summary>
-    /// <remarks>
-    /// <para>Purpose: Stand on the ground.</para>
-    /// <para>When to use: By <see cref="SetRelief"/>.</para>
-    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private readonly TreeLayer _trees = new();
-
-    /// <summary>The route.</summary>
-    /// <remarks>
-    /// <para>Purpose: Follows the ground.</para>
-    /// <para>When to use: By <see cref="SetRelief"/>.</para>
-    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private RouteLayer _route = null!;
+    private readonly List<IGroundLayer> _layers = [];
 
     /// <summary>The content that the scene was built from.</summary>
     /// <remarks>
@@ -122,12 +104,37 @@ internal sealed partial class MapScene : Node3D
         var looks = content.Looks(null);
         var offMap = new CellLook(TerrainPalette.OffMap, default, 0.0, false, false);
         _looks = new CellLookLayer(_terrain.Material!, CellLookTable.EncodeColors(looks, offMap), CellLookTable.EncodeFlags(looks));
-        _tokens.Build(_terrain, content.Coins, content.SideColors);
-        _trees.Build(_terrain, content.ForestCells, content.Coins);
-        _route = new RouteLayer { Name = "Route" };
-        AddChild(_route);
-        _route.Build(_terrain, RouteLine.Build(_terrain.Ground!, content.Route));
+        var trees = new TreeLayer();
+        trees.Build(_terrain, content.ForestCells, content.KeepFree);
+        _layers.Add(trees);
+        if (content.Proof is ProofContent proof)
+        {
+            var layer = new ProofLayer(_terrain, proof) { Name = "Proof" };
+            AddChild(layer);
+            _layers.Add(layer);
+        }
     }
+
+    /// <summary>Adds a layer that follows the relief.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match adds its units and marks this way.</para>
+    /// <para>When to use: After <see cref="Build"/>, on the main thread.</para>
+    /// <para>Expected outcome: The layer is refreshed with every relief change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="layer">The layer.</param>
+    public void AddLayer(IGroundLayer layer) => _layers.Add(layer);
+
+    /// <summary>Replaces the colors and flags of every cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Territory and fog change during a match.</para>
+    /// <para>When to use: When a new view arrives.</para>
+    /// <para>Expected outcome: The shader shows the new looks in the next frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="looks">One look for each surface cell, in surface order.</param>
+    public void ApplyLooks(IReadOnlyList<CellLook> looks) =>
+        _looks.Update(CellLookTable.EncodeColors(looks, new CellLook(TerrainPalette.OffMap, default, 0.0, false, false)), CellLookTable.EncodeFlags(looks));
 
     /// <summary>Finds the cell under a ray.</summary>
     /// <remarks>
@@ -186,8 +193,9 @@ internal sealed partial class MapScene : Node3D
     {
         _terrain.SetExaggeration(exaggeration);
         DrawnGround ground = _terrain.Ground!;
-        _tokens.Refresh(ground);
-        _trees.Refresh(ground);
-        _route.Build(_terrain, RouteLine.Build(ground, _content.Route));
+        foreach (IGroundLayer layer in _layers)
+        {
+            layer.Refresh(ground);
+        }
     }
 }
