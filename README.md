@@ -2,7 +2,11 @@
 
 A Godot 4.7 .NET port of [Agent Wars](https://github.com/michael-kitchin/agent-wars), a turn-based grand strategy game on a real-Earth hex map where opponents are large language models. The port keeps the game's rules and AI, adds multiplayer from the ground up, and moves the client to Godot with C#.
 
-**Status:** early build. The solution and a console program exist. The map packs and their loader, the pipelines, the hex geometry, the terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats on any map. Units do not fight yet, and combat, air power, weather and the AI's own order rules are not ported. The Electron build (3.10.3) remains the live game.
+**Status:** early build. The solution and a console program exist. The map packs and their loader, the pipelines, the hex geometry, the terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats on any map. Units do not fight yet, and combat, air power, weather and the AI's own order rules are not ported.
+
+A proof of the 3D map runs in the Godot client: it draws every map as raised terrain from elevation packs, with sample coins, trees and a route, and opens a battle on one hex. It uses made-up units and territory and no host state, and the user has accepted its look. All 24 maps have elevation packs.
+
+The Electron build (3.10.3) remains the live game.
 
 Start with [doc/README.md](doc/README.md). The plan is [doc/devleopment-plan-godot-v2.md](doc/devleopment-plan-godot-v2.md).
 

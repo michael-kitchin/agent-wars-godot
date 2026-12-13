@@ -2,7 +2,7 @@ namespace AgentWars.Core.Tests.Support;
 
 /// <summary>Finds the committed map packs.</summary>
 /// <remarks>
-/// <para>Purpose: The packs are about 474 MB, so tests read them in place instead of copying them to the test output.</para>
+/// <para>Purpose: The packs are close to 1 GB, so tests read them in place instead of copying them to the test output.</para>
 /// <para>When to use: Call <see cref="Root"/> when a test loads a real map.</para>
 /// <para>Expected outcome: The <c>data/generated</c> folder of the repository.</para>
 /// <para>Exceptions: None.</para>

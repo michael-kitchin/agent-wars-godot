@@ -1,0 +1,186 @@
+"""Tests for tools.export_client that never start Godot."""
+
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from tools import export_client as export
+
+
+class CleanableTests(unittest.TestCase):
+    """Which folders --clean may delete."""
+
+    def test_folder_below_dist_is_cleanable(self) -> None:
+        """A build folder under dist/ may be removed."""
+        self.assertTrue(export.is_cleanable(export.DIST_DIR / "windows"))
+
+    def test_dist_itself_and_other_folders_are_not(self) -> None:
+        """dist/ itself, the repository and its parent are refused."""
+        self.assertFalse(export.is_cleanable(export.DIST_DIR))
+        self.assertFalse(export.is_cleanable(export.REPO_ROOT))
+        self.assertFalse(export.is_cleanable(export.REPO_ROOT.parent))
+
+    def test_dotdot_escape_is_refused(self) -> None:
+        """A path that climbs out of dist/ is resolved before it is judged."""
+        self.assertFalse(export.is_cleanable(export.DIST_DIR / ".." / "AgentWars.Godot"))
+
+
+class ProblemTests(unittest.TestCase):
+    """What counts as a failed export."""
+
+    def make_folder(self, with_exe: bool, with_dll: bool) -> Path:
+        """Makes an output folder with the chosen files."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        folder = Path(holder.name)
+        if with_exe:
+            (folder / export.PROGRAM_NAME).write_bytes(b"x")
+        if with_dll:
+            (folder / "data_AgentWars_windows_x86_64").mkdir()
+            (folder / "data_AgentWars_windows_x86_64" / export.ASSEMBLY_NAME).write_bytes(b"x")
+        return folder
+
+    def test_good_export_has_no_problems(self) -> None:
+        """Program, assembly, exit 0 and clean output pass."""
+        self.assertEqual([], export.find_export_problems("done", 0, self.make_folder(True, True)))
+
+    def test_missing_pieces_and_errors_are_reported(self) -> None:
+        """Each failure shows as its own reason."""
+        problems = export.find_export_problems("ERROR: bad\nno solution file", 1, self.make_folder(False, False))
+        self.assertEqual(4, len(problems))
+
+    def test_missing_ready_line_is_not_an_export_problem(self) -> None:
+        """The ready line belongs to the start check, not to the export."""
+        self.assertEqual([], export.find_export_problems("quiet", 0, self.make_folder(True, True)))
+
+
+class MapDataTests(unittest.TestCase):
+    """Which files an export copies for each map."""
+
+    def make_generated(self, map_ids: list[str]) -> Path:
+        """Makes a small data/generated folder that has every pack of the given maps and some others."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        root = Path(holder.name)
+        (root / "SHA256SUMS").write_text("sums")
+        for name in export.GLOBAL_MAP_FILES + ("terrain_res4_weather.json.zip",):
+            (root / name).write_text("x")
+        for map_id in map_ids:
+            if map_id != export.GLOBAL_MAP_ID:
+                (root / "regions" / map_id).mkdir(parents=True)
+                for name in export.REGION_MAP_FILES + ("terrain_res_s_weather.json.zip",):
+                    (root / "regions" / map_id / name).write_text("x")
+            (root / "elevation" / map_id).mkdir(parents=True)
+            (root / "elevation" / map_id / "elevation_pack.json.zip").write_text("x")
+            (root / "elevation" / map_id / "z0_x0_y0.zip").write_text("x")
+        (root / "basemap").mkdir()
+        (root / "basemap" / "land.webp").write_text("x")
+        return root
+
+    def test_global_map_files_are_its_packs_and_its_elevation(self) -> None:
+        """The global map needs five packs and its elevation folder, and no weather or basemap."""
+        root = self.make_generated(["global"])
+        names = sorted(path.as_posix() for path in export.map_files("global", root))
+        self.assertEqual(
+            sorted([*export.GLOBAL_MAP_FILES, "elevation/global/elevation_pack.json.zip", "elevation/global/z0_x0_y0.zip"]),
+            names,
+        )
+
+    def test_region_needs_its_manifest_and_origin_units_and_no_global_pack(self) -> None:
+        """A region copies its own folder's packs and its elevation, and nothing global."""
+        root = self.make_generated(["western_europe"])
+        names = [path.as_posix() for path in export.map_files("western_europe", root)]
+        self.assertIn("regions/western_europe/region_manifest.json.zip", names)
+        self.assertIn("regions/western_europe/terrain_res_t_origin_units.json.zip", names)
+        self.assertEqual(len(export.REGION_MAP_FILES) + 2, len(names))
+        self.assertFalse(any(name.startswith("terrain_res1") for name in names))
+
+    def test_map_without_an_elevation_pack_is_an_error(self) -> None:
+        """An ID that has no elevation pack is refused, as is a missing pack."""
+        root = self.make_generated(["western_europe"])
+        with self.assertRaises(ValueError):
+            export.map_files("caribbean", root)
+        (root / "regions" / "western_europe" / "region_manifest.json.zip").unlink()
+        with self.assertRaises(ValueError):
+            export.map_files("western_europe", root)
+
+    def test_copy_puts_the_files_under_data_generated_and_none_copies_nothing(self) -> None:
+        """The copy keeps relative paths and brings SHA256SUMS, and an empty list leaves the output alone."""
+        root = self.make_generated(["global", "western_europe"])
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        output = Path(holder.name)
+        export.copy_map_data([], output, root)
+        self.assertEqual([], list(output.iterdir()))
+        export.copy_map_data(["global", "western_europe"], output, root)
+        target = output / "data" / "generated"
+        self.assertTrue((target / "SHA256SUMS").is_file())
+        self.assertTrue((target / "terrain_res1_metadata.json.zip").is_file())
+        self.assertTrue((target / "elevation" / "western_europe" / "z0_x0_y0.zip").is_file())
+        self.assertFalse((target / "basemap").exists())
+
+    def test_maps_argument_is_parsed(self) -> None:
+        """The default lists both maps, none means no map, and duplicates are dropped."""
+        self.assertEqual(["global", "western_europe"], export.parse_maps(export.DEFAULT_MAPS))
+        self.assertEqual([], export.parse_maps("none"))
+        self.assertEqual(["global"], export.parse_maps("global, global"))
+
+    def test_real_maps_list_the_packs_that_exist(self) -> None:
+        """Both shipped maps resolve against the committed data, so a renamed pack fails here."""
+        for map_id in ("global", "western_europe"):
+            self.assertGreater(len(export.map_files(map_id)), 5)
+
+
+class PrepareTests(unittest.TestCase):
+    """Refusing a folder that is not empty."""
+
+    def test_empty_or_new_folder_is_accepted(self) -> None:
+        """A missing folder is created."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        target = Path(holder.name) / "new"
+        self.assertIsNone(export.prepare_output(target, clean=False))
+        self.assertTrue(target.is_dir())
+
+    def test_full_folder_is_refused_without_clean(self) -> None:
+        """A folder with files stays untouched."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        (Path(holder.name) / "a.txt").write_text("a")
+        self.assertIn("not empty", export.prepare_output(Path(holder.name), clean=False) or "")
+        self.assertTrue((Path(holder.name) / "a.txt").exists())
+
+    def test_clean_outside_dist_is_refused(self) -> None:
+        """--clean never deletes a folder outside dist/."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        (Path(holder.name) / "a.txt").write_text("a")
+        self.assertIn("--clean only", export.prepare_output(Path(holder.name), clean=True) or "")
+        self.assertTrue((Path(holder.name) / "a.txt").exists())
+
+    def test_clean_removes_the_old_export(self) -> None:
+        """--clean leaves an empty folder."""
+        with tempfile.TemporaryDirectory() as dist, mock.patch.object(export, "is_cleanable", return_value=True):
+            target = Path(dist) / "windows"
+            (target / "data").mkdir(parents=True)
+            (target / "data" / "a.txt").write_text("a")
+            self.assertIsNone(export.prepare_output(target, clean=True))
+            self.assertEqual([], list(target.iterdir()))
+
+    def test_clean_keeps_an_export_that_is_in_use(self) -> None:
+        """When the program cannot be opened for writing, the reason comes back and every file stays."""
+        with tempfile.TemporaryDirectory() as dist, mock.patch.object(export, "is_cleanable", return_value=True):
+            target = Path(dist) / "windows"
+            target.mkdir()
+            (target / "a.txt").write_text("a")
+            (target / export.PROGRAM_NAME).write_bytes(b"x")
+            with mock.patch.object(Path, "open", side_effect=PermissionError("in use")):
+                self.assertIn("still open", export.prepare_output(target, clean=True) or "")
+            self.assertTrue((target / "a.txt").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

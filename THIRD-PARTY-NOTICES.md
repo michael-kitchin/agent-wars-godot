@@ -322,13 +322,13 @@ THE SOFTWARE.
 
 ## GMTED2010
 
-The match hillshade is drawn from GMTED2010 elevation. That elevation is U.S. Geological Survey public-domain data. Elevation: GMTED2010 courtesy of the U.S. Geological Survey.
+The match hillshade and the elevation packs of the 3D map are drawn from GMTED2010 elevation. That elevation is U.S. Geological Survey public-domain data. Land between 56 degrees S and 70 degrees S has no source heights and is filled from its neighbors in the elevation packs. Elevation: GMTED2010 courtesy of the U.S. Geological Survey.
 
 https://www.usgs.gov/coastal-changes-and-impacts/gmted2010
 
 ## Natural Earth
 
-Map names, coasts, lakes, urban areas, airports, and ports are derived from Natural Earth. The packs also hold coastlines, lake shores, national borders, state borders, and place names derived from the 1:10m ocean, lakes, geography marine polygons, admin 0 countries, admin 0 land boundaries, admin 1 states and provinces, admin 1 boundary lines, and geography regions. All versions of Natural Earth raster and vector map data are in the public domain. No permission is needed to use Natural Earth. Crediting the authors is unnecessary.
+Map names, coasts, lakes, urban areas, airports, and ports are derived from Natural Earth. So is the water mask of the elevation packs. The packs also hold coastlines, lake shores, national borders, state borders, and place names derived from the 1:10m ocean, lakes, geography marine polygons, admin 0 countries, admin 0 land boundaries, admin 1 states and provinces, admin 1 boundary lines, and geography regions. All versions of Natural Earth raster and vector map data are in the public domain. No permission is needed to use Natural Earth. Crediting the authors is unnecessary.
 
 The maintainers offer this citation for people who want one: Made with Natural Earth.
 

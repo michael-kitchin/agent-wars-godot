@@ -38,7 +38,7 @@ The generated packs are reused, so their terms carry over unchanged.
 
 Using another field from a source already in the table adds no new terms. A new source needs a row in the table and an entry in the notices file first.
 
-**Elevation.** The 3D relief ships heights derived from GMTED2010 as a new pack ([architecture-v1.md](architecture-v1.md), Map Rendering). The source files don't ship. The design canvas's map renders used a different source, the Terrarium elevation tiles from AWS Terrain Tiles. The game doesn't use or ship those. Publishing the renders is a separate use, and that source requires attribution. The credits are in [.spec/mockups/README.md](../.spec/mockups/README.md). Show the same credits wherever else the renders are published, including the design canvas.
+**Elevation.** The 3D relief ships heights derived from GMTED2010, with the water mask from Natural Earth, as elevation packs ([terrain-pipeline.md](terrain-pipeline.md), Elevation, and [architecture-v1.md](architecture-v1.md), Map Rendering). Both sources are already in the table above, so they add no terms. The Antarctic fill changes only the elevation tiles. The source files don't ship. The design canvas's map renders used a different source, the Terrarium elevation tiles from AWS Terrain Tiles. The game doesn't use or ship those. Publishing the renders is a separate use, and that source requires attribution. The credits are in [.spec/mockups/README.md](../.spec/mockups/README.md). Show the same credits wherever else the renders are published, including the design canvas.
 
 **Map models.** Terrain hints and unit tokens are 3D models. Each must be self-made or carry a license that allows redistribution, such as CC0, with a credit in the notices file when the license asks for one.
 
@@ -96,7 +96,6 @@ The notices check is built. The release check is not.
 | Item | When |
 |---|---|
 | Chart library for the charts dialog, and its license | G4.3 |
-| Terrain3D, only if the plain mesh isn't fast enough. MIT, copyright Cory Petkovsek, Roope Palmroos and contributors. If it ships, the notices carry its license text. Its demo textures and models have separate terms and don't ship | G2.4 |
 | Where the terrain hint models come from | G7.1 |
 | Whether a free Steam release meets EarthEnv's non-commercial term, and how the Steamworks SDK's own terms fit an MIT-licensed repository | Before the Steam build |
 | Replacement land-cover data, if a paid build is ever wanted | Only if that changes |

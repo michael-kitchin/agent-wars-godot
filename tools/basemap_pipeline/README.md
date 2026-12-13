@@ -104,6 +104,83 @@ python -m tools.basemap_pipeline.vector_cli all --data-root F:/Data --output dat
 
 `all` runs coast, mask, borders, and labels. The counts and the zip size are printed and written to `.test/basemap/vectors/work/report.json`. `labels` reads `ne_10m_geography_regions_polys.shp`, `ne_10m_admin_0_countries.shp`, `ne_10m_admin_1_states_provinces.shp`, `ne_10m_geography_marine_polys.shp`, and `ne_10m_lakes.shp`, and writes `map_labels.json.zip`. `build_label_document` lives in `label_document.py`. The document lists continents, countries, states, oceans, major water, and minor water. Straits and channels carry `"narrow": true` and have one anchor. Each other feature's first anchor is its primary point.
 
+## Elevation Packs
+
+The Godot client reads real heights for its 3D map from `data/generated/elevation/<map id>/`. Each folder holds `elevation_pack.json.zip` and one zip for each partition that has tiles, named by `ancestor_key` as the hillshade partitions are. Tiles use the same XYZ grid of 256 by 256 pixels. Only the client reads them, and the hillshade is unchanged.
+
+| Map | Strategic zoom | Battle zoom |
+|---|---|---|
+| Global (resolution 1) | 5 | 6 |
+| Larger regions (resolution 2) | 5 | 7 |
+| Smaller regions (resolution 3) | 6 | 8 |
+
+### Tile Format
+
+A tile is the member `{z}/{x}/{y}.bin`, deflated at level 9. Before compression it is 139,264 bytes: 65,536 low bytes of the deltas, 65,536 high bytes, then 8,192 bytes of water mask (one bit for each pixel, highest bit first, 1 for water).
+
+- **Heights.** A height is a whole number of meters as a signed 16-bit value. Sea pixels are 0 m. Lake pixels keep their source height, so a lake in a mountain range is not a pit. Land below sea level stays negative.
+- **Deltas.** A delta is the height minus the one to its left, or minus the one above in the first column, and the first pixel's delta is its own height. Deltas wrap at 16 bits.
+- **Water.** A pixel is water when at least half of it is.
+
+### Manifest and Coverage
+
+The manifest `elevation_pack.json` has sorted keys: `schema_version`, `map_id`, `strategic_zoom`, `battle_zoom`, `settings_hash`, `sources_hash`, `partitions` (the SHA-256 of each zip), `tiles` and `ocean_tiles`. The ocean tiles are covered tiles that are all sea and are not stored. A tile in neither list is not covered.
+
+A partition zip above 95 MB is refused, because GitHub refuses files above 100 MB.
+
+Strategic tiles for a region cover its camera box grown by 8% on each side. Battle tiles cover, for each strategic hex, its boundary box grown by 35% on each side. A hex that holds a pole takes every column of its rows. The global map takes every tile.
+
+### Commands
+
+Run these from the repository root after `basemap_cli sources`:
+
+```powershell
+python -m tools.basemap_pipeline.elevation_cli sources --gmted-dir F:/Data/gmted2010 --data-root F:/Data --work .test/basemap/world/work
+python -m tools.basemap_pipeline.elevation_cli pack --map western_europe --gmted-dir F:/Data/gmted2010 --data-root F:/Data --work .test/basemap/world/work --output data/generated/elevation/western_europe
+python -m tools.generated_packs write-checksums
+```
+
+Run the pack commands one at a time. Each works in blocks of 4 by 4 tiles in one process, because ten parallel processes each holding the whole ocean ran out of memory.
+
+### The Antarctica Gap
+
+The GMTED2010 files have no heights between 56°S and 70°S, so land there reads as sea level, with a cliff of about 2,000 m at 70°S. `polar_gap.py` copies `dem_30s.tif` to `dem_30s_filled.tif`, sets sea pixels without data to 0, and fills the remaining land with `rasterio.fill.fillnodata` (search distance 1,200 pixels, no smoothing). Only the pixels without data change. Zooms 5 and 6, and any block south of 55°S, read the filled raster. The hillshade still reads the original.
+
+### Measured Sizes
+
+These are the packs of every map, in compressed zip bytes. Bytes by zoom were measured for the first two only.
+
+All 24 together are 457 MiB (478,775,903 bytes). No file is near the 95 MB limit for one partition zip, and the largest single zip is `z0_x0_y0.zip` of the global pack at 18.9 MB, ahead of one of 14.3 MB in the Eastern Europe pack.
+
+| Map | Zooms (strategic / battle) | Bytes by zoom | Folder size |
+| --- | --- | --- | --- |
+| Global | 5 / 6 | 5: 18,859,400; 6: 62,251,535 | 78 MiB |
+| Western Europe | 6 / 8 | 6: 1,583,706; 8: 13,621,871 | 15 MiB |
+| Australia and New Zealand | 5 / 7 | not listed | 7 MiB |
+| Caribbean | 6 / 8 | not listed | 2 MiB |
+| Central America | 6 / 8 | not listed | 11 MiB |
+| Central Asia | 6 / 8 | not listed | 25 MiB |
+| Eastern Asia | 5 / 7 | not listed | 21 MiB |
+| Eastern Europe | 5 / 7 | not listed | 70 MiB |
+| Horn and Great Lakes | 6 / 8 | not listed | 13 MiB |
+| Libya, Egypt and Sudan | 6 / 8 | not listed | 16 MiB |
+| Maghreb | 6 / 8 | not listed | 14 MiB |
+| Middle Africa North | 6 / 8 | not listed | 11 MiB |
+| Middle Africa South | 6 / 8 | not listed | 14 MiB |
+| Northern America | 5 / 7 | not listed | 25 MiB |
+| Northern Europe | 6 / 8 | not listed | 24 MiB |
+| South America | 5 / 7 | not listed | 14 MiB |
+| South Eastern Asia | 5 / 7 | not listed | 8 MiB |
+| Southern Africa | 6 / 8 | not listed | 9 MiB |
+| Southern Asia East | 6 / 8 | not listed | 15 MiB |
+| Southern Asia West | 6 / 8 | not listed | 17 MiB |
+| Southern East Africa | 6 / 8 | not listed | 11 MiB |
+| Southern Europe | 6 / 8 | not listed | 13 MiB |
+| West Africa Coast | 6 / 8 | not listed | 10 MiB |
+| Western Asia North | 6 / 8 | not listed | 14 MiB |
+
+Heights along 70°S on the filled raster change gradually at zoom 6 (2,527 m at 69.9°S, 2,638 m at 70°S and 2,658 m at 70.1°S on 60°E), so the cliff of the source is gone.
+
 ## After Writing Packs
 
 The pack commands write their zips and WebP files straight into `data/generated/basemap/`, so `data/generated/SHA256SUMS` is out of date afterward. Run `python -m tools.generated_packs write-checksums` and then `python -m tools.generated_packs verify`. Regenerating a pack is a deliberate act. Data that the game rules read must stay as it is until the core passes its parity gate ([doc/devleopment-plan-godot-v2.md](../../doc/devleopment-plan-godot-v2.md)). The default folder `F:/Data` is described in [Raw Source Data](../../doc/architecture-v1.md#raw-source-data), and no build, test or check may read it.

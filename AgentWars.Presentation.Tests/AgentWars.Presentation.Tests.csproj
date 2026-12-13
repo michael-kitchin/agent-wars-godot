@@ -16,6 +16,17 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\AgentWars.Core.Tests\Support\PackFolder.cs" Link="Support/PackFolder.cs" />
+    <Compile Include="..\AgentWars.Core.Tests\Support\GoldenCase.cs" Link="Support/GoldenCase.cs" />
+    <Compile Include="..\AgentWars.Core.Tests\Support\GoldenFile.cs" Link="Support/GoldenFile.cs" />
+    <Compile Include="..\AgentWars.Core.Tests\Support\H3GoldenFile.cs" Link="Support/H3GoldenFile.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\reference\h3\*" LinkBase="H3Golden" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\AgentWars.Presentation\AgentWars.Presentation.csproj" />
   </ItemGroup>
 

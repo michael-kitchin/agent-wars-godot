@@ -1,0 +1,193 @@
+using AgentWars.Core.Geometry;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Surface;
+using Godot;
+
+namespace AgentWars.Godot.Terrain;
+
+/// <summary>The terrain and everything on it for one map or battle.</summary>
+/// <remarks>
+/// <para>Purpose: Holds the terrain view, the cell looks, the picker, the coins, the trees and the route, and acts on selection and relief. A strategic map and a battle are two scenes of the same class, so they share the shader, the picking and the layers. The map view keeps the strategic scene in memory and hides it while a battle is open.</para>
+/// <para>When to use: Add one under the map view, call <see cref="Build"/> once on the main thread.</para>
+/// <para>Expected outcome: The ground is drawn with its layers.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed partial class MapScene : Node3D
+{
+    /// <summary>The terrain view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ground and its 16 columns.</para>
+    /// <para>When to use: After <see cref="Build"/>.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private TerrainView _terrain = null!;
+
+    /// <summary>The textures of cell looks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Updated when the selection changes.</para>
+    /// <para>When to use: By <see cref="Select"/>.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private CellLookLayer _looks = null!;
+
+    /// <summary>The picker of this scene's surface.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns a ray into a cell.</para>
+    /// <para>When to use: By <see cref="PickAt"/>.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private SurfacePicker _picker = null!;
+
+    /// <summary>The coins.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hover over the ground.</para>
+    /// <para>When to use: By <see cref="SetRelief"/>.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly TokenLayer _tokens = new();
+
+    /// <summary>The trees.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stand on the ground.</para>
+    /// <para>When to use: By <see cref="SetRelief"/>.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly TreeLayer _trees = new();
+
+    /// <summary>The route.</summary>
+    /// <remarks>
+    /// <para>Purpose: Follows the ground.</para>
+    /// <para>When to use: By <see cref="SetRelief"/>.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private RouteLayer _route = null!;
+
+    /// <summary>The content that the scene was built from.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the looks, route and description.</para>
+    /// <para>When to use: By the methods below.</para>
+    /// <para>Expected outcome: Set by <see cref="Build"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private SceneContent _content = null!;
+
+    /// <summary>The terrain view of the scene.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map view scrolls its columns with the camera.</para>
+    /// <para>When to use: After <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The terrain.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TerrainView Terrain => _terrain;
+
+    /// <summary>The drawn ground at the current relief.</summary>
+    /// <remarks>
+    /// <para>Purpose: Frame sizes for the camera and ground heights.</para>
+    /// <para>When to use: After <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The ground.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public DrawnGround Ground => _terrain.Ground!;
+
+    /// <summary>The cells of the scene's surface.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets callers test that a cell is on the map.</para>
+    /// <para>When to use: After <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The surface's cells.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public System.Collections.Immutable.ImmutableArray<HexCell> Cells => _content.Ground.Surface.Cells;
+
+    /// <summary>Builds the nodes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The terrain, the look textures and the layers.</para>
+    /// <para>When to use: Once, on the main thread.</para>
+    /// <para>Expected outcome: The ground and its layers are under this node.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="content">The content from the worker.</param>
+    public void Build(SceneContent content)
+    {
+        _content = content;
+        _terrain = new TerrainView { Name = "Terrain" };
+        AddChild(_terrain);
+        _terrain.Build(content.Images, content.Ground);
+        _picker = new SurfacePicker(content.Ground.Surface);
+        var looks = content.Looks(null);
+        var offMap = new CellLook(TerrainPalette.OffMap, default, 0.0, false, false);
+        _looks = new CellLookLayer(_terrain.Material!, CellLookTable.EncodeColors(looks, offMap), CellLookTable.EncodeFlags(looks));
+        _tokens.Build(_terrain, content.Coins, content.SideColors);
+        _trees.Build(_terrain, content.ForestCells, content.Coins);
+        _route = new RouteLayer { Name = "Route" };
+        AddChild(_route);
+        _route.Build(_terrain, RouteLine.Build(_terrain.Ground!, content.Route));
+    }
+
+    /// <summary>Finds the cell under a ray.</summary>
+    /// <remarks>
+    /// <para>Purpose: Casts the ray through the picker, which accepts any X on a wrapping map.</para>
+    /// <para>When to use: On a click.</para>
+    /// <para>Expected outcome: The cell, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ray">The ray in world space.</param>
+    public HexCell? PickAt(GroundRayStart ray) => _picker.CellAt(_terrain.Ground!, ray);
+
+    /// <summary>The selected cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the panel open a battle on it. A cell of the strategic map is a strategic hex, and of a battle a tactical cell.</para>
+    /// <para>When to use: After <see cref="Select"/>.</para>
+    /// <para>Expected outcome: Null when nothing is selected.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HexCell? Selected { get; private set; }
+
+    /// <summary>Selects a cell or clears the selection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Updates only the flags texture.</para>
+    /// <para>When to use: On a click or an option.</para>
+    /// <para>Expected outcome: The description of the cell, or an empty string.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The cell, or null to clear.</param>
+    public string Select(HexCell? cell)
+    {
+        Selected = cell;
+        _looks.UpdateFlags(CellLookTable.EncodeFlags(_content.Looks(cell)));
+        return cell is HexCell chosen ? _content.Describe(chosen) : string.Empty;
+    }
+
+    /// <summary>Changes the relief setting.</summary>
+    /// <remarks>
+    /// <para>Purpose: Changes the terrain's height scale and then every layer that stands on the ground.</para>
+    /// <para>When to use: When the player picks another setting.</para>
+    /// <para>Expected outcome: Everything follows the new height in the same frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="setting">The relief setting.</param>
+    public void SetRelief(ReliefExaggeration setting) =>
+        SetExaggeration(ExaggerationTable.Factor(setting, _content.StrategicResolution, _content.Battle));
+
+    /// <summary>Changes the relief factor directly.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the panel's slider try any number from 1 to 60.</para>
+    /// <para>When to use: When the player moves the slider.</para>
+    /// <para>Expected outcome: Everything follows the new height in the same frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="exaggeration">The factor.</param>
+    public void SetExaggeration(double exaggeration)
+    {
+        _terrain.SetExaggeration(exaggeration);
+        DrawnGround ground = _terrain.Ground!;
+        _tokens.Refresh(ground);
+        _trees.Refresh(ground);
+        _route.Build(_terrain, RouteLine.Build(ground, _content.Route));
+    }
+}
