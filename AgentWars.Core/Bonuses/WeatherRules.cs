@@ -98,13 +98,26 @@ public static class WeatherRules
             return false;
         }
 
-        return type switch
-        {
-            UnitType.Armor => weather is WeatherState.Snow or WeatherState.Rain || (level == BonusLevel.High && weather == WeatherState.Heat),
-            UnitType.Naval => weather == WeatherState.Snow || (level == BonusLevel.High && weather == WeatherState.Rain),
-            _ => false,
-        };
+        return SlowingStates(type, level).Contains(weather);
     }
+
+    /// <summary>Lists the weather states that slow a unit type, in the order the prompts name them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the table of slowing states in one place, for the movement check and for the rules text.</para>
+    /// <para>When to use: By <see cref="Slows"/> and by the weather rule of the prompt.</para>
+    /// <para>Expected outcome: Armor at low snow and rain, plus heat at high. Naval at low snow, plus rain at high. Nothing for other types or when the level is off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="type">The unit type.</param>
+    /// <param name="level">The weather bonus level.</param>
+    public static ImmutableArray<WeatherState> SlowingStates(UnitType type, BonusLevel level) => (type, level) switch
+    {
+        (UnitType.Armor, BonusLevel.Low) => [WeatherState.Snow, WeatherState.Rain],
+        (UnitType.Armor, BonusLevel.High) => [WeatherState.Snow, WeatherState.Rain, WeatherState.Heat],
+        (UnitType.Naval, BonusLevel.Low) => [WeatherState.Snow],
+        (UnitType.Naval, BonusLevel.High) => [WeatherState.Snow, WeatherState.Rain],
+        _ => [],
+    };
 
     /// <summary>Finds the penalty that weather takes off a ranged attack.</summary>
     /// <remarks>
@@ -166,10 +179,10 @@ public static class WeatherRules
     /// <summary>Gives the attack penalty of a level.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the two numbers in one place.</para>
-    /// <para>When to use: By the penalty methods.</para>
+    /// <para>When to use: By the penalty methods and by the weather rule of the prompt.</para>
     /// <para>Expected outcome: 3 for low and 5 for high.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="level">A level that is not off.</param>
-    private static int PenaltyOf(BonusLevel level) => level == BonusLevel.High ? 5 : 3;
+    public static int PenaltyOf(BonusLevel level) => level == BonusLevel.High ? 5 : 3;
 }

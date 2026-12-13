@@ -38,7 +38,7 @@ public static class CargoSlots
     /// <para>Expected outcome: 1.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private const int InfantryCost = 1;
+    public const int InfantryCost = 1;
 
     /// <summary>The slots that armor takes.</summary>
     /// <remarks>
