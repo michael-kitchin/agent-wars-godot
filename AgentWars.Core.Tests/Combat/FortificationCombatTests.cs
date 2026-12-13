@@ -3,6 +3,7 @@ using AgentWars.Core.Combat;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Randomness;
+using AgentWars.Core.Orders;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Support;
 using AgentWars.Core.Units;
@@ -112,5 +113,95 @@ public sealed class FortificationCombatTests
         MatchState neutral = ledger.State with { Control = ledger.State.Control.SetItem(hex, Owner.Neutral) };
         Assert.True(FortificationCombat.IsEnemyFortified(neutral, hex, Owner.Of(OrderFixture.One)));
         Assert.False(FortificationCombat.IsEnemyFortified(ledger.State, ledger.Map.Hexes.Keys.First(cell => cell != hex), Owner.Of(OrderFixture.One)));
+    }
+
+    /// <summary>Puts attackers of seat 2 on a hex and the given defenders of seat 1 in the fortified hex, and drops the fixture's own air unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shortens the ranged cases below, where seat 2 fires at a hex that seat 1 controls and has fortified.</para>
+    /// <para>When to use: By the ranged cases.</para>
+    /// <para>Expected outcome: The attackers, in creation order, and no airport at the hex, so that no defender can fire back.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The ledger to change.</param>
+    /// <param name="hex">The fortified hex.</param>
+    /// <param name="attackerHex">The hex the attackers stand in.</param>
+    /// <param name="attackers">How many armored attackers of seat 2.</param>
+    /// <param name="defenders">The defenders' types, belonging to seat 1.</param>
+    private static List<MatchUnit> Arm(CombatLedger ledger, HexCell hex, HexCell attackerHex, int attackers, params UnitType[] defenders)
+    {
+        MatchState state = ledger.State;
+        List<MatchUnit> units = [];
+        for (int index = 0; index < defenders.Length; index++)
+        {
+            units.Add(MercenaryFixture.Unit(state, Owner.Of(OrderFixture.One), state.Seats[0].Code, defenders[index], hex, 71 + index));
+        }
+
+        List<MatchUnit> armor = [];
+        for (int index = 0; index < attackers; index++)
+        {
+            armor.Add(MercenaryFixture.Unit(state, Owner.Of(new AgentWars.Core.Seats.SeatId(2)), state.Seats[1].Code, UnitType.Armor, attackerHex, 81 + index));
+        }
+
+        ledger.State = state with { Units = [.. units, .. armor], Infrastructure = state.Infrastructure.Remove(hex) };
+        return armor;
+    }
+
+    /// <summary>Two absorbed ranged hits leave only the softest defender removed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the ranged case of taking hits in casualty order, where three hits land on an air unit and an infantry unit and two are absorbed.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Only the air unit is lost, to a ranged attack, and no attacker is lost.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TwoAbsorbedRangedHitsLeaveOnlyTheSoftestDefenderRemoved()
+    {
+        (CombatLedger ledger, HexCell hex, _, _) = Start(0.0, 0.0, 0.0, 0.0, 0.0);
+        List<MatchUnit> attackers = Arm(ledger, hex, hex, 3, UnitType.Air, UnitType.Infantry);
+        RangedFire.Resolve(ledger, [.. attackers.Select(unit => new RangedAttack(unit.Id, hex))]);
+        UnitLoss lost = Assert.Single(ledger.Losses);
+        Assert.Equal(UnitType.Air, lost.Unit.Type);
+        Assert.Equal(LossCause.RangedAttack, lost.Cause);
+        Assert.Equal(4, ledger.State.Units.Length);
+        Assert.Empty(ledger.State.FortifiedCells[hex]);
+    }
+
+    /// <summary>Ranged fire at a fortified hex that nobody defends strips one fortification and stops at zero.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the siege roll of the ranged phase. With one fortification left, the first hit strips it and the second attacker does not roll.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: One die, no fortification left and no unit lost.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void RangedFireAtAFortificationStripsOneAndStopsAtZero()
+    {
+        (CombatLedger ledger, HexCell hex, _, _) = Start(0.0, 0.0);
+        ledger.State = ledger.State with { FortifiedCells = ledger.State.FortifiedCells.SetItem(hex, [.. ledger.State.FortifiedCells[hex].Take(1)]) };
+        List<MatchUnit> attackers = Arm(ledger, hex, hex, 2);
+        RangedFire.Resolve(ledger, [.. attackers.Select(unit => new RangedAttack(unit.Id, hex))]);
+        Assert.Single(ledger.RangedDice);
+        Assert.Empty(ledger.State.FortifiedCells[hex]);
+        Assert.Empty(ledger.Losses);
+    }
+
+    /// <summary>A lone attacker in the next hex strips one fortification of an empty hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the case of ranged fire at an empty fortified hex.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: One fortification is lost, the attacker is untouched and no unit is lost.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void RangedFireAtAnEmptyFortifiedHexStripsOneFortification()
+    {
+        (CombatLedger ledger, HexCell hex, OrderFixture fixture, _) = Start(0.0, 0.0);
+        HexCell next = fixture.Map.Hexes.Keys.Order().First(cell => cell != hex && HexRange.IsWithin(hex, cell, 1));
+        List<MatchUnit> attackers = Arm(ledger, hex, next, 1);
+        RangedFire.Resolve(ledger, [new RangedAttack(attackers[0].Id, hex)]);
+        Assert.Single(ledger.State.FortifiedCells[hex]);
+        Assert.Equal(1, ledger.FortificationsLost[hex]);
+        Assert.Empty(ledger.Losses);
+        Assert.Single(ledger.State.Units);
     }
 }

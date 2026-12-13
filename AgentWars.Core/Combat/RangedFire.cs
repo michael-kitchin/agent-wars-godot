@@ -105,7 +105,7 @@ internal static class RangedFire
         int returnHits = 0;
         foreach (MatchUnit defender in defenders.Where(unit => CombatValues.RollsInCombat(unit.Type)))
         {
-            if (CanReturnFire(ledger, defender, attackers)
+            if (CanReturnFire(ledger, defender, attackers.Select(unit => unit.Cell))
                 && DieRolling.Roll(ledger, ledger.RangedDice, new RollSource(DieRollKind.ReturnFire, defender.Owner, defender.Type, defender.Cell), RollNumbers.Ranged(ledger, defender, 0)))
             {
                 returnHits++;
@@ -174,8 +174,8 @@ internal static class RangedFire
     /// </remarks>
     /// <param name="ledger">The turn's ledger.</param>
     /// <param name="defender">The defender.</param>
-    /// <param name="attackers">The attackers.</param>
-    private static bool CanReturnFire(CombatLedger ledger, MatchUnit defender, List<MatchUnit> attackers)
+    /// <param name="attackerCells">The hexes of the attackers.</param>
+    internal static bool CanReturnFire(CombatLedger ledger, MatchUnit defender, IEnumerable<HexCell> attackerCells)
     {
         int range;
         if (defender.Type == UnitType.Air)
@@ -196,7 +196,7 @@ internal static class RangedFire
             }
         }
 
-        return attackers.Select(unit => unit.Cell).Distinct().Any(cell => HexRange.IsWithin(defender.Cell, cell, range));
+        return attackerCells.Distinct().Any(cell => HexRange.IsWithin(defender.Cell, cell, range));
     }
 
     /// <summary>Picks the attacker that the next return hit falls on.</summary>

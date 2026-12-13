@@ -67,7 +67,6 @@ internal static class AirDrops
             CombatLosses.RemoveKeepingCargo(ledger, carrier, target, LossCause.AntiAir, shooter.Owner);
             ledger.LostCarriers.Remove(carrier.Id);
             ledger.State = Cargo.RemovePassengers(ledger.State, [carrier.Id]).State;
-            ledger.State = ledger.State with { StandingOrders = ledger.State.StandingOrders.RemoveRange(aboard.Select(unit => unit.Id)) };
             foreach (MatchUnit unit in aboard)
             {
                 ledger.Losses.Add(new UnitLoss(unit.Id, unit.Owner, unit.Cell, LossCause.DropLost, shooter.Owner));

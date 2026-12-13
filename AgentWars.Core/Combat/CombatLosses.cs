@@ -9,7 +9,7 @@ namespace AgentWars.Core.Combat;
 /// <remarks>
 /// <para>Purpose: One place for the loss of a unit, so each step removes the cargo of a lost carrier in the same way.</para>
 /// <para>When to use: By every step that destroys a unit.</para>
-/// <para>Expected outcome: The units and their passengers leave the state, and the ledger holds a row for each.</para>
+/// <para>Expected outcome: The units and their passengers leave the state, and the ledger holds a row for each. Their standing orders stay, as in the reference, until the owner's next refresh.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal static class CombatLosses
@@ -36,7 +36,7 @@ internal static class CombatLosses
         HashSet<UnitId> gone = [.. units.Select(unit => unit.Id)];
         MatchState without = ledger.State with { Units = [.. ledger.State.Units.Where(unit => !gone.Contains(unit.Id))] };
         (MatchState rest, ImmutableArray<(MatchUnit Passenger, UnitId Carrier)> cargo) = Cargo.RemovePassengers(without, units.Select(unit => unit.Id));
-        ledger.State = rest with { StandingOrders = ledger.State.StandingOrders.RemoveRange(gone.Concat(cargo.Select(row => row.Passenger.Id))) };
+        ledger.State = rest;
         foreach (MatchUnit unit in units)
         {
             ledger.Losses.Add(new UnitLoss(unit.Id, unit.Owner, cell, cause, by));
@@ -64,11 +64,7 @@ internal static class CombatLosses
     /// <param name="by">The owner responsible, or null.</param>
     public static void RemoveKeepingCargo(CombatLedger ledger, MatchUnit unit, HexCell cell, LossCause cause, Owner? by)
     {
-        ledger.State = ledger.State with
-        {
-            Units = [.. ledger.State.Units.Where(candidate => candidate.Id != unit.Id)],
-            StandingOrders = ledger.State.StandingOrders.Remove(unit.Id),
-        };
+        ledger.State = ledger.State with { Units = [.. ledger.State.Units.Where(candidate => candidate.Id != unit.Id)] };
         ledger.Losses.Add(new UnitLoss(unit.Id, unit.Owner, cell, cause, by));
         ledger.LostCarriers.Add(unit.Id);
     }
@@ -84,7 +80,7 @@ internal static class CombatLosses
     public static void RemoveStrandedCargo(CombatLedger ledger)
     {
         (MatchState rest, ImmutableArray<(MatchUnit Passenger, UnitId Carrier)> cargo) = Cargo.RemovePassengers(ledger.State, ledger.LostCarriers);
-        ledger.State = rest with { StandingOrders = rest.StandingOrders.RemoveRange(cargo.Select(row => row.Passenger.Id)) };
+        ledger.State = rest;
         foreach ((MatchUnit passenger, _) in cargo)
         {
             ledger.Losses.Add(new UnitLoss(passenger.Id, passenger.Owner, passenger.Cell, LossCause.CarrierLost, null));

@@ -74,6 +74,20 @@ public sealed class HitNumbersTests
         Assert.Equal([3, 10, 7, 10, 10], new[] { UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Air, UnitType.Missile }.Select(CombatValues.Attack));
     }
 
+    /// <summary>A missile's hit numbers stay 0 even with an origin and tech bonus.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the missile threshold case of the reference, where bonuses never lift a missile's numbers.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: 0 for both the attack and the defense number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AMissileHitNumberStaysZeroWithBonuses()
+    {
+        Assert.Equal(0, HitNumbers.Attack(UnitType.Missile, 0, 0, 4, 4));
+        Assert.Equal(0, HitNumbers.Defense(UnitType.Missile, 4, 4));
+    }
+
     /// <summary>The strategic lookup reads the terrain kind of a hex and gives 0 for an unlisted hex.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the strategic cover case.</para>
