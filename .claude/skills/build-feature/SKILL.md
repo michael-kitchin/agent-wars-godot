@@ -264,7 +264,7 @@ Decisions in every commit (when you may commit): stage the decisions log in ever
 
 Archiving (when you may open the PR): collect the new decision rows for your final commit message first. Then move the plan and the decisions log with `git mv` into `.spec/completed/<YYYY-MM>/`, using the year and month from the plan's file-name date. An untracked plan needs `git add` before `git mv`. Create the folder if needed. Commit the move with your other remaining changes, and link the archived paths in the PR.
 
-Decisions in the PR (when you may open the PR): the PR description gets a `## Decisions` section with every row from the decisions log, as a Markdown table with the columns Stage, Source, Decision, and Reason. If the log has no rows, write "No clarifications or changes of direction."
+Decisions in the PR (when you may open the PR): the PR description gets a `## Decisions Made Along the Way` section with every row from the decisions log, as a Markdown table with the columns Source, Decision, Reason, and Stage, in that order. Stage matters least to a reviewer, so it goes last here, although it comes first in the log. If the log has no rows, write "No clarifications or changes of direction."
 
 How to ask questions: you cannot ask the user directly. Wherever your task says to ask questions, use this protocol. Investigate first. If you have questions, make no changes. Reply with a heading `QUESTIONS`, then a numbered list. Give each question a short title, the context the user needs, two to four options, and your recommended option first. Then stop. Your answers will arrive in a follow-up message. If you have no questions, do the work.
 
@@ -357,6 +357,17 @@ Deploy the pushed feature branch <branch> to a preview or ephemeral environment,
 
 ```text
 Commit and push all remaining changes to the feature branch and create a PR to the repo's <base> branch. Ensure the PR description explains why the PR exists, the benefits it provides, why it represents the best choices, how to verify and/or test it, and any surprises or gotchas.
+
+Give every section of the PR description a heading in title case that a reader understands on its own, not a one-word label:
+
+- `## Why This PR Exists`, not `## Why`
+- `## What This PR Improves`, not `## Benefits`
+- `## Why This Approach Was Chosen`, not `## Choices`
+- `## How to Verify This PR`, not `## Testing`
+- `## Surprises and Gotchas to Know About`, not `## Gotchas`
+- `## Decisions Made Along the Way`, not `## Decisions`
+
+Word a heading differently when that fits the change better, and hold any section you add to the same standard.
 ```
 
 ### Fix the Checks
@@ -405,6 +416,8 @@ End with a short table of the runs and steps: the model, the time each took, and
 | Leaving the decisions log out of later prompts | Every preamble names it, and every run reads it |
 | Logging only user answers | Runs also log their own clarifications and changes of direction as `Agent` rows |
 | Committing without the decisions log, or without a `Decisions:` section | Stage the log in every commit, and list its new rows (or `none new`) |
+| One-word headings in the PR description, such as `Why` | Use full title-case headings, such as `Why This PR Exists` |
+| Putting Stage first in the PR's decisions table | Stage is the last column there, and the first in the log |
 | Using decision IDs, phase labels, or run numbers in commits or the PR | Describe the work, and use the stage name and source (rule 12) |
 | Making a new dated plan when resuming a branch | Reuse the branch's existing plan and decisions log |
 | Renaming the branch while a run is active, or renaming a tracked decisions log | Rename between runs, and move the plan files only while both are untracked |
