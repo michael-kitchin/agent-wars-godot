@@ -134,6 +134,51 @@ public sealed partial class MapMeasurement : Node
     /// </remarks>
     private ulong _startupMilliseconds;
 
+    /// <summary>The milliseconds that the busy load may take to stop.</summary>
+    /// <remarks>
+    /// <para>Purpose: A load that does not stop must not hang the program.</para>
+    /// <para>When to use: By <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: 5,000.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const ulong StopWaitMilliseconds = 5000;
+
+    /// <summary>The counters of the busy load when the recording began.</summary>
+    /// <remarks>
+    /// <para>Purpose: The view's counts are the difference to the counters at its end.</para>
+    /// <para>When to use: By <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: Set when a recording begins.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private (long Calls, long Saves, long Failures) _countsAtStart;
+
+    /// <summary>Whether the result is waiting for the busy load to stop.</summary>
+    /// <remarks>
+    /// <para>Purpose: The load is cancelled first, and the result is written once it has stopped or the wait is over.</para>
+    /// <para>When to use: By <see cref="Finish"/> and <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: False until the measurement ends.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool _stopping;
+
+    /// <summary>The reason that nothing was measured, kept while the load stops.</summary>
+    /// <remarks>
+    /// <para>Purpose: Written to the result once the load has stopped.</para>
+    /// <para>When to use: By <see cref="Finish"/> and <see cref="Write"/>.</para>
+    /// <para>Expected outcome: Null when the measurement ran.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private string? _refusal;
+
+    /// <summary>The engine time when the load was asked to stop, in milliseconds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ends the wait after <see cref="StopWaitMilliseconds"/>.</para>
+    /// <para>When to use: By <see cref="_Process"/>.</para>
+    /// <para>Expected outcome: Zero until <see cref="Finish"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ulong _stopStarted;
+
     /// <summary>The map view that is measured.</summary>
     /// <remarks>
     /// <para>Purpose: Reports that it is loaded and takes the camera commands.</para>
@@ -161,6 +206,15 @@ public sealed partial class MapMeasurement : Node
     /// </remarks>
     public string File { get; init; } = string.Empty;
 
+    /// <summary>The model calls and saves that run during the measurement, or null for none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the measurement show what a model call and a save cost a frame.</para>
+    /// <para>When to use: Set by <see cref="MapLaunchActions"/> for the <c>busy=</c> option.</para>
+    /// <para>Expected outcome: Null, or a load that has started.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapBusyLoad? Load { get; init; }
+
     /// <summary>Sets the window up for a measurement.</summary>
     /// <remarks>
     /// <para>Purpose: Borderless at 1,920 by 1,080, with V-Sync and the frame cap off.</para>
@@ -177,6 +231,15 @@ public sealed partial class MapMeasurement : Node
         DisplayServer.WindowSetPosition(Vector2I.Zero);
     }
 
+    /// <summary>Stops the busy load when the node leaves the tree.</summary>
+    /// <remarks>
+    /// <para>Purpose: A load must not outlive the program, because it holds a file and a folder.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: The load is cancelled and not waited for.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _ExitTree() => Load?.Cancel();
+
     /// <summary>Runs the measurement one frame at a time.</summary>
     /// <remarks>
     /// <para>Purpose: Waits for the map, then walks through the views: move the camera, warm up, record, summarize.</para>
@@ -190,6 +253,16 @@ public sealed partial class MapMeasurement : Node
         ulong now = Time.GetTicksUsec();
         double milliseconds = _last == 0 ? 0.0 : (now - _last) / 1000.0;
         _last = now;
+        if (_stopping)
+        {
+            if (Load is null || Load.IsFinished || Time.GetTicksMsec() - _stopStarted >= StopWaitMilliseconds)
+            {
+                Write();
+            }
+
+            return;
+        }
+
         if (View.HasFailed)
         {
             Finish("The map or battle could not be loaded, so nothing was measured.");
@@ -198,6 +271,16 @@ public sealed partial class MapMeasurement : Node
 
         if (!View.IsLoaded)
         {
+            return;
+        }
+
+        if (Load is { IsReady: false })
+        {
+            if (Load.Problem is string problem)
+            {
+                Finish($"The busy load could not be set up: {problem}");
+            }
+
             return;
         }
 
@@ -224,6 +307,7 @@ public sealed partial class MapMeasurement : Node
         if (_started == 0)
         {
             _started = now;
+            _countsAtStart = Load?.Counts ?? default;
             Press(true);
             return;
         }
@@ -234,7 +318,7 @@ public sealed partial class MapMeasurement : Node
         {
             Press(false);
             FrameTimeSummary summary = FrameTimeSummary.Of(_times);
-            _results[Views[_index].Name] = new { frames = summary.Count, average_ms = summary.AverageMilliseconds, p99_ms = summary.Percentile99Milliseconds, worst_ms = summary.WorstMilliseconds, rotation_degrees = View.GetNode<CameraRig>("CameraRig").Pose.RotationDegrees };
+            _results[Views[_index].Name] = new { frames = summary.Count, average_ms = summary.AverageMilliseconds, p99_ms = summary.Percentile99Milliseconds, worst_ms = summary.WorstMilliseconds, rotation_degrees = View.GetNode<CameraRig>("CameraRig").Pose.RotationDegrees, busy = BusyCounts() };
             _times.Clear();
             if (_index + 1 < Views.Length)
             {
@@ -275,24 +359,58 @@ public sealed partial class MapMeasurement : Node
     private static void Press(bool down) =>
         Input.ParseInputEvent(new InputEventKey { Keycode = Key.E, PhysicalKeycode = Key.E, Pressed = down });
 
-    /// <summary>Writes the result and quits.</summary>
+    /// <summary>Counts what the busy load did during the recording of the current view.</summary>
     /// <remarks>
-    /// <para>Purpose: The settings, the card, the viewport, the start-up time, the memory and each view's summary as JSON with invariant numbers.</para>
-    /// <para>When to use: After the last view, or when the viewport has the wrong size.</para>
-    /// <para>Expected outcome: The file exists and the program quits, or an error is logged and it quits with code 1 when the file cannot be written.</para>
+    /// <para>Purpose: Shows that the load really ran while the frames were timed.</para>
+    /// <para>When to use: When a view's summary is made.</para>
+    /// <para>Expected outcome: The calls, saves and failures since the recording began, or null without a load.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private object? BusyCounts()
+    {
+        if (Load is null)
+        {
+            return null;
+        }
+
+        (long calls, long saves, long failures) = Load.Counts;
+        return new { calls = calls - _countsAtStart.Calls, saves = saves - _countsAtStart.Saves, failures = failures - _countsAtStart.Failures };
+    }
+
+    /// <summary>Ends the measurement.</summary>
+    /// <remarks>
+    /// <para>Purpose: Cancels the busy load, if any, and lets <see cref="_Process"/> write the result once the load has stopped, or after 5 seconds.</para>
+    /// <para>When to use: After the last view, or when nothing can be measured.</para>
+    /// <para>Expected outcome: The load is cancelled and the result is written soon after.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="refusal">The reason that nothing was measured, or null.</param>
     private void Finish(string? refusal)
     {
+        _refusal = refusal;
+        _stopping = true;
+        _stopStarted = Time.GetTicksMsec();
+        Load?.Cancel();
+    }
+
+    /// <summary>Writes the result and quits.</summary>
+    /// <remarks>
+    /// <para>Purpose: The settings, the card, the viewport, the start-up time, the memory and each view's summary as JSON with invariant numbers.</para>
+    /// <para>When to use: After <see cref="Finish"/>, once the busy load has stopped.</para>
+    /// <para>Expected outcome: The file exists and the program quits, or an error is logged and it quits with code 1 when the file cannot be written.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void Write()
+    {
         SetProcess(false);
         var result = new
         {
-            refusal,
+            refusal = _refusal,
             map = Options.MapId,
             projection = "miller",
             relief = Options.Relief,
             battle = Options.Battle,
+            busy = Options.Busy is not null,
             viewport = new { width = (int)GetViewport().GetVisibleRect().Size.X, height = (int)GetViewport().GetVisibleRect().Size.Y },
             vsync = DisplayServer.WindowGetVsyncMode().ToString(),
             msaa = GetViewport().Msaa3D.ToString(),

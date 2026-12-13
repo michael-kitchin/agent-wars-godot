@@ -8,7 +8,7 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 ## The Project
 
-This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power, weather and the AI's own order rules are not ported yet.
+This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power, weather and the AI's own order rules are not ported yet. The OpenRouter client and the match file are built, and the host writes every match it hosts to a file.
 
 The Godot client runs a proof of the 3D map: it draws every map as raised terrain from elevation packs, with sample coins, trees and a route, and opens a battle on one hex. It uses made-up units and territory and no host state, and the user has accepted its look. All 24 maps have elevation packs.
 
@@ -77,6 +77,9 @@ dotnet test learning/HexToy/HexToy.Logic.Tests
 & $env:GODOT_PATH --headless --path AgentWars.Godot --import
 python tools/check_scene.py
 python -m tools.export_client --clean --maps global,western_europe
+python -m tools.measure_busy_map
+python -m tools.measure_busy_map --program dist/windows/AgentWars.exe
+python -m unittest tools.tests.test_measure_busy_map
 python learning/HexToy/check_scene.py
 python -m tools.generated_packs verify
 python -m pip install -r tools/basemap_pipeline/requirements.txt -c tools/pipeline-constraints.txt
@@ -127,10 +130,13 @@ Everything after `--` is an option as `name=value`:
 | `turn` | The camera's rotation in degrees |
 | `screenshot` | A file. Saves a picture and quits. It needs a window, and exits with 1 when the map or battle cannot be loaded |
 | `measure` | A file. Measures three views at 1,920 by 1,080, writes JSON and quits. When nothing could be measured it still exits with 0, so read `refusal` in the file |
+| `busy` | A loopback `http` address, with `measure`. Runs model calls against a model server on this machine and saves a match file while the views are measured, and adds the finished calls, saves and failures of each view to the JSON. Any other address, or no `measure`, is a problem and is ignored |
 
 Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex. The global map takes 20 to 30 seconds from start to first picture.
 
 A temporary panel in the top left corner switches the map and relief and opens a battle.
+
+`python -m tools.measure_busy_map` measures the global map and Western Europe while a model server of its own, on a loopback port, answers calls and the client saves a match file. It fails when a view has a frame over 100 ms, or no finished call or save. It needs a window, and `--program` runs an exported client.
 
 To export the client with its data, run `python -m tools.export_client --clean`. It copies the packs of the global map and Western Europe next to the program and proves that it draws a picture. `--maps` takes a comma separated list of other map IDs, or `none`. The packs of all 24 maps add about 457 MiB.
 

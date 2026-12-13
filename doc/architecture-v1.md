@@ -428,6 +428,8 @@ These are from the measured runs, where uncapped frames compete with the load fo
 
 For the global map, about 5 seconds are map data and 15 to 18 seconds are the surface build, and none of it was optimized. A faster surface build is the first place to look if the wait matters.
 
+**Under load.** `python -m tools.measure_busy_map` measures the same three views while the client sends model calls to a server on a loopback port and saves a copy of a six-seat match file twice a second, both on the thread pool. On the GTX 1060 at 1,920 by 1,080 the worst frame of any view on the global map and Western Europe was 14.4 ms, in the editor and in the exported client. The calls and saves do not touch Godot's main thread, which only reads their counters.
+
 ### What Stays Out of the Core
 
 Elevation is presentation only. Rugged and mountain cells still come from the terrain packs, which the rules read. `AgentWars.Core` never loads a heightmap, and a dedicated host doesn't need the elevation packs.

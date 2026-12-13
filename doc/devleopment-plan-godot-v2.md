@@ -285,7 +285,7 @@ The reference's modules do not divide as cleanly as this table. Strategic turn c
 | G3.2 Movement, fog and production | Standing orders, routes, terrain, fog per seat, control, production, caps, credits, fortifications, mercenaries |
 | G3.3 Combat and air power | The full resolution order from embark to melee, missiles, air strikes and drops, ranged fire, head-on contact, sieges, bonuses, weather, infrastructure |
 | G3.4 Sealift and airlift | Cargo, embark and disembark, transport loss |
-| G2.3 Model calls and storage | The OpenRouter client with `HttpClient`: request construction, the per-seat key, cancellation, streaming and errors. The SQLite worker with one writer |
+| G2.3 Model calls and storage | The OpenRouter client with `HttpClient`: request construction, the per-seat key, cancellation, a reply body that is read in pieces (`stream: true` is never sent) and errors. The SQLite worker with one writer |
 | G3.5 The hybrid AI | Pre-computation, the briefing generator, callbacks and overrides, the tool services, the response envelope, memory, operations, postures, campaigns and their lifts, the commander pool and its deadlines |
 | G3.6 Commander messages and agreements | Messages between any seats, the humans' Public channel, the talk round, stances, agreements and their limits, propaganda |
 | G3.7 Tactical battle rules | Multiplication, entry-side injection, beats, ranged and melee, exit mapping, AI-only battles, battle prompts; the multi-human battle rule chosen in [multiplayer-v1.md](multiplayer-v1.md) |
@@ -430,7 +430,7 @@ Step 2 ends when:
 
 ### Outcome So Far
 
-The map proof is built, measured and accepted by the user, and every point of the Map Check is met as of December 12, 2026. The check that joins the map with model calls and saves, below, stays open until G2.3 is built.
+The map proof is built, measured and accepted by the user, and every point of the Map Check is met as of December 12, 2026. The check that joins the map with model calls and saves, below, passed on December 12, 2026, once G2.3 was built.
 
 | Map Check point | State |
 |---|---|
@@ -457,7 +457,9 @@ The user first asked for hex edges that are less transparent and not jagged, and
 
 ### Check Before Step 3
 
-When G2.3 and G2.4 are both built, run a model consultation and a full save while the map's camera pans. No frame may exceed 100 ms. A scripted server that streams a reply slowly can stand in for the model.
+When G2.3 and G2.4 are both built, run a model consultation and a full save while the map's camera pans. No frame may exceed 100 ms. A scripted server that sends a reply slowly, in pieces, can stand in for the model.
+
+**Result (December 12, 2026): passed.** `python -m tools.measure_busy_map` starts a model server from the Python standard library on a loopback port and runs the client with `measure` and `busy` on the global map and on Western Europe. In the client, one loop sends chat requests of about 60 KB and reads a reply of about 64 KB that arrives over about two seconds. The other stores the state of a six-seat match and saves a copy of the match file twice a second. Both run on the thread pool. On an NVIDIA GeForce GTX 1060 6GB at 1,920 by 1,080, the worst frame of any of the six views was 14.4 ms, with 2 to 3 finished calls and 8 to 9 finished saves in each five-second view and no failure. The exported Windows client gave the same result, with a worst frame of 14.3 ms, so SQLite's native library is in the export. Client work may start.
 
 If it fails, find the work that runs on Godot's main thread and move it off. Client work does not start until this passes, because every screen would inherit the stall.
 

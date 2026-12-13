@@ -93,6 +93,15 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public string? Screenshot { get; init; }
 
+    /// <summary>The address of a model server on this machine to load during a measurement, or null for none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a measurement run model calls and saves beside the camera, to show whether they slow a frame. Only an absolute http address on a loopback host is accepted, so this option can never send anything to another machine.</para>
+    /// <para>When to use: By the measurement, with <see cref="Measure"/>.</para>
+    /// <para>Expected outcome: Null unless given, valid, and given together with <see cref="Measure"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Uri? Busy { get; init; }
+
     /// <summary>The messages about bad options.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the caller log each as an error.</para>
@@ -126,6 +135,12 @@ public sealed record MapLaunchOptions
             string name = argument[..equals].ToLowerInvariant();
             string value = argument[(equals + 1)..];
             options = Apply(options, name, value, problems);
+        }
+
+        if (options.Busy is not null && options.Measure is null)
+        {
+            problems.Add("Bad option 'busy'. It needs measure=<file>. It is ignored.");
+            options = options with { Busy = null };
         }
 
         return options with { Problems = problems.ToImmutable() };
@@ -164,6 +179,8 @@ public sealed record MapLaunchOptions
                 return options with { Measure = value };
             case "screenshot" when value.Length > 0:
                 return options with { Screenshot = value };
+            case "busy" when Uri.TryCreate(value, UriKind.Absolute, out Uri? address) && address.Scheme == Uri.UriSchemeHttp && address.IsLoopback && address.UserInfo.Length == 0:
+                return options with { Busy = address };
             default:
                 problems.Add($"Bad option '{name}={value}'. The default is used.");
                 return options;
