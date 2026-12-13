@@ -18,7 +18,9 @@ Drawn from the moment the first view of a match arrives, until the match is left
 - **Units.** Each unit is a coin in its seat's color with a raised rim and its type's symbol on top, hovering above the ground with a shadow below. A hex with several units shows one pile. The pile shows the top unit's symbol and a count badge. The count is the number of units that this seat can see in the hex. A hex that holds more than one owner draws its pile in gray with a dark symbol. A unit aboard a carrier is listed in its hex but has no coin of its own.
 - **Order of a pile.** Units are ordered by owner (this seat first, then the other seats in seat order, then Neutral), then by type (naval, air, armor, infantry, missile), then by name. The first unit is on top.
 - **Last seen.** An enemy that this seat saw earlier and cannot see now is drawn as a muted marker at its last known hex. A marker disappears when the hex is seen again.
-- **Marks.** City, airport and seaport marks lie on the ground, with the counts now and at the start of the match. Fortified hexes show inward ticks on every edge in the controller's color: one tick at 1 to 25% of the intact city, two at 26 to 50%, three at 51 to 75% and four at 76 to 100%. Rubble is drawn on a damaged hex.
+- **Airport and seaport marks.** As in the reference, the normal view shows one airplane (fill `#E8EEF6`, outline `#1A1F28`) on each explored hex that has any airport, and one anchor (fill `#6EB6F0`, outline `#0D1F35`) on each that has any seaport. There are no counts and no city mark. The glyph is 22% of the hex's width, a lone glyph is 1.2 times larger in area, a pair sits a tenth of the width apart on the diagonal with the airplane to the upper left, and the center is 14% of the width above the hex's center. Glyphs face the camera and stand above the ground, so a hill never cuts them.
+- **Close view.** When one hex fills 80% of the view, until it falls to 70%, the marks move to their own cells at 1.2 times the area: the airplane and anchor on their cells, a yellow disk (`#F5CC00`, translucent black rim) on each other city cell, and rubble on the cells that were lost. Where the camera cannot zoom in that far, the thresholds are 90% and 79% of the largest fill that it reaches: a regional map reaches about 43%. The view says how many cells were lost and not which, so rubble takes the first cells of its kind in cell order.
+- **Fortification ticks.** Fortified hexes show inward ticks on every edge in the controller's color: one tick at 1 to 25% of the intact city, two at 26 to 50%, three at 51 to 75% and four at 76 to 100%.
 - **Selection.** A gold ring on the ground under every selected stack, and a ring for the selected hex.
 - **Orders and playback.** Lines, reach outlines, flights, shots, marks and dice chips are described in [map-overlays.md](map-overlays.md) and [resolution-playback.md](resolution-playback.md).
 
@@ -71,7 +73,7 @@ Territory colors and the "You" marking use this seat. Another seat's selection a
 
 ## Known Deviations
 
-- Place names, borders, roads and rails come with the visual pass before the preview.
+- Place names, borders, roads and rails come with the visual pass before the preview. The close view's yellow disks mark every city cell of the map data, because the client does not load city names, which the reference needs to draw a disk.
 - Production labels, weather and tech icons, the T inspection key, the legend and the tooltips come with the console and panels work.
 - The reference's Shift-drag zoom box is not built.
 - Tactical entry markers and build markers come with the battle and console milestones.

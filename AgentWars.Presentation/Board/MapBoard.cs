@@ -39,6 +39,9 @@ public sealed class MapBoard
     /// <summary>The hexes that the viewer sees now.</summary>
     private readonly FrozenSet<HexCell> _visible;
 
+    /// <summary>The hexes that the viewer has explored, when fog is on.</summary>
+    private readonly FrozenSet<HexCell> _explored;
+
     /// <summary>Whether hexes that the viewer does not see are drawn fogged.</summary>
     private readonly bool _fog;
 
@@ -63,6 +66,7 @@ public sealed class MapBoard
         _fog = viewer is not null && view.Settings.FogOfWar;
         _controllers = view.Controllers.ToFrozenDictionary(control => control.Cell, control => control.Owner);
         _visible = view.HexSightings.Where(sighting => sighting.IsVisible).Select(sighting => sighting.Cell).ToFrozenSet();
+        _explored = view.HexSightings.Select(sighting => sighting.Cell).ToFrozenSet();
         Piles = piles;
         _pileByCell = piles.ToFrozenDictionary(pile => pile.Cell);
         Marks = MarksFor(map, view);
@@ -163,6 +167,25 @@ public sealed class MapBoard
     /// </remarks>
     /// <param name="cell">The hex.</param>
     public UnitPile? PileAt(HexCell cell) => _pileByCell.GetValueOrDefault(cell);
+
+    /// <summary>The map the board lies on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The airport and seaport glyphs of the close view read the map's tactical cells.</para>
+    /// <para>When to use: By the infrastructure marks.</para>
+    /// <para>Expected outcome: The map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public GameMap Map => _map;
+
+    /// <summary>Tells whether the viewer has explored a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Airport and seaport glyphs show only on hexes that the seat has explored. With fog off, or for every side, every hex counts as explored.</para>
+    /// <para>When to use: When choosing which hexes get glyphs.</para>
+    /// <para>Expected outcome: True for an explored hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    public bool IsExplored(HexCell cell) => !_fog || _explored.Contains(cell);
 
     /// <summary>Tells whether a hex is drawn fogged.</summary>
     /// <remarks>

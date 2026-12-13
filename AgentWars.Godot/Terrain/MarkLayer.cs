@@ -10,16 +10,13 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>The city, airport and seaport marks, the rubble and the fortification ticks of a board.</summary>
 /// <remarks>
-/// <para>Purpose: Draws flat shapes that lie on the ground, so they follow its relief like <see cref="RouteLayer"/>: small squares for cities, triangles for airports and diamonds for seaports, in a row below each hex's coin, with a dark shape for each one lost, and inward ticks on every edge of a fortified hex in its controller's color. There is one mesh for each kind and terrain column.</para>
+/// <para>Purpose: Draws the fortification ticks: inward ticks on every edge of a fortified hex in its controller's color, lying on the ground so they follow its relief like <see cref="RouteLayer"/>. Airports, seaports and cities are drawn by <see cref="InfraLayer"/>. There is one mesh for each terrain column.</para>
 /// <para>When to use: Make one after the terrain is built, call <see cref="Show"/> when a view arrives and <see cref="Refresh"/> after the relief changes.</para>
 /// <para>Expected outcome: Marks lie on the ground and scroll with their terrain column.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class MarkLayer : IGroundLayer
 {
-    /// <summary>The most shapes drawn for one kind in one hex.</summary>
-    private const int MaxShapes = 6;
-
     /// <summary>The height of a mark above the ground.</summary>
     private const double Lift = 0.12;
 
@@ -97,7 +94,7 @@ internal sealed class MarkLayer : IGroundLayer
 
     /// <summary>Adds the shapes and ticks of one hex.</summary>
     /// <remarks>
-    /// <para>Purpose: Lays the rows of shapes and the ticks out in world units.</para>
+    /// <para>Purpose: Lays the ticks out in world units.</para>
     /// <para>When to use: By <see cref="Refresh"/>.</para>
     /// <para>Expected outcome: The hex's shapes are in the meshes.</para>
     /// <para>Exceptions: None.</para>
@@ -122,24 +119,6 @@ internal sealed class MarkLayer : IGroundLayer
             }
 
             return mesh;
-        }
-
-        (string Kind, int Start, int Now, Color Color, double Row, int Shape)[] rows =
-        [
-            ("city", marks.Start.UrbanCells, marks.Now.UrbanCells, new Color(0.96f, 0.96f, 0.92f), 0.50, 0),
-            ("airport", marks.Start.Airports, marks.Now.Airports, new Color(0.62f, 0.82f, 1f), 0.64, 1),
-            ("seaport", marks.Start.Seaports, marks.Now.Seaports, new Color(0.35f, 0.9f, 0.85f), 0.78, 2),
-        ];
-        foreach ((string kind, int start, int now, Color color, double row, int shape) in rows)
-        {
-            for (int index = 0; index < Math.Min(start, MaxShapes); index++)
-            {
-                double x = center.X + ((index - (Math.Min(start, MaxShapes) - 1) / 2.0) * size * 2.4);
-                bool lost = index >= now;
-                MarkMesh target = Mesh(lost ? "rubble" : kind);
-                target.AddShape(shape, x, center.Z + (radius * row), size * 1.35, new Color(0.05f, 0.07f, 0.1f), 0.0);
-                target.AddShape(shape, x, center.Z + (radius * row), size, lost ? new Color(0.55f, 0.25f, 0.2f) : color, 0.08);
-            }
         }
 
         if (marks.TicksPerEdge > 0 && marks.Controller.Seat is not null)
@@ -204,33 +183,6 @@ internal sealed class MarkLayer : IGroundLayer
         /// </remarks>
         /// <param name="ground">The ground.</param>
         public MarkMesh(DrawnGround ground) => _ground = ground;
-
-        /// <summary>Adds a square, a triangle or a diamond.</summary>
-        /// <remarks>
-        /// <para>Purpose: The three shapes tell the kinds apart without color.</para>
-        /// <para>When to use: For each city, airport or seaport.</para>
-        /// <para>Expected outcome: Triangles in the mesh.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        /// <param name="shape">0 for a square, 1 for a triangle, 2 for a diamond.</param>
-        /// <param name="x">The center X.</param>
-        /// <param name="z">The center Z.</param>
-        /// <param name="size">The half width.</param>
-        /// <param name="color">The color.</param>
-        /// <param name="lift">How far above the line of marks the triangle is raised, so an outline can lie under a shape.</param>
-        public void AddShape(int shape, double x, double z, double size, Color color, double lift)
-        {
-            (double, double)[] corners = shape switch
-            {
-                0 => [(-size, -size), (size, -size), (size, size), (-size, size)],
-                1 => [(0, -size * 1.2), (size * 1.1, size), (-size * 1.1, size)],
-                _ => [(0, -size * 1.3), (size * 1.3, 0), (0, size * 1.3), (-size * 1.3, 0)],
-            };
-            for (int index = 1; index < corners.Length - 1; index++)
-            {
-                AddTriangle((x + corners[0].Item1, z + corners[0].Item2), (x + corners[index].Item1, z + corners[index].Item2), (x + corners[index + 1].Item1, z + corners[index + 1].Item2), color, lift);
-            }
-        }
 
         /// <summary>Adds a thin rectangle between two points.</summary>
         /// <remarks>

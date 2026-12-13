@@ -28,6 +28,8 @@ public sealed class NoticesTests
         ("CHELSA", ["Creative Commons Zero 1.0 (CC0 1.0)"]),
         ("country-flags", ["no LICENSE file", "c09927e63705529bbf59ca6684cd9b23225dddad"]),
         ("iso3166-flags", ["Copyright (c) 2021 AJ McKenna"]),
+        ("Bootstrap Icons", ["Copyright (c) 2019-2024 The Bootstrap Authors", "airplane-fill"]),
+        ("Material Symbols", ["Copyright Google LLC", "Apache-2.0"]),
         (
             "Data-generation tools",
             [

@@ -41,6 +41,15 @@ internal sealed partial class MatchMap : Node3D
     /// <summary>The layer that draws order lines.</summary>
     private OrderLayer _orders = null!;
 
+    /// <summary>The layer that draws airports, seaports and cities.</summary>
+    private InfraLayer _infra = null!;
+
+    /// <summary>Decides when the close view shows, or null before the first frame.</summary>
+    private CloseViewGate? _closeGate;
+
+    /// <summary>The width of one strategic hex across its flats, in world units.</summary>
+    private double _hexSpan;
+
     /// <summary>The layer that draws the lines and marks of a playback.</summary>
     private PlaybackLayer _playback = null!;
 
@@ -96,6 +105,9 @@ internal sealed partial class MatchMap : Node3D
         _marks = new MarkLayer(_scene.Terrain);
         _scene.AddLayer(_units);
         _scene.AddLayer(_marks);
+        _infra = new InfraLayer(_scene.Terrain);
+        _scene.AddLayer(_infra);
+        _hexSpan = SpanOf(_scene.Ground.Surface.Frame, _scene.Cells[0]);
         _orders = new OrderLayer(_scene.Terrain);
         _scene.AddLayer(_orders);
         _playback = new PlaybackLayer(_scene.Terrain);
@@ -140,6 +152,8 @@ internal sealed partial class MatchMap : Node3D
 
         _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
         _sun.DirectionalShadowMaxDistance = (float)(_rig.Pose.Distance * 1.5);
+        _closeGate ??= new CloseViewGate(CloseViewGate.Fill(_hexSpan, CameraPose.MinDistance, _rig.Aspect));
+        _infra.SetClose(_closeGate.Update(CloseViewGate.Fill(_hexSpan, _rig.Pose.Distance, _rig.Aspect)));
     }
 
     /// <summary>Draws a board.</summary>
@@ -159,6 +173,7 @@ internal sealed partial class MatchMap : Node3D
         _input.SetBoard(board);
         ApplyLooks();
         _marks.Show(board);
+        _infra.Show(board);
         if (first)
         {
             Frame(board, look);
@@ -178,6 +193,35 @@ internal sealed partial class MatchMap : Node3D
     {
         _units.ShowMoment(before, moment);
         _playback.Show(moment);
+    }
+
+    /// <summary>Measures a hex's width across its flats.</summary>
+    /// <remarks>
+    /// <para>Purpose: The close view switches when one hex fills enough of the view.</para>
+    /// <para>When to use: Once, when the map is built.</para>
+    /// <para>Expected outcome: The span in world units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The surface frame.</param>
+    /// <param name="cell">A hex of the map.</param>
+    private static double SpanOf(SurfaceFrame frame, HexCell cell)
+    {
+        WorldPoint center = frame.WorldAt(HexGrid.Center(cell));
+        System.Collections.Immutable.ImmutableArray<LatLng> ring = HexGrid.Boundary(cell);
+        double total = 0.0;
+        foreach (LatLng corner in ring)
+        {
+            WorldPoint at = frame.WorldAt(corner);
+            double dx = at.X - center.X;
+            if (frame.Wraps)
+            {
+                dx -= Math.Round(dx / frame.WorldWidth) * frame.WorldWidth;
+            }
+
+            total += Math.Sqrt((dx * dx) + Math.Pow(at.Z - center.Z, 2));
+        }
+
+        return total / ring.Length * Math.Sqrt(3.0);
     }
 
     /// <summary>Gives the corners of what the camera shows, in world units.</summary>

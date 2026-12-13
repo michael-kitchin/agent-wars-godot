@@ -48,6 +48,9 @@ The client reads as a professional operations view, not a toy.
 | Attack crimson | `#B91C1C` | Ranged attacks, strikes, launches, and the reach outline |
 | Combat mark | `#F5C400` | A hex where a fight took place, during playback |
 | Loss mark | `#E53935` | A hex where a unit was lost, during playback |
+| Airplane glyph | `#E8EEF6` with outline `#1A1F28` | A hex with an airport |
+| Anchor glyph | `#6EB6F0` with outline `#0D1F35` | A hex with a seaport |
+| City disk | `#F5CC00` with a translucent black rim | A city cell of the close view |
 
 Every button looks the same, whatever it does. A disabled control keeps its place and says why in its tip once tips exist.
 

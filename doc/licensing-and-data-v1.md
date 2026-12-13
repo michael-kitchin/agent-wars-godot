@@ -27,6 +27,8 @@ The generated packs are reused, so their terms carry over unchanged.
 | Natural Earth | Coasts, borders, names, cities, ports, airports, roads, rails, landmasses | Public domain |
 | Country flags (hampusborgos/country-flags) | Unit origin flags, shipped as one smaller picture (`flags.png`) | No LICENSE file upstream; its README says flags are public domain. A known weak spot, unchanged. Both flag sets now ship, with sections in the notices file |
 | iso3166-flags | Subdivision flags, in the same picture | MIT |
+| Bootstrap Icons (airplane-fill) | The airplane glyph of airports | MIT. The reference embeds it without a notice, and the port adds one |
+| Material Symbols (anchor) | The anchor glyph of seaports | Apache-2.0. The reference embeds it without a notice, and the port adds one |
 | Noto Sans and Noto Serif | Map place names | SIL Open Font License 1.1 |
 
 **What the non-commercial term means for the port.** The game stays free, so the term is met. A free Steam build is planned after the GitHub release. It charges nothing, but confirm that a store release meets the term before publishing it. A paid build of any kind waits on permission from the EarthEnv authors or on replacement land-cover data.
