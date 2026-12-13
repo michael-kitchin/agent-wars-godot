@@ -126,4 +126,31 @@ internal sealed class CombatLedger(GameMap map, MatchState state, IRandomSource 
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public SortedDictionary<HexCell, int> FortificationsLost { get; } = [];
+
+    /// <summary>The head-on contacts of the turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tests and reports read the hexes, the draws and the units that held.</para>
+    /// <para>When to use: By <see cref="TurnMovement"/>.</para>
+    /// <para>Expected outcome: In the order of the contacts' hexes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal ImmutableArray<HeadOnRecord> HeadOnContacts { get; set; } = [];
+
+    /// <summary>The ferries carried out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reports read the unit and its path.</para>
+    /// <para>When to use: By <see cref="TurnMovement"/>.</para>
+    /// <para>Expected outcome: In the order of the ferry orders.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public List<FerryMove> Ferries { get; } = [];
+
+    /// <summary>The hexes that each owner's moves crossed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Control and intel read them after the combat.</para>
+    /// <para>When to use: By <see cref="TurnMovement"/>.</para>
+    /// <para>Expected outcome: Empty until the moves are made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlyDictionary<Owner, ImmutableSortedSet<HexCell>> Traversed { get; set; } = new Dictionary<Owner, ImmutableSortedSet<HexCell>>();
 }

@@ -119,3 +119,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Air strikes with anti-air and counter-fire | 3 | 0 | 0 | 0 | |
 | Air drops | 0 | 0 | 0 | 0 | |
 | Ranged fire and return fire | 2 | 0 | 0 | 0 | |
+| Head-on contact, moves and ferries | 3 | 0 | 0 | 0 | |

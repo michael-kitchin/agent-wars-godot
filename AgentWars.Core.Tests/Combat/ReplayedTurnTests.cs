@@ -29,7 +29,54 @@ public sealed class ReplayedTurnTests
     {
         var sources = new RememberingRandomSources(new SeededRandomSources());
         CombatLedger ledger = TurnCombat.Resolve(replay.Map, replay.State, replay.Orders, sources);
+        lastSources = sources;
         return (ledger, sources.Drawn(RandomPurpose.Combat));
+    }
+
+    /// <summary>The sources of the last run, for the head-on streams.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a case read the seeds and values of the head-on streams.</para>
+    /// <para>When to use: By the head-on case, right after a run on the same thread.</para>
+    /// <para>Expected outcome: The sources of the last run.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [ThreadStatic]
+    private static RememberingRandomSources? lastSources;
+
+    /// <summary>The head-on contacts and ferries end as in the reference.</summary>
+    /// <remarks>
+    /// <para>Purpose: Compares each contact's seed and value in the order of the draws, and each ferry's unit and path, on every recorded and exported turn.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: No difference, with 32 contacts (11, 10 and 11) and 126 ferries (31, 25 and 70) in all.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void HeadOnContactsAndFerriesEndAsInTheReference()
+    {
+        List<string> differences = [];
+        int contacts = 0;
+        int ferries = 0;
+        foreach (ReplayCase replay in ReplayCases.All())
+        {
+            (CombatLedger ledger, List<double> drawn) = Run(replay);
+            if (FirstDifferentDraw(replay, drawn) is { } draw)
+            {
+                differences.Add($"{replay.Label}: {draw}");
+            }
+
+            string[] wantedDraws = [.. replay.Result.GetProperty("headOnDraws").EnumerateArray().Select(row => $"{row[0].GetUInt32()}|{row[1].GetDouble().ToString("R", CultureInfo.InvariantCulture)}")];
+            string[] gotDraws = [.. (lastSources?.Streams ?? []).Where(row => row.Stream.Purpose == RandomPurpose.HeadOnContact).Select(row => $"{row.Stream.Seed}|{row.Values[0].ToString("R", CultureInfo.InvariantCulture)}")];
+            contacts += wantedDraws.Length;
+            Compare(differences, replay, "head-on draws", wantedDraws, gotDraws);
+            string[] wantedFerries = [.. replay.Result.GetProperty("ferries").EnumerateArray().Select(row => $"{row[0].GetString()}|{string.Join(",", row[1].EnumerateArray().Select(cell => cell.GetString()))}")];
+            string[] gotFerries = [.. ledger.Ferries.Select(move => $"{move.Unit}|{string.Join(",", move.Path)}")];
+            ferries += wantedFerries.Length;
+            Compare(differences, replay, "ferries", wantedFerries, gotFerries);
+        }
+
+        Assert.Equal(32, contacts);
+        Assert.Equal(126, ferries);
+        Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(4)));
     }
 
     /// <summary>Finds the first draw that differs from the recorded ones.</summary>

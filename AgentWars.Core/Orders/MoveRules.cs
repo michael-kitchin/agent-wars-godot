@@ -54,6 +54,15 @@ public static class MoveRules
     /// </remarks>
     public const string NotYours = "Only your own units can receive orders";
 
+    /// <summary>The text for a move of a unit that rides in a carrier.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's text for a land unit aboard a ship or air unit. It refuses the move for its human, and here every seat gets the same answer.</para>
+    /// <para>When to use: In <see cref="Check"/>.</para>
+    /// <para>Expected outcome: A fixed sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string Embarked = "Embarked land units cannot receive independent movement orders. Debark first.";
+
     /// <summary>The text for a ship that cannot reach the destination.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's text.</para>
@@ -142,6 +151,11 @@ public static class MoveRules
         if (unit.Owner != Owner.Of(seat))
         {
             return NotYours;
+        }
+
+        if (unit.Carrier is not null && move.To != unit.Cell)
+        {
+            return Embarked;
         }
 
         if (!map.Hexes.ContainsKey(move.To))
