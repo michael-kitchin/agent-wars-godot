@@ -122,7 +122,7 @@ internal sealed class PlaybackRunner
         if (!moment.IsFinished)
         {
             _map.ShowMoment(_onScreen!, moment);
-            _chips.Show(moment.Chips, _map.ScreenOf);
+            _chips.Show(moment.Chips, _map.ScreenOf, _map.IsMirrored);
             return;
         }
 

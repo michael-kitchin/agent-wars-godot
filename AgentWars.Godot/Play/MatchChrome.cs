@@ -55,6 +55,9 @@ internal sealed partial class MatchChrome : Control
     /// <summary>The minimap.</summary>
     private readonly MinimapPanel _minimap = new() { Name = "Minimap" };
 
+    /// <summary>The scale at the bottom center of the map.</summary>
+    public MapScaleBar ScaleBar { get; } = new() { Name = "ScaleBar" };
+
     /// <summary>Whether a playback is on the map.</summary>
     private bool _playing;
 
@@ -179,6 +182,7 @@ internal sealed partial class MatchChrome : Control
         MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_chips);
         AddChild(_minimap);
+        AddChild(ScaleBar);
         AddChild(_bar);
         AddChild(_console);
         AddChild(_panel);
@@ -218,6 +222,7 @@ internal sealed partial class MatchChrome : Control
         input.CalloutCancelled += () => _popups.Close();
         input.Changed += RefreshCallout;
         input.Changed += RefreshPanel;
+        input.Changed += RefreshOrderSelection;
         _panel.CloseRequested += input.Clear;
         _panel.AimPressed += input.ToggleAim;
         _popups.CancelScheduled = input.CancelScheduledCallout;
@@ -287,7 +292,7 @@ internal sealed partial class MatchChrome : Control
         _map = map;
         _atlas ??= FlagAtlas.Load(map);
         _board = board;
-        _minimap.ShowBoard(board);
+        _minimap.ShowBoard();
         _view = view;
         _seats = seats;
         _viewer = board.IsObserving ? null : viewer;
@@ -408,8 +413,27 @@ internal sealed partial class MatchChrome : Control
         }
         ImmutableArray<SeatReadiness> active = [.. readiness.Where(seat => !seat.IsKnockedOut && seat.Seat != _viewer)];
         ImmutableArray<ImmutableArray<OrderRow>> groups = OrderRows.Of(_map, _view, Drafts);
-        _console.Orders.Show(groups, _atlas ?? FlagAtlas.Load(_map));
+        _groups = groups;
+        _console.Orders.Show(groups, _atlas ?? FlagAtlas.Load(_map), _input?.Selection ?? UnitSelection.Empty);
         _console.Show(_viewer is null, OrderRows.CountOf(groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
+    }
+
+    /// <summary>The order rows last shown.</summary>
+    private ImmutableArray<ImmutableArray<OrderRow>> _groups = [];
+
+    /// <summary>Marks the rows of the selected units.</summary>
+    /// <remarks>
+    /// <para>Purpose: A row whose unit is selected has a gold dot and a gold ground.</para>
+    /// <para>When to use: When the selection changes.</para>
+    /// <para>Expected outcome: The Orders tab shows the selection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void RefreshOrderSelection()
+    {
+        if (_map is not null && !_groups.IsDefault)
+        {
+            _console.Orders.Show(_groups, _atlas ?? FlagAtlas.Load(_map), _input?.Selection ?? UnitSelection.Empty);
+        }
     }
 
     /// <summary>Opens the stack callout for a pile.</summary>

@@ -38,7 +38,7 @@ internal sealed partial class MatchMap : Node3D
     private MapBoard? _board;
 
     /// <summary>The view name that the opening frame uses.</summary>
-    private string _view = "middle";
+    private string _view = "start";
 
     /// <summary>The layer that draws order lines.</summary>
     private OrderLayer _orders = null!;
@@ -116,7 +116,7 @@ internal sealed partial class MatchMap : Node3D
         _scene.AddLayer(_playback);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, view, (0.0, 0.0), turn);
-        _view = string.Equals(view, "wide", StringComparison.Ordinal) ? "middle" : view;
+        _view = string.Equals(view, "wide", StringComparison.Ordinal) ? "start" : view;
         _input = new MapInput(_rig, _scene, _units) { Name = "MapInput" };
         AddChild(_input);
         _input.Changed += OnSelectionChanged;
@@ -152,6 +152,7 @@ internal sealed partial class MatchMap : Node3D
             return;
         }
 
+        FollowConsole();
         _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
         _sun.DirectionalShadowMaxDistance = (float)(_rig.Pose.Distance * 1.5);
         _units.Face(_rig.Pose.RotationDegrees);
@@ -225,6 +226,68 @@ internal sealed partial class MatchMap : Node3D
         }
 
         return total / ring.Length * Math.Sqrt(3.0);
+    }
+
+    /// <summary>Tells whether an owner's symbols are drawn mirrored.</summary>
+    /// <remarks>
+    /// <para>Purpose: The dice chips' mini tokens face the way the coins do.</para>
+    /// <para>When to use: When a chip token is drawn.</para>
+    /// <para>Expected outcome: The board's answer, or true for AI seats and Neutral before the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="owner">The owner.</param>
+    public bool IsMirrored(AgentWars.Core.State.Owner owner) => _board?.IsMirrored(owner) ?? owner.Seat is null;
+
+    /// <summary>Gives how far the picture is moved left, in pixels.</summary>
+    /// <remarks>
+    /// <para>Purpose: Half the console's width, so the map keeps its middle in the part of the window that the console does not cover.</para>
+    /// <para>When to use: Set once by the client.</para>
+    /// <para>Expected outcome: Read each frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<float>? ViewShift { get; set; }
+
+    /// <summary>The shift of the picture that the camera's target has been moved for.</summary>
+    private float _shiftedPixels;
+
+    /// <summary>Moves the camera's target when the console opens or folds.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's map container shrinks when the console opens, so what was in the middle of the window is in the middle of the part that stays visible. The target moves sideways by half the change of the console's width, as the picture is a ground pan.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: The target follows <see cref="ViewShift"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void FollowConsole()
+    {
+        float shift = ViewShift?.Invoke() ?? 0f;
+        if (Math.Abs(shift - _shiftedPixels) < 0.5f || _rig.Pose.Distance <= 0.0)
+        {
+            return;
+        }
+
+        double unitsPerPixel = 2.0 * _rig.Pose.Distance * Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0) / Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y);
+        (double x, double z) = CameraPose.Rotate((shift - _shiftedPixels) * unitsPerPixel, 0.0, _rig.Pose.RotationDegrees);
+        _rig.Nudge(x, z);
+        _shiftedPixels = shift;
+    }
+
+    /// <summary>Gives the ground distance that one pixel covers at the middle of the view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The scale bar's input. The camera's vertical field of view spans the window's height at the target's distance.</para>
+    /// <para>When to use: Each frame, by the scale bar.</para>
+    /// <para>Expected outcome: Meters per pixel, or 0 before the window has a height.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="viewportHeight">The window's height in pixels.</param>
+    public double MetersPerPixel(double viewportHeight)
+    {
+        if (viewportHeight <= 0.0)
+        {
+            return 0.0;
+        }
+
+        double unitsPerPixel = 2.0 * _rig.Pose.Distance * Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0) / viewportHeight;
+        return unitsPerPixel / _scene.Ground.Surface.Frame.UnitsPerMeter;
     }
 
     /// <summary>Gives the corners of what the camera shows, in world units.</summary>
@@ -347,15 +410,24 @@ internal sealed partial class MatchMap : Node3D
     private void Frame(MapBoard board, HexCell? look)
     {
         System.Collections.Immutable.ImmutableArray<HexCell> focus = MapFraming.OpeningFocus(board);
-        HexCell? target = look ?? (focus.IsDefaultOrEmpty ? null : focus[0]);
-        if (target is not HexCell cell)
+        SurfaceFrame frame = _scene.Ground.Surface.Frame;
+        WorldPoint point;
+        if (look is HexCell named)
+        {
+            point = frame.WorldAt(HexGrid.Center(named));
+        }
+        else if (!focus.IsDefaultOrEmpty && MapFraming.BoxOf(focus) is { } box)
+        {
+            // The reference centers the player's opening units, which lie in the home region.
+            point = frame.WorldAt(new LatLng((box.South + box.North) / 2.0, (box.West + box.East) / 2.0));
+        }
+        else
         {
             return;
         }
 
-        SurfaceFrame frame = _scene.Ground.Surface.Frame;
-        WorldPoint point = frame.WorldAt(HexGrid.Center(cell));
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, _view, (point.X, point.Z), 0.0);
+        _shiftedPixels = 0f;
     }
 
     /// <summary>Uploads the looks of every cell for the current board and selection.</summary>

@@ -61,12 +61,6 @@ internal sealed partial class MinimapPanel : Control
     /// <summary>The painting that runs, or null.</summary>
     private Task<MinimapImage>? _painting;
 
-    /// <summary>The board that waits for the painting to end, or null.</summary>
-    private MapBoard? _waiting;
-
-    /// <summary>The dots of the board last shown.</summary>
-    private ImmutableArray<MinimapDot> _dots = [];
-
     /// <summary>The collapse button.</summary>
     private readonly Button _toggle = new() { Name = "Collapse", FocusMode = FocusModeEnum.None, Flat = false };
 
@@ -122,30 +116,22 @@ internal sealed partial class MinimapPanel : Control
         AddChild(_toggle);
     }
 
-    /// <summary>Paints a board and takes the dots from it.</summary>
+    /// <summary>Paints the neutral base-map picture once.</summary>
     /// <remarks>
-    /// <para>Purpose: Territory and fog change with each view. The dots are cheap and are made at once. The picture is painted on the thread pool, one painting at a time, and the newest board waits.</para>
-    /// <para>When to use: When a view is shown for good.</para>
-    /// <para>Expected outcome: The picture follows the board a moment later.</para>
+    /// <para>Purpose: The reference's minimap is the same base map for every view and shows no territory, fog or units, so the picture is painted on the thread pool the first time a view is shown and never again.</para>
+    /// <para>When to use: When a view is shown for good. Later calls do nothing.</para>
+    /// <para>Expected outcome: The picture appears a moment later.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="board">The board.</param>
-    public void ShowBoard(MapBoard board)
+    public void ShowBoard()
     {
-        if (_surface is null)
+        if (_surface is null || _painting is not null || _texture is not null)
         {
             return;
         }
 
-        if (_painting is not null)
-        {
-            _waiting = board;
-        }
-        else
-        {
-            Start(board);
-        }
-
+        MapSurface surface = _surface;
+        _painting = Task.Run(() => MinimapPainter.Paint(surface));
         QueueRedraw();
     }
 
@@ -171,12 +157,6 @@ internal sealed partial class MinimapPanel : Control
             else
             {
                 GameLog.Error(done.Exception?.GetBaseException() ?? new InvalidOperationException("The minimap painting failed"), "The minimap could not be painted");
-            }
-
-            if (_waiting is { } next)
-            {
-                _waiting = null;
-                Start(next);
             }
         }
 
@@ -214,9 +194,9 @@ internal sealed partial class MinimapPanel : Control
             return;
         }
 
-        RgbColor off = TerrainPalette.OffMap;
+        RgbColor off = TerrainPalette.UnexploredSea;
         var picture = new Rect2(new Vector2(Frame, Frame), new Vector2(PanelWidth - (2f * Frame), PanelHeight - (2f * Frame)));
-        DrawRect(picture, new Color(off.R * 0.7f / 255f, off.G * 0.7f / 255f, off.B * 0.7f / 255f));
+        DrawRect(picture, new Color(off.R / 255f, off.G / 255f, off.B / 255f));
         Vector2 origin = PictureOrigin();
         if (_texture is not null)
         {
@@ -296,11 +276,5 @@ internal sealed partial class MinimapPanel : Control
         Position = new Vector2(Gap, TopInset + Gap);
         _toggle.Position = new Vector2(1f, 1f);
         MouseFilter = MouseFilterEnum.Ignore;
-    }
-
-    private void Start(MapBoard board)
-    {
-        MapSurface surface = _surface!;
-        _painting = Task.Run(() => MinimapPainter.Paint(surface, board));
     }
 }

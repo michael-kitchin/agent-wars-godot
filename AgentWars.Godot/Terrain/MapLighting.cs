@@ -27,7 +27,7 @@ internal static class MapLighting
             Environment = new Environment
             {
                 BackgroundMode = Environment.BGMode.Color,
-                BackgroundColor = new Color(0.07f, 0.08f, 0.10f),
+                BackgroundColor = new Color(0.278f, 0.494f, 0.722f),
                 AmbientLightSource = Environment.AmbientSource.Color,
                 AmbientLightColor = new Color(0.72f, 0.76f, 0.85f),
                 AmbientLightEnergy = 0.55f,

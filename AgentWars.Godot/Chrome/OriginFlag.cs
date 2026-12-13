@@ -7,7 +7,7 @@ namespace AgentWars.Godot.Chrome;
 /// <remarks>
 /// <para>Purpose: Shows one cell of the flag picture. A unit with no known code, or a code with no flag of its own or its country's, shows the placeholder cell.</para>
 /// <para>When to use: In each row of the stack callout and the selection panel.</para>
-/// <para>Expected outcome: A flag of 30 by 20 pixels with a thin outline.</para>
+/// <para>Expected outcome: A flag of 15 by 10 pixels (1.125 by 0.75 of a 13 px em) with a thin outline.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed partial class OriginFlag : TextureRect
@@ -25,12 +25,12 @@ internal sealed partial class OriginFlag : TextureRect
     /// <remarks>
     /// <para>Purpose: Keeps rows aligned whatever flag they show.</para>
     /// <para>When to use: When a row is built.</para>
-    /// <para>Expected outcome: An empty flag of 30 by 20 pixels.</para>
+    /// <para>Expected outcome: An empty flag of 15 by 10 pixels.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public OriginFlag()
     {
-        CustomMinimumSize = new Vector2(30f, 20f);
+        CustomMinimumSize = new Vector2(15f, 10f);
         ExpandMode = ExpandModeEnum.IgnoreSize;
         StretchMode = StretchModeEnum.Scale;
         TextureFilter = TextureFilterEnum.Linear;

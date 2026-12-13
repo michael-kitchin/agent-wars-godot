@@ -85,6 +85,7 @@ internal sealed partial class SelectionPanel : PanelContainer
     {
         Name = "SelectionPanel";
         Visible = false;
+        AddThemeStyleboxOverride("panel", PanelBox(null));
         SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
         OffsetLeft = 12f;
         OffsetBottom = -12f;
@@ -98,7 +99,13 @@ internal sealed partial class SelectionPanel : PanelContainer
         stack.AddChild(_gripStrip);
         stack.AddChild(BuildBar());
         _body.AddThemeConstantOverride("separation", 6);
-        _details.AddChild(_body);
+        var padding = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        padding.AddThemeConstantOverride("margin_left", 10);
+        padding.AddThemeConstantOverride("margin_right", 10);
+        padding.AddThemeConstantOverride("margin_top", 6);
+        padding.AddThemeConstantOverride("margin_bottom", 8);
+        padding.AddChild(_body);
+        _details.AddChild(padding);
         stack.AddChild(_details);
         AddChild(stack);
         _expand.Pressed += Toggle;
@@ -179,14 +186,7 @@ internal sealed partial class SelectionPanel : PanelContainer
         _hint.TooltipText = model.Hint;
         FillAim(model, activeAim);
         SelectionDetails.Fill(_body, model, atlas, dismissBusy, unit => OrderCancelRequested?.Invoke(unit), (unit, step) => DismissPressed?.Invoke(unit, step));
-        if (model.AimOn)
-        {
-            AddThemeStyleboxOverride("panel", CrimsonBox(false));
-        }
-        else
-        {
-            RemoveThemeStyleboxOverride("panel");
-        }
+        AddThemeStyleboxOverride("panel", PanelBox(model.AimOn ? ChromeTheme.ToColor(ChromeColors.Attack) : null));
     }
 
     /// <summary>Hides the panel.</summary>
@@ -235,6 +235,7 @@ internal sealed partial class SelectionPanel : PanelContainer
     {
         var bar = new HBoxContainer { CustomMinimumSize = new Vector2(0f, BarHeight) };
         bar.AddThemeConstantOverride("separation", 8);
+        _first.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         var lines = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = BoxContainer.AlignmentMode.Center };
         lines.AddThemeConstantOverride("separation", 0);
         lines.AddChild(_first);
@@ -246,10 +247,18 @@ internal sealed partial class SelectionPanel : PanelContainer
             control.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         }
 
-        foreach (Button control in new[] { _expand, _drop, _support, _close })
+        foreach (Button control in new[] { _expand, _close })
         {
             control.CustomMinimumSize = new Vector2(32f, 0f);
             control.SizeFlagsVertical = SizeFlags.Fill;
+            control.IconAlignment = HorizontalAlignment.Center;
+            FlatEnd(control, control == _expand);
+        }
+
+        foreach (Button control in new[] { _drop, _support })
+        {
+            control.CustomMinimumSize = new Vector2(28f, 28f);
+            control.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             control.IconAlignment = HorizontalAlignment.Center;
         }
 
@@ -439,5 +448,49 @@ internal sealed partial class SelectionPanel : PanelContainer
         box.SetCornerRadiusAll(6);
         box.SetBorderWidthAll(2);
         return box;
+    }
+
+    /// <summary>Makes the panel's box.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's selection panel: `#1b2838` with a 1 px `#5a7090` border, 6 px corners and no inner margin, so the end controls reach the edge. While an aim is on the border is the attack crimson.</para>
+    /// <para>When to use: When the panel is built and when an aim starts or ends.</para>
+    /// <para>Expected outcome: A box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="aimBorder">The border color while aiming, or null.</param>
+    private static StyleBoxFlat PanelBox(Color? aimBorder)
+    {
+        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = aimBorder ?? ChromeTheme.ToColor(ChromeColors.Border) };
+        box.SetContentMarginAll(0f);
+        box.SetCornerRadiusAll(6);
+        box.SetBorderWidthAll(1);
+        return box;
+    }
+
+    /// <summary>Gives an end control the flat look of the reference's.</summary>
+    /// <remarks>
+    /// <para>Purpose: The expand and close controls are 32 px wide and as high as the bar, with no fill and a 1 px divider on the side that faces the text.</para>
+    /// <para>When to use: When the bar is built.</para>
+    /// <para>Expected outcome: A flat button that lightens when hovered.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="button">The button.</param>
+    /// <param name="dividerRight">Whether the divider is on the right side.</param>
+    private static void FlatEnd(Button button, bool dividerRight)
+    {
+        foreach ((string state, float alpha) in new[] { ("normal", 0f), ("hover", 0.08f), ("pressed", 0.14f), ("focus", 0f) })
+        {
+            var box = new StyleBoxFlat { BgColor = new Color(1f, 1f, 1f, alpha), BorderColor = ChromeTheme.ToColor(ChromeColors.Border) with { A = 0.45f } };
+            if (dividerRight)
+            {
+                box.BorderWidthRight = 1;
+            }
+            else
+            {
+                box.BorderWidthLeft = 1;
+            }
+
+            button.AddThemeStyleboxOverride(state, box);
+        }
     }
 }

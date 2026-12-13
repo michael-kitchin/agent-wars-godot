@@ -66,7 +66,11 @@ internal sealed class CellLookLayer
         _flagsImage = Image.CreateFromData(width, 1, false, Image.Format.Rgba8, flags);
         _flagsTexture = ImageTexture.CreateFromImage(_flagsImage);
         material.SetShaderParameter("cell_flags", _flagsTexture);
+        material.SetShaderParameter("explored_sea", ToColor(AgentWars.Presentation.Map.TerrainPalette.ExploredSea));
+        material.SetShaderParameter("unexplored_sea", ToColor(AgentWars.Presentation.Map.TerrainPalette.UnexploredSea));
     }
+
+    private static Color ToColor(AgentWars.Presentation.Map.RgbColor color) => new(color.R / 255f, color.G / 255f, color.B / 255f);
 
     /// <summary>Replaces the flags and updates the texture in place.</summary>
     /// <remarks>

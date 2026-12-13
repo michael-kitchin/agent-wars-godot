@@ -22,8 +22,9 @@ internal sealed class UnitLayer : IGroundLayer
     /// <summary>The vertical step between coins of one pile.</summary>
     private const float PileStep = 0.4f;
 
-    /// <summary>How much larger than the placement radius a coin is drawn, so type and side read at the middle zoom.</summary>
-    private const float CoinScale = 1.3f;
+    /// <summary>How much larger than the placement radius a coin is drawn.</summary>
+    /// <remarks>The reference's marker is 36 px across on a hex about 60 px wide, which is 0.6 of the hex. A hex is 10 world units wide on every map, so the coin's radius is 3.</remarks>
+    private const float CoinScale = 3f / (float)TokenPlacement.Radius;
 
     /// <summary>The second coin of a pile lies a third of a radius to the right, as the reference's 6 px of 18.</summary>
     private const float PileDx = (float)TokenPlacement.Radius / 3f;
@@ -65,10 +66,10 @@ internal sealed class UnitLayer : IGroundLayer
     /// <remarks>
     /// <para>Purpose: A coin is small on the global map, so the hit area is a little larger than the coin.</para>
     /// <para>When to use: By <see cref="PickCoin"/>.</para>
-    /// <para>Expected outcome: 2.2, a bit more than the coin's radius.</para>
+    /// <para>Expected outcome: 3.2, a bit more than the coin's drawn radius of 3.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private const float PickRadius = 2.2f;
+    private const float PickRadius = 3.2f;
 
     /// <summary>The hexes that hold a selected unit.</summary>
     /// <remarks>
@@ -485,7 +486,7 @@ internal sealed class UnitLayer : IGroundLayer
             {
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
                 FontSize = 96,
-                PixelSize = 0.019f,
+                PixelSize = 0.0226f,
                 NoDepthTest = true,
                 Modulate = Colors.Black,
                 OutlineModulate = Colors.White,
@@ -496,7 +497,7 @@ internal sealed class UnitLayer : IGroundLayer
             {
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
                 FontSize = 96,
-                PixelSize = 0.019f,
+                PixelSize = 0.0243f,
                 NoDepthTest = true,
                 Modulate = Colors.Black,
                 OutlineModulate = Colors.White,
@@ -509,8 +510,8 @@ internal sealed class UnitLayer : IGroundLayer
             {
                 Mesh = kit.SelectionRing,
                 MaterialOverride = kit.SelectionMaterial,
-                Scale = new Vector3(1f, 0.25f, 1f),
-                Position = new Vector3(0f, -(float)TokenPlacement.Hover + 0.2f, 0f),
+                Scale = new Vector3(0.8f, 0.25f, 0.8f),
+                Position = new Vector3(0f, (-(float)TokenPlacement.Hover + 0.2f) / CoinScale, 0f),
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 Visible = false,
             };
@@ -625,10 +626,10 @@ internal sealed class UnitLayer : IGroundLayer
             symbolNode.Scale = new Vector3((mirror && !mixed ? -1f : 1f) * (mixed ? 0.5f : 1f), 1f, mixed ? 0.5f : 1f);
             var money = Root.GetChild<Label3D>((MaxCoins * 2) + 2);
             money.Visible = hired;
-            money.Position = new Vector3(0f, top + 0.6f, 0f);
+            money.Position = new Vector3(0f, top + 1.0f, 0f);
             badge.Visible = count > 1;
             badge.Text = count.ToString(CultureInfo.InvariantCulture);
-            badge.Position = new Vector3(Radius, top + 1.4f, 0f);
+            badge.Position = new Vector3(Radius * 0.9f, top + 2.2f, 0f);
         }
     }
 }

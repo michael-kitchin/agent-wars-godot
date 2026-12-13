@@ -27,12 +27,12 @@ internal sealed class HostedMatch
 {
     /// <summary>The settings every hosted match has.</summary>
     /// <remarks>
-    /// <para>Purpose: The session takes no settings, so every match is small, has fog of war and ends when one side is left or the host's turn limit passes.</para>
+    /// <para>Purpose: The session takes no settings, so every match is Default size, has fog of war and ends when one side is left or the host's turn limit passes.</para>
     /// <para>When to use: When the opening state is built.</para>
-    /// <para>Expected outcome: Small size, last side standing, fog on, and every bonus low from January.</para>
+    /// <para>Expected outcome: Medium size (the reference's Default, which doubles the Small caps), last side standing, fog on, and every bonus low from January.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly MatchSettings Settings = new(GameSize.Small, new VictorySettings(VictoryRule.LastSideStanding, null), true)
+    private static readonly MatchSettings Settings = new(GameSize.Medium, new VictorySettings(VictoryRule.LastSideStanding, null), true)
     {
         Bonuses = MatchBonuses.Default,
     };

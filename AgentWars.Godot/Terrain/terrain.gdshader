@@ -19,6 +19,9 @@ uniform float height_scale;
 uniform vec3 selection_color = vec3(1.0, 0.85, 0.25);
 // The width of a territory border in pixels, three times the hex edge and at least 2.7.
 uniform float border_px = 3.0;
+// The sea of explored hexes, and the sea of unexplored hexes and of the ground off the map. Both come from TerrainPalette.
+uniform vec3 explored_sea : source_color = vec3(0.025, 0.13, 0.36);
+uniform vec3 unexplored_sea : source_color = vec3(0.1, 0.28, 0.5);
 uniform vec2 world_size;
 uniform bool wraps;
 varying vec2 map_uv;
@@ -195,13 +198,16 @@ void fragment() {
 	vec4 flags = texelFetch(cell_flags, ivec2(number, 0), 0);
 
 	// Order: ground or water, the thin hex edge, the territory border, the home line, then the selection.
-	// An unexplored cell has a neutral land and a pale sea, as the reference's base map shows under it.
-	vec3 sea = mix(vec3(0.025, 0.13, 0.36), vec3(0.55, 0.69, 0.80), flags.r);
+	// An unexplored cell, and the ground off the map, has a neutral land and a medium sea, as the reference's base map shows.
+	float neutral = max(flags.r, 1.0 - flags.b);
+	vec3 sea = mix(explored_sea, unexplored_sea, neutral);
 	vec3 color = mix(ground, sea, water);
-	color = flags.b > 0.5 ? color : vec3(dot(color, vec3(0.333))) * 0.7;
-	color = mix(color, vec3(0.04, 0.05, 0.07), line * 0.85);
+	// The reference draws a thin light-gray edge on its base map and the dark edge only over terrain.
+	vec3 edge_color = mix(vec3(0.04, 0.05, 0.07), vec3(0.4, 0.43, 0.48), neutral);
+	color = mix(color, edge_color, line * mix(0.85, 0.7, neutral));
 	color = mix(color, side.rgb, side.a * border_band * 0.75);
-	color = mix(color, home.rgb, home.a * dash * side.a);
+	// The dash is the seat color lightened, so it shows over the green and brown ground and over its own border.
+	color = mix(color, mix(home.rgb, vec3(1.0), 0.6), home.a * dash * side.a);
 	color = mix(color, selection_color, ring * selected_near * 0.95);
 	ALBEDO = color;
 	ROUGHNESS = 1.0;

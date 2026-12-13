@@ -58,7 +58,7 @@ public sealed class CellLookTests
         Assert.Equal([0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255], flags);
     }
 
-    /// <summary>Every kind has a color, off the map is darker, and hex digits parse.</summary>
+    /// <summary>Every kind has a color other than the neutral off-map ground, and hex digits parse.</summary>
     /// <remarks>
     /// <para>Purpose: Guards the palette and the color parser.</para>
     /// <para>When to use: Run after a change to the palette.</para>
@@ -71,7 +71,7 @@ public sealed class CellLookTests
         foreach (TerrainKind kind in Enum.GetValues<TerrainKind>())
         {
             RgbColor color = TerrainPalette.ColorOf(kind);
-            Assert.True(color.R + color.G + color.B > TerrainPalette.OffMap.R + TerrainPalette.OffMap.G + TerrainPalette.OffMap.B);
+            Assert.NotEqual(TerrainPalette.OffMap, color);
         }
 
         Assert.Equal(new RgbColor(0x11, 0x5E, 0x59), RgbColor.FromHex("115E59"));

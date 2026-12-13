@@ -40,7 +40,7 @@ When sources disagree about a screen, the first of these that covers the point d
 
 A new element takes its look from the reference's visual language, as [ui-style-guide.md](ui-style-guide.md) describes it.
 
-**Every difference has a reason on record.** An element document lists each difference from the reference under Known Deviations, with its reason: a decision of the user, the 3D map or Godot, several humans, or a part that is not built yet, with its milestone. When none of those fits, ask the user instead of choosing. A document here that differs from the reference without such a reason is wrong, and so is code that follows it. Correct both.
+**Every difference has a reason on record.** An element document lists each difference from the reference under Known Deviations, with its reason: a decision of the user, the 3D map or Godot, several humans, or a part that is not built yet, with its milestone. "The 3D map" includes readability on the tilted, lit map: when a detail of the reference does not read or play well there, an agent may adapt its contrast, color after lighting, size, thickness, outline, height or placement without asking, staying as close to the reference as it can. The user allowed this on December 13, 2026. It does not cover flat panels, features, wording or rules, nor a choice that the user has already made. The water is the first case: it is darker than the reference's, so that land and sea differ at a glance under the lighting. When none of those fits, ask the user instead of choosing. A document here that differs from the reference without such a reason is wrong, and so is code that follows it. Correct both.
 
 These documents describe the target. Where the client does not match it yet, Known Deviations says so.
 

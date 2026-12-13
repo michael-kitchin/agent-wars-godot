@@ -153,6 +153,8 @@ The map's terrain palette, edges and relief belong to the map proof and are desc
 
 Differences from the reference that stay, with their reasons:
 
+- **Water.** Unexplored sea is #4478AA and explored sea #24528A, darker than the reference's #A3C8E0 and its deep blue, by the user's decision that land and sea must differ at a glance on the lit 3D map. The ground outside the hexes and the minimap's sea use the same blue.
+
 - **Six seats.** The reference has four. The user chose the colors of seats 5 and 6.
 - **The numbered flag** stands beside every seat name, human or AI, where the reference uses a dot or numbers only the AI opponents. The user chose this, because names may repeat.
 - **The map** has the terrain colors, dark hex edges, relief and coins that the user accepted, and not the reference's paler fills and flat markers.

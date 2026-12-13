@@ -49,6 +49,7 @@ None. The picture is the same for every seat.
 
 ## Known Deviations
 
+- The overview is a neutral base map, as the reference's is: pale land with relief, and a darker blue sea than the reference's (the user asked for darker water so that land and sea differ at a glance). It paints once and shows no terrain class, so it never reveals terrain that the seat has not explored. The reference's hillshade differs from it only in look.
 - The five tabs, their button and the terrain legend come with the console and panels work (G4.2).
 - The overview shows the terrain colors of the 3D map instead of the reference's hillshade, so that both maps read alike.
 - The outline is the footprint of a tilted camera that turns, so it is not a rectangle as in the reference.

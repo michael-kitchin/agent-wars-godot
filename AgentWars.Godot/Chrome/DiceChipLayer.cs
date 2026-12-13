@@ -1,12 +1,13 @@
 using System.Collections.Immutable;
 using System.Globalization;
-using System.Text;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Orders;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Playback;
 using AgentWars.Presentation.Style;
+using AgentWars.Godot.Terrain;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -26,14 +27,8 @@ internal sealed partial class DiceChipLayer : Control
     /// <summary>The space kept clear at the top for the top bar.</summary>
     private const float TopBarHeight = 76f;
 
-    /// <summary>How far above its hex a chip hangs.</summary>
-    private const float Lift = 34f;
-
-    /// <summary>The color of a hit.</summary>
-    private const string HitColor = "86EFAC";
-
-    /// <summary>The color of a miss.</summary>
-    private const string MissColor = "8AA0B8";
+    /// <summary>How far below its hex's center a chip hangs, which is just below the coin, as the reference's chip sits under its marker.</summary>
+    private const float Below = 24f;
 
     /// <summary>The chip panels, made on demand.</summary>
     private readonly List<ChipPanel> _pool = [];
@@ -60,7 +55,8 @@ internal sealed partial class DiceChipLayer : Control
     /// </remarks>
     /// <param name="chips">The chips that are showing.</param>
     /// <param name="screenOf">Gives where a hex is on the screen, or null when it is behind the camera.</param>
-    public void Show(ImmutableArray<DiceChipMoment> chips, Func<HexCell, Vector2?> screenOf)
+    /// <param name="mirrored">Tells whether an owner's symbols are drawn mirrored.</param>
+    public void Show(ImmutableArray<DiceChipMoment> chips, Func<HexCell, Vector2?> screenOf, Func<Owner, bool> mirrored)
     {
         Vector2 size = Size;
         int used = 0;
@@ -73,17 +69,17 @@ internal sealed partial class DiceChipLayer : Control
 
             if (used == _pool.Count)
             {
-                var made = new ChipPanel();
+                var made = new ChipPanel(mirrored);
                 AddChild(made);
                 _pool.Add(made);
             }
 
             ChipPanel panel = _pool[used++];
             panel.Set(moment.Chip);
-            Vector2 chipSize = panel.GetCombinedMinimumSize();
+            Vector2 chipSize = panel.BoxSize();
             panel.Size = chipSize;
             float x = Math.Clamp(at.X - (chipSize.X / 2f), Margin, Math.Max(Margin, size.X - chipSize.X - Margin));
-            float y = Math.Clamp(at.Y - chipSize.Y - Lift, TopBarHeight, Math.Max(TopBarHeight, size.Y - chipSize.Y - Margin));
+            float y = Math.Clamp(at.Y + Below, TopBarHeight, Math.Max(TopBarHeight, size.Y - chipSize.Y - Margin));
             panel.Position = new Vector2(x, y);
             panel.Modulate = new Color(1f, 1f, 1f, (float)moment.Opacity);
             panel.Visible = true;
@@ -110,137 +106,95 @@ internal sealed partial class DiceChipLayer : Control
         }
     }
 
-    /// <summary>Writes the text of a chip.</summary>
+    /// <summary>Gives the short name of a unit type's picture.</summary>
     /// <remarks>
-    /// <para>Purpose: One line for each row: the tag, the roller, the faces and the hit number, or a tally of hits for a row of more than three dice. Hits are green and misses gray-blue.</para>
-    /// <para>When to use: When a panel takes a chip.</para>
-    /// <para>Expected outcome: Text with color codes.</para>
+    /// <para>Purpose: The mini token shows the type's symbol from the same pictures as the coins.</para>
+    /// <para>When to use: When a token is drawn.</para>
+    /// <para>Expected outcome: A picture name.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="chip">The chip.</param>
-    private static string TextOf(DiceChip chip)
-    {
-        var text = new StringBuilder();
-        foreach (DiceChipRow row in chip.Rows)
-        {
-            if (text.Length > 0)
-            {
-                text.Append('\n');
-            }
+    /// <param name="type">The type.</param>
+    private static string PictureOf(UnitType type) => UnitCoinKit.NameOf(type);
 
-            string roller = row.Owner is { } owner ? $"[color=#{HexOf(SeatPalettes.Of(owner).Map)}]{UnitName(row.Unit)}[/color]" : "[color=#B7C4D4]gun[/color]";
-            text.Append(CultureInfo.InvariantCulture, $"[b]{row.Tag.ToString().ToUpperInvariant()}[/b] {roller} ");
-            if (row.Faces.IsDefaultOrEmpty)
-            {
-                text.Append(CultureInfo.InvariantCulture, $"[color=#{HitColor}]{row.HitCount}[/color]/{row.RollCount}");
-            }
-            else
-            {
-                foreach (double face in row.Faces)
-                {
-                    string color = face <= row.Threshold ? HitColor : MissColor;
-                    text.Append(CultureInfo.InvariantCulture, $"[color=#{color}]{face:0.##}[/color] ");
-                }
-            }
+    /// <summary>One piece of a chip line: colored text or a mini token.</summary>
+    /// <param name="Text">The text, or null for a token.</param>
+    /// <param name="Color">The text color.</param>
+    /// <param name="Owner">The token's owner.</param>
+    /// <param name="Unit">The token's type.</param>
+    /// <param name="IsToken">Whether the piece is a token.</param>
+    private readonly record struct Piece(string? Text, Color Color, Owner? Owner, UnitType? Unit, bool IsToken);
 
-            text.Append(CultureInfo.InvariantCulture, $" ≤{row.Threshold}");
-        }
-
-        if (chip.HiddenRowCount > 0)
-        {
-            text.Append(CultureInfo.InvariantCulture, $"\n[color=#B7C4D4]+{chip.HiddenRowCount} more[/color]");
-        }
-
-        return text.ToString();
-    }
-
-    /// <summary>Writes a color as six hexadecimal digits.</summary>
+    /// <summary>One chip's panel, drawn the way the reference draws it.</summary>
     /// <remarks>
-    /// <para>Purpose: Rich text takes colors as hex codes.</para>
-    /// <para>When to use: By <see cref="TextOf"/>.</para>
-    /// <para>Expected outcome: Text such as <c>3A7BD5</c>.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="color">The color.</param>
-    private static string HexOf(RgbColor color) => string.Create(CultureInfo.InvariantCulture, $"{color.R:X2}{color.G:X2}{color.B:X2}");
-
-    /// <summary>Gives the short name of a unit type.</summary>
-    /// <remarks>
-    /// <para>Purpose: A row names its roller's type.</para>
-    /// <para>When to use: By <see cref="TextOf"/>.</para>
-    /// <para>Expected outcome: A short word.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="type">The type, or null.</param>
-    private static string UnitName(UnitType? type) => type switch
-    {
-        UnitType.Infantry => "inf",
-        UnitType.Armor => "arm",
-        UnitType.Naval => "nav",
-        UnitType.Air => "air",
-        UnitType.Missile => "msl",
-        _ => "unit",
-    };
-
-    /// <summary>One chip's panel.</summary>
-    /// <remarks>
-    /// <para>Purpose: A dark box with a rich text label, reused for any chip.</para>
+    /// <para>Purpose: A `#1b2838` box at 92% with a 1 px `#5a7090` border and 3 px corners. Each row is 14 px high: the tag, a 6 px token or a name for infrastructure, the faces or a tally, and the hit number, in bold 10 px with 3 px between pieces and 1 px between rows.</para>
     /// <para>When to use: Only by <see cref="DiceChipLayer"/>.</para>
     /// <para>Expected outcome: A panel that shows the chip it was last given.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private sealed partial class ChipPanel : PanelContainer
+    private sealed partial class ChipPanel : Control
     {
-        /// <summary>The text.</summary>
-        private readonly RichTextLabel _label = new()
-        {
-            BbcodeEnabled = true,
-            FitContent = true,
-            AutowrapMode = TextServer.AutowrapMode.Off,
-            ScrollActive = false,
-            MouseFilter = MouseFilterEnum.Ignore,
-        };
+        private const float RowHeight = 14f;
+        private const float PadX = 4f;
+        private const float PadY = 3f;
+        private const float Gap = 3f;
+        private const float RowGap = 1f;
+        private const float TokenRadius = 6f;
+        private const float GlyphSize = 10f;
+        private const int FontSize = 10;
 
-        /// <summary>The chip last written.</summary>
+        private static readonly Color Background = new(27f / 255f, 40f / 255f, 56f / 255f, 0.92f);
+        private static readonly Color Border = new(0x5a / 255f, 0x70 / 255f, 0x90 / 255f);
+        private static readonly Color Text = new(0xf4 / 255f, 0xf6 / 255f, 0xf8 / 255f);
+        private static readonly Color Tag = new(0xb7 / 255f, 0xc4 / 255f, 0xd4 / 255f);
+        private static readonly Color Hit = new(0x86 / 255f, 0xef / 255f, 0xac / 255f);
+        private static readonly Color Miss = new(0x8a / 255f, 0xa0 / 255f, 0xb8 / 255f);
+
+        private static readonly SystemFont Bold = new() { FontNames = new[] { "system-ui", "Segoe UI", "Segoe UI Symbol", "sans-serif" }, FontWeight = 700 };
+
+        private readonly Func<Owner, bool> _mirrored;
+
+        private List<List<Piece>> _lines = [];
+
         private DiceChip? _chip;
 
         /// <summary>Makes the panel.</summary>
         /// <remarks>
-        /// <para>Purpose: Styles the box and lets every click through.</para>
+        /// <para>Purpose: Lets every click through.</para>
         /// <para>When to use: When the layer needs a panel.</para>
         /// <para>Expected outcome: A hidden panel.</para>
         /// <para>Exceptions: None.</para>
         /// </remarks>
-        public ChipPanel()
+        /// <param name="mirrored">Tells whether an owner's symbols are drawn mirrored.</param>
+        public ChipPanel(Func<Owner, bool> mirrored)
         {
+            _mirrored = mirrored;
             MouseFilter = MouseFilterEnum.Ignore;
             Visible = false;
-            var style = new StyleBoxFlat
+        }
+
+        /// <summary>Gives the size of the chip's box.</summary>
+        /// <remarks>
+        /// <para>Purpose: The layer places the box by its size.</para>
+        /// <para>When to use: After <see cref="Set"/>.</para>
+        /// <para>Expected outcome: The widest line plus the padding, by the rows plus the padding.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public Vector2 BoxSize()
+        {
+            float width = 0f;
+            foreach (List<Piece> line in _lines)
             {
-                BgColor = new Color(0.07f, 0.11f, 0.16f, 0.92f),
-                BorderColor = new Color(0.96f, 0.77f, 0f, 0.9f),
-                ContentMarginLeft = 8f,
-                ContentMarginRight = 8f,
-                ContentMarginTop = 5f,
-                ContentMarginBottom = 5f,
-                CornerRadiusBottomLeft = 4,
-                CornerRadiusBottomRight = 4,
-                CornerRadiusTopLeft = 4,
-                CornerRadiusTopRight = 4,
-            };
-            style.SetBorderWidthAll(1);
-            AddThemeStyleboxOverride("panel", style);
-            _label.AddThemeFontSizeOverride("normal_font_size", 10);
-            _label.AddThemeFontSizeOverride("bold_font_size", 10);
-            _label.AddThemeColorOverride("default_color", new Color(0.96f, 0.97f, 0.97f));
-            AddChild(_label);
+                width = Math.Max(width, line.Sum(PieceWidth) + (Gap * Math.Max(0, line.Count - 1)));
+            }
+
+            return new Vector2(width + (2f * PadX), (_lines.Count * RowHeight) + (Math.Max(0, _lines.Count - 1) * RowGap) + (2f * PadY));
         }
 
         /// <summary>Shows a chip.</summary>
         /// <remarks>
-        /// <para>Purpose: Writes the text only when the chip changed.</para>
+        /// <para>Purpose: Lays the lines out only when the chip changed.</para>
         /// <para>When to use: Every frame that the chip shows.</para>
-        /// <para>Expected outcome: The label holds the chip's text.</para>
+        /// <para>Expected outcome: The panel holds the chip's lines.</para>
         /// <para>Exceptions: None.</para>
         /// </remarks>
         /// <param name="chip">The chip.</param>
@@ -252,7 +206,100 @@ internal sealed partial class DiceChipLayer : Control
             }
 
             _chip = chip;
-            _label.Text = TextOf(chip);
+            _lines = [];
+            foreach (DiceChipRow row in chip.Rows)
+            {
+                var line = new List<Piece> { new(row.Tag.ToString().ToUpperInvariant(), Tag, null, null, false) };
+                line.Add(SubjectOf(row));
+                if (row.Faces.IsDefaultOrEmpty)
+                {
+                    line.Add(new Piece(row.HitCount.ToString(CultureInfo.InvariantCulture), Hit, null, null, false));
+                    line.Add(new Piece("/" + row.RollCount.ToString(CultureInfo.InvariantCulture), Text, null, null, false));
+                }
+                else
+                {
+                    foreach (double face in row.Faces)
+                    {
+                        line.Add(new Piece(face.ToString("0.##", CultureInfo.InvariantCulture), face <= row.Threshold ? Hit : Miss, null, null, false));
+                    }
+                }
+
+                line.Add(new Piece("\u2264" + row.Threshold.ToString(CultureInfo.InvariantCulture), Text, null, null, false));
+                _lines.Add(line);
+            }
+
+            if (chip.HiddenRowCount > 0)
+            {
+                _lines.Add([new Piece("+" + chip.HiddenRowCount.ToString(CultureInfo.InvariantCulture) + " more", Tag, null, null, false)]);
+            }
+
+            QueueRedraw();
+        }
+
+        private static Piece SubjectOf(DiceChipRow row)
+        {
+            if (row.Owner is null)
+            {
+                string label = row.Defense switch
+                {
+                    StrikeTarget.Urban => "City",
+                    StrikeTarget.Airport => "Airport",
+                    StrikeTarget.Seaport => "Port",
+                    _ => "gun",
+                };
+                return new Piece(label, Text, null, null, false);
+            }
+
+            return new Piece(null, Text, row.Owner, row.Unit ?? UnitType.Infantry, true);
+        }
+
+        private static float PieceWidth(Piece piece) =>
+            piece.IsToken ? TokenRadius * 2f : Bold.GetStringSize(piece.Text ?? string.Empty, HorizontalAlignment.Left, -1, FontSize).X;
+
+        /// <summary>Draws the box and its lines.</summary>
+        /// <remarks>
+        /// <para>Purpose: The reference's chip painting.</para>
+        /// <para>When to use: Called by the engine.</para>
+        /// <para>Expected outcome: The chip.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public override void _Draw()
+        {
+            Vector2 size = BoxSize();
+            var box = new StyleBoxFlat { BgColor = Background, BorderColor = Border };
+            box.SetBorderWidthAll(1);
+            box.SetCornerRadiusAll(3);
+            DrawStyleBox(box, new Rect2(Vector2.Zero, size));
+            for (int index = 0; index < _lines.Count; index++)
+            {
+                float centerY = PadY + (index * (RowHeight + RowGap)) + (RowHeight / 2f);
+                float x = PadX;
+                foreach (Piece piece in _lines[index])
+                {
+                    if (piece.IsToken)
+                    {
+                        DrawToken(new Vector2(x + TokenRadius, centerY), piece);
+                    }
+                    else
+                    {
+                        DrawString(Bold, new Vector2(x, centerY + (FontSize * 0.36f)), piece.Text!, HorizontalAlignment.Left, -1f, FontSize, piece.Color);
+                    }
+
+                    x += PieceWidth(piece) + Gap;
+                }
+            }
+        }
+
+        private void DrawToken(Vector2 center, Piece piece)
+        {
+            Owner owner = piece.Owner!.Value;
+            SeatColors colors = SeatPalettes.Of(owner);
+            DrawCircle(center, TokenRadius, TokenLayer.ToColor(colors.Map));
+            DrawArc(center, TokenRadius, 0f, Mathf.Tau, 24, TokenLayer.ToColor(colors.Text), 1f, true);
+            var picture = GD.Load<Texture2D>($"res://Assets/Units/{PictureOf(piece.Unit!.Value)}.svg");
+            float half = GlyphSize / 2f;
+            bool flip = _mirrored(owner);
+            DrawTextureRect(picture, new Rect2(center.X + (flip ? half : -half), center.Y - half, flip ? -GlyphSize : GlyphSize, GlyphSize), false, Colors.White);
         }
     }
 }

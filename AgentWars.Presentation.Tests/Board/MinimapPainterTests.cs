@@ -126,49 +126,24 @@ public sealed class MinimapPainterTests
         Assert.Equal((276, 138), MinimapPainter.SizeOf(Frame(1000, 500)));
     }
 
-    /// <summary>A flat cell shows its terrain color, and a texel of no cell is dim gray.</summary>
+    /// <summary>A flat texel shows the neutral land, whatever cell it belongs to, and none is dim.</summary>
     /// <remarks>
-    /// <para>Purpose: The picture uses the colors of the main map.</para>
+    /// <para>Purpose: The picture is the base map: it holds no terrain class, so it never shows what a seat has not explored.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: The first cell's terrain color, and the off-map color at 70 percent.</para>
+    /// <para>Expected outcome: The same neutral land color for a texel of a cell and for a texel of no cell.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void ACellShowsItsTerrainAndNoCellIsDim()
+    public void EveryTexelIsNeutralLandWhateverItsCell()
     {
         GameMap map = _maps.Map("western_europe");
         HexCell[] cells = [.. map.Hexes.Keys.Take(2)];
-        MapBoard board = BoardOf(map, false);
 
-        MinimapImage image = MinimapPainter.Paint(Surface([.. cells], (_, _) => 100.0), board);
+        MinimapImage image = MinimapPainter.Paint(Surface([.. cells], (_, _) => 100.0));
 
-        RgbColor expected = board.LookOf(cells[0], false).Ground;
-        Assert.Equal((expected.R, expected.G, expected.B), Pixel(image, 10, 20));
-        RgbColor off = TerrainPalette.OffMap;
-        Assert.Equal(((int)Math.Round(off.R * 0.7), (int)Math.Round(off.G * 0.7), (int)Math.Round(off.B * 0.7)), Pixel(image, 0, 20));
-    }
-
-    /// <summary>An unexplored hex has the neutral ground on the minimap.</summary>
-    /// <remarks>
-    /// <para>Purpose: The minimap shows no class of terrain that the seat has not explored, and no fog.</para>
-    /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: A different pixel from the one without fog, because the unexplored hex has the neutral ground.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    [Fact]
-    public void TheMinimapHidesTheTerrainOfUnexploredHexes()
-    {
-        GameMap map = _maps.Map("western_europe");
-        MapBoard foggy = BoardOf(map, true);
-        MapBoard open = BoardOf(map, false);
-        HexCell hidden = map.Hexes.Keys.First(cell => !foggy.IsExplored(cell));
-        MapSurface surface = Surface([hidden, map.Hexes.Keys.First(cell => cell != hidden)], (_, _) => 100.0);
-
-        MinimapImage fog = MinimapPainter.Paint(surface, foggy);
-        MinimapImage all = MinimapPainter.Paint(surface, open);
-
-        Assert.Equal(TerrainPalette.Unexplored, foggy.LookOf(hidden, false).Ground);
-        Assert.NotEqual(Pixel(all, 10, 20), Pixel(fog, 10, 20));
+        RgbColor land = TerrainPalette.Unexplored;
+        Assert.Equal((land.R, land.G, land.B), Pixel(image, 10, 20));
+        Assert.Equal(Pixel(image, 10, 20), Pixel(image, 0, 20));
     }
 
     /// <summary>A slope that falls toward the south-east is lighter than flat ground.</summary>
@@ -183,11 +158,10 @@ public sealed class MinimapPainterTests
     {
         GameMap map = _maps.Map("western_europe");
         HexCell[] cells = [.. map.Hexes.Keys.Take(2)];
-        MapBoard board = BoardOf(map, false);
 
-        int flat = Pixel(MinimapPainter.Paint(Surface([.. cells], (_, _) => 500.0), board), 10, 20).G;
-        int rising = Pixel(MinimapPainter.Paint(Surface([.. cells], (column, row) => 500.0 + (30.0 * (column + row))), board), 10, 20).G;
-        int falling = Pixel(MinimapPainter.Paint(Surface([.. cells], (column, row) => 500.0 - (30.0 * (column + row))), board), 10, 20).G;
+        int flat = Pixel(MinimapPainter.Paint(Surface([.. cells], (_, _) => 500.0)), 10, 20).G;
+        int rising = Pixel(MinimapPainter.Paint(Surface([.. cells], (column, row) => 500.0 + (30.0 * (column + row)))), 10, 20).G;
+        int falling = Pixel(MinimapPainter.Paint(Surface([.. cells], (column, row) => 500.0 - (30.0 * (column + row)))), 10, 20).G;
 
         Assert.True(rising > flat);
         Assert.True(falling < flat);

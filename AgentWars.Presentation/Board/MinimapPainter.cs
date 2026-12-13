@@ -8,8 +8,8 @@ namespace AgentWars.Presentation.Board;
 
 /// <summary>Paints the minimap's picture and places its dots.</summary>
 /// <remarks>
-/// <para>Purpose: Draws the whole map from straight above in the colors of the main map: terrain, the controller's tint, sea and fog, with simple shading from the heights. It holds no engine type, so it can run on any thread.</para>
-/// <para>When to use: When a view changes territory or fog, and for the dots of every view.</para>
+/// <para>Purpose: Draws the whole map from straight above as the reference's minimap does: the neutral base map, pale land and a medium blue sea with soft relief, and no terrain class, territory or fog, so it never shows what a seat has not explored. The sea is the neutral sea of the main map, deeper than the reference's by the user's decision. It holds no engine type, so it can run on any thread.</para>
+/// <para>When to use: Once when a map loads, and for the dots of every view.</para>
 /// <para>Expected outcome: A picture whose longer side is at most <see cref="LongSide"/> pixels.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
@@ -18,8 +18,8 @@ public static class MinimapPainter
     /// <summary>The length of the picture's longer side, in pixels.</summary>
     public const int LongSide = 276;
 
-    /// <summary>The color of open water, as on the main map.</summary>
-    private static readonly (double R, double G, double B) Sea = (0.025 * 255.0, 0.13 * 255.0, 0.36 * 255.0);
+    /// <summary>The color of water, as on the unexplored ground of the main map.</summary>
+    private static readonly (double R, double G, double B) Sea = (TerrainPalette.UnexploredSea.R, TerrainPalette.UnexploredSea.G, TerrainPalette.UnexploredSea.B);
 
     /// <summary>How many meters of height difference across a step shift the shade by one.</summary>
     private const double MetersPerShade = 600.0;
@@ -29,24 +29,16 @@ public static class MinimapPainter
 
     /// <summary>Paints the picture of a board.</summary>
     /// <remarks>
-    /// <para>Purpose: Each pixel looks up the cell number and height of the surface texel under it, takes the cell's look from the board, and shades it by the slope.</para>
-    /// <para>When to use: On a worker thread, when a view changes territory or fog.</para>
-    /// <para>Expected outcome: A picture. Texels that belong to no cell are gray.</para>
+    /// <para>Purpose: Each pixel takes the neutral land or the neutral sea by the surface texel's water share, and shades the land by the slope.</para>
+    /// <para>When to use: On a worker thread, once for each map.</para>
+    /// <para>Expected outcome: A picture that depends only on the surface.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
     /// </remarks>
     /// <param name="surface">The map's surface.</param>
-    /// <param name="board">The board to paint.</param>
-    public static MinimapImage Paint(MapSurface surface, MapBoard board)
+    public static MinimapImage Paint(MapSurface surface)
     {
         ArgumentNullException.ThrowIfNull(surface);
-        ArgumentNullException.ThrowIfNull(board);
         (int width, int height) = SizeOf(surface.Frame);
-        CellLook[] looks = new CellLook[surface.Cells.Length + 1];
-        for (int index = 0; index < surface.Cells.Length; index++)
-        {
-            looks[index + 1] = board.LookOf(surface.Cells[index], false);
-        }
-
         int columns = surface.Frame.Columns;
         int rows = surface.Frame.Rows;
         int step = Math.Max(1, (int)Math.Round((double)columns / width));
@@ -57,7 +49,7 @@ public static class MinimapPainter
             for (int x = 0; x < width; x++)
             {
                 int column = Math.Min(columns - 1, (int)((x + 0.5) * columns / width));
-                (double r, double g, double b) = ColorAt(surface, looks, column, row, step);
+                (double r, double g, double b) = ColorAt(surface, column, row, step);
                 int at = ((y * width) + x) * 4;
                 pixels[at] = ToByte(r);
                 pixels[at + 1] = ToByte(g);
@@ -129,28 +121,19 @@ public static class MinimapPainter
 
     /// <summary>Gives the color of one picture pixel.</summary>
     /// <remarks>
-    /// <para>Purpose: The main map's order: ground or water, the controller's tint, then fog. Land is shaded by the slope toward the north-west.</para>
+    /// <para>Purpose: Neutral land or water, the same wherever the pixel lies. Land is shaded by the slope toward the north-west.</para>
     /// <para>When to use: By <see cref="Paint"/>.</para>
     /// <para>Expected outcome: A color with components from 0 to 255.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="surface">The surface.</param>
-    /// <param name="looks">The look of each cell, by cell number.</param>
     /// <param name="column">The texel column.</param>
     /// <param name="row">The texel row.</param>
     /// <param name="step">How many texels one picture pixel covers.</param>
-    private static (double R, double G, double B) ColorAt(MapSurface surface, CellLook[] looks, int column, int row, int step)
+    private static (double R, double G, double B) ColorAt(MapSurface surface, int column, int row, int step)
     {
-        int number = surface.CellNumberAt(column, row);
-        if (number == 0)
-        {
-            RgbColor off = TerrainPalette.OffMap;
-            return (off.R * 0.7, off.G * 0.7, off.B * 0.7);
-        }
-
-        CellLook look = looks[number];
         double water = surface.WaterAt(column, row) / 255.0;
-        (double r, double g, double b) = (look.Ground.R, look.Ground.G, look.Ground.B);
+        (double r, double g, double b) = (TerrainPalette.Unexplored.R, TerrainPalette.Unexplored.G, TerrainPalette.Unexplored.B);
         (r, g, b) = Mix((r, g, b), Sea, water);
         double shade = Shade(surface, column, row, step) * (1.0 - water);
         (r, g, b) = (r * (1.0 + shade), g * (1.0 + shade), b * (1.0 + shade));

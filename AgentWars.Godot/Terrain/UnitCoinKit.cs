@@ -45,7 +45,7 @@ internal sealed class UnitCoinKit
     };
 
     /// <summary>The flat quad that carries a symbol.</summary>
-    public QuadMesh Symbol { get; } = new() { Size = new Vector2(Radius * 1.25f, Radius * 1.25f), Orientation = PlaneMesh.OrientationEnum.Y };
+    public QuadMesh Symbol { get; } = new() { Size = new Vector2(Radius * 1.8f, Radius * 1.8f), Orientation = PlaneMesh.OrientationEnum.Y };
 
     /// <summary>The body materials by color and see-through flag.</summary>
     private readonly Dictionary<(Color, float), StandardMaterial3D> _bodies = [];

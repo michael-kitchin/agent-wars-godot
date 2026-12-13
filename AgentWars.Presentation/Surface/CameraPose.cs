@@ -60,12 +60,12 @@ public readonly record struct CameraPose(double TargetX, double TargetZ, double 
 
     /// <summary>Gives the pose of a named view.</summary>
     /// <remarks>
-    /// <para>Purpose: Wide is the widest distance, middle is half of it, and close is 60 units. The limit wins when it is below the name's distance.</para>
+    /// <para>Purpose: Wide is the widest distance, middle is half of it, start (where a match opens, so that a hex is about as wide as in the reference, 60 px) is 0.675 of it, and close is 60 units. The limit wins when it is below the name's distance.</para>
     /// <para>When to use: At the start and on Home.</para>
     /// <para>Expected outcome: A pose looking at the target, not turned.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="view">One of <c>wide</c>, <c>middle</c> or <c>close</c>.</param>
+    /// <param name="view">One of <c>wide</c>, <c>middle</c>, <c>start</c> or <c>close</c>.</param>
     /// <param name="limits">The limits.</param>
     /// <param name="targetX">The X to look at.</param>
     /// <param name="targetZ">The Z to look at.</param>
@@ -75,6 +75,7 @@ public readonly record struct CameraPose(double TargetX, double TargetZ, double 
         {
             "wide" => limits.MaxDistance,
             "middle" => limits.MaxDistance / 2.0,
+            "start" => limits.MaxDistance * 0.675,
             _ => CloseDistance,
         };
         return new CameraPose(targetX, targetZ, 0, 0).WithDistance(distance, limits).ClampedTo(limits);
