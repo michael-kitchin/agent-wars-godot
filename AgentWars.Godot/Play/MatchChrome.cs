@@ -447,6 +447,7 @@ internal sealed partial class MatchChrome : Control
         var callout = new StackCallout(model, _atlas);
         callout.RowPressed += (row, shift) => Apply(model.PressToggle(row, shift));
         callout.AllPressed += shift => Apply(model.PressAll(shift));
+        callout.RemoveAllPressed += () => Apply(model.PressRemoveAll());
         callout.CloseRequested += () => _popups.Close();
         _popups.Open(callout, _calloutOpening.At, _calloutOpening.Shift);
         _calloutPile = pile;

@@ -85,7 +85,11 @@ public sealed class StackCalloutModel
         bool named = view.Seats.Length >= 3;
         ImmutableArray<CalloutRow> rows =
         [
-            .. pile.Units.Select(unit =>
+            .. pile.Units
+                .OrderBy(unit => unit.Owner.Seat?.Number ?? int.MaxValue)
+                .ThenBy(unit => unit.Type.ToString(), StringComparer.Ordinal)
+                .ThenBy(unit => unit.Name, StringComparer.Ordinal)
+                .Select(unit =>
             {
                 bool own = viewer is { } seat && unit.Owner.Seat == seat;
                 bool prefixed = named && !own && unit.Owner.Seat is not null;
@@ -96,26 +100,25 @@ public sealed class StackCalloutModel
         return new StackCalloutModel(rows, [.. rows.Where(row => row.HasToggle).Select(row => row.Unit.Id)], selection);
     }
 
-    /// <summary>Gives the label of the All control.</summary>
+    /// <summary>Applies the "+ All" control to a selection.</summary>
     /// <remarks>
-    /// <para>Purpose: "+ All" and "- All" never show together. Without Shift it is "+ All". With Shift it is "- All" when every selectable unit is already selected, else "+ All".</para>
-    /// <para>When to use: When Shift changes, and when the selection changes.</para>
-    /// <para>Expected outcome: The label.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="shift">Whether Shift is held.</param>
-    public string AllLabel(bool shift) => shift && AllSelected ? "- All" : "+ All";
-
-    /// <summary>Applies the All control to a selection.</summary>
-    /// <remarks>
-    /// <para>Purpose: Without Shift it makes the selectable units the selection and closes the callout. With Shift it adds them, or removes them when all are selected, and leaves the callout open.</para>
-    /// <para>When to use: When the All control is pressed.</para>
+    /// <para>Purpose: Without Shift it makes the selectable units the selection and closes the callout. With Shift it adds them to the selection and leaves the callout open, as the reference's Add All.</para>
+    /// <para>When to use: When "+ All" is pressed.</para>
     /// <para>Expected outcome: The new selection and whether the callout closes.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="shift">Whether Shift is held.</param>
     public (UnitSelection Selection, bool Closes) PressAll(bool shift) =>
-        !shift ? (UnitSelection.Of(Selectable), true) : AllSelected ? (_selection.Without(Selectable), false) : (_selection.With(Selectable), false);
+        !shift ? (UnitSelection.Of(Selectable), true) : (_selection.With(Selectable), false);
+
+    /// <summary>Applies the "- All" control to a selection.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference shows "- All" beside "+ All" while Shift is held. It takes the selectable units out of the selection and leaves the callout open.</para>
+    /// <para>When to use: When "- All" is pressed.</para>
+    /// <para>Expected outcome: The new selection, and the callout stays open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public (UnitSelection Selection, bool Closes) PressRemoveAll() => (_selection.Without(Selectable), false);
 
     /// <summary>Applies a click on a row's toggle.</summary>
     /// <remarks>
@@ -149,5 +152,4 @@ public sealed class StackCalloutModel
     /// <para>Expected outcome: True when there are selectable units and all are selected.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private bool AllSelected => HasAll && Selectable.All(_selection.Contains);
 }

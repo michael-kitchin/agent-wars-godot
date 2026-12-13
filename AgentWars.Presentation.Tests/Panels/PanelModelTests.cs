@@ -115,16 +115,14 @@ public sealed class PanelModelTests
         Assert.Equal(pile.Units.Length, model.Rows.Length);
         Assert.All(model.Rows.Where(row => row.Unit.Owner.Seat == new SeatId(1) && row.Unit.Carrier is null), row => Assert.True(row.HasToggle));
         Assert.True(model.HasAll);
-        Assert.Equal("+ All", model.AllLabel(true));
         (UnitSelection all, bool closes) = model.PressAll(false);
         Assert.True(closes);
         Assert.Equal(model.Selectable.Length, all.Units.Length);
         StackCalloutModel selected = StackCalloutModel.Create(map, view, pile, all, new SeatId(1));
-        Assert.Equal("- All", selected.AllLabel(true));
-        Assert.Equal("+ All", selected.AllLabel(false));
-        (UnitSelection none, bool stays) = selected.PressAll(true);
+        (UnitSelection none, bool stays) = selected.PressRemoveAll();
         Assert.False(stays);
         Assert.Empty(none.Units);
+        Assert.Equal(all.Units.Length, model.PressAll(true).Selection.Units.Length);
         CalloutRow first = model.Rows.First(row => row.HasToggle);
         Assert.Equal([first.Unit.Id], model.PressToggle(first, false).Selection.Units);
     }

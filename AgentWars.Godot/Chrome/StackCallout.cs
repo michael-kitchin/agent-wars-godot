@@ -17,7 +17,10 @@ internal sealed partial class StackCallout : PanelContainer
     private readonly StackCalloutModel _model;
 
     /// <summary>The control that selects the hex's selectable units.</summary>
-    private readonly Button _all = new() { Name = "All", FocusMode = FocusModeEnum.None };
+    private readonly Button _all = new() { Name = "All", Text = "+ All", FocusMode = FocusModeEnum.None };
+
+    /// <summary>The "- All" control, shown beside "+ All" while Shift is held.</summary>
+    private readonly Button _removeAll = new() { Name = "RemoveAll", Text = "- All", FocusMode = FocusModeEnum.None, Visible = false };
 
     /// <summary>Whether Shift was held at the last frame.</summary>
     private bool _shift;
@@ -49,7 +52,9 @@ internal sealed partial class StackCallout : PanelContainer
         if (model.HasAll)
         {
             _all.Pressed += () => AllPressed?.Invoke(Input.IsKeyPressed(Key.Shift));
+            _removeAll.Pressed += () => RemoveAllPressed?.Invoke();
             header.AddChild(_all);
+            header.AddChild(_removeAll);
         }
 
         content.AddChild(header);
@@ -70,6 +75,15 @@ internal sealed partial class StackCallout : PanelContainer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public event Action<bool>? AllPressed;
+
+    /// <summary>Raised when "- All" is pressed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes every selectable unit out of the selection.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised on a press.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? RemoveAllPressed;
 
     /// <summary>Raised when a row's toggle is pressed.</summary>
     /// <remarks>
@@ -107,15 +121,15 @@ internal sealed partial class StackCallout : PanelContainer
 
     /// <summary>Sets the label of the all control from Shift.</summary>
     /// <remarks>
-    /// <para>Purpose: Asks the model for the label that fits the current Shift state.</para>
+    /// <para>Purpose: Shows "- All" beside "+ All" while Shift is held.</para>
     /// <para>When to use: At the start and whenever Shift changes.</para>
-    /// <para>Expected outcome: "+ All" or "- All".</para>
+    /// <para>Expected outcome: "- All" is visible only with Shift.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private void UpdateAllLabel()
     {
         _shift = Input.IsKeyPressed(Key.Shift);
-        _all.Text = _model.AllLabel(_shift);
+        _removeAll.Visible = _shift;
     }
 
     /// <summary>Builds one row.</summary>
