@@ -92,7 +92,7 @@ Keys and clicks act on this client's seat only. No input is ever sent to another
 ## Known Deviations
 
 - The reference's Shift-drag zoom box, the T key (hex codes and production labels), the C, P, N and next-idle keys, and the chat keys wait for the console and panels work or later milestones.
-- Q, E and Home are new in the port.
+- Q, E and Home are new in the port, and the camera keys are built. Escape closes a battle of the map proof.
 - The reference's keyboard zoom step is the map's zoom delta. The port's step is the camera's wheel step.
 
 ## Open Questions
@@ -101,4 +101,4 @@ None.
 
 ## Code Entry Points
 
-Filled in when the code is built: `CameraRig` and `MapInput` in `AgentWars.Godot`.
+`CameraRig` and `MapInput` in `AgentWars.Godot`.

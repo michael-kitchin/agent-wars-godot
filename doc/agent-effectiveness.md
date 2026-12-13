@@ -196,3 +196,10 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Panel, console, top bar and new-game models | 2 | 0 | 0 | 0 | |
 | The playback timeline | 3 | 1 | 0 | 0 | |
 | Cargo, landings and Neutral transports in playback | 0 | 0 | 0 | 0 | |
+| Order lines, reach outlines and drafts on the map | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Play back each resolved turn on the map | 3 | 0 | 0 | 0 | |
+| The minimap and the relief setting | 3 | 0 | 0 | 0 | |
+| Airport, seaport and city marks as the reference draws them | 4 | 0 | 0 | 0 | |
+| Observe, knocked out and the end of a match | 4 | 0 | 0 | 0 | |
+| Removing the map proof's test panel and measuring a real match | 4 | 0 | 0 | 0 | |
+| The playable client in the documents | 0 | 0 | 0 | 0 | |

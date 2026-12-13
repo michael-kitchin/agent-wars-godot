@@ -105,4 +105,4 @@ None.
 
 ## Code Entry Points
 
-Filled in when the code is built: `OrderPlanner`, `OrderDrafts` and `OrderRows` in `AgentWars.Presentation/Orders`, `OrderInput` in `AgentWars.Godot/Play`.
+`OrderPlanner`, `OrderDrafts` and `OrderRows` in `AgentWars.Presentation/Orders`, `OrderInput` in `AgentWars.Godot/Play`.

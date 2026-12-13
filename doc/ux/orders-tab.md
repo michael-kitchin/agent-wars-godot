@@ -59,4 +59,4 @@ None.
 
 ## Code Entry Points
 
-Filled in when the code is built: `OrderRows` in `AgentWars.Presentation/Orders`, `OrdersTab` in `AgentWars.Godot/Chrome`.
+`OrderRows` in `AgentWars.Presentation/Orders`, `OrdersTab` in `AgentWars.Godot/Chrome`.

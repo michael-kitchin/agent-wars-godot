@@ -109,6 +109,7 @@ The client plays one seat in G4.1. A seat that is not Ready shows as Planning in
 ## Known Deviations
 
 - Join, the title screen, the game menu, Battle offer, Battle, Annihilation, replay and the charts overlay are not built. They come with the milestones named in [../devleopment-plan-godot-v2.md](../devleopment-plan-godot-v2.md).
+- Scripted commanders never knock a side out or end a match, so the two dialogs have been seen only by opening them from a script.
 - The knocked-out and match-over dialogs are short. The reference's standings, placing text and model cost wait for the results screen.
 - Playback has no sight cue lines, because the host has no match option for them.
 
@@ -118,4 +119,4 @@ None.
 
 ## Code Entry Points
 
-Filled in when the code is built: `GameClient` and `MatchSession` in `AgentWars.Godot/Play`, `ReadyState` and `ConsoleState` in `AgentWars.Presentation/Panels`.
+`GameClient` and `MatchSession` in `AgentWars.Godot/Play`, `EndDialogLayer`, `KnockedOutDialog` and `MatchOverDialog` in `AgentWars.Godot/Chrome`, `EndDialogs` and `AutoAdvance` in `AgentWars.Presentation/Panels`, `ReadyState` and `ConsoleState` in `AgentWars.Presentation/Panels`.

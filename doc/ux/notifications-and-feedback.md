@@ -86,4 +86,4 @@ None.
 
 ## Code Entry Points
 
-Filled in when the code is built: `MapToast` in `AgentWars.Godot/Chrome`.
+`MapToast` in `AgentWars.Godot/Chrome`.

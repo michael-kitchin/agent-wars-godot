@@ -103,4 +103,4 @@ None.
 
 ## Code Entry Points
 
-`PlaybackScript`, `PlaybackPhase`, `DiceChips` and `HeldOrders` in `AgentWars.Presentation/Playback`, `TurnPlaybacks` in `AgentWars.Core/Turns`. `PlaybackRunner` in `AgentWars.Godot/Play` is filled in when the client draws playback.
+`PlaybackScript`, `PlaybackPhase`, `DiceChips` and `HeldOrders` in `AgentWars.Presentation/Playback`, `TurnPlaybacks` in `AgentWars.Core/Turns`. `PlaybackRunner` in `AgentWars.Godot/Play` queues the views and plays each turn, `PlaybackLayer` and `UnitLayer` in `AgentWars.Godot/Terrain` draw it, `DiceChipLayer` in `AgentWars.Godot/Chrome` draws the chips, and `MoverGroups` in `AgentWars.Presentation/Playback` joins movers that share a path.

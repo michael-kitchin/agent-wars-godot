@@ -67,4 +67,4 @@ None.
 
 ## Code Entry Points
 
-Filled in when the code is built: `SelectionPanelModel` and `AimButton` in `AgentWars.Presentation`, `SelectionPanel` in `AgentWars.Godot/Chrome`.
+`SelectionPanelModel` and `AimButton` in `AgentWars.Presentation`, `SelectionPanel` in `AgentWars.Godot/Chrome`.

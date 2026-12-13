@@ -90,4 +90,4 @@ None.
 
 ## Code Entry Points
 
-Filled in when the code is built: `UnitSelection` and `MapGesture` in `AgentWars.Presentation/Selection`, `MapInput` in `AgentWars.Godot/Play`.
+`UnitSelection` and `MapGesture` in `AgentWars.Presentation/Selection`, `MapInput` in `AgentWars.Godot/Play`.

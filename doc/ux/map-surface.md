@@ -84,4 +84,4 @@ None.
 
 ## Code Entry Points
 
-Filled in when the code is built: `MatchMap`, `UnitLayer`, `MarkLayer` and `CameraRig` in `AgentWars.Godot`, `MapBoard` and `MapFraming` in `AgentWars.Presentation/Board`.
+`MatchMap`, `UnitLayer`, `MarkLayer`, `InfraLayer` and `CameraRig` in `AgentWars.Godot`, `InfraMarks`, `InfraGlyphs` and `CloseViewGate` in `AgentWars.Presentation`, `MapBoard` and `MapFraming` in `AgentWars.Presentation/Board`.

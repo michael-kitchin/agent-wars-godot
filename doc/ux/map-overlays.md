@@ -69,6 +69,7 @@ Only this seat's drafts and orders are drawn. Enemy fire from a hidden hex draws
 
 ## Known Deviations
 
+- A ferry is drawn as a direct line between its airports.
 - City, transport and infrastructure place labels, sight cue lines and a draft battle march path come with later milestones.
 - The reference's pale casing is a screen-space stroke. The port's casing is a wider, paler line under the colored one.
 
@@ -78,4 +79,4 @@ Only this seat's drafts and orders are drawn. Enemy fire from a hidden hex draws
 
 ## Code Entry Points
 
-Filled in when the code is built: `OrderLayer` and `PlaybackLayer` in `AgentWars.Godot/Terrain`, `RangePerimeter` in `AgentWars.Presentation/Orders`.
+`OrderLayer` and `PlaybackLayer` in `AgentWars.Godot/Terrain`, `RangePerimeter` in `AgentWars.Presentation/Orders`.

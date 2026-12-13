@@ -64,4 +64,4 @@ None.
 
 ## Code Entry Points
 
-Filled in when the code is built: `LobbyModel` in `AgentWars.Presentation/Lobby`, `LobbyScreen` in `AgentWars.Godot/Chrome`, `LocalMatch` in `AgentWars.Host/Runner`.
+`LobbyModel` in `AgentWars.Presentation/Lobby`, `LobbyScreen` in `AgentWars.Godot/Chrome`, `LocalMatch` in `AgentWars.Host/Runner`.

@@ -58,6 +58,7 @@ Every human seat has a chip with its own status. The first chip is always this s
 
 ## Known Deviations
 
+- The "Start the next turn when every commander is ready" checkbox sits in the top bar and not in the console footer, because the console starts folded. The interface is being compared with the reference, which may move it.
 - The game menu, Help, the readouts, the turn limit and the turn-timer pill come with later milestones.
 - Resting on a chip does not show the seat's unit counts until the tooltips exist.
 
@@ -67,4 +68,4 @@ None.
 
 ## Code Entry Points
 
-Filled in when the code is built: `TopBarModel` in `AgentWars.Presentation/Panels`, `TopBar` and `SeatBadge` in `AgentWars.Godot/Chrome`.
+`TopBarModel` in `AgentWars.Presentation/Panels`, `TopBar`, `ViewAsPicker` and `SeatBadge` in `AgentWars.Godot/Chrome`.

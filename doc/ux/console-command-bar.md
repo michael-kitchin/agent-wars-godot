@@ -74,4 +74,4 @@ None.
 
 ## Code Entry Points
 
-Filled in when the code is built: `ReadyState` in `AgentWars.Presentation/Panels`, `ReadyButton` in `AgentWars.Godot/Chrome`.
+`ReadyState` in `AgentWars.Presentation/Panels`, `ReadyButton` in `AgentWars.Godot/Chrome`.

@@ -69,4 +69,4 @@ None.
 
 ## Code Entry Points
 
-Filled in when the code is built: `StackCalloutModel` in `AgentWars.Presentation/Panels`, `StackCallout` and `OriginFlag` in `AgentWars.Godot/Chrome`.
+`StackCalloutModel` in `AgentWars.Presentation/Panels`, `StackCallout` and `OriginFlag` in `AgentWars.Godot/Chrome`.

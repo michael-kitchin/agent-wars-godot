@@ -57,4 +57,4 @@ None.
 
 ## Code Entry Points
 
-Filled in when the code is built: `MinimapPanel` in `AgentWars.Godot/Chrome`, `MinimapPainter` in `AgentWars.Presentation/Board`.
+`MinimapPanel` in `AgentWars.Godot/Chrome`, `MinimapPainter` in `AgentWars.Presentation/Board`.

@@ -10,7 +10,7 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power and weather are ported too. Cargo orders and Neutral's transports are ported too. The AI's own order rules and tactical battles are not ported yet. The host writes every match it hosts to a file, but cannot load one yet. The OpenRouter client is built, but no AI seat calls a model yet.
 
-The Godot client opens on a new-game screen, starts a match and draws its map with units and marks, but takes no orders yet. It also keeps a proof of the 3D map: it draws every map as raised terrain from elevation packs, with sample coins, trees and a route, and opens a battle on one hex. It uses made-up units and territory and no host state, and the user has accepted its look. All 24 maps have elevation packs.
+The Godot client opens on a new-game screen and plays a match: it starts a host in its own process, draws the map as raised terrain with territory, fog, unit coins, marks and a minimap from the seat's view, lets a human give every kind of order that it offers except loading and boarding, plays each resolved turn back with its dice, and can observe an all-AI match, one turn at a time or by itself. A knocked-out seat and the end of a match have their own dialogs. Scripted commanders play the AI seats, and the interface is being brought to the reference's look. The client also keeps a proof of the 3D map, which draws every map from elevation packs with sample coins, trees and a route and can open a battle on one hex. All 24 maps have elevation packs.
 
 The rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
 
@@ -114,9 +114,20 @@ A fresh clone holds only the zipped map packs in `data/generated/`. Nothing buil
 - `zip FILE...` or `zip --region ID` rebuilds zips from extracted JSON and updates `SHA256SUMS`.
 - `verify` checks every pack against `SHA256SUMS`.
 
+### Playing a Match in the Client
+
+Start the client on the new-game screen, or skip it with `match=`:
+
+```powershell
+& $env:GODOT_PATH --path AgentWars.Godot -- match=western_europe sides=3
+& $env:GODOT_PATH --path AgentWars.Godot -- match=western_europe sides=4 observe=on
+```
+
+Seat 1 is the human unless `observe=on` makes every seat AI and the client only watches. A human double-clicks to move, gives orders from the selection panel, and presses Ready. An observer picks View as, presses Next turn, or ticks "Start the next turn when every commander is ready". A match against scripted commanders never ends by itself, so the knocked-out and match-over dialogs cannot be reached in a real match yet. On the development machine Western Europe takes about 13 seconds to the first picture and the global map with six sides about 20 seconds. The match file goes to the folder of `matches=`, or to the default folder described below.
+
 ### Running the Map
 
-With no options, or with only `sides`, `observe`, `seed` or `matches`, the Godot client opens on the new-game screen, which lists the maps whose packs and elevation packs are installed. Start loads the map, starts a match in the same process with the first human seat and scripted commanders for the rest, and shows the map when the first view arrives. Cancel on the loading screen goes back to the new-game screen with its choices kept. Orders cannot be given yet.
+With no options, or with only `sides`, `observe`, `seed` or `matches`, the Godot client opens on the new-game screen, which lists the maps whose packs and elevation packs are installed. Start loads the map, starts a match in the same process with the first human seat and scripted commanders for the rest, and shows the map when the first view arrives. Cancel on the loading screen goes back to the new-game screen with its choices kept.
 
 ```powershell
 & $env:GODOT_PATH --path AgentWars.Godot -- match=western_europe sides=3 seed=1 matches=$SCRATCH/matches screenshot=$SCRATCH/start.png
@@ -140,12 +151,10 @@ Everything after `--` is an option as `name=value`:
 | `look`, `select`, `battle` | An H3 cell to look at, to select, or to open a battle on |
 | `turn` | The camera's rotation in degrees |
 | `screenshot` | A file. Saves a picture and quits. It needs a window, and exits with 1 when the map or battle cannot be loaded |
-| `measure` | A file. Measures three views at 1,920 by 1,080, writes JSON and quits. When nothing could be measured it still exits with 0, so read `refusal` in the file |
+| `measure` | A file. Measures three views at 1,920 by 1,080, writes JSON and quits. It also works with `match=`: the match's turns advance by themselves while it is measured, and the JSON says it was a match, with its sides. It also works with `match=`: the match's turns advance by themselves while it is measured, and the JSON names the match, its sides and whether it observed. When nothing could be measured it still exits with 0, so read `refusal` in the file |
 | `busy` | A loopback `http` address, with `measure`. Runs model calls against a model server on this machine and saves a match file while the views are measured, and adds the finished calls, saves and failures of each view to the JSON. Any other address, or no `measure`, is a problem and is ignored |
 
-Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex. The global map takes 20 to 30 seconds from start to first picture.
-
-A temporary panel in the top left corner switches the map and relief and opens a battle.
+Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex. Escape closes a battle opened with `battle=`. The global map takes 20 to 30 seconds from start to first picture.
 
 `python -m tools.measure_busy_map` measures the global map and Western Europe while a model server of its own, on a loopback port, answers calls and the client saves a match file. It fails when a view has a frame over 100 ms, or no finished call or save. It needs a window, and `--program` runs an exported client.
 

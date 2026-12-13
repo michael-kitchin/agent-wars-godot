@@ -63,4 +63,4 @@ None.
 
 ## Code Entry Points
 
-Filled in when the code is built: `ConsoleState` in `AgentWars.Presentation/Panels`, `ConsoleFrame` in `AgentWars.Godot/Chrome`.
+`ConsoleState` in `AgentWars.Presentation/Panels`, `ConsoleFrame` in `AgentWars.Godot/Chrome`.
