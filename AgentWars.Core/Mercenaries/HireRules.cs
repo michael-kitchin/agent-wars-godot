@@ -71,10 +71,21 @@ public static class HireRules
             : null;
         ImmutableArray<RehireCandidate> rehires = fortifiedByOther
             ? []
-            : [.. here.Where(unit => unit.Owner == Owner.Neutral && MercenaryPrices.IsHireable(unit.Type))
+            : [.. here.Where(unit => unit.Owner == Owner.Neutral && MercenaryPrices.IsHireable(unit.Type) && (view is not null || !IsLoadedOrCargo(state, unit)))
                 .Select(unit => RehireOf(unit, techOn && TechRules.IsAdvanced(map, unit.Origin.StrategicCell)))];
         return new HexHire(null, raiseBlocked, capacity, raiseBlocked is null ? options : [], rehires);
     }
+
+    /// <summary>Tells whether a unit is aboard a carrier or has cargo aboard.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference refuses to rehire such a unit. A seat cannot see who is aboard, so only a check of the full state uses it, and a seat's order is accepted and refunded in full.</para>
+    /// <para>When to use: By <see cref="Evaluate"/> when it has no view.</para>
+    /// <para>Expected outcome: True for a passenger or a carrier with cargo.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="unit">The Neutral unit.</param>
+    private static bool IsLoadedOrCargo(MatchState state, MatchUnit unit) => unit.Carrier is not null || state.Units.Any(candidate => candidate.Carrier == unit.Id);
 
     /// <summary>Makes the rehire entry of a Neutral unit.</summary>
     /// <remarks>

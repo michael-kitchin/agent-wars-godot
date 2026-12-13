@@ -54,6 +54,7 @@ What works differently from the reference, or is still missing from a ported rul
 | The check of explicit moves, the duplicate check, and unit labels in refusals (§3) | `MoveRules` in `AgentWars.Core/Orders` and `UnitLabels` in `AgentWars.Core/Units` |
 | A whole strategic turn: standing orders, explicit moves, control, production, payroll, hires, the outcome and the intel refresh (§2, §3, §13, §14) | `StrategicTurn`, `TurnResult` and `TurnReport` in `AgentWars.Core/Turns`. How it is compared with the reference is in [architecture-v1.md](architecture-v1.md), Verification Against the Reference |
 | A seat's planning edits and what a seat is shown: orders, queues, hires, dismissals, and the view of a match for one seat ([multiplayer-v1.md](multiplayer-v1.md)) | `SeatEdit` and `SeatEdits` in `AgentWars.Core/Edits`, and `MatchView`, `MatchViewProjection` and `ViewJson` in `AgentWars.Core/Views` |
+| Cargo that follows its carrier: who sits out a fight, loss with the carrier, desertion and dismissal of a loaded carrier, and no rehire of loaded units (§13, §15) | `MatchUnit.Carrier` and `Cargo` in `AgentWars.Core/State`, and the carrier groups of `Payroll`, `Dismissal` and `HireRules` in `AgentWars.Core/Mercenaries`. No order boards a unit yet |
 | Rubble that keeps the features not hit, the recount of a hex from its cells, and pruning a queue after damage (§4, §6) | `MatchState.Rubble`, `CellFeatures`, `InfrastructureDamage` in `AgentWars.Core/State`, and `QueuePruning` in `AgentWars.Core/Production`. Nothing makes rubble yet |
 | The four bonus levels and the start month, the calendar, monthly weather and acclimation tags, slowing and attack penalties from weather, the tech level and bonuses, and the majority area of each hex (§4.9) | `MatchBonuses` in `AgentWars.Core/Bonuses` and `MatchSettings.Bonuses`, `GameCalendar`, `WeatherRules` and `TechRules` in `AgentWars.Core/Bonuses`, and `GameMap.Weather` and `GameMap.MajorityAreas`. `MovementPace` in `AgentWars.Core/Movement` applies the weather to moves and routes, and `HireRules` and `Payroll` apply the tech bonus to prices. No fight reads them yet |
 
@@ -74,7 +75,7 @@ The rules that change because a match may have several humans are in [multiplaye
 - **Combat (G3.3).** Enemy units may share a hex without a fight, and control does not change on a shared hex. Nothing makes rubble yet, so every urban cell of a hex can be fortified.
 - **Weather (G3.3).** Weather slows moves and routes, but no attack penalty or ferry hop range applies until the fights are ported.
 - **Air units and missiles (G3.3).** They may only hold under a move order until their ferry and launch orders are ported.
-- **Cargo (G3.4).** Every unit deserts alone.
+- **Cargo (G3.4).** No order boards or lands a unit, and there are no transport slots.
 - **Knockout consequences.** Clearing the seat's AI memory and its agreements waits for the AI (G3.5) and the agreements (G3.6).
 
 #### How the Code Does It

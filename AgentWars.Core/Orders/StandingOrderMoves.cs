@@ -39,7 +39,7 @@ public static class StandingOrderMoves
         foreach (StandingOrder order in fresh.StandingOrders.Values.Where(candidate => candidate.Owner == owner).OrderBy(candidate => candidate.Unit.ToString(), StringComparer.Ordinal))
         {
             MatchUnit? unit = fresh.Units.FirstOrDefault(candidate => candidate.Id == order.Unit && candidate.Owner == owner);
-            if (unit is null || order.Type == StandingOrderType.HoldFire)
+            if (unit is null || order.Type == StandingOrderType.HoldFire || unit.Carrier is not null)
             {
                 continue;
             }

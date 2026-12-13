@@ -110,3 +110,4 @@ The agents that built this milestone did not record their build-fix and runtime-
 | Bonuses, the calendar, weather and majority areas | 2 | 0 | 0 | 0 | |
 | Weather in moves and routes, tech in mercenary prices | 1 | 0 | 0 | 0 | |
 | Rubble, damage and queue pruning | 1 | 0 | 0 | 0 | |
+| Carriers and their effect on orders, pay and hires | 2 | 0 | 0 | 0 | |
