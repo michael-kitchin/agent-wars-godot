@@ -1,3 +1,4 @@
+using AgentWars.Core.Maps;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 using Godot;
@@ -160,7 +161,7 @@ public sealed partial class MapTestPanel : PanelContainer
         Position = new Vector2(16f, 72f);
         var box = new VBoxContainer();
         AddChild(box);
-        _map = Picker(box, "Map", ["Global", "Western Europe"], () => MapChanged?.Invoke(MapId));
+        _map = Picker(box, "Map", [.. MapCatalog.Ids.Select(NameOf)], () => MapChanged?.Invoke(MapId));
         _relief = Picker(box, "Relief", ["Off", "Default", "High"], () => ReliefChanged?.Invoke(Setting));
         _relief.Select(1);
         _reliefText = new Label();
@@ -222,7 +223,7 @@ public sealed partial class MapTestPanel : PanelContainer
     /// <param name="options">The launch options.</param>
     public void ShowOptions(MapLaunchOptions options)
     {
-        _map.Select(options.MapId == "western_europe" ? 1 : 0);
+        _map.Select(Math.Max(0, MapCatalog.Ids.IndexOf(options.MapId)));
         _relief.Select(options.Relief switch { "off" => 0, "high" => 2, _ => 1 });
     }
 
@@ -261,6 +262,17 @@ public sealed partial class MapTestPanel : PanelContainer
         }
     }
 
+    /// <summary>Gives the name that the map picker shows for a map ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns <c>western_europe</c> into Western Europe.</para>
+    /// <para>When to use: When filling the map picker.</para>
+    /// <para>Expected outcome: The ID with spaces and capitals.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="mapId">The map ID.</param>
+    private static string NameOf(string mapId) =>
+        string.Join(' ', mapId.Split('_').Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
+
     /// <summary>The map ID that the picker shows.</summary>
     /// <remarks>
     /// <para>Purpose: Names the map for <see cref="MapChanged"/>.</para>
@@ -268,7 +280,7 @@ public sealed partial class MapTestPanel : PanelContainer
     /// <para>Expected outcome: global or western_europe.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private string MapId => _map.Selected == 1 ? "western_europe" : "global";
+    private string MapId => MapCatalog.Ids[Math.Max(0, _map.Selected)];
 
     /// <summary>The relief setting that the picker shows.</summary>
     /// <remarks>

@@ -136,12 +136,34 @@ The GMTED2010 files have no heights between 56°S and 70°S, so land there reads
 
 ### Measured Sizes
 
-The packs written for the first release, in compressed zip bytes. Both are under the 95 MB limit for one partition zip, and the largest single zip is `z0_x0_y0.zip` of the global pack at 18.9 MB.
+The packs of every map, in compressed zip bytes. The first two were measured with their bytes by zoom. The other 22 were written in one run after the user accepted the look, and only their folder sizes are listed. All 24 together are 457 MiB (478,775,903 bytes). No file is near the 95 MB limit for one partition zip, and the largest single zip is `z0_x0_y0.zip` of the global pack at 18.9 MB, ahead of one of 14.3 MB in the Eastern Europe pack.
 
 | Map | Zooms (strategic / battle) | Bytes by zoom | Folder size |
 | --- | --- | --- | --- |
 | Global | 5 / 6 | 5: 18,859,400; 6: 62,251,535 | 78 MB |
 | Western Europe | 6 / 8 | 6: 1,583,706; 8: 13,621,871 | 15 MB |
+| Australia and New Zealand | 5 / 7 | not listed | 7 MB |
+| Caribbean | 6 / 8 | not listed | 2 MB |
+| Central America | 6 / 8 | not listed | 11 MB |
+| Central Asia | 6 / 8 | not listed | 25 MB |
+| Eastern Asia | 5 / 7 | not listed | 21 MB |
+| Eastern Europe | 5 / 7 | not listed | 70 MB |
+| Horn and Great Lakes | 6 / 8 | not listed | 13 MB |
+| Libya, Egypt and Sudan | 6 / 8 | not listed | 16 MB |
+| Maghreb | 6 / 8 | not listed | 14 MB |
+| Middle Africa North | 6 / 8 | not listed | 11 MB |
+| Middle Africa South | 6 / 8 | not listed | 14 MB |
+| Northern America | 5 / 7 | not listed | 25 MB |
+| Northern Europe | 6 / 8 | not listed | 24 MB |
+| South America | 5 / 7 | not listed | 14 MB |
+| South Eastern Asia | 5 / 7 | not listed | 8 MB |
+| Southern Africa | 6 / 8 | not listed | 9 MB |
+| Southern Asia East | 6 / 8 | not listed | 15 MB |
+| Southern Asia West | 6 / 8 | not listed | 17 MB |
+| Southern East Africa | 6 / 8 | not listed | 11 MB |
+| Southern Europe | 6 / 8 | not listed | 13 MB |
+| West Africa Coast | 6 / 8 | not listed | 10 MB |
+| Western Asia North | 6 / 8 | not listed | 14 MB |
 
 Heights along 70°S on the filled raster change gradually at zoom 6 (2,527 m at 69.9°S, 2,638 m at 70°S and 2,658 m at 70.1°S on 60°E), so the cliff of the source is gone.
 

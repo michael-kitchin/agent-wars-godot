@@ -1,6 +1,6 @@
 # Architecture
 
-*Version 1.0, December 2026. Target design for the Godot port. The solution, a stub host loop, the map packs and their loader, hex geometry, terrain cover rules, the match state with its opening units, the end of turn rules, the guardrail checks and a proof of the 3D map are built. The host still plays the stub game, so no match that a player sees uses the maps yet, and the rest of the reference rules are not ported. The map proof draws the global map and Western Europe with made-up units and territory, and waits for the user to accept its look. Sections that say "as built" describe the code, and the rest is target design.*
+*Version 1.0, December 2026. Target design for the Godot port. The solution, a stub host loop, the map packs and their loader, hex geometry, terrain cover rules, the match state with its opening units, the end of turn rules, the guardrail checks and a proof of the 3D map are built. The host still plays the stub game, so no match that a player sees uses the maps yet, and the rest of the reference rules are not ported. The map proof draws any of the 24 maps with made-up units and territory, and the user has accepted its look. Sections that say "as built" describe the code, and the rest is target design.*
 
 This document describes how the Godot port is put together: which projects exist, who owns the game state, how clients and the host talk, how work is split across threads, and how the port is checked against the reference build. The multiplayer rules that sit on top of this design are in [multiplayer-v1.md](multiplayer-v1.md). The phases that build it are in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md).
 
@@ -180,7 +180,7 @@ Godot's scene tree is not thread-safe. Nothing off the main thread touches a nod
 - **A loaded map is a value.** `GameMapLoader.Load` returns an immutable `GameMap`, and code receives the map as a parameter. Nothing holds a current map, because several matches can share one process. The weather, road and rail packs and the hillshade are not read yet.
 - **H3.** pocketken.H3 replaces h3-js, behind the port's own types. See Hex Geometry as Built below.
 - **One new pack: elevation.** The hillshade basemap is a set of shaded pictures with no heights in it, so the 3D map has elevation packs of its own, built for the global map and Western Europe (see Map Rendering below).
-- **Rendering.** A tilted 3D map with real relief, decided December 11, 2026 and built as a proof in G2.4, which waits for the user's acceptance ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)). See Map Rendering below.
+- **Rendering.** A tilted 3D map with real relief, decided December 11, 2026 and built as a proof in G2.4 and accepted by the user ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)). See Map Rendering below.
 - **The 180° meridian.** Every route, battle and selection draws correctly across it from the start: the global map wraps, and a battle uses a projection with no seam. The reference still has two Known Deviations there.
 
 ### Hex Geometry as Built
@@ -233,7 +233,7 @@ The raw data behind the packs is kept on the owner's machine in `F:\Data`, outsi
 
 ## Map Rendering
 
-*Built in G2.4. The user accepted the Miller projection, the Default exaggerations, the tile zooms, the widest zoom, the visible edges and the fixed tilt on December 12, 2026. The look of the ground, borders, tint and fog was changed after that trial and waits for the user to accept it. The other 22 regional maps have no elevation pack yet. The look is in [ux-specification.md](ux-specification.md), Map Look.*
+*Built in G2.4. The user accepted the Miller projection, the Default exaggerations, the tile zooms, the widest zoom, the visible edges and the fixed tilt on December 12, 2026. The user accepted the look of the ground, borders, tint and fog after it was changed. All 24 maps have an elevation pack. The look is in [ux-specification.md](ux-specification.md), Map Look.*
 
 Relief needs geometry. A shaded picture under a tilted camera has no silhouettes, and nothing for a token to hover over. The port ships heights, not meshes, and raises a plain grid when it draws. The code is in `AgentWars.Presentation/Surface` and `Elevation`, which hold the math and no Godot types, and `AgentWars.Godot/Terrain`, which holds the nodes, the shader and the camera.
 
@@ -245,11 +245,11 @@ One level for each map is not enough, because a battle can open on almost any la
 
 | Map scale | Strategic hex, flat to flat | Battle cell | Strategic level | Battle level | Built |
 |---|---|---|---|---|---|
-| Global (resolution 1) | About 840 km | About 45 km (resolution 4) | Zoom 5 | Zoom 6 | Yes, 78 MB |
-| Larger regions (resolution 2) | About 320 km | About 17 km (resolution 5) | Zoom 5 | Zoom 7 | No |
-| Smaller regions (resolution 3) | About 120 km | About 6.5 km (resolution 6) | Zoom 6 | Zoom 8 | Western Europe, 15 MB |
+| Global (resolution 1) | About 840 km | About 45 km (resolution 4) | Zoom 5 | Zoom 6 | 78 MB |
+| Larger regions (resolution 2) | About 320 km | About 17 km (resolution 5) | Zoom 5 | Zoom 7 | 7 to 70 MB each |
+| Smaller regions (resolution 3) | About 120 km | About 6.5 km (resolution 6) | Zoom 6 | Zoom 8 | 2 to 25 MB each |
 
-Sizes of hexes are H3 averages. The global map's two levels are 18.9 MB at zoom 5 and 62.3 MB at zoom 6, and Western Europe's are 1.6 MB at zoom 6 and 13.6 MB at zoom 8, in compressed zip bytes. The sizes for the maps that are not built are estimates: Western Europe is the only measured smaller region, and no larger region has been measured. The user accepted these zooms on December 12, 2026. Zoom 9 would be about 55 MB for Western Europe alone, and GMTED2010 supports about zoom 9, so go finer only if a battle looks flat or blocky.
+Sizes of hexes are H3 averages. The global map's two levels are 18.9 MB at zoom 5 and 62.3 MB at zoom 6, and Western Europe's are 1.6 MB at zoom 6 and 13.6 MB at zoom 8, in compressed zip bytes. All 24 packs together are 457 MiB, and Eastern Europe, which is almost a full turn wide, is the largest region at 70 MB. The user accepted these zooms on December 12, 2026. Zoom 9 would be about 55 MB for Western Europe alone, and GMTED2010 supports about zoom 9, so go finer only if a battle looks flat or blocky.
 
 - **Water comes from the water mask, not from height.** GMTED2010 has land below sea level (the Netherlands, for example), so a water plane at height zero would flood it. Water cells are set flat.
 - **Heights are read as raw 16-bit values.** Godot's PNG importer keeps only 8 bits per channel, which turns slopes into steps. The client reads the tile bytes itself and builds single-channel 16-bit images.

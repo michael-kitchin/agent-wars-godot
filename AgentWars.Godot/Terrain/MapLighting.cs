@@ -5,7 +5,7 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>The environment and sun of the map.</summary>
 /// <remarks>
-/// <para>Purpose: A dark background that shows only beyond the north and south edges, a soft ambient light and a sun with orthogonal shadows. The values wait for the user to accept the look.</para>
+/// <para>Purpose: A dark background that shows only beyond the north and south edges, a soft ambient light and a sun with orthogonal shadows. The user accepted the look.</para>
 /// <para>When to use: Call <see cref="AddTo"/> once when the map view starts.</para>
 /// <para>Expected outcome: A world environment and a sun under the node.</para>
 /// <para>Exceptions: None.</para>

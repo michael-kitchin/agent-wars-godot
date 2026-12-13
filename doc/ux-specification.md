@@ -168,7 +168,7 @@ The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as i
 
 The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once, and a regional map can be seen whole. The minimap still shows the whole map. The camera's tilt is fixed, and the zoom limits are worked out again when the window changes shape.
 
-The user accepted the Default exaggerations, the Miller projection, the tile zooms, the widest global zoom, the visible north and south edges and the fixed tilt on December 12, 2026. The look of the ground, borders, tint, fog and selection is a proposal until the user accepts it: after trying the map, the user asked for hex edges that are less transparent and not jagged, and for bolder colors, and those were changed. A temporary test panel in the client lets the user switch the map and relief while judging them. It is not part of this specification.
+The user accepted the Default exaggerations, the Miller projection, the tile zooms, the widest global zoom, the visible north and south edges and the fixed tilt on December 12, 2026. The user also accepted the look of the ground, borders, tint, fog and selection, after asking for hex edges that are less transparent and not jagged and for bolder colors, which were changed. A temporary test panel in the client lets the user switch the map and relief while judging them. It is not part of this specification.
 
 ### Build Tab
 
