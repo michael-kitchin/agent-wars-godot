@@ -1,0 +1,367 @@
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json.Nodes;
+using AgentWars.Core.ModelCalls;
+using AgentWars.Core.Tests.Support;
+
+namespace AgentWars.Core.Tests.ModelCalls;
+
+/// <summary>Tests the chat transport against a scripted server.</summary>
+/// <remarks>
+/// <para>Purpose: Ports the transport cases of the reference that do not use its hang simulation, with real sockets.</para>
+/// <para>When to use: Runs with the core tests.</para>
+/// <para>Expected outcome: Each test passes. Limits are 100 to 500 ms, with margins of three times or more.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class ChatTransportTests
+{
+    /// <summary>A made-up key. It is fake and only for tests.</summary>
+    private static readonly ApiKey Key = new("test-key-not-real");
+
+    /// <summary>A reply body that a success carries.</summary>
+    private const string OkBody = "{\"provider\":\"Novita\",\"choices\":[]}";
+
+    /// <summary>Makes limits that tests share the shape of.</summary>
+    private static ModelCallTimings Timings(int requestMs = 5000, int idleMs = 5000, int totalMs = 5000, int retryMs = 10) => new()
+    {
+        Request = TimeSpan.FromMilliseconds(requestMs),
+        ReplyIdle = TimeSpan.FromMilliseconds(idleMs),
+        ReplyTotal = TimeSpan.FromMilliseconds(totalMs),
+        RetryDelay = () => TimeSpan.FromMilliseconds(retryMs),
+    };
+
+    /// <summary>Makes a request body.</summary>
+    private static JsonObject Body(int maxTokens = 4000) => new()
+    {
+        ["model"] = "x/y",
+        ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = "hi" }),
+        ["max_tokens"] = maxTokens,
+    };
+
+    /// <summary>The result of one send, with what the observer saw.</summary>
+    private sealed record Sent(ChatReply Reply, RecordingModelCallObserver Observer, KeyLimits Limits);
+
+    /// <summary>Sends one call through a transport.</summary>
+    private static async Task<Sent> SendAsync(ScriptedModelServer server, ModelCallTimings timings, JsonObject? body = null, KeyLimits? limits = null)
+    {
+        using HttpClient http = OpenRouterHttp.CreateClient();
+        var transport = new ChatTransport(http, new Uri(server.Address, "chat/completions"), timings);
+        var observer = new RecordingModelCallObserver();
+        KeyLimits useLimits = limits ?? new KeyLimits(TimeProvider.System);
+        ChatReply reply = await transport.SendAsync(new ChatCall(Key, useLimits, body ?? Body(), "test", observer), TestContext.Current.CancellationToken);
+        return new Sent(reply, observer, useLimits);
+    }
+
+    /// <summary>A 408 then a 200 takes two attempts and succeeds.</summary>
+    /// <remarks><para>Purpose: Ports the retryable status case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Success, a retried first attempt and the retry line.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task A408ThenA200TakesTwoAttempts()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(ScriptedReply.Text(408, "{}"));
+        server.Enqueue(ScriptedReply.Text(200, OkBody));
+        Sent sent = await SendAsync(server, Timings());
+        Assert.Null(sent.Reply.Error);
+        Assert.Equal(2, server.Requests.Count);
+        Assert.Equal([ModelCallOutcome.Http, ModelCallOutcome.Ok], sent.Observer.Attempts.Select(a => a.Outcome));
+        Assert.Equal([true, false], sent.Observer.Attempts.Select(a => a.IsRetried));
+        Assert.Equal([ModelCallFallback.HttpStatusRetry], sent.Observer.Fallbacks);
+        Assert.Contains("Model call failed with HTTP 408 (attempt 1 of 2). Retrying...", sent.Observer.LineTexts);
+        Assert.Equal("Novita", sent.Observer.Attempts[1].Provider);
+    }
+
+    /// <summary>A 500 is sent once.</summary>
+    /// <remarks><para>Purpose: Ports the not-retried status case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: One request and an API error.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task A500IsSentOnce()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(ScriptedReply.Text(500, "{\"error\":{\"message\":\"boom\",\"metadata\":{\"provider_name\":\"Acme\"}}}"));
+        Sent sent = await SendAsync(server, Timings());
+        Assert.Single(server.Requests);
+        Assert.Equal(500, sent.Reply.Status);
+        Assert.Equal("API error: boom", sent.Reply.Error);
+        Assert.Contains("Model call failed with HTTP 500 (attempt 1 of 2). Not retried.", sent.Observer.LineTexts);
+        Assert.Equal("Acme", sent.Observer.Attempts[0].Provider);
+        Assert.True(sent.Observer.Lines.All(l => l.IsError));
+    }
+
+    /// <summary>A dropped connection then a 200 succeeds.</summary>
+    /// <remarks><para>Purpose: Ports the network retry case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Success after one network attempt.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task ADroppedConnectionThenA200Succeeds()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(new ScriptedReply { DropConnection = true });
+        server.Enqueue(ScriptedReply.Text(200, OkBody));
+        Sent sent = await SendAsync(server, Timings());
+        Assert.Null(sent.Reply.Error);
+        Assert.Equal([ModelCallOutcome.Network, ModelCallOutcome.Ok], sent.Observer.Attempts.Select(a => a.Outcome));
+        Assert.Equal([ModelCallFallback.NetworkRetry], sent.Observer.Fallbacks);
+        Assert.Contains("Model call network error (attempt 1 of 2). Retrying...", sent.Observer.LineTexts);
+    }
+
+    /// <summary>Two network errors give the network error text.</summary>
+    /// <remarks><para>Purpose: Checks the last attempt's wording.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The error after two attempts.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task TwoNetworkErrorsGiveTheNetworkErrorText()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(new ScriptedReply { DropConnection = true });
+        server.Enqueue(new ScriptedReply { DropConnection = true });
+        Sent sent = await SendAsync(server, Timings());
+        Assert.Equal("Model call network error after 2 attempts.", sent.Reply.Error);
+        Assert.Null(sent.Reply.Status);
+        Assert.Contains("Model call network error (attempt 2 of 2). No retries left.", sent.Observer.LineTexts);
+    }
+
+    /// <summary>Missing the request limit before the headers is a timeout.</summary>
+    /// <remarks><para>Purpose: Ports the timeout case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: One request, a timeout, and no retry line.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task MissingTheRequestLimitBeforeTheHeadersIsATimeout()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(new ScriptedReply { NeverAnswer = true });
+        Sent sent = await SendAsync(server, Timings(requestMs: 300));
+        Assert.Single(server.Requests);
+        Assert.Equal("Model call timed out after 0s.", sent.Reply.Error);
+        Assert.Equal(ModelCallOutcome.Timeout, sent.Observer.Attempts.Single().Outcome);
+        Assert.False(sent.Observer.Attempts.Single().IsRetried);
+        Assert.Contains("Model call timed out after 0s (attempt 1 of 2). Not retried.", sent.Observer.LineTexts);
+        Assert.DoesNotContain(sent.Observer.LineTexts, l => l.Contains("Retrying", StringComparison.Ordinal));
+    }
+
+    /// <summary>Missing the request limit while the body still arrives is a timeout.</summary>
+    /// <remarks><para>Purpose: The request limit covers the body.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: One attempt that timed out.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task MissingTheRequestLimitWhileTheBodyArrivesIsATimeout()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(new ScriptedReply
+        {
+            Pieces = [.. Enumerable.Repeat("{\"a\":1}"u8.ToArray(), 6)],
+            PauseBetweenPieces = TimeSpan.FromMilliseconds(150),
+        });
+        Sent sent = await SendAsync(server, Timings(requestMs: 400, idleMs: 3000, totalMs: 5000));
+        Assert.Single(server.Requests);
+        Assert.Equal(ModelCallOutcome.Timeout, sent.Observer.Attempts.Single().Outcome);
+    }
+
+    /// <summary>A body that stops is a stall.</summary>
+    /// <remarks><para>Purpose: Checks the idle limit.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The stall line and no retry.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task ABodyThatStopsIsAStall()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(new ScriptedReply { Pieces = ["{\"a\":"u8.ToArray()], StallAfterPieces = true });
+        Sent sent = await SendAsync(server, Timings(idleMs: 200));
+        Assert.Single(server.Requests);
+        Assert.Equal("Model response stream stalled (attempt 1 of 2). Not retried.", sent.Reply.Error);
+        Assert.Equal(ModelCallOutcome.StreamStall, sent.Observer.Attempts.Single().Outcome);
+    }
+
+    /// <summary>A body that takes longer than the total limit is a stall.</summary>
+    /// <remarks><para>Purpose: Checks the total limit, with a value shorter than the request limit.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: A stall.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task ABodyOverTheTotalLimitIsAStall()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(new ScriptedReply
+        {
+            Pieces = [.. Enumerable.Repeat("{\"a\":1}"u8.ToArray(), 12)],
+            PauseBetweenPieces = TimeSpan.FromMilliseconds(100),
+        });
+        Sent sent = await SendAsync(server, Timings(requestMs: 5000, idleMs: 3000, totalMs: 400));
+        Assert.Equal(ModelCallOutcome.StreamStall, sent.Observer.Attempts.Single().Outcome);
+    }
+
+    /// <summary>A slow body whose pieces keep arriving succeeds.</summary>
+    /// <remarks><para>Purpose: The idle limit restarts after each piece.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Success.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task ASlowBodyWithSteadyPiecesSucceeds()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(new ScriptedReply
+        {
+            Pieces = [.. Encoding.UTF8.GetBytes(OkBody).Chunk(7)],
+            PauseBetweenPieces = TimeSpan.FromMilliseconds(40),
+        });
+        Sent sent = await SendAsync(server, Timings(idleMs: 500));
+        Assert.Null(sent.Reply.Error);
+        Assert.Equal(OkBody, sent.Reply.Body);
+    }
+
+    /// <summary>A 402 resend sends the affordable size and the key remembers it.</summary>
+    /// <remarks><para>Purpose: Checks the credit clamp.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Two requests, the second with 1000 tokens, and only the headroom line.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task A402ResendSendsTheAffordableSize()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(ScriptedReply.Text(402, "{\"error\":{\"message\":\"You requested up to 4000 tokens, but can only afford 1000.\"}}"));
+        server.Enqueue(ScriptedReply.Text(200, OkBody));
+        JsonObject body = Body();
+        Sent sent = await SendAsync(server, Timings(), body);
+        Assert.Null(sent.Reply.Error);
+        Assert.Equal(1000, (int)JsonNode.Parse(server.Requests[1].Body)!["max_tokens"]!);
+        Assert.Equal(4000, (int)body["max_tokens"]!);
+        Assert.Equal(1000, sent.Limits.EffectiveMaxTokens(4000));
+        Assert.Equal(["OpenRouter credit headroom: retrying with max_tokens=1000."], sent.Observer.LineTexts);
+        Assert.Equal([ModelCallFallback.CreditClamp], sent.Observer.Fallbacks);
+        Assert.Equal([true, false], sent.Observer.Attempts.Select(a => a.IsRetried));
+    }
+
+    /// <summary>A 402 resend that times out is attempt 2.</summary>
+    /// <remarks><para>Purpose: Checks the send count in the timeout line.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Attempt 2 of 2 in the line and in the record.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task A402ResendThatTimesOutIsAttemptTwo()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(ScriptedReply.Text(402, "{\"error\":{\"message\":\"can only afford 1000\"}}"));
+        server.Enqueue(new ScriptedReply { NeverAnswer = true });
+        Sent sent = await SendAsync(server, Timings(requestMs: 300));
+        Assert.Equal(2, server.Requests.Count);
+        Assert.Equal(2, sent.Observer.Attempts[1].Attempt);
+        Assert.Equal(ModelCallOutcome.Timeout, sent.Observer.Attempts[1].Outcome);
+        Assert.Contains("Model call timed out after 0s (attempt 2 of 2). Not retried.", sent.Observer.LineTexts);
+    }
+
+    /// <summary>Another call with the key lowers the size before the send.</summary>
+    /// <remarks><para>Purpose: The transport applies what the key knows.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The server sees the lowered size, and the caller's body is unchanged.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task TheKeysLearnedSizeIsAppliedBeforeTheSend()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(ScriptedReply.Text(200, OkBody));
+        var limits = new KeyLimits(TimeProvider.System);
+        limits.NoteAffordableTokens(600);
+        JsonObject body = Body();
+        await SendAsync(server, Timings(), body, limits);
+        Assert.Equal(600, (int)JsonNode.Parse(server.Requests[0].Body)!["max_tokens"]!);
+        Assert.Equal(4000, (int)body["max_tokens"]!);
+    }
+
+    /// <summary>Cancelling during the body ends the call quickly.</summary>
+    /// <remarks><para>Purpose: Checks cancellation in a read.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: An operation cancelled exception and a cancelled attempt.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task CancellingDuringTheBodyEndsQuickly()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(new ScriptedReply { Pieces = ["{\"a\":"u8.ToArray()], StallAfterPieces = true });
+        using var http = OpenRouterHttp.CreateClient();
+        var transport = new ChatTransport(http, new Uri(server.Address, "chat/completions"), Timings());
+        var observer = new RecordingModelCallObserver();
+        using var cancel = new CancellationTokenSource();
+        Task<ChatReply> call = transport.SendAsync(new ChatCall(Key, new KeyLimits(TimeProvider.System), Body(), "test", observer), cancel.Token);
+        await server.WaitForRequestsAsync(1);
+        await cancel.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
+        Assert.Equal(ModelCallOutcome.Cancelled, observer.Attempts.Single().Outcome);
+    }
+
+    /// <summary>Cancelling during the retry delay ends the call at once.</summary>
+    /// <remarks><para>Purpose: Checks cancellation in the delay.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: An exception, and the failed attempt recorded as not retried.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task CancellingDuringTheRetryDelayEndsAtOnce()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(ScriptedReply.Text(408, "{}"));
+        using var http = OpenRouterHttp.CreateClient();
+        var transport = new ChatTransport(http, new Uri(server.Address, "chat/completions"), Timings(retryMs: 60_000));
+        var observer = new RecordingModelCallObserver();
+        using var cancel = new CancellationTokenSource();
+        Task<ChatReply> call = transport.SendAsync(new ChatCall(Key, new KeyLimits(TimeProvider.System), Body(), "test", observer), cancel.Token);
+        await server.WaitForRequestsAsync(1);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+        await cancel.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
+        ModelCallAttempt attempt = observer.Attempts.Single();
+        Assert.Equal(ModelCallOutcome.Http, attempt.Outcome);
+        Assert.False(attempt.IsRetried);
+    }
+
+    /// <summary>A cancelled token sends nothing.</summary>
+    /// <remarks><para>Purpose: Checks the start of a call.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: An exception, no request and no attempt.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task ACancelledTokenSendsNothing()
+    {
+        await using var server = new ScriptedModelServer();
+        using var cancel = new CancellationTokenSource();
+        await cancel.CancelAsync();
+        using var http = OpenRouterHttp.CreateClient();
+        var transport = new ChatTransport(http, new Uri(server.Address, "chat/completions"), Timings());
+        var observer = new RecordingModelCallObserver();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            transport.SendAsync(new ChatCall(Key, new KeyLimits(TimeProvider.System), Body(), "test", observer), cancel.Token));
+        Assert.Empty(server.Requests);
+        Assert.Empty(observer.Attempts);
+    }
+
+    /// <summary>A gzip reply is decoded.</summary>
+    /// <remarks><para>Purpose: Checks decompression.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The original text.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task AGzipReplyIsDecoded()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(new ScriptedReply { Headers = [new("Content-Encoding", "gzip")], Pieces = [.. Gzip(OkBody).Chunk(10)] });
+        Sent sent = await SendAsync(server, Timings());
+        Assert.Equal(OkBody, sent.Reply.Body);
+    }
+
+    /// <summary>A damaged gzip reply is a network error.</summary>
+    /// <remarks><para>Purpose: Checks the invalid data case.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: Two network attempts and the network error text.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task ADamagedGzipReplyIsANetworkError()
+    {
+        await using var server = new ScriptedModelServer();
+        var damaged = new ScriptedReply { Headers = [new("Content-Encoding", "gzip")], Pieces = ["this is not gzip data at all"u8.ToArray()] };
+        server.Enqueue(damaged);
+        server.Enqueue(damaged);
+        Sent sent = await SendAsync(server, Timings());
+        Assert.Equal("Model call network error after 2 attempts.", sent.Reply.Error);
+    }
+
+    /// <summary>A character split between two pieces stays whole.</summary>
+    /// <remarks><para>Purpose: Decoding happens after the last piece.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The accented letter is intact.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task ACharacterSplitBetweenPiecesStaysWhole()
+    {
+        await using var server = new ScriptedModelServer();
+        byte[] all = Encoding.UTF8.GetBytes("{\"x\":\"café\"}");
+        int cut = Array.IndexOf(all, (byte)0xC3) + 1;
+        server.Enqueue(new ScriptedReply { Pieces = [all[..cut], all[cut..]] });
+        Sent sent = await SendAsync(server, Timings());
+        Assert.Equal("{\"x\":\"café\"}", sent.Reply.Body);
+    }
+
+    /// <summary>A chat request carries the headers of the reference.</summary>
+    /// <remarks><para>Purpose: Checks the headers on the wire.</para><para>When to use: Runs with the core tests.</para><para>Expected outcome: The six headers, a plain JSON content type and the right path.</para><para>Exceptions: None.</para></remarks>
+    [Fact]
+    public async Task ARequestCarriesTheReferenceHeaders()
+    {
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(ScriptedReply.Text(200, OkBody));
+        await SendAsync(server, Timings());
+        CapturedRequest request = server.Requests.Single();
+        Assert.Equal("POST", request.Method);
+        Assert.Equal("/chat/completions", request.Path);
+        Assert.Equal("application/json", request.Headers["Content-Type"]);
+        Assert.Equal("Bearer test-key-not-real", request.Headers["Authorization"]);
+        Assert.Equal("gzip, deflate, br, identity", request.Headers["Accept-Encoding"]);
+        Assert.Equal("https://github.com/michael-kitchin/agent-wars", request.Headers["HTTP-Referer"]);
+        Assert.Equal("Agent Wars", request.Headers["X-OpenRouter-Title"]);
+        Assert.Equal("game", request.Headers["X-OpenRouter-Categories"]);
+        Assert.False(request.Headers.ContainsKey("Cookie"));
+    }
+
+    /// <summary>Compresses a text with gzip.</summary>
+    private static byte[] Gzip(string text)
+    {
+        using var output = new MemoryStream();
+        using (var zip = new GZipStream(output, CompressionLevel.Fastest, leaveOpen: true))
+        {
+            zip.Write(Encoding.UTF8.GetBytes(text));
+        }
+
+        return output.ToArray();
+    }
+}

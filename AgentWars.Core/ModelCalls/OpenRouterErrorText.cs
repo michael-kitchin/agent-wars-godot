@@ -103,19 +103,25 @@ public static partial class OpenRouterErrorText
             : null;
     }
 
-    /// <summary>Reads the name of the provider from a failed reply.</summary>
+    /// <summary>Reads the name of the provider from a reply.</summary>
     /// <remarks>
-    /// <para>Purpose: Reports who refused, in the attempt record.</para>
-    /// <para>When to use: On a reply that is not 2xx.</para>
-    /// <para>Expected outcome: <c>error.metadata.provider_name</c> when it is text, otherwise null.</para>
+    /// <para>Purpose: Reports who answered or refused, in the attempt record.</para>
+    /// <para>When to use: On any reply body.</para>
+    /// <para>Expected outcome: <c>provider</c> for a success, or <c>error.metadata.provider_name</c> for a failure, when it is text. Otherwise null.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="body">The reply body.</param>
-    public static string? ErrorProvider(string body)
+    /// <param name="isSuccess">Whether the status was 2xx.</param>
+    public static string? ProviderOf(string body, bool isSuccess)
     {
-        GameLog.Trace("Reading the error provider from a body of {0} characters", body.Length);
-        return Read(body, root => Text(Child(Child(Child(root, "error"), "metadata"), "provider_name")));
+        GameLog.Trace("Reading the provider from a body of {0} characters", body.Length);
+        return Read(body, root => isSuccess
+            ? Name(Child(root, "provider"))
+            : Name(Child(Child(Child(root, "error"), "metadata"), "provider_name")));
     }
+
+    /// <summary>Gives a string value as it is, or null for any other kind of value.</summary>
+    private static string? Name(JsonElement element) => element.ValueKind == JsonValueKind.String ? element.GetString() : null;
 
     /// <summary>Reads <c>error.message</c>, trimmed.</summary>
     /// <remarks>
