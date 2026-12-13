@@ -26,7 +26,7 @@ internal readonly record struct GoldenPoint(LatLng Point, HexCell Cell);
 /// <para>Expected outcome: Counts, with the first mismatches in <paramref name="Wrong"/>.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Points">All candidate points.</param>
+/// <param name="Points">The golden points that lie on the map.</param>
 /// <param name="PointsChecked">The points that were checked.</param>
 /// <param name="TiltedRays">The tilted rays aimed at checked points.</param>
 /// <param name="TiltedKept">The tilted rays that were not left out.</param>
@@ -48,7 +48,7 @@ internal sealed record PickingCounts(int Points, int PointsChecked, int TiltedRa
 
 /// <summary>Aims rays at a surface and compares the picked hex with the golden hex.</summary>
 /// <remarks>
-/// <para>Purpose: For each point, aims at the ground there from straight above and from four sides at a tilt of 55 degrees. A tilted ray that a ridge stops is left out, found by comparing its hit with the point. A ray from above is never left out. The picked cell and the cell in the surface's cell numbers must both equal the golden cell. Points within about one texel of a cell edge are left out.</para>
+/// <para>Purpose: For each point, aims at the ground there from straight above, and from four sides at the two angles of <see cref="ViewAngles"/>. A tilted ray that a ridge stops is left out, found by comparing its hit with the point. A ray from above is never left out. The picked cell and the cell in the surface's cell numbers must both equal the golden cell. Points within one texel of a cell edge are left out. That distance is measured from the point itself, not from its texel's center, so no other point is left out.</para>
 /// <para>When to use: By <see cref="PickingGoldenTests"/>.</para>
 /// <para>Expected outcome: Counts and any mismatches.</para>
 /// <para>Exceptions: None.</para>
@@ -57,21 +57,21 @@ internal static class PickingChecker
 {
     /// <summary>The distance in texels below which a point counts as on a cell edge.</summary>
     /// <remarks>
-    /// <para>Purpose: A texel center near an edge may belong to the neighbour, so such points are left out.</para>
+    /// <para>Purpose: A texel's center is up to 0.71 texels from a point in it, so a point nearer to an edge than that can share its texel with the neighbor. A point that is a whole texel away never does.</para>
     /// <para>When to use: By <see cref="Run"/>.</para>
-    /// <para>Expected outcome: 1.5.</para>
+    /// <para>Expected outcome: 1.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private const double EdgeTexels = 1.5;
+    private const double EdgeTexels = 1.0;
 
-    /// <summary>The tilt of the slanted rays from the vertical, in degrees.</summary>
+    /// <summary>The angles between the slanted rays and the ground, in degrees.</summary>
     /// <remarks>
-    /// <para>Purpose: The plan's tilt.</para>
+    /// <para>Purpose: The camera's tilt, which is the ray through the middle of the screen, and the shallowest ray of the view, through the middle of its top edge.</para>
     /// <para>When to use: By <see cref="Run"/>.</para>
-    /// <para>Expected outcome: 55.</para>
+    /// <para>Expected outcome: 55 and 32.5.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private const double TiltDegrees = 55.0;
+    private static readonly ImmutableArray<double> ViewAngles = [CameraPose.TiltDegrees, CameraPose.TiltDegrees - (CameraPose.FieldOfViewDegrees / 2.0)];
 
     /// <summary>Builds the surface of a map in a projection from the committed pack.</summary>
     /// <remarks>
@@ -99,27 +99,32 @@ internal static class PickingChecker
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="ground">The drawn ground at the exaggeration.</param>
-    /// <param name="points">The golden points.</param>
-    public static PickingCounts Run(DrawnGround ground, IReadOnlyList<GoldenPoint> points)
+    /// <param name="candidates">The golden points, which may hold points that are not on the map.</param>
+    public static PickingCounts Run(DrawnGround ground, IReadOnlyList<GoldenPoint> candidates)
     {
         MapSurface surface = ground.Surface;
         SurfaceFrame frame = surface.Frame;
         var picker = new SurfacePicker(surface);
-        double tilt = TiltDegrees * Math.PI / 180.0;
-        double horizontal = Math.Sin(tilt);
-        double vertical = -Math.Cos(tilt);
-        (double X, double Z)[] sides = [(horizontal, 0), (-horizontal, 0), (0, horizontal), (0, -horizontal)];
+        (double X, double Y, double Z)[] directions = [.. ViewAngles.SelectMany(angle =>
+        {
+            double across = Math.Cos(angle * Math.PI / 180.0);
+            double down = -Math.Sin(angle * Math.PI / 180.0);
+            return new[] { (across, down, 0.0), (-across, down, 0.0), (0.0, down, across), (0.0, down, -across) };
+        })];
+        int points = 0;
         int checkedPoints = 0;
         int tiltedRays = 0;
         int tiltedKept = 0;
         int aboveRays = 0;
         List<string> wrong = [];
-        foreach (GoldenPoint golden in points)
+        foreach (GoldenPoint golden in candidates)
         {
-            if (Math.Abs(golden.Point.Latitude) > frame.Projection.MaxAbsLatitude - 0.01 || !surface.Cells.Contains(golden.Cell))
+            if (Math.Abs(golden.Point.Latitude) > frame.Projection.MaxAbsLatitude || !surface.Cells.Contains(golden.Cell))
             {
                 continue;
             }
+
+            points++;
 
             TexelPoint texel = frame.TexelAt(golden.Point);
             int column = (int)Math.Floor(texel.Column);
@@ -130,7 +135,7 @@ internal static class PickingChecker
             }
 
             column = frame.Wraps ? ((column % frame.Columns) + frame.Columns) % frame.Columns : column;
-            if (column < 0 || column >= frame.Columns || surface.BorderAt(column, row) <= BorderDistanceGrid.Encode(EdgeTexels))
+            if (column < 0 || column >= frame.Columns || BorderDistanceGrid.DistanceFromEdge(frame, golden.Cell, golden.Point) <= EdgeTexels)
             {
                 continue;
             }
@@ -143,7 +148,6 @@ internal static class PickingChecker
 
             WorldPoint world = frame.WorldAt(golden.Point);
             double height = ground.HeightAt(world.X, world.Z);
-            double reach = (ground.MaxHeight + 50.0 - height) / -vertical;
             aboveRays++;
             HexCell? straight = picker.CellAt(ground, new GroundRayStart(world.X, ground.MaxHeight + 50.0, world.Z, 0, -1, 0));
             if (straight != golden.Cell)
@@ -151,10 +155,11 @@ internal static class PickingChecker
                 wrong.Add($"above {golden.Point}: {straight} not {golden.Cell}");
             }
 
-            foreach ((double sideX, double sideZ) in sides)
+            foreach ((double dx, double dy, double dz) in directions)
             {
                 tiltedRays++;
-                var start = new GroundRayStart(world.X - (sideX * reach), ground.MaxHeight + 50.0, world.Z - (sideZ * reach), sideX, vertical, sideZ);
+                double reach = (ground.MaxHeight + 50.0 - height) / -dy;
+                var start = new GroundRayStart(world.X - (dx * reach), ground.MaxHeight + 50.0, world.Z - (dz * reach), dx, dy, dz);
                 GroundHit? hit = GroundRay.Cast(ground, start);
                 if (hit is not GroundHit found || Math.Abs(found.X - world.X) > 1e-3 || Math.Abs(found.Z - world.Z) > 1e-3)
                 {
@@ -170,7 +175,7 @@ internal static class PickingChecker
             }
         }
 
-        return new PickingCounts(points.Count, checkedPoints, tiltedRays, tiltedKept, aboveRays, [.. wrong.Take(10)]);
+        return new PickingCounts(points, checkedPoints, tiltedRays, tiltedKept, aboveRays, [.. wrong.Take(10)]);
     }
 
     /// <summary>Collects the golden points of a resolution from the recorded lookups.</summary>

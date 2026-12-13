@@ -49,8 +49,7 @@ public sealed class CameraTests
     /// <para>Expected outcome: A wrapping frame at zoom 5.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="projection">The projection.</param>
-    private SurfaceFrame GlobalFrame(IMapProjection projection) => SurfaceFrames.ForMap(_maps.Map("global"), projection, 5);
+    private SurfaceFrame GlobalFrame() => SurfaceFrames.ForMap(_maps.Map("global"), new MillerProjection(), 5);
 
     /// <summary>Checks that the 16 columns cover a pose's footprint with room to spare.</summary>
     /// <remarks>
@@ -174,7 +173,7 @@ public sealed class CameraTests
     [Fact]
     public void GlobalLimitMatchesThePlannedNumbers()
     {
-        SurfaceFrame frame = GlobalFrame(new MillerProjection());
+        SurfaceFrame frame = GlobalFrame();
         foreach ((double aspect, double share) in new[] { (16.0 / 9.0, 0.43), (4.0 / 3.0, 0.55), (21.0 / 9.0, 0.33), (9.0 / 16.0, 0.74) })
         {
             double ratio = new CameraLimits(frame.WorldWidth, frame.WorldDepth, wraps: true, aspect).MaxDistance / frame.WorldWidth;
@@ -192,20 +191,17 @@ public sealed class CameraTests
     [Fact]
     public void ColumnsCoverTheFootprintEverywhere()
     {
-        foreach (IMapProjection projection in new IMapProjection[] { new MillerProjection() })
+        SurfaceFrame frame = GlobalFrame();
+        double width = frame.WorldWidth;
+        foreach (double aspect in Aspects)
         {
-            SurfaceFrame frame = GlobalFrame(projection);
-            double width = frame.WorldWidth;
-            foreach (double aspect in Aspects)
+            var limits = new CameraLimits(width, frame.WorldDepth, wraps: true, aspect);
+            foreach (double target in new[] { -(width / 2.0), -(width / 2.0) + 1, -(width / 4.0), -0.5, 0, 0.5, width / 4.0, (width / 2.0) - 1, (width / 2.0) - 0.001 })
             {
-                var limits = new CameraLimits(width, frame.WorldDepth, wraps: true, aspect);
-                foreach (double target in new[] { -(width / 2.0), -(width / 2.0) + 1, -(width / 4.0), -0.5, 0, 0.5, width / 4.0, (width / 2.0) - 1, (width / 2.0) - 0.001 })
+                for (double turn = 0; turn < 360; turn += 15)
                 {
-                    for (double turn = 0; turn < 360; turn += 15)
-                    {
-                        var pose = new CameraPose(target, 0, limits.MaxDistance, turn);
-                        AssertCovered(frame, pose, aspect);
-                    }
+                    var pose = new CameraPose(target, 0, limits.MaxDistance, turn);
+                    AssertCovered(frame, pose, aspect);
                 }
             }
         }
@@ -221,7 +217,7 @@ public sealed class CameraTests
     [Fact]
     public void ShapeChangesStayCovered()
     {
-        SurfaceFrame frame = GlobalFrame(new MillerProjection());
+        SurfaceFrame frame = GlobalFrame();
         foreach (double from in Aspects)
         {
             foreach (double to in Aspects)
@@ -257,6 +253,27 @@ public sealed class CameraTests
                 Assert.All(corners, corner => Assert.True(Inside(at, corner, 1e-6), $"{width}x{depth} at {aspect}: {corner} is out of view"));
                 Assert.Contains(corners, corner => !Inside(tight, corner, 0.0));
             }
+        }
+    }
+
+    /// <summary>The farthest distance is the farthest corner, grows with the distance and ignores the turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The far plane of the camera follows this value, and a fixed far plane lost ground at the widest view of Eastern Europe in a tall window.</para>
+    /// <para>When to use: Run after a change to the footprint.</para>
+    /// <para>Expected outcome: Equal to the distance to the farthest corner, in proportion to the distance, and above the distance itself.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void FarthestDistanceFollowsTheFootprint()
+    {
+        foreach (double aspect in Aspects)
+        {
+            var pose = new CameraPose(300, -200, 100, 70);
+            (double x, double y, double z) = pose.Position();
+            double expected = CameraFootprint.Corners(pose, aspect).Max(corner => Math.Sqrt(Math.Pow(corner.X - x, 2) + (y * y) + Math.Pow(corner.Z - z, 2)));
+            Assert.Equal(expected, CameraFootprint.FarthestDistance(100, aspect), 6);
+            Assert.Equal(CameraFootprint.FarthestDistance(100, aspect) * 3.0, CameraFootprint.FarthestDistance(300, aspect), 6);
+            Assert.True(CameraFootprint.FarthestDistance(100, aspect) > 100);
         }
     }
 

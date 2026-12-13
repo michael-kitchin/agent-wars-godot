@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Terrain;
 
 namespace AgentWars.Presentation.Map;
 
@@ -164,9 +165,9 @@ public sealed class SampleBoard
 
     /// <summary>Gives the steep and flat test hexes of a map.</summary>
     /// <remarks>
-    /// <para>Purpose: Western Europe has the Alps (831f9dfffffffff) and the Netherlands (831969fffffffff), and the global map has the Himalaya (813c3ffffffffff) and the Congo (816abffffffffff).</para>
-    /// <para>When to use: By <see cref="CoinsFor"/>.</para>
-    /// <para>Expected outcome: Hexes that are on the map, or the map's first two hexes for another map.</para>
+    /// <para>Purpose: Western Europe has the Alps (831f9dfffffffff) and the Netherlands (831969fffffffff), and the global map has the Himalaya (813c3ffffffffff) and the Congo (816abffffffffff). Any other map uses its first mountain hex and its first plains hex.</para>
+    /// <para>When to use: By <see cref="CoinsFor"/>, and for the steep and flat places of the test panel.</para>
+    /// <para>Expected outcome: Two hexes that are on the map. A map with no mountains or no plains gives its first or last hex instead.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The map.</param>
@@ -174,7 +175,14 @@ public sealed class SampleBoard
     {
         HexCell steep = HexCell.Parse(map.Profile.Resolutions.Strategic == 3 ? "831f9dfffffffff" : "813c3ffffffffff");
         HexCell flat = HexCell.Parse(map.Profile.Resolutions.Strategic == 3 ? "831969fffffffff" : "816abffffffffff");
-        return map.Hexes.ContainsKey(steep) && map.Hexes.ContainsKey(flat) ? (steep, flat) : (map.Hexes.Keys.First(), map.Hexes.Keys.Last());
+        if (map.Hexes.ContainsKey(steep) && map.Hexes.ContainsKey(flat))
+        {
+            return (steep, flat);
+        }
+
+        StrategicHex? mountain = map.Hexes.Values.FirstOrDefault(hex => hex.Terrain == TerrainKind.Mountain);
+        StrategicHex? plains = map.Hexes.Values.FirstOrDefault(hex => hex.Terrain == TerrainKind.Plains);
+        return (mountain?.Cell ?? map.Hexes.Keys.First(), plains?.Cell ?? map.Hexes.Keys.Last());
     }
 
     /// <summary>Gives the sample coins of a map.</summary>
@@ -227,26 +235,20 @@ public sealed class SampleBoard
     private static ImmutableArray<HexCell> RouteFor(GameMap map)
     {
         int resolution = map.Profile.Resolutions.Strategic;
-        HexCell from;
-        HexCell to;
-        if (resolution == 1)
+        (LatLng start, LatLng end) = map.Profile.IsGlobal
+            ? (new LatLng(36.0, 138.0), new LatLng(37.0, -122.0))
+            : (new LatLng(50.1, 8.7), new LatLng(41.9, 12.5));
+        HexCell from = HexGrid.CellAt(start, resolution);
+        HexCell to = HexGrid.CellAt(end, resolution);
+        if (!map.Hexes.ContainsKey(from) || !map.Hexes.ContainsKey(to))
         {
-            from = HexGrid.CellAt(new LatLng(36.0, 138.0), resolution);
-            to = HexGrid.CellAt(new LatLng(37.0, -122.0), resolution);
-        }
-        else if (resolution == 3)
-        {
-            from = HexGrid.CellAt(new LatLng(50.1, 8.7), resolution);
-            to = HexGrid.CellAt(new LatLng(41.9, 12.5), resolution);
-        }
-        else if (map.Homes.Length > 1 && map.Homes[0].Hexes.Length > 0 && map.Homes[1].Hexes.Length > 0)
-        {
+            if (map.Homes.Length < 2 || map.Homes[0].Hexes.Length == 0 || map.Homes[1].Hexes.Length == 0)
+            {
+                return [];
+            }
+
             from = map.Homes[0].Hexes[0];
             to = map.Homes[1].Hexes[0];
-        }
-        else
-        {
-            return [];
         }
 
         ImmutableArray<HexCell>? path = HexRange.Path(from, to);

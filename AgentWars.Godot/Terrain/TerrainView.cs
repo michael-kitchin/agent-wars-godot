@@ -15,7 +15,7 @@ public sealed partial class TerrainView : Node3D
 {
     /// <summary>The number of columns, and of chunks in each column.</summary>
     /// <remarks>
-    /// <para>Purpose: The plan splits the mesh 16 by 16.</para>
+    /// <para>Purpose: The mesh is split 16 by 16, so that Godot can skip the parts that are off the screen.</para>
     /// <para>When to use: By the build.</para>
     /// <para>Expected outcome: 16.</para>
     /// <para>Exceptions: None.</para>
@@ -188,16 +188,6 @@ public sealed partial class TerrainView : Node3D
             }
         }
     }
-
-    /// <summary>Gives the current X offset of a column.</summary>
-    /// <remarks>
-    /// <para>Purpose: Layers that are not children of a column use it to follow the ground.</para>
-    /// <para>When to use: After <see cref="PlaceColumns"/>.</para>
-    /// <para>Expected outcome: A multiple of the world width.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="index">The column index.</param>
-    public double OffsetOf(int index) => _offsets[index];
 
     /// <summary>Sets the custom box of every chunk to its raised height range.</summary>
     /// <remarks>

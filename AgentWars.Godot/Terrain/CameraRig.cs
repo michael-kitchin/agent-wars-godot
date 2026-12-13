@@ -21,7 +21,7 @@ internal readonly record struct CameraState(double WorldWidth, double WorldDepth
 /// <remarks>
 /// <para>Purpose: Applies a <see cref="CameraPose"/> to a <c>Camera3D</c> and changes it from input: the wheel zooms, dragging with the left button pans so that the grabbed ground point stays under the pointer (on the plane at height 0), Q and E rotate while held, and Home resets. A press that moves less than 5 pixels is a click. The limits are worked out again whenever the viewport changes shape, and the distance is brought inside them in the same frame.</para>
 /// <para>When to use: Add one under the map view, call <see cref="Configure"/> after a map loads, and read <see cref="Pose"/> and <see cref="Aspect"/> each frame.</para>
-/// <para>Expected outcome: The camera looks at the target from the pose's distance at a tilt of 55 degrees, with a near plane of 1 unit and a far plane of 1,500.</para>
+/// <para>Expected outcome: The camera looks at the target from the pose's distance at a tilt of 55 degrees, with a near plane of 1 unit and a far plane just beyond the farthest ground in view.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed partial class CameraRig : Node3D
@@ -134,34 +134,16 @@ public sealed partial class CameraRig : Node3D
     /// </remarks>
     public double Aspect => _aspect;
 
-    /// <summary>The limits now, or null before a map is set.</summary>
-    /// <remarks>
-    /// <para>Purpose: Read by tests and the panel.</para>
-    /// <para>When to use: After <see cref="Configure"/>.</para>
-    /// <para>Expected outcome: The limits.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public CameraLimits? Limits => _limits;
-
-    /// <summary>The camera node, for projecting rays.</summary>
-    /// <remarks>
-    /// <para>Purpose: Layers that need the engine camera read it here.</para>
-    /// <para>When to use: After the node is ready.</para>
-    /// <para>Expected outcome: The camera.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public Camera3D Camera => _camera;
-
     /// <summary>Creates the camera.</summary>
     /// <remarks>
-    /// <para>Purpose: A vertical field of view of 45 degrees, a near plane of 1 unit and a far plane of 1,500, which covers the farthest ground at the widest distance in any window shape.</para>
+    /// <para>Purpose: A vertical field of view of 45 degrees and a near plane of 1 unit. The far plane is set by <see cref="Apply"/>.</para>
     /// <para>When to use: Called by the engine.</para>
     /// <para>Expected outcome: A current camera under this node.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public override void _Ready()
     {
-        _camera = new Camera3D { Name = "Camera", Near = 1f, Far = 1500f, Fov = (float)CameraPose.FieldOfViewDegrees, KeepAspect = Camera3D.KeepAspectEnum.Height, Current = true };
+        _camera = new Camera3D { Name = "Camera", Near = 1f, Fov = (float)CameraPose.FieldOfViewDegrees, KeepAspect = Camera3D.KeepAspectEnum.Height, Current = true };
         AddChild(_camera);
     }
 
@@ -258,7 +240,7 @@ public sealed partial class CameraRig : Node3D
             pose = pose.Rotated(turn * TurnSpeed * delta);
         }
 
-        if (pose != Pose)
+        if (pose != Pose || Math.Abs(previous - _aspect) > 1e-9)
         {
             Apply(pose);
         }
@@ -294,7 +276,7 @@ public sealed partial class CameraRig : Node3D
                 HandleDrag(motion, start);
                 break;
             case InputEventKey { Pressed: true, Keycode: Key.Home }:
-                Apply(_home);
+                Apply(_home.WithDistance(_home.Distance, _limits).ClampedTo(_limits));
                 break;
             default:
                 break;
@@ -399,7 +381,7 @@ public sealed partial class CameraRig : Node3D
 
     /// <summary>Applies a pose to the camera node.</summary>
     /// <remarks>
-    /// <para>Purpose: Moves the camera to the pose's position and looks at the target.</para>
+    /// <para>Purpose: Moves the camera to the pose's position, looks at the target, and puts the far plane 10 percent beyond the farthest corner of the view, so the widest view of any map in any window shape is drawn to its edge.</para>
     /// <para>When to use: After every change of the pose.</para>
     /// <para>Expected outcome: <see cref="Pose"/> equals the pose.</para>
     /// <para>Exceptions: None.</para>
@@ -411,5 +393,6 @@ public sealed partial class CameraRig : Node3D
         (double x, double y, double z) = pose.Position();
         _camera.Position = new Vector3((float)x, (float)y, (float)z);
         _camera.LookAt(new Vector3((float)pose.TargetX, 0f, (float)pose.TargetZ), Vector3.Up);
+        _camera.Far = (float)(CameraFootprint.FarthestDistance(pose.Distance, _aspect) * 1.1);
     }
 }

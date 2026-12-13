@@ -79,26 +79,6 @@ internal static class MapLoader
         }
     }
 
-    /// <summary>Reads a hex from option text.</summary>
-    /// <remarks>
-    /// <para>Purpose: One place that turns H3 text into a cell without throwing.</para>
-    /// <para>When to use: For the select and battle options.</para>
-    /// <para>Expected outcome: The cell, or null when the text is not a hex.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="text">The H3 text.</param>
-    public static HexCell? TryParseCell(string text)
-    {
-        try
-        {
-            return HexCell.Parse(text);
-        }
-        catch (ArgumentException)
-        {
-            return null;
-        }
-    }
-
     /// <summary>Turns a relief name into the setting.</summary>
     /// <remarks>
     /// <para>Purpose: The launch option holds text.</para>
@@ -130,15 +110,37 @@ internal static class MapLoader
             return ((0.0, 0.0), null);
         }
 
-        try
-        {
-            HexCell cell = HexCell.Parse(look);
-            WorldPoint point = frame.WorldAt(HexGrid.Center(cell));
-            return ((point.X, point.Z), null);
-        }
-        catch (ArgumentException)
+        if (HexCell.TryParse(look) is not HexCell cell)
         {
             return ((0.0, 0.0), $"The look option '{look}' is not a hex.");
         }
+
+        WorldPoint point = frame.WorldAt(HexGrid.Center(cell));
+        return ((point.X, point.Z), null);
+    }
+
+    /// <summary>Disposes the open packs once no worker reads them.</summary>
+    /// <remarks>
+    /// <para>Purpose: A load or a battle that is still running may be reading a pack when the map leaves the screen. The main thread must not wait for it.</para>
+    /// <para>When to use: When the map view closes, after the loads are cancelled.</para>
+    /// <para>Expected outcome: Returns at once. The pack on screen, and that of a load that finished late, are disposed after both workers end, whether they succeed, fail or are cancelled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="loaded">The map on screen, or null.</param>
+    /// <param name="load">The running map load, or null.</param>
+    /// <param name="battleLoad">The running battle load, or null.</param>
+    public static void DisposeWhenIdle(LoadedMap? loaded, Task<LoadedMap?>? load, Task? battleLoad)
+    {
+        Task?[] workers = [load, battleLoad];
+        _ = Task.WhenAll(workers.OfType<Task>()).ContinueWith(
+            _ =>
+            {
+                loaded?.Pack.Dispose();
+                if (load is { IsCompletedSuccessfully: true })
+                {
+                    load.Result?.Pack.Dispose();
+                }
+            },
+            TaskScheduler.Default);
     }
 }

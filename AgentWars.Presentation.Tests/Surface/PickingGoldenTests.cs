@@ -6,7 +6,7 @@ namespace AgentWars.Presentation.Tests.Surface;
 
 /// <summary>Checks picking on the raised ground against the reference's recorded hex lookups.</summary>
 /// <remarks>
-/// <para>Purpose: Each point is aimed at from above and from four sides at 55 degrees, on the real surface at the Default and High exaggeration. The picked hex and the hex in the cell numbers must equal the recorded hex. The recorded values are never changed to make a test pass.</para>
+/// <para>Purpose: Each point is aimed at from above and from four sides at the camera's tilt and at the shallowest angle of its view, on the real surface at the Default and High exaggeration. The picked hex and the hex in the cell numbers must equal the recorded hex. The recorded values are never changed to make a test pass.</para>
 /// <para>When to use: Runs with the presentation tests. The global surfaces are large, so each test builds one, checks it, and lets it go.</para>
 /// <para>Expected outcome: No mismatches, at least 85 percent of the points checked and at least 80 percent of the tilted rays kept.</para>
 /// <para>Exceptions: None.</para>

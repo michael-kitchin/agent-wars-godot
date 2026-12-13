@@ -34,25 +34,6 @@ public sealed class SurfaceFrameTests
     /// <param name="maps">The fixture.</param>
     public SurfaceFrameTests(MapFixture maps) => _maps = maps;
 
-    /// <summary>Gives the projections that the map can use.</summary>
-    /// <remarks>
-    /// <para>Purpose: Runs a test in both.</para>
-    /// <para>When to use: As member data.</para>
-    /// <para>Expected outcome: Miller.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public static TheoryData<string> ProjectionNames => ["miller"];
-
-    /// <summary>Makes a projection from its name.</summary>
-    /// <remarks>
-    /// <para>Purpose: Lets a theory pass a plain string.</para>
-    /// <para>When to use: In the tests below.</para>
-    /// <para>Expected outcome: The projection.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="name">The name, <c>miller</c>.</param>
-    internal static IMapProjection Named(string name) => name == "miller" ? new MillerProjection() : throw new ArgumentOutOfRangeException(nameof(name));
-
     /// <summary>The scale gives about 10 units for the average hex width at each resolution.</summary>
     /// <remarks>
     /// <para>Purpose: Units per kilometer is 10 divided by the width.</para>
@@ -92,14 +73,12 @@ public sealed class SurfaceFrameTests
     /// <para>Expected outcome: The same point within 1e-6 degrees, in Miller and on a regional and the global frame.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="name">The projection name.</param>
-    [Theory]
-    [MemberData(nameof(ProjectionNames))]
-    public void ConversionsRoundTrip(string name)
+    [Fact]
+    public void ConversionsRoundTrip()
     {
         foreach (string mapId in new[] { "global", "western_europe" })
         {
-            SurfaceFrame frame = SurfaceFrames.ForMap(_maps.Map(mapId), Named(name), 5);
+            SurfaceFrame frame = SurfaceFrames.ForMap(_maps.Map(mapId), new MillerProjection(), 5);
             LatLng start = mapId == "global" ? new LatLng(-33.5, 151.2) : new LatLng(48.2, 8.7);
             TexelPoint texel = frame.TexelAt(start);
             LatLng viaTexel = frame.LatLngAt(texel.Column, texel.Row);
@@ -119,12 +98,10 @@ public sealed class SurfaceFrameTests
     /// <para>Expected outcome: Texel columns that differ by about one degree's worth, and exact longitudes back.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="name">The projection name.</param>
-    [Theory]
-    [MemberData(nameof(ProjectionNames))]
-    public void AustraliaAndNewZealandCrossTheAntimeridian(string name)
+    [Fact]
+    public void AustraliaAndNewZealandCrossTheAntimeridian()
     {
-        SurfaceFrame frame = SurfaceFrames.ForMap(_maps.Map("australia_new_zealand"), Named(name), 5);
+        SurfaceFrame frame = SurfaceFrames.ForMap(_maps.Map("australia_new_zealand"), new MillerProjection(), 5);
         Assert.False(frame.Wraps);
         TexelPoint west = frame.TexelAt(new LatLng(-40, 179));
         TexelPoint east = frame.TexelAt(new LatLng(-40, -179));
@@ -142,12 +119,10 @@ public sealed class SurfaceFrameTests
     /// <para>Expected outcome: A width of at most 360 degrees and rows inside the projection's limit.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="name">The projection name.</param>
-    [Theory]
-    [MemberData(nameof(ProjectionNames))]
-    public void EasternEuropeIsAtMostATurnWide(string name)
+    [Fact]
+    public void EasternEuropeIsAtMostATurnWide()
     {
-        IMapProjection projection = Named(name);
+        var projection = new MillerProjection();
         SurfaceFrame frame = SurfaceFrames.ForMap(_maps.Map("eastern_europe"), projection, 5);
         double widthDegrees = frame.Columns * frame.TexelSize * 180.0 / Math.PI;
         Assert.InRange(widthDegrees, 300.0, 360.0 + 0.1);
@@ -156,6 +131,28 @@ public sealed class SurfaceFrameTests
         double bottom = frame.LatLngAt(0, frame.Rows).Latitude;
         Assert.True(top <= projection.MaxAbsLatitude + 1e-9);
         Assert.True(bottom >= -projection.MaxAbsLatitude - 1e-9);
+    }
+
+    /// <summary>Every hex of Eastern Europe has its center in the frame, the one that holds the pole included.</summary>
+    /// <remarks>
+    /// <para>Purpose: The camera box stops at 85 degrees, so a frame made from it alone leaves the polar hex out, where it can be neither seen nor clicked.</para>
+    /// <para>When to use: Run after a change to the frame's latitudes.</para>
+    /// <para>Expected outcome: Each center is on a row and a column of the frame, and the north edge is the pole.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EasternEuropeHoldsItsPolarHex()
+    {
+        GameMap map = _maps.Map("eastern_europe");
+        SurfaceFrame frame = SurfaceFrames.ForMap(map, new MillerProjection(), 5);
+        Assert.Contains(HexGrid.CellAt(new LatLng(90, 0), map.Profile.Resolutions.Strategic), map.Hexes.Keys);
+        Assert.Equal(90.0, frame.LatLngAt(0, 0).Latitude, 6);
+        Assert.All(map.Hexes.Keys, cell =>
+        {
+            TexelPoint center = frame.TexelAt(HexGrid.Center(cell));
+            Assert.InRange(center.Row, 0.0, frame.Rows);
+            Assert.InRange(center.Column, 0.0, frame.Columns);
+        });
     }
 
     /// <summary>A battle hex is about as wide near 60 degrees as near the equator.</summary>
@@ -178,18 +175,16 @@ public sealed class SurfaceFrameTests
     /// <remarks>
     /// <para>Purpose: The world unit is a tenth of the average hex width, on a global and on a regional frame.</para>
     /// <para>When to use: Run after a change to the scale.</para>
-    /// <para>Expected outcome: A width from 6 to 14 units in both projections.</para>
+    /// <para>Expected outcome: A width from 6 to 14 units.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="name">The projection name.</param>
-    [Theory]
-    [MemberData(nameof(ProjectionNames))]
-    public void StrategicHexesAreAboutTenUnitsWide(string name)
+    [Fact]
+    public void StrategicHexesAreAboutTenUnitsWide()
     {
         foreach ((string mapId, LatLng near) in new[] { ("global", new LatLng(0, 20)), ("western_europe", new LatLng(48.5, 8)) })
         {
             GameMap map = _maps.Map(mapId);
-            SurfaceFrame frame = SurfaceFrames.ForMap(map, Named(name), 5);
+            SurfaceFrame frame = SurfaceFrames.ForMap(map, new MillerProjection(), 5);
             HexCell cell = HexGrid.CellAt(near, map.Profile.Resolutions.Strategic);
             double[] xs = [.. HexGrid.Boundary(cell).Select(corner => frame.WorldAt(corner).X)];
             Assert.InRange(xs.Max() - xs.Min(), 6.0, 14.0);

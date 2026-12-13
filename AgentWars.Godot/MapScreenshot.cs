@@ -48,16 +48,33 @@ public sealed partial class MapScreenshot : Node
     /// </remarks>
     public Func<bool> IsReady { get; set; } = () => true;
 
+    /// <summary>Tells whether the map will never be ready.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ends a run whose map or battle could not be loaded, so a script does not wait for a picture that never comes.</para>
+    /// <para>When to use: Set before adding the node.</para>
+    /// <para>Expected outcome: A function that returns true once the load has failed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<bool> HasFailed { get; set; } = () => false;
+
     /// <summary>Counts frames and saves the picture.</summary>
     /// <remarks>
     /// <para>Purpose: The wait described above.</para>
     /// <para>When to use: Called by the engine each frame.</para>
-    /// <para>Expected outcome: The program quits after saving.</para>
+    /// <para>Expected outcome: The program quits after saving, or with exit code 1 when the load failed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="delta">The seconds since the last frame.</param>
     public override void _Process(double delta)
     {
+        if (HasFailed())
+        {
+            SetProcess(false);
+            GameLog.Error(new InvalidOperationException("Nothing to draw"), "No screenshot was saved, because the map or battle could not be loaded");
+            GetTree().Quit(1);
+            return;
+        }
+
         if (!IsReady())
         {
             return;

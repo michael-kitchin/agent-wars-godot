@@ -3,7 +3,7 @@ using AgentWars.Presentation.Map;
 
 namespace AgentWars.Presentation.Tests.Map;
 
-/// <summary>Tests the three map projections.</summary>
+/// <summary>Tests the two map projections.</summary>
 /// <remarks>
 /// <para>Purpose: Proves round trips, hand-worked values, and the pole, the center and 180 degrees of the azimuthal projection.</para>
 /// <para>When to use: Runs with the presentation tests.</para>

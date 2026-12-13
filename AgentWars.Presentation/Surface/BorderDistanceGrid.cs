@@ -67,6 +67,22 @@ public static class BorderDistanceGrid
         return result;
     }
 
+    /// <summary>Measures how far one point is from the edge of a cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: The exact distance of the point itself. A stored byte holds the distance of a texel's center, which can be up to 0.71 texels away from a point in that texel.</para>
+    /// <para>When to use: For a few points, such as a test that leaves out points on an edge. It cuts the cell's outline again on each call.</para>
+    /// <para>Expected outcome: The distance in texels, not capped at <see cref="FullDistance"/>. It has no sign, so it does not tell whether the point is inside the cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The frame.</param>
+    /// <param name="cell">The cell.</param>
+    /// <param name="point">The point.</param>
+    public static double DistanceFromEdge(SurfaceFrame frame, HexCell cell, LatLng point)
+    {
+        TexelPoint texel = frame.TexelAt(point);
+        return DistanceTo(BuildSegments(frame, cell), frame, (texel.Column, texel.Row));
+    }
+
     /// <summary>Converts a distance in texels to the stored byte.</summary>
     /// <remarks>
     /// <para>Purpose: <c>min(distance / 8, 1) * 255</c>, rounded.</para>
@@ -175,7 +191,7 @@ public static class BorderDistanceGrid
             LatLng previous = start with { Longitude = projection.IsCylindrical ? WebMercator.AlignLongitude(start.Longitude, reference) : start.Longitude };
             for (int step = 1; step <= PiecesPerEdge; step++)
             {
-                LatLng next = GreatCircle(start, end, (double)step / PiecesPerEdge);
+                LatLng next = GreatCircle.PointAt(start, end, (double)step / PiecesPerEdge);
                 if (projection.IsCylindrical)
                 {
                     next = next with { Longitude = WebMercator.AlignLongitude(next.Longitude, previous.Longitude) };
@@ -191,66 +207,23 @@ public static class BorderDistanceGrid
         return [.. pieces];
     }
 
-    /// <summary>Gives the point a fraction of the way along a great circle.</summary>
+    /// <summary>Gives the distance from a point to the nearest piece of a cell's outline.</summary>
     /// <remarks>
-    /// <para>Purpose: Spherical interpolation between two corners.</para>
-    /// <para>When to use: When cutting an edge.</para>
-    /// <para>Expected outcome: A point on the great circle through both corners.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="start">The first corner.</param>
-    /// <param name="end">The second corner.</param>
-    /// <param name="fraction">The fraction from 0 to 1.</param>
-    private static LatLng GreatCircle(LatLng start, LatLng end, double fraction)
-    {
-        (double ax, double ay, double az) = ToVector(start);
-        (double bx, double by, double bz) = ToVector(end);
-        double dot = Math.Clamp((ax * bx) + (ay * by) + (az * bz), -1.0, 1.0);
-        double angle = Math.Acos(dot);
-        if (angle < 1e-12)
-        {
-            return start;
-        }
-
-        double wa = Math.Sin((1.0 - fraction) * angle) / Math.Sin(angle);
-        double wb = Math.Sin(fraction * angle) / Math.Sin(angle);
-        double x = (wa * ax) + (wb * bx);
-        double y = (wa * ay) + (wb * by);
-        double z = (wa * az) + (wb * bz);
-        return new LatLng(Math.Atan2(z, Math.Sqrt((x * x) + (y * y))) * 180.0 / Math.PI, Math.Atan2(y, x) * 180.0 / Math.PI);
-    }
-
-    /// <summary>Turns a latitude and longitude into a unit vector.</summary>
-    /// <remarks>
-    /// <para>Purpose: Input of <see cref="GreatCircle"/>.</para>
-    /// <para>When to use: By <see cref="GreatCircle"/>.</para>
-    /// <para>Expected outcome: A vector of length 1.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="point">The point in degrees.</param>
-    private static (double X, double Y, double Z) ToVector(LatLng point)
-    {
-        double latitude = point.Latitude * Math.PI / 180.0;
-        double longitude = point.Longitude * Math.PI / 180.0;
-        return (Math.Cos(latitude) * Math.Cos(longitude), Math.Cos(latitude) * Math.Sin(longitude), Math.Sin(latitude));
-    }
-
-    /// <summary>Gives the distance from a texel center to the nearest piece of its cell's outline.</summary>
-    /// <remarks>
-    /// <para>Purpose: On a wrapping frame, each piece is first moved by whole world widths to the copy nearest the texel, which gives the same answer as aligning longitudes without special cases at 180 degrees.</para>
-    /// <para>When to use: For each near-border texel.</para>
+    /// <para>Purpose: On a cylindrical frame, each piece is first moved by whole turns of the globe to the copy nearest the point, which gives the same answer as aligning longitudes without special cases at 180 degrees. A frame that does not wrap needs this too, because the outline of a polar cell runs a full turn around the globe and leaves the frame on one side.</para>
+    /// <para>When to use: For each near-border texel, and by <see cref="DistanceFromEdge"/>.</para>
     /// <para>Expected outcome: The distance in texels.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="segments">The cell's pieces.</param>
     /// <param name="frame">The frame.</param>
-    /// <param name="point">The texel center, as column and row.</param>
+    /// <param name="point">The point, as column and row.</param>
     private static double DistanceTo(Segment[] segments, SurfaceFrame frame, (double Column, double Row) point)
     {
+        double turn = frame.Projection.IsCylindrical ? 2.0 * Math.PI / frame.TexelSize : 0.0;
         double best = double.MaxValue;
         foreach (Segment piece in segments)
         {
-            double shift = frame.Wraps ? Math.Round((point.Column - ((piece.X0 + piece.X1) / 2.0)) / frame.Columns) * frame.Columns : 0.0;
+            double shift = turn > 0.0 ? Math.Round((point.Column - ((piece.X0 + piece.X1) / 2.0)) / turn) * turn : 0.0;
             double dx = piece.X1 - piece.X0;
             double dy = piece.Y1 - piece.Y0;
             double px = point.Column - (piece.X0 + shift);

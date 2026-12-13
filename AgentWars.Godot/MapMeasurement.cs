@@ -190,6 +190,12 @@ public sealed partial class MapMeasurement : Node
         ulong now = Time.GetTicksUsec();
         double milliseconds = _last == 0 ? 0.0 : (now - _last) / 1000.0;
         _last = now;
+        if (View.HasFailed)
+        {
+            Finish("The map or battle could not be loaded, so nothing was measured.");
+            return;
+        }
+
         if (!View.IsLoaded)
         {
             return;

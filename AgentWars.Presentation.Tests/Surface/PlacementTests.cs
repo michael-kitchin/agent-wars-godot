@@ -47,6 +47,8 @@ public sealed class PlacementTests
     [Theory]
     [InlineData("global")]
     [InlineData("western_europe")]
+    [InlineData("southern_africa")]
+    [InlineData("eastern_europe")]
     public void CoinsAndRouteAreStable(string mapId)
     {
         GameMap map = _maps.Map(mapId);
@@ -59,7 +61,41 @@ public sealed class PlacementTests
         Assert.Contains(first.Coins, coin => coin.Count == 3);
         Assert.True(first.Coins.Length >= 4 + Math.Min(4, map.Homes.Length) - 1);
         Assert.True(first.Route.Length > 1);
+        Assert.True(map.Hexes.ContainsKey(first.Route[0]) && map.Hexes.ContainsKey(first.Route[^1]), "the route starts or ends off the map");
         Assert.All(first.Route, cell => Assert.Equal(map.Profile.Resolutions.Strategic, cell.Resolution));
+    }
+
+    /// <summary>A route across 180 degrees is continuous on a region that does not wrap.</summary>
+    /// <remarks>
+    /// <para>Purpose: Such a region draws both sides of 180 degrees side by side, so the part beyond it must follow on and not jump a whole turn to the west.</para>
+    /// <para>When to use: Run after a change to the route line.</para>
+    /// <para>Expected outcome: No step of the line is longer than 1.3 units, and it ends at the last hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void RouteCrosses180DegreesOnARegion()
+    {
+        var projection = new MillerProjection();
+        var frame = new SurfaceFrame
+        {
+            Projection = projection,
+            West = 160.0 * Math.PI / 180.0,
+            North = projection.Project(new LatLng(20, 0)).Y,
+            TexelSize = 40.0 * Math.PI / 180.0 / 160.0,
+            Columns = 160,
+            Rows = 160,
+            UnitsPerPlane = 200.0,
+            UnitsPerMeter = 0.01,
+            Wraps = false,
+        };
+        HexCell from = HexGrid.CellAt(new LatLng(0, 172), 2);
+        HexCell to = HexGrid.CellAt(new LatLng(0, -172), 2);
+        var ground = new DrawnGround(GroundFactory.Surface(frame, (_, _) => 0), 1.0);
+
+        ImmutableArray<(double X, double Y, double Z)> points = [.. RouteLine.Build(ground, [from, to]).SelectMany(part => part.Points)];
+
+        Assert.All(points.Zip(points.Skip(1)), pair => Assert.True(Math.Abs(pair.Second.X - pair.First.X) < 1.3, $"jumps from {pair.First.X} to {pair.Second.X}"));
+        Assert.Equal(frame.WorldAt(HexGrid.Center(to)).X, points[^1].X, 6);
     }
 
     /// <summary>Trees are the same twice, stand in their own hex, and avoid water and the coin.</summary>

@@ -42,7 +42,7 @@ public static class SurfaceFrames
 
     /// <summary>Builds the frame of a strategic map.</summary>
     /// <remarks>
-    /// <para>Purpose: The global map covers the whole width and wraps, up to its projection's latitude limit. A region covers the box of <see cref="MapExtent.BoxForHexes"/> grown by 5% of its width and height in degrees, capped at 360 degrees of longitude and the projection's latitude limit, so that Eastern Europe, which is 352 degrees wide, never shows part of the world twice. The texel size is that of the tile zoom.</para>
+    /// <para>Purpose: The global map covers the whole width and wraps, up to its projection's latitude limit. A region covers the box of <see cref="MapExtent.BoxForHexes"/> grown by 5% of its width and height in degrees, capped at 360 degrees of longitude and the projection's latitude limit, so that Eastern Europe, which is 352 degrees wide, never shows part of the world twice. The box stops at the Web Mercator limit of 85 degrees, so <see cref="LatitudeSpan"/> extends it over a polar hex. The texel size is that of the tile zoom.</para>
     /// <para>When to use: When the strategic map loads.</para>
     /// <para>Expected outcome: The frame, not wrapping for a region.</para>
     /// </remarks>
@@ -82,8 +82,9 @@ public static class SurfaceFrames
             east = middle + 180.0;
         }
 
-        double south = Math.Max(box.South - growHeight, -limit);
-        double north = Math.Min(box.North + growHeight, limit);
+        (double lowest, double highest) = LatitudeSpan(cells, box, resolution);
+        double south = Math.Max(lowest - growHeight, -limit);
+        double north = Math.Min(highest + growHeight, limit);
         double x0 = projection.Project(new LatLng(0, west)).X;
         double x1 = projection.Project(new LatLng(0, east)).X;
         double yNorth = projection.Project(new LatLng(north, 0)).Y;
@@ -95,6 +96,37 @@ public static class SurfaceFrames
             (texel, (int)Math.Ceiling((x1 - x0) / texel), (int)Math.Ceiling((yNorth - ySouth) / texel)),
             (MapScale.EarthRadiusKilometers * cosine * upk, upk),
             false);
+    }
+
+    /// <summary>Gives the latitudes that a region's hexes reach.</summary>
+    /// <remarks>
+    /// <para>Purpose: The camera box clamps latitudes to what Web Mercator can show, which would leave the polar hex of Eastern Europe outside the frame, where it can be neither seen nor clicked.</para>
+    /// <para>When to use: By <see cref="ForMap"/>, for a region.</para>
+    /// <para>Expected outcome: The latitudes of the box, extended to the corners of every hex, and to 90 degrees when a hex holds that pole.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The region's hexes.</param>
+    /// <param name="box">The region's camera box.</param>
+    /// <param name="resolution">The resolution of the hexes.</param>
+    private static (double South, double North) LatitudeSpan(List<HexCell> cells, MapExtentBox box, int resolution)
+    {
+        double south = box.South;
+        double north = box.North;
+        HexCell southPole = HexGrid.CellAt(new LatLng(-90, 0), resolution);
+        HexCell northPole = HexGrid.CellAt(new LatLng(90, 0), resolution);
+        foreach (HexCell cell in cells)
+        {
+            foreach (LatLng corner in HexGrid.Boundary(cell))
+            {
+                south = Math.Min(south, corner.Latitude);
+                north = Math.Max(north, corner.Latitude);
+            }
+
+            south = cell == southPole ? -90.0 : south;
+            north = cell == northPole ? 90.0 : north;
+        }
+
+        return (south, north);
     }
 
     /// <summary>Builds the frame of a battle.</summary>

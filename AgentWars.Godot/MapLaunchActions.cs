@@ -14,7 +14,7 @@ internal static class MapLaunchActions
 {
     /// <summary>Adds the nodes for the given options.</summary>
     /// <remarks>
-    /// <para>Purpose: Both nodes wait until <see cref="MapView.IsLoaded"/>.</para>
+    /// <para>Purpose: Both nodes wait until <see cref="MapView.IsLoaded"/>, and stop when <see cref="MapView.HasFailed"/>.</para>
     /// <para>When to use: Once, when the map view starts.</para>
     /// <para>Expected outcome: Zero, one or two child nodes.</para>
     /// <para>Exceptions: None.</para>
@@ -25,7 +25,7 @@ internal static class MapLaunchActions
     {
         if (options.Screenshot is string picture)
         {
-            view.AddChild(new MapScreenshot { Path = picture, IsReady = () => view.IsLoaded });
+            view.AddChild(new MapScreenshot { Path = picture, IsReady = () => view.IsLoaded, HasFailed = () => view.HasFailed });
         }
 
         if (options.Measure is string file)

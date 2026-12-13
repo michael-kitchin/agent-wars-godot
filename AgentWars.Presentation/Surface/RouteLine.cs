@@ -66,7 +66,7 @@ public static class RouteLine
 
     /// <summary>Gives the unwrapped world points of the route.</summary>
     /// <remarks>
-    /// <para>Purpose: Subdivides each leg along the great circle, and picks for each point the copy of the world nearest the one before it.</para>
+    /// <para>Purpose: Subdivides each leg along the great circle, and picks for each point the copy of the world nearest the one before it. A frame that does not wrap has one copy, and <see cref="SurfaceFrame.WorldAt"/> already aligns longitudes to its middle, so a region that crosses 180 degrees needs nothing more.</para>
     /// <para>When to use: By <see cref="Build"/>.</para>
     /// <para>Expected outcome: A continuous polyline in world X and Z.</para>
     /// <para>Exceptions: None.</para>
@@ -82,22 +82,15 @@ public static class RouteLine
         {
             LatLng from = HexGrid.Center(route[leg - 1]);
             LatLng to = HexGrid.Center(route[leg]);
-            double angle = AngleBetween(from, to);
+            double angle = GreatCircle.AngleBetween(from, to);
             WorldPoint end = frame.WorldAt(to);
             double length = Math.Sqrt(Math.Pow(end.X - points[^1].X, 2) + Math.Pow(end.Z - points[^1].Z, 2));
             int pieces = Math.Max(1, (int)Math.Ceiling(Math.Max(length, angle * frame.UnitsPerPlane) / PieceLength));
             for (int piece = 1; piece <= pieces; piece++)
             {
-                LatLng point = Slerp(from, to, angle, (double)piece / pieces);
-                PlanePoint plane = frame.Projection.Project(point);
-                double x = (plane.X - frame.MiddleX) * frame.UnitsPerPlane;
-                double z = -(plane.Y - frame.MiddleY) * frame.UnitsPerPlane;
-                if (frame.Wraps)
-                {
-                    x -= Math.Round((x - points[^1].X) / frame.WorldWidth) * frame.WorldWidth;
-                }
-
-                points.Add((x, z));
+                WorldPoint point = frame.WorldAt(GreatCircle.PointAt(from, to, (double)piece / pieces));
+                double widths = frame.Wraps ? Math.Round((point.X - points[^1].X) / frame.WorldWidth) : 0.0;
+                points.Add((point.X - (widths * frame.WorldWidth), point.Z));
             }
         }
 
@@ -176,64 +169,5 @@ public static class RouteLine
 
         Flush();
         return parts.ToImmutable();
-    }
-
-    /// <summary>Gives the angle between two points on the globe, in radians.</summary>
-    /// <remarks>
-    /// <para>Purpose: The size of a leg.</para>
-    /// <para>When to use: By <see cref="Unwrapped"/>.</para>
-    /// <para>Expected outcome: A value from 0 to pi.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="a">The first point.</param>
-    /// <param name="b">The second point.</param>
-    private static double AngleBetween(LatLng a, LatLng b)
-    {
-        (double ax, double ay, double az) = Unit(a);
-        (double bx, double by, double bz) = Unit(b);
-        return Math.Acos(Math.Clamp((ax * bx) + (ay * by) + (az * bz), -1.0, 1.0));
-    }
-
-    /// <summary>Gives the point at a fraction of the great circle between two points.</summary>
-    /// <remarks>
-    /// <para>Purpose: Spherical interpolation, so that a leg follows the great circle.</para>
-    /// <para>When to use: By <see cref="Unwrapped"/>.</para>
-    /// <para>Expected outcome: A latitude and longitude on the circle.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="a">The first point.</param>
-    /// <param name="b">The second point.</param>
-    /// <param name="angle">The angle between them.</param>
-    /// <param name="fraction">The fraction from 0 to 1.</param>
-    private static LatLng Slerp(LatLng a, LatLng b, double angle, double fraction)
-    {
-        if (angle < 1e-9)
-        {
-            return a;
-        }
-
-        (double ax, double ay, double az) = Unit(a);
-        (double bx, double by, double bz) = Unit(b);
-        double wa = Math.Sin((1.0 - fraction) * angle) / Math.Sin(angle);
-        double wb = Math.Sin(fraction * angle) / Math.Sin(angle);
-        double x = (wa * ax) + (wb * bx);
-        double y = (wa * ay) + (wb * by);
-        double z = (wa * az) + (wb * bz);
-        return new LatLng(Math.Atan2(z, Math.Sqrt((x * x) + (y * y))) * 180.0 / Math.PI, Math.Atan2(y, x) * 180.0 / Math.PI);
-    }
-
-    /// <summary>Gives the unit vector of a latitude and longitude.</summary>
-    /// <remarks>
-    /// <para>Purpose: Helper of the great-circle functions.</para>
-    /// <para>When to use: By <see cref="AngleBetween"/> and <see cref="Slerp"/>.</para>
-    /// <para>Expected outcome: A vector of length 1.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="point">The point.</param>
-    private static (double X, double Y, double Z) Unit(LatLng point)
-    {
-        double latitude = point.Latitude * Math.PI / 180.0;
-        double longitude = point.Longitude * Math.PI / 180.0;
-        return (Math.Cos(latitude) * Math.Cos(longitude), Math.Cos(latitude) * Math.Sin(longitude), Math.Sin(latitude));
     }
 }

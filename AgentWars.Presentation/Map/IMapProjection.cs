@@ -24,7 +24,7 @@ public interface IMapProjection
     /// <remarks>
     /// <para>Contract: Cylindrical frames align a longitude to the frame's middle before projecting, and may wrap around the world.</para>
     /// <para>When to use: When deciding whether a longitude needs aligning.</para>
-    /// <para>Expected outcome: True for Web Mercator and Miller, false for the azimuthal projection.</para>
+    /// <para>Expected outcome: True for Miller, false for the azimuthal projection.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     bool IsCylindrical { get; }

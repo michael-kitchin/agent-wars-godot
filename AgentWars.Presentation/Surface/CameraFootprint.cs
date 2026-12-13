@@ -62,6 +62,22 @@ public static class CameraFootprint
         return result.MoveToImmutable();
     }
 
+    /// <summary>Gives the distance from the camera to the farthest corner of its footprint.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ground farther away than the far plane is not drawn, and the widest view of a large region in a tall window reaches more than 2,000 units. The camera sets its far plane from this, so it does not depend on a fixed number. The turn and the target do not change it.</para>
+    /// <para>When to use: When the camera's distance or the window's shape changes.</para>
+    /// <para>Expected outcome: A distance greater than the camera's own, in world units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="distance">The camera's distance from its target.</param>
+    /// <param name="aspect">The window's width divided by its height.</param>
+    public static double FarthestDistance(double distance, double aspect)
+    {
+        var pose = new CameraPose(0.0, 0.0, distance, 0.0);
+        (double x, double y, double z) = pose.Position();
+        return Corners(pose, aspect).Max(corner => Math.Sqrt(Math.Pow(corner.X - x, 2) + (y * y) + Math.Pow(corner.Z - z, 2)));
+    }
+
     /// <summary>Gives the X halfway between the westernmost and easternmost corner.</summary>
     /// <remarks>
     /// <para>Purpose: The middle that endless scrolling centres on. The camera's target is the wrong choice, because a turned camera sees farther ahead of it than behind it.</para>

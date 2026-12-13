@@ -5,7 +5,7 @@ namespace AgentWars.Presentation.Surface;
 
 /// <summary>The rectangle of a projection's plane that is drawn, and how it maps to texels and to the 3D world.</summary>
 /// <remarks>
-/// <para>Purpose: Everything that the shader reads is laid out on this frame, so the stored tiles do not depend on the projection. Off exaggeration shows true heights at the map's middle latitude: Web Mercator and Miller stretch the ground elsewhere, but not the heights.</para>
+/// <para>Purpose: Everything that the shader reads is laid out on this frame, so the stored tiles do not depend on the projection. Off exaggeration shows true heights at the map's middle latitude: Miller stretches the ground elsewhere, but not the heights.</para>
 /// <para>When to use: Build one with <see cref="SurfaceFrames"/>, then pass it to the builder, the picker and the camera.</para>
 /// <para>Expected outcome: An immutable record.</para>
 /// <para>Exceptions: None.</para>

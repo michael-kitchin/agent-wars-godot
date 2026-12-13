@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Godot.Terrain;
@@ -6,7 +5,6 @@ using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 using Godot;
-using Environment = Godot.Environment;
 
 namespace AgentWars.Godot;
 
@@ -181,6 +179,15 @@ public sealed partial class MapView : Node3D
     /// </remarks>
     public bool IsLoaded => _scene is not null && (_options.Battle is null || _battle is not null);
 
+    /// <summary>Tells whether the map or the battle of the launch options could not be shown.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="IsLoaded"/> then never becomes true, so a run that waits for it must stop instead of waiting forever.</para>
+    /// <para>When to use: By <see cref="MapScreenshot"/> and <see cref="MapMeasurement"/>.</para>
+    /// <para>Expected outcome: False until a load fails or the battle option names no hex of the map, and false again when another map is picked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool HasFailed { get; private set; }
+
     /// <summary>Builds the scene parts and starts the load.</summary>
     /// <remarks>
     /// <para>Purpose: Sets the light, the environment and the camera, reads the options, and starts the worker.</para>
@@ -263,15 +270,8 @@ public sealed partial class MapView : Node3D
         _rig.Clicked -= OnClicked;
         _gate.Close();
         _cancellation.Cancel();
-        LoadedMap? loaded = _loaded;
+        MapLoader.DisposeWhenIdle(_loaded, _load, _battleLoad);
         _loaded = null;
-        Task?[] workers = [_load, _battleLoad];
-        _ = Task.WhenAll(workers.Where(worker => worker is not null).Select(worker => worker!.ContinueWith(_ => { }, TaskScheduler.Default)))
-            .ContinueWith(_ => loaded?.Pack.Dispose(), TaskScheduler.Default);
-        if (_load is not null)
-        {
-            _ = _load.ContinueWith(task => task.Result?.Pack.Dispose(), TaskScheduler.Default);
-        }
     }
 
     /// <summary>Starts the load on a worker.</summary>
@@ -306,9 +306,9 @@ public sealed partial class MapView : Node3D
 
         if (finished.IsFaulted)
         {
-            Exception error = finished.Exception?.GetBaseException() ?? new InvalidOperationException("The load failed");
-            GameLog.Error(error, "The map {0} could not be loaded", _options.MapId);
+            GameLog.Error(finished.Exception?.GetBaseException() ?? new InvalidOperationException("The load failed"), "The map {0} could not be loaded", _options.MapId);
             _message.Text = $"The map '{_options.MapId}' could not be loaded. Its data may be missing or damaged.";
+            HasFailed = true;
             return;
         }
 
@@ -372,7 +372,7 @@ public sealed partial class MapView : Node3D
     /// <param name="text">The H3 text of the cell.</param>
     private void SelectText(string text)
     {
-        if (MapLoader.TryParseCell(text) is HexCell cell && _scene?.Cells.Contains(cell) == true)
+        if (HexCell.TryParse(text) is HexCell cell && _scene?.Cells.Contains(cell) == true)
         {
             Select(cell);
             return;
@@ -459,13 +459,14 @@ public sealed partial class MapView : Node3D
     /// <param name="text">The H3 text of the hex.</param>
     private void OpenBattleText(string text)
     {
-        if (MapLoader.TryParseCell(text) is HexCell cell)
+        if (HexCell.TryParse(text) is HexCell cell && _strategic?.Cells.Contains(cell) == true)
         {
             OpenBattle(cell);
             return;
         }
 
         GameLog.Error(new ArgumentException(text), "The battle option is not a hex of this map");
+        HasFailed = true;
     }
 
     /// <summary>Shows a loaded battle.</summary>
@@ -487,6 +488,8 @@ public sealed partial class MapView : Node3D
         if (finished.IsFaulted)
         {
             GameLog.Error(finished.Exception?.GetBaseException() ?? new InvalidOperationException("The load failed"), "The battle {0} could not be loaded", _battleHex);
+            _message.Text = "The battle could not be loaded. The map's data may be missing or damaged.";
+            HasFailed = true;
             return;
         }
 
@@ -554,6 +557,7 @@ public sealed partial class MapView : Node3D
         _info.Text = string.Empty;
         _loaded?.Pack.Dispose();
         _loaded = null;
+        HasFailed = false;
         string relief = _relief switch { ReliefExaggeration.Off => "off", ReliefExaggeration.High => "high", _ => "default" };
         _options = _options with { MapId = mapId, Relief = relief, Look = null, Select = null, Battle = null, Turn = 0.0, View = "wide" };
         _message.Text = "Loading";
