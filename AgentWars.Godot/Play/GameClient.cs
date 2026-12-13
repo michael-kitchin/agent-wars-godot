@@ -393,6 +393,7 @@ public sealed partial class GameClient : Node
         _chrome.ReadyChosen += OnReadyChosen;
         _lobbyRoot.AddChild(_chrome);
         _chrome.Attach(_map.Input);
+        _chrome.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
         _loading.Visible = false;
         GameLog.Info("Match on {0} started", started.Loaded.Map.Profile.Id);
     }

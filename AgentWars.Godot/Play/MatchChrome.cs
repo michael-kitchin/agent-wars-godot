@@ -1,10 +1,13 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Edits;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Godot.Chrome;
 using AgentWars.Host.Protocol;
 using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Selection;
 using AgentWars.Presentation.Style;
@@ -29,6 +32,15 @@ internal sealed partial class MatchChrome : Control
 
     /// <summary>The toast.</summary>
     private readonly MapToast _toast = new() { Name = "Toast" };
+
+    /// <summary>The selection panel.</summary>
+    private readonly SelectionPanel _panel = new();
+
+    /// <summary>The mercenary whose Dismiss waits for a confirmation, or null.</summary>
+    private UnitId? _dismissPending;
+
+    /// <summary>Whether a confirmed dismiss waits for the host's answer.</summary>
+    private bool _dismissSent;
 
     /// <summary>The layer that popups open in.</summary>
     private readonly PopupLayer _popups = new() { Name = "Popups" };
@@ -75,6 +87,24 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     public event Action<ReadyPress, int>? ReadyChosen;
 
+    /// <summary>The orders that are drafted for the turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The selection panel words each unit's order from the drafts and the standing orders.</para>
+    /// <para>When to use: Set by the order input whenever the drafts change.</para>
+    /// <para>Expected outcome: Empty until an order is drafted.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public OrderDrafts Drafts { get; set; } = OrderDrafts.Empty;
+
+    /// <summary>Raised when a mercenary's dismissal is confirmed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The game client sends the edit.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the edit and the turn that the view shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<SeatEdit, int>? EditChosen;
+
     /// <summary>Lays the interface out and connects the button.</summary>
     /// <remarks>
     /// <para>Purpose: The root ignores the mouse, so only the panels take clicks, and the camera sees all the rest.</para>
@@ -88,8 +118,10 @@ internal sealed partial class MatchChrome : Control
         MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_bar);
         AddChild(_console);
+        AddChild(_panel);
         AddChild(_toast);
         AddChild(_popups);
+        _panel.DismissPressed += OnDismissPressed;
         _popups.Closed += () => _calloutPile = null;
         _toast.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterTop);
         _toast.OffsetTop = 84f;
@@ -116,6 +148,9 @@ internal sealed partial class MatchChrome : Control
         input.CalloutRequested += OpenCallout;
         input.CalloutCancelled += () => _popups.Close();
         input.Changed += RefreshCallout;
+        input.Changed += RefreshPanel;
+        _panel.CloseRequested += input.Clear;
+        _panel.AimPressed += input.ToggleAim;
         _popups.CancelScheduled = input.CancelScheduledCallout;
     }
 
@@ -157,7 +192,10 @@ internal sealed partial class MatchChrome : Control
         _seats = seats;
         _viewer = viewer;
         _waited = 0.0;
+        _dismissPending = null;
+        _dismissSent = false;
         Redraw();
+        RefreshPanel();
     }
 
     /// <summary>Shows a message on the toast.</summary>
@@ -168,7 +206,13 @@ internal sealed partial class MatchChrome : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="message">The sentence.</param>
-    public void Toast(string message) => _toast.Show(message);
+    public void Toast(string message)
+    {
+        _dismissSent = false;
+        _dismissPending = null;
+        _toast.Show(message);
+        RefreshPanel();
+    }
 
     /// <summary>Builds the models and draws them.</summary>
     /// <remarks>
@@ -282,5 +326,71 @@ internal sealed partial class MatchChrome : Control
         (Vector2 at, bool shift) = _calloutOpening;
         ShowCallout(shown);
         _calloutOpening = (at, shift);
+    }
+
+    /// <summary>Shows the selection panel for the current selection, or hides it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The panel's model is built from the view, the board, the selection, the drafts and the aim.</para>
+    /// <para>When to use: When the selection, the view or the drafts change.</para>
+    /// <para>Expected outcome: The panel shows the selected units, or is hidden when none is selected.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void RefreshPanel()
+    {
+        if (_map is null || _view is null || _board is null || _atlas is null || _input is null)
+        {
+            return;
+        }
+
+        SelectionPanelModel? model = SelectionPanelModel.Create(new SelectionPanelInput
+        {
+            Map = _map,
+            View = _view,
+            Board = _board,
+            Selection = _input.Selection,
+            Drafts = Drafts,
+            Aim = _input.Aim,
+            DismissPending = _dismissPending,
+        });
+        if (model is null)
+        {
+            _panel.HideSelection();
+            return;
+        }
+
+        _panel.Show(model, _atlas, _input.Aim, _dismissSent);
+    }
+
+    /// <summary>Steps a mercenary's Dismiss.</summary>
+    /// <remarks>
+    /// <para>Purpose: Dismiss asks for a confirmation, Cancel goes back, and Confirm sends the edit and waits for the host. Cancel and Confirm stay off until the host answers.</para>
+    /// <para>When to use: When the panel reports a press on a Dismiss control.</para>
+    /// <para>Expected outcome: The pending unit changes, or the edit is sent and the unit leaves the selection with every aim off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The mercenary.</param>
+    /// <param name="step">Confirming for Dismiss, None for Cancel, Available for Confirm.</param>
+    private void OnDismissPressed(UnitId unit, DismissStep step)
+    {
+        switch (step)
+        {
+            case DismissStep.Confirming:
+                _dismissPending = unit;
+                break;
+            case DismissStep.None:
+                _dismissPending = null;
+                break;
+            default:
+                _dismissSent = true;
+                _input?.Dismissed(unit);
+                if (_view is not null)
+                {
+                    EditChosen?.Invoke(new DismissMercenaryEdit(unit), _view.TurnNumber);
+                }
+
+                break;
+        }
+
+        RefreshPanel();
     }
 }

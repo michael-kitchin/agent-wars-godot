@@ -232,6 +232,27 @@ internal sealed partial class MapInput : Node
         Changed?.Invoke();
     }
 
+    /// <summary>Takes a mercenary out of the selection after its dismissal was confirmed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Confirming Dismiss turns every aim off, and when other units stay selected, the picked hex becomes the first remaining unit's hex.</para>
+    /// <para>When to use: When Confirm is pressed on a Dismiss row.</para>
+    /// <para>Expected outcome: The selection without the unit, and no aim.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The mercenary.</param>
+    public void Dismissed(UnitId unit)
+    {
+        Selection = Selection.Without([unit]);
+        Aim = AimMode.None;
+        BoardUnit? first = _board?.Piles.SelectMany(pile => pile.Units).FirstOrDefault(other => Selection.Units.Length > 0 && other.Id == Selection.Units[0]);
+        if (first is not null)
+        {
+            SelectedHex = first.Cell;
+        }
+
+        Changed?.Invoke();
+    }
+
     /// <summary>Clears the selection, the picked hex, the aim and the pending click.</summary>
     /// <remarks>
     /// <para>Purpose: A right-click on the map and the panel's close control clear all of it. Queued orders stay.</para>
