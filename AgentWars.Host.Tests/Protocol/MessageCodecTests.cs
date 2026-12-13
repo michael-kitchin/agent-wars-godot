@@ -89,6 +89,23 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         }
     }
 
+    /// <summary>The observe request round trips.</summary>
+    /// <remarks>
+    /// <para>Purpose: A missing derived-type entry or a null seat would fail only on the wire.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The request keeps its seat, and a null seat stays null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ObserveRequestRoundTrips()
+    {
+        var seat = Assert.IsType<ObserveRequest>(MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(new ObserveRequest(new SeatId(2)))));
+        var every = Assert.IsType<ObserveRequest>(MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(new ObserveRequest(null))));
+
+        Assert.Equal(new SeatId(2), seat.ViewAs);
+        Assert.Null(every.ViewAs);
+    }
+
     /// <summary>A real view and its seat statuses survive a round trip.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the whole view, with its cells, units, owners and enums, has a wire form that reads back the same.</para>

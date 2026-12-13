@@ -269,6 +269,12 @@ Neither option opens other people's direct messages. Those stay private, as in M
 
 Once no other human is playing, a knocked-out human observes every side and can't send messages, as in the reference.
 
+**Observing, as built.** An observer is a client that watches and gives no orders. It sends an `observe` request, which names one seat to watch as, or none for every side. The host refuses it while any human seat is still playing, vacant seats included. It is also refused for a seat that does not exist or is out. The client of a knocked-out human may observe, and then gets observer views instead of its seat's view. A second request changes the view at once and keeps what the observer already asked for this turn.
+
+While no human is playing and somebody observes, a turn resolves only after every observer has asked for it, with the same Ready request that a seat uses, for the current turn and with empty orders. An observer takes the ask back with Unready. A match can be created to wait for an observer: while no human is playing, no turn resolves until an observer is there and asks, and a dropped observer does not set it running. The client's own matches use this, and the console runner does not, so its matches run as they did before.
+
+An observer gets the playback of every side, or that of the seat it watches as. If that seat is knocked out, the observer goes back to every side before that turn's playback and view are sent, so both are those of every side. At the end the observer gets one final message with the view it watches, which says whether it is an observer's and whose.
+
 ### The End of a Match
 
 Unchanged: the reference's win rules, knockout and standings apply to every seat. Each human sees the results screen.

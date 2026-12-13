@@ -89,4 +89,13 @@ public enum RejectionReason
     /// <para>Exceptions: None.</para>
     /// </remarks>
     SeatReady,
+
+    /// <summary>The client may not observe, or may not give orders as an observer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps observers out of a match that a human still plays, and keeps observers from changing it.</para>
+    /// <para>When to use: On an observe request while a human seat is playing or when the seat to watch is missing or out, and on an edit from an observer.</para>
+    /// <para>Expected outcome: The client stays as it was.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    ObserveRefused,
 }

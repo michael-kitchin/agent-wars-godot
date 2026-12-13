@@ -1,0 +1,17 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Views;
+
+namespace AgentWars.Host.Protocol;
+
+/// <summary>The view that an observer gets.</summary>
+/// <remarks>
+/// <para>Purpose: Carries the match as the observer asked to see it: every side, or one seat's own view. A null <see cref="ViewAs"/> means every side, and then nothing may read <see cref="MatchView.Seat"/> of the view, which holds only the first seat's ID because the record needs one.</para>
+/// <para>When to use: The host sends it to an observing client in place of a seat view, after each change that the observer can see.</para>
+/// <para>Expected outcome: The client draws it with the code that draws a seat's view.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="View">The view.</param>
+/// <param name="ViewAs">The seat that the view belongs to, or null for every side.</param>
+/// <param name="Seats">The public status of every seat.</param>
+public sealed record ObserverViewUpdate(MatchView View, SeatId? ViewAs, ImmutableArray<SeatStatus> Seats) : HostMessage;

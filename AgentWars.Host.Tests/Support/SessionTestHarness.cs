@@ -79,8 +79,9 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <param name="topology">How clients reach the session, or null for in process.</param>
     /// <param name="commander">The commander for AI seats, or null for a quick scripted one.</param>
     /// <param name="prepare">Changes the opening state before the session starts, or null to leave it.</param>
+    /// <param name="waitsForObserver">True for a match that waits for an observer once no human plays.</param>
     /// <param name="commanderDeadline">How long a commander may take, or null for a limit that should never pass. Give a short one only to test a commander that is late.</param>
-    public SessionTestHarness(GameMap map, string seatCode, int turnLimit = 10, uint seed = 1, ITestTopology? topology = null, ICommander? commander = null, Func<MatchState, MatchState>? prepare = null, TimeSpan? commanderDeadline = null)
+    public SessionTestHarness(GameMap map, string seatCode, int turnLimit = 10, uint seed = 1, ITestTopology? topology = null, ICommander? commander = null, Func<MatchState, MatchState>? prepare = null, TimeSpan? commanderDeadline = null, bool waitsForObserver = false)
     {
         Map = map;
         Seats = SeatsFor(seatCode);
@@ -88,7 +89,7 @@ internal sealed class SessionTestHarness : IAsyncDisposable
         var pool = new CommanderPool(commander ?? new ScriptedCommander(TimeSpan.FromMilliseconds(1)), commanderDeadline ?? DefaultCommanderDeadline);
         var random = new SeededRandomSources();
         MatchState opening = new HostedMatch(map, Seats, seed, random).State;
-        Session = new HostSession(Seats, turnLimit, pool, new HostedMatch(map, prepare?.Invoke(opening) ?? opening, random), Store);
+        Session = new HostSession(Seats, turnLimit, pool, new HostedMatch(map, prepare?.Invoke(opening) ?? opening, random), Store, waitsForObserver);
         _topology.Start(Session, Token);
         _sessionStop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_sessionStop.Token));

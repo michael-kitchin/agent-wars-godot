@@ -163,6 +163,7 @@ Built today, in `AgentWars.Host/Sessions`:
 - **Edits.** An edit changes the state at once, through `SeatEdits`, and is answered to its own seat only. Only a dismissal can change what other seats may see, so only it sends every seat a new view. An edit is refused while the seat is Ready, for an old turn, and from a seat that is out.
 - **The host decides the seat.** Only the claim request names a seat. Every other request is for the seat the connection holds.
 - **Waiting rules.** The first turn waits until every human seat has been claimed once. After that a turn resolves when every seat has committed, is a vacant human seat, or is knocked out. If every human seat is vacant, the match plays on without them. The Pause on disconnect match option will replace that ([multiplayer-v1.md](multiplayer-v1.md), The Turn With Several Humans).
+- **Observers.** An `observe` request makes a client an observer, which the host allows only while no human seat is playing. An observer gets `observerView` messages in place of `seatView` ones, built by `MatchViewProjection` for one seat or by `AllSidesView` for every side. Its `viewAs` is null for every side, and nothing may read the view's own seat then. A turn resolves after every observer asked for it with Ready, when no human is playing and a session was made to wait for an observer. `Observers`, `ObserverRequests` and `SessionBroadcast` in `AgentWars.Host/Sessions` hold the observers, answer their requests and decide who gets which message.
 - **Resolution order.** The turn resolves seats in the order of the match's seat list, not arrival order, so the same seed and orders give the same result.
 - **The end of a match.** After the last turn or an earlier result, each seated client gets its final view. The host then waits up to two seconds for the clients to close before it closes the connections itself. A cancelled match does not wait.
 
@@ -196,10 +197,12 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 | Client to host | `edit` | The turn number and one edit: a standing order, a build queue, a hire or a dismissal, each with its own `kind` |
 | Client to host | `ready` | The turn number and the seat's explicit orders for it: moves, ranged attacks, air strikes, ferries, air drops and missile launches |
 | Client to host | `unready` | The turn number |
+| Client to host | `observe` | The seat to watch as, or none for every side |
 | Host to client | `seatView` | The seat's `MatchView`, and the public status of every seat |
+| Host to client | `observerView` | An observer's `MatchView`, the seat it belongs to (none for every side), and the public status of every seat |
 | Host to client | `rejected` | A reason and one sentence of detail |
 | Host to client | `turnPlayed` | What the seat may watch of the turn that just resolved: launches, flights, shots, moves, losses by stage, and the dice, as `TurnPlayback`. Sent before the new `seatView` or the `matchEnded`, once for each resolved turn. It is not saved with the match |
-| Host to client | `matchEnded` | The seat's final `MatchView` |
+| Host to client | `matchEnded` | The seat's final `MatchView`, or an observer's, with `isObserver` and `viewAs` saying whose |
 
 **Edits.** The `kind` of the edit inside an `edit` message is one of these, and each is a record in `AgentWars.Core/Edits`:
 

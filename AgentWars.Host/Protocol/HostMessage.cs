@@ -14,4 +14,5 @@ namespace AgentWars.Host.Protocol;
 [JsonDerivedType(typeof(RequestRejected), "rejected")]
 [JsonDerivedType(typeof(MatchEnded), "matchEnded")]
 [JsonDerivedType(typeof(TurnPlayed), "turnPlayed")]
+[JsonDerivedType(typeof(ObserverViewUpdate), "observerView")]
 public abstract record HostMessage;

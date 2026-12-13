@@ -134,6 +134,42 @@ public sealed class HostSession
     /// </remarks>
     private int _started;
 
+    /// <summary>The observing clients.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells who watches, what each looks at and what each asked for.</para>
+    /// <para>When to use: From the loop only.</para>
+    /// <para>Expected outcome: Empty until a client observes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Observers _observers = new();
+
+    /// <summary>Whether the match waits for an observer while no human plays.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client's own matches use it, and the console runner does not.</para>
+    /// <para>When to use: By <see cref="ObserversAllow"/>.</para>
+    /// <para>Expected outcome: Fixed at creation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly bool _waitsForObserver;
+
+    /// <summary>Sends views, playbacks and the end of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides what each client receives.</para>
+    /// <para>When to use: From the loop only.</para>
+    /// <para>Expected outcome: Fixed at creation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly SessionBroadcast _broadcast;
+
+    /// <summary>Answers the requests of observers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the rules for observing out of the loop.</para>
+    /// <para>When to use: From the loop only.</para>
+    /// <para>Expected outcome: Fixed at creation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly ObserverRequests _observerRequests;
+
     /// <summary>Creates a session for a match that is already set up.</summary>
     /// <remarks>
     /// <para>Purpose: Builds the claim rules for the seat list around a match and the store that keeps its turns. A test may start from a prepared state, such as one with a seat already knocked out.</para>
@@ -145,9 +181,10 @@ public sealed class HostSession
     /// <param name="commanders">The commander pool for AI seats.</param>
     /// <param name="match">The match to play.</param>
     /// <param name="store">Keeps the opening state and the state after each resolved turn.</param>
+    /// <param name="waitsForObserver">True for a match that, while no human plays, resolves no turn until an observer is there and asks.</param>
     /// <exception cref="ArgumentNullException">The seats, the commander pool, the match or the store is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The turn limit is below 1.</exception>
-    internal HostSession(SeatList seats, int turnLimit, CommanderPool commanders, HostedMatch match, IMatchStore store)
+    internal HostSession(SeatList seats, int turnLimit, CommanderPool commanders, HostedMatch match, IMatchStore store, bool waitsForObserver = false)
     {
         ArgumentNullException.ThrowIfNull(store);
         _store = store;
@@ -161,6 +198,9 @@ public sealed class HostSession
         _claims = new SeatClaims(seats);
         _match = match;
         _consultations = new AiConsultations(commanders, match, PostAsync);
+        _waitsForObserver = waitsForObserver;
+        _broadcast = new SessionBroadcast(match, _claims, _observers);
+        _observerRequests = new ObserverRequests(match, _observers, _broadcast);
     }
 
     /// <summary>Hands a client's transport to the session.</summary>
@@ -226,11 +266,7 @@ public sealed class HostSession
                 await HandleAsync(await _events.Reader.ReadAsync(stop.Token).ConfigureAwait(false)).ConfigureAwait(false);
             }
 
-            foreach ((SeatId seat, ClientConnection client) in _claims.Holders)
-            {
-                client.Send(new MatchEnded(_match.ViewFor(seat)));
-            }
-
+            _broadcast.SendEnd();
             GameLog.Info("Match ended on turn {0}", _match.State.TurnNumber);
             flushLimit = FlushLimit;
             return _match.State;
@@ -256,7 +292,28 @@ public sealed class HostSession
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private bool CanResolve() =>
-        _claims.EveryHumanSeatWasClaimed && _seats.Seats.All(seat => _commitments.HasCommitted(seat.Id) || _claims.IsVacant(seat) || !_match.IsActive(seat.Id));
+        _claims.EveryHumanSeatWasClaimed
+        && _seats.Seats.All(seat => _commitments.HasCommitted(seat.Id) || _claims.IsVacant(seat) || !_match.IsActive(seat.Id))
+        && ObserversAllow();
+
+    /// <summary>Tells whether the observers let the turn resolve.</summary>
+    /// <remarks>
+    /// <para>Purpose: While a human seat is playing, observers do not matter. With none playing and an observer watching, the turn waits until every observer has asked for it. With none playing and no observer, a match that waits for an observer waits, and any other runs on.</para>
+    /// <para>When to use: By <see cref="CanResolve"/>.</para>
+    /// <para>Expected outcome: True when the turn may resolve.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool ObserversAllow() =>
+        AnyHumanPlays() || (_observers.Count == 0 ? !_waitsForObserver : _observers.AllAskedFor(_match.State.TurnNumber));
+
+    /// <summary>Tells whether any human seat is still in the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Observing is allowed only when none is, and a vacant human seat counts as playing.</para>
+    /// <para>When to use: By <see cref="ObserversAllow"/> and the observe request.</para>
+    /// <para>Expected outcome: True when some human seat has not been knocked out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool AnyHumanPlays() => _seats.Seats.Any(seat => seat.Kind == SeatKind.Human && _match.IsActive(seat.Id));
 
     /// <summary>Resolves the turn and starts the next one.</summary>
     /// <remarks>
@@ -270,7 +327,8 @@ public sealed class HostSession
     {
         _match.Resolve(_commitments.Orders);
         _commitments = new TurnCommitments();
-        SendPlaybacks();
+        _observers.DropOutSeats(_match.IsActive);
+        _broadcast.SendPlaybacks();
         if (!_match.IsEnded && _match.State.TurnNumber > _turnLimit)
         {
             _match.EndByHost();
@@ -367,6 +425,7 @@ public sealed class HostSession
     private async Task DropAsync(ClientConnection client)
     {
         _clients.Remove(client);
+        _observers.Remove(client);
         if (_claims.Release(client) is { } seat)
         {
             GameLog.Info("{0} is vacant", seat);
@@ -409,6 +468,10 @@ public sealed class HostSession
         MatchState before = _match.State;
         RequestRejected? rejection = (request, _claims.SeatOf(client)) switch
         {
+            (ObserveRequest observe, _) => _observerRequests.Observe(client, observe, AnyHumanPlays(), Statuses()),
+            (EditRequest, _) when _observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer gives no orders."),
+            (ReadyRequest ready, _) when _observers.Contains(client) => _observerRequests.Ask(client, ready.TurnNumber, true),
+            (UnreadyRequest unready, _) when _observers.Contains(client) => _observerRequests.Ask(client, unready.TurnNumber, false),
             (ClaimSeatRequest claim, _) => _claims.TryClaim(client, claim.Seat) is { } reason ? new RequestRejected(reason, $"{claim.Seat} cannot be claimed.") : null,
             (_, null) => new RequestRejected(RejectionReason.NoSeat, "Claim a seat first."),
             (EditRequest edit, { } seat) => Edit(seat, edit),
@@ -532,44 +595,14 @@ public sealed class HostSession
         [.. _seats.Seats.Select(seat => new SeatStatus(
             seat.Id, seat.Kind, seat.Nickname, _claims.IsVacant(seat) ? SeatPhase.Vacant : _commitments.HasCommitted(seat.Id) ? SeatPhase.Ready : SeatPhase.Planning))];
 
-    /// <summary>Sends each seated client what it may watch of the turn that resolved.</summary>
+    /// <summary>Sends each client its own view.</summary>
     /// <remarks>
-    /// <para>Purpose: Each seat gets its own playback, which hides what fog hides.</para>
-    /// <para>When to use: Right after a turn resolves, before the new views and before the end of the match.</para>
-    /// <para>Expected outcome: Every client with a seat gets one <see cref="TurnPlayed"/>. A seat with no playback gets nothing.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void SendPlaybacks()
-    {
-        if (_match.LastResult is not { } result)
-        {
-            return;
-        }
-
-        foreach ((SeatId seat, ClientConnection client) in _claims.Holders)
-        {
-            foreach (SeatPlayback playback in result.Playbacks.Where(row => row.Seat == seat))
-            {
-                client.Send(new TurnPlayed(playback.Playback));
-            }
-        }
-    }
-
-    /// <summary>Sends each seated client its own view.</summary>
-    /// <remarks>
-    /// <para>Purpose: Builds each view for one seat only, which is how fog is enforced.</para>
+    /// <para>Purpose: Seated clients get a seat view and observers an observer view, each built for one seat or for every side only, which is how fog is enforced.</para>
     /// <para>When to use: After every change that other players can see: a claim, a drop, a commitment, a withdrawal, a dismissal or a resolution.</para>
-    /// <para>Expected outcome: Every client with a seat gets its own view and the public status of all seats. A client that reads slowly may get only the newest of several views. Clients without a seat get nothing.</para>
+    /// <para>Expected outcome: Every client with a role gets its own view and the public status of all seats. A client that reads slowly may get only the newest of several seat views. Clients with no role get nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private void SendViews()
-    {
-        ImmutableArray<SeatStatus> statuses = Statuses();
-        foreach ((SeatId seat, ClientConnection client) in _claims.Holders)
-        {
-            client.Send(new SeatViewUpdate(_match.ViewFor(seat), statuses));
-        }
-    }
+    private void SendViews() => _broadcast.SendViews(Statuses());
 
     /// <summary>Ends the session.</summary>
     /// <remarks>
