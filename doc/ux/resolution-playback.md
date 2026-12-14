@@ -18,13 +18,13 @@ The playback is built from the host's playback message for this seat, the board 
 
 In this order, skipping any stage with nothing to show:
 
-1. Missile launches fly to the target on a dotted crimson line. The missile is gone, so it does not return. Infrastructure and based air lost to the launch are part of that strike.
-2. Air units fly out on the dashed crimson arrow, then air combat, air casualties, and the air units return on a movement line in their seat's color. An air drop plays here: the air unit flies to the target and back when it survives, and each infantry unit it carried lands on the target. Units aboard are not drawn while their air unit is away, also on a strike.
-3. Ranged combat draws the solid crimson arrow for ground fire and the dashed one for the return fire of air units, then ranged casualties.
+1. Sight lines, in a replay of an Electron recording only. A live match has none.
+2. Air units fly out on the dashed crimson arrow, and missile launches fly with them on a dotted crimson line, then air combat and air casualties, and the air units return on a movement line in their seat's color. A missile is gone, so it does not return. Its target is marked in air combat like a strike's, and the infrastructure and based air lost to it are part of that strike and stand until the air casualties end. A launch whose start is not known has no outbound stage and begins with its mark. An air drop plays here: the air unit flies to the target and back when it survives, and each infantry unit it carried lands on the target. Units aboard are not drawn while their air unit is away, also on a strike.
+3. Ranged combat draws the solid crimson arrow for ground fire and the dashed one for the return fire of air units, then ranged casualties. These two stages also play when no ranged fire happened and another fight did: ranged combat then marks the hexes of the melee dice, and ranged casualties mark the hexes of the air and melee losses, each only for its own stage. This is a bug of the reference that the port copies (combat-rules-v4.md, Reference Bugs Kept Until the End of the Port).
 4. Movement: every resolved march and ferry of every side glides along its path, and so does a unit that goes ashore by its move. This seat's cargo travels inside its carrier, so only the carrier glides, also when the cargo boarded this turn. The same holds for every side's cargo when an observer watches every side. Another side's cargo glides on the same path as its carrier, because this seat is not told who is aboard.
 5. Melee combat, then melee casualties. A loss after the last combat step, such as an air unit that lost its base, is shown with melee.
 
-Each stage lasts 1,500 ms. Units appear, change and go at these times:
+Each stage that has something to show lasts 1,500 ms, and one with nothing to show lasts no time. Units appear, change and go at these times:
 
 - A unit that moves stands on its start hex until the movement stage.
 - A unit that is lost stays until the end of its stage's casualty time and is not drawn again, including on a flight home.
@@ -101,7 +101,8 @@ Each client plays only its own seat's playback, and nobody waits for another cli
 
 ## Known Deviations
 
-- **Sight cue lines** are left out. The reference draws them only for observers of matches with that option, and the host has no match options yet.
+- **Sight lines** are left out of live matches. The reference draws them only for observers of matches with that option, and the host has no match options yet. A replay of an Electron recording draws them.
+- **Hexes lost without a fight** are marked in the melee combat stage of a replay, as the reference does with `controlLossLightningHexes`. Live matches do not mark them, because the host does not name them.
 - **The turn-update toast,** the Reports tab entry and the sentence about unseen combat come with the console and panels work (G4.2).
 - **A unit that leaves sight** during playback is covered by tests of the timeline. Nobody has watched one on the screen yet.
 
