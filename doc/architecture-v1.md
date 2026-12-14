@@ -219,6 +219,8 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 | Client to host | `edit` | The turn number and one edit: a standing order, a build queue, a hire, a dismissal or a cargo slot, each with its own `kind` |
 | Client to host | `ready` | The turn number and the seat's explicit orders for it: boardings, moves, ranged attacks, air strikes, ferries, air drops and missile launches |
 | Client to host | `unready` | The turn number |
+| Client to host | `stageMessage` | The turn number, the recipient (a seat, or null for Public) and the text. The field `to` must be there, so a forgotten recipient is never Public |
+| Client to host | `cancelMessage` | The turn number and the recipient of the draft, or null for Public |
 | Client to host | `observe` | The seat to watch as, or none for every side |
 | Host to client | `seatView` | The seat's `MatchView`, and the public status of every seat |
 | Host to client | `observerView` | An observer's `MatchView`, the seat it belongs to (none for every side), and the public status of every seat |
@@ -237,15 +239,17 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 | `dismissMercenary` | Dismisses a mercenary |
 | `setCargoSlot` | Loads a land unit into a slot of a ship or an air unit, replaces the unit in it, or unloads the slot |
 
-**Views.** Every seated client gets a new `seatView` after each accepted request, settled consultation, dropped player and resolved turn. The exception is an accepted `edit`: it is answered to its own seat only, unless it is a dismissal.
+**Views.** Every seated client gets a new `seatView` after each accepted request, settled consultation, dropped player and resolved turn. The exceptions are an accepted `edit`, which is answered to its own seat only unless it is a dismissal, and an accepted `stageMessage` or `cancelMessage`, which is always answered to its own seat only, because a draft is private to its writer.
 
 A `MatchView` holds the seat's own units (each with its birth hex and origin flag code), orders, queues, credits and hires, what it knows of control, fortifications and damage, its last turn report, the other units in sight (each with its origin flag code, never its birth hex) and, with fog on, its intel (see [multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views). Each view is complete, so a client that reads slowly may get only the newest of several. The seat statuses in it give each seat's ID, kind, nickname and phase: vacant, planning or ready. A client with no seat gets no views.
 
 **Ready.** There is no message for draft moves. A second `ready` in the same turn replaces the first.
 
 - A `ready` with a bad order of any kind, or with two orders of one kind for one unit, is refused as a whole with the reason, so the player can fix it. The host drops bad rows one by one only for an AI plan ([multiplayer-v1.md](multiplayer-v1.md), Plans and Ready).
-- A `ready`, `edit` or `unready` that names a turn other than the current one is rejected as a stale turn.
-- An `edit` while the seat is Ready is rejected until the seat sends `unready`.
+- A `ready`, `edit`, `unready`, `stageMessage` or `cancelMessage` that names a turn other than the current one is rejected as a stale turn.
+- An `edit`, `stageMessage` or `cancelMessage` while the seat is Ready is rejected until the seat sends `unready`. A seat that is out has no Ready that counts here.
+- A `stageMessage` that the message rules refuse is rejected as `messageRefused`, with the rule's text as its detail. The sender is always the seat that the connection holds. `MessageAudience` in `AgentWars.Core/Diplomacy` says who may write to whom: an active human to every other active side, and to Public when another human is in the match.
+- The drafts of the seats that are Ready go out as messages of the turn at the very start of its resolution, in seat order and then in the order of writing. The drafts of a seat that is not Ready, also one that dropped, wait.
 - A `ready` from a seat that is out commits nothing, and its edits are refused.
 
 **Rejections.** A refused request changes nothing, and the client stays connected. The one exception is a build queue edit with entries that cannot be built there: the other entries apply, the rejection gives the reason for the first skipped entry, and the seat's new `seatView` follows it.

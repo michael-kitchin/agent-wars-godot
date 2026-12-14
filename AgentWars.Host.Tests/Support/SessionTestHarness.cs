@@ -89,7 +89,8 @@ internal sealed class SessionTestHarness : IAsyncDisposable
         var pool = new CommanderPool(commander ?? new ScriptedCommander(TimeSpan.FromMilliseconds(1)), commanderDeadline ?? DefaultCommanderDeadline);
         var random = new SeededRandomSources();
         MatchState opening = new HostedMatch(map, Seats, seed, random).State;
-        Session = new HostSession(Seats, new SessionOptions(turnLimit, WaitsForObserver: waitsForObserver), pool, new HostedMatch(map, prepare?.Invoke(opening) ?? opening, random), Store);
+        Match = new HostedMatch(map, prepare?.Invoke(opening) ?? opening, random);
+        Session = new HostSession(Seats, new SessionOptions(turnLimit, WaitsForObserver: waitsForObserver), pool, Match, Store);
         _topology.Start(Session, Token);
         _sessionStop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_sessionStop.Token));
@@ -112,6 +113,15 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public SeatList Seats { get; }
+
+    /// <summary>The match that the session plays.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test read what only the host knows, such as the drafts that no view shows.</para>
+    /// <para>When to use: In tests of what the host stores. Never change it.</para>
+    /// <para>Expected outcome: The live match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal HostedMatch Match { get; }
 
     /// <summary>The store that the session writes to.</summary>
     /// <remarks>

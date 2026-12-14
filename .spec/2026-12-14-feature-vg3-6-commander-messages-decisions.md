@@ -83,3 +83,7 @@
 | Implement the plan | Agent (sonnet) | Only seats whose policy says yes and whose Messages setting is on talk; the others take no part in the round | The reference makes the other seats abstain, which stores nothing; leaving them out gives the same state and no empty result. |
 | Implement the plan | Agent (sonnet) | The host test harness turns Messages off by default | Existing tests count calls or answer them by position, and a talk call would change both. |
 | Implement the plan | Agent (sonnet) | The orders deadline is the model deadline minus the time the round took, taken from the session's clock | The model deadline already includes the 75 seconds of a round, so the whole turn stays within it. |
+| Implement the plan | Agent (sonnet) | A player's drafts are delivered at the start of Resolve for the seats whose orders are committed, and pruned at its end | Delivering first lets a message to a side that falls in the same turn arrive; nothing in the resolution reads messages. Documented as a difference. |
+| Implement the plan | Agent (sonnet) | Who may write to whom lives in MessageAudience, and HumanDrafts reads it | The request, the draft rules and the later per-player view share one rule. |
+| Implement the plan | Agent (sonnet) | The stage and cancel requests make 'to' a required field, with null meaning Public | A forgotten recipient must not become Public. |
+| Implement the plan | Agent (sonnet) | A stage or cancel answers its own client only | A draft is private; a broadcast would tell others that this player is writing. |

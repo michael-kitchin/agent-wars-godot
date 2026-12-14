@@ -130,6 +130,29 @@ public sealed class SeatClient : IAsyncDisposable
     /// <param name="turnNumber">The turn.</param>
     public Task UnreadyAsync(int turnNumber) => SendAsync(new UnreadyRequest(turnNumber));
 
+    /// <summary>Writes a message that goes out when the turn resolves.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player's message to one side, or to Public.</para>
+    /// <para>When to use: While planning. A message to the same recipient replaces the earlier one.</para>
+    /// <para>Expected outcome: A view, or a refusal that names the reason.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn.</param>
+    /// <param name="to">The recipient, or null for Public.</param>
+    /// <param name="text">The text.</param>
+    public Task StageMessageAsync(int turnNumber, SeatId? to, string text) => SendAsync(new StageMessageRequest(turnNumber, to, text));
+
+    /// <summary>Takes back a message that has not gone out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the player change their mind.</para>
+    /// <para>When to use: While planning.</para>
+    /// <para>Expected outcome: A view. Nothing changes when there is no such message.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn.</param>
+    /// <param name="to">The recipient, or null for Public.</param>
+    public Task CancelMessageAsync(int turnNumber, SeatId? to) => SendAsync(new CancelMessageRequest(turnNumber, to));
+
     /// <summary>Stops reading and closes the connection.</summary>
     /// <remarks>
     /// <para>Purpose: Releases the reading loop and the transport.</para>

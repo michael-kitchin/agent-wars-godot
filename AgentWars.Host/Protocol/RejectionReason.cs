@@ -98,4 +98,13 @@ public enum RejectionReason
     /// <para>Exceptions: None.</para>
     /// </remarks>
     ObserveRefused,
+
+    /// <summary>The message cannot be written or sent.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the sender why a draft was refused, with the reason in the rejection's detail.</para>
+    /// <para>When to use: On a stage request that the message rules refuse: a sender who is not a player, a recipient who is out, a text with nothing in it.</para>
+    /// <para>Expected outcome: The state is as it was.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    MessageRefused,
 }

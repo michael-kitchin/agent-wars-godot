@@ -128,6 +128,46 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Null(every.ViewAs);
     }
 
+    /// <summary>The two message requests round trip, with a recipient, with Public and with text that JSON must escape.</summary>
+    /// <remarks>
+    /// <para>Purpose: A missing derived-type entry, a null recipient or an escape would fail only on the wire.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The documented JSON, and the same request after a round trip. A text of 280 characters with quotes, a backslash, a new line and a letter outside the first plane is kept whole.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void MessageRequestsRoundTrip()
+    {
+        string hard = string.Concat(Enumerable.Repeat("a\"b\\c\nde\U0001F600", 28));
+        var stage = new StageMessageRequest(3, new SeatId(2), hard);
+        var publicStage = new StageMessageRequest(3, null, "To everyone.");
+        var cancel = new CancelMessageRequest(3, new SeatId(2));
+        var publicCancel = new CancelMessageRequest(3, null);
+
+        Assert.Equal(280, hard.Length);
+        Assert.Equal(stage, MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(stage)));
+        Assert.Equal(publicStage, MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(publicStage)));
+        Assert.Equal(cancel, MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(cancel)));
+        Assert.Equal(publicCancel, MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(publicCancel)));
+        Assert.Equal("""{"kind":"stageMessage","turnNumber":3,"to":null,"text":"To everyone."}""", Encoding.UTF8.GetString(MessageCodec.Encode<ClientMessage>(publicStage)));
+    }
+
+    /// <summary>A message request without its recipient is unreadable.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client that forgets the field must never write to Public by accident.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: A format exception for a stage and for a cancel without the field, and a null recipient when the field is null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AMessageRequestWithoutARecipientIsUnreadable()
+    {
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"stageMessage","turnNumber":1,"text":"Hello."}""")));
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"cancelMessage","turnNumber":1}""")));
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"stageMessage","turnNumber":1,"to":2}""")));
+        Assert.Null(Assert.IsType<StageMessageRequest>(MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"stageMessage","turnNumber":1,"to":null,"text":"Hello."}"""))).To);
+    }
+
     /// <summary>A real view and its seat statuses survive a round trip.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the whole view, with its cells, units, owners and enums, has a wire form that reads back the same.</para>

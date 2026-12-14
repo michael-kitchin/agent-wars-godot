@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Commanders;
 using AgentWars.Core.Consultations;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
@@ -227,6 +228,38 @@ internal sealed class HostedMatch
         return ConsultOpening.Begin(_map, State, seat, decision, led.Commander.Settings);
     }
 
+    /// <summary>Writes a draft for a human seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs the message rules and keeps the draft. Human messages do not depend on the option for AI messages.</para>
+    /// <para>When to use: On a stage request that passed the session's checks.</para>
+    /// <para>Expected outcome: Null when the draft was kept, or the refusal's text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat that writes.</param>
+    /// <param name="to">The recipient, or null for Public.</param>
+    /// <param name="text">The text as typed.</param>
+    internal string? StageMessage(SeatId seat, SeatId? to, string? text)
+    {
+        DraftResult result = HumanDrafts.Stage(State, true, seat, to, text);
+        if (result.Refusal is null)
+        {
+            State = result.State;
+        }
+
+        return result.Refusal;
+    }
+
+    /// <summary>Takes back a human seat's draft.</summary>
+    /// <remarks>
+    /// <para>Purpose: Deletes the draft from the seat to the recipient, if there is one.</para>
+    /// <para>When to use: On a cancel request that passed the session's checks.</para>
+    /// <para>Expected outcome: The draft is gone. Nothing changes when there was none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat that wrote it.</param>
+    /// <param name="to">The recipient, or null for Public.</param>
+    internal void CancelMessage(SeatId seat, SeatId? to) => State = HumanDrafts.Cancel(State, seat, to);
+
     /// <summary>Stores the results of a round of talks.</summary>
     /// <remarks>
     /// <para>Purpose: Only this class changes the state, so the loop hands the results here. The options in force now decide what is stored.</para>
@@ -394,6 +427,26 @@ internal sealed class HostedMatch
         return OrderSet.Empty;
     }
 
+    /// <summary>Sends the drafts of the seats that are Ready.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player's messages go out with their orders, before anything else reads the state. This differs from the reference, which sends them after the resolution. Nothing in the resolution reads messages, so only a message to a side that falls in the same turn differs: here it is delivered.</para>
+    /// <para>When to use: At the start of <see cref="Resolve"/>, with the seats that committed orders.</para>
+    /// <para>Expected outcome: Each Ready human's drafts are messages of this turn, in seat order and then in the order of writing. The drafts of a seat that is not Ready stay.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ready">The seats whose orders are committed.</param>
+    private void DeliverDrafts(IEnumerable<SeatId> ready)
+    {
+        foreach (SeatId seat in ready.OrderBy(candidate => candidate.Number))
+        {
+            (State, ImmutableArray<SideMessage> sent) = HumanDrafts.Send(State, true, seat);
+            if (!sent.IsEmpty)
+            {
+                GameLog.Debug("Delivered {0} messages of {1}", sent.Length, seat);
+            }
+        }
+    }
+
     /// <summary>Resolves the turn with the committed orders.</summary>
     /// <remarks>
     /// <para>Purpose: Plays the strategic turn: orders, combat, control, production, hires and the end-of-turn rules.</para>
@@ -405,6 +458,7 @@ internal sealed class HostedMatch
     {
         GameLog.Debug("Resolving turn {0}", State.TurnNumber);
         Dictionary<SeatId, OrderSet> complete = new(orders);
+        DeliverDrafts(orders.Keys);
         MatchState gathered = State;
         foreach (SeatId seat in State.Seats.Where(candidate => candidate.IsActive && _ledSeats.Contains(candidate.Id)).Select(candidate => candidate.Id))
         {
@@ -413,7 +467,7 @@ internal sealed class HostedMatch
 
         TurnResult result = StrategicTurn.Resolve(gathered, _map, complete, _random, _ledSeats);
         LastResult = result;
-        State = result.State;
+        State = HumanDrafts.Prune(result.State);
         LastFacts = result.Facts;
         _modelPlans.Clear();
     }

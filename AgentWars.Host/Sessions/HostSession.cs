@@ -170,6 +170,15 @@ public sealed class HostSession
     /// </remarks>
     private readonly ObserverRequests _observerRequests;
 
+    /// <summary>Answers the requests that write and cancel messages.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the checks of those requests out of the loop.</para>
+    /// <para>When to use: Only the loop calls it.</para>
+    /// <para>Expected outcome: A rejection or null for each request.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly MessageRequests _messageRequests;
+
     /// <summary>Creates a session for a match that is already set up.</summary>
     /// <remarks>
     /// <para>Purpose: Builds the claim rules for the seat list around a match and the store that keeps its turns. A test may start from a prepared state, such as one with a seat already knocked out.</para>
@@ -203,6 +212,7 @@ public sealed class HostSession
         _waitsForObserver = options.WaitsForObserver;
         _broadcast = new SessionBroadcast(match, _claims, _observers);
         _observerRequests = new ObserverRequests(match, _observers, _broadcast);
+        _messageRequests = new MessageRequests(match);
     }
 
     /// <summary>Hands a client's transport to the session.</summary>
@@ -486,6 +496,8 @@ public sealed class HostSession
             (EditRequest edit, { } seat) => Edit(seat, edit),
             (ReadyRequest ready, { } seat) => Commit(seat, ready),
             (UnreadyRequest unready, { } seat) => Withdraw(seat, unready),
+            (StageMessageRequest stage, { } seat) => _messageRequests.Stage(seat, stage, IsReady(seat)),
+            (CancelMessageRequest cancel, { } seat) => _messageRequests.Cancel(seat, cancel, IsReady(seat)),
             _ => throw new InvalidOperationException($"Unknown request {request.GetType().Name}."),
         };
         if (rejection is not null)
@@ -501,7 +513,7 @@ public sealed class HostSession
             return;
         }
 
-        if (request is EditRequest { Edit: not DismissMercenaryEdit } && _claims.SeatOf(client) is { } editor)
+        if ((request is EditRequest { Edit: not DismissMercenaryEdit } || MessageRequests.IsMessageRequest(request)) && _claims.SeatOf(client) is { } editor)
         {
             // Only a dismissal changes what other seats may see, so any other edit answers its own seat alone.
             client.Send(new SeatViewUpdate(_match.ViewFor(editor), Statuses()));
@@ -510,6 +522,16 @@ public sealed class HostSession
 
         SendViews();
     }
+
+    /// <summary>Tells whether a seat that is in the match is Ready.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that is out can commit empty orders, so its Ready does not count where a Ready player must not change anything.</para>
+    /// <para>When to use: Before a message request is answered.</para>
+    /// <para>Expected outcome: True for an active seat with committed orders.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    private bool IsReady(SeatId seat) => _match.IsActive(seat) && _commitments.HasCommitted(seat);
 
     /// <summary>Applies a ready request.</summary>
     /// <remarks>
