@@ -1,0 +1,114 @@
+# Resolution Playback
+
+The animation of a turn after it resolves, from this seat's view.
+
+## Purpose
+
+Show the movement and combat that just resolved, as far as this seat may know them.
+
+## Availability
+
+Runs after a turn resolves, when this seat's playback has something to show. It ends when its last stage and the fading of its dice chips end. A turn in which nothing happens goes straight to planning. Knocked-out and match-over dialogs wait for it.
+
+## Information Displayed
+
+The playback is built from the host's playback message for this seat, the board of the turn before and the board of the new view.
+
+### Stages
+
+In this order, skipping any stage with nothing to show:
+
+1. Missile launches fly to the target on a dotted crimson line. The missile is gone, so it does not return. Infrastructure and based air lost to the launch are part of that strike.
+2. Air units fly out on the dashed crimson arrow, then air combat, air casualties, and the air units return on a movement line in their seat's color. An air drop plays here: the air unit flies to the target and back when it survives, and each infantry unit it carried lands on the target. Units aboard are not drawn while their air unit is away, also on a strike.
+3. Ranged combat draws the solid crimson arrow for ground fire and the dashed one for the return fire of air units, then ranged casualties.
+4. Movement: every resolved march and ferry of every side glides along its path, and so does a unit that goes ashore by its move. This seat's cargo travels inside its carrier, so only the carrier glides, also when the cargo boarded this turn. The same holds for every side's cargo when an observer watches every side. Another side's cargo glides on the same path as its carrier, because this seat is not told who is aboard.
+5. Melee combat, then melee casualties. A loss after the last combat step, such as an air unit that lost its base, is shown with melee.
+
+Each stage lasts 1,500 ms. Units appear, change and go at these times:
+
+- A unit that moves stands on its start hex until the movement stage.
+- A unit that is lost stays until the end of its stage's casualty time and is not drawn again, including on a flight home.
+- A unit that was built or hired this turn appears after the last stage. An own unit that is gone without a loss, such as a deserter, goes then too. A unit whose owner changed keeps its old color until then.
+- Boarding has no stage of its own. A unit that boarded without traveling is listed as aboard from the end of the movement stage.
+- Infantry that was dropped and then moved on lands first, and glides from the drop's target in the movement stage.
+- A loaded Neutral ship that the rules remove, because it has no landing to sail to, is not a loss. It goes as a unit that went out of sight does, and for an observer of every side after the last stage.
+
+### Dice Chips
+
+A chip shows every die rolled in one combat phase of one hex. It appears with its phase and stays for twice the time from the combat mark through its casualties, and it can outlast later stages. Chips follow their hex on the screen and are pulled back inside the map near the edges.
+
+A chip hangs just below the stack it belongs to: ranged and return fire under the stack that fired, air strikes, anti-air and infrastructure counter-fire under the struck hex, and melee under the contested hex. Its face is `#1b2838` at 92%, its border `#5a7090`, and its text 10 px and bold.
+
+- Each row shows a tag, then the roller's token, then the faces, then the hit number. The tags are ATK, DEF, RET (return fire) and AA (anti-air and infrastructure counter-fire). The hit number reads `≤N`. A face at or below it is a hit, drawn in `#86efac`, and a miss is `#8aa0b8`.
+- The token is a small disk in the roller's map color with a white type symbol and a ring in its text color. The symbol is mirrored by the same rule as a coin's (see [map-surface.md](map-surface.md)). Infrastructure reads City, Airport or Port instead.
+- Attack rows come first, then return fire, melee defense and anti-air. Within a kind, rows follow seat order with this seat first and Neutral last. Within a side: infantry, armor, naval, air.
+- Rolls of the same kind, owner, unit type and hit number share a row. A row of more than three rolls shows a tally such as `2/5 ≤3`, hits first.
+- A chip shows at most four lines. With more rows it shows three and a line `+N more`.
+
+### What an Unseen Part Shows
+
+| Part | What this seat sees |
+|---|---|
+| Enemy move, both ends in sight | The whole move |
+| Enemy move, one end in sight | The unit appears from the fog, or fades into it, at that hex. It does not glide, so nothing hints at a direction |
+| Enemy move, neither end in sight | Nothing |
+| Enemy unit that goes ashore from a ship in a hidden hex | The unit appears at its end. The ship's hex is not told |
+| Cargo of another side | A unit like any other. Nothing says that it is aboard |
+| Enemy fire from a hidden hex | Only the effect on the target hex. The host does not say who fired, or how many. A hex that was out of sight when the shot was fired counts as hidden, even if it is in sight after the turn |
+| Enemy air strike from a hidden hex | Only the effect on the target hex |
+| Enemy launch | Only the impact. The origin of a foreign missile is never told |
+| Another side's unit that came into or went out of sight without a move or a loss | It switches when movement ends |
+
+A shot or flight with no known origin draws no line and marks only its target hex. A row that names a unit or hex that neither board holds is skipped, never an error.
+
+## Inputs and Responses
+
+- Playback has no controls. It cannot be skipped or paused.
+- Map gestures that change orders or the selection are ignored. Pan, zoom, right-click and the selection panel's close control still work.
+- The Ready button reads "Ready" and is disabled, as in the reference. No order can be given.
+- Updates that arrive during playback wait in order. When the view that arrives is for a different viewer than the board on the screen, such as after a watched seat's knockout, the new view shows at once without playback.
+- During Observe, the playback is that of every side, or of the seat being viewed.
+
+## States
+
+- Idle: no animation.
+- Playing: a stage is on screen, or chips are still fading.
+- Finished: the animation is cleared and the new view is shown.
+
+## Invariants
+
+- A playback never starts when it has nothing to show.
+- Until the movement stage, every unit that moves is drawn on its start hex, except an air unit that its flight draws and the units aboard it.
+- A message never holds a hex or a unit that this seat could not see, and never says who is aboard another side's carrier. The client draws everything it was sent and invents nothing.
+- Dice chips never take input and never cover a click.
+- A map gesture during playback never queues, changes or cancels an order.
+- Orders of units that arrived this turn stay drawn until movement ends.
+
+## Strategic and Tactical Differences
+
+Strategic only. Battle beats come with the battle milestone.
+
+## Several Humans
+
+Each client plays only its own seat's playback, and nobody waits for another client's animation. The host builds one playback per seat from what that seat could see before and after the turn.
+
+## Related Documents
+
+- [modes-and-transitions.md](modes-and-transitions.md)
+- [notifications-and-feedback.md](notifications-and-feedback.md)
+- [map-overlays.md](map-overlays.md)
+- [../multiplayer-v1.md](../multiplayer-v1.md)
+
+## Known Deviations
+
+- **Sight cue lines** are left out. The reference draws them only for observers of matches with that option, and the host has no match options yet.
+- **The turn-update toast,** the Reports tab entry and the sentence about unseen combat come with the console and panels work (G4.2).
+- **A unit that leaves sight** during playback is covered by tests of the timeline. Nobody has watched one on the screen yet.
+
+## Open Questions
+
+None.
+
+## Code Entry Points
+
+`PlaybackScript`, `PlaybackPhase`, `DiceChips` and `HeldOrders` in `AgentWars.Presentation/Playback`, `TurnPlaybacks` in `AgentWars.Core/Turns`. `PlaybackRunner` in `AgentWars.Godot/Play` queues the views and plays each turn, `PlaybackLayer` and `UnitLayer` in `AgentWars.Godot/Terrain` draw it, `DiceChipLayer` in `AgentWars.Godot/Chrome` draws the chips, and `MoverGroups` in `AgentWars.Presentation/Playback` joins movers that share a path.

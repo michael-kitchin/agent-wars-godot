@@ -6,6 +6,11 @@ using Godot;
 
 namespace AgentWars.Godot.Terrain;
 
+/// <summary>Where trees may stand.</summary>
+/// <param name="Cells">The forest cells that get trees.</param>
+/// <param name="KeepFree">The cells whose center keeps no tree, because a coin may stand there.</param>
+internal sealed record ForestGround(ImmutableArray<HexCell> Cells, ImmutableArray<HexCell> KeepFree);
+
 /// <summary>Draws trees on the forest hexes.</summary>
 /// <remarks>
 /// <para>Purpose: One <c>MultiMesh</c> for each terrain chunk that has trees, as a child of its column, with a cone of 5 sides about 0.5 units high. Trees do not cast shadows. They stand on the drawn ground, so they move when the relief changes. A <c>MultiMeshInstance3D</c> also needs a custom box, because the engine cannot see that the ground raises its instances.</para>
@@ -13,7 +18,7 @@ namespace AgentWars.Godot.Terrain;
 /// <para>Expected outcome: About 40 trees in each forest hex.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed class TreeLayer
+internal sealed class TreeLayer : IGroundLayer
 {
     /// <summary>The height of a tree in world units.</summary>
     /// <remarks>
@@ -24,13 +29,16 @@ internal sealed class TreeLayer
     /// </remarks>
     private const float TreeHeight = 0.5f;
 
-    /// <summary>The groups of trees, one for each chunk with trees.</summary>
-    /// <remarks>
-    /// <para>Purpose: Lets <see cref="Refresh"/> set each tree's height again.</para>
-    /// <para>When to use: By <see cref="Refresh"/>.</para>
-    /// <para>Expected outcome: One entry for each multimesh.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
+    /// <summary>The terrain that the trees stand on, or null before <see cref="Build"/>.</summary>
+    private TerrainView? _terrain;
+
+    /// <summary>The map's forest cells and the cells whose center keeps no tree.</summary>
+    private ForestGround _forest = new([], []);
+
+    /// <summary>The cells whose trees are left out now.</summary>
+    private HashSet<HexCell> _hidden = [];
+
+    /// <summary>The groups of trees, one for each terrain chunk that has some, whose heights <see cref="Refresh"/> sets again.</summary>
     private readonly List<(MultiMeshInstance3D Node, ImmutableArray<WorldPoint> Trees)> _groups = [];
 
     /// <summary>Places the trees and adds the multimeshes to their columns.</summary>
@@ -41,15 +49,57 @@ internal sealed class TreeLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="terrain">The terrain view.</param>
-    /// <param name="forestCells">The forest cells that get trees.</param>
-    /// <param name="coins">The sample coins, whose cells keep their center free.</param>
-    public void Build(TerrainView terrain, ImmutableArray<HexCell> forestCells, ImmutableArray<SampleCoin> coins)
+    /// <param name="forest">The forest cells, and the cells whose center keeps no tree.</param>
+    /// <param name="hidden">The cells whose trees are left out from the start, because the seat has not explored them.</param>
+    public void Build(TerrainView terrain, ForestGround forest, HashSet<HexCell> hidden)
     {
+        _terrain = terrain;
+        _forest = forest;
+        Populate(hidden);
+    }
+
+    /// <summary>Plants the trees again without those of some hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Trees tell the terrain class, so a hex that the seat has not explored has none.</para>
+    /// <para>When to use: When a view arrives, with the unexplored hexes. It does nothing when the set is the one already drawn.</para>
+    /// <para>Expected outcome: Only the trees of the other hexes stand.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hidden">The hexes whose trees are left out.</param>
+    public void Hide(HashSet<HexCell> hidden)
+    {
+        if (_terrain is null || hidden.SetEquals(_hidden))
+        {
+            return;
+        }
+
+        foreach ((MultiMeshInstance3D node, _) in _groups)
+        {
+            node.GetParent()?.RemoveChild(node);
+            node.QueueFree();
+        }
+
+        _groups.Clear();
+        Populate(hidden);
+    }
+
+    /// <summary>Makes the multimeshes of the forest cells that are not hidden.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that plants trees, for <see cref="Build"/> and <see cref="Hide"/>.</para>
+    /// <para>When to use: After the groups of the last planting are freed.</para>
+    /// <para>Expected outcome: One node for each chunk with trees, standing on the drawn ground.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hidden">The cells whose trees are left out.</param>
+    private void Populate(HashSet<HexCell> hidden)
+    {
+        _hidden = hidden;
+        TerrainView terrain = _terrain!;
         MapSurface surface = terrain.Ground!.Surface;
         SurfaceFrame frame = surface.Frame;
-        HashSet<HexCell> coinCells = [.. coins.Select(coin => coin.Cell)];
+        HashSet<HexCell> coinCells = [.. _forest.KeepFree];
         Dictionary<(int Column, int Row), List<WorldPoint>> groups = [];
-        foreach (HexCell cell in forestCells)
+        foreach (HexCell cell in _forest.Cells.Where(cell => !hidden.Contains(cell)))
         {
             WorldPoint? coin = coinCells.Contains(cell) ? frame.WorldAt(HexGrid.Center(cell)) : null;
             foreach (WorldPoint tree in TreePlacement.Place(surface, cell, coin))

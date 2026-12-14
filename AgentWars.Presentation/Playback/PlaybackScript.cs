@@ -1,0 +1,389 @@
+using System.Collections.Frozen;
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Turns;
+using AgentWars.Core.Units;
+using AgentWars.Presentation.Board;
+
+namespace AgentWars.Presentation.Playback;
+
+/// <summary>A resolved turn laid out on a timeline.</summary>
+/// <remarks>
+/// <para>Purpose: Built once from the board before, the board after and the playback message. For any time it says what to draw, so the layers decide nothing. A row that names a unit or hex that neither board holds is skipped, and nothing throws.</para>
+/// <para>When to use: When an update arrives with a playback that has something to show. See <c>doc/ux/resolution-playback.md</c>.</para>
+/// <para>Expected outcome: At time 0 the moment shows the board before, and at <see cref="TotalMs"/> the board after.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class PlaybackScript
+{
+    /// <summary>One hex mark with the time it shows.</summary>
+    /// <param name="Mark">The mark.</param>
+    /// <param name="Start">When it appears.</param>
+    /// <param name="End">When it goes.</param>
+    private sealed record TimedMark(PlaybackMark Mark, double Start, double End);
+
+    /// <summary>One dice chip with its window.</summary>
+    /// <param name="Chip">The chip.</param>
+    /// <param name="Start">When it appears.</param>
+    /// <param name="End">When it is gone.</param>
+    private sealed record TimedChip(DiceChip Chip, double Start, double End);
+
+    /// <summary>The timing of the stages.</summary>
+    private readonly PlaybackPhase _phase;
+
+    /// <summary>The playback message.</summary>
+    private readonly TurnPlayback _playback;
+
+    /// <summary>The viewer, or null for every side.</summary>
+    private readonly SeatId? _viewer;
+
+    /// <summary>The track of every unit.</summary>
+    private readonly ImmutableArray<UnitTrack> _tracks;
+
+    /// <summary>The hex marks with their times.</summary>
+    private readonly ImmutableArray<TimedMark> _marks;
+
+    /// <summary>The dice chips with their windows.</summary>
+    private readonly ImmutableArray<TimedChip> _chips;
+
+    /// <summary>Creates a script.</summary>
+    /// <remarks>
+    /// <para>Purpose: Works out timing, unit tracks, marks and chips once.</para>
+    /// <para>When to use: Through <see cref="Create"/>.</para>
+    /// <para>Expected outcome: A script.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="before">The board before the turn.</param>
+    /// <param name="after">The board after it.</param>
+    /// <param name="playback">The playback message.</param>
+    private PlaybackScript(MapBoard before, MapBoard after, TurnPlayback playback)
+    {
+        _playback = playback;
+        _viewer = before.Viewer;
+        _phase = new PlaybackPhase(playback);
+        _tracks = TracksOf(before, after, playback, _phase);
+        (_chips, double chipEnd) = ChipsOf(playback, _phase, _viewer);
+        _marks = MarksOf(playback, _phase);
+        TotalMs = Math.Max(_phase.TotalMs, chipEnd);
+    }
+
+    /// <summary>How long the playback lasts, in milliseconds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Covers the stages and the fading of the dice chips.</para>
+    /// <para>When to use: By the runner, to know when to show the new view.</para>
+    /// <para>Expected outcome: Zero when nothing happens.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double TotalMs { get; }
+
+    /// <summary>Tells whether the playback has anything to show.</summary>
+    /// <remarks>
+    /// <para>Purpose: A playback never starts when it has nothing to show.</para>
+    /// <para>When to use: Before starting a playback.</para>
+    /// <para>Expected outcome: True when a stage has time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool HasContent => TotalMs > 0;
+
+    /// <summary>The viewer that the script was made for.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the runner check that the board on screen is the one the script starts from.</para>
+    /// <para>When to use: By the runner.</para>
+    /// <para>Expected outcome: A seat, or null for every side.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SeatId? Viewer => _viewer;
+
+    /// <summary>Lays a playback out on a timeline.</summary>
+    /// <remarks>
+    /// <para>Purpose: The only way to make a script.</para>
+    /// <para>When to use: When an update has a playback.</para>
+    /// <para>Expected outcome: A script. Both boards must be for the same viewer.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument. <see cref="ArgumentException"/> when the boards are for different viewers.</para>
+    /// </remarks>
+    /// <param name="before">The board before the turn.</param>
+    /// <param name="after">The board after it.</param>
+    /// <param name="playback">The playback message.</param>
+    public static PlaybackScript Create(MapBoard before, MapBoard after, TurnPlayback playback)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(after);
+        ArgumentNullException.ThrowIfNull(playback);
+        if (before.Viewer != after.Viewer)
+        {
+            throw new ArgumentException("Both boards must be for the same viewer.", nameof(after));
+        }
+
+        return new PlaybackScript(before, after, playback);
+    }
+
+    /// <summary>Gives what the map draws at a time.</summary>
+    /// <remarks>
+    /// <para>Purpose: One call for each frame.</para>
+    /// <para>When to use: Every frame while the playback runs.</para>
+    /// <para>Expected outcome: A moment. Times before 0 or after the end are clamped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="elapsedMs">The time since the playback started.</param>
+    public PlaybackMoment At(double elapsedMs)
+    {
+        double elapsed = Math.Clamp(elapsedMs, 0, TotalMs);
+        List<BoardUnit> resting = [];
+        List<PlaybackUnit> movers = [];
+        foreach (UnitTrack track in _tracks)
+        {
+            if (track.At(elapsed) is not { Opacity: > 0 } unit)
+            {
+                continue;
+            }
+
+            if (unit.IsResting)
+            {
+                resting.Add(unit.Unit);
+            }
+            else
+            {
+                movers.Add(unit);
+            }
+        }
+
+        ImmutableArray<UnitPile> piles =
+        [
+            .. resting.GroupBy(unit => unit.Cell).Select(group => MapBoard.PileOf(group.Key, group, _viewer)).OrderBy(pile => pile.Cell),
+        ];
+        List<DiceChipMoment> chips = [];
+        foreach (TimedChip timed in _chips)
+        {
+            double opacity = DiceChips.Opacity(elapsed, timed.Start, timed.End);
+            if (opacity > 0)
+            {
+                chips.Add(new DiceChipMoment(timed.Chip, opacity));
+            }
+        }
+
+        ImmutableArray<PlaybackMark> marks = [.. _marks.Where(timed => elapsed >= timed.Start && elapsed < timed.End).Select(timed => timed.Mark).Distinct()];
+        return new PlaybackMoment(piles, [.. movers], LinesAt(elapsed), marks, [.. chips], elapsed >= TotalMs);
+    }
+
+    /// <summary>Builds the track of every unit that a board or the playback names.</summary>
+    /// <remarks>
+    /// <para>Purpose: Joins the two boards and the rows of the playback by unit ID. Rows for a unit that neither board holds are dropped.</para>
+    /// <para>When to use: By the constructor.</para>
+    /// <para>Expected outcome: One track per unit that can be drawn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="before">The board before.</param>
+    /// <param name="after">The board after.</param>
+    /// <param name="playback">The playback.</param>
+    /// <param name="phase">The timing.</param>
+    private static ImmutableArray<UnitTrack> TracksOf(MapBoard before, MapBoard after, TurnPlayback playback, PlaybackPhase phase)
+    {
+        FrozenDictionary<UnitId, BoardUnit> was = before.Piles.SelectMany(pile => pile.Units).ToFrozenDictionary(unit => unit.Id);
+        FrozenDictionary<UnitId, BoardUnit> now = after.Piles.SelectMany(pile => pile.Units).ToFrozenDictionary(unit => unit.Id);
+        Dictionary<UnitId, PlaybackMove> moves = [];
+        foreach (PlaybackMove move in playback.Moves)
+        {
+            moves.TryAdd(move.Unit, move);
+        }
+
+        Dictionary<UnitId, PlaybackFlight> flights = [];
+        Dictionary<UnitId, PlaybackFlight> landings = [];
+        Dictionary<UnitId, PlaybackFlight> rides = [];
+        foreach (PlaybackFlight flight in playback.Flights)
+        {
+            if (flight.Unit is { } flier)
+            {
+                flights.TryAdd(flier, flight);
+            }
+
+            foreach (UnitId landed in flight.Landed.IsDefault ? [] : flight.Landed)
+            {
+                landings.TryAdd(landed, flight);
+            }
+
+            foreach (UnitId rider in flight.Aboard.IsDefault ? [] : flight.Aboard)
+            {
+                rides.TryAdd(rider, flight);
+            }
+        }
+
+        Dictionary<UnitId, PlaybackLoss> losses = [];
+        foreach (PlaybackLoss loss in playback.Losses)
+        {
+            losses.TryAdd(loss.Unit, loss);
+        }
+
+        SeatId? viewer = before.Viewer;
+        List<UnitTrack> tracks = [];
+        foreach (UnitId id in was.Keys.Concat(now.Keys).Distinct())
+        {
+            BoardUnit? first = was.GetValueOrDefault(id) ?? now.GetValueOrDefault(id);
+            bool late = viewer is null || first!.Owner.Seat == viewer;
+            tracks.Add(new UnitTrack(phase, late)
+            {
+                Before = was.GetValueOrDefault(id),
+                After = now.GetValueOrDefault(id),
+                Move = moves.GetValueOrDefault(id),
+                Flight = flights.GetValueOrDefault(id),
+                Landing = landings.GetValueOrDefault(id),
+                Ride = rides.GetValueOrDefault(id),
+                Loss = losses.GetValueOrDefault(id),
+            });
+        }
+
+        return [.. tracks];
+    }
+
+    /// <summary>Builds the dice chips and their windows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Air dice show at air combat, ranged dice at ranged combat and melee dice at melee, each for twice its beat.</para>
+    /// <para>When to use: By the constructor.</para>
+    /// <para>Expected outcome: The chips and the time the last one is gone.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="playback">The playback.</param>
+    /// <param name="phase">The timing.</param>
+    /// <param name="viewer">The viewer.</param>
+    private static (ImmutableArray<TimedChip> Chips, double End) ChipsOf(TurnPlayback playback, PlaybackPhase phase, SeatId? viewer)
+    {
+        List<TimedChip> chips = [];
+        double end = 0;
+        (IEnumerable<AgentWars.Core.Combat.DieRoll> Dice, double Start, double Beat)[] groups =
+        [
+            (playback.AirDice.IsDefault ? [] : playback.AirDice, phase.AirCombatStart, phase.AirReturnStart),
+            (playback.RangedDice.IsDefault ? [] : playback.RangedDice, phase.RangedCombatStart, phase.MovementStart),
+            (playback.MeleeDice.IsDefault ? [] : playback.MeleeDice, phase.MeleeCombatStart, phase.TotalMs),
+        ];
+        foreach ((IEnumerable<AgentWars.Core.Combat.DieRoll> dice, double start, double beat) in groups)
+        {
+            (double from, double to) = DiceChips.WindowOf(start, beat);
+            if (to <= from)
+            {
+                continue;
+            }
+
+            ImmutableArray<DiceChip> built = DiceChips.Build(dice, viewer);
+            chips.AddRange(built.Select(chip => new TimedChip(chip, from, to)));
+            end = built.IsEmpty ? end : Math.Max(end, to);
+        }
+
+        return ([.. chips], end);
+    }
+
+    /// <summary>Lists the marked hexes with their times.</summary>
+    /// <remarks>
+    /// <para>Purpose: Combat shows at the hexes that were fired at or fought over, and a loss at the hex where it happened, during its stage.</para>
+    /// <para>When to use: By the constructor.</para>
+    /// <para>Expected outcome: One entry per mark.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="playback">The playback.</param>
+    /// <param name="phase">The timing.</param>
+    private static ImmutableArray<TimedMark> MarksOf(TurnPlayback playback, PlaybackPhase phase)
+    {
+        List<TimedMark> marks = [];
+        void Combat(HexCell cell, double start, double end) => marks.Add(new TimedMark(new PlaybackMark(cell, PlaybackMarkKind.Combat), start, end));
+        foreach (PlaybackLaunch launch in playback.Launches)
+        {
+            Combat(launch.Target, phase.MissileStart, phase.MissileEnd);
+        }
+
+        foreach (PlaybackFlight flight in playback.Flights)
+        {
+            // An air drop is no attack, so only its dice, if any were rolled over its target, show combat there.
+            if (flight.Landed.IsEmpty && flight.Aboard.IsEmpty)
+            {
+                Combat(flight.To, phase.AirCombatStart, phase.AirReturnStart);
+            }
+        }
+
+        foreach (AgentWars.Core.Combat.DieRoll die in playback.AirDice)
+        {
+            Combat(die.Cell, phase.AirCombatStart, phase.AirReturnStart);
+        }
+
+        foreach (PlaybackShot shot in playback.Shots)
+        {
+            Combat(shot.To, phase.RangedCombatStart, phase.MovementStart);
+        }
+
+        foreach (AgentWars.Core.Combat.DieRoll die in playback.RangedDice)
+        {
+            Combat(die.Cell, phase.RangedCombatStart, phase.MovementStart);
+        }
+
+        foreach (AgentWars.Core.Combat.DieRoll die in playback.MeleeDice)
+        {
+            Combat(die.Cell, phase.MeleeCombatStart, phase.TotalMs);
+        }
+
+        foreach (PlaybackLoss loss in playback.Losses)
+        {
+            marks.Add(new TimedMark(new PlaybackMark(loss.Cell, PlaybackMarkKind.Loss), CasualtyStart(loss.Stage, phase), phase.LossEnd(loss.Stage)));
+        }
+
+        return [.. marks];
+    }
+
+    /// <summary>Gives when the casualty time of a stage starts.</summary>
+    /// <remarks>
+    /// <para>Purpose: A loss mark shows during the casualty time only.</para>
+    /// <para>When to use: By <see cref="MarksOf"/>.</para>
+    /// <para>Expected outcome: A time in milliseconds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="stage">The stage.</param>
+    /// <param name="phase">The timing.</param>
+    private static double CasualtyStart(PlaybackStage stage, PlaybackPhase phase) => stage switch
+    {
+        PlaybackStage.Missiles => phase.MissileStart,
+        PlaybackStage.Air => phase.AirCasualtyStart,
+        PlaybackStage.Ranged => phase.RangedCasualtyStart,
+        PlaybackStage.Movement => phase.MovementStart,
+        _ => phase.MeleeCasualtyStart,
+    };
+
+    /// <summary>Lists the lines that show at a time.</summary>
+    /// <remarks>
+    /// <para>Purpose: Launches, outbound and returning flights and shots grow during their stage. A row with no known origin draws no line.</para>
+    /// <para>When to use: By <see cref="At"/>.</para>
+    /// <para>Expected outcome: The visible lines.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="elapsed">The time.</param>
+    private ImmutableArray<PlaybackLine> LinesAt(double elapsed)
+    {
+        List<PlaybackLine> lines = [];
+        if (elapsed < _phase.MissileEnd)
+        {
+            double progress = PlaybackPhase.Progress(elapsed, _phase.MissileStart, _phase.MissileEnd);
+            lines.AddRange(_playback.Launches.Where(launch => launch.From is not null)
+                .Select(launch => new PlaybackLine(PlaybackLineKind.Launch, launch.Owner, launch.From!.Value, launch.Target, progress, false)));
+        }
+
+        foreach (PlaybackFlight flight in _playback.Flights.Where(flight => flight.From is not null))
+        {
+            if (elapsed >= _phase.AirOutboundStart && elapsed < _phase.AirCombatStart)
+            {
+                double progress = PlaybackPhase.Progress(elapsed, _phase.AirOutboundStart, _phase.AirCombatStart);
+                lines.Add(new PlaybackLine(PlaybackLineKind.Outbound, flight.Owner, flight.From!.Value, flight.To, progress, true));
+            }
+            else if (flight.Returns && elapsed >= _phase.AirReturnStart && elapsed < _phase.AirEnd)
+            {
+                double progress = PlaybackPhase.Progress(elapsed, _phase.AirReturnStart, _phase.AirEnd);
+                lines.Add(new PlaybackLine(PlaybackLineKind.Return, flight.Owner, flight.To, flight.From!.Value, progress, false));
+            }
+        }
+
+        if (elapsed >= _phase.RangedCombatStart && elapsed < _phase.RangedCasualtyStart)
+        {
+            double progress = PlaybackPhase.Progress(elapsed, _phase.RangedCombatStart, _phase.RangedCasualtyStart);
+            lines.AddRange(_playback.Shots.Where(shot => shot.From is not null)
+                .Select(shot => new PlaybackLine(PlaybackLineKind.Shot, shot.Owner, shot.From!.Value, shot.To, progress, shot.FromAir)));
+        }
+
+        return [.. lines];
+    }
+}

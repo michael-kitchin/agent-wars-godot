@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!-- Debug builds are optimized too: the terrain build runs about three and a half times faster. Build with -p:Optimize=false to step through code. -->
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <PackageReference Include="pocketken.H3" Version="4.5.0.1" />

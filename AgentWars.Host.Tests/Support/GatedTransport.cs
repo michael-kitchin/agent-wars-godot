@@ -22,6 +22,24 @@ internal sealed class GatedTransport(ITransport<HostMessage, ClientMessage> inne
     /// </remarks>
     private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    /// <summary>Completed when the host's writer has brought its first message.</summary>
+    /// <remarks>
+    /// <para>Purpose: Backs <see cref="Holding"/>.</para>
+    /// <para>When to use: Completed by <see cref="SendAsync"/>.</para>
+    /// <para>Expected outcome: Stays completed after the first send.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly TaskCompletionSource _holding = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Ends when the first message is waiting at the gate.</summary>
+    /// <remarks>
+    /// <para>Purpose: From then on the host's writer takes nothing more from its queue until <see cref="Open"/>.</para>
+    /// <para>When to use: Before a test makes messages that must stay unsent.</para>
+    /// <para>Expected outcome: A completed task once the host has sent anything.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Task Holding => _holding.Task;
+
     /// <summary>Lets messages pass from now on.</summary>
     /// <remarks>
     /// <para>Purpose: Ends the slow spell.</para>
@@ -43,6 +61,7 @@ internal sealed class GatedTransport(ITransport<HostMessage, ClientMessage> inne
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task SendAsync(HostMessage message, CancellationToken cancellationToken)
     {
+        _holding.TrySetResult();
         await _gate.Task.WaitAsync(cancellationToken);
         await inner.SendAsync(message, cancellationToken);
     }

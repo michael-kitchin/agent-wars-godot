@@ -1,0 +1,92 @@
+# Selection Model
+
+How this seat selects its units, and what clears or keeps that selection.
+
+## Purpose
+
+One selection drives the selection panel, the gold ring under selected stacks on the map, the highlight of the Orders tab's rows, the aim buttons, and double-click orders. A click on a hex also records the hex under the pointer, which is separate from the unit selection.
+
+## Availability
+
+Selection works in Strategic planning only, with no popup that needs a choice open. It is off while this seat is Ready, during Resolving and Playback (except right-click, which still clears), in Observe, when knocked out, and when the match is over. In Observe a click selects only the hex, and the selection panel shows that hex without its units.
+
+## Information Displayed
+
+- A gold ring (`#f2c14e`) lies on the ground under every stack that holds a selected unit. It is a ring, not only a color, so it stays readable on seat 6's gold.
+- The selection panel names the first selected unit's hex and lists the selected units. It is hidden when nothing is selected.
+- The aim buttons of the panel show which kind of order the selection can aim.
+
+## Inputs and Responses
+
+The gesture rules are decided by `MapGesture` in `AgentWars.Presentation`, with a limit of 500 ms for a double-click and 6 pixels of travel.
+
+### What Can Be Selected
+
+- Only this seat's units. A click on a coin picks the coin's hex, because coins hover above the ground.
+- A plain click on a hex with exactly one stationary selectable unit of this seat replaces the selection with that unit after the double-click delay, so a double-click can still apply to the units selected when the gesture began. A second click before the delay ends selects the unit at once. The stack callout stays closed.
+- A plain click on any other coin, an enemy-only or embarked-only coin, or a stack opens the stack callout after the same delay.
+- Shift-click on a coin whose hex holds exactly one selectable unit toggles that unit at once and cancels the delayed single-select. Shift-click on a coin with two or more selectable units, or none, opens the callout when a plain click would, and toggles no unit.
+- Enemy units never join the selection. A land unit aboard a carrier is not selectable.
+- While an aim button is on, a click does not change the selection, open the callout or record a hex. The double-click places the order.
+- Shift is the only modifier. Control and Alt never toggle a unit.
+
+### Clearing and Keeping
+
+- Right-click on the map, or the selection panel's close control, clears the selection, the gesture's snapshot, the selected hex, the hover preview and every aim. Queued orders stay.
+- A ranged attack, strike, air drop, ferry or launch accepted by the planner clears the selection and turns the aim off. A grouped march clears the selection too.
+- Confirming Dismiss removes the mercenary from the selection and turns every aim off. When other units stay selected, the selected hex becomes the first remaining unit's hex.
+- Clicking another hex never clears a selection, and neither does a click on the selected hex that misses its coins. Right-click is the map gesture that clears.
+- A new view drops from the selection every unit that no longer exists.
+- Knockout, the end of the match and Observe clear it.
+
+### Aim Buttons
+
+- When every selected unit is air, the button aims an air strike. When every selected unit is a missile, it aims a launch. When every selected unit can make a direct ranged attack and none is air or a missile, it aims a ranged attack. Infantry on the world map cannot, and the button is off with its reason.
+- Air mixed with another type, or missiles mixed with another type, turns the button off with its reason.
+- The air-drop button is on only when every selected unit is an air unit with infantry aboard.
+- Turning an aim on does not change the selection. Clicking the pressed button turns it off and keeps the selection.
+- An empty selection hides the buttons and turns every aim off.
+
+## States
+
+| State | Selection |
+|---|---|
+| Strategic planning | Works as above |
+| Ready | Frozen. The ring stays, and nothing can be added or removed |
+| Resolving, Playback | Map clicks do nothing. Right-click and the panel's close control still clear it |
+| Observe, Knocked out, Match over | Empty and off |
+
+## Invariants
+
+- A double-click never plans an order for a unit that was only hovered on the second press. It uses the selection from the start of the gesture.
+- Right-click never cancels a queued order.
+- Enemy units never become selected units.
+- A left click on another hex never clears a unit selection.
+- Air mixed with any other type, or missiles mixed with any other type, never starts an aim.
+
+## Strategic and Tactical Differences
+
+Only the strategic map is built. Tactical battles reuse these rules in a later milestone, with one change: a click outside the battle area shows an error toast.
+
+## Several Humans
+
+"This seat's units" replaces "human units". Another human's units are enemy units to this seat. A seat never selects a unit that it cannot see.
+
+## Related Documents
+
+- [order-lifecycle.md](order-lifecycle.md)
+- [input-map.md](input-map.md)
+- [modes-and-transitions.md](modes-and-transitions.md)
+
+## Known Deviations
+
+- **The selection ring** lies on the ground under the stack, for the reason in [map-surface.md](map-surface.md).
+- **Not built yet.** The Hire and build markers, build selection and the Bonuses tooltip come with the console and panels work (G4.2), and selection in a battle with the battle milestone (G5).
+
+## Open Questions
+
+None.
+
+## Code Entry Points
+
+`UnitSelection` and `MapGesture` in `AgentWars.Presentation/Selection`, `MapInput` in `AgentWars.Godot/Play`.

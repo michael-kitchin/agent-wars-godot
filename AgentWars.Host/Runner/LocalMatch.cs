@@ -1,0 +1,171 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Logging;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Randomness;
+using AgentWars.Core.Scenarios;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Storage;
+using AgentWars.Host.Protocol;
+using AgentWars.Host.Sessions;
+using AgentWars.Host.Transports;
+
+namespace AgentWars.Host.Runner;
+
+/// <summary>What a client asks for to start a match in its own process.</summary>
+/// <remarks>
+/// <para>Purpose: The new-game screen's choices: the seats with their homes, a seed and where to keep the match file.</para>
+/// <para>When to use: Pass it to <see cref="LocalMatch.StartAsync"/>.</para>
+/// <para>Expected outcome: A value. It is checked when the match starts.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Seats">What each seat asks for, in seat order. At most one is human.</param>
+/// <param name="Seed">The seed of the match.</param>
+/// <param name="MatchesFolder">The folder for the match file, or null for the default folder.</param>
+public sealed record LocalMatchRequest(ImmutableArray<SeatRequest> Seats, uint Seed, string? MatchesFolder);
+
+/// <summary>A match that runs inside the client's process, and the one connection to it.</summary>
+/// <remarks>
+/// <para>Purpose: The client's only door into the host. It creates the match file, the scripted commanders and a session that waits for an observer, with no turn limit, so the match plays until someone wins. It shares the caller's map and never loads one.</para>
+/// <para>When to use: Start it from the new-game screen and read <see cref="Client"/> with a <see cref="Clients.SeatClient"/>. Dispose it to end the match.</para>
+/// <para>Expected outcome: The session runs on the thread pool. Disposing cancels it, waits for it and closes the match file.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class LocalMatch : IAsyncDisposable
+{
+    /// <summary>Stops the session.</summary>
+    /// <remarks>
+    /// <para>Purpose: Disposing cancels the session through it.</para>
+    /// <para>When to use: By <see cref="DisposeAsync"/>.</para>
+    /// <para>Expected outcome: Cancelled once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly CancellationTokenSource _stop;
+
+    /// <summary>The match file.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps each turn's state. Disposing closes it.</para>
+    /// <para>When to use: By <see cref="DisposeAsync"/>.</para>
+    /// <para>Expected outcome: Open until disposed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly MatchDatabase _database;
+
+    /// <summary>Creates the object around a running session.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds what disposing must release.</para>
+    /// <para>When to use: By <see cref="StartAsync"/>.</para>
+    /// <para>Expected outcome: A match whose session runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="session">The session.</param>
+    /// <param name="client">The client's end of the connection.</param>
+    /// <param name="database">The match file.</param>
+    /// <param name="stop">Stops the session.</param>
+    private LocalMatch(HostSession session, ITransport<ClientMessage, HostMessage> client, MatchDatabase database, CancellationTokenSource stop)
+    {
+        Client = client;
+        _database = database;
+        _stop = stop;
+        Running = Task.Run(() => RunAsync(session, stop.Token));
+    }
+
+    /// <summary>The client's end of the connection to the host.</summary>
+    /// <remarks>
+    /// <para>Purpose: Messages in, requests out.</para>
+    /// <para>When to use: Give it to a <see cref="Clients.SeatClient"/>.</para>
+    /// <para>Expected outcome: It ends when the session ends.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ITransport<ClientMessage, HostMessage> Client { get; }
+
+    /// <summary>The task that runs the session.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a caller see when the match is over. A failure is logged once and does not leave it.</para>
+    /// <para>When to use: Awaited by tests, and by disposal.</para>
+    /// <para>Expected outcome: Completes when the match ends, fails or is cancelled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Task Running { get; }
+
+    /// <summary>Starts a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Creates the match file, the session and the connection, and starts the session.</para>
+    /// <para>When to use: When the player starts a new game.</para>
+    /// <para>Expected outcome: A running match. The session is waiting for an observer or for the one human seat to claim.</para>
+    /// <para>Exceptions: <see cref="ArgumentException"/> for more than one human seat, too few or too many seats, or a home that cannot be given.</para>
+    /// </remarks>
+    /// <param name="request">The seats, the seed and the folder.</param>
+    /// <param name="map">The loaded map. It is shared and never loaded again.</param>
+    /// <param name="cancellationToken">Cancels the start.</param>
+    public static async Task<LocalMatch> StartAsync(LocalMatchRequest request, GameMap map, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(map);
+        GameLog.Debug("Starting a local match on {0} with {1} seats", map.Profile.Id, request.Seats.Length);
+        if (request.Seats.Count(seat => seat.Kind == SeatKind.Human) > 1)
+        {
+            throw new ArgumentException("The client plays one human seat until networked play.", nameof(request));
+        }
+
+        SeatList seats = SeatList.Create(request.Seats.Select(seat => seat.Kind));
+        var match = new HostedMatch(map, request.Seats, request.Seed, new SeededRandomSources());
+        MatchDatabase database = await MatchDatabase.CreateAsync(request.MatchesFolder ?? MatchesFolder.Default(), map, cancellationToken).ConfigureAwait(false);
+        var stop = new CancellationTokenSource();
+        try
+        {
+            GameLog.Info("Match database: {0}", database.FilePath);
+            var session = new HostSession(seats, int.MaxValue, MatchRunner.CreateCommanderPool(), match, database, waitsForObserver: true);
+            InProcessConnection connection = InProcessConnection.Create();
+            await session.AttachAsync(connection.HostEnd, stop.Token).ConfigureAwait(false);
+            return new LocalMatch(session, connection.ClientEnd, database, stop);
+        }
+        catch
+        {
+            stop.Dispose();
+            await database.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>Ends the match and releases what it holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Cancels the session, waits for it, and closes the match file and the connection.</para>
+    /// <para>When to use: When the player leaves the match.</para>
+    /// <para>Expected outcome: Nothing of the match is left running.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public async ValueTask DisposeAsync()
+    {
+        GameLog.Debug("Disposing a local match");
+        await _stop.CancelAsync().ConfigureAwait(false);
+        await Running.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await Client.DisposeAsync().ConfigureAwait(false);
+        await _database.DisposeAsync().ConfigureAwait(false);
+        _stop.Dispose();
+    }
+
+    /// <summary>Runs the session and logs a failure once.</summary>
+    /// <remarks>
+    /// <para>Purpose: A session that fails ends its clients' connections, which the client sees as a closed connection. The failure is logged here so it is not lost.</para>
+    /// <para>When to use: By the constructor.</para>
+    /// <para>Expected outcome: Completes normally when the match ends, fails or is cancelled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="session">The session.</param>
+    /// <param name="token">Stops the session.</param>
+    private static async Task RunAsync(HostSession session, CancellationToken token)
+    {
+        try
+        {
+            await session.RunAsync(token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            GameLog.Debug("The local match was cancelled");
+        }
+        catch (Exception exception)
+        {
+            GameLog.Error(exception, "The local match failed");
+        }
+    }
+}

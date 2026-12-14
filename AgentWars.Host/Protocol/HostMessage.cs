@@ -6,11 +6,13 @@ namespace AgentWars.Host.Protocol;
 /// <remarks>
 /// <para>Purpose: The base of every message a client may receive. The JSON <c>kind</c> field says which one it is.</para>
 /// <para>When to use: Always encode and decode as this base type, because the <c>kind</c> field is written only for the base type.</para>
-/// <para>Expected outcome: One of the three derived messages.</para>
+/// <para>Expected outcome: One of the derived messages.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(SeatViewUpdate), "seatView")]
 [JsonDerivedType(typeof(RequestRejected), "rejected")]
 [JsonDerivedType(typeof(MatchEnded), "matchEnded")]
+[JsonDerivedType(typeof(TurnPlayed), "turnPlayed")]
+[JsonDerivedType(typeof(ObserverViewUpdate), "observerView")]
 public abstract record HostMessage;

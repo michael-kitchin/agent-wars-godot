@@ -412,6 +412,72 @@ Cite: Karger, D.N., Conrad, O., Böhner, J., Kawohl, T., Kreft, H., Soria-Auza, 
 
 Cite: Karger, D.N., Conrad, O., Böhner, J., Kawohl, T., Kreft, H., Soria-Auza, R.W., Zimmermann, N.E., Linder, H.P., Kessler, M. (2021). Climatologies at high resolution for the earth's land surface areas. EnviDat. https://doi.org/10.16904/envidat.228
 
+## country-flags
+
+The unit origin flags that the client draws are smaller pictures of country flags taken from hampusborgos/country-flags (https://github.com/hampusborgos/country-flags), pinned at commit `c09927e63705529bbf59ca6684cd9b23225dddad` and drawn from the SVG files that the reference build vendors. The port ships the pictures in `AgentWars.Godot/Assets/Flags/flags.png`, not the SVG files. The upstream repository has no LICENSE file. Its README states that the flags were taken from Wikimedia Commons and are not under copyright protection, because flags are in the public domain. It also notes that other restrictions on how a flag is used may still apply.
+
+## iso3166-flags
+
+The subdivision part of the same picture is drawn from the flag SVGs of iso3166-flags (https://github.com/amckenna41/iso3166-flags), as the reference build vendors them. The port ships smaller pictures drawn from those files, not the files themselves.
+
+License: MIT
+
+MIT License
+
+Copyright (c) 2021 AJ McKenna
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## Bootstrap Icons
+
+The airplane glyph on hexes with an airport (`AgentWars.Godot/Assets/Infra/airplane.svg`) is the shape of the airplane-fill icon of Bootstrap Icons (https://github.com/twbs/icons), as the reference build embeds it in `terrainInfrastructureIconPaths.ts`. The reference's own notices do not list it.
+
+License: MIT
+
+Copyright (c) 2019-2024 The Bootstrap Authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## Material Symbols
+
+The anchor glyph on hexes with a seaport (`AgentWars.Godot/Assets/Infra/anchor.svg`) is the shape of the anchor icon of Material Symbols (https://github.com/google/material-design-icons), as the reference build embeds it.
+
+License: Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+
+Copyright Google LLC. The icon is licensed under the Apache License, Version 2.0. Unless required by applicable law or agreed to in writing, it is distributed on an "AS IS" BASIS, without warranties or conditions of any kind. The license text is at the address above.
+
 ## Data-generation tools
 
 psycopg is LGPL-3.0-only. The terrain pipeline installs it as `psycopg[binary]`. The LGPL applies to that tool, not to Agent Wars, because the tool is not shipped. https://www.psycopg.org/ https://www.gnu.org/licenses/lgpl-3.0.html This package is used while generating data. It is not included in the application.

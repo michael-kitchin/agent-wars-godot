@@ -16,7 +16,7 @@ public sealed class NoticesTests
     /// <remarks>
     /// <para>Purpose: Dataset credits and the license sentences of the data-generation tools.</para>
     /// <para>When to use: By the checks. Add a row for a new dataset or a vendored file.</para>
-    /// <para>Expected outcome: Six headings.</para>
+    /// <para>Expected outcome: Ten headings.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static readonly (string Heading, string[] Snippets)[] Credits =
@@ -26,6 +26,10 @@ public sealed class NoticesTests
         ("EarthEnv Consensus Land Cover", ["Creative Commons Attribution-NonCommercial 4.0 International License", "https://www.earthenv.org/landcover"]),
         ("EarthEnv Topography", ["10.1038/sdata.2018.40"]),
         ("CHELSA", ["Creative Commons Zero 1.0 (CC0 1.0)"]),
+        ("country-flags", ["no LICENSE file", "c09927e63705529bbf59ca6684cd9b23225dddad"]),
+        ("iso3166-flags", ["Copyright (c) 2021 AJ McKenna"]),
+        ("Bootstrap Icons", ["Copyright (c) 2019-2024 The Bootstrap Authors", "airplane-fill"]),
+        ("Material Symbols", ["Copyright Google LLC", "Apache-2.0"]),
         (
             "Data-generation tools",
             [
@@ -128,7 +132,7 @@ public sealed class NoticesTests
         Assert.Empty(Gaps(CompleteText("1.2.3"), shipped));
         Assert.Single(Gaps(CompleteText("1.2.3"), [("Other", "1.0.0")]));
         Assert.Single(Gaps(CompleteText("1.0.0"), shipped));
-        Assert.Single(Gaps(CompleteText("1.2.3").Replace("Copyright", "Notice", StringComparison.Ordinal), shipped));
+        Assert.Single(Gaps(CompleteText("1.2.3").Replace("Copyright (c) Someone", "Notice", StringComparison.Ordinal), shipped));
         Assert.NotEmpty(Gaps(CompleteText("1.2.3").Replace("Made with Natural Earth.", "Natural", StringComparison.Ordinal), shipped));
     }
 

@@ -1,0 +1,64 @@
+using AgentWars.Core.Geometry;
+using AgentWars.Core.State;
+using AgentWars.Core.Units;
+
+namespace AgentWars.Presentation.Board;
+
+/// <summary>One unit that the map shows, whoever's it is.</summary>
+/// <remarks>
+/// <para>Purpose: Joins an own unit and a seen unit of a view into one shape, so the layers and panels need not tell them apart.</para>
+/// <para>When to use: Built by <see cref="MapBoard.Create"/> for every unit that the viewer may see.</para>
+/// <para>Expected outcome: An immutable unit with its owner, hex, number among its type and origin flag code.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Id">The unit's ID.</param>
+/// <param name="Owner">Who holds it.</param>
+/// <param name="Cell">The hex it stands in.</param>
+/// <param name="DisplayOrder">Its number among its side's units of its type, which orders a pile.</param>
+public sealed record BoardUnit(UnitId Id, Owner Owner, HexCell Cell, int DisplayOrder)
+{
+    /// <summary>The code of the unit's origin flag.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the subdivision or country whose flag the unit shows.</para>
+    /// <para>When to use: When a row or a callout draws the flag.</para>
+    /// <para>Expected outcome: A code such as DE or DE-BY, or null when the view gave none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? OriginCode { get; init; }
+
+    /// <summary>Whether the unit was hired as a mercenary.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only a mercenary can be dismissed.</para>
+    /// <para>When to use: By the selection panel.</para>
+    /// <para>Expected outcome: True for the viewer's own mercenaries. Always false for another side's unit, because a view does not say.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsMercenary { get; init; }
+
+    /// <summary>The carrier that the unit is aboard, if any.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit aboard is listed in its hex but has no coin.</para>
+    /// <para>When to use: By <see cref="MapBoard"/> and the unit layer.</para>
+    /// <para>Expected outcome: The carrier's ID, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public UnitId? Carrier { get; init; }
+
+    /// <summary>The kind of unit, read from its ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: Saves callers the trip through the ID.</para>
+    /// <para>When to use: When choosing a symbol or sorting a pile.</para>
+    /// <para>Expected outcome: The type.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public UnitType Type => Id.Type;
+
+    /// <summary>The unit's printed name, such as 3rd Infantry.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rows and tooltips name units the same way as the host's reports.</para>
+    /// <para>When to use: When a row shows the unit.</para>
+    /// <para>Expected outcome: The label from <see cref="UnitLabels.Of"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string Name => UnitLabels.Of(Id);
+}

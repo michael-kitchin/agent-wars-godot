@@ -27,12 +27,12 @@ internal sealed class HostedMatch
 {
     /// <summary>The settings every hosted match has.</summary>
     /// <remarks>
-    /// <para>Purpose: The session takes no settings, so every match is small, has fog of war and ends when one side is left or the host's turn limit passes.</para>
+    /// <para>Purpose: The session takes no settings, so every match is Default size, has fog of war and ends when one side is left or the host's turn limit passes.</para>
     /// <para>When to use: When the opening state is built.</para>
-    /// <para>Expected outcome: Small size, last side standing, fog on, and every bonus low from January.</para>
+    /// <para>Expected outcome: Medium size (the reference's Default, which doubles the Small caps), last side standing, fog on, and every bonus low from January.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly MatchSettings Settings = new(GameSize.Small, new VictorySettings(VictoryRule.LastSideStanding, null), true)
+    private static readonly MatchSettings Settings = new(GameSize.Medium, new VictorySettings(VictoryRule.LastSideStanding, null), true)
     {
         Bonuses = MatchBonuses.Default,
     };
@@ -71,6 +71,22 @@ internal sealed class HostedMatch
     {
     }
 
+    /// <summary>Creates a match whose seats ask for homes, doctrines and nicknames.</summary>
+    /// <remarks>
+    /// <para>Purpose: The new-game screen lets a seat ask for a home. The fixed match settings stay.</para>
+    /// <para>When to use: By <see cref="Runner.LocalMatch"/>.</para>
+    /// <para>Expected outcome: A match in its opening state.</para>
+    /// <para>Exceptions: Whatever <see cref="MatchSetup.Create"/> raises for a request it refuses, such as a home that two seats ask for.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="requests">What each seat asks for, in seat order.</param>
+    /// <param name="seed">The seed of the match.</param>
+    /// <param name="random">The random sources of the match.</param>
+    internal HostedMatch(GameMap map, ImmutableArray<SeatRequest> requests, uint seed, IRandomSources random)
+        : this(map, OpeningState(map, requests, seed, random), random)
+    {
+    }
+
     /// <summary>Continues a match from a state that is already set up.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test, and later a saved match, start from any state of this map.</para>
@@ -104,11 +120,26 @@ internal sealed class HostedMatch
     /// <exception cref="ArgumentException">The map does not take that many seats.</exception>
     private static MatchState OpeningState(GameMap map, SeatList seats, uint seed, IRandomSources random)
     {
-        ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(seats);
-        GameLog.Debug("Opening a match on {0} with {1} seats", map.Profile.Id, seats.Seats.Length);
-        var request = new NewMatchRequest(Settings, [.. seats.Seats.Select(seat => new SeatRequest(seat.Kind, Nickname: seat.Nickname))], seed);
-        return MatchSetup.Create(map, request, random);
+        return OpeningState(map, [.. seats.Seats.Select(seat => new SeatRequest(seat.Kind, Nickname: seat.Nickname))], seed, random);
+    }
+
+    /// <summary>Makes the opening state of a match from what each seat asks for.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that builds the request for the fixed settings.</para>
+    /// <para>When to use: By the constructors.</para>
+    /// <para>Expected outcome: The opening state.</para>
+    /// <para>Exceptions: Whatever <see cref="MatchSetup.Create"/> raises for a request it refuses.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="requests">What each seat asks for.</param>
+    /// <param name="seed">The seed of the match.</param>
+    /// <param name="random">The random sources of the match.</param>
+    private static MatchState OpeningState(GameMap map, ImmutableArray<SeatRequest> requests, uint seed, IRandomSources random)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        GameLog.Debug("Opening a match on {0} with {1} seats", map.Profile.Id, requests.Length);
+        return MatchSetup.Create(map, new NewMatchRequest(Settings, requests, seed), random);
     }
 
     /// <summary>The match's map.</summary>
@@ -128,6 +159,15 @@ internal sealed class HostedMatch
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public MatchState State { get; private set; }
+
+    /// <summary>The result of the turn that resolved last.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the playbacks until the session has sent them.</para>
+    /// <para>When to use: After <see cref="Resolve"/>.</para>
+    /// <para>Expected outcome: Null before the first turn resolves.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TurnResult? LastResult { get; private set; }
 
     /// <summary>Tells whether the match has ended.</summary>
     /// <remarks>
@@ -244,7 +284,9 @@ internal sealed class HostedMatch
     public void Resolve(IReadOnlyDictionary<SeatId, OrderSet> orders)
     {
         GameLog.Debug("Resolving turn {0}", State.TurnNumber);
-        State = StrategicTurn.Resolve(State, _map, orders, _random).State;
+        TurnResult result = StrategicTurn.Resolve(State, _map, orders, _random);
+        LastResult = result;
+        State = result.State;
     }
 
     /// <summary>Ends the match at the host's turn limit.</summary>

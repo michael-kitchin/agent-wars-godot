@@ -14,4 +14,5 @@ namespace AgentWars.Host.Protocol;
 [JsonDerivedType(typeof(EditRequest), "edit")]
 [JsonDerivedType(typeof(ReadyRequest), "ready")]
 [JsonDerivedType(typeof(UnreadyRequest), "unready")]
+[JsonDerivedType(typeof(ObserveRequest), "observe")]
 public abstract record ClientMessage;

@@ -108,7 +108,7 @@ public sealed record OwnView(
 
 /// <summary>One of the viewing seat's units.</summary>
 /// <remarks>
-/// <para>Purpose: A unit with what the seat's own screen needs, and no origin data.</para>
+/// <para>Purpose: A unit with what the seat's own screen needs, with its birth hex and the code of its origin flag.</para>
 /// <para>When to use: In <see cref="OwnView.Units"/>.</para>
 /// <para>Expected outcome: The unit's ID, hex, display number, the turn it was formed and whether it is a mercenary.</para>
 /// <para>Exceptions: None.</para>
@@ -119,7 +119,26 @@ public sealed record OwnView(
 /// <param name="FormedTurn">The turn it was formed.</param>
 /// <param name="IsMercenary">Whether it is a mercenary.</param>
 /// <param name="Carrier">The unit that carries it, or null.</param>
-public sealed record OwnUnit(UnitId Id, HexCell Cell, int DisplayOrder, int FormedTurn, bool IsMercenary, UnitId? Carrier = null);
+public sealed record OwnUnit(UnitId Id, HexCell Cell, int DisplayOrder, int FormedTurn, bool IsMercenary, UnitId? Carrier = null)
+{
+    /// <summary>The hex that the unit was born in.</summary>
+    /// <remarks>
+    /// <para>Purpose: The range rules in bad weather read the weather tags of the birth hex, so the client needs it to check an order.</para>
+    /// <para>When to use: Only for this seat's own units. An enemy's birth hex is never sent, because it would tell a player more than the flag does.</para>
+    /// <para>Expected outcome: <c>unit.Origin.StrategicCell</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HexCell? BirthCell { get; init; }
+
+    /// <summary>The code of the flag that the unit shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client cannot work out the flag from the birth hex, because the birth area is picked inside the hex with the match seed.</para>
+    /// <para>When to use: By the stack callout and the selection panel.</para>
+    /// <para>Expected outcome: The subdivision code or else the country code of the birth area, or null when it has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? OriginCode { get; init; }
+}
 
 /// <summary>The current counts of a damaged hex.</summary>
 /// <remarks>
@@ -136,14 +155,24 @@ public sealed record HexDamage(HexCell Cell, Maps.HexInfrastructure Infrastructu
 /// <remarks>
 /// <para>Purpose: Shows what a unit of someone else is and where, and nothing about its history.</para>
 /// <para>When to use: In <see cref="MatchView.OtherUnits"/>.</para>
-/// <para>Expected outcome: ID, owner, hex and display number. The type is in the ID.</para>
+/// <para>Expected outcome: ID, owner, hex, display number and the code of its origin flag. The type is in the ID.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Id">The unit.</param>
 /// <param name="Owner">Its owner, which may be Neutral.</param>
 /// <param name="Cell">Its hex.</param>
 /// <param name="DisplayOrder">Its display number.</param>
-public sealed record SeenUnit(UnitId Id, Owner Owner, HexCell Cell, int DisplayOrder);
+public sealed record SeenUnit(UnitId Id, Owner Owner, HexCell Cell, int DisplayOrder)
+{
+    /// <summary>The code of the flag that the unit shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the client show the origin flag of every unit it sees.</para>
+    /// <para>When to use: By the stack callout and the selection panel.</para>
+    /// <para>Expected outcome: The subdivision code or else the country code of the birth area. It is never the birth hex, the birth terrain or the area name: a birth hex would tell a player more than the flag does.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? OriginCode { get; init; }
+}
 
 /// <summary>The controller of one hex.</summary>
 /// <remarks>

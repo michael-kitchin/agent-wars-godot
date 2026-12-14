@@ -90,6 +90,8 @@ public sealed class HostSessionDropTests(MapFixture maps) : IClassFixture<MapFix
 
         Task<MatchView> replacement = harness.PlayAsync(1);
         await second.WaitForViewAsync(update => SessionTestHarness.PhaseOf(update, 1) != SeatPhase.Vacant);
+        // That view may already stand for every change of this turn, so no other one needs to come before this Ready.
+        await second.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         MatchEnded secondEnded = await second.PlayToEndAsync();
         MatchView replacementFinal = await replacement;
 

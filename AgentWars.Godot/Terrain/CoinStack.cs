@@ -1,0 +1,280 @@
+using System.Globalization;
+using AgentWars.Core.Geometry;
+using AgentWars.Godot.Chrome;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Surface;
+using Godot;
+
+namespace AgentWars.Godot.Terrain;
+
+/// <summary>How one coin stack looks.</summary>
+/// <remarks>
+/// <para>Purpose: Groups the facts that a stack copies from a pile.</para>
+/// <para>When to use: By <see cref="CoinStack.Set"/>.</para>
+/// <para>Expected outcome: An immutable value.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Body">The color of the coin's face.</param>
+/// <param name="Rim">The color of the rim.</param>
+/// <param name="Symbol">The symbol's picture name.</param>
+/// <param name="Glyph">The color of the symbol.</param>
+/// <param name="Mirror">Whether the symbol faces the other way.</param>
+/// <param name="Alpha">How solid the coin is.</param>
+/// <param name="Coins">How many coins to show.</param>
+/// <param name="Count">The count for the _badge.</param>
+/// <param name="Hired">Whether the credits sign shows.</param>
+internal readonly record struct CoinLook(RgbColor Body, RgbColor Rim, string Symbol, RgbColor Glyph, bool Mirror, float Alpha, int Coins, int Count, bool Hired);
+
+/// <summary>One reusable node: up to two coins, a symbol, a badge, a credits sign and the selection ring.</summary>
+/// <remarks>
+/// <para>Purpose: Created once and set again for every view.</para>
+/// <para>When to use: Only by <see cref="UnitLayer"/>.</para>
+/// <para>Expected outcome: A node tree that holds no state beyond its place.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed class CoinStack
+{
+    /// <summary>The most coins drawn for one pile.</summary>
+    public const int MaxCoins = 2;
+
+    /// <summary>The vertical step between coins of one pile.</summary>
+    private const float PileStep = 0.4f;
+
+    /// <summary>How much larger than the placement radius a coin is drawn.</summary>
+    /// <remarks>The reference's marker is 36 px across on a hex about 60 px wide, which is 0.6 of the hex. A hex is 10 world units wide on every map, so the coin's radius is 3.</remarks>
+    private const float CoinScale = 3f / (float)TokenPlacement.Radius;
+
+    /// <summary>The second coin of a pile lies a third of a radius to the right, as the reference's 6 px of 18.</summary>
+    private const float PileDx = (float)TokenPlacement.Radius / 3f;
+
+    /// <summary>The second coin lies a sixth of a radius up, as the reference's 3 px of 18.</summary>
+    private const float PileDz = -(float)TokenPlacement.Radius / 6f;
+
+    /// <summary>The coin's thickness in world units, before <see cref="CoinScale"/>.</summary>
+    private const float Thickness = (float)TokenPlacement.Thickness;
+
+    /// <summary>The coin parts.</summary>
+    private readonly List<(MeshInstance3D Body, MeshInstance3D Rim)> _coins = [];
+
+    /// <summary>The symbol on the face of the top coin.</summary>
+    private MeshInstance3D Symbol { get; }
+
+    /// <summary>The count _badge.</summary>
+    private readonly Label3D _badge = MapLabel(0.0226f);
+
+    /// <summary>The sign of a hired unit.</summary>
+    private readonly Label3D _money = MapLabel(0.0243f);
+
+    /// <summary>The Euler angles that turn the coins to the camera.</summary>
+    private Vector3 _rotation;
+
+    /// <summary>How many coins show.</summary>
+    private int _coinCount = 1;
+
+    /// <summary>The height of the top coin's face, for the badge.</summary>
+    private float _top = Thickness + 0.02f;
+
+    /// <summary>Builds the node tree.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the coins, the symbol and the badge once.</para>
+    /// <para>When to use: When the pool is short.</para>
+    /// <para>Expected outcome: A hidden tree.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kit">The shared meshes.</param>
+    public CoinStack(UnitCoinKit kit)
+    {
+        for (int index = 0; index < MaxCoins; index++)
+        {
+            var body = new MeshInstance3D { Mesh = kit.Body, Position = new Vector3(index * PileDx, (index * PileStep) + (Thickness / 2f), index * PileDz) };
+            var rim = new MeshInstance3D
+            {
+                Mesh = kit.Rim,
+                Scale = new Vector3(1f, 0.45f, 1f),
+                Position = new Vector3(index * PileDx, (index * PileStep) + Thickness, index * PileDz),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            };
+            Root.AddChild(body);
+            Root.AddChild(rim);
+            _coins.Add((body, rim));
+        }
+
+        Symbol = new MeshInstance3D { Mesh = kit.Symbol, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        Root.AddChild(Symbol);
+        Root.AddChild(_badge);
+        _money.Text = "\u00a4";
+        _money.Visible = false;
+        Root.AddChild(_money);
+        Ring = new MeshInstance3D
+        {
+            Mesh = kit.SelectionRing,
+            MaterialOverride = kit.SelectionMaterial,
+            Scale = new Vector3(0.8f, 0.25f, 0.8f),
+            Position = new Vector3(0f, (-(float)TokenPlacement.Hover + 0.2f) / CoinScale, 0f),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Visible = false,
+        };
+        Root.AddChild(Ring);
+        Root.Scale = new Vector3(CoinScale, CoinScale, CoinScale);
+        Root.Visible = false;
+    }
+
+    /// <summary>The gold ring on the ground under the stack.</summary>
+    /// <remarks>
+    /// <para>Purpose: Marks a stack that holds a selected unit.</para>
+    /// <para>When to use: Shown and hidden by <see cref="UnitLayer.ShowSelection"/>.</para>
+    /// <para>Expected outcome: Hidden for a new stack.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MeshInstance3D Ring { get; }
+
+    /// <summary>Turns the coins and their symbol to the camera.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the label, the credits sign and the selection ring where they are.</para>
+    /// <para>When to use: When the stack is placed and when the camera turns.</para>
+    /// <para>Expected outcome: The bodies, rims and symbol are rotated.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rotation">The Euler angles.</param>
+    public void Face(Vector3 rotation)
+    {
+        _rotation = rotation;
+        foreach ((MeshInstance3D body, MeshInstance3D rim) in _coins)
+        {
+            body.Rotation = rotation;
+            rim.Rotation = rotation;
+        }
+
+        Symbol.Rotation = rotation;
+        Layout();
+    }
+
+    /// <summary>Turns a step along the pile's screen axes into a position inside the stack.</summary>
+    /// <remarks>
+    /// <para>Purpose: As in the reference, the second coin sits up and to the right of the first and the count badge at the upper right, on the screen, whichever way the camera is turned. The steps are given for a camera that looks north and are turned with it.</para>
+    /// <para>When to use: By <see cref="Layout"/>.</para>
+    /// <para>Expected outcome: The position, in the stack's own units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="right">The step to the right on the screen.</param>
+    /// <param name="height">The step up the coin's height.</param>
+    /// <param name="away">The step away from the camera, which is up the screen on the ground.</param>
+    private Vector3 Screen(float right, float height, float away) =>
+        (Basis.FromEuler(new Vector3(0f, _rotation.Y, 0f)) * new Vector3(right, 0f, away)) + new Vector3(0f, height, 0f);
+
+    /// <summary>Puts the coins, the symbol and the count badge in place for the camera's turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Their places depend on the camera's turn and on how many coins the pile has.</para>
+    /// <para>When to use: When the facing or the look changes.</para>
+    /// <para>Expected outcome: Everything is at its place.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void Layout()
+    {
+        for (int index = 0; index < _coins.Count; index++)
+        {
+            _coins[index].Body.Position = Screen(index * PileDx, (index * PileStep) + (Thickness / 2f), index * PileDz);
+            _coins[index].Rim.Position = Screen(index * PileDx, (index * PileStep) + Thickness, index * PileDz);
+        }
+
+        PlaceSymbol();
+        _badge.Position = Screen((float)TokenPlacement.Radius * 0.9f, _top + 2.2f, 0f);
+    }
+
+    /// <summary>Makes a label that stands on the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: The badge and the credits sign are black with a white outline, in the reference's <c>bold 13px</c>, and nothing on the map hides them.</para>
+    /// <para>When to use: When a stack is made.</para>
+    /// <para>Expected outcome: A label that faces the camera.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pixelSize">The world size of one font pixel.</param>
+    private static Label3D MapLabel(float pixelSize) => new()
+    {
+        Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+        FontSize = 96,
+        PixelSize = pixelSize,
+        NoDepthTest = true,
+        Modulate = Colors.Black,
+        OutlineModulate = Colors.White,
+        OutlineSize = 18,
+        Font = ChromeTheme.Bold,
+    };
+
+    /// <summary>Puts the symbol on the face of the top coin, along the coin's own normal.</summary>
+    /// <remarks>
+    /// <para>Purpose: The symbol lies just above the face at every angle, so it never sinks into the coin.</para>
+    /// <para>When to use: When the coins turn or their number changes.</para>
+    /// <para>Expected outcome: The symbol is on the top coin.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void PlaceSymbol()
+    {
+        int top = Math.Max(1, _coinCount) - 1;
+        Vector3 center = Screen(top * PileDx, (top * PileStep) + (Thickness / 2f), top * PileDz);
+        Vector3 normal = Basis.FromEuler(_rotation) * Vector3.Up;
+        Symbol.Position = center + (normal * ((Thickness / 2f) + 0.03f));
+    }
+
+    /// <summary>The hex that the stack stands in.</summary>
+    /// <remarks>
+    /// <para>Purpose: A coin hit and the ring both answer with a hex.</para>
+    /// <para>When to use: Set when the stack is placed.</para>
+    /// <para>Expected outcome: The hex of the last placement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HexCell Cell { get; set; }
+
+    /// <summary>Whether the stack is a last-seen marker.</summary>
+    /// <remarks>
+    /// <para>Purpose: Last-seen markers take no click and get no ring.</para>
+    /// <para>When to use: Set with the stack's look.</para>
+    /// <para>Expected outcome: True for a marker.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsGhost { get; private set; }
+
+    /// <summary>The node that goes under a terrain column.</summary>
+    public Node3D Root { get; } = new();
+
+    /// <summary>The world X of the hex's center.</summary>
+    public double X { get; set; }
+
+    /// <summary>The world Z of the hex's center.</summary>
+    public double Z { get; set; }
+
+    /// <summary>Sets what the node shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Copies a pile's facts into the shared parts without making any resource.</para>
+    /// <para>When to use: When a view arrives.</para>
+    /// <para>Expected outcome: The coins, symbol and badge show the pile.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kit">The shared materials.</param>
+    /// <param name="look">How the stack looks.</param>
+    /// <param name="ghost">Whether this is a last-seen marker.</param>
+    public void Set(UnitCoinKit kit, CoinLook look, bool ghost)
+    {
+        IsGhost = ghost;
+        (RgbColor body, RgbColor rim, string symbol, RgbColor glyph, bool mirror, float alpha, int coins, int count, bool hired) = look;
+        for (int index = 0; index < MaxCoins; index++)
+        {
+            (MeshInstance3D coinBody, MeshInstance3D coinRim) = _coins[index];
+            coinBody.Visible = coinRim.Visible = index < coins;
+            coinBody.MaterialOverride = kit.BodyOf(body, alpha);
+            coinRim.MaterialOverride = kit.RimOf(rim, alpha);
+        }
+
+        float top = ((coins - 1) * PileStep) + Thickness + 0.02f;
+        _coinCount = coins;
+        _top = top;
+        Symbol.MaterialOverride = kit.SymbolOf(symbol, glyph, alpha);
+        bool mixed = string.Equals(symbol, "mixed", StringComparison.Ordinal);
+        Symbol.Scale = new Vector3((mirror && !mixed ? -1f : 1f) * (mixed ? 0.5f : 1f), 1f, mixed ? 0.5f : 1f);
+        _money.Visible = hired;
+        _money.Position = new Vector3(0f, top + 1.0f, 0f);
+        _badge.Visible = count > 1;
+        _badge.Text = count.ToString(CultureInfo.InvariantCulture);
+        Layout();
+    }
+}

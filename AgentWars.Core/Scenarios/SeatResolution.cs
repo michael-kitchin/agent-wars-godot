@@ -25,14 +25,14 @@ public static class SeatResolution
     /// </remarks>
     private const uint DoctrineSeedStep = 104729;
 
-    /// <summary>The home that no seat gets unless it asks for it.</summary>
+    /// <summary>The homes that no seat gets unless it asks for them.</summary>
     /// <remarks>
-    /// <para>Purpose: Antarctica has no cities, so a seat that starts there is knocked out on the first turn. It comes first on the global map, and the reference also leaves it out when a match starts without chosen homes.</para>
-    /// <para>When to use: By <see cref="ChooseHome"/>, for a seat that names no home.</para>
-    /// <para>Expected outcome: The ID of the home on the global map. No regional map has it.</para>
+    /// <para>Purpose: These homes hold no urban cell, so a seat that starts there is knocked out at the end of the first turn. Antarctica comes first on the global map, and the reference also leaves it out when a match starts without chosen homes.</para>
+    /// <para>When to use: By <see cref="ChooseHome"/>, for a seat that names no home, and by the new-game screen for the same choice.</para>
+    /// <para>Expected outcome: The IDs of the homes on the global map that have no urban cell. No regional map has such a home, which a core test checks.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private const string CitylessHomeId = "Antarctica";
+    public static readonly ImmutableHashSet<string> CitylessHomeIds = ["Antarctica", "Micronesia", "Polynesia"];
 
     /// <summary>The doctrines in the order that a draw indexes.</summary>
     /// <remarks>
@@ -116,7 +116,7 @@ public static class SeatResolution
         else
         {
             HomeRegion[] free = [.. map.Homes.Where(home => !used.Contains(home.Id))];
-            chosen = free.FirstOrDefault(home => !string.Equals(home.Id, CitylessHomeId, StringComparison.Ordinal))
+            chosen = free.FirstOrDefault(home => !CitylessHomeIds.Contains(home.Id))
                 ?? free.FirstOrDefault()
                 ?? throw new ArgumentException($"{map.Profile.DisplayName} has no home region left for another side.");
         }

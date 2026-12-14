@@ -4,6 +4,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.State;
+using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Combat;
@@ -54,14 +55,19 @@ internal static class TurnCombat
         MatchState boarded = orders.Aggregate(state, (current, row) => row.Owner.Seat is { } seat ? BoardingRules.Apply(map, current, seat, row.Orders.Normalized().Boardings) : current);
         var ledger = new CombatLedger(map, boarded, draws);
         MissileStrikes.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().MissileLaunches));
+        ledger.EndStage(PlaybackStage.Missiles);
         AirStrikes.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().AirStrikes));
         AirDrops.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().AirDrops));
+        ledger.EndStage(PlaybackStage.Air);
         RangedFire.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().RangedAttacks));
+        ledger.EndStage(PlaybackStage.Ranged);
         TurnMovement.Resolve(ledger, [.. orders.SelectMany(row => row.Orders.Normalized().Moves)], [.. orders.SelectMany(row => row.Orders.Normalized().Ferries)], random);
+        ledger.EndStage(PlaybackStage.Movement);
         IReadOnlySet<HexCell> battles = hexesLeftToBattle ?? new HashSet<HexCell>();
         (HashSet<HexCell> fought, HashSet<UnitId> fighters) = Melee.Resolve(ledger, battles);
         Sieges.Resolve(ledger, fought, battles, fighters);
         CombatLosses.RemoveStrandedCargo(ledger);
+        ledger.EndStage(PlaybackStage.Melee);
         return ledger;
     }
 }

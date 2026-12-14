@@ -205,6 +205,42 @@ public sealed class MatchViewProjectionTests
         Assert.DoesNotContain(later.Fortifications, row => row.Cell == far);
     }
 
+    /// <summary>A seat learns its own units' birth hexes and the flag code of every unit it sees, and never an enemy's birth hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: A birth hex tells a player more than the flag does, so only the code of the flag goes out for another seat's unit.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: An own unit holds both values. A seen enemy that has moved away from its birth hex holds the code, and the JSON of its row has neither its birth hex nor a birth property.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OwnUnitsCarryTheirBirthHexAndEveryUnitItsFlagCode()
+    {
+        MatchState state = Start(3, SeatKind.Human, fog: false);
+        MatchUnit mine = state.Units.First(unit => unit.Owner == Owner.Of(new SeatId(1)));
+        MatchUnit theirs = state.Units.First(unit => unit.Owner == Owner.Of(new SeatId(2)));
+        HexCell birth = theirs.Cell;
+        HexCell elsewhere = state.Units.Select(unit => unit.Cell).First(cell => cell != birth);
+        MatchUnit moved = theirs with
+        {
+            Cell = elsewhere,
+            Origin = new UnitOrigin(birth, null, AgentWars.Core.Terrain.TerrainKind.Plains, false) { Area = new OriginArea("UA-40", "Sevastopol", "RU", "UA-40") },
+        };
+        MatchUnit mineWithFlag = mine with { Origin = mine.Origin with { Area = null, Country = new BirthCountry("France", "FR") } };
+        MatchState changed = state with { Units = [.. state.Units.Select(unit => unit.Id == theirs.Id ? moved : unit.Id == mine.Id ? mineWithFlag : unit)] };
+
+        MatchView view = MatchViewProjection.For(FogFixture.Map, changed, new SeatId(1));
+
+        OwnUnit own = view.Own.Units.Single(unit => unit.Id == mine.Id);
+        Assert.Equal(mine.Origin.StrategicCell, own.BirthCell);
+        Assert.Equal("FR", own.OriginCode);
+        SeenUnit seen = view.OtherUnits.Single(unit => unit.Id == theirs.Id);
+        Assert.Equal("UA-40", seen.OriginCode);
+        string row = JsonSerializer.Serialize(seen, ViewJson.Options);
+        Assert.DoesNotContain(birth.ToString(), row, StringComparison.Ordinal);
+        Assert.DoesNotContain("birth", row, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Sevastopol", row, StringComparison.Ordinal);
+    }
+
     /// <summary>City counts show only in a match with a turn limit.</summary>
     /// <remarks>
     /// <para>Purpose: The counts are public in that kind of match and absent in any other.</para>

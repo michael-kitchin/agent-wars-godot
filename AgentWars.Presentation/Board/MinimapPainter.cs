@@ -1,0 +1,160 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Surface;
+
+namespace AgentWars.Presentation.Board;
+
+/// <summary>Paints the minimap's picture.</summary>
+/// <remarks>
+/// <para>Purpose: Draws the whole map from straight above as the reference's minimap does: the neutral base map, pale land and a medium blue sea with soft relief, and no terrain class, territory or fog, so it never shows what a seat has not explored. The sea is the neutral sea of the main map, deeper than the reference's by the user's decision. It holds no engine type, so it can run on any thread.</para>
+/// <para>When to use: Once when a map loads.</para>
+/// <para>Expected outcome: A picture whose longer side is at most <see cref="LongSide"/> pixels.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public static class MinimapPainter
+{
+    /// <summary>The length of the picture's longer side, in pixels.</summary>
+    public const int LongSide = 276;
+
+    /// <summary>The color of water, as on the unexplored ground of the main map.</summary>
+    private static readonly (double R, double G, double B) Sea = (TerrainPalette.UnexploredSea.R, TerrainPalette.UnexploredSea.G, TerrainPalette.UnexploredSea.B);
+
+    /// <summary>How many meters of height difference across a step shift the shade by one.</summary>
+    private const double MetersPerShade = 600.0;
+
+    /// <summary>The most that shading changes a color.</summary>
+    private const double MaxShade = 0.3;
+
+    /// <summary>Paints the picture of a board.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each pixel takes the neutral land or the neutral sea by the surface texel's water share, and shades the land by the slope.</para>
+    /// <para>When to use: On a worker thread, once for each map.</para>
+    /// <para>Expected outcome: A picture that depends only on the surface.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
+    /// </remarks>
+    /// <param name="surface">The map's surface.</param>
+    public static MinimapImage Paint(MapSurface surface)
+    {
+        ArgumentNullException.ThrowIfNull(surface);
+        (int width, int height) = SizeOf(surface.Frame);
+        int columns = surface.Frame.Columns;
+        int rows = surface.Frame.Rows;
+        int step = Math.Max(1, (int)Math.Round((double)columns / width));
+        byte[] pixels = new byte[width * height * 4];
+        for (int y = 0; y < height; y++)
+        {
+            int row = Math.Min(rows - 1, (int)((y + 0.5) * rows / height));
+            for (int x = 0; x < width; x++)
+            {
+                int column = Math.Min(columns - 1, (int)((x + 0.5) * columns / width));
+                (double r, double g, double b) = ColorAt(surface, column, row, step);
+                int at = ((y * width) + x) * 4;
+                pixels[at] = ToByte(r);
+                pixels[at + 1] = ToByte(g);
+                pixels[at + 2] = ToByte(b);
+                pixels[at + 3] = 255;
+            }
+        }
+
+        return new MinimapImage(width, height, pixels);
+    }
+
+    /// <summary>Gives the size of the picture for a frame.</summary>
+    /// <remarks>
+    /// <para>Purpose: The panel and the painter must agree on the picture's size and shape.</para>
+    /// <para>When to use: By the painter and the panel.</para>
+    /// <para>Expected outcome: The longer side is <see cref="LongSide"/>, or the frame's own size when it is smaller.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The surface frame.</param>
+    public static (int Width, int Height) SizeOf(SurfaceFrame frame)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        double scale = Math.Min(1.0, LongSide / (double)Math.Max(frame.Columns, frame.Rows));
+        return (Math.Max(1, (int)Math.Round(frame.Columns * scale)), Math.Max(1, (int)Math.Round(frame.Rows * scale)));
+    }
+
+    /// <summary>Gives the picture pixel under a world point.</summary>
+    /// <remarks>
+    /// <para>Purpose: The camera's outline is drawn over the picture. World X runs east and world Z south, both from the middle of the map.</para>
+    /// <para>When to use: For every point that the panel draws over the picture.</para>
+    /// <para>Expected outcome: A point that may lie outside the picture, which is how a footprint that crosses the edge shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The surface frame.</param>
+    /// <param name="x">The world X.</param>
+    /// <param name="z">The world Z.</param>
+    /// <param name="width">The picture's width.</param>
+    /// <param name="height">The picture's height.</param>
+    public static (double X, double Y) ToPixel(SurfaceFrame frame, double x, double z, int width, int height)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        return (((x / frame.WorldWidth) + 0.5) * width, ((z / frame.WorldDepth) + 0.5) * height);
+    }
+
+    /// <summary>Gives the color of one picture pixel.</summary>
+    /// <remarks>
+    /// <para>Purpose: Neutral land or water, the same wherever the pixel lies. Land is shaded by the slope toward the north-west.</para>
+    /// <para>When to use: By <see cref="Paint"/>.</para>
+    /// <para>Expected outcome: A color with components from 0 to 255.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="surface">The surface.</param>
+    /// <param name="column">The texel column.</param>
+    /// <param name="row">The texel row.</param>
+    /// <param name="step">How many texels one picture pixel covers.</param>
+    private static (double R, double G, double B) ColorAt(MapSurface surface, int column, int row, int step)
+    {
+        double water = surface.WaterAt(column, row) / 255.0;
+        (double r, double g, double b) = (TerrainPalette.Unexplored.R, TerrainPalette.Unexplored.G, TerrainPalette.Unexplored.B);
+        (r, g, b) = Mix((r, g, b), Sea, water);
+        double shade = Shade(surface, column, row, step) * (1.0 - water);
+        (r, g, b) = (r * (1.0 + shade), g * (1.0 + shade), b * (1.0 + shade));
+        return (r, g, b);
+    }
+
+    /// <summary>Gives how much lighter or darker the slope makes a pixel.</summary>
+    /// <remarks>
+    /// <para>Purpose: A slope that rises toward the north-west, where the light comes from, is darker, and one that falls away is lighter.</para>
+    /// <para>When to use: By <see cref="ColorAt"/>.</para>
+    /// <para>Expected outcome: A number from -0.3 to 0.3.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="surface">The surface.</param>
+    /// <param name="column">The texel column.</param>
+    /// <param name="row">The texel row.</param>
+    /// <param name="step">The distance to look to each side, in texels.</param>
+    private static double Shade(MapSurface surface, int column, int row, int step)
+    {
+        int lastColumn = surface.Frame.Columns - 1;
+        int lastRow = surface.Frame.Rows - 1;
+        int northWest = surface.MetersAt(Math.Max(0, column - step), Math.Max(0, row - step));
+        int southEast = surface.MetersAt(Math.Min(lastColumn, column + step), Math.Min(lastRow, row + step));
+        return Math.Clamp((southEast - northWest) / (MetersPerShade * step), -MaxShade, MaxShade);
+    }
+
+    /// <summary>Mixes two colors.</summary>
+    /// <remarks>
+    /// <para>Purpose: A linear mix as in the main map's shader.</para>
+    /// <para>When to use: By <see cref="ColorAt"/>.</para>
+    /// <para>Expected outcome: The first color at 0 and the second at 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="from">The first color.</param>
+    /// <param name="to">The second color.</param>
+    /// <param name="amount">How much of the second.</param>
+    private static (double R, double G, double B) Mix((double R, double G, double B) from, (double R, double G, double B) to, double amount) =>
+        (from.R + ((to.R - from.R) * amount), from.G + ((to.G - from.G) * amount), from.B + ((to.B - from.B) * amount));
+
+    /// <summary>Rounds a color component into a byte.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shading can push a component past the ends.</para>
+    /// <para>When to use: By <see cref="Paint"/>.</para>
+    /// <para>Expected outcome: A byte.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="value">The component.</param>
+    private static byte ToByte(double value) => (byte)Math.Clamp((int)Math.Round(value), 0, 255);
+}

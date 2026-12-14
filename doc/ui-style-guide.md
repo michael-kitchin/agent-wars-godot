@@ -1,0 +1,172 @@
+# UI Style Guide
+
+*Version 0.3, December 2026. Its values are those of the reference at tag `v3.10.3`: the `:root` variables of `static/shellChrome.css`, the other style sheets in `static/`, and `src/renderer/core/constants.ts`. Only what six seats, the 3D map and Godot need is different.*
+
+This guide holds the colors, type and control rules that every screen of the Godot client shares. The element documents in `ux/` say what each screen shows. This one says what it looks like. When the two disagree about behavior, the element document wins. When they disagree about a color, this guide wins.
+
+The interface matches the reference's, and [ux-specification.md](ux-specification.md) (The Interface Matches the Reference) holds that rule and the order of the sources. When a value here differs from the reference without a reason under Known Deviations, the reference is right.
+
+---
+
+## Character
+
+The client reads as a professional operations view, not a toy.
+
+- **Map first.** The map is the workspace. Panels, bars and popups serve it and never cover more of it than they need.
+- **Dense but organized.** Strategy players read a lot of numbers. Group them in panels with a clear hierarchy.
+- **Restraint.** Muted chrome, one sans-serif family, and bold color only where it carries a meaning: a seat, a selection, an attack.
+- **Color never carries a meaning alone.** Every color has a second cue: a number, a shape, a dash pattern or a ring. The seat colors below are close to other colors in two places, and the rules for those places are written down under Seat Colors.
+
+---
+
+## Building the Chrome in Godot
+
+- One `Theme` resource, built in code by `ChromeTheme` from the values in this guide. No control sets its own colors, fonts or margins, except a seat badge, which takes its seat's color.
+- Panels are `PanelContainer` nodes with a `StyleBoxFlat`. Borders are 1 px, in the steel blue below. Corners are 2 px on buttons, fields, popups, toasts and the minimap, 4 px on dialogs and on Ready, 6 px on the selection panel, the new-game panel, Settings and the commander popover, and 10 px on chips.
+- All interface sits on `CanvasLayer` nodes above the map. Popups share one popup layer. The map is its own viewport and draws nothing of the interface.
+- A panel stops mouse input (`MouseFilter.Stop`), so a click on it never reaches the map. A label or an icon that only shows something ignores the mouse.
+- Type is the operating system's own interface font, as `system-ui` is in the reference: Segoe UI on Windows, and Godot's `SystemFont` finds it. Nothing is bundled for it. Monospace is only for technical text, such as the AI activity log. Map names use the Noto fonts in [licensing-and-data-v1.md](licensing-and-data-v1.md).
+
+### Type Sizes
+
+| Text | Size |
+|---|---|
+| Body, buttons, fields | 13 px |
+| Second lines of rows, toasts, popups, chips, the console's subtitle | 12 px |
+| The top bar's second line, the selection panel's hint, and small uppercase group headings | 11 px |
+| Uppercase section titles of the new-game panel, and the readouts' captions | 10.5 px and 10 px |
+| Tab labels on the rail and under the minimap | 9 px |
+| Side names in the top bar, the date, the readouts' numbers, and Start game (semibold) | 14 px |
+| The console's title and the new-game panel's message (semibold) | 15 px |
+| Ready (semibold) | 16 px |
+
+---
+
+## Interface Colors
+
+| Role | Value | Notes |
+|---|---|---|
+| Panel, popup, toast | `#1b2838` (`--chrome-bg`) | Console, selection panel, stack callout, Settings, dialogs, toast |
+| Top bar and console footer | `#121b27` | Deeper than a panel, so the bar reads as a frame |
+| Rail background | `#141f2d` | The console's tab rail |
+| Divider | `#243246` | Inside the bar and the rail |
+| Raised face | `#243044` | Chips, and a map-mode tab that is on |
+| Border | `#5a7090` | The edge of a panel, popup, dialog, dice chip and the minimap's camera outline |
+| Text | `#f4f6f8` | Off-white body |
+| Muted text | `#b7c4d4` | Secondary lines |
+| Disabled text | `#8aa0b8` | Also the status dot while commanders are off |
+| Error | `#f0a8a8` | Error text on navy surfaces, and the border of an error toast. The toast's own text is the normal text color |
+| Button face | `#115e59` | Every button, with white text |
+| Button border, accent edge | `#7dcec8` | Also the focus outline, the mark of the selected tab, and the status dot while commanders are ready |
+| Button hover | `#3a6a8f` | |
+| Button disabled | `#3b5654`, with `#b5c9c7` text and a `#6b8a87` border | Also a toggle that is off and an unselected tab of a popup. Its hover is `#46625f` |
+| Field | `#d4efec`, with `#0b3b37` text and a `#0f766e` border | Text fields, dropdowns and checkboxes are light, so they read as editable. Placeholder text is `#456864` |
+| Field disabled | `#9fb8b5`, with `#243e3c` text and a `#6b8a87` border | |
+| Planning | `#f0b4c8` | The status dot while a commander plans |
+| Orders ready | `#86efac` | The check on a side's chip |
+| Selection gold | `#f2c14e` | The ring under a selected stack. A selected order row has a 12% tint of it and a 7 px gold dot |
+| Attack crimson | `#B91C1C` | Ranged attacks, strikes, launches, and the reach outline |
+| Order-line casing | `#ffffff` at 80% | The outline under every order line |
+| Mixed stack | `#b0b0b0` with a `#222222` symbol | A hex with more than one owner |
+| Combat mark | `#F5C400` with outline `#8A6D00` | A lightning bolt on a hex where a fight took place, during playback |
+| Loss mark | `#E53935` with outline `#8E1C1A` | An X on a hex where a unit was lost, during playback |
+| Dice chip | `#1b2838` at 92% | A hit is `#86efac` and a miss is `#8aa0b8` |
+| Airplane glyph | `#E8EEF6` with outline `#1A1F28` | A hex with an airport |
+| Anchor glyph | `#6EB6F0` with outline `#0D1F35` | A hex with a seaport |
+| City disk | `#F5CC00` with a translucent black rim | A city cell of the close view |
+
+Every button looks the same, whatever it does. A disabled control keeps its place and says why in its tip once tips exist.
+
+---
+
+## Seat Colors
+
+Six seats, each with three shades: **Map** colors territory borders, coins and lines. **Bar** colors the seat's chip and force bars, and is brighter so it reads on the dark bar. **Text** colors the seat's name on a navy surface.
+
+| Seat | Map | Bar | Text |
+|---|---|---|---|
+| 1 | `#115E59` | `#1B8A82` | `#7DCEC8` |
+| 2 | `#9D174D` | `#B02A62` | `#F0B4C8` |
+| 3 | `#C2410C` | `#EA580C` | `#FDBA74` |
+| 4 | `#2563EB` | `#3B82F6` | `#A9C1F5` |
+| 5 | `#6B21A8` | `#8B3FD1` | `#D3B4F0` |
+| 6 | `#CA8A04` | `#E0A416` | `#FDE08A` |
+
+Neutral, the side of units that nobody plays: map `#141414`, hex outline `#1F1F1F`, bar `#9CA3AF`, text `#D9D9D9`.
+
+The user chose the map colors of seats 5 and 6 on December 13, 2026. The bar and text shades of those two were derived from them, so the interface has a lighter shade of each.
+
+### Where Two Colors Come Close
+
+- **Seat 3 and attack crimson.** Seat 3's orange sits near the crimson of attack lines. Attack lines therefore also differ by dash pattern and arrowhead. Every order line has the same pale casing, so the casing does not tell them apart.
+- **Seat 6 and selection gold.** Seat 6's gold sits near the selection gold. A selection is therefore also a ring on the ground and a bold row, never only a color.
+
+---
+
+## The Numbered Seat Flag and the Origin Flag
+
+The client has two kinds of flag, and they are different things.
+
+- The **numbered seat flag** is a small block in the seat's map color with the seat's number in bold white. It is the reference's opponent badge, the size of a country flag: 1.125 by 0.75 times the text size, with the digit at 0.65 times. It stands beside every seat name: in the top bar, the lobby, the stack callout, the selection panel and the end-of-match dialog. Where only plain text is possible, the number follows the name, as in "Human (2)".
+- The **origin flag** is the picture of a country or subdivision that a unit was born in. It stands beside a unit's name in the stack callout and the selection panel. It carries no seat meaning. A unit of seat 2 born in France shows the French flag, and the numbered seat flag appears beside the seat's name, not beside the unit.
+
+Origin flags come from one generated picture (built by `tools/flag_atlas`). A code with no picture shows a neutral placeholder.
+
+---
+
+## Map Colors
+
+The terrain palette, hex edges and relief are described in [ux-specification.md](ux-specification.md), Map Look. Territory, exploration, coins, marks and the colors of the sea are in [ux/map-surface.md](ux/map-surface.md), and order lines in [ux/map-overlays.md](ux/map-overlays.md).
+
+A color that tells something about a seat or a selection is never lit by the sun, so it shows on the screen as it is in this guide.
+
+---
+
+## Controls
+
+- **Buttons** have 13 px text with 6.4 px of padding above and below and 12 px at the sides, and are one size per row. Focus shows as a 1 px outline in the accent edge color. A button that opens a popup shows no arrow unless a menu follows.
+- **Checkboxes** are small light teal boxes, 0.85 times the base size, with a dark check. A toggle button shows its state by its face and by a mark or a sign, never by color alone.
+- **Dropdowns** are light fields with a chevron.
+- **Dialogs** are centered over a 50% black backdrop, at least 300 px wide, with 32 px of margin above and below, 24 px at the sides and 16 px between blocks. The title is 18 px semibold, the text 14 px and centered, and the buttons have 8 px by 16 px of padding. Settings is 380 px wide over a 55% backdrop, and a click on the backdrop closes it.
+- **Panels** can fold. A folded panel leaves a handle so that it can come back, and a fold never loses what was typed or chosen in it.
+- **Tips** appear one second after the pointer rests on a control. They arrive with the control tooltips of a later milestone.
+
+---
+
+## Layout
+
+- The top bar is fixed at the top and 44 px high. The console docks on the right, with 320 px of content and a 56 px rail, and is folded when a match starts. Ready sits at its foot.
+- Floating panels sit 12 px in from the edges of the map beside the console. The minimap is at the top left and 280 px wide, the selection panel at the bottom left, the map scale at the middle of the bottom edge, and the chat panel and the map toast at the bottom right. A commander's messages show in a band at the top. The new-game panel sits at the top left and is 432 px wide.
+- Panels leave as much of the map free as they can, and each can fold.
+- A popup closes on a press outside it and on Escape. Popups never stack.
+
+---
+
+## Application Guidelines
+
+- **Turn and phase clarity.** The player always sees whose turn it is, which phase it is, and what the match is waiting on. The Ready button's label and second line carry this. See [ux/modes-and-transitions.md](ux/modes-and-transitions.md).
+- **Fog and uncertainty.** What a seat cannot see is shown as not seen. An enemy last seen somewhere keeps a muted marker. Nothing the seat cannot know is drawn.
+- **AI transparency.** An AI seat is named and numbered like any other. Its commander is a scripted stand-in until the model commanders arrive.
+- **Error feedback.** A refused order says why, once, in the map toast. See [ux/notifications-and-feedback.md](ux/notifications-and-feedback.md).
+
+---
+
+## Known Deviations
+
+Differences from the reference that stay, with their reasons:
+
+- **Six seats.** The reference has four. The user chose the colors of seats 5 and 6.
+- **The numbered flag** stands beside every seat name, human or AI, where the reference uses a dot or numbers only the AI opponents. The user chose this, because names may repeat.
+- **Side names** in the top bar are 14 px, where the reference has 13.5 px, because Godot's font sizes are whole pixels.
+- **The map's** own differences, the darker water among them, are listed in [ux/map-surface.md](ux/map-surface.md).
+
+Not built yet:
+
+- The map themes other than Standard, the battle header, the replay panel, the chat, charts and stance colors come with their screens, and take the reference's values.
+
+---
+
+## Related Documents
+
+- [ux-specification.md](ux-specification.md)
+- [licensing-and-data-v1.md](licensing-and-data-v1.md), for the flag pictures

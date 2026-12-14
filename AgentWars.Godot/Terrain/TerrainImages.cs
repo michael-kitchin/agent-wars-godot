@@ -31,8 +31,8 @@ internal sealed record TerrainImages(Image Heights, Image Cover, Image CellNumbe
         int width = surface.Frame.Columns;
         int height = surface.Frame.Rows;
         byte[] heightBytes = MemoryMarshal.AsBytes(surface.Heights.Span).ToArray();
-        byte[] coverBytes = surface.Cover.ToArray();
-        byte[] numberBytes = surface.CellNumbers.ToArray();
+        byte[] coverBytes = BytesOf(surface.Cover);
+        byte[] numberBytes = BytesOf(surface.CellNumbers);
         Image? heights = gate.TryRun(() => Make(width, height, true, Image.Format.R16, heightBytes), cancellation);
         if (heights is null)
         {
@@ -48,6 +48,31 @@ internal sealed record TerrainImages(Image Heights, Image Cover, Image CellNumbe
         Image? numbers = gate.TryRun(() => Make(width, height, false, Image.Format.Rg8, numberBytes), cancellation);
         return numbers is null ? null : new TerrainImages(heights, cover, numbers);
     }
+
+    /// <summary>Frees the images once their textures are uploaded.</summary>
+    /// <remarks>
+    /// <para>Purpose: The textures hold their own copy on the graphics card, and the images would otherwise keep about 400 MB of the global map in memory for as long as the scene lives.</para>
+    /// <para>When to use: Right after the three textures are made, on the main thread.</para>
+    /// <para>Expected outcome: The images are disposed and must not be read again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Release()
+    {
+        Heights.Dispose();
+        Cover.Dispose();
+        CellNumbers.Dispose();
+    }
+
+    /// <summary>Gives the bytes of a surface array without a copy when an array backs it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The engine copies the bytes into its own image, so a second managed copy of about 100 MB per image on the global map is waste.</para>
+    /// <para>When to use: By <see cref="Create"/>.</para>
+    /// <para>Expected outcome: The whole backing array, or a copy when the memory is a slice or has no array.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="memory">The surface's bytes.</param>
+    private static byte[] BytesOf(ReadOnlyMemory<byte> memory) =>
+        MemoryMarshal.TryGetArray(memory, out ArraySegment<byte> segment) && segment.Offset == 0 && segment.Count == segment.Array!.Length ? segment.Array : memory.ToArray();
 
     /// <summary>Makes one image, with mipmaps when asked.</summary>
     /// <remarks>

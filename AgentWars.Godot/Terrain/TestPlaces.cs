@@ -5,16 +5,16 @@ using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Godot.Terrain;
 
-/// <summary>The places that the test panel can take the camera to.</summary>
+/// <summary>The named places that a measurement can take the camera to.</summary>
 /// <remarks>
 /// <para>Purpose: Names a view and a ground point for the steep hex, the flat hex, the 180 degree meridian and the widest view.</para>
-/// <para>When to use: When the panel raises one of those commands.</para>
+/// <para>When to use: When a measurement or a screen asks for one of those commands.</para>
 /// <para>Expected outcome: A view name and a target, or null for another command.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal static class TestPlaces
 {
-    /// <summary>Gives the camera view of a panel command.</summary>
+    /// <summary>Gives the camera view of a place command.</summary>
     /// <remarks>
     /// <para>Purpose: The steep and flat hexes use the close view, the meridian at 35 degrees north uses the middle view, and the middle and widest views look at the middle of the world.</para>
     /// <para>When to use: By <see cref="MapView"/> for a command that moves the camera.</para>

@@ -1,8 +1,8 @@
 # UX Specification
 
-*Version 0.2, December 2026. Milestone G1.1, with the G1.2 mockups and the December 11, 2026 decisions. The map proof of G2.4 builds the relief, the colors and edges and the camera below, with sample trees and coins. Nothing else here is built yet.*
+*Version 0.4, December 2026, with the G1.2 mockups and the decisions up to December 13, 2026. The client plays a match with the elements that have a document in `ux/`. The rest of this document is not built.*
 
-This document says what the Godot client shows and how it behaves. It starts from the reference build's UX suite at tag `v3.10.3` (`doc/ux-specification.md` and 33 documents in `doc/ux/`), keeps the behavior, drops the DOM, and adds the surfaces a match with several humans needs. The host, seat and view design it rests on is in [architecture-v1.md](architecture-v1.md) and [multiplayer-v1.md](multiplayer-v1.md).
+This document says what the Godot client shows and how it behaves. It starts from the reference build's UX suite at tag `v3.10.3` (`doc/ux-specification.md` and 33 documents in `doc/ux/`), keeps the look and the behavior, drops the DOM, and adds the surfaces a match with several humans needs. The host, seat and view design it rests on is in [architecture-v1.md](architecture-v1.md) and [multiplayer-v1.md](multiplayer-v1.md).
 
 The mockups are on a public design canvas, [Agent Wars Godot UI design](https://claude.ai/artifact/UoLC2EPnS21bir6iv816DB), with PNG copies from December 11, 2026 in [.spec/mockups](../.spec/mockups/). This document cites them as boards 1 to 13:
 
@@ -22,13 +22,35 @@ The mockups are on a public design canvas, [Agent Wars Godot UI design](https://
 | [12](../.spec/mockups/12-replay-reports.png) | Replay, with the Reports tab |
 | [13](../.spec/mockups/13-game-menu-settings.png) | The game menu, with Save and Settings |
 
-The boards use the reference's sample values (dates like "October, Year 2", game size Default, victory Deathmatch). Where a board differs from this document, this document holds. Where a board differs from the reference and this document is silent, the reference holds.
+The boards use the reference's sample values (dates like "October, Year 2", game size Default, victory Deathmatch). A board decides only what the reference does not have, and this document wins over a board. The full order is in The Interface Matches the Reference, below.
 
 ---
 
 ## Status and Authority
 
-Until the element documents exist in this repository's `doc/ux/`, the reference element document at tag `v3.10.3` is the requirement for each element, as changed by the tables below. When a port element document is written, it replaces the reference link in the routing table. Each one is written just before its screen is built, in G4 or G5 of the [development plan](devleopment-plan-godot-v2.md).
+### The Interface Matches the Reference
+
+The port reproduces the look, feel, visual language and features of the reference's interface. Everything that the reference has looks and works the same here: layout, position, icons, colors, type, wording and behavior. It is adapted only for the 3D map and for Godot. The user decided this on December 13, 2026.
+
+When sources disagree about a screen, the first of these that covers the point decides:
+
+1. **The user's own decisions,** such as the tilted 3D map with its relief and terrain hints, the hovering coins, the camera, the terrain colors and dark hex edges, the numbered flag and the colors of six seats, and one human seat for each client. They are under Decisions below and in the element documents.
+2. **The reference at tag `v3.10.3`.** Its code wins over its documents, and both win over older pictures of it.
+3. **The mockups,** only for what the reference does not have: the title screen, the surfaces for several humans, and the Build and Forces tabs. When a board also shows an element that the reference has, that element's layout comes from the reference. Ready, for example, sits at the foot of the console.
+
+A new element takes its look from the reference's visual language, as [ui-style-guide.md](ui-style-guide.md) describes it.
+
+**Every difference has a reason on record.** An element document lists each difference from the reference under Known Deviations, with its reason: a decision of the user, the 3D map or Godot, several humans, or a part that is not built yet, with its milestone. When none of those fits, ask the user instead of choosing.
+
+**Readability on the 3D map is a reason.** When a detail of the reference does not read or play well on the tilted, lit map, an agent may adapt its contrast, color after lighting, size, thickness, outline, height or placement without asking, staying as close to the reference as it can. The user allowed this on December 13, 2026. It does not cover flat panels, features, wording or rules, nor a choice that the user has already made.
+
+**A difference with no reason is an error.** A document here that differs from the reference without such a reason is wrong, and so is code that follows it. Correct both.
+
+These documents describe the target. Where the client does not match it yet, Known Deviations says so.
+
+### Element Documents
+
+Each element that is built has a document in `ux/`, linked in the Screen Inventory tables below. An element with no document there yet follows the reference's document at tag `v3.10.3`, as changed by those tables. Its port document is written just before its screen is built, in G4 or G5 of the [development plan](devleopment-plan-godot-v2.md).
 
 Each port element document uses the reference's fixed heading set: Purpose, Availability, Information Displayed, Inputs and Responses, States, Invariants, Strategic and Tactical Differences, Related Documents, Known Deviations, Open Questions, Code Entry Points. It adds one heading, **Several Humans**, after Strategic and Tactical Differences.
 
@@ -72,7 +94,7 @@ Escape closes one thing per press, in this order: the charts overlay, then a pop
 
 ### Waiting Is Never Silent
 
-Every wait names what it's waiting on: the seat chips in the top bar, the Ready button's count, and a banner for any wait longer than a turn's normal resolve. The reference waits only on AI consultations, labeled "AI: {m:ss} (x{n})". With several humans it also waits on people.
+Every wait names what it's waiting on: the seat chips in the top bar, the Ready button's count, and a banner for any wait longer than a turn's normal resolve. The reference waits only on AI consultations, labeled "AI: {mm:ss} (x{n})". With several humans it also waits on people.
 
 ### Audio
 
@@ -88,29 +110,29 @@ Each row is a reference element document. "Godot" says what changes in the port'
 
 | Element (reference doc) | Godot | Several humans |
 |---|---|---|
-| Map surface (`map-surface.md`) | Own viewport; basemap, hex layers and units drawn from the per-seat view. Tilted 3D camera over exaggerated relief, with terrain hints and hovering coin tokens (see Map Look and Camera below) | Camera framing and the selected hex use this seat's color and units. Last-known enemy markers come from this seat's view |
-| Map overlays (`map-overlays.md`) | Drawn in the map viewport; the 180° deviation is fixed rather than carried over | Other humans' queued orders are never drawn. Sight-cue lines only while observing |
+| Map surface ([map-surface.md](ux/map-surface.md)) | Own viewport; basemap, hex layers and units drawn from the per-seat view. Tilted 3D camera over exaggerated relief, with terrain hints and hovering coin tokens (see Map Look and Camera below). Territory is drawn as borders | Camera framing and the selected hex use this seat's color and units. Last-known enemy markers come from this seat's view |
+| Map overlays ([map-overlays.md](ux/map-overlays.md)) | Drawn in the map viewport; the 180° deviation is fixed rather than carried over | Other humans' queued orders are never drawn. Sight-cue lines only while observing |
 | Hex tooltips (`hex-tooltips.md`) | Shared tooltip layer | Control line names seats by name; "Unknown" only for a hex that this seat has not explored and that is in no home region; an explored hex out of sight shows its current controller and fortifications |
-| Stack callout (`stack-callout.md`) | Popup layer | Toggles only on this seat's units. Rows read "{side} · {unit}" with 3+ seats, as in the reference |
+| Stack callout ([stack-callout.md](ux/stack-callout.md)) | Popup layer | Toggles only on this seat's units. Rows read "{side} · {unit}" with 3+ seats, as in the reference |
 | Build popup (`build-popup.md`) | Popup layer | This seat's production hexes only |
 | Multi-hex build popup (`multi-hex-build-popup.md`) | Popup layer | None |
 | Tactical entry markers (`tactical-entry-markers.md`) | Map viewport | Shown only on hexes holding this seat and exactly one other owner. Whether a human-against-human hex gets one follows the battle option |
-| Minimap (`minimap.md`) | A top-down render of the same relief, while the main map is tilted; it outlines the camera's footprint | None |
+| Minimap ([minimap.md](ux/minimap.md)) | Top-left of the map, as in the reference. A top-down render of the same relief, while the main map is tilted; it outlines the camera's footprint | None |
 | Terrain legend (`terrain-legend.md`) | Popup beside the minimap | None |
 
 ### Chrome
 
 | Element (reference doc) | Godot | Several humans |
 |---|---|---|
-| Top bar (`top-bar.md`) | Fixed top panel; three forms kept (match, battle header, new-game) | Every seat gets a chip with a status: Planning, Ready, Thinking (AI, with time), Away on standing orders, Stand-in playing, Vacant, Knocked out. This seat's chip is first and marked "You". A turn-timer pill appears when the match has one |
-| Game menu (`game-menu.md`) | Popup from the menu button (board 13). Settings holds camera rotation, speed and tilt; relief exaggeration (Off, Default, High); the two chimes and their volume; display; and an AI and keys tab that only the host sees | Save is host-only. New match and End match for everyone are host-only. Leave match keeps the seat for a rejoin. Offer tactical battles becomes a per-seat preference within the host's battle option |
-| Console (`console.md`) | Docked right panel with the 56 px rail | New **Players** tab (below). Build and Forces are designed (below), not placeholders |
-| Console command bar (`console-command-bar.md`) | Ready in the console footer | Ready shows "{ready} of {humans} ready" and becomes Un-ready after it's pressed, until the turn resolves. States: Ready, Un-ready, Resolving, Playback |
-| Orders tab (`orders-tab.md`) | Console tab | None (always this seat's orders) |
+| Top bar ([top-bar.md](ux/top-bar.md)) | Fixed top panel; three forms kept (match, battle header, new-game) | Every seat gets a chip with a status. Planning, Ready and Knocked out look as in the reference. Away on standing orders, Stand-in playing and Vacant are new, and are written out. This seat's chip is first and marked "You". A turn-timer pill appears when the match has one |
+| Game menu (`game-menu.md`) | The reference's menu, opened from the menu button. Board 13 decides only what is new: Leave match, End match for everyone, and the player's own settings. Settings has two tabs, Match and This computer (see Settings below) | Save is host-only. New match and End match for everyone are host-only. Leave match keeps the seat for a rejoin. Offer tactical battles becomes a per-seat preference within the host's battle option |
+| Console ([console.md](ux/console.md)) | Docked right panel with the 56 px rail | New **Players** tab (below). Build and Forces are designed (below), not placeholders |
+| Console command bar ([console-command-bar.md](ux/console-command-bar.md)) | Ready in the console footer | Ready shows "{ready} of {humans} ready" and becomes Un-ready after it's pressed, until the turn resolves. While the turn resolves and plays back it reads "Ready" and is disabled, as in the reference |
+| Orders tab ([orders-tab.md](ux/orders-tab.md)) | Console tab | None (always this seat's orders) |
 | Reports tab (`reports-tab.md`) | Console tab (board 12) | Filter lists every seat. Human-to-human messages are filed like commander messages |
 | Commanders tab (`opponent-tab-commander.md`, `opponent-tab-tool-groups.md`) | Console tab (board 10, with a commander message toast and a hex tooltip) | Host seat edits keys, models and doctrine; other humans see each AI seat's status and model, read-only, and never a key. The host also sets up the stand-in commander here during a match. With no AI seat and no stand-in, the tab says the match has no AI commanders |
 | AI activity log (`ai-activity-log.md`) | Bottom of the Commanders tab | Host seat only. Other humans see status lines, not the log |
-| Selection panel (`selection-panel.md`) | Bottom-left panel | None |
+| Selection panel ([selection-panel.md](ux/selection-panel.md)) | Bottom-left panel | None |
 | Chat panel (`chat-panel.md`) | Bottom-right panel | Tabs replace the recipient list: a Public tab first, then one direct-message tab per other seat, human or AI, each with an unread count. Staged lines read "sent when you mark Ready" |
 | Notifications (`notifications-and-feedback.md`) | Toast layer | New **banner** channel for connection and waiting events (below). "Your Losses" means this seat's |
 | Control tooltips (`control-tooltips.md`) | Shared tooltip layer; one tip, 1 s delay | Host-only controls tip their reason when disabled ("Only the host changes match options") |
@@ -119,27 +141,33 @@ Each row is a reference element document. "Godot" says what changes in the port'
 
 | Element (reference doc) | Godot | Several humans |
 |---|---|---|
-| New game dialog (`new-game-dialog.md`) | Becomes the **Lobby** for the host (below) | Seats get a "Played by" column; Observe only stays for AI-only matches |
+| New game dialog ([new-game-dialog.md](ux/new-game-dialog.md)) | The reference's setup panel over the map preview. Becomes the **Lobby** for the host (below) | Seats get a "Played by" column; Observe only stays for AI-only matches |
 | Save and load (`save-and-load.md`) | Native file dialogs | Load opens the lobby with each human seat vacant; the host maps old seats to people or AI |
 | Charts dialog (`charts-dialog.md`) | Modal overlay, 90% of the window (board 11) | Shows only what this seat could know until the match ends, then everything |
 | Replay panel (`replay-panel.md`) | Takes the selection panel's place (board 12) | Each seat replays its own view until the match ends, then every view |
-| Resolution playback (`resolution-playback.md`) | Map viewport animation | Each client plays its own seat's view; nobody waits for anyone else's animation |
+| Resolution playback ([resolution-playback.md](ux/resolution-playback.md)) | Map viewport animation | Each client plays its own seat's view; nobody waits for anyone else's animation |
 | Tactical battles list (`tactical-battles-list.md`) | Becomes the **Battle offer** dialog | Names the humans who wait and can watch |
 | Tactical battle controls (`tactical-battle-controls.md`) | Battle header and annihilation dialog | Watchers get a "Watching" tag and "World map (view only)" instead of Exit Battle |
 
 ### Cross-Cutting
 
-The reference's five cross-cutting documents (`modes-and-transitions.md`, `selection-model.md`, `input-map.md`, `order-lifecycle.md`, `notifications-and-feedback.md`) become port documents at the start of G4, before the first screen is built. Until then the reference documents apply. The Interaction Model above replaces the mode list. The selection model, input map and order lifecycle carry over unchanged except that "human units" means this seat's units.
+Five documents cover rules that every screen shares: [modes-and-transitions.md](ux/modes-and-transitions.md), [selection-model.md](ux/selection-model.md), [input-map.md](ux/input-map.md), [order-lifecycle.md](ux/order-lifecycle.md) and [notifications-and-feedback.md](ux/notifications-and-feedback.md). The colors and the chrome rules are in [ui-style-guide.md](ui-style-guide.md). The Interaction Model above lists every mode, and the modes document says which of them the client has built. The selection model, input map and order lifecycle carry over except that "human units" means this seat's units, and Q, E and Home are added.
 
 ### Map Look
 
 The map has three layers, from the ground up. Boards 3 and 4 show them on the strategic map and in a battle. How they're built is in [architecture-v1.md](architecture-v1.md), Map Rendering.
 
-**Relief.** The ground is raised from real elevation and exaggerated, so mountains and valleys read at a glance. The amount differs by scale: strong on the global map, less on regional maps, and slight in battles. Hex borders, territory tint and fog lie on the raised ground.
+**Relief.** The ground is raised from real elevation and exaggerated, so mountains and valleys read at a glance. The amount differs by scale: strong on the global map, less on regional maps, and slight in battles. Hex borders and territory borders lie on the raised ground.
 
-**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are dark, nearly opaque lines with no jagged steps at any zoom. Fog grays and darkens a hex but leaves its terrain readable, and its territory tint too when this seat knows who controls it.
+**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are thin lines with no jagged steps at any zoom: dark on explored hexes, and light gray on unexplored ones. A seat's map color shows on the screen as it is on its borders, home dashes and coins, whatever the lighting.
 
-Settings has a Relief exaggeration choice with three values, under General, Display. It's each player's own display setting, not a match option. It applies at once to the strategic map, battles and the minimap, and it changes nothing about the rules or what a seat can see. Tokens hover above the ground at every setting.
+**Explored and unexplored.** An explored hex has its full terrain color, whether or not this seat sees it now. An unexplored hex has a neutral pale land and a medium blue sea, and nothing that tells its terrain. There is no gray fog. Fog decides which units show, and last-seen coins fade by age. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration.
+
+**Territory.** Thick borders in the controlling seat's map color follow the raised ground, with a dashed inner line around home hexes, as in the reference. Hexes are not tinted, so the terrain keeps its own colors. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Territory.
+
+**Names and lines.** Place and city names, coastlines, national and state borders, roads and railways are drawn as in the reference. They come with the short visual pass (G7.4), which the preview requires.
+
+**Relief exaggeration.** The This computer tab of Settings offers three values. It's each player's own display setting, not a match option. It applies at once to the strategic map and to battles, and it changes nothing about the rules or what a seat can see. Tokens hover above the ground at every setting.
 
 | Setting | What it shows |
 |---|---|
@@ -160,19 +188,36 @@ Settings has a Relief exaggeration choice with three values, under General, Disp
 | Coast | None |
 | Mountain | None: the relief shows it |
 
-**Tokens and stacks.** Each unit is a coin in its seat's color, with a raised rim and its type symbol in raised relief. Coins lie parallel to the map and hover just above the relief and the hints, with a shadow on the ground below. The gap keeps them visible and gives a sense of height. A stack is a slightly offset pile of coins that shows the top unit's symbol and a count badge. The selected hex's ring lies on the ground, under the token.
+**Tokens and stacks.** Each unit is a coin in its seat's color, with a rim and its type symbol. Coins face the camera, so each reads as a round disk at every camera angle. They hover just above the relief and the hints, with a shadow on the ground below, which keeps them visible and gives a sense of height. The face is flat and clean: no texture, shine or engraving competes with the symbol.
+
+Two or more units in a hex show as two overlapping coins with the top unit's symbol and a count. A gold ring marks a selected stack on the ground below it. The details are in [ux/map-surface.md](ux/map-surface.md), Units.
+
+The short visual pass (G7.4) makes the coins solid pieces: a visible edge with shading, and a short stem from the coin down to the ground of its hex, so that a hovering coin can't be taken for one on the hex behind it. A pile has one stem. Neither is built yet.
 
 Nothing on the map relies on relief or hints alone. The terrain legend and the hex tooltip still name the terrain.
 
 ### Camera
 
-The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as in the reference, Q and E rotate the camera, a click selects a hex, and Home resets the view. The minimap stays top-down and outlines the camera's footprint. Tactical battles use the same tilted camera.
+The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as in the reference, Q and E rotate the camera, and Home returns to the view that the match opened with. The minimap stays top-down and outlines the camera's footprint. Tactical battles use the same tilted camera.
 
-The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once. It does end visibly at the north and south. A regional map can be seen whole. The minimap still shows the whole map.
+The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once. It does end visibly at the north and south. A regional map can be seen whole.
 
-Turning the camera never changes the zoom. The zoom limits follow the window's shape, and so does the view that Home returns to. The map proof fixes the camera's tilt at 55 degrees, and whether a player can change it is under Open Questions.
+Turning the camera never changes the zoom. The zoom limits follow the window's shape, and so does the view that Home returns to. The camera's tilt is fixed at 55 degrees, and whether a player can change it is under Open Questions.
 
-The user accepted this camera and the look of the map on December 12, 2026, in the map proof ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2). The proof's test panel in the top left corner is temporary and not part of this specification.
+The user accepted this camera on December 12, 2026, in the map proof ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2).
+
+### Settings
+
+The top bar's Settings button opens one dialog, centered over a dimmed map, with two tabs:
+
+- **Match** holds the options of the match in play. They are the reference's Game Options, with the same controls, wording and limits on what can change and when (`new-game-dialog.md`, During a Match). In a match with several humans only the host changes them, and the others can read them. The dialog opens on this tab in a match, because the button leads there in the reference.
+- **This computer** holds the player's own settings: relief exaggeration, the camera's rotation, speed and tilt, the two chimes and their volume, and the window. They are kept on this computer, never change the match, and apply to every match.
+
+With no match in play, only This computer can be used. The options of a match that is being set up are behind the Game Options button of the new-game panel.
+
+The key and model of an AI commander are in that commander's own settings, as in the reference, and not in this dialog. Board 13 shows four other tabs, and this section wins over it.
+
+**Built so far:** the dialog with both tabs, and Relief exaggeration on This computer. The Match tab holds one sentence that says that its options are not built, so for now the dialog opens on This computer at first and then on the tab last chosen. The match's options and the rest of This computer come with the console and panels work (G4.2).
 
 ### Build Tab
 
@@ -249,7 +294,7 @@ Battles are offered after resolution, one at a time, as the match's battle optio
 
 ### Knocked Out
 
-A dialog tells the player who knocked them out and offers Watch the rest or Leave, as in the reference. What they can watch depends on who is left:
+A dialog tells the player who knocked them out and offers Watch the rest or Leave. The reference's second button is "End game". The user chose Leave. What they can watch depends on who is left:
 
 - **No other human is still playing:** they observe every side, or one side's view, as in the reference.
 - **Another human is still playing:** the Knocked-out players see match option decides. "Own view", the default, shows only what their own seat could know, with no view picker. "Every side" lets them observe everything at once.
@@ -258,29 +303,37 @@ Whether they can still write is a separate match option, Knocked-out players can
 
 ### Match Over
 
-One results card for every seat (board 6): winner, how and when, and a table of side, who played it, result, cities, forces and the turn each side went out. Charts and Replay now show every side, with fog lifted. Public messages and every message to or from an AI are revealed; direct messages between humans stay private forever. The host also gets New match, which reopens the lobby with the same people.
+The reference's results screen, for every seat: its setup panel with a Result section, its heading and its result line. Board 6 decides only what is new for several humans. It shows the winner, how and when, and a table of side, who played it, result, cities, forces and the turn each side went out. Charts and Replay now show every side, with fog lifted. Public messages and every message to or from an AI are revealed; direct messages between humans stay private forever. The host also gets New match, which reopens the lobby with the same people.
 
 ---
 
 ## Decisions
 
-Decided on December 11, 2026, and recorded in [multiplayer-v1.md](multiplayer-v1.md) and the [development plan](devleopment-plan-godot-v2.md):
+Decided on December 11, 2026, unless an entry gives another date, and recorded in [multiplayer-v1.md](multiplayer-v1.md) and the [development plan](devleopment-plan-godot-v2.md):
 
 - **Map presentation.** A tilted 3D camera (see Camera above). The minimap stays top-down. The map proof built in G2.4 uses the Miller projection, which the user chose on December 12, 2026, and met its frame time target.
-- **Map look.** Exaggerated relief from the elevation data behind the hillshade, subtle 3D terrain hints on top of it, and coin-like tokens and stacks that hover just above both (see Map Look above). The coins replace the upright tokens chosen earlier the same day.
-- **Relief exaggeration setting.** Three values in Settings: Off, Default and High. Default is about what the boards show, and High is twice that.
+- **Map look.** Exaggerated relief from the elevation data behind the hillshade, subtle 3D terrain hints on top of it, and coin-like tokens and stacks that hover just above both (see Map Look above). Added December 13, 2026: the coins face the camera with no further lean, a hex with two or more units shows two of them, and the short visual pass gives them a solid edge and a stem down to their hex.
+- **Unit symbols.** Added December 13, 2026: human seats' symbols are unmirrored, and those of AI seats and Neutral are mirrored.
+- **Exploration and water.** Added December 13, 2026: only explored hexes have terrain colors, there is no gray fog, and the sea is darker than the reference's.
+- **New-game screen.** Added December 13, 2026: no key starts a match.
+- **Relief exaggeration setting.** Three values in Settings, on the This computer tab: Off, Default and High. Default is about what the boards show, and High is twice that.
 - **Wetland and coastal hints.** Sparse reeds for wetlands, and nothing for coast.
 - **Charts, the relationship graph and replay.** Each human sees only what their seat could know until the match ends, then everything.
 - **Tactical battles with several humans.** A match option, with human against AI only as the default, or every battle when all seats are human (added December 12, 2026). Battles are offered one at a time and everyone else waits. A seated player who watches a battle sees only what their own seat can see.
 - **Turn timer.** When it runs out, unready human seats commit what they have. It never cuts off an AI consultation, which keeps its own deadline.
 - **A dropped player.** By default their seat plays its standing orders, with no pause. The "Pause and ask the host" match option pauses instead, and the host chooses: wait, standing orders, or hand the seat to the optional stand-in commander (added December 12, 2026) until the player rejoins and takes it back.
 - **Joining.** Added December 12, 2026: an optional match password, and a rejoin token that holds a dropped player's seat for them.
-- **Six sides.** Added December 12, 2026: the global map and two regional maps allow six, so seats 5 and 6 need a color each that stays distinct from the other four and from Neutral. The colors are chosen with `ui-style-guide.md` at the start of G4, and the top bar, charts and lobby must fit six.
+- **Six sides.** Added December 12, 2026: the global map and two regional maps allow six, so seats 5 and 6 need a color each that stays distinct from the other four and from Neutral. The colors are in [ui-style-guide.md](ui-style-guide.md) (seat 5 purple, seat 6 gold), and the top bar, charts and lobby must fit six.
 - **Duplicate names.** Added December 12, 2026: allowed, because the numbered flag tells seats apart (see Status and Authority above).
 - **Everyone disconnects.** Added December 12, 2026: the Pause on disconnect match option pauses any match by default, or only all-human ones.
 - **Messages after the match.** The recording opens fog-lifted to everyone. Public messages and messages to and from AIs are revealed. Direct messages between humans stay private forever.
 - **Beat timer.** Live battles get a beat timer whenever the turn timer is on. When it runs out, unready beat orders commit. There's no separate option.
-- **The G7 fallback.** If the visual pass is cut short, it stops at a plainer 3D look, not 2D.
+- **The visual pass.** Decided December 13, 2026: the short visual pass (G7.4) is required before the preview and can't be dropped. It covers a first version of the light, water and unit tokens, and place and city names, coastlines, national and state borders, roads and railways. If the polish after the preview (G7.1 and G7.2) is cut short, it stops at a plainer 3D look, not 2D.
+- **Loading screen.** Added December 13, 2026: loading a map shows its name, the current step, a progress indicator and Cancel.
+- **Settings.** Added December 13, 2026: one dialog with two tabs, Match for the match's options and This computer for the player's own settings.
+- **The interface.** Added December 13, 2026: it matches the reference's (see The Interface Matches the Reference above).
+- **City, airport and seaport marks.** Added December 13, 2026: they match the reference's symbols and behavior.
+- **Territory.** Added December 13, 2026: the reference's thick borders, with a dashed inner line for home hexes, and no tint.
 - **Reserve size.** The plan's stabilization reserve is a true 20% of the phase total.
 - **Build and Forces tabs.** Designed now (boards 8 and 9), built in G4 after reference parity.
 - **Camera rotation.** Allowed, with Q and E.
@@ -295,7 +348,6 @@ Decided on December 11, 2026, and recorded in [multiplayer-v1.md](multiplayer-v1
 
 ## Open Questions
 
-- **Does the player tilt the camera?** The Settings row above lists a camera tilt. The map proof fixes it at 55 degrees, which the user accepted on December 12, 2026, and the tests that relief hides no token hold for that angle only. Decide whether the setting stays, and its range, before Settings is built.
-- **What does the player see while a map loads?** The map proof shows one line of text, and the global map takes 20 to 30 seconds from the start of the program to the first picture on the development machine. Decide whether a match needs a loading screen, before the map scene of G4.1 is built.
+- **Does the player tilt the camera?** The This computer tab in Settings above lists a camera tilt. The client fixes it at 55 degrees, which the user accepted on December 12, 2026, and the tests that relief hides no token hold for that angle only. Decide whether the setting stays, and its range, before Settings is built.
 
 Add one here when the spec is silent or ambiguous.

@@ -1,7 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!-- Debug builds are optimized too: the terrain build runs about three and a half times faster. Build with -p:Optimize=false to step through code. -->
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\AgentWars.Core\AgentWars.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The index of the flag picture. tools/flag_atlas writes it. -->
+    <EmbeddedResource Include="Style\flags.json" LogicalName="flags.json" />
   </ItemGroup>
 
 </Project>

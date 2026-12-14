@@ -66,12 +66,17 @@ public sealed class HostSessionKnockoutTests(MapFixture maps) : IClassFixture<Ma
         OrderSet orders = OrderSet.Empty with { Moves = [.. opening.Own.Units.Select(unit => new UnitMove(unit.Id, unit.Cell))] };
         Assert.NotEmpty(orders.Moves);
         await doomed.SendAsync(new ReadyRequest(1, orders));
-        Task<MatchView> player = harness.PlayAsync(1);
+        TestClient player = await harness.ConnectSeatedClientAsync(1);
+        UnitMove move = TestPlans.FirstMove((await player.WaitForViewAsync(_ => true)).View, maps.Map);
+        await player.SendAsync(new ReadyRequest(1, OrderSet.Empty with { Moves = [move] }));
+
+        // Nobody waits for a seat that is out, so the player holds turn 2 until the late Ready is in. Otherwise a view of turn 3 could take the place of the one awaited here.
         await doomed.WaitForViewAsync(update => update.View.TurnNumber == 2);
         await doomed.SendAsync(new ReadyRequest(2, orders));
-
+        await player.WaitForViewAsync(update => update.View.TurnNumber == 2 && SessionTestHarness.PhaseOf(update, 3) == SeatPhase.Ready);
+        await player.SendAsync(new ReadyRequest(2, OrderSet.Empty));
+        await player.PlayToEndAsync();
         MatchState final = await harness.Running;
-        await player;
 
         Assert.Equal(1, final.Seats[2].Knockout!.Turn);
         Assert.Equal(4, final.TurnNumber);

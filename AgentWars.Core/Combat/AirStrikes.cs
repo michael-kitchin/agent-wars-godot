@@ -66,6 +66,8 @@ internal static class AirStrikes
         MatchUnit striker = ledger.State.Units.First(unit => unit.Id == strike.Unit);
         int cover = strike.TargetType == StrikeTarget.Units ? HitNumbers.Cover(ledger.Map, strike.Target, TerrainCoverShooter.Air) : 0;
         int threshold = RollNumbers.AirStrike(ledger, striker, strike.Target, cover);
+        int attackDie = ledger.AirDice.Count;
+        ImmutableArray<UnitId> aboard = [.. Cargo.Passengers(ledger.State, striker.Id).Select(unit => unit.Id)];
         bool hit = DieRolling.Roll(ledger, ledger.AirDice, new RollSource(DieRollKind.AirStrike, striker.Owner, UnitType.Air, strike.Target), threshold);
         if (strike.TargetType == StrikeTarget.Units)
         {
@@ -75,6 +77,8 @@ internal static class AirStrikes
         {
             AgainstInfrastructure(ledger, striker, strike.Target, strike.TargetType, hit);
         }
+
+        ledger.Flights.Add(new FlightRecord(striker.Id, striker.Owner, striker.Cell, strike.Target, ledger.State.Units.Any(unit => unit.Id == striker.Id), [], attackDie) { Aboard = aboard });
     }
 
     /// <summary>Resolves a strike on the units of a hex.</summary>

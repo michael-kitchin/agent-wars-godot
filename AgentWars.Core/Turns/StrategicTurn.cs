@@ -79,9 +79,14 @@ public static class StrategicTurn
         HireOutcome hires = HireFilling.Fill(map, paid, random, hiresInOrder);
         MatchState finished = TurnLifecycle.FinishTurn(hires.State, map);
         MatchState known = IntelRefresh.Apply(map, finished, ledger.Traversed);
-        ImmutableArray<TurnReport> reports = Reports(map, known, new TurnParts(built, deserted, hires, changes, [.. known.Seats.Select(seat => (seat.Id, CombatReports.For(map, ledger, fortifications, resolving, known, seat.Id)))]));
+        ImmutableArray<(SeatId Seat, CombatReport Report)> combat = [.. known.Seats.Select(seat => (seat.Id, CombatReports.For(map, ledger, fortifications, resolving, known, seat.Id)))];
+        ImmutableArray<TurnReport> reports = Reports(map, known, new TurnParts(built, deserted, hires, changes, combat));
         MatchState reported = known with { Seats = [.. known.Seats.Select(seat => seat with { LastTurn = reports.FirstOrDefault(report => report.Seat == seat.Id) })] };
-        return new TurnResult(reported, reports);
+        return new TurnResult(reported, reports)
+        {
+            Playbacks = [.. combat.Select(row => new SeatPlayback(row.Seat, TurnPlaybacks.For(map, ledger, resolving, known, row.Seat, row.Report)))],
+            FullPlayback = TurnPlaybacks.Full(ledger, resolving),
+        };
     }
 
     /// <summary>Builds the report of each seat.</summary>

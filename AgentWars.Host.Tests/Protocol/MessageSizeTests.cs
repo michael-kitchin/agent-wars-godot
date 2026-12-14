@@ -95,6 +95,38 @@ public sealed class MessageSizeTests
         Assert.True(late < SocketLimits.MaxLineBytes * 3 / 4, $"The late view with a full combat report takes {late} bytes.");
     }
 
+    /// <summary>A late view of every side and a full playback of a crowded turn stay under the limits of a seat's messages.</summary>
+    /// <remarks>
+    /// <para>Purpose: An observer's view lists every unit, and its playback hides nothing, so both are bigger than a seat's. A message over the limit would cut the observer off. The playback has a row of each kind for every unit in the match, and a 40-hex path for the first thirty moves, because only ferries and their cargo have a path.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The view stays under three quarters of the line limit, and the playback under half of it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnObserversLateViewAndFullPlaybackStayUnderTheLimits()
+    {
+        GameMap map = GameMapLoader.Load(PackFolder.Root(), MapCatalog.GlobalId);
+        var settings = new MatchSettings(GameSize.Large, new VictorySettings(VictoryRule.LastSideStanding, null), true);
+        SeatList seats = SeatList.Create(SeatKind.Human, SeatKind.Ai, SeatKind.Human, SeatKind.Ai, SeatKind.Human, SeatKind.Ai);
+        var request = new NewMatchRequest(settings, [.. seats.Seats.Select(seat => new SeatRequest(seat.Kind))], 1);
+        MatchState late = LateMatch(map, MatchSetup.Create(map, request, new SeededRandomSources()));
+        ImmutableArray<SeatStatus> statuses = [.. seats.Seats.Select(seat => new SeatStatus(seat.Id, seat.Kind, seat.Nickname, SeatPhase.Planning))];
+        HexCell[] path = [.. map.Hexes.Keys.Take(40)];
+        TurnPlayback playback = new(60)
+        {
+            Moves = [.. late.Units.Select((unit, index) => new PlaybackMove(unit.Id, unit.Owner, path[0], path[^1], index < 30 ? [.. path] : []) { Carrier = unit.Id })],
+            Flights = [.. late.Units.Select(unit => new PlaybackFlight(unit.Id, unit.Owner, path[0], path[^1], true, [unit.Id]) { Aboard = [unit.Id] })],
+            Shots = [.. late.Units.Select(unit => new PlaybackShot(unit.Owner, path[0], path[^1], true))],
+            Losses = [.. late.Units.Select(unit => new PlaybackLoss(PlaybackStage.Melee, unit.Id, unit.Owner, path[0]))],
+        };
+
+        int view = MessageCodec.Encode<HostMessage>(new ObserverViewUpdate(AllSidesView.For(map, late), null, statuses)).Length;
+        int played = MessageCodec.Encode<HostMessage>(new TurnPlayed(playback)).Length;
+
+        Assert.True(view < SocketLimits.MaxLineBytes * 3 / 4, $"The view of every side takes {view} bytes.");
+        Assert.True(played < SocketLimits.MaxLineBytes / 2, $"The full playback takes {played} bytes.");
+    }
+
     /// <summary>Measures the first seat's update.</summary>
     /// <remarks>
     /// <para>Purpose: Encodes the view and every seat's status the way the host sends them.</para>
