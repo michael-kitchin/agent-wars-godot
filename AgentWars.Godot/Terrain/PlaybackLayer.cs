@@ -20,6 +20,9 @@ internal sealed class PlaybackLayer : IGroundLayer
     /// <summary>The progress after which an arrowhead shows.</summary>
     private const double ArrowAt = 0.95;
 
+    /// <summary>The shader's name for how much of a line shows. One object, because a text would make a new name for every line of every frame.</summary>
+    private static readonly StringName Reveal = new("reveal");
+
     /// <summary>The terrain that carries the lines.</summary>
     private readonly TerrainView _terrain;
 
@@ -34,6 +37,18 @@ internal sealed class PlaybackLayer : IGroundLayer
     /// <summary>The lines shown in the last frame.</summary>
     private readonly List<LineNodes> _shownLines = [];
 
+    /// <summary>The lines of the moment before, kept as a field so that a frame makes no list.</summary>
+    private readonly List<LineNodes> _wereShown = [];
+
+    /// <summary>How many lines and marks one frame builds ahead.</summary>
+    private const int BuiltAhead = 1;
+
+    /// <summary>The lines that are still to be built.</summary>
+    private readonly Queue<PlaybackLine> _nextLines = [];
+
+    /// <summary>The marks that are still to be built.</summary>
+    private readonly Queue<PlaybackMark> _nextMarks = [];
+
     /// <summary>The outlines shown in the last frame.</summary>
     private readonly List<PlaybackMark> _shownMarks = [];
 
@@ -47,6 +62,59 @@ internal sealed class PlaybackLayer : IGroundLayer
     /// <param name="terrain">The built terrain.</param>
     public PlaybackLayer(TerrainView terrain) => _terrain = terrain;
 
+    /// <summary>Takes what a playback will show, so that it can be built before its stage starts.</summary>
+    /// <remarks>
+    /// <para>Purpose: A stage with dozens of lines would stop the picture for a moment if its first frame built them all.</para>
+    /// <para>When to use: Once, when a playback starts, after <see cref="Clear"/>.</para>
+    /// <para>Expected outcome: Each <see cref="Show"/> builds a few of them, hidden. One that is needed earlier is built when it is needed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="lines">The lines, with a progress of 0.</param>
+    /// <param name="marks">The marks.</param>
+    public void Prepare(ImmutableArray<PlaybackLine> lines, ImmutableArray<PlaybackMark> marks)
+    {
+        _nextLines.Clear();
+        _nextMarks.Clear();
+        foreach (PlaybackLine line in lines)
+        {
+            _nextLines.Enqueue(line);
+        }
+
+        foreach (PlaybackMark mark in marks)
+        {
+            _nextMarks.Enqueue(mark);
+        }
+    }
+
+    /// <summary>Builds the next few lines and marks, hidden.</summary>
+    /// <remarks>
+    /// <para>Purpose: Spreads the work over the frames before a stage.</para>
+    /// <para>When to use: By <see cref="Show"/>.</para>
+    /// <para>Expected outcome: At most <see cref="BuiltAhead"/> new ones. Those that exist already cost nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void BuildAhead()
+    {
+        int built = 0;
+        while (built < BuiltAhead && _nextLines.TryDequeue(out PlaybackLine? line))
+        {
+            if (!_lines.ContainsKey(line))
+            {
+                _lines[line] = BuildLine(line);
+                built++;
+            }
+        }
+
+        while (built < BuiltAhead && _nextMarks.TryDequeue(out PlaybackMark? mark))
+        {
+            if (!_marks.ContainsKey(mark))
+            {
+                _marks[mark] = BuildOutline(mark);
+                built++;
+            }
+        }
+    }
+
     /// <summary>Shows the lines and marks of one moment.</summary>
     /// <remarks>
     /// <para>Purpose: Builds what the moment needs for the first time, grows the lines and hides what is no longer shown.</para>
@@ -57,11 +125,8 @@ internal sealed class PlaybackLayer : IGroundLayer
     /// <param name="moment">The moment.</param>
     public void Show(PlaybackMoment moment)
     {
-        foreach (LineNodes nodes in _shownLines)
-        {
-            nodes.SetVisible(false);
-        }
-
+        _wereShown.Clear();
+        _wereShown.AddRange(_shownLines);
         _shownLines.Clear();
         foreach (PlaybackLine line in moment.Lines)
         {
@@ -74,6 +139,20 @@ internal sealed class PlaybackLayer : IGroundLayer
 
             nodes.Grow(line.Progress);
             _shownLines.Add(nodes);
+        }
+
+        foreach (LineNodes nodes in _wereShown)
+        {
+            if (!_shownLines.Contains(nodes))
+            {
+                nodes.SetVisible(false);
+            }
+        }
+
+        BuildAhead();
+        if (moment.Marks.AsSpan().SequenceEqual(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_shownMarks)))
+        {
+            return;
         }
 
         foreach (PlaybackMark mark in _shownMarks)
@@ -118,6 +197,8 @@ internal sealed class PlaybackLayer : IGroundLayer
 
         _lines.Clear();
         _marks.Clear();
+        _nextLines.Clear();
+        _nextMarks.Clear();
         _shownLines.Clear();
         _shownMarks.Clear();
     }
@@ -300,8 +381,8 @@ internal sealed class PlaybackLayer : IGroundLayer
             foreach (LinePart part in _parts)
             {
                 float local = (float)(reveal - part.Offset);
-                part.Casing.SetShaderParameter("reveal", local);
-                part.Body.SetShaderParameter("reveal", local);
+                part.Casing.SetShaderParameter(Reveal, local);
+                part.Body.SetShaderParameter(Reveal, local);
                 if (part.Head is not null)
                 {
                     part.Head.Visible = progress >= ArrowAt;

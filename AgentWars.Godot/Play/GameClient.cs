@@ -213,7 +213,6 @@ public sealed partial class GameClient : Node
             }
         }
 
-
         if (_session is not null)
         {
             ReadUpdates();

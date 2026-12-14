@@ -325,6 +325,16 @@ internal sealed partial class MatchMap : Node3D
         _sights.Clear();
     }
 
+    /// <summary>Gives the lines and marks of a playback to the map before it plays.</summary>
+    /// <remarks>
+    /// <para>Purpose: They are built a few in each frame, so no stage starts with a stutter.</para>
+    /// <para>When to use: Once, when a playback starts.</para>
+    /// <para>Expected outcome: Nothing shows yet.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="script">The script of the playback.</param>
+    public void PreparePlayback(PlaybackScript script) => _playback.Prepare(script.Lines, script.Marks);
+
     /// <summary>Starts to make the geometry of a recorded turn's sight lines.</summary>
     /// <remarks>
     /// <para>Purpose: The work runs on a worker while the turn is held, so the sight stage has its lines when it starts.</para>

@@ -143,6 +143,55 @@ public sealed class PlaybackStageOrderTests
         Assert.Empty(script.At(3000).Marks);
     }
 
+    /// <summary>A launched missile flies to its target, stands there through the strike and is gone.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference moves the missile's own icon along its line, so it must not stay on the hex it left.</para>
+    /// <para>When to use: On every test run.</para>
+    /// <para>Expected outcome: Of three missiles in one hex the launching side's first flies: halfway at 750 ms, on the target from 1,500 to 3,000 ms, where this strike without losses ends, then gone. The launching side's other missile and another side's missile keep their place.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALaunchedMissileFliesToItsTargetAndIsGone()
+    {
+        SeenUnit flown = Enemy2(UnitType.Missile, 1, A);
+        SeenUnit kept = Enemy2(UnitType.Missile, 2, A);
+        SeenUnit other = Enemy2(UnitType.Missile, 3, A) with { Owner = Mine };
+        var playback = new TurnPlayback(1) { Launches = [new PlaybackLaunch(Enemy, A, C)] };
+        var script = PlaybackScript.Create(Board(flown, kept, other), Board(kept), playback);
+        PlaybackUnit flying = Assert.Single(script.At(750).Movers);
+        Assert.Equal((flown.Id, A, C, 0.5), (flying.Unit.Id, flying.Path[0], flying.Path[^1], flying.Along));
+        Assert.Equal(2, Assert.Single(script.At(750).Piles).Units.Length);
+        Assert.Equal(flown.Id, Assert.Single(script.At(1500).Piles.Single(pile => pile.Cell == C).Units).Id);
+        Assert.Contains(script.At(2999).Piles, pile => pile.Cell == C);
+        Assert.DoesNotContain(script.At(3000).Piles, pile => pile.Cell == C);
+    }
+
+    /// <summary>A script names its lines and marks ahead, and keeps its piles while nothing at rest changes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map builds lines before their stage and skips piles that are the same array. Either going wrong brings back the stutter, and a missing line would be built late.</para>
+    /// <para>When to use: On every test run.</para>
+    /// <para>Expected outcome: Every line and mark of every moment is in the lists, and none else. Two moments of one stage share their piles, and the stage in which the missile is at its target has others.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AScriptNamesItsLinesAheadAndKeepsItsPiles()
+    {
+        SeenUnit missile = Enemy2(UnitType.Missile, 1, A);
+        SeenUnit other = Enemy2(UnitType.Armor, 2, B);
+        var playback = new TurnPlayback(1)
+        {
+            Launches = [new PlaybackLaunch(Enemy, A, C)],
+            Shots = [new PlaybackShot(Mine, B, A, false), new PlaybackShot(Mine, null, C, false)],
+        };
+        var script = PlaybackScript.Create(Board(missile, other), Board(other), playback);
+        PlaybackMoment[] moments = [.. Enumerable.Range(0, (int)(script.TotalMs / 50)).Select(step => script.At(step * 50))];
+        Assert.Equal(moments.SelectMany(moment => moment.Lines).Select(line => line with { Progress = 0.0 }).Distinct(), script.Lines);
+        Assert.Equal(moments.SelectMany(moment => moment.Marks).Distinct(), script.Marks);
+        Assert.Equal(2, script.Lines.Length);
+        Assert.True(script.At(300).Piles == script.At(900).Piles);
+        Assert.False(script.At(900).Piles == script.At(1600).Piles);
+    }
+
     /// <summary>A launch with no known start has no outbound stage.</summary>
     /// <remarks>
     /// <para>Purpose: Nothing hints at the launcher, so the turn starts with the mark at the target for 1,500 ms.</para>

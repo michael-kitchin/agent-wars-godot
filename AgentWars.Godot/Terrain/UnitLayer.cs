@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.State;
 using AgentWars.Presentation.Board;
@@ -38,6 +39,12 @@ internal sealed class UnitLayer : IGroundLayer
 
     /// <summary>How many nodes the last view used.</summary>
     private int _used;
+
+    /// <summary>The piles of the last playback moment, which the first nodes of the pool show. Default after a whole board.</summary>
+    private ImmutableArray<UnitPile> _restingPiles;
+
+    /// <summary>Whether the last playback moment had no mover.</summary>
+    private bool _isStill;
 
     /// <summary>How far from a coin's middle a ray may pass and still hit it, in world units.</summary>
     /// <remarks>
@@ -114,6 +121,7 @@ internal sealed class UnitLayer : IGroundLayer
     /// <param name="board">The board.</param>
     public void Show(MapBoard board)
     {
+        _restingPiles = default;
         SurfaceFrame frame = _terrain.Ground!.Surface.Frame;
         int next = 0;
         foreach (UnitPile pile in board.Piles)
@@ -122,12 +130,12 @@ internal sealed class UnitLayer : IGroundLayer
         }
 
         PlaceLastSeen(ref next, board, frame);
-        Finish(next);
+        Finish(next, 0);
     }
 
     /// <summary>Draws one moment of a playback.</summary>
     /// <remarks>
-    /// <para>Purpose: Units at rest stand in piles, movers glide along their path or fade, and the last-seen markers of the board before stay. Movers that share a path are one coin. No node, mesh or material is made while it runs, except when the pool has to grow once.</para>
+    /// <para>Purpose: Units at rest stand in piles, movers glide along their path or fade, and the last-seen markers of the board before stay. Movers that share a path are one coin. No node, mesh or material is made while it runs, except when the pool has to grow once. Piles that did not change keep their nodes as they are, and a moment in which nothing moves costs nothing, because the script gives the same piles again.</para>
     /// <para>When to use: Every frame while a playback runs.</para>
     /// <para>Expected outcome: The coins of the moment.</para>
     /// <para>Exceptions: None.</para>
@@ -136,12 +144,27 @@ internal sealed class UnitLayer : IGroundLayer
     /// <param name="moment">The moment to draw.</param>
     public void ShowMoment(MapBoard before, PlaybackMoment moment)
     {
-        SurfaceFrame frame = _terrain.Ground!.Surface.Frame;
-        int next = 0;
-        foreach (UnitPile pile in moment.Piles)
+        bool keeps = !_restingPiles.IsDefault && moment.Piles == _restingPiles;
+        if (keeps && _isStill && moment.Movers.IsEmpty)
         {
-            PlacePile(ref next, before, pile, frame);
+            return;
         }
+
+        SurfaceFrame frame = _terrain.Ground!.Surface.Frame;
+        int kept = keeps ? moment.Piles.Length : 0;
+        int next = kept;
+        if (!keeps)
+        {
+            int shown = _restingPiles.IsDefault ? 0 : _restingPiles.Length;
+            _used = Math.Max(_used, CoinOrder.Keep(_pool, stack => stack.Cell, shown, [.. moment.Piles.Select(pile => pile.Cell)]));
+            foreach (UnitPile pile in moment.Piles)
+            {
+                PlacePile(ref next, before, pile, frame);
+            }
+        }
+
+        _restingPiles = moment.Piles;
+        _isStill = moment.Movers.IsEmpty;
 
         foreach (MoverGroup group in MoverGroups.Of(moment.Movers, before.Viewer))
         {
@@ -149,7 +172,7 @@ internal sealed class UnitLayer : IGroundLayer
         }
 
         PlaceLastSeen(ref next, before, frame);
-        Finish(next);
+        Finish(next, kept);
     }
 
     /// <summary>Places a pile on its hex.</summary>
@@ -171,7 +194,7 @@ internal sealed class UnitLayer : IGroundLayer
 
     /// <summary>Places a group of movers between two hexes.</summary>
     /// <remarks>
-    /// <para>Purpose: A moving coin follows the ground at its usual height. A fading coin uses a material step of its opacity.</para>
+    /// <para>Purpose: A moving coin follows the ground at its usual height, along the same great circle as its line (<see cref="RouteLine"/>). A fading coin uses a material step of its opacity.</para>
     /// <para>When to use: By <see cref="ShowMoment"/>.</para>
     /// <para>Expected outcome: The next node shows the group, with the hex it is nearest to as its cell.</para>
     /// <para>Exceptions: None.</para>
@@ -182,22 +205,8 @@ internal sealed class UnitLayer : IGroundLayer
     private void PlaceMover(ref int next, MapBoard board, MoverGroup group, SurfaceFrame frame)
     {
         (HexCell from, HexCell to, double fraction) = group.Leg;
-        WorldPoint start = frame.WorldAt(HexGrid.Center(from));
-        WorldPoint end = frame.WorldAt(HexGrid.Center(to));
-        double dx = end.X - start.X;
-        if (frame.Wraps)
-        {
-            dx -= Math.Round(dx / frame.WorldWidth) * frame.WorldWidth;
-        }
-
-        double x = start.X + (dx * fraction);
-        if (frame.Wraps)
-        {
-            x -= Math.Round(x / frame.WorldWidth) * frame.WorldWidth;
-        }
-
-        double z = start.Z + ((end.Z - start.Z) * fraction);
-        CoinStack stack = Take(ref next, fraction < 0.5 ? from : to, x, z, frame);
+        WorldPoint at = RouteLine.PointBetween(frame, from, to, fraction);
+        CoinStack stack = Take(ref next, fraction < 0.5 ? from : to, at.X, at.Z, frame);
         stack.Set(_kit, LookOf(board, group.Pile, FadeStep(group.Opacity)), false);
     }
 
@@ -229,7 +238,8 @@ internal sealed class UnitLayer : IGroundLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="next">How many nodes were used.</param>
-    private void Finish(int next)
+    /// <param name="kept">How many of them, from the first, did not change.</param>
+    private void Finish(int next, int kept)
     {
         for (int index = next; index < _used; index++)
         {
@@ -237,7 +247,7 @@ internal sealed class UnitLayer : IGroundLayer
         }
 
         _used = next;
-        Refresh(_terrain.Ground!);
+        PutOnGround(_terrain.Ground!, kept);
         ShowSelection(_selected);
     }
 
@@ -382,9 +392,20 @@ internal sealed class UnitLayer : IGroundLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="ground">The drawn ground.</param>
-    public void Refresh(DrawnGround ground)
+    public void Refresh(DrawnGround ground) => PutOnGround(ground, 0);
+
+    /// <summary>Puts the coins from one node on at their height over the ground.</summary>
+    /// <remarks>
+    /// <para>Purpose: A frame of a playback moves only its last nodes.</para>
+    /// <para>When to use: By <see cref="Finish"/> and <see cref="Refresh"/>.</para>
+    /// <para>Expected outcome: Each coin from that node on hovers over its place.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ground">The drawn ground.</param>
+    /// <param name="first">The first node to place.</param>
+    private void PutOnGround(DrawnGround ground, int first)
     {
-        for (int index = 0; index < _used; index++)
+        for (int index = first; index < _used; index++)
         {
             CoinStack stack = _pool[index];
             stack.Root.Position = new Vector3((float)stack.X, (float)TokenPlacement.UndersideHeight(ground, stack.X, stack.Z), (float)stack.Z);

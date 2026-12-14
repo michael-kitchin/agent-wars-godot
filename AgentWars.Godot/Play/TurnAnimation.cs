@@ -47,6 +47,7 @@ internal sealed class TurnAnimation
             map.PrepareSights(sights);
         }
 
+        map.PreparePlayback(script);
         _map = map;
         _chips = chips;
         _script = script;

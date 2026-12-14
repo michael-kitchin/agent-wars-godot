@@ -98,6 +98,35 @@ public sealed class PlacementTests
         Assert.Equal(frame.WorldAt(HexGrid.Center(to)).X, points[^1].X, 6);
     }
 
+    /// <summary>Something that travels a long leg stays on its line.</summary>
+    /// <remarks>
+    /// <para>Purpose: A missile's coin left its line, because the line is a great circle and the coin went straight across the map.</para>
+    /// <para>When to use: Run after a change to the route line.</para>
+    /// <para>Expected outcome: From Britain to Japan, and from Japan to California across 180 degrees, each tenth of the leg is within one unit of a point of the line. The ends are the hexes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fromLng">The longitude of the start, at 51 degrees north.</param>
+    /// <param name="toLng">The longitude of the end, at 36 degrees north.</param>
+    [Theory]
+    [InlineData(0, 139)]
+    [InlineData(139, -121)]
+    public void AMoverStaysOnItsLine(double fromLng, double toLng)
+    {
+        MapSurface surface = _maps.MillerSurface("global");
+        SurfaceFrame frame = surface.Frame;
+        HexCell from = HexGrid.CellAt(new LatLng(51, fromLng), 1);
+        HexCell to = HexGrid.CellAt(new LatLng(36, toLng), 1);
+        (double X, double Y, double Z)[] line = [.. RouteLine.Build(new DrawnGround(surface, 1.0), [from, to]).SelectMany(part => part.Points)];
+        for (int tenth = 0; tenth <= 10; tenth++)
+        {
+            WorldPoint at = RouteLine.PointBetween(frame, from, to, tenth / 10.0);
+            Assert.Contains(line, point => Math.Abs(point.X - at.X) < 1.0 && Math.Abs(point.Z - at.Z) < 1.0);
+        }
+
+        Assert.Equal(frame.WorldAt(HexGrid.Center(from)).X, RouteLine.PointBetween(frame, from, to, 0.0).X, 6);
+        Assert.Equal(frame.WorldAt(HexGrid.Center(to)).X, RouteLine.PointBetween(frame, from, to, 1.0).X, 6);
+    }
+
     /// <summary>Trees are the same twice, stand in their own hex, and avoid water and the coin.</summary>
     /// <remarks>
     /// <para>Purpose: Checks <see cref="TreePlacement"/> on every forest hex of Western Europe.</para>

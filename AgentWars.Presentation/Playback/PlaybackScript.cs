@@ -51,6 +51,12 @@ public sealed class PlaybackScript
     /// <summary>The dice chips with their windows.</summary>
     private readonly ImmutableArray<TimedChip> _chips;
 
+    /// <summary>The units at rest of the last moment.</summary>
+    private List<BoardUnit> _resting = [];
+
+    /// <summary>The piles of <see cref="_resting"/>.</summary>
+    private ImmutableArray<UnitPile> _restingPiles = [];
+
     /// <summary>Creates a script.</summary>
     /// <remarks>
     /// <para>Purpose: Works out timing, unit tracks, marks and chips once.</para>
@@ -101,6 +107,27 @@ public sealed class PlaybackScript
     /// </remarks>
     public SeatId? Viewer => _viewer;
 
+    /// <summary>Every line that the playback will draw, not grown.</summary>
+    /// <remarks>
+    /// <para>Purpose: A stage may start with dozens of lines, and building them all in its first frame makes the picture stutter. Knowing them ahead lets the map build a few in each frame.</para>
+    /// <para>When to use: Once, when the playback starts.</para>
+    /// <para>Expected outcome: Each line once, with a progress of 0, in the order of the stages.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<PlaybackLine> Lines =>
+    [
+        .. new[] { _phase.AirOutboundStart, _phase.AirReturnStart, _phase.RangedCombatStart }.SelectMany(time => LinesAt(time)).Select(line => line with { Progress = 0.0 }).Distinct(),
+    ];
+
+    /// <summary>Every mark that the playback will draw.</summary>
+    /// <remarks>
+    /// <para>Purpose: As for <see cref="Lines"/>.</para>
+    /// <para>When to use: Once, when the playback starts.</para>
+    /// <para>Expected outcome: Each mark once, in the order of their first time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<PlaybackMark> Marks => [.. _marks.OrderBy(timed => timed.Start).Select(timed => timed.Mark).Distinct()];
+
     /// <summary>Lays a playback out on a timeline.</summary>
     /// <remarks>
     /// <para>Purpose: The only way to make a script.</para>
@@ -128,8 +155,8 @@ public sealed class PlaybackScript
     /// <summary>Gives what the map draws at a time.</summary>
     /// <remarks>
     /// <para>Purpose: One call for each frame.</para>
-    /// <para>When to use: Every frame while the playback runs.</para>
-    /// <para>Expected outcome: A moment. Times before 0 or after the end are clamped.</para>
+    /// <para>When to use: Every frame while the playback runs, from one thread at a time, because the script remembers its last piles.</para>
+    /// <para>Expected outcome: A moment. Times before 0 or after the end are clamped. While no unit at rest changes, every moment holds the same <see cref="PlaybackMoment.Piles"/> array, so a caller can tell that nothing has to be drawn again.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="elapsedMs">The time since the playback started.</param>
@@ -155,10 +182,13 @@ public sealed class PlaybackScript
             }
         }
 
-        ImmutableArray<UnitPile> piles =
-        [
-            .. resting.GroupBy(unit => unit.Cell).Select(group => MapBoard.PileOf(group.Key, group, _viewer)).OrderBy(pile => pile.Cell),
-        ];
+        // A track gives the same object while its unit does not change.
+        if (!resting.SequenceEqual(_resting, ReferenceEqualityComparer.Instance))
+        {
+            _restingPiles = [.. resting.GroupBy(unit => unit.Cell).Select(group => MapBoard.PileOf(group.Key, group, _viewer)).OrderBy(pile => pile.Cell)];
+            _resting = resting;
+        }
+
         List<DiceChipMoment> chips = [];
         foreach (TimedChip timed in _chips)
         {
@@ -170,7 +200,7 @@ public sealed class PlaybackScript
         }
 
         ImmutableArray<PlaybackMark> marks = [.. _marks.Where(timed => elapsed >= timed.Start && elapsed < timed.End).Select(timed => timed.Mark).Distinct()];
-        return new PlaybackMoment(piles, [.. movers], LinesAt(elapsed), marks, [.. chips], elapsed >= TotalMs)
+        return new PlaybackMoment(_restingPiles, [.. movers], LinesAt(elapsed), marks, [.. chips], elapsed >= TotalMs)
         {
             SightMs = elapsed < _phase.SightEnd ? elapsed : null,
         };
@@ -197,7 +227,7 @@ public sealed class PlaybackScript
             moves.TryAdd(move.Unit, move);
         }
 
-        Dictionary<UnitId, PlaybackFlight> flights = [];
+        Dictionary<UnitId, PlaybackFlight> flights = MissileFlights.Find(playback, was.Values, now);
         Dictionary<UnitId, PlaybackFlight> landings = [];
         Dictionary<UnitId, PlaybackFlight> rides = [];
         foreach (PlaybackFlight flight in playback.Flights)
