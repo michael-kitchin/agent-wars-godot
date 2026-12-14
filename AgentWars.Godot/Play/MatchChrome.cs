@@ -37,11 +37,8 @@ internal sealed partial class MatchChrome : Control
     /// <summary>The selection panel.</summary>
     private readonly SelectionPanel _panel = new();
 
-    /// <summary>The mercenary whose Dismiss waits for a confirmation, or null.</summary>
-    private UnitId? _dismissPending;
-
-    /// <summary>Whether a confirmed dismiss waits for the host's answer.</summary>
-    private bool _dismissSent;
+    /// <summary>Draws the selection panel and the order rows.</summary>
+    private PanelHost _panels = null!;
 
     /// <summary>The layer that popups open in.</summary>
     private readonly PopupLayer _popups = new() { Name = "Popups" };
@@ -157,25 +154,9 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     public OrderDrafts Drafts
     {
-        get => _drafts;
-        set
-        {
-            _drafts = value;
-            _rowsDirty = true;
-        }
+        get => _panels.Drafts;
+        set => _panels.Drafts = value;
     }
-
-    /// <summary>The drafts last given.</summary>
-    private OrderDrafts _drafts = OrderDrafts.Empty;
-
-    /// <summary>Whether the Orders tab's rows must be worked out again.</summary>
-    /// <remarks>
-    /// <para>Purpose: The rows change with a view, a playback or a draft, and several drafts can change in one frame.</para>
-    /// <para>When to use: Set when one of those changes, cleared when the rows are made.</para>
-    /// <para>Expected outcome: True until the next redraw, which <see cref="_Process"/> makes in the next frame at the latest.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private bool _rowsDirty = true;
 
     /// <summary>The target that the strike list shows.</summary>
     /// <remarks>
@@ -184,7 +165,7 @@ internal sealed partial class MatchChrome : Control
     /// <para>Expected outcome: Units until another is chosen.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public StrikeTarget StrikeTarget => _panel.StrikeTarget;
+    public StrikeTarget StrikeTarget => _panels.StrikeTarget;
 
     /// <summary>Raised when a cancel control of the selection panel or the Orders tab is pressed.</summary>
     /// <remarks>
@@ -214,6 +195,7 @@ internal sealed partial class MatchChrome : Control
     public override void _Ready()
     {
         _callouts = new CalloutHost(_popups);
+        _panels = new PanelHost(_panel, _console, Context);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
         _chips.RightEdge = ConsoleLeft;
@@ -230,8 +212,8 @@ internal sealed partial class MatchChrome : Control
         _bar.ViewAs.Chosen += seat => ViewAsChosen?.Invoke(seat);
         _bar.SettingsButton.Pressed += _settings.Toggle;
         _settings.ReliefChosen += relief => ReliefChosen?.Invoke(relief);
-        _panel.DismissPressed += OnDismissPressed;
-        _panel.OrderCancelRequested += unit => OrderCancelled?.Invoke(unit, Drafts.Has(unit));
+        _panels.EditChosen += (edit, turn) => EditChosen?.Invoke(edit, turn);
+        _panels.OrderCancelled += (unit, isDraft) => OrderCancelled?.Invoke(unit, isDraft);
         _console.Orders.CancelPressed += row => OrderCancelled?.Invoke(row.Unit, row.IsDraft);
         _console.Orders.RowPressed += (unit, shift) => _input?.Select(_input.Selection.PressRow(unit, shift));
         _console.ReadyControl.PressedWith += press =>
@@ -255,10 +237,7 @@ internal sealed partial class MatchChrome : Control
     {
         _input = input;
         _callouts.Attach(input);
-        input.Changed += RefreshPanel;
-        input.Changed += RefreshOrderSelection;
-        _panel.CloseRequested += input.Clear;
-        _panel.AimPressed += input.ToggleAim;
+        _panels.Attach(input);
     }
 
     /// <summary>Counts the seconds that a time on screen runs.</summary>
@@ -277,7 +256,7 @@ internal sealed partial class MatchChrome : Control
             _toast.Place(ConsoleLeft(), Size);
         }
 
-        if (_rowsDirty && _view is not null)
+        if (_panels.RowsDirty && _view is not null)
         {
             Redraw();
         }
@@ -342,9 +321,8 @@ internal sealed partial class MatchChrome : Control
         }
 
         _waited = 0.0;
-        _rowsDirty = true;
-        _dismissPending = null;
-        _dismissSent = false;
+        _panels.RowsDirty = true;
+        _panels.ResetDismiss();
         Redraw();
         RefreshPanel();
     }
@@ -408,7 +386,7 @@ internal sealed partial class MatchChrome : Control
     {
         _playing = playing;
         _playingTurn = turn;
-        _rowsDirty = true;
+        _panels.RowsDirty = true;
         Redraw();
         RefreshPanel();
     }
@@ -423,8 +401,7 @@ internal sealed partial class MatchChrome : Control
     /// <param name="message">The sentence.</param>
     public void Toast(string message)
     {
-        _dismissSent = false;
-        _dismissPending = null;
+        _panels.ResetDismiss();
         _toast.Show(message);
         RefreshPanel();
     }
@@ -457,14 +434,8 @@ internal sealed partial class MatchChrome : Control
         }
 
         ImmutableArray<SeatReadiness> active = [.. readiness.Where(seat => !seat.IsKnockedOut && seat.Seat != _viewer)];
-        if (_rowsDirty || _groups.IsDefault)
-        {
-            _rowsDirty = false;
-            _groups = OrderRows.Of(_map, _view, Drafts);
-            _console.Orders.Show(_groups, _atlas ?? FlagAtlas.Load(_map), _input?.Selection ?? UnitSelection.Empty);
-        }
-
-        _console.Show(_viewer is null, OrderRows.CountOf(_groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
+        _panels.ShowRows(_map, _view, _atlas ?? FlagAtlas.Load(_map), _input);
+        _console.Show(_viewer is null, OrderRows.CountOf(_panels.Groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
         if (IsReplay)
         {
             _console.AutoAdvance.Visible = false;
@@ -491,24 +462,6 @@ internal sealed partial class MatchChrome : Control
         _console.ReadyControl.Show(_ready);
     }
 
-    /// <summary>The order rows last shown.</summary>
-    private ImmutableArray<ImmutableArray<OrderRow>> _groups = [];
-
-    /// <summary>Marks the rows of the selected units.</summary>
-    /// <remarks>
-    /// <para>Purpose: A row whose unit is selected has a gold dot and a gold ground.</para>
-    /// <para>When to use: When the selection changes.</para>
-    /// <para>Expected outcome: The Orders tab shows the selection.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void RefreshOrderSelection()
-    {
-        if (_map is not null && !_groups.IsDefault)
-        {
-            _console.Orders.Show(_groups, _atlas ?? FlagAtlas.Load(_map), _input?.Selection ?? UnitSelection.Empty);
-        }
-    }
-
     /// <summary>Shows the selection panel for the current selection, or hides it.</summary>
     /// <remarks>
     /// <para>Purpose: The panel's model is built from the view, the board, the selection, the drafts and the aim.</para>
@@ -516,64 +469,17 @@ internal sealed partial class MatchChrome : Control
     /// <para>Expected outcome: The panel shows the selected units, or is hidden when none is selected.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void RefreshPanel()
-    {
-        if (_map is null || _view is null || _board is null || _atlas is null || _input is null)
-        {
-            return;
-        }
+    public void RefreshPanel() => _panels.RefreshPanel();
 
-        SelectionPanelModel? model = SelectionPanelModel.Create(new SelectionPanelInput
-        {
-            Map = _map,
-            View = _view,
-            Board = _board,
-            Selection = _input.Selection,
-            Drafts = Drafts,
-            Aim = _input.Aim,
-            DismissPending = _dismissPending,
-            PlaybackRunning = _playing,
-            ObservedHex = _input.SelectedHex,
-        });
-        if (model is null)
-        {
-            _panel.HideSelection();
-            return;
-        }
-
-        _panel.Show(model, _atlas, _input.Aim, _dismissSent);
-    }
-
-    /// <summary>Steps a mercenary's Dismiss.</summary>
+    /// <summary>Gives the facts that the panels draw from.</summary>
     /// <remarks>
-    /// <para>Purpose: Dismiss asks for a confirmation, Cancel goes back, and Confirm sends the edit and waits for the host. Cancel and Confirm stay off until the host answers.</para>
-    /// <para>When to use: When the panel reports a press on a Dismiss control.</para>
-    /// <para>Expected outcome: The pending unit changes, or the edit is sent and the unit leaves the selection with every aim off.</para>
+    /// <para>Purpose: The panel host asks for them when it redraws, so it keeps no copy.</para>
+    /// <para>When to use: By the panel host.</para>
+    /// <para>Expected outcome: The facts, or null before the first view or before the map input is attached.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="unit">The mercenary.</param>
-    /// <param name="step">Confirming for Dismiss, None for Cancel, Available for Confirm.</param>
-    private void OnDismissPressed(UnitId unit, DismissStep step)
-    {
-        switch (step)
-        {
-            case DismissStep.Confirming:
-                _dismissPending = unit;
-                break;
-            case DismissStep.None:
-                _dismissPending = null;
-                break;
-            default:
-                _dismissSent = true;
-                _input?.Dismissed(unit);
-                if (_view is not null)
-                {
-                    EditChosen?.Invoke(new DismissMercenaryEdit(unit), _view.TurnNumber);
-                }
-
-                break;
-        }
-
-        RefreshPanel();
-    }
+    private PanelContext? Context() =>
+        _map is null || _view is null || _board is null || _atlas is null || _input is null
+            ? null
+            : new PanelContext { Map = _map, View = _view, Board = _board, Atlas = _atlas, Input = _input, Playing = _playing };
 }

@@ -57,6 +57,9 @@ internal sealed partial class MapInput : Node
     /// <summary>The board on screen, or null before the first view.</summary>
     private MapBoard? _board;
 
+    /// <summary>Follows the pointer over the ground.</summary>
+    private readonly MapHover _hover;
+
     /// <summary>The click that waits for its delay, or null.</summary>
     private PendingClick? _pending;
 
@@ -84,6 +87,8 @@ internal sealed partial class MapInput : Node
         _rig = rig;
         _scene = scene;
         _units = units;
+        _hover = new MapHover(rig, scene);
+        _hover.Changed += (hex, _) => HoverChanged?.Invoke(hex);
         _rig.Pressed += OnPressed;
         _rig.ClickedWith += OnClicked;
         _rig.RightClicked += OnRightClicked;
@@ -141,10 +146,7 @@ internal sealed partial class MapInput : Node
     /// <para>Expected outcome: Null while no preview applies.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public HexCell? Hover { get; private set; }
-
-    /// <summary>The mouse position that was last tested for the hover preview.</summary>
-    private Vector2 _lastMouse = new(-1f, -1f);
+    public HexCell? Hover => _hover.Hex;
 
     /// <summary>This seat's selected units.</summary>
     /// <remarks>
@@ -198,34 +200,7 @@ internal sealed partial class MapInput : Node
             Act(pending);
         }
 
-        UpdateHover();
-    }
-
-    /// <summary>Follows the pointer for the hover preview.</summary>
-    /// <remarks>
-    /// <para>Purpose: With units selected and no aim, the hex under the pointer is reported once per new hex. A pointer over a panel counts as no hex.</para>
-    /// <para>When to use: Each frame.</para>
-    /// <para>Expected outcome: <see cref="HoverChanged"/> is raised only when the hex changes.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void UpdateHover()
-    {
-        HexCell? hex = Hover;
-        if (!Enabled || Selection.IsEmpty || Aim != AimMode.None)
-        {
-            hex = null;
-        }
-        else if (GetViewport().GetMousePosition() is var mouse && mouse != _lastMouse)
-        {
-            _lastMouse = mouse;
-            hex = GetViewport().GuiGetHoveredControl() is null ? _scene.PickAt(_rig.RayAt(mouse)) : null;
-        }
-
-        if (hex != Hover)
-        {
-            Hover = hex;
-            HoverChanged?.Invoke(hex);
-        }
+        _hover.Update(GetViewport(), Enabled && !Selection.IsEmpty && Aim == AimMode.None);
     }
 
     /// <summary>Stops listening to the camera rig.</summary>
