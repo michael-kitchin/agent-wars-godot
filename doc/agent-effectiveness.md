@@ -204,6 +204,12 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | The decision to consult and the consultation loop | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Model-led seats in the host and the console options | Not recorded | Not recorded | Not recorded | Not recorded | |
 
+## G3.6 Commander Messages and Agreements
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Talks exported from the reference, and the shared reader of their tables | 1 | 0 | 0 | 0 | |
+
 ## G4.1 Playable Map
 
 | Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
