@@ -19,7 +19,7 @@ Each consultation asks the commander for one reply that does the following jobs.
 
 ## 2. The Visibility Contract
 
-`CommanderView` is the only source of facts for a prompt. It holds the seat's own units, the units of other sides that the seat sees, the hexes the seat has explored, the contacts that are new since the last consultation, and the hexes whose intel is stale.
+`CommanderView` is the source of facts for a prompt, with the few exceptions that [hybrid-ai.md](../hybrid-ai.md), What a Model Can Never See, lists. It holds the seat's own units, the units of other sides that the seat sees, the hexes the seat has explored, the contacts that are new since the last consultation, and the hexes whose intel is stale.
 
 - **Own side:** every fact, including queues, memory, orders and treasury.
 - **Other sides:** only what the view shows. A unit that is not visible is named nowhere, in the roster, in a count, in a table or in a tool answer.
@@ -58,5 +58,5 @@ Each item that the prompt carries, with its section and builder. An item that tw
 
 - **Choices come as rows.** A table row that the model may copy into an envelope field is better than a rule it has to apply. Best Options, Campaign Orders, Operation Options and the raise and rehire tables are all copyable.
 - **Counts that the game can compute are computed by the game.** The model is not asked to count losses, distances or odds, and the Side Records section says that its numbers are not a claim by any side.
-- **Claims are marked.** A rival's broadcast is a claim, and a message is its sender's claim, and the section says so.
+- **Claims are marked.** A rival's broadcast is a claim, and the section says so.
 - **A cap protects the reader.** The attention flags show five unit bullets, the loss groups of an old turn are capped, and the firing risk table has a row limit, so a large match does not bury the facts that matter.

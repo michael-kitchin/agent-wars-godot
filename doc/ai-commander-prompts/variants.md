@@ -6,7 +6,7 @@ How the prompt of a strategic consultation changes with the match and the comman
 
 `ConsultSettings` holds the enabled tool group IDs, whether the briefing is precomputed, whether the answer is held to a schema, whether the situation is joined to the lead-in, and whether the model can call tools.
 
-- **Groups.** `ToolGroups.Registry` has the groups planning, assessment, estimation, memory, orders and production. `ToolGroups.NamesForGroups` gives their tool names, and `ToolGroups.FlagsFor` turns the names into the six flags that gate the prompt.
+- **Groups.** `ToolGroups.Registry` has the groups precomputation, planning, assessment, estimation, memory, orders and production. `ToolGroups.NamesForGroups` gives their tool names, and `ToolGroups.FlagsFor` turns the names into the six flags that gate the prompt.
 - **Precomputation.** With precomputation on, `ToolGroups.ForConsult` removes the assessment and estimation tools, because the briefing carries their answers. The Unit Status table and the Supplemental Hex Intelligence section are written in either case.
 - **No tool calling.** A model that cannot call tools gets no tool at all, so every flag is off. The system message says `No tools available.`, and the briefing drops the sections of the groups that are off: standing orders, memory and production. Some commanders of the exported matches are in this case.
 - **Orders off.** Without the orders group there is no standing order status, campaign, posture or operation section, and the movement rule says an explicit move that is too far is dropped.
@@ -21,9 +21,9 @@ No message names a unit that the view hides. `ConsultPromptTests.NoMessageNamesA
 
 ## 3. Roster Composition
 
-- **Air units.** `## Air Units`, `## Air Operations Status` and the air actions of the envelope appear when the seat owns an air unit, and the air parts of the rules when it can build one.
-- **Naval units.** The same holds for `## Naval Units`, `## Naval Transport Status` and the naval hints of the tool lines.
-- **Missiles.** `## Missiles`, `## Missile Forces` and `missileLaunches` appear when the seat owns a missile or can build one.
+- **Air units.** `## Air Units`, `## Air Operations Status` and the air actions of the envelope appear when the seat owns an air unit.
+- **Naval units.** `## Naval Transport Status` and the naval hints of the tool lines appear when the seat owns a naval unit, and `## Naval Units` also when it can build one.
+- **Missiles.** `## Missile Forces` and `missileLaunches` appear when the seat owns a missile, and `## Missiles` also when it can build one.
 - **Mercenaries.** A mercenary adds a note to `## Sides`. The Mercenaries section appears when production is on, or when the seat holds a mercenary.
 - **Neutral.** A Neutral row is added to `## Sides` and a Neutral group to the enemy line when a Neutral unit is visible.
 

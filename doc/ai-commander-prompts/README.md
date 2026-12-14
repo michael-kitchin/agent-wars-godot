@@ -29,10 +29,11 @@ They record two things:
 | See section order, headings, include and omit conditions, or the response shape | [assembly-contract.md](assembly-contract.md) |
 | See a section, a column or a coaching bullet | [strategic-prompt.md](strategic-prompt.md) |
 | See how a configuration, roster or scenario changes the prompt | [variants.md](variants.md) |
+| Follow the requests of a consultation: tool rounds, the repair, the retries and the outcome | [consultation-flow.md](consultation-flow.md) |
 | Read one full strategic situation message | [example-strategic-prompt.md](example-strategic-prompt.md) |
 | Read one strategic reply | [example-strategic-response.md](example-strategic-response.md) |
 
-Reading order for a first pass: this file, the information and decision model, the assembly contract, the strategic prompt, then the variants. The examples show one full emission.
+Reading order for a first pass: this file, the information and decision model, the assembly contract, the strategic prompt, the variants, then the consultation flow. The examples show one full emission.
 
 Two rules the builders enforce:
 
@@ -45,21 +46,24 @@ Two rules the builders enforce:
 - [assembly-contract.md](assembly-contract.md): identity and coordinates, the three messages, heading levels, the include and omit matrix and the response envelope.
 - [strategic-prompt.md](strategic-prompt.md): the system message and the situation message section by section.
 - [variants.md](variants.md): fog, tool groups, tool calling, roster composition, scenario, game size and message form.
+- [consultation-flow.md](consultation-flow.md): the order of the requests, the limits, the repair, the retries and what each outcome leaves behind.
 - [example-strategic-prompt.md](example-strategic-prompt.md): one strategic consultation, formatted for reading.
 - [example-strategic-response.md](example-strategic-response.md): one strategic reply, formatted for reading.
 
 ## 5. Not Covered Yet
 
-The reference package also has documents for the battle prompt, the message prompt, the consultation flow, the crosswalk and the source inventory. They come later in the port:
+The reference package also has documents for two kinds of prompt that the port does not have yet:
 
 - **Battle prompts** come with the tactical battles, in G3.7.
 - **Message and diplomacy prompts** come with side messages and agreements, in G3.6. Until then a match runs with messages off, so the situation message holds Broadcasts and Side Records and no Messages section.
-- **The consultation flow** (tool results, the repair request and outcomes with no prompt) is described here only as far as the prompt builders go. The loop that sends the messages and reads replies is not ported yet.
 
 Read the reference copies at tag `v3.10.3` in `doc/ai-commander-prompts/` of the reference repository for those parts.
+
+Its crosswalk and source inventory are left out for good, because they map the reference's TypeScript source.
 
 ## 6. Related Documents
 
 - [combat-rules-v4.md](../combat-rules-v4.md): the mechanics the prompts describe.
+- [hybrid-ai.md](../hybrid-ai.md): when a commander is consulted, and what happens to its plan.
 - [ai-tools.md](../ai-tools.md): the tools the system message lists.
 - [region-vs-region.md](../region-vs-region.md): the scenario, home regions and knockout rules behind Scenario Progress.

@@ -6,7 +6,7 @@ Where the code and this file disagree, the code wins, and the file is fixed. Wha
 
 ## The Picture
 
-A seat led by a model does not see the true board. It gets a briefing built from its own view (or the whole board when fog is off), may call a small set of tools, and then submits one JSON reply of orders. Standing orders and the engine's attack sweep carry the turns when the commander is not consulted, or when a consultation fails. Consulting happens in one of two modes: **events**, where the commander is consulted only when a mandatory override or a callback fires, and **every turn**.
+A seat led by a model does not see the true board. It gets a briefing built from its own view (or the whole board when fog is off), may call a small set of tools, and then submits one JSON reply of orders. Standing orders and the engine's attack sweep carry the turns when the commander is not consulted, or when a consultation fails. Consulting happens in one of two modes: **events** (the default), where something that happened has to call for it, and **every turn**. `--consult` picks the mode, and When a Consultation Happens, below, has the rules.
 
 Every seat is a peer. A human seat and a model-led seat plan at the same time, and the turn resolves when every human seat is Ready and every consultation has settled or timed out ([multiplayer-v1.md](multiplayer-v1.md), The Turn With Several Humans).
 
@@ -28,7 +28,7 @@ A seat's doctrine (balanced, aggressive, cautious or random) adds its own block 
 
 ## Layers
 
-1. **Pre-computation.** Before a consultation the engine runs the assessment of enemy units and relevant hexes and adds the tables to the briefing: unit status, best options, production, memory, standing orders, air, missile forces and sealift. On a regional match with standing orders the campaign objective is stored before the briefing is built.
+1. **Pre-computation.** Before a consultation the engine runs the assessment of enemy units and relevant hexes and adds the tables to the briefing: unit status, best options, production, memory, standing orders, air, missile forces and sealift. With standing orders on, the campaign objective is worked out and stored before the briefing is built.
 2. **Tools.** The tools of the groups that are on. When a briefing is present, the assessment and estimate tools are usually left out because the briefing holds the same facts.
 3. **Reply rows.** Standing-order assignments and cancellations, memory writes, callbacks, production queues, operations, the posture and the campaign target are applied from the parsed reply, not through tools. Production also has the tools `set_build_queue` and `hire_mercenaries`, which write at once.
 4. **Standing orders** run when the turn is gathered. A defending unit fires on its own, and `hold_fire` suppresses automatic fire and the sweep. Fire skips the sides in the seat's spared list.
@@ -36,13 +36,21 @@ A seat's doctrine (balanced, aggressive, cautious or random) adds its own block 
 
 ## When a Consultation Happens
 
-- **Every turn:** each seat that is still in the match is consulted.
-- **Events:** a seat is consulted when a mandatory override or a fired callback calls for it. The overrides are `first_consultation`, `first_combat`, `new_contact`, `unit_destroyed`, `unordered_unit`, `standing_order_blocked`, `attack_mix_changed` and `deadman` (5 turns), then `campaign_ready` and `operation_update`. The subscriptions that fire are `turns`, `unit_engaged`, `unit_destroyed`, `threat_escalation` and `infrastructure_destroyed`. `unit_arrived` is accepted and never fires, and `territory_changed` is a no-op, as in the reference.
+`ConsultEvents.Evaluate` decides it for each led seat that is still in the match, when a turn opens.
+
+In **every turn** mode, the seat is always consulted. In **events** mode, it is consulted when at least one of these holds:
+
+- **A mandatory override fires.** In the order they are checked: `first_consultation`, `first_combat`, `new_contact`, `unit_destroyed`, `unordered_unit`, `standing_order_blocked`, `deadman` (5 turns with no consultation), `attack_mix_changed`, `campaign_ready` and `operation_update`.
+- **A subscription of the commander fires.** `turns`, `unit_engaged`, `unit_destroyed` and `infrastructure_destroyed` can fire. `unit_arrived`, `threat_escalation` and `territory_changed` are accepted and never fire, as in the reference.
+- **The seat was idle.** None of its units marched or fought in the last turn.
+- **Another seat did something.** It marched, ferried, struck, dropped, launched a missile at a hex that this seat held, or destroyed a unit. The reference asks this of its one human, and the port asks it of every other seat.
+
+Some cases need a word more:
+
 - A seat with no units left is still consulted, so it can set production on its cities. A seat that is knocked out is not.
 - A seat that is not consulted still keeps what the evaluation changed in its memory.
-- Another seat's launch counts as observable when the target hex's controller is this seat. The port works this out for every other seat.
 
-A consultation starts when a turn opens, on the host's thread, and runs while the humans plan. Humans may edit and Ready while it runs. The turn waits for it, up to the pool's deadline of 675 seconds, which is 600 for the consultation and 75 for the talk round that the port does not run. At the deadline or on a failure the seat keeps what its tools changed and gives no orders.
+The evaluation and the preparation run on the session's loop. The consultation itself runs off it, while the humans plan, edit and press Ready. The turn waits for it, up to the pool's deadline of 675 seconds. That is the reference's 600 seconds for a consultation and 75 for the talk round, which the port does not have yet. At the deadline or on a failure the seat keeps what its tools changed and gives no orders.
 
 ## What Comes Back
 
@@ -51,14 +59,48 @@ A `ModelPlan` holds the orders of the final reply and the seat's own part of the
 | Outcome | Orders | Why |
 |---|---|---|
 | Finished | The orders of the final reply | The normal case |
-| Ran out of rounds or time after a final round | An empty set | The reference counts this as a success and stores an empty plan |
-| Failed, canceled, timed out or not consulted | None | The turn then plays standing orders and the sweep |
+| Used up its tool rounds, and the final round gave no orders or could not start in time | An empty set | The reference counts this as a success and stores an empty plan, so the seat does not even play its standing orders this turn |
+| Failed, canceled, timed out, could not be opened or was not consulted | None | The turn then plays standing orders and the sweep |
 
-The host puts the seat's own part into the live state field by field, so an edit that a human made while the model thought is never overwritten: memory, credits, the hire orders and the number of the next hire, paused queues, standing orders of units it still owns, the production of hexes it still controls, the cargo of its units, and its dismissals, which are repeated through the dismissal rule on the live state. A commander cannot dismiss a mercenary ship with units aboard. A human can ([multiplayer-v1.md](multiplayer-v1.md), Plans and Ready).
+The host puts the seat's own part into the live state field by field, so an edit that a human made while the model thought is never overwritten. That part is:
+
+- The commander's memory.
+- Credits, hire orders and the number of the next hire.
+- Paused queues, and the production of hexes it still controls.
+- Standing orders of units it still owns, and the cargo of its units.
+- Its dismissals, which are repeated through the dismissal rule on the live state.
+
+## What the Console Logs
+
+When a turn opens, each led seat gets one info line that says whether it is consulted and how many overrides and subscriptions fired.
+
+A finished consultation writes three more:
+
+- The rounds, tool calls and tokens it used.
+- The orders it gave, by kind.
+- The rows that were refused, with the number for each cause.
+
+A round is one call of the model in the loop, and the final round and the repair are not counted. A consultation of one round answered without using a tool.
+
+A refusal's full text can quote the model, such as a memory key or a unit ID it made up, so the log holds only fixed words for the cause (`RefusalCounts`). The reference writes the full texts to its debug log.
 
 ## Holding Automatic Fire
 
-A seat has a list of sides its units do not fire at on their own, with the turn each was first listed. A reply sets it, and the briefing uses it. A knockout removes a side from every list. The reference also re-aims a stored plan when the list changes (`repickStoredPlanAttacks`). The port does not do that re-aim yet.
+A seat has a list of sides its units do not fire at on their own, with the turn each was first listed. A reply sets it, and the briefing shows it. A knockout removes a side from every list.
+
+## Differences From the Reference
+
+Each known difference is described in one place. These are described here:
+
+- **No second try in every-turn mode.** When a seat has no stored plan at Ready, for example because its consultation failed, the reference consults once more before it resolves the turn. In the port every human seat may already be Ready by then, so the turn goes on and the seat plays its standing orders and the sweep.
+- **No counts for each seat in the match file.** The reference adds up each seat's consultations, cost and thinking time. The port's `seats` table has the columns, and they stay at 0.
+- **Pact rules do nothing yet.** The campaign, the operations and the postures ask who holds a pact with the seat, and leave such a side's cities alone. `CampaignPactPartners.PartnersOf` names nobody until agreements exist (G3.6), so every other side counts as an enemy.
+- **No new aim for a stored plan.** The reference picks new targets for the automatic attacks of a stored plan when the list of spared sides changes (`repickStoredPlanAttacks`). That can only happen while an earlier plan is stored, which needs battles, so the port leaves it for them (G3.7).
+
+These are described elsewhere:
+
+- **Dismissing a loaded ship.** An AI may not, and a human may, as in the reference ([multiplayer-v1.md](multiplayer-v1.md), Mercenaries and Hires).
+- **Routes and weather tags.** The reference can plan an AI seat's routes without them, and the port never does ([combat-rules-v4.md](combat-rules-v4.md), A Reference Bug the Port Does Not Copy).
 
 ## Bounds
 
@@ -69,17 +111,21 @@ See [consultation-flow.md](ai-commander-prompts/consultation-flow.md) for the ro
 | Path | Used for |
 |---|---|
 | Tools | `plan_route`, `check_distance`, `get_map`, `rules`, `assess_unit`, `assess_hex`, `estimate_combat`, `memory_read`, `query_orders`, `query_production`, `set_build_queue`, `query_mercenaries`, `hire_mercenaries` |
-| The reply | `orders`, `airStrikes`, `ferryOrders`, `missileLaunches` for a commander with a missile, `callbacks`, `memoryUpdates`, `productionOrders`, `strategy`, and with standing orders on `campaignTarget`, `operations` and `posture`. There is no `message` field, and a stray `message` key is ignored |
+| The reply | `strategy`, `propaganda`, `orders`, `callbacks` and `holdAutomaticFireAgainst` always. `airStrikes`, `ferryOrders` and `airDrops` with an air unit, `missileLaunches` with a missile, `memoryUpdates` and `productionOrders` with their tool groups, and `campaignTarget`, `operations` and `posture` with standing orders on (`EnvelopeContract`). There is no `message` field, and a stray `message` key is ignored |
 
 An explicit move onto the unit's own hex is held. With standing orders on, a move past this turn's budget becomes a standing march when a route of two turns or more exists and its first step is legal.
 
 ## Coordinates
 
-The model never sees raw H3 cells. The two-character briefing codes of the loaded map are the contract, and every tool answer is rewritten to them.
+The two-character briefing codes of the loaded map are the contract, in the prompt, the tool calls and the reply. No prompt holds a raw H3 cell. One tool answer does, as in the reference: `query_orders` names the hex where a cached route starts by its H3 index (`cachedOriginH3`).
 
 ## What a Model Can Never See
 
-The briefing and every tool answer are built from the seat's own view. A unit that the seat cannot see is "not found" for a tool, exactly as a unit that does not exist, and no prompt names it. A seat's memory, strategy, prompt and key reach no client and no other seat ([multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views).
+The briefing and every tool answer are built from the seat's own view. A unit that the seat cannot see is "not found" for a tool, exactly as a unit that does not exist, and no prompt names it.
+
+Three things still depend on more than the seat sees, as in the reference, and none of them names a hidden unit: the Fortifications rule and the planning of campaign lifts, which are both kept bugs ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port), and the airport chain that `plan_route` finds for an air unit.
+
+A seat's memory, strategy, prompt and key reach no client and no other seat ([multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views).
 
 ## Related
 
@@ -87,3 +133,4 @@ The briefing and every tool answer are built from the seat's own view. A unit th
 - [ai-commander-prompts](ai-commander-prompts/README.md)
 - [multiplayer-v1.md](multiplayer-v1.md)
 - [architecture-v1.md](architecture-v1.md)
+- [combat-rules-v4.md](combat-rules-v4.md)

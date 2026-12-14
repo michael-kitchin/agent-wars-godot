@@ -12,7 +12,7 @@ Section detail is in [strategic-prompt.md](strategic-prompt.md). Gate-by-gate be
 2. **Raw geometry is never an order value.** An H3 index or a latitude and longitude pair appears in no order field, and the prompt says so.
 3. **Units are addressed by unit ID.** The ID is `UnitId.ToString()`, such as `a3-i1`: the side code, the type letter and the ordinal. A display name is never an addressable handle.
 4. **Enemy units are legal target values.** `targetUnitId` takes the ID of an enemy unit the seat can see.
-5. **Tool answers obey the same rules.** Every cell a tool returns is a briefing code, and no tool answer carries a unit the view hides.
+5. **Tool answers obey the same rules.** A cell in a tool answer is a briefing code, except for one field of `query_orders` ([ai-tools.md](../ai-tools.md), Memory, Orders and Production), and no tool answer carries a unit the view hides.
 
 ## 2. The Three Messages
 
@@ -66,11 +66,13 @@ Logical order. Quoted headings are exact. Rows without a quote are prose.
 
 The model answers with one JSON object. `EnvelopeContract.GatesFor` decides which fields the seat may use, and `AnswerFormatText.Contract` and `AnswerSchema` write the contract and its JSON schema from the same gates.
 
-Required by the schema: `strategy`, `propaganda` and `orders`. Present by gate: `callbacks`, the standing order actions in `orders`, `airStrikes`, `ferryOrders`, `airDrops`, `missileLaunches`, `memoryUpdates`, `productionOrders`, `campaignTarget`, `operations`, `posture` and `holdAutomaticFireAgainst`.
+- **Required by the schema:** `strategy`, `propaganda` and `orders`, and `posture` when standing orders are on.
+- **Always allowed:** `callbacks` and `holdAutomaticFireAgainst`.
+- **Present by gate:** the standing order actions in `orders`, `airStrikes`, `ferryOrders`, `airDrops`, `missileLaunches`, `memoryUpdates`, `productionOrders`, `campaignTarget`, `operations` and `posture`.
 
 The opening request names only the fields that the seat's tool flags and units allow, and it asks for each section that the briefing shows: production, campaign orders and operation options. The reference writes it from `OpeningMessageGates`, which `ConsultPrompt` fills from the tool flags and the briefing.
 
-Replies are read by code that is not ported yet. [example-strategic-response.md](example-strategic-response.md) shows one.
+`ReplyReader` reads the reply and `ReplyApplication` applies it ([consultation-flow.md](consultation-flow.md)). [example-strategic-response.md](example-strategic-response.md) shows one.
 
 ## 7. Rules That Do Not Relax
 

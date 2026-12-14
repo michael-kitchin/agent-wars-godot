@@ -197,3 +197,9 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Assessment and combat estimates | 1 | 1 | 0 | 0 | |
 | The tool list and the tool runner | 0 | 0 | 0 | 0 | |
 | Postures and campaigns by land | 2 | 0 | 2 | 0 | |
+| Campaign lifts, operations and the tick after a turn | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The automatic orders of a model-led seat | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The sections of the briefing and the whole prompt | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Reading a reply, applying it and building its orders | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The decision to consult and the consultation loop | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Model-led seats in the host and the console options | Not recorded | Not recorded | Not recorded | Not recorded | |

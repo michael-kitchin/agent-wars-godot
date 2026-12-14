@@ -10,7 +10,7 @@ The reference's own reading of this reply gave 3 dropped rows and 1 held row. Th
 
 The held row was `I Fleet -> 81bc7ffffffffff: already arrived`.
 
-Replies are read by the reply reader, which is not ported yet. This file shows the shape the prompt asks for: [assembly-contract.md](assembly-contract.md), section 5, lists the fields.
+This file shows the shape the prompt asks for. [assembly-contract.md](assembly-contract.md), section 6, lists the fields, and [consultation-flow.md](consultation-flow.md) says how a reply is read.
 
 ## Reply
 

@@ -158,7 +158,7 @@ These are optional, and nothing waits for them: the check of the MCP servers fro
 
 **The preview is not finished, and says so.** It points to the Electron build's README and play documents, and lists these as coming soon:
 
-- Tactical battles. Every match plays as the reference does with Offer tactical battles unchecked and AI-only battles set to None, so fights are settled by strategic dice. G3.5 checks what the commanders' prompts still say about battles in that case. The Electron replay of a match with battles shows their results on the world map.
+- Tactical battles. Every match plays as the reference does with Offer tactical battles unchecked and AI-only battles set to None, so fights are settled by strategic dice. The commanders' prompts are the reference's for that case ([Outcome of G3.5](#outcome-of-g35)). The Electron replay of a match with battles shows their results on the world map.
 - Save and load, charts, and replay of the port's own matches.
 - The Build and Forces tabs.
 - Multiplayer on a network.
@@ -359,7 +359,7 @@ The reference's modules do not divide as cleanly as this table. Strategic turn c
 | G3.3 Combat and air power | The full resolution order from embark to melee, missiles, air strikes and drops, ranged fire, head-on contact, sieges, bonuses, weather, infrastructure |
 | G3.4 Sealift and airlift | Cargo slot edits, boarding orders, transport slots, going ashore by a move, Neutral transports. Carriers and transport loss came with G3.3. Done ([Outcome of G3.4](#outcome-of-g34)) |
 | G2.3 Model calls and storage | The OpenRouter client with `HttpClient`: request construction, the per-seat key, cancellation, a reply body that is read in pieces (`stream: true` is never sent) and errors. The SQLite worker with one writer |
-| G3.5 The hybrid AI | Pre-computation, the briefing generator, callbacks and overrides, the tool services, the response envelope, memory, operations, postures, campaigns and their lifts, the commander pool and its deadlines |
+| G3.5 The hybrid AI | Pre-computation, the briefing generator, callbacks and overrides, the tool services, the response envelope, memory, operations, postures, campaigns and their lifts, the commander pool and its deadlines. Done ([Outcome of G3.5](#outcome-of-g35)) |
 | G3.6 Commander messages and agreements | Messages between any seats, the humans' Public channel, the talk round, stances, agreements and their limits, propaganda |
 | G3.7 Tactical battle rules | Multiplication, entry-side injection, beats, ranged and melee, exit mapping, AI-only battles, battle prompts; the multi-human battle rule chosen in [multiplayer-v1.md](multiplayer-v1.md) |
 | G3.8 Save, load, recording and statistics | The host's save format, rejoin from a save, the recorder, per-turn statistics |
@@ -444,28 +444,48 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 
 ### Outcome of G3.5
 
-**Outcome so far (December 13, 2026):** A model can lead an AI seat in a hosted match. The prompts, the tools, the reply, the memory, the operations, the postures, the campaigns and the consultation loop are ported, the host runs a consultation for each model-led seat while the humans plan, and the console names the models. **No test or check calls a real model:** every test that reaches the client uses a scripted server on this machine, and none reads a key. Trying the feature played two short matches on Western Europe against `google/gemini-3.5-flash-lite` for about 12 cents. Ten turns with one scripted human and two led seats made 20 consultations of one round each, with 396,000 input and 23,000 output tokens, and every consultation finished with no repair and no failure. The commanders set build queues, standing orders, postures and objectives. A three-turn match that consults every turn also finished. The match file and the logs held no key. The console does not log how many order rows a reply had refused, so that count could not be read from a run.
+**Outcome so far (December 14, 2026):** A model can lead an AI seat in a hosted match. The prompts, the tools, the reply, the memory, the operations, the postures, the campaigns and the consultation loop are ported. The host runs a consultation for each model-led seat while the humans plan, and the console names the models. How it works is in [hybrid-ai.md](hybrid-ai.md).
 
-- **What was compared with the reference itself.** `reference/ai-rules/` holds what the commanders are told and answer in four scripted matches. Every briefing and message of its 140 consultations matches, every tool answer matches, every reply is read and applied to the same tables, and the orders it builds are equal. The consultation loop replays all 140 with the scripted answers of the export and reaches the same requests and the same state, with one known difference on the islands match that is listed by name in the test. Its cause is a reference bug, not a tie in the route search: see the first point under To Settle in G3.5. The mandatory overrides, the subscriptions that fire and the table of events agree with the export, and a test for each reads the exported groups.
+**No test or check calls a real model.** Every test that reaches the client uses a scripted server on this machine, and none reads a key.
+
+**Two short matches were played by hand against a real model** on Western Europe, with `google/gemini-3.5-flash-lite`, for about 12 cents. The match file and the logs held no key.
+
+- **Ten turns with one scripted human and two led seats** made 20 consultations of one round each, with 396,000 input and 23,000 output tokens. Every consultation finished with no repair and no failure. One round means that the model answered without calling a tool, although the tools were offered.
+- **What the commanders did.** They set build queues, standing orders, postures and objectives, and their units moved, fought and took hexes. At the end the two led seats held 33 and 51 hexes, and the scripted human 26.
+- **Three turns that consult every turn** also finished.
+- **Not known from these runs:** how many rows of a reply were refused. The console logs the count and the causes since then, so the next run can show it.
+
+What was built and checked:
+
+- **What was compared with the reference itself.** `reference/ai-rules/` holds what the commanders are told and answer in four scripted matches. Every briefing and message of its 140 consultations matches, every tool answer matches, every reply is read and applied to the same tables, and the orders it builds are equal. The consultation loop replays all 140 with the scripted answers of the export and reaches the same requests and the same state, with one known difference on the islands match that is listed by name in the test. Its cause is a reference bug that the port does not copy ([combat-rules-v4.md](combat-rules-v4.md), A Reference Bug the Port Does Not Copy). The mandatory overrides, the subscriptions that fire and the table of events agree with the export, and a test for each reads the exported groups.
 - **What only the port's own tests cover.** The host's session with a model-led seat (a plan is played, a failure keeps a tool's change, humans ready while the model thinks, a stop does not wait, a knocked-out seat is not consulted, no message holds a commander's text), the console options and the key rules, the deadline of the pool, five and six sides on the global map with a fake model, and that no prompt or tool answer names a hidden unit for three, five and six seats.
 - **Reference tests left out.** Those that belong to the Electron screens and to messages and battles, and those that read TypeScript source text. The cases of `commanderPool.test.ts` about deadlines, cancelling and several seats are ported.
-- **Kept as the reference has it.** The weight of a ran-out budget (an empty plan, counted as a success), `unit_arrived` never firing, `territory_changed` doing nothing and the tool counts of registry groups only. A commander cannot dismiss a mercenary ship that carries units, and a human can ([multiplayer-v1.md](multiplayer-v1.md)): look at that after the port.
-- **Left out on purpose.** The re-aim of a stored plan when the list of spared sides changes (`repickStoredPlanAttacks`), which belongs with stored plans and battles.
+- **Kept as the reference has it.** The weight of a ran-out budget (an empty plan, counted as a success), `unit_arrived` never firing, `territory_changed` doing nothing and the tool counts of registry groups only. Whether a human may dismiss a loaded ship, which a commander may not, is a question for after the port ([multiplayer-v1.md](multiplayer-v1.md), Mercenaries and Hires).
 - **Changed for several humans.** No prompt text had to change: the strategic prompts hold no word for "the player", and they name every other side as an enemy.
-- **Left for later.** Messages, the talk round, stances and agreements (G3.6), tactical battles (G3.7), loading a saved match, and a real match against a model, which waits for a key with a spending limit and an inexpensive model.
+- **Left for later.** Messages, the talk round, stances and agreements (G3.6), tactical battles (G3.7) and loading a saved match (G3.8). [hybrid-ai.md](hybrid-ai.md), Differences From the Reference, lists what a led seat does differently until then.
 
-### To Settle in G3.5
+### Points Settled in G3.5
 
-These points wait for the AI commanders. Most come from G3.2 to G3.4:
+Earlier milestones left these points for the AI commanders. All are settled:
 
-- **A route that differs by one hex on the islands match.** The reference's pathfinding session for a seat is cached for the turn and built first by the operations tick, from units without weather tags, so the armor of an AI seat that had an order assigned by the tick is routed with a range of 1 on a weather-slowed hex where the port uses 2. Found by instrumenting the compiled reference (`strategicRangeOnState` saw no tags for the two armored units, and the session creation showed a new tag-less session before the model's turn). Only a few route calls of the islands match are affected, and one result changes. Copying it needs the cache's key (turn, phase, fog flag, unit cells) and a mark that the tick built the session, and the exported tables hold no such mark, so it stays a named exception in the two replay tests and is item 8 of the kept reference bugs. Decide in G8.2, or earlier if a recording shows it.
+- **A route that differs by one hex on the islands match.** It comes from the reference's cached pathfinding session, found by instrumenting the compiled reference. The exported tables do not say when the operations tick built that session, so the port cannot check a copy of the bug and does not make one. The result is a named exception in two replay tests ([combat-rules-v4.md](combat-rules-v4.md), A Reference Bug the Port Does Not Copy).
 - **Two orders of one kind for one unit in an AI plan.** Settled for a model's reply: the last row of a unit counts for moves, ranged attacks, strikes, ferries, drops, missile launches and boardings, and each row it replaces gets a `Duplicate ...` reason (`ReplyDuplicates`). The port's `OrderRules.KeepLegal` keeps the first legal one for other seats and stays as it is.
-- **AI operations are compared.** The exported AI turns now match every table after the operations tick, cargo and standing orders included, and the recorded turns replay the tick with the operations that the recording held, with the cargo equal and no pair left over. The engine's own choice of what to launch is checked only by the exported turns, because the campaigns and postures of the recorded matches are not in the extract.
-- **Owners that an AI spares.** Done: `AutomaticFire` and the sweep skip the sides in a seat's spared list. Only a reply fills that list, so the list is written with the reply.
-- **Dismissing a loaded ship.** Settled for a model: a commander cannot fire a mercenary ship with units aboard, and its reply gets the reference's reason for the row. A human may still do it, and the cargo turns Neutral with the ship. Whether a human should be allowed is for after the port.
-- **AI moves that are too long for one turn.** Done: a model's move that is over budget becomes a march with its first step when the route takes two turns or more and the step is legal (`ExplicitMoveMarch`).
-- **What a knockout clears.** Done: a knockout deletes the seat's AI memory and takes the seat off the automatic-fire lists of the others. Ending the seat's agreements belongs to G3.6.
-- **What the prompts say about battles.** Done: the strategic prompts are the reference's text for a match with Offer tactical battles unchecked and AI-only battles set to None, and all 140 exported messages match. A few rule lines still mention a battle's budget and beats, as the reference's do. Checked against the reference: `tacticalBattlePromptPreference` appears at v3.10.3 only in two files of `src/renderer`, so Offer tactical battles cannot reach a prompt. A copy of the exporter that set AI-only battles to Balanced on the western_europe match wrote the same first prompt and request for all 36 of its consultations as the committed export.
+- **AI operations.** The exported AI turns now match every table after the operations tick, cargo and standing orders included, and the recorded turns replay the tick with the operations that the recording held, with the cargo equal and no pair left over. The engine's own choice of what to launch is checked only by the exported turns, because the campaigns and postures of the recorded matches are not in the extract.
+- **Owners that an AI spares.** `AutomaticFire` and the sweep skip the sides in a seat's spared list. Only a reply fills that list, so the list is written with the reply.
+- **Dismissing a loaded ship.** A commander cannot, and its reply gets the reference's reason for the row. A human still can ([multiplayer-v1.md](multiplayer-v1.md), Mercenaries and Hires).
+- **AI moves that are too long for one turn.** A model's move that is over budget becomes a march with its first step when the route takes two turns or more and the step is legal (`ExplicitMoveMarch`).
+- **What a knockout clears.** A knockout deletes the seat's AI memory and takes the seat off the automatic-fire lists of the others. Ending the seat's agreements belongs to G3.6.
+- **What the prompts say about battles.** The strategic prompts are the reference's text for a match with Offer tactical battles unchecked and AI-only battles set to None, and all 140 exported messages match. A few rule lines still mention a battle's budget and beats, as the reference's do. Checked against the reference: `tacticalBattlePromptPreference` appears at v3.10.3 only in two files of `src/renderer`, so Offer tactical battles cannot reach a prompt. A copy of the exporter that set AI-only battles to Balanced on the western_europe match wrote the same first prompt and request for all 36 of its consultations as the committed export.
+
+### To Settle in G3.6
+
+- **The campaign section of a seat with agreements.** Three consultations of the recorded match with fog on have a campaign section that differs from the port's:
+  - On turns 9 and 11, one seat had a non-aggression pact with two other seats. Its recorded briefing has no campaign section, and the port writes one.
+  - On turn 8, another seat's section has one more line, which names a pact.
+
+  **The likely cause** is that pact rules do nothing in the port yet ([hybrid-ai.md](hybrid-ai.md), Differences From the Reference). The reference's campaign skips the cities of pact partners, and drops the section when no other target is in reach. This follows from the code and the recorded pacts, and no run has confirmed it.
+
+  **When agreements are ported,** repeat the comparison with the recorded pacts in place, and expect all three to match. The other sections that differ on turns 9 and 11 list campaign orders and options, and should then match too.
 
 ### How the Core Is Checked
 
@@ -473,11 +493,11 @@ Three checks, in the order they become available:
 
 1. **Ported tests.** The reference has about 730 test files, all for its engine and shared code. Port the ones that cover a slice with that slice, unchanged in meaning. Leave one out only with a recorded reason, such as a test that reads TypeScript source text or checks an Electron detail.
 2. **Golden data.** pocketken.H3 must match h3-js on every golden case, or each mismatch needs a verified workaround.
-3. **Recorded and exported turns.** The port must reach the results of the two recorded matches in `reference/recordings/` and those exported from the running reference in `reference/strategic-rules/`, `reference/combat-rules/` and `reference/sealift-rules/`. Where a slice has neither, say that it passes its ported tests only. Do not report it as matching the reference.
+3. **Recorded and exported turns.** The port must reach the results of the two recorded matches in `reference/recordings/` and those exported from the running reference in `reference/strategic-rules/`, `reference/combat-rules/`, `reference/sealift-rules/` and `reference/ai-rules/`. Where a slice has neither, say that it passes its ported tests only. Do not report it as matching the reference.
 
-Compare movement, control, production, casualties, infrastructure and briefing text exactly, with briefing text compared after whitespace normalization. A recorded turn is compared whole, from its orders to the intel refresh, with the recorded battle hex as an input.
+Compare movement, control, production, casualties, infrastructure and briefing text exactly. A recorded turn is compared whole, from its orders to the intel refresh, with the recorded battle hex as an input.
 
-Briefings are compared section by section from Core 3 on, and whole at Core 4, because they also cover messages, agreements and battles. The briefing comparison is the single most important check: AI behavior depends on it, and drift there is invisible in play.
+Briefings without messages, agreements and battles are compared whole since G3.5, character by character. The parts about those three are compared at Core 4. The briefing comparison is the single most important check: AI behavior depends on it, and drift there is invisible in play.
 
 **Several humans.** The recordings have no human seat, and the exported matches have at most one, so they cannot check the rules that change for several. Write tests for those from [multiplayer-v1.md](multiplayer-v1.md). With one human seat or none, briefings and prompts must match the reference exactly, including its wording for "the player." Use the new wording only when a match has more than one human.
 
@@ -882,4 +902,4 @@ Counted on December 12, 2026 from the repository, with G3.1 still under review a
 
 **What can move if time runs short:** G5 can follow G8, because the battle rules still run in the core. G7 can end early at its hypothesis test, or stop at a plainer 3D look. G6 can ship after G8 as an update. G8 cannot be dropped: a distributable build is the endpoint.
 
-**What comes next** is G3.5 in the core and G4.1 in the client, at the same time. **The next checkpoint that matters** is the preview. If it runs late, the Linux and macOS downloads are the first things to drop. The short visual pass (G7.4) stays.
+**What comes next** is G3.6 in the core and G4.5 in the client, at the same time. **The next checkpoint that matters** is the preview. If it runs late, the Linux and macOS downloads are the first things to drop. The short visual pass (G7.4) stays.

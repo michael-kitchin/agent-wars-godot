@@ -21,8 +21,9 @@ The strategic system message and situation message as `ConsultPrompt.Build` emit
 | --- | --- | --- |
 | `## Combat`, `## Resolution Order`, `## Movement` | `GameRuleText` | always, with the standing order sentences when orders are on |
 | `## Bonuses`, `## Weather`, `## Terrain Cover` | `EnvironmentRuleText`, `TechRuleText` | the bonus and weather settings |
-| `## Naval Units`, `## Air Units`, `## Missiles` | `GameRuleText`, `AirRuleText`, `MissileRuleText` | the seat owns that kind of unit, or can build it |
-| `## Fortifications` | `FortificationRuleText` | production is on, or a known hex holds a fortification |
+| `## Naval Units`, `## Missiles` | `GameRuleText`, `MissileRuleText` | the seat owns that kind of unit, or can build it |
+| `## Air Units` | `AirRuleText` | the seat owns an air unit |
+| `## Fortifications` | `FortificationRuleText` | production is on, or any hex of the match holds a fortification, also one the seat does not know ([combat-rules-v4.md](../combat-rules-v4.md), Reference Bugs Kept Until the End of the Port) |
 | `## Holding Fire` | `GameRuleText.HoldFire` | standing orders are on. `HoldAutomaticFireAgainstRuleText` writes the paragraph of the answer contract |
 | `## Production`, `## Mercenaries` | `GameRuleText`, `MercenaryRuleText` | production is on. The upkeep rule alone when production is off and the seat has a mercenary |
 | `## Rule Lookup` | `GameRuleText` | the `rules` tool is listed |
@@ -86,7 +87,7 @@ Each block is `Turn N:`, a `- Strategy:` line and loss lines. `RecentTurnLossLin
 | `## Air Operations Status` | `AirOperationsSection.Build` | the seat has an air unit |
 | `## Missile Forces` | `MissileForcesSection.Build` | the seat has a missile |
 | `## Mercenaries` | `MercenariesBriefing.Build` | Your Mercenaries, Firing Risk, Rehire Candidates and Raise Options, by what applies |
-| `## Naval Transport Status` | `SealiftSection.Build` | the seat has a naval unit or a unit aboard |
+| `## Naval Transport Status` | `SealiftSection.Build` | the seat has a naval unit |
 | `## Unit Roster` | `EnemyRoster.Line` | the visible units of each other active side, then Neutral. `Enemy units (currently observed): none.` when no enemy is in view |
 
 The opening request follows the roster. `ConsultationText.Opening` writes it, and it names a section only when the briefing has it: the Best Options table, a production attention bullet, campaign orders or operation options.
