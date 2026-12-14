@@ -129,5 +129,5 @@ public sealed class MapCodes
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="text">The text.</param>
-    private static bool HasCodeShape(string text) => text.Length == 2 && text.All(character => character is >= 'A' and <= 'Z' or >= '0' and <= '9');
+    public static bool HasCodeShape(string text) => text.Length == 2 && text.All(character => character is >= 'A' and <= 'Z' or >= '0' and <= '9');
 }
