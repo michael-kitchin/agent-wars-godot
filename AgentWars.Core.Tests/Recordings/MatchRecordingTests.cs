@@ -129,6 +129,26 @@ public sealed class MatchRecordingTests
         Assert.Null(recording.ReadTurn(0, Map).ViewBefore);
     }
 
+    /// <summary>A file whose folder and name hold spaces, a plus, percent, accents and quotes opens.</summary>
+    /// <remarks>
+    /// <para>Purpose: The picker hands the reader whatever path the system dialog returns, so the path must never be read as a URI or a connection string.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: The recording opens and its first turn reads.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void APathWithSpacesPlusAccentsAndSymbolsOpens()
+    {
+        using var folder = new TemporaryFolder();
+        string odd = Path.Combine(folder.Path, "Mes parties + d'été %20 #1");
+        Directory.CreateDirectory(odd);
+        string path = new RecordingBuilder().AddSnapshot(1, SnapshotFactory.Create(Map, 1)).Write(odd, "Récap + a b%c;d=e 'f' #2");
+
+        MatchRecording recording = MatchRecording.Open(path, CancellationToken.None);
+
+        Assert.Equal(1, recording.ReadTurn(0, Map).TurnNumber);
+    }
+
     /// <summary>A turn with two snapshots shows the first, and the last turn shows the newest.</summary>
     /// <remarks>
     /// <para>Purpose: Checks which snapshot a step shows and which one an animation starts from.</para>
