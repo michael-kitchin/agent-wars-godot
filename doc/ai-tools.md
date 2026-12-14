@@ -64,6 +64,10 @@ A model whose listing does not include `tools` is consulted with every callable 
 
 `BestOptionsOdds` writes the Odds cell of the Best Options table: `Kill: N%, Hurt: N%, Loss: N%` from `estimate_combat`, or a dash for a fight with no odds. Only `ranged` and `move/melee` rows have odds, and rows with the same units and target are estimated once. `BestOptionsOdds.Preview` gives a client the same odds for a ranged order.
 
+## The Options of Each Unit
+
+`OptionRows` (in `Briefings/Options`) lists what each of a seat's units may do this turn on the strategic map: march, ferry, strike, drop and fire. `ActionIndex` holds what the seat knows of each hex (infrastructure, the controller, visible enemies, fortified cells only where explored). A march shows only moves onto enemies and uncontrolled cities, or else the hexes that close on the nearest enemy (`approach`) or on the campaign waypoint (`advance`; a unit that holds shows none). A unit that strikes does not also list a ferry. Rows of one unit and hex are merged, the actions in a fixed order. Rows are sorted from south to north and west to east within each place against the enemy homeland. The campaign plan is an input, and the caller passes null when standing orders are off.
+
 ## Memory, Orders and Production
 
 - **`memory_read`:** Reads stored notes by key, tag or tier. There are 5 persistent slots and 15 stored ones. The briefing shows persistent notes in every consultation.
