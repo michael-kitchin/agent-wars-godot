@@ -95,6 +95,30 @@ public sealed partial class TerrainView : Node3D
     /// <param name="unitsPerPixel">World units per pixel at the camera's target.</param>
     public void SetPixelWorld(double unitsPerPixel) => _material?.SetShaderParameter("pixel_world", (float)unitsPerPixel);
 
+    /// <summary>Sets how strong the ripples on the sea are.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ripples fade out as the camera goes far away.</para>
+    /// <para>When to use: Each frame that the camera moved.</para>
+    /// <para>Expected outcome: The shader draws ripples of this strength, or none at 0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="strength">The strength from 0 to 1.</param>
+    public void SetRippleStrength(double strength) => _material?.SetShaderParameter("ripple_strength", (float)strength);
+
+    /// <summary>Makes the texture of the sea's ripples.</summary>
+    /// <remarks>
+    /// <para>Purpose: The shader reads the same gray noise twice at two scales, which is far cheaper than computing noise for each pixel. The texture has mipmaps, so distant ripples blur out instead of shimmering.</para>
+    /// <para>When to use: Once, when the terrain is built.</para>
+    /// <para>Expected outcome: A 256 by 256 one-channel texture.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static ImageTexture RippleNoise()
+    {
+        var image = Image.CreateFromData(SeaRipples.NoiseSize, SeaRipples.NoiseSize, false, Image.Format.L8, SeaRipples.NoiseTexture());
+        image.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(image);
+    }
+
     /// <summary>Builds the columns, chunks and textures.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the textures on the main thread from the worker's images, and the 256 chunk meshes.</para>
@@ -120,6 +144,7 @@ public sealed partial class TerrainView : Node3D
         Buffer.BlockCopy(geometry, 0, geometryBytes, 0, geometryBytes.Length);
         _material.SetShaderParameter("cell_geometry", ImageTexture.CreateFromImage(Image.CreateFromData(geometry.Length / 4, 1, false, Image.Format.Rgbaf, geometryBytes)));
         _material.SetShaderParameter("height_scale", (float)(frame.UnitsPerMeter * ground.Exaggeration));
+        _material.SetShaderParameter("ripple_noise", RippleNoise());
         SurfaceMesh mesh = ground.Mesh;
         int cellsAcross = mesh.Columns / Split;
         int cellsDown = mesh.Rows / Split;

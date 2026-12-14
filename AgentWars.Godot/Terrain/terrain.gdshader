@@ -26,6 +26,10 @@ uniform vec3 unexplored_sea : source_color = vec3(0.1, 0.28, 0.5);
 uniform sampler2D cell_geometry : filter_nearest;
 // The world units that one pixel covers at the middle of the view, or 0 to use the ones at each pixel.
 uniform float pixel_world = 0.0;
+// Faint ripples on the sea: a tileable gray noise read twice at two scales that drift in opposite directions.
+// The strength is 0 at the widest views, where the ripples would cost drawing time and show nothing.
+uniform sampler2D ripple_noise : filter_linear_mipmap, repeat_enable;
+uniform float ripple_strength = 0.0;
 uniform vec2 world_size;
 uniform bool wraps;
 varying vec2 map_uv;
@@ -269,6 +273,12 @@ void fragment() {
 	// An unexplored cell, and the ground off the map, has a neutral land and a sea lighter than the explored one, as the reference's base map shows.
 	float neutral = max(flags.r, 1.0 - flags.b);
 	vec3 sea = mix(explored_sea, unexplored_sea, neutral);
+	if (ripple_strength > 0.0 && water > 0.0) {
+		vec2 world = map_uv * world_size;
+		float broad = texture(ripple_noise, world / 16.0 + vec2(0.12, 0.05) * TIME / 16.0).r;
+		float fine = texture(ripple_noise, world / 6.0 - vec2(0.4, 0.17) * TIME / 6.0).r;
+		sea *= 1.0 + (broad + fine - 1.0) * 0.14 * ripple_strength;
+	}
 	vec3 color = mix(ground, sea, water);
 	// The reference draws a thin light-gray edge on its base map and the dark edge only over terrain.
 	vec3 edge_color = mix(vec3(0.04, 0.05, 0.07), vec3(0.4, 0.43, 0.48), neutral);

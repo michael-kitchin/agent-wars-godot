@@ -26,6 +26,8 @@ As in the reference, only an explored hex has its terrain color. A hex is unexpl
 
 With fog off, and while observing every side, every hex is explored. The shape of the water comes from the elevation data's water mask and not from the terrain classes, so it shows on unexplored hexes as a base map's does.
 
+Faint ripples move over the sea at the nearer views (`SeaRipples`): the shader reads one gray noise texture twice, at two scales that drift in opposite directions, and varies the sea's brightness by up to 14% with it. They run at full strength up to 60% of the map's largest camera distance and fade to nothing at 75%, so the global map's wide view has none, because it has no drawing time to spare, and every region opens with them. The minimap has none. The reference has no ripples. They are a decision of the visual pass.
+
 ### Territory
 
 Borders show who controls a hex. The hex itself is never tinted. The rules are the reference's (`resolveOwnershipBorderStyle`, `drawOutlinedHomeRegionOwnershipBorders`):

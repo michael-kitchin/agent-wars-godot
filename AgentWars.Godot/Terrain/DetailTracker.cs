@@ -26,6 +26,9 @@ internal sealed class DetailTracker
     /// <summary>The detail view's hysteresis.</summary>
     private readonly DetailView _view;
 
+    /// <summary>The camera's largest distance for the window shape in <see cref="_aspect"/>.</summary>
+    private double _maxDistance;
+
     /// <summary>The pose that the level was last worked out for.</summary>
     private CameraPose? _pose;
 
@@ -59,9 +62,18 @@ internal sealed class DetailTracker
     /// </remarks>
     public MapDetailLevel Level { get; private set; }
 
+    /// <summary>How strong the sea's ripples are at the camera's last pose.</summary>
+    /// <remarks>
+    /// <para>Purpose: The terrain's shader scales its ripples by it.</para>
+    /// <para>When to use: After <see cref="Update"/>.</para>
+    /// <para>Expected outcome: A number from 0 to 1, as <see cref="SeaRipples.Strength"/> gives it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double RippleStrength { get; private set; }
+
     /// <summary>Works out the level for the camera's pose.</summary>
     /// <remarks>
-    /// <para>Purpose: Looks up the hex under the camera's target and asks the detail view, but only when the pose or the window's shape changed.</para>
+    /// <para>Purpose: Looks up the hex under the camera's target and asks the detail view, and works out the strength of the sea's ripples, but only when the pose or the window's shape changed.</para>
     /// <para>When to use: Each frame.</para>
     /// <para>Expected outcome: <see cref="Level"/> is current.</para>
     /// <para>Exceptions: None.</para>
@@ -75,8 +87,14 @@ internal sealed class DetailTracker
             return;
         }
 
+        if (_aspect != aspect)
+        {
+            _maxDistance = new CameraLimits(_frame.WorldWidth, _frame.WorldDepth, _frame.Wraps, aspect).MaxDistance;
+        }
+
         _pose = pose;
         _aspect = aspect;
+        RippleStrength = SeaRipples.Strength(pose.Distance, _maxDistance);
         double? span = null;
         LatLng under = _frame.LatLngAtWorld(pose.TargetX, pose.TargetZ);
         if (double.IsFinite(under.Latitude) && double.IsFinite(under.Longitude) && Math.Abs(under.Latitude) <= 90.0)
