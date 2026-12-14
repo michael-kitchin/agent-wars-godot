@@ -360,7 +360,7 @@ The reference's modules do not divide as cleanly as this table. Strategic turn c
 | G3.4 Sealift and airlift | Cargo slot edits, boarding orders, transport slots, going ashore by a move, Neutral transports. Carriers and transport loss came with G3.3. Done ([Outcome of G3.4](#outcome-of-g34)) |
 | G2.3 Model calls and storage | The OpenRouter client with `HttpClient`: request construction, the per-seat key, cancellation, a reply body that is read in pieces (`stream: true` is never sent) and errors. The SQLite worker with one writer |
 | G3.5 The hybrid AI | Pre-computation, the briefing generator, callbacks and overrides, the tool services, the response envelope, memory, operations, postures, campaigns and their lifts, the commander pool and its deadlines. Done ([Outcome of G3.5](#outcome-of-g35)) |
-| G3.6 Commander messages and agreements | Messages between any seats, the humans' Public channel, the talk round, stances, agreements and their limits, propaganda |
+| G3.6 Commander messages and agreements | Messages between any seats, the humans' Public channel, the talk round, stances, agreements and their limits, propaganda. Done, except for the battle parts ([Outcome of G3.6](#outcome-of-g36)) |
 | G3.7 Tactical battle rules | Multiplication, entry-side injection, beats, ranged and melee, exit mapping, AI-only battles, battle prompts; the multi-human battle rule chosen in [multiplayer-v1.md](multiplayer-v1.md) |
 | G3.8 Save, load, recording and statistics | The host's save format, rejoin from a save, the recorder, per-turn statistics |
 
@@ -474,8 +474,23 @@ Earlier milestones left these points for the AI commanders. All are settled:
 - **Owners that an AI spares.** `AutomaticFire` and the sweep skip the sides in a seat's spared list. Only a reply fills that list, so the list is written with the reply.
 - **Dismissing a loaded ship.** A commander cannot, and its reply gets the reference's reason for the row. A human still can ([multiplayer-v1.md](multiplayer-v1.md), Mercenaries and Hires).
 - **AI moves that are too long for one turn.** A model's move that is over budget becomes a march with its first step when the route takes two turns or more and the step is legal (`ExplicitMoveMarch`).
-- **What a knockout clears.** A knockout deletes the seat's AI memory and takes the seat off the automatic-fire lists of the others. Ending the seat's agreements belongs to G3.6.
+- **What a knockout clears.** A knockout deletes the seat's AI memory and takes the seat off the automatic-fire lists of the others. A knockout also ends the seat's agreements, which G3.6 added.
 - **What the prompts say about battles.** The strategic prompts are the reference's text for a match with Offer tactical battles unchecked and AI-only battles set to None, and all 140 exported messages match. A few rule lines still mention a battle's budget and beats, as the reference's do. Checked against the reference: `tacticalBattlePromptPreference` appears at v3.10.3 only in two files of `src/renderer`, so Offer tactical battles cannot reach a prompt. A copy of the exporter that set AI-only battles to Balanced on the western_europe match wrote the same first prompt and request for all 36 of its consultations as the committed export.
+
+### Outcome of G3.6
+
+**Outcome so far (December 14, 2026):** Players and AI commanders talk. Any seat may write to any seat the rules let it, the humans have a Public channel while two or more of them play, the model-led seats talk before their orders, and AI commanders keep stances and make agreements within limits that the host seat can change during the match. How it works is in [commander-messages.md](commander-messages.md) and [ai-commander-prompts/talk-prompt.md](ai-commander-prompts/talk-prompt.md).
+
+**No test or check calls a real model.** The talks of the tests are answered by a scripted server on this machine.
+
+What was built and checked:
+
+- **What was compared with the reference itself.** `reference/talk-rules/` holds what AI commanders say and agree on in four scripted matches. The port replays the 36 talk steps whole, with their 98 talks. All 106 consultations that follow a talk match character by character, and so do all 98 talk prompts, with their stances, agreements, limit notes and decisions. The recorded matches' agreements are compared too, and campaigns, operations and postures give the pact rule of the reference.
+- **What only the port's own tests cover.** Several humans and many sides: no golden match has more than one human or more than three other sides. `ManySidesDiplomacyTests` and `SeveralHumansTalkTests` build lineups of two to six sides with up to four humans, and prove that a commander's prompts hold only what it may know, that changing every hidden fact changes none of the prompts, views or messages a seat is given, and that the wording for one human is the reference's. `ManySidesMessageTests` plays six sides for six turns over both transports with a dropped player, a knockout, an option change and a model whose talk always fails, and compares what each client collected with what the table of readers gives it. A test across two processes checks that each player receives the other's lines.
+- **Messages after the match.** After the match every player may read every line, and the direct messages between humans too when the reveal option is on. Watchers read every line that involves an AI.
+- **Changed for several humans.** Public, **Knocked-out players may message**, the reveal option, delivery at the start of the resolution, and the plural wording of the prompts. [multiplayer-v1.md](multiplayer-v1.md) lists them.
+- **Reference tests left out.** Those about battle talk and battle truces, those that read TypeScript source text, and the Electron screens. [commander-messages.md](commander-messages.md) names what differs.
+- **Left for later.** Tactical battles (G3.7), loading a saved match (G3.8), and the chat panel of the client (G4.6). The host has everything the panel needs.
 
 ### Settled in G3.6
 
@@ -499,7 +514,7 @@ Three checks, in the order they become available:
 
 Compare movement, control, production, casualties, infrastructure and briefing text exactly. A recorded turn is compared whole, from its orders to the intel refresh, with the recorded battle hex as an input.
 
-Briefings without messages, agreements and battles are compared whole since G3.5, character by character. The parts about those three are compared at Core 4. The briefing comparison is the single most important check: AI behavior depends on it, and drift there is invisible in play.
+Briefings without battles are compared whole, character by character, and so are the messages and agreements of the talk matches since G3.6. The parts about battles are compared at Core 4. The briefing comparison is the single most important check: AI behavior depends on it, and drift there is invisible in play.
 
 **Several humans.** The recordings have no human seat, and the exported matches have at most one, so they cannot check the rules that change for several. Write tests for those from [multiplayer-v1.md](multiplayer-v1.md). With one human seat or none, briefings and prompts must match the reference exactly, including its wording for "the player." Use the new wording only when a match has more than one human.
 
@@ -918,4 +933,4 @@ Counted on December 12, 2026 from the repository, with G3.1 still under review a
 
 **What can move if time runs short:** G5 can follow G8, because the battle rules still run in the core. G7.1 and G7.2 can end early at the hypothesis test, or stop at a plainer 3D look. The short visual pass (G7.4) can't: the preview needs all of it. G6 can ship after G8 as an update. G8 cannot be dropped: a distributable build is the endpoint.
 
-**What comes next** is G3.6 in the core and G4.5 in the client, at the same time. **The next checkpoint that matters** is the preview. If it runs late, the Linux and macOS downloads are the first things to drop. The short visual pass (G7.4) stays.
+**What comes next** is G3.7 in the core and G4.5 and G4.6 in the client. **The next checkpoint that matters** is the preview. If it runs late, the Linux and macOS downloads are the first things to drop. The short visual pass (G7.4) stays.

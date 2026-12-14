@@ -30,6 +30,7 @@ They record two things:
 | See a section, a column or a coaching bullet | [strategic-prompt.md](strategic-prompt.md) |
 | See how a configuration, roster or scenario changes the prompt | [variants.md](variants.md) |
 | Follow the requests of a consultation: tool rounds, the repair, the retries and the outcome | [consultation-flow.md](consultation-flow.md) |
+| See the diplomacy call that comes before the orders: its two texts and its reply | [talk-prompt.md](talk-prompt.md) |
 | Read one full strategic situation message | [example-strategic-prompt.md](example-strategic-prompt.md) |
 | Read one strategic reply | [example-strategic-response.md](example-strategic-response.md) |
 
@@ -47,15 +48,15 @@ Two rules the builders enforce:
 - [strategic-prompt.md](strategic-prompt.md): the system message and the situation message section by section.
 - [variants.md](variants.md): fog, tool groups, tool calling, roster composition, scenario, game size and message form.
 - [consultation-flow.md](consultation-flow.md): the order of the requests, the limits, the repair, the retries and what each outcome leaves behind.
+- [talk-prompt.md](talk-prompt.md): the diplomacy call before the orders: system text, situation text and reply.
 - [example-strategic-prompt.md](example-strategic-prompt.md): one strategic consultation, formatted for reading.
 - [example-strategic-response.md](example-strategic-response.md): one strategic reply, formatted for reading.
 
 ## 5. Not Covered Yet
 
-The reference package also has documents for two kinds of prompt that the port does not have yet:
+The reference package also has documents for a kind of prompt that the port does not have yet:
 
-- **Battle prompts** come with the tactical battles, in G3.7.
-- **Message and diplomacy prompts** come with side messages and agreements, in G3.6. Until then a match runs with messages off, so the situation message holds Broadcasts and Side Records and no Messages section.
+- **Battle prompts** come with the tactical battles, in G3.7. The talk call has no battle form either.
 
 Read the reference copies at tag `v3.10.3` in `doc/ai-commander-prompts/` of the reference repository for those parts.
 

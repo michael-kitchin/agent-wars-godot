@@ -43,6 +43,6 @@ The game size sets the unit caps that the production rules quote (`UnitCaps`). T
 - **Structured output.** `ConsultSettings.StructuredOutputs` is true when the model's reply is held to the JSON schema. Without it the system message tells the model `Submit your final JSON only`.
 - **Tool-limit warning.** One consultation after a commander ran out of tool rounds, the situation carries a warning, and then the mark is cleared.
 
-## 7. Messages Off
+## 7. Messages Off, One Human and Several
 
-A match with no side messages has no `# Messages` section. `## Side Records` takes its place, and it holds the held-fire paragraph when the seat holds fire against a side. Side messages and agreements come with G3.6, and battle prompts with G3.7. Until then the prompt of a commander in a battle is not written.
+A match in which nobody can exchange messages has no `# Messages` section. `## Side Records` takes its place, and it holds the held-fire paragraph when the seat holds fire against a side. That is the case with AI messages off and no active human, and with the talk switched off by the environment. With AI messages off and an active human, the section holds only the threads with the humans, and its intro names them: "the only side you exchange messages with" for exactly one, "the only sides" for several. [talk-prompt.md](talk-prompt.md) has the same difference in the talk call. Battle prompts come with G3.7. Until then the prompt of a commander in a battle is not written.

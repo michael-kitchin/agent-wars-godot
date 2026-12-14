@@ -74,6 +74,8 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 These come with the console and panels work (G4.2): the title screen, the game menu button, Load game and Settings in the bar, the map preview with the T key, the commander button with its settings and keys, the Forces section and Game Options. The client draws a plain dark ground where the map preview goes, and scripted commanders play every AI seat.
 
+- **The options for messages and agreements.** AI-to-AI messages, the five agreement allowances, Knocked-out players can message and Reveal direct messages are match options ([../commander-messages.md](../commander-messages.md)). The dialog does not show them yet, and the console sets them with `--ai-messages`, `--agreements`, `--knocked-out-messages` and `--reveal-direct`.
+
 ## Open Questions
 
 None.

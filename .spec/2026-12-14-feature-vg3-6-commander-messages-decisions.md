@@ -103,3 +103,6 @@
 | Implement the plan | Agent (sonnet) | The two-human ten-turn test lives in the runner tests, not the client's local match tests | The client's own match takes one human seat, and the scripted humans are the runner's. |
 | Implement the plan | Agent (sonnet) | The six-side session test uses the global map with a knocked-out scripted AI seat, a dropping human and a failing model seat | The global map is the only one that takes six sides, and each named event needs its own seat. |
 | Implement the plan | Agent (sonnet) | The model harness takes a topology and a set of led seats | A test with some AI seats scripted and the others led by a model, over a socket, needs both. |
+| Implement the plan | Agent (sonnet) | The two new documents restate the reference's pages in C# names and leave out battles | Battles are not ported, and the reference copy still describes them. |
+| Implement the plan | Agent (sonnet) | The development plan gets an Outcome of G3.6 with the counts of the exported talk matches taken from reference/README.md | The count must match the data that the tests replay. |
+| Implement the plan | Agent (sonnet) | The race in the talk round timeout test is fixed in the test, not the code | The quick seat could still be running when the manual clock advanced under load, so the test now waits for it. |

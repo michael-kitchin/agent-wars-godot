@@ -124,7 +124,7 @@ This only shows when the tick assigned an order to a unit of that seat, and the 
 
 #### What Is Not Ported Yet
 
-- **Agreements (G3.6).** The state, the limits, the recording of a reply's entries and the closing of agreements the match no longer allows are ported, and a knockout ends the agreements that the smaller match does not allow and clears every limit note. The campaign, the operations and the postures read a seat's own active pacts from the state and leave a partner's cities alone. Nothing creates an agreement in a hosted match yet, so until a talk step does, no side holds a pact.
+- **Agreements in a battle (G3.7).** Agreements are ported for the world map ([commander-messages.md](commander-messages.md)): a seat's active pacts steer its campaigns, operations and postures away from a partner's cities, and the game enforces nothing else. A battle's truce text and the exit rule that agrees to stop fighting wait for battles.
 - **Tactical battles (G3.7).** A hex is never fought out in a tactical battle, so every melee and siege is rolled strategically.
 
 #### What a Model-Led Seat Adds to a Turn

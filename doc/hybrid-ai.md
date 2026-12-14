@@ -1,6 +1,6 @@
 # Hybrid AI
 
-How a model leads an AI seat in the port. The reference copy at tag `v3.10.3` is [hybrid-ai.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/hybrid-ai.md). This copy leaves out tactical battles, messages, stances and agreements, none of which are ported, and it speaks of seats where the reference speaks of "the player" and "the opponent".
+How a model leads an AI seat in the port. The reference copy at tag `v3.10.3` is [hybrid-ai.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/hybrid-ai.md). This copy leaves out tactical battles, which are not ported, and it speaks of seats where the reference speaks of "the player" and "the opponent".
 
 Where the code and this file disagree, the code wins, and the file is fixed. What the model is told is catalogued in [ai-commander-prompts](ai-commander-prompts/README.md), and the tools are in [ai-tools.md](ai-tools.md).
 
@@ -45,12 +45,20 @@ In **every turn** mode, the seat is always consulted. In **events** mode, it is 
 - **The seat was idle.** None of its units marched or fought in the last turn.
 - **Another seat did something.** It marched, ferried, struck, dropped, launched a missile at a hex that this seat held, or destroyed a unit. The reference asks this of its one human, and the port asks it of every other seat.
 
+- **A message is waiting.** A line to this seat that it has not read, and that the prompt would show, calls for a consultation when the policy would otherwise skip it (`MessageRules.UnreadCount`). That holds only while the seat may exchange messages. A successful consultation marks the lines it showed as read.
+
 Some cases need a word more:
 
 - A seat with no units left is still consulted, so it can set production on its cities. A seat that is knocked out is not.
 - A seat that is not consulted still keeps what the evaluation changed in its memory.
 
-The evaluation and the preparation run on the session's loop. The consultation itself runs off it, while the humans plan, edit and press Ready. The turn waits for it, up to the pool's deadline of 675 seconds. That is the reference's 600 seconds for a consultation and 75 for the talk round, which the port does not have yet. At the deadline or on a failure the seat keeps what its tools changed and gives no orders.
+The evaluation and the preparation run on the session's loop. The consultation itself runs off it, while the humans plan, edit and press Ready. The turn waits for it, up to the pool's deadline of 675 seconds. That is the reference's 600 seconds for a consultation and 75 for the talk round before it. At the deadline or on a failure the seat keeps what its tools changed and gives no orders.
+
+## The Round of Talks
+
+When a turn opens, the host decides for every led seat whether it is consulted, and then the seats that will be consulted, and whose messages setting is on, talk together before any of them is asked for orders. A talk is a separate call with no tools ([ai-commander-prompts/talk-prompt.md](ai-commander-prompts/talk-prompt.md)). The round waits for every talk to finish, fail or run out the 75 seconds, stores each seat's messages, stances and agreements one seat at a time, and sends every client a new view. Only then does each led seat get its workspace and its orders call, so its prompt shows what the others just said. A turn that opens with no seat that may talk has no round. A seat that fails or times out in its talk is silent, and is still consulted for orders. [commander-messages.md](commander-messages.md) has the rules for who may write to whom.
+
+In the orders reply, `agreementDecisions` keeps or breaks an agreement of the seat. Nothing else in the orders reply is sent to another side, except the propaganda, which every AI commander reads.
 
 ## What Comes Back
 
@@ -143,6 +151,7 @@ A seat's memory, strategy, prompt and key reach no client and no other seat ([mu
 
 - [ai-tools.md](ai-tools.md)
 - [ai-commander-prompts](ai-commander-prompts/README.md)
+- [commander-messages.md](commander-messages.md)
 - [multiplayer-v1.md](multiplayer-v1.md)
 - [architecture-v1.md](architecture-v1.md)
 - [combat-rules-v4.md](combat-rules-v4.md)

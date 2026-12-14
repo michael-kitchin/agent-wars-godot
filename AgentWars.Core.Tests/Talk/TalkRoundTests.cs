@@ -72,8 +72,16 @@ public sealed class TalkRoundTests
             return release.Task;
         });
         TalkResult quick = TalkResult.Silent(TalkSilence.Abstained);
-        Task<ImmutableSortedDictionary<int, TalkResult>> round = TalkRound.RunAsync([Job(2, quick), slow], TimeSpan.FromSeconds(75), clock, TestContext.Current.CancellationToken);
+        var quickDone = new TaskCompletionSource();
+        var quickJob = new TalkJob(new SeatId(2), _ =>
+        {
+            quickDone.SetResult();
+            return Task.FromResult(quick);
+        });
+        Task<ImmutableSortedDictionary<int, TalkResult>> round = TalkRound.RunAsync([quickJob, slow], TimeSpan.FromSeconds(75), clock, TestContext.Current.CancellationToken);
         await slowStarted.Task;
+        await quickDone.Task;
+        await Task.Delay(50, TestContext.Current.CancellationToken);
 
         clock.Advance(TimeSpan.FromSeconds(74));
         Assert.False(round.IsCompleted);

@@ -13,9 +13,9 @@ public sealed record TurnNote(int TurnNumber, string? StrategyText)
 {
     /// <summary>The text of the messages that the commander sent on the turn.</summary>
     /// <remarks>
-    /// <para>Purpose: Kept for the match file, because messages are not ported yet.</para>
+    /// <para>Purpose: Keeps the column of the reference's turn note table in the match file. The port keeps the lines a commander sent in <c>MatchDiplomacy</c>, not here.</para>
     /// <para>When to use: When the turn note is stored or read.</para>
-    /// <para>Expected outcome: Null until messages are ported.</para>
+    /// <para>Expected outcome: Null, because nothing writes it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public string? MessageText { get; init; }

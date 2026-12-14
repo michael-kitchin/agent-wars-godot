@@ -137,6 +137,40 @@ public sealed class PactPartnerTests
         Assert.Equal([true, false], cities.Select(city => city.HeldByPactPartner));
     }
 
+    /// <summary>A city that the commander knows only as a partner's home counts as held by the partner.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the two cases about a target that the seat knows only as the home of a pact partner: the engine gets no lift and no raid for it, until talk is off or the commander chose the target itself.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: An unexplored hex in the home of an active partner is marked and has that partner as its holder. With no pact, or with talk off, it has no holder that matters.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ACityKnownOnlyAsAPartnersHomeCountsAsHeldByThePartner()
+    {
+        var grid = new CampaignFixture();
+        ImmutableArray<CampaignCity> cities = CampaignTargetSelection.KnownCities(new KnownCitiesInput(
+            new HashSet<SeatId> { Own, Partner },
+            [new CityRow(grid.Cell("a"), 5, 0)],
+            new Dictionary<HexCell, SeatId>(),
+            new HashSet<HexCell>(),
+            new Dictionary<HexCell, SeatId> { [grid.Cell("a")] = Partner },
+            new HashSet<SeatId> { Partner }));
+        Assert.True(Assert.Single(cities).HeldByPactPartner);
+
+        ConsultWorkspace workspace = ExportedWorkspace.First("europe");
+        MatchState state = ConsultPreparation.Prepare(workspace.Map, workspace.State, workspace.Seat, true);
+        CommanderView view = CommanderView.For(workspace.Map, state, workspace.Seat);
+        MatchSeat other = state.Seats.First(seat => seat.Id != workspace.Seat && seat.IsActive && seat.Home.Hexes.Any(cell => !view.Perspective.Explored.Contains(cell)));
+        HexCell home = other.Home.Hexes.First(cell => !view.Perspective.Explored.Contains(cell));
+        var pact = new SideAgreement(1, workspace.Seat, other.Id, AgreementKind.NonAggression, 1, state.TurnNumber + 10) { Status = AgreementStatus.Active, Intent = AgreementIntent.Keep };
+        MatchState pacted = state with { Diplomacy = state.Diplomacy with { Agreements = [pact] } };
+
+        Assert.Equal(other.Id, CampaignObjectiveSection.HolderOf(view, home));
+        Assert.True(CampaignPactPartners.HeldByPartner(CommanderView.For(workspace.Map, pacted, workspace.Seat), home));
+        Assert.False(CampaignPactPartners.HeldByPartner(view, home));
+        Assert.False(CampaignPactPartners.HeldByPartner(CommanderView.For(workspace.Map, DiplomacyMatches.With(pacted, new DiplomacySettings { AiMessages = false }), workspace.Seat), home));
+    }
+
     /// <summary>The objective resolution leaves a partner's city alone unless the commander chose it.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the four pact cases of the reference's objective resolution tests.</para>
