@@ -1,0 +1,113 @@
+using AgentWars.Presentation.Style;
+using Godot;
+
+namespace AgentWars.Godot.Chrome;
+
+/// <summary>The message that appears over the map.</summary>
+/// <remarks>
+/// <para>Purpose: Shows an error, such as a refused request, for 24 seconds as the reference does, with the error color on its border. A newer message replaces the older one.</para>
+/// <para>When to use: Add it to the interface, and call <see cref="Show"/>.</para>
+/// <para>Expected outcome: A panel at the lower right of the map that hides itself or is dismissed.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed partial class MapToast : PanelContainer
+{
+    /// <summary>How long a toast stays, in seconds.</summary>
+    private const double LifetimeSeconds = 24.0;
+
+    /// <summary>The text.</summary>
+    private readonly Label _text = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(220f, 0f), SizeFlagsHorizontal = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center };
+
+    /// <summary>The control that dismisses the toast.</summary>
+    private readonly Button _close = new() { Text = "\u00d7", Name = "ToastClose", Flat = true, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkBegin };
+
+    /// <summary>Scrolls the text when it is taller than the toast may be.</summary>
+    private readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsHorizontal = SizeFlags.ExpandFill, Name = "ToastScroll" };
+
+    /// <summary>The text beside the dismiss control.</summary>
+    private readonly HBoxContainer _row = new();
+
+    /// <summary>Seconds left.</summary>
+    private double _left;
+
+    /// <summary>The frame, whose border is the error color for an error and the panel border for information.</summary>
+    private StyleBoxFlat _frame = new();
+
+    /// <summary>Adds the label and hides the panel.</summary>
+    /// <remarks>
+    /// <para>Purpose: The toast is invisible until a message arrives.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: A hidden panel.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Ready()
+    {
+        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.ErrorText), ContentMarginLeft = 12f, ContentMarginRight = 6f, ContentMarginTop = 8f, ContentMarginBottom = 8f };
+        box.SetBorderWidthAll(1);
+        box.SetCornerRadiusAll(2);
+        _frame = box;
+        AddThemeStyleboxOverride("panel", box);
+        CustomMinimumSize = new Vector2(0f, 62f);
+        _scroll.AddChild(_text);
+        _row.AddChild(_scroll);
+        _row.AddChild(_close);
+        _close.Pressed += () => Visible = false;
+        AddChild(_row);
+        Visible = false;
+    }
+
+    /// <summary>Shows a message.</summary>
+    /// <remarks>
+    /// <para>Purpose: Replaces any message and restarts the timer.</para>
+    /// <para>When to use: When a request is refused or an action is not allowed.</para>
+    /// <para>Expected outcome: The panel shows the text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="message">The sentence.</param>
+    /// <param name="error">True for an error, with the error color on the border, and false for information, with the panel border.</param>
+    public void Show(string message, bool error = true)
+    {
+        _frame.BorderColor = ChromeTheme.ToColor(error ? ChromeColors.ErrorText : ChromeColors.Border);
+        _text.Text = message;
+        _left = LifetimeSeconds;
+        Visible = true;
+    }
+
+    /// <summary>Puts the toast at the lower right of the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: 12 px from the right and bottom of the map, at most a third of its width and 40 percent of the window's height.</para>
+    /// <para>When to use: Each frame, with the map's right edge and the area's size.</para>
+    /// <para>Expected outcome: The toast keeps its corner as the console moves.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rightEdge">The map's right edge, where the console starts.</param>
+    /// <param name="area">The size of the window.</param>
+    public void Place(float rightEdge, Vector2 area)
+    {
+        float width = Math.Max(240f, rightEdge / 3f);
+        // The text is wrapped in what the margins, the dismiss control and the scroll bar leave, so a long text does not widen the toast.
+        float beside = _frame.GetMinimumSize().X + _row.GetThemeConstant("separation") + _close.GetCombinedMinimumSize().X + _scroll.GetVScrollBar().GetCombinedMinimumSize().X;
+        _text.CustomMinimumSize = new Vector2(width - beside, 0f);
+        // The toast is at most 40% of the window high. A longer text scrolls inside it, and the 16 px of margins stay outside the scroll.
+        float room = (area.Y * 0.4f) - 16f;
+        _scroll.CustomMinimumSize = new Vector2(0f, Math.Min(Math.Max(_text.GetCombinedMinimumSize().Y, 46f), Math.Max(room, 46f)));
+        Size = new Vector2(width, 0f);
+        Position = new Vector2(rightEdge - 12f - Size.X, area.Y - 12f - Size.Y);
+    }
+
+    /// <summary>Hides the toast when its time is up.</summary>
+    /// <remarks>
+    /// <para>Purpose: Counts the lifetime down.</para>
+    /// <para>When to use: Called by the engine each frame.</para>
+    /// <para>Expected outcome: The panel hides after 24 seconds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public override void _Process(double delta)
+    {
+        if (Visible && (_left -= delta) <= 0.0)
+        {
+            Visible = false;
+        }
+    }
+}

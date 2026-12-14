@@ -52,16 +52,26 @@ public static class RouteLine
     /// </remarks>
     /// <param name="ground">The drawn ground.</param>
     /// <param name="route">The hexes of the route in order.</param>
-    public static ImmutableArray<RoutePart> Build(DrawnGround ground, IReadOnlyList<HexCell> route)
+    public static ImmutableArray<RoutePart> Build(DrawnGround ground, IReadOnlyList<HexCell> route) =>
+        Build(ground, [.. route.Select(HexGrid.Center)]);
+
+    /// <summary>Builds the parts of a line through points on the sphere.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reach outline of an aim is a loop of points that are not hex centers. It follows the same rules as a route: great circles between points, cut at the columns.</para>
+    /// <para>When to use: After the ground is known.</para>
+    /// <para>Expected outcome: The parts in order along the line. Empty for fewer than two points.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ground">The drawn ground.</param>
+    /// <param name="points">The points of the line in order.</param>
+    public static ImmutableArray<RoutePart> Build(DrawnGround ground, IReadOnlyList<LatLng> points)
     {
-        if (route.Count < 2)
+        if (points.Count < 2)
         {
             return [];
         }
 
-        SurfaceFrame frame = ground.Surface.Frame;
-        List<(double X, double Z)> path = Unwrapped(frame, route);
-        return Cut(ground, path);
+        return Cut(ground, Unwrapped(ground.Surface.Frame, points));
     }
 
     /// <summary>Gives the unwrapped world points of the route.</summary>
@@ -73,15 +83,15 @@ public static class RouteLine
     /// </remarks>
     /// <param name="frame">The frame.</param>
     /// <param name="route">The hexes.</param>
-    private static List<(double X, double Z)> Unwrapped(SurfaceFrame frame, IReadOnlyList<HexCell> route)
+    private static List<(double X, double Z)> Unwrapped(SurfaceFrame frame, IReadOnlyList<LatLng> route)
     {
         List<(double X, double Z)> points = [];
-        WorldPoint first = frame.WorldAt(HexGrid.Center(route[0]));
+        WorldPoint first = frame.WorldAt(route[0]);
         points.Add((first.X, first.Z));
         for (int leg = 1; leg < route.Count; leg++)
         {
-            LatLng from = HexGrid.Center(route[leg - 1]);
-            LatLng to = HexGrid.Center(route[leg]);
+            LatLng from = route[leg - 1];
+            LatLng to = route[leg];
             double angle = GreatCircle.AngleBetween(from, to);
             WorldPoint end = frame.WorldAt(to);
             double length = Math.Sqrt(Math.Pow(end.X - points[^1].X, 2) + Math.Pow(end.Z - points[^1].Z, 2));

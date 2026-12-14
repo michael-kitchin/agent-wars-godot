@@ -4,7 +4,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The average, 99th percentile and worst of a list of frame times.</summary>
 /// <remarks>
-/// <para>Purpose: The test panel shows the average and the worst of the last second, and the measurement of a view judges its 99th percentile against the target.</para>
+/// <para>Purpose: The measurement of a view judges its 99th percentile against the target, and also reports the average and the worst frame.</para>
 /// <para>When to use: Make one with <see cref="Of"/> from the times in milliseconds that the engine clock gave. Godot caps <c>delta</c>, so it cannot be used for this.</para>
 /// <para>Expected outcome: Zeros for an empty list.</para>
 /// <para>Exceptions: None.</para>

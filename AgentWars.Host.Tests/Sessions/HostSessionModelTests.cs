@@ -211,9 +211,54 @@ public sealed class HostSessionModelTests(MapFixture maps) : IClassFixture<MapFi
         TestClient second = await harness.ConnectSeatedClientAsync(2);
         await harness.WaitUntilAsync(() => harness.Match.State.Seats[2].Memory.LastConsultationTurn == 1);
         await ReadyAllHumansAsync(first, second);
-        await first.WaitForViewAsync(update => update.View.TurnNumber == 2);
+        await harness.WaitUntilAsync(() => new[] { first, second }.All(client => client.Received.OfType<SeatViewUpdate>().Any(update => update.View.TurnNumber == 2) && client.Received.OfType<TurnPlayed>().Any()));
 
-        foreach (HostMessage message in first.Received.Concat(second.Received))
+        AssertNoCommanderText(first.Received.Concat(second.Received));
+    }
+
+    /// <summary>An observer's Ready waits for the models, and the turn plays once they have answered.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match without humans that waits for its observer must work while consultations are in flight: the observer can look and ask at any time, the turn waits for both, and what the observer gets of a model-led turn tells nothing that a commander wrote.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: No turn resolves before the models answer. After that the observer has the playback of turn 1 and the view of turn 2, in either order, and turn 2 waits for the next Ready.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AnObserverWatchesAMatchWhileTheModelsThink()
+    {
+        var gate = new TaskCompletionSource<ChatResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = new FakeModelCalls((_, _, token) => gate.Task.WaitAsync(token));
+        await using var harness = new ModelSessionHarness(maps.Map, "AA", calls);
+        await harness.WaitUntilAsync(() => calls.Calls >= 2);
+        TestClient client = await harness.ConnectClientAsync();
+        await client.SendAsync(new ObserveRequest(null));
+        await client.WaitForAsync<ObserverViewUpdate>(_ => true);
+
+        await client.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await client.SendAsync(new ObserveRequest(new SeatId(1)));
+        await client.SendAsync(new ObserveRequest(null));
+        await client.WaitForAsync<ObserverViewUpdate>(update => update.ViewAs == new SeatId(1));
+        Assert.Equal(1, harness.Match.State.TurnNumber);
+        gate.SetResult(FakeModelCalls.Text(Orders));
+        await harness.WaitUntilAsync(() => client.Received.OfType<TurnPlayed>().Any() && client.Received.OfType<ObserverViewUpdate>().Any(update => update.View.TurnNumber == 2));
+        await harness.WaitUntilAsync(() => harness.Match.State.Seats.All(seat => seat.Memory.LastConsultationTurn == 2));
+
+        Assert.Equal(1, Assert.Single(client.Received.OfType<TurnPlayed>()).Playback.TurnNumber);
+        Assert.Equal(2, harness.Match.State.TurnNumber);
+        AssertNoCommanderText(client.Received);
+    }
+
+    /// <summary>Fails when a message holds a commander's strategy, its memory or the key.</summary>
+    /// <remarks>
+    /// <para>Purpose: Seats and observers are held to the same rule.</para>
+    /// <para>When to use: By the tests of this class, with everything that a client received.</para>
+    /// <para>Expected outcome: No message holds any of the three texts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="messages">The messages.</param>
+    private static void AssertNoCommanderText(IEnumerable<HostMessage> messages)
+    {
+        foreach (HostMessage message in messages)
         {
             string text = Encoding.UTF8.GetString(MessageCodec.Encode(message));
             Assert.DoesNotContain("A secret strategy.", text, StringComparison.Ordinal);

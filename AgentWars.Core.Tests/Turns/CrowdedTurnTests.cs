@@ -40,7 +40,7 @@ public sealed class CrowdedTurnTests
     /// <remarks>
     /// <para>Purpose: Units die before their own orders come up, carriers die with cargo aboard and several sides meet in one hex, and the rows arrive in any order.</para>
     /// <para>When to use: After a change to the resolution of a turn.</para>
-    /// <para>Expected outcome: Each unit stands on the map once, each passenger is with a living carrier of its own side, and reversed rows give the same turn.</para>
+    /// <para>Expected outcome: Each unit stands on the map once, each passenger is with a living carrier of its own side, reversed rows give the same turn, and neither a report nor a playback tells a seat anything hidden.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="mapId">The map.</param>
@@ -53,6 +53,8 @@ public sealed class CrowdedTurnTests
     {
         int losses = 0;
         int boardings = 0;
+        int rows = 0;
+        int passengers = 0;
         for (int seed = 1; seed <= 2; seed++)
         {
             (GameMap map, MatchState state, Dictionary<SeatId, OrderSet> sent) = Scene(mapId, seats, seed);
@@ -86,10 +88,13 @@ public sealed class CrowdedTurnTests
             boardings += kept.Values.Sum(orders => orders.Boardings.Length);
             losses += played.Reports.Sum(report => report.Combat.OwnLosses.Length);
             AssertReportsHideTheUnseen(map, state, played);
+            rows += played.Playbacks.Sum(playback => PlaybackKnowledge.Check(map, state, played, playback));
+            passengers += played.FullPlayback?.Moves.Count(move => move.Carrier is not null) ?? 0;
         }
 
         Assert.True(losses > 20, $"Only {losses} units were lost, so the turns are not crowded.");
         Assert.True(boardings >= 5, $"Only {boardings} boarding orders were kept, so the turns do not test boarding.");
+        Assert.True(rows > 20 && passengers > 0, $"Only {rows} playback rows of other owners and {passengers} moves of cargo, so the turns do not test what a playback hides.");
     }
 
     /// <summary>A refusal does not change with what the seat cannot see.</summary>

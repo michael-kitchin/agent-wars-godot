@@ -44,7 +44,13 @@ The reference's WEGO turn already suits networking: everyone commits, the engine
 1. **Planning.** Each human plans in their own client against their own view. AI consultations run on the host at the same time.
 2. **Ready.** Each human marks Ready and may take it back until the turn resolves. Each client shows who is still planning, human or AI.
 3. **Resolve.** The first turn does not resolve until every human seat has been claimed once, so the turns do not run out before anyone joins. After that, when every human seat is Ready and every AI consultation has settled or timed out, the host resolves the turn.
-4. **Playback.** Each client plays back the resolution as its seat saw it.
+4. **Playback.** Each client plays back the resolution as its seat saw it. The host sends each seated client one `turnPlayed` message for the turn, built for that seat. The new view can arrive before it on a slow connection, and the client then holds the view until the playback is there. A move's two ends are each judged by what the seat saw at that time, the hex it saw before the turn for the start and the hex it sees after for the end, so a hex that comes into sight only afterwards does not tell who stood there. Fire and flights are judged by what the seat saw before the turn. A shot from a hex the seat did not see has no origin and no owner, and all such shots at one hex are one row, so their number is not told. A striker's attack die is sent only with its flight's origin or to its owner. A seat's own return fire at an attacker it did not see is not sent. Missile launches show no origin to other owners. The losses are the ones in the seat's combat report, grouped by the stage that ended with them.
+
+   Cargo has a move of its own beside its carrier's, because the view shows it as a unit too. Only its owner, and an observer of every side, is told that it rode along. A unit that goes ashore from a hidden ship has a move with no start, so it does not tell where the ship is. Infantry that was dropped and moved on in the same turn starts its move on the drop's target, so that start is sent only when the target was in sight before the turn. Neutral's transports follow the same rules as any other side's.
+
+   What an AI commander's operations do after the resolution, such as boarding a ship, going off one or taking a new standing order, moves no unit to another hex. It isn't part of the playback and shows in the next view.
+
+   The playback is a description for the eye: the state in the next `seatView` stays the truth.
 
 **Vacant human seats.** A human seat whose player has disconnected runs on its standing orders, like an AI seat whose consultation timed out, so the match does not stall. That is the default, with no pause.
 
@@ -153,7 +159,7 @@ The reference assumes one human everywhere: `HUMAN_SEAT_ID` appears in 103 of it
 - **Seats keep the order the host gives.** The reference moves its one human to the front. A match that lists its one human first, as the reference always does, gives the same seats in both, and only such a match can be compared with a recording.
 - **Codes follow the kinds.** Humans are `h1` to `h6` and AIs are `a1` to `a6`, each numbered in seat order, so a match with several humans has `h1`, `a1`, `h2`.
 - **An unknown home is refused on every map.** The reference quietly picks another home on the global map, and refuses on a regional map. A home that another seat has taken is refused on both.
-- **A seat with no home named takes the first home that no earlier seat holds.** Antarctica comes last, because it has no cities and its seat would be knocked out on turn 1. The reference leaves it out too when a match starts without chosen homes. A seat may still name it.
+- **A seat with no home named takes the first home that no earlier seat holds.** Antarctica, Micronesia and Polynesia come last, because their hexes hold no urban cell and a seat there would be knocked out on turn 1. The reference leaves Antarctica out too when a match starts without chosen homes, and its new-game screen draws random homes. The port's new-game screen skips the three for its first homes, for Add another opponent and for the randomize button, and lists them in every home dropdown. A seat may still name any of them. No regional map has such a home.
 
 ### Fog of War and Views
 
@@ -170,8 +176,10 @@ A hex that the seat has not explored and that is in no home region has no contro
 **What a view holds.** `MatchViewProjection` lists each member on purpose:
 
 - **Public:** the map, turn, phase, settings and result, each seat's kind, nickname, code, home, knockout and place, the controller of every home-region hex and, in a match with a turn limit, each side's count of city hexes.
-- **The seat's own:** units (with the carrier of a passenger), standing orders of units that still exist, queues, stored points, credits, hire orders and last report.
-- **From its perspective:** other units on visible hexes (ID, owner, hex, display number, never a carrier), the controllers and fortified counts it may know, the current counts of damaged hexes it has explored, and its hex and unit intel.
+- **The seat's own:** units (with the carrier of a passenger, the birth hex and the code of the origin flag), standing orders of units that still exist, queues, stored points, credits, hire orders and last report.
+- **From its perspective:** other units on visible hexes (ID, owner, hex, display number and the code of the origin flag, never a carrier), the controllers and fortified counts it may know, the current counts of damaged hexes it has explored, and its hex and unit intel.
+
+The origin flag code of a unit is its subdivision code, or else its country code. A seat that sees a unit learns that code and never the unit's birth hex, birth terrain or area name, because a birth hex would tell a player more than the flag does. A seat's own units carry the code too, because the birth area is picked inside the hex with the match seed and the client cannot work it out.
 
 With fog off a view holds every unit, controller, fortified count and damaged hex, and no intel. A view never holds the seed, or another seat's orders, queues, points, credits, hires, sequences or intel. A knocked-out seat gets the same projection, which is the Own view default below.
 
@@ -202,7 +210,7 @@ A seat that is knocked out this turn still gets this turn's report.
 
 Every seat, human or AI, can load land units in two ways:
 
-- **A cargo slot edit** loads a unit into a slot of a ship or an air unit, or unloads the slot, at once during planning. Only its own seat gets a new view, where `OwnUnit.Carrier` shows the result. No other seat's view ever shows a carrier.
+- **A cargo slot edit** loads a unit into a slot of a ship or an air unit, or unloads the slot, at once during planning. Only its own seat gets a new view, where `OwnUnit.Carrier` shows the result. No other seat's view or playback ever shows a carrier.
 - **A boarding order** is part of the plan that Ready commits, and is applied when the turn opens.
 
 In the reference, only the human edits slots and only the AI commanders give boarding orders.
@@ -288,6 +296,12 @@ The second is Knocked-out players can message:
 Neither option opens other people's direct messages. Those stay private, as in Messages above.
 
 Once no other human is playing, a knocked-out human observes every side and can't send messages, as in the reference.
+
+**Observing, as built.** An observer is a client that watches and gives no orders. It sends an `observe` request, which names one seat to watch as, or none for every side. The host refuses it while any human seat is still playing, vacant seats included. It is also refused for a seat that does not exist or is out. The client of a knocked-out human may observe, and then gets observer views instead of its seat's view. A second request changes the view at once and keeps what the observer already asked for this turn.
+
+While no human is playing and somebody observes, a turn resolves only after every AI consultation has settled and every observer has asked for it, with the same Ready request that a seat uses, for the current turn and with empty orders. An observer may look, change its view and ask while the commanders still think, and it takes the ask back with Unready. A match can be created to wait for an observer: while no human is playing, no turn resolves until an observer is there and asks, and a dropped observer does not set it running. The client's own matches use this, and the console runner does not, so its matches run as they did before.
+
+An observer gets the playback of every side, or that of the seat it watches as. If that seat is knocked out, the observer goes back to every side before that turn's playback and view are sent, so both are those of every side. At the end the observer gets one final message with the view it watches, which says whether it is an observer's and whose.
 
 ### The End of a Match
 

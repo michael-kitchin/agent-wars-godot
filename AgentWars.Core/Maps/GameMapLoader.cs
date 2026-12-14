@@ -66,6 +66,42 @@ public static class GameMapLoader
     }
 
 
+    /// <summary>Reads what the new-game screen needs about a map, without loading it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads only the region's manifest, or only the strategic naming pack for the global map, so the screen can list every map and its homes quickly.</para>
+    /// <para>When to use: Before a map is chosen.</para>
+    /// <para>Expected outcome: The same homes in the same order as the loaded map's.</para>
+    /// <para>Exceptions: <see cref="ArgumentException"/> when the ID is not a map. <see cref="InvalidDataException"/> when the pack is missing, damaged or fails a check.</para>
+    /// </remarks>
+    /// <param name="packFolder">The folder that holds the global packs and a <c>regions</c> folder.</param>
+    /// <param name="mapId">The map ID.</param>
+    public static MapSummary ReadSummary(string packFolder, string mapId)
+    {
+        MapResolutions resolutions = MapCatalog.TryGetResolutions(mapId)
+            ?? throw new ArgumentException($"'{mapId}' is not a map.", nameof(mapId));
+        GameLog.Debug("Reading the summary of {0}", mapId);
+        if (string.Equals(mapId, MapCatalog.GlobalId, StringComparison.Ordinal))
+        {
+            NamingPackJson naming = ReadNaming(PackPaths.StrategicNaming(packFolder, mapId), $"{mapId} strategic naming", resolutions.Strategic);
+            return Summary(MapCatalog.Global, HomeRegions.ForGlobal(naming));
+        }
+
+        RegionManifest manifest = RegionManifestReader.Read(PackPaths.Manifest(packFolder, mapId));
+        return Summary(manifest.ToProfile(), HomeRegions.ForRegion(manifest));
+    }
+
+    /// <summary>Makes a summary from a profile and its homes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The global map and a region build their summaries the same way once their homes are read.</para>
+    /// <para>When to use: By <see cref="ReadSummary"/>.</para>
+    /// <para>Expected outcome: The summary.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="profile">The map's profile.</param>
+    /// <param name="homes">The homes, in order.</param>
+    private static MapSummary Summary(MapProfile profile, ImmutableArray<HomeRegion> homes) =>
+        new(profile.Id, profile.DisplayName, profile.MaxSides, [.. homes.Select(home => new HomeSummary(home.Id, home.DisplayName))]);
+
     /// <summary>Loads a map by ID.</summary>
     /// <remarks>
     /// <para>Purpose: Reads the packs under the pack folder, checks them, and builds the map.</para>

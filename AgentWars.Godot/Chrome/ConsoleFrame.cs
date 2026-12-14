@@ -1,0 +1,292 @@
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Style;
+using Godot;
+
+namespace AgentWars.Godot.Chrome;
+
+/// <summary>The console that docks on the right.</summary>
+/// <remarks>
+/// <para>Purpose: A rail of tab buttons with a panel beside it, and a footer that holds the commander status, the observer's checkbox and Ready. It starts folded. Only the Orders tab works, and while observing it shows a note in place of the list; the others are shown disabled. Which tab opens and when it folds is decided by <see cref="ConsoleState"/>.</para>
+/// <para>When to use: Add it to the interface, call <see cref="Show"/> when the view changes.</para>
+/// <para>Expected outcome: The panel shows how many orders are queued and what the commanders are doing.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed partial class ConsoleFrame : HBoxContainer
+{
+    /// <summary>The width of the panel beside the rail, as the reference's.</summary>
+    private const float ContentWidth = 320f;
+
+    /// <summary>The width of the tab rail.</summary>
+    private const float RailWidth = 56f;
+
+    /// <summary>The state.</summary>
+    private ConsoleState _state = ConsoleState.Start;
+
+    /// <summary>Whether this client observes.</summary>
+    private bool _observing;
+
+    /// <summary>The panel beside the rail.</summary>
+    private readonly PanelContainer _panel = new() { CustomMinimumSize = new Vector2(ContentWidth, 0f), Visible = false };
+
+    /// <summary>The panel's title.</summary>
+    private readonly Label _title = new();
+
+    /// <summary>The panel's first line.</summary>
+    private readonly Label _subtitle = new();
+
+    /// <summary>The panel's commander line.</summary>
+    private readonly Label _commanders = new();
+
+    /// <summary>The footer under the content.</summary>
+    private readonly VBoxContainer _footer = new();
+
+    /// <summary>The rail's buttons.</summary>
+    private readonly VBoxContainer _rail = new();
+
+    /// <summary>The room at the rail's foot that holds Ready while the console is folded.</summary>
+    private readonly MarginContainer _railFoot = new();
+
+    /// <summary>The count on the Orders tab.</summary>
+    private readonly Label _count = new() { Name = "OrdersCount", Visible = false };
+
+    /// <summary>The list of queued orders.</summary>
+    private readonly OrdersTab _orders = new() { Name = "OrdersTab" };
+
+    /// <summary>The sentence that stands in for the list while observing.</summary>
+    private readonly Label _observeNote = new() { Name = "ObserveNote", Text = "Nothing to order while observing.", Visible = false };
+
+    /// <summary>The checkbox that starts each turn by itself, shown only while observing.</summary>
+    /// <remarks>
+    /// <para>Purpose: With it ticked, the next turn starts once every commander is ready and playback is over.</para>
+    /// <para>When to use: Read each frame while observing.</para>
+    /// <para>Expected outcome: Unticked at first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CheckBox AutoAdvance { get; } = new()
+    {
+        Text = "Start the next turn when every commander is ready",
+        Name = "AutoAdvance",
+        FocusMode = FocusModeEnum.None,
+        AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        Visible = false,
+    };
+
+    /// <summary>The Ready button.</summary>
+    /// <remarks>
+    /// <para>Purpose: The game client listens to its presses. It sits in the footer, and at the rail's foot while folded.</para>
+    /// <para>When to use: After the frame is built.</para>
+    /// <para>Expected outcome: The one button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ReadyButton ReadyControl { get; } = new() { Name = "Ready" };
+
+    /// <summary>Docks the console and builds the panel.</summary>
+    /// <remarks>
+    /// <para>Purpose: Anchors to the right edge below the top bar and stops mouse input, so a click on it never reaches the map.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: A folded rail.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Ready()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.RightWide);
+        OffsetTop = TopBar.BarHeight;
+        GrowHorizontal = GrowDirection.Begin;
+        MouseFilter = MouseFilterEnum.Stop;
+        AddThemeConstantOverride("separation", 0);
+        _title.AddThemeFontSizeOverride("font_size", 15);
+        _subtitle.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        _title.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        _subtitle.AddThemeFontSizeOverride("font_size", 12);
+        _subtitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _subtitle.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        var header = new HBoxContainer { CustomMinimumSize = new Vector2(0f, 48f), Alignment = BoxContainer.AlignmentMode.Begin };
+        header.AddThemeConstantOverride("separation", 10);
+        header.AddChild(_title);
+        header.AddChild(_subtitle);
+        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _orders.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        scroll.AddChild(_orders);
+        _observeNote.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        _footer.AddThemeConstantOverride("separation", 6);
+        _footer.AddChild(_commanders);
+        _footer.AddChild(AutoAdvance);
+        _footer.AddChild(ReadyControl);
+        var footerBox = new PanelContainer();
+        footerBox.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), ContentMarginLeft = 12f, ContentMarginRight = 12f, ContentMarginTop = 10f, ContentMarginBottom = 10f, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthTop = 1 });
+        footerBox.AddChild(_footer);
+        _commanders.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var content = new VBoxContainer();
+        content.AddThemeConstantOverride("separation", 0);
+        var headerMargin = new PanelContainer();
+        headerMargin.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Colors.Transparent, ContentMarginLeft = 16f, ContentMarginRight = 16f, BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1 });
+        headerMargin.AddChild(header);
+        content.AddChild(headerMargin);
+        var body = new MarginContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        body.AddThemeConstantOverride("margin_left", 16);
+        body.AddThemeConstantOverride("margin_right", 16);
+        body.AddThemeConstantOverride("margin_top", 16);
+        var bodyColumn = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        bodyColumn.AddChild(_observeNote);
+        scroll.SizeFlagsVertical = SizeFlags.ExpandFill;
+        bodyColumn.AddChild(scroll);
+        body.AddChild(bodyColumn);
+        content.AddChild(body);
+        content.AddChild(footerBox);
+        var flat = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthLeft = 1 };
+        _panel.AddThemeStyleboxOverride("panel", flat);
+        _panel.AddChild(content);
+        AddChild(_panel);
+        var rail = new PanelContainer { CustomMinimumSize = new Vector2(RailWidth, 0f) };
+        rail.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Rail), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthLeft = 1 });
+        var railColumn = new VBoxContainer();
+        railColumn.AddThemeConstantOverride("separation", 0);
+        _rail.AddThemeConstantOverride("separation", 0);
+        railColumn.AddChild(_rail);
+        railColumn.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill });
+        _railFoot.AddThemeConstantOverride("margin_left", 6);
+        _railFoot.AddThemeConstantOverride("margin_right", 6);
+        _railFoot.AddThemeConstantOverride("margin_bottom", 8);
+        railColumn.AddChild(_railFoot);
+        rail.AddChild(railColumn);
+        AddChild(rail);
+        foreach (ConsoleTab tab in Enum.GetValues<ConsoleTab>())
+        {
+            var button = new Button
+            {
+                Text = tab.ToString(),
+                Icon = ChromeIcons.ForTab(tab),
+                IconAlignment = HorizontalAlignment.Center,
+                VerticalIconAlignment = VerticalAlignment.Top,
+                CustomMinimumSize = new Vector2(RailWidth, 58f),
+                Name = tab.ToString(),
+                FocusMode = FocusModeEnum.None,
+            };
+            button.AddThemeFontSizeOverride("font_size", 9);
+            button.AddThemeConstantOverride("icon_max_width", 18);
+            button.AddThemeConstantOverride("h_separation", 0);
+            button.AddThemeStyleboxOverride("normal", RailBox(ChromeColors.Rail, false));
+            button.AddThemeStyleboxOverride("hover", RailBox(ChromeColors.Raised, false));
+            button.AddThemeStyleboxOverride("pressed", RailBox(ChromeColors.Panel, true));
+            button.AddThemeStyleboxOverride("hover_pressed", RailBox(ChromeColors.Panel, true));
+            button.AddThemeStyleboxOverride("disabled", RailBox(ChromeColors.Rail, false));
+            button.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            button.AddThemeColorOverride("font_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));
+            foreach (string state in new[] { "icon_normal_color", "icon_focus_color" })
+            {
+                button.AddThemeColorOverride(state, ChromeTheme.ToColor(ChromeColors.MutedText));
+            }
+
+            foreach (string state in new[] { "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color" })
+            {
+                button.AddThemeColorOverride(state, ChromeTheme.ToColor(ChromeColors.Text));
+            }
+
+            button.AddThemeColorOverride("icon_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));
+            button.Pressed += () =>
+            {
+                _state = _state.Click(tab);
+                Refresh();
+            };
+            _rail.AddChild(button);
+            _rail.AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore });
+            if (tab == ConsoleTab.Orders)
+            {
+                _count.CustomMinimumSize = new Vector2(16f, 16f);
+                _count.HorizontalAlignment = HorizontalAlignment.Center;
+                _count.AddThemeFontSizeOverride("font_size", 10);
+                _count.AddThemeStyleboxOverride("normal", RailBox(ChromeColors.Attack, false, 8));
+                _count.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
+                _count.Position = new Vector2(RailWidth - 22f, 4f);
+                _count.MouseFilter = MouseFilterEnum.Ignore;
+                button.AddChild(_count);
+            }
+        }
+
+        Refresh();
+    }
+
+    /// <summary>Makes the box of a rail tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: A flat tab with an optional line along its outer edge for the chosen one.</para>
+    /// <para>When to use: By <see cref="_Ready"/>.</para>
+    /// <para>Expected outcome: A stylebox.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fill">The fill.</param>
+    /// <param name="edge">The width of the light line on the left.</param>
+    /// <param name="radius">The corner radius.</param>
+    private static StyleBoxFlat RailBox(RgbColor fill, bool selected, int radius = 0)
+    {
+        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(fill), BorderColor = ChromeTheme.ToColor(selected ? ChromeColors.Accent : ChromeColors.Divider), BorderWidthRight = selected ? 3 : 0, ContentMarginLeft = 0f, ContentMarginRight = 0f, ContentMarginTop = 6f, ContentMarginBottom = 4f };
+        box.SetCornerRadiusAll(radius);
+        return box;
+    }
+
+    /// <summary>The list of queued orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chrome fills it and listens to its presses.</para>
+    /// <para>When to use: Read once after the frame is built.</para>
+    /// <para>Expected outcome: The Orders tab's list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public OrdersTab Orders => _orders;
+
+    /// <summary>Shows what a view says.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sets the texts of the Orders tab and which tabs are enabled.</para>
+    /// <para>When to use: When a view or a seat's status arrives.</para>
+    /// <para>Expected outcome: The panel shows the queued count and the commanders' status.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="observing">Whether this client observes.</param>
+    /// <param name="queued">How many orders are queued.</param>
+    /// <param name="turn">The turn number.</param>
+    /// <param name="ready">How many commanders are ready.</param>
+    /// <param name="active">How many commanders are active.</param>
+    public void Show(bool observing, int queued, int turn, int ready, int active)
+    {
+        _observing = observing;
+        _title.Text = "Orders";
+        _subtitle.Text = ConsoleState.OrdersSubtitle(queued, turn);
+        _commanders.Text = ConsoleState.CommanderStatus(ready, active, observing);
+        _count.Text = queued.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        _count.Visible = queued > 0;
+        AutoAdvance.Visible = observing;
+        _observeNote.Visible = observing;
+        _orders.GetParent<Control>().Visible = !observing;
+        Refresh();
+    }
+
+    /// <summary>Applies the state to the controls.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows or hides the panel and enables or disables the tabs.</para>
+    /// <para>When to use: After a click or a view.</para>
+    /// <para>Expected outcome: The controls match the state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void Refresh()
+    {
+        _panel.Visible = !_state.IsFolded;
+        ReadyControl.SetFolded(_state.IsFolded);
+        Node? holder = ReadyControl.GetParent();
+        Node target = _state.IsFolded ? _railFoot : _footer;
+        if (holder != target)
+        {
+            holder?.RemoveChild(ReadyControl);
+            target.AddChild(ReadyControl);
+        }
+
+        foreach (Node child in _rail.GetChildren())
+        {
+            if (child is Button button && Enum.TryParse(button.Name.ToString(), out ConsoleTab tab))
+            {
+                button.Disabled = !ConsoleState.IsEnabled(tab);
+                button.ButtonPressed = !_state.IsFolded && _state.Selected == tab;
+                button.ToggleMode = true;
+                button.Modulate = button.Disabled ? new Color(1f, 1f, 1f, 0.6f) : Colors.White;
+            }
+        }
+    }
+}

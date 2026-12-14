@@ -115,15 +115,21 @@ public static class StrategicTurn
         ImmutableArray<SeatId> active = [.. finished.Seats.Where(seat => seat.IsActive && extras.LedSeats.Contains(seat.Id)).Select(seat => seat.Id)];
         Dictionary<SeatId, ImmutableArray<UnitId>> contacts = active.ToDictionary(seat => seat, seat => IntelRefresh.NewContacts(map, finished, seat));
         MatchState known = OperationTurnFlow.AdvanceAfterTurn(map, IntelRefresh.Apply(map, finished, ledger.Traversed), extras.LedSeats);
-        ImmutableArray<TurnReport> reports = Reports(map, known, new TurnParts(built, deserted, hires, changes, [.. known.Seats.Select(seat => (seat.Id, CombatReports.For(map, ledger, fortifications, resolving, known, seat.Id)))]));
+        ImmutableArray<(SeatId Seat, CombatReport Report)> combat = [.. known.Seats.Select(seat => (seat.Id, CombatReports.For(map, ledger, fortifications, resolving, known, seat.Id)))];
+        ImmutableArray<TurnReport> reports = Reports(map, known, new TurnParts(built, deserted, hires, changes, combat));
         MatchState reported = known with { Seats = [.. known.Seats.Select(seat => seat with { LastTurn = reports.FirstOrDefault(report => report.Seat == seat.Id) })] };
+        var result = new TurnResult(reported, reports)
+        {
+            Playbacks = [.. combat.Select(row => new SeatPlayback(row.Seat, TurnPlaybacks.For(map, ledger, resolving, known, row.Seat, row.Report)))],
+            FullPlayback = TurnPlaybacks.Full(ledger, resolving),
+        };
         if (active.IsEmpty)
         {
-            return new TurnResult(reported, reports);
+            return result;
         }
 
         (TurnFacts facts, TurnLossFacts loss) = TurnAftermath.Gather(ledger, resolving, merged, changes, active);
-        return new TurnResult(TurnMemoryWrites.Write(reported, resolving.TurnNumber, loss, contacts), reports) { Facts = facts };
+        return result with { State = TurnMemoryWrites.Write(reported, resolving.TurnNumber, loss, contacts), Facts = facts };
     }
 
     /// <summary>Builds the report of each seat.</summary>

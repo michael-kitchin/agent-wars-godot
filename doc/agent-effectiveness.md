@@ -203,3 +203,28 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Reading a reply, applying it and building its orders | Not recorded | Not recorded | Not recorded | Not recorded | |
 | The decision to consult and the consultation loop | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Model-led seats in the host and the console options | Not recorded | Not recorded | Not recorded | Not recorded | |
+
+## G4.1 Playable Map
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Style guide, shared UX documents and element documents | 0 | 0 | 0 | 0 | |
+| Flag pictures | 3 | 2 | 0 | 0 | |
+| Birth hexes and flag codes in seat views | 1 | 0 | 0 | 0 | |
+| What a seat may watch of a turn, and the playback message | 3 | 0 | 0 | 0 | |
+| The observer role | 3 | 0 | 0 | 0 | |
+| Starting and talking to a local match | 1 | 0 | 0 | 0 | |
+| Hex codes and the seat and interface colors | 2 | 0 | 0 | 0 | |
+| Side names, unit piles, marks, last-seen markers and camera framing | 2 | 0 | 0 | 0 | |
+| Faster terrain build, measured | 3 | 0 | 0 | 0 | |
+| Order checks and drafts in the client | 3 | 0 | 0 | 0 | |
+| Panel, console, top bar and new-game models | 2 | 0 | 0 | 0 | |
+| The playback timeline | 3 | 1 | 0 | 0 | |
+| Cargo, landings and Neutral transports in playback | 0 | 0 | 0 | 0 | |
+| Order lines, reach outlines and drafts on the map | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Play back each resolved turn on the map | 3 | 0 | 0 | 0 | |
+| The minimap and the relief setting | 3 | 0 | 0 | 0 | |
+| Airport, seaport and city marks as the reference draws them | 4 | 0 | 0 | 0 | |
+| Observe, knocked out and the end of a match | 4 | 0 | 0 | 0 | |
+| Removing the map proof's test panel and measuring a real match | 4 | 0 | 0 | 0 | |
+| The playable client in the documents | 0 | 0 | 0 | 0 | |

@@ -1,0 +1,187 @@
+using AgentWars.Core.Edits;
+using AgentWars.Core.Logging;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Orders;
+using AgentWars.Core.Seats;
+using AgentWars.Host.Clients;
+using AgentWars.Host.Runner;
+
+namespace AgentWars.Godot.Play;
+
+/// <summary>One match that this client hosts and plays in its own process.</summary>
+/// <remarks>
+/// <para>Purpose: Owns the <see cref="LocalMatch"/> and the <see cref="SeatClient"/> that talks to it, so no widget touches either. Requests go out from the thread pool and never block a frame. Updates are read from the main thread only.</para>
+/// <para>When to use: Started by the game client after the map has loaded, and closed on every way back to the new-game screen or on exit.</para>
+/// <para>Expected outcome: The first update is the opening view. A failed send is logged once and shows up as a closed connection.</para>
+/// <para>Exceptions: None from the members. <see cref="StartAsync"/> throws what <see cref="LocalMatch.StartAsync"/> throws.</para>
+/// </remarks>
+internal sealed class MatchSession
+{
+    /// <summary>The running match.</summary>
+    private readonly LocalMatch _match;
+
+    /// <summary>The client that pairs views with playbacks.</summary>
+    private readonly SeatClient _client;
+
+    /// <summary>Whether <see cref="Close"/> was called.</summary>
+    private int _closed;
+
+    /// <summary>Wraps a started match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Joins the match and its client.</para>
+    /// <para>When to use: By <see cref="StartAsync"/>.</para>
+    /// <para>Expected outcome: A session.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="match">The match.</param>
+    /// <param name="client">The client.</param>
+    private MatchSession(LocalMatch match, SeatClient client)
+    {
+        _match = match;
+        _client = client;
+    }
+
+    /// <summary>Starts a match and takes the human seat, or observes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client's one way to begin a match. It shares the map that the caller has loaded.</para>
+    /// <para>When to use: On a worker thread, after the map and its terrain are ready.</para>
+    /// <para>Expected outcome: A session whose first update is on its way.</para>
+    /// <para>Exceptions: Whatever <see cref="LocalMatch.StartAsync"/> throws, such as an argument exception for two humans.</para>
+    /// </remarks>
+    /// <param name="request">The seats, the seed and the match folder.</param>
+    /// <param name="map">The loaded map.</param>
+    /// <param name="observe">Whether every seat is scripted and this client only watches.</param>
+    /// <param name="cancellationToken">Cancels the start.</param>
+    public static async Task<MatchSession> StartAsync(LocalMatchRequest request, GameMap map, bool observe, CancellationToken cancellationToken)
+    {
+        LocalMatch match = await LocalMatch.StartAsync(request, map, cancellationToken).ConfigureAwait(false);
+        var client = new SeatClient(match.Client);
+        try
+        {
+            if (observe)
+            {
+                await client.ObserveAsync(null).ConfigureAwait(false);
+            }
+            else
+            {
+                await client.ClaimAsync(new SeatId(1)).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            await client.DisposeAsync().ConfigureAwait(false);
+            await match.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+
+        return new MatchSession(match, client);
+    }
+
+    /// <summary>Takes the next update without waiting.</summary>
+    /// <remarks>
+    /// <para>Purpose: The main thread reads at most one update a frame, or all that are waiting when nothing plays.</para>
+    /// <para>When to use: From <c>_Process</c>.</para>
+    /// <para>Expected outcome: True with an update, or false when none is waiting.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="update">The update.</param>
+    public bool TryRead(out ClientUpdate? update) => _client.TryRead(out update);
+
+    /// <summary>Sends Ready with a seat's orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host judges the orders and answers with a refusal or a new view.</para>
+    /// <para>When to use: When the player presses Ready, or an observer asks for the next turn.</para>
+    /// <para>Expected outcome: The request is on its way.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn the orders are for.</param>
+    /// <param name="orders">The drafts.</param>
+    public void Ready(int turnNumber, OrderSet orders) => Send(() => _client.ReadyAsync(turnNumber, orders));
+
+    /// <summary>Takes Ready back.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the player edit again.</para>
+    /// <para>When to use: When the player presses Un-ready.</para>
+    /// <para>Expected outcome: The request is on its way.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn.</param>
+    public void Unready(int turnNumber) => Send(() => _client.UnreadyAsync(turnNumber));
+
+    /// <summary>Sends one edit of the seat's orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: A march goes to the host at once as a standing order.</para>
+    /// <para>When to use: When a march is given or cancelled.</para>
+    /// <para>Expected outcome: The request is on its way.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn.</param>
+    /// <param name="edit">The edit.</param>
+    public void Edit(int turnNumber, SeatEdit edit) => Send(() => _client.EditAsync(turnNumber, edit));
+
+    /// <summary>Asks to observe, from every side or from one seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: View as in the top bar, and Watch the rest after a knockout.</para>
+    /// <para>When to use: When the player picks a view while observing.</para>
+    /// <para>Expected outcome: The request is on its way.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="viewAs">The seat to look at, or null for every side.</param>
+    public void Observe(SeatId? viewAs) => Send(() => _client.ObserveAsync(viewAs));
+
+    /// <summary>Stops the match and frees what it holds, without blocking the caller.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaving a match or closing the window must not freeze the window.</para>
+    /// <para>When to use: On every way back to the new-game screen and on exit.</para>
+    /// <para>Expected outcome: The client and the match are disposed on the thread pool. A second call does nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Close()
+    {
+        if (Interlocked.Exchange(ref _closed, 1) != 0)
+        {
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await _client.DisposeAsync().ConfigureAwait(false);
+                await _match.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OutOfMemoryException)
+            {
+                GameLog.Error(exception, "Closing the match failed");
+            }
+        });
+    }
+
+    /// <summary>Runs a send on the thread pool and logs a failure once.</summary>
+    /// <remarks>
+    /// <para>Purpose: A request must never block a frame or throw into the scene.</para>
+    /// <para>When to use: By the request methods.</para>
+    /// <para>Expected outcome: The send starts. A failure is logged, and the client reports a closed connection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="send">The send.</param>
+    private void Send(Func<Task> send)
+    {
+        if (Volatile.Read(ref _closed) != 0)
+        {
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await send().ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OutOfMemoryException)
+            {
+                GameLog.Error(exception, "A request to the match failed");
+            }
+        });
+    }
+}

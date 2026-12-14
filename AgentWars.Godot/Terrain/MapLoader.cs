@@ -4,6 +4,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Terrain;
+using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
@@ -42,14 +43,18 @@ internal static class MapLoader
     /// <param name="options">The launch options.</param>
     /// <param name="gate">The gate for engine calls.</param>
     /// <param name="cancellation">The cancellation of the work.</param>
-    public static LoadedMap? Load(string packFolder, MapLaunchOptions options, EngineGate gate, CancellationToken cancellation)
+    /// <param name="proof">Whether to add the made-up coins and route of the map proof. A match passes false.</param>
+    /// <param name="step">Told the step that the load has reached, or null.</param>
+    public static LoadedMap? Load(string packFolder, MapLaunchOptions options, EngineGate gate, CancellationToken cancellation, bool proof = true, Action<string>? step = null)
     {
         var clock = Stopwatch.StartNew();
+        step?.Invoke("Reading the map data");
         GameMap map = GameMapLoader.Load(packFolder, options.MapId);
         long mapMilliseconds = clock.ElapsedMilliseconds;
         ElevationPack pack = ElevationPack.Open(packFolder, options.MapId);
         try
         {
+            step?.Invoke("Building the terrain");
             IMapProjection projection = new MillerProjection();
             SurfaceFrame frame = SurfaceFrames.ForMap(map, projection, pack.Manifest.StrategicZoom);
             int resolution = map.Profile.Resolutions.Strategic;
@@ -67,9 +72,18 @@ internal static class MapLoader
             }
 
             GameLog.Info("Map {0} loaded: map data {1} ms, surface {2} ms, ground and images {3} ms, {4} by {5} texels", options.MapId, mapMilliseconds, surfaceMilliseconds - mapMilliseconds, clock.ElapsedMilliseconds - surfaceMilliseconds, frame.Columns, frame.Rows);
-            var board = SampleBoard.Create(map);
             ImmutableArray<HexCell> forests = [.. map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Forest).Select(hex => hex.Cell)];
-            var content = new SceneContent(ground, images, selected => board.Looks(surface.Cells, selected), board.Coins, board.SideColors, forests, board.Route, cell => CellDescription.Describe(map, surface, cell), resolution, false);
+            SceneContent content;
+            if (proof)
+            {
+                var board = SampleBoard.Create(map);
+                content = new SceneContent(ground, images, selected => board.Looks(surface.Cells, selected), new ProofContent(board.Coins, board.SideColors, board.Route), forests, [.. board.Coins.Select(coin => coin.Cell)], cell => CellDescription.Describe(map, surface, cell), resolution, false);
+            }
+            else
+            {
+                content = new SceneContent(ground, images, selected => UnknownLooks(surface.Cells, selected), null, forests, forests, cell => CellDescription.Describe(map, surface, cell), resolution, false);
+            }
+
             return new LoadedMap(map, pack, content);
         }
         catch
@@ -78,6 +92,18 @@ internal static class MapLoader
             throw;
         }
     }
+
+    /// <summary>Gives every cell the look of a hex that the seat has not explored.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map of a match before its first view arrives. The client does not know yet what its seat may see, so it shows no terrain.</para>
+    /// <para>When to use: For the looks of a match's content.</para>
+    /// <para>Expected outcome: One look for each cell, with the unexplored ground.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The cells of the surface.</param>
+    /// <param name="selected">The selected cell, or null.</param>
+    private static ImmutableArray<CellLook> UnknownLooks(ImmutableArray<HexCell> cells, HexCell? selected) =>
+        [.. cells.Select(cell => new CellLook(TerrainPalette.Unexplored, default, false, false, selected == cell))];
 
     /// <summary>Turns a relief name into the setting.</summary>
     /// <remarks>

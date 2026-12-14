@@ -41,7 +41,7 @@ internal static class TurnAftermath
         GameLog.Debug("Gathering the facts of turn {0}", resolving.TurnNumber);
         HashSet<UnitId> lostDrops = [.. ledger.Drops.Where(drop => !drop.ReturnsToBase).Select(drop => drop.Unit)];
         (ImmutableArray<UnitLoss> normal, ImmutableArray<UnitLoss> carriers, ImmutableArray<UnitLoss> cargo) = Split(ledger, lostDrops);
-        ImmutableArray<StrikeMove> strikes = [.. ledger.StrikeFlights.Select(flight => new StrikeMove(flight.Unit, flight.Owner, flight.Unit.Type, flight.Target, flight.Returned))];
+        ImmutableArray<StrikeMove> strikes = [.. ledger.Flights.Where(flight => flight.AttackDie is not null).Select(flight => new StrikeMove(flight.Unit, flight.Owner, flight.Unit.Type, flight.To, flight.Returns))];
         ImmutableArray<StrikeMove> drops = [.. ledger.Drops.Select(drop => new StrikeMove(drop.Unit, drop.Owner, UnitType.Air, drop.Target, drop.ReturnsToBase))];
         TurnLossFacts loss = new()
         {

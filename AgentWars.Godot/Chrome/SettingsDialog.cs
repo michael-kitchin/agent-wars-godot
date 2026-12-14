@@ -1,0 +1,158 @@
+using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Surface;
+using Godot;
+
+namespace AgentWars.Godot.Chrome;
+
+/// <summary>The Settings dialog, with the Relief exaggeration choice.</summary>
+/// <remarks>
+/// <para>Purpose: Lets the player choose Off, Default or High at any time in a match. It is a display setting of this client.</para>
+/// <para>When to use: The top bar's Settings button toggles it, and Escape closes it before anything else.</para>
+/// <para>Expected outcome: A choice is applied at once through <see cref="ReliefChosen"/>.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed partial class SettingsDialog : Control
+{
+    /// <summary>The choice list.</summary>
+    private readonly OptionButton _relief = new() { Name = "Relief" };
+
+    /// <summary>Raised when the player picks a relief value.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client applies and saves it.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised only for a pick by the player.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<ReliefExaggeration>? ReliefChosen;
+
+    /// <summary>Builds the dialog, closed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lays out the title, the choice and the close control.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: A hidden dialog in the middle of the window, over a 55% backdrop. A click on the backdrop closes it, as in the reference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Ready()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        MouseFilter = MouseFilterEnum.Stop;
+        Visible = false;
+        var backdrop = new ColorRect { Color = new Color(0f, 0f, 0f, 0.55f), MouseFilter = MouseFilterEnum.Stop };
+        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        backdrop.GuiInput += @event =>
+        {
+            if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            {
+                Visible = false;
+            }
+        };
+        AddChild(backdrop);
+        var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
+        center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(center);
+        var panel = new PanelContainer { CustomMinimumSize = new Vector2(380f, 0f) };
+        var frame = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 18f, ContentMarginRight = 18f, ContentMarginTop = 14f, ContentMarginBottom = 18f };
+        frame.SetBorderWidthAll(1);
+        frame.SetCornerRadiusAll(6);
+        frame.ShadowColor = new Color(0f, 0f, 0f, 0.35f);
+        frame.ShadowSize = 12;
+        frame.ShadowOffset = new Vector2(0f, 8f);
+        panel.AddThemeStyleboxOverride("panel", frame);
+        center.AddChild(panel);
+        var content = new VBoxContainer();
+        content.AddThemeConstantOverride("separation", 12);
+        var head = new HBoxContainer();
+        var title = new Label { Text = "Settings", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        title.AddThemeFontSizeOverride("font_size", 14);
+        head.AddChild(title);
+        var close = new Button { Icon = ChromeIcons.Cross, Flat = true, FocusMode = FocusModeEnum.None };
+        close.Pressed += () => Visible = false;
+        head.AddChild(close);
+        content.AddChild(head);
+        var tabs = new HBoxContainer();
+        tabs.AddThemeConstantOverride("separation", 0);
+        var matchPage = new VBoxContainer { Visible = false };
+        matchPage.AddChild(new Label { Text = "The match's options are not built yet." });
+        var computerPage = new VBoxContainer();
+        var matchTab = TabButton("Match");
+        var computerTab = TabButton("This computer");
+        void Choose(bool match)
+        {
+            matchPage.Visible = match;
+            computerPage.Visible = !match;
+            StyleTab(matchTab, match);
+            StyleTab(computerTab, !match);
+        }
+
+        matchTab.Pressed += () => Choose(true);
+        computerTab.Pressed += () => Choose(false);
+        tabs.AddChild(matchTab);
+        tabs.AddChild(computerTab);
+        content.AddChild(tabs);
+        content.AddChild(matchPage);
+        content.AddChild(computerPage);
+        Choose(false);
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 16);
+        row.AddChild(new Label { Text = "Relief exaggeration" });
+        foreach (string name in new[] { "Off", "Default", "High" })
+        {
+            _relief.AddItem(name);
+        }
+
+        _relief.Select(1);
+        _relief.ItemSelected += index => ReliefChosen?.Invoke((ReliefExaggeration)(int)index);
+        row.AddChild(_relief);
+        computerPage.AddChild(row);
+        panel.AddChild(content);
+    }
+
+    private static Button TabButton(string text) => new() { Text = text, ToggleMode = true, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0f, 30f) };
+
+    private static void StyleTab(Button tab, bool on)
+    {
+        tab.SetPressedNoSignal(on);
+        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(on ? ChromeColors.ButtonFace : ChromeColors.ButtonDisabled), BorderColor = ChromeTheme.ToColor(ChromeColors.ButtonBorder), ContentMarginLeft = 12f, ContentMarginRight = 12f, ContentMarginTop = 4f, ContentMarginBottom = 4f };
+        box.BorderWidthBottom = on ? 2 : 0;
+        foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed" })
+        {
+            tab.AddThemeStyleboxOverride(state, box);
+        }
+    }
+
+    /// <summary>Shows the current choice without raising the event.</summary>
+    /// <remarks>
+    /// <para>Purpose: The list must match what the map draws.</para>
+    /// <para>When to use: When a match starts.</para>
+    /// <para>Expected outcome: The list shows the value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="relief">The value in use.</param>
+    public void Show(ReliefExaggeration relief) => _relief.Select((int)relief);
+
+    /// <summary>Opens the dialog when closed, and closes it when open.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Settings button works both ways.</para>
+    /// <para>When to use: When the button is pressed.</para>
+    /// <para>Expected outcome: The visibility flips.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Toggle() => Visible = !Visible;
+
+    /// <summary>Closes the dialog on Escape.</summary>
+    /// <remarks>
+    /// <para>Purpose: Settings is the first thing that Escape closes.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: An open dialog closes and the key goes no further.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="event">The input event.</param>
+    public override void _Input(InputEvent @event)
+    {
+        if (Visible && @event is InputEventKey { Pressed: true, Keycode: Key.Escape })
+        {
+            Visible = false;
+            GetViewport().SetInputAsHandled();
+        }
+    }
+}

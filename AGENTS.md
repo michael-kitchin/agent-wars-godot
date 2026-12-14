@@ -10,7 +10,9 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power and weather are ported too. Cargo orders and Neutral's transports are ported too. The AI's prompts, tools, replies and consultation loop are ported, and a model can lead an AI seat when the console names one and the environment holds a key. No automated test calls a real model. Tactical battles, messages and agreements are not ported yet. The host writes every match it hosts to a file, but cannot load one yet.
 
-The Godot client runs a proof of the 3D map: it draws every map as raised terrain from elevation packs, with sample coins, trees and a route, and opens a battle on one hex. It uses made-up units and territory and no host state, and the user has accepted its look. All 24 maps have elevation packs.
+The Godot client opens on a new-game screen and plays a match in its own process. It draws the map as raised terrain from the seat's view, with territory borders, unit coins, marks and a minimap. A human can give every kind of order except loading and boarding. Each resolved turn plays back with its dice, and an all-AI match can be observed. Scripted commanders play the AI seats. The interface follows the reference's, and each element document in `doc/ux/` lists what still differs and why.
+
+The client also keeps a proof of the 3D map, which draws any of the 24 maps with sample units and can open a battle on one hex.
 
 The rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
 
@@ -21,6 +23,8 @@ The design rules in [doc/architecture-v1.md](doc/architecture-v1.md) do not bend
 - Every seat is a peer, human or AI. Never assume a single human seat, and never add an equivalent of the reference's `HUMAN_SEAT_ID`.
 - A client receives only what its seat may see, and the host validates every client request.
 - The Godot project is presentation and input. It holds no rules.
+
+One more rule binds everything that a player sees: **the interface matches the reference's.** It reproduces the look, feel, visual language and features of the Electron game, adapted only for the 3D map and Godot. The user's own decisions come first, then the reference, and the mockups decide only what the reference does not have. List every remaining difference with its reason, or ask. Read **The Interface Matches the Reference** in [doc/ux-specification.md](doc/ux-specification.md) before you design, build or review a screen.
 
 ## The Reference Build
 
@@ -36,6 +40,7 @@ When you port behavior:
 
 - Read the reference document first, then the reference code to settle ambiguity. When the code shows a document here is wrong, correct the document.
 - Keep the behavior the same. The exceptions are the changes for several humans that [doc/multiplayer-v1.md](doc/multiplayer-v1.md) lists. Other rule changes and prompt changes wait until the core passes its parity gate ([doc/devleopment-plan-godot-v2.md](doc/devleopment-plan-godot-v2.md)).
+- For a screen or a map mark, take layout, icons, colors, type and wording from the reference's code (`src/renderer` and `static/`), and compare the result with the Electron game side by side.
 - Copy a bug you find in the reference instead of fixing it, and add it to **Reference Bugs Kept Until the End of the Port** in [doc/combat-rules-v4.md](doc/combat-rules-v4.md). Milestone G8.2 fixes them all.
 - Draw every random number through the host's random number interface, in the same order as the reference. Never use `Random.Shared` or Godot's random functions for game outcomes.
 - Use `CultureInfo.InvariantCulture` and `\n` line endings for any text a model, a save file, or a parity test reads. Compare strings with `StringComparison.Ordinal`.
@@ -86,6 +91,8 @@ python -m tools.generated_packs verify
 python -m pip install -r tools/basemap_pipeline/requirements.txt -c tools/pipeline-constraints.txt
 python -m unittest discover -s tools/tests -t . -p "test_*.py"
 foreach ($name in 'terrain','weather','regional','basemap','naming') { python -m unittest discover -s "tools/${name}_pipeline/tests" -t . -p "test_*.py" }
+# Needed only when the codes in the map packs or the reference tag change. Rebuilds the flag picture and its index:
+python -m tools.flag_atlas.build --reference ../agent-wars-public
 ```
 
 Tests in the `TwoProcess` category start the host program as separate operating system processes. They are slow, so targeted runs leave them out with the filter above, and a full run of the solution includes them.
@@ -112,9 +119,36 @@ A fresh clone holds only the zipped map packs in `data/generated/`. Nothing buil
 - `zip FILE...` or `zip --region ID` rebuilds zips from extracted JSON and updates `SHA256SUMS`.
 - `verify` checks every pack against `SHA256SUMS`.
 
+### Playing a Match in the Client
+
+Start the client on the new-game screen, or skip it with `match=`:
+
+```powershell
+& $env:GODOT_PATH --path AgentWars.Godot -- match=western_europe sides=3
+& $env:GODOT_PATH --path AgentWars.Godot -- match=western_europe sides=4 observe=on
+```
+
+Seat 1 is the human unless `observe=on` makes every seat AI and the client only watches. A human double-clicks to move, gives orders from the selection panel, and presses Ready. An observer picks View as, presses Ready once every commander is ready, or ticks "Start the next turn when every commander is ready".
+
+A match has no turn limit, so it runs until one side is left or the window is closed. On the development machine Western Europe takes about 8 seconds from start to the first picture, and the global map with six sides about 15 seconds. The match file goes to the folder of `matches=`, or to the default folder described below.
+
 ### Running the Map
 
-The Godot client opens the map proof, which draws the global map or a region as raised terrain. It reads the elevation packs in `data/generated/elevation`, which a fresh clone already has. Run it from the repository root after `dotnet build`, in PowerShell with `GODOT_PATH` set:
+With no options, or with only `sides`, `observe`, `seed` or `matches`, the Godot client opens on the new-game screen, which lists the maps whose packs and elevation packs are installed. Start loads the map, starts a match in the same process with the first human seat and scripted commanders for the rest, and shows the map when the first view arrives. Cancel on the loading screen goes back to the new-game screen with its choices kept.
+
+```powershell
+& $env:GODOT_PATH --path AgentWars.Godot -- match=western_europe sides=3 seed=1 matches=$SCRATCH/matches screenshot=$SCRATCH/start.png
+```
+
+`match=<map>` skips the screen and starts at once with the first free homes. The other match options are:
+
+- `sides=<2 to 6>`, which is 2 when left out. A number that the map does not take is a problem.
+- `observe=on|off` and `seed=<number>`.
+- `matches=<folder>`, where the match file goes.
+
+`match` also works with `screenshot`, `measure`, `view`, `look`, `turn` and `relief` from the table below, and is a problem together with `map`, `select`, `battle` or `busy`. `screenshot` then waits for the first view. `screenshot=<file>` with `sides=` or `observe=` and no map option saves the new-game screen.
+
+Without a match option, the client opens the map proof, which draws the global map or a region as raised terrain. It reads the elevation packs in `data/generated/elevation`, which a fresh clone already has. Run it from the repository root after `dotnet build`, in PowerShell with `GODOT_PATH` set:
 
 ```powershell
 & $env:GODOT_PATH --path AgentWars.Godot -- map=western_europe view=close look=831f9dfffffffff
@@ -126,16 +160,14 @@ Everything after `--` is an option as `name=value`:
 |---|---|
 | `map` | Any map ID of the catalog, such as `global` (the default) or `western_europe` |
 | `relief` | `off`, `default` or `high` |
-| `view` | `wide` (the default), `middle` or `close` |
+| `view` | `wide` (the default), `middle` or `close`. With `match=`, `wide` gives the match's own opening view |
 | `look`, `select`, `battle` | An H3 cell to look at, to select, or to open a battle on |
 | `turn` | The camera's rotation in degrees |
 | `screenshot` | A file. Saves a picture and quits. It needs a window, and exits with 1 when the map or battle cannot be loaded |
-| `measure` | A file. Measures three views at 1,920 by 1,080, writes JSON and quits. When nothing could be measured it still exits with 0, so read `refusal` in the file |
+| `measure` | A file. Measures three views at 1,920 by 1,080, writes JSON and quits. It also works with `match=`: the match's turns advance by themselves while it is measured, and the JSON names the match, its sides and whether it observed. When nothing could be measured it still exits with 0, so read `refusal` in the file |
 | `busy` | A loopback `http` address, with `measure`. Runs model calls against a model server on this machine and saves a match file while the views are measured, and adds the finished calls, saves and failures of each view to the JSON. Any other address, or no `measure`, is a problem and is ignored |
 
-Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex. The global map takes 20 to 30 seconds from start to first picture.
-
-A temporary panel in the top left corner switches the map and relief and opens a battle.
+Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex. Escape closes a battle opened with `battle=`. The global map takes about 15 seconds from start to first picture.
 
 `python -m tools.measure_busy_map` measures the global map and Western Europe while a model server of its own, on a loopback port, answers calls and the client saves a match file. It fails when a view has a frame over 100 ms, or no finished call or save. It needs a window, and `--program` runs an exported client.
 
@@ -221,7 +253,7 @@ Follow **Which Side Wins a Disagreement** in [doc/README.md](doc/README.md). In 
 
 - **Mechanics:** the reference code at `v3.10.3` wins until the core passes its parity gate. After that, the C# engine wins. Either way, the document gets fixed.
 - **Architecture:** once code exists, the code wins over the architecture document, except on the design rules above. Code that breaks one of those is a bug.
-- **UX:** the UX documents are normative for user-visible behavior. A mismatch is either a code bug or an intended behavior change, and the change that alters behavior also updates the document.
+- **UX:** the UX documents are normative for user-visible behavior. A mismatch is either a code bug or an intended behavior change, and the change that alters behavior also updates the document. The documents themselves follow the reference: one that departs from it without a reason under Known Deviations is wrong, so fix the document and the code.
 - **Naming:** when an identifier disagrees with rule 14, fix the identifier.
 
 ### What to Update in the Same Change

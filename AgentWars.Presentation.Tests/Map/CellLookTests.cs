@@ -46,18 +46,19 @@ public sealed class CellLookTests
     [Fact]
     public void EncodingPutsEachCellInItsColumn()
     {
-        CellLook first = new(new RgbColor(1, 2, 3), new RgbColor(4, 5, 6), 0.5, true, false);
-        CellLook second = new(new RgbColor(7, 8, 9), default, 0.0, false, true);
-        CellLook off = new(new RgbColor(10, 11, 12), default, 0.0, false, false);
+        CellLook first = new(new RgbColor(1, 2, 3), new RgbColor(4, 5, 6), true, true, false, new RgbColor(13, 14, 15), true);
+        CellLook second = new(new RgbColor(7, 8, 9), default, false, false, true);
+        CellLook off = new(new RgbColor(10, 11, 12), default, false, false, false);
         byte[] colors = CellLookTable.EncodeColors([first, second], off);
-        Assert.Equal(24, colors.Length);
+        Assert.Equal(36, colors.Length);
         Assert.Equal([10, 11, 12, 255, 1, 2, 3, 255, 7, 8, 9, 255], colors[..12]);
-        Assert.Equal([0, 0, 0, 0, 4, 5, 6, 128, 0, 0, 0, 0], colors[12..]);
+        Assert.Equal([0, 0, 0, 0, 4, 5, 6, 255, 0, 0, 0, 0], colors[12..24]);
+        Assert.Equal([0, 0, 0, 0, 13, 14, 15, 255, 0, 0, 0, 0], colors[24..]);
         byte[] flags = CellLookTable.EncodeFlags([first, second]);
-        Assert.Equal([0, 0, 0, 0, 255, 0, 255, 255, 0, 255, 255, 255], flags);
+        Assert.Equal([0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255], flags);
     }
 
-    /// <summary>Every kind has a color, off the map is darker, and hex digits parse.</summary>
+    /// <summary>Every kind has a color other than the neutral off-map ground, and hex digits parse.</summary>
     /// <remarks>
     /// <para>Purpose: Guards the palette and the color parser.</para>
     /// <para>When to use: Run after a change to the palette.</para>
@@ -70,7 +71,7 @@ public sealed class CellLookTests
         foreach (TerrainKind kind in Enum.GetValues<TerrainKind>())
         {
             RgbColor color = TerrainPalette.ColorOf(kind);
-            Assert.True(color.R + color.G + color.B > TerrainPalette.OffMap.R + TerrainPalette.OffMap.G + TerrainPalette.OffMap.B);
+            Assert.NotEqual(TerrainPalette.OffMap, color);
         }
 
         Assert.Equal(new RgbColor(0x11, 0x5E, 0x59), RgbColor.FromHex("115E59"));
@@ -94,13 +95,13 @@ public sealed class CellLookTests
         SampleBoard first = SampleBoard.Create(map);
         SampleBoard second = SampleBoard.Create(map);
         Assert.Equal(first.Sides.OrderBy(pair => pair.Key.ToString(), StringComparer.Ordinal), second.Sides.OrderBy(pair => pair.Key.ToString(), StringComparer.Ordinal));
-        Assert.True(first.Fogged.SetEquals(second.Fogged));
+        Assert.True(first.Unexplored.SetEquals(second.Unexplored));
         Assert.True(first.Sides.Count > 0);
         Assert.All(first.Sides.Values, side => Assert.InRange(side, 0, 3));
         Assert.All(map.Homes.Take(4).Select((home, index) => (home, index)), pair => Assert.All(pair.home.Hexes, cell => Assert.True(first.Sides.ContainsKey(cell))));
-        Assert.All(map.Homes[0].Hexes, cell => Assert.DoesNotContain(cell, first.Fogged));
-        Assert.NotEmpty(first.Fogged);
-        Assert.True(first.Fogged.Count < map.Hexes.Count);
+        Assert.All(map.Homes[0].Hexes, cell => Assert.DoesNotContain(cell, first.Unexplored));
+        Assert.NotEmpty(first.Unexplored);
+        Assert.True(first.Unexplored.Count < map.Hexes.Count);
         Assert.Equal(Math.Min(4, map.Homes.Length), first.SideColors.Length);
         var cells = map.Hexes.Keys.ToImmutableArray();
         HexCell chosen = cells[5];

@@ -131,6 +131,57 @@ public sealed partial class CameraRig : Node3D
     /// </remarks>
     private double _aspect = 16.0 / 9.0;
 
+    /// <summary>Whether the press that is held was the second press of a double-click.</summary>
+    /// <remarks>
+    /// <para>Purpose: The release that follows reports the double-click to the map input.</para>
+    /// <para>When to use: Set on a left press and read on its release.</para>
+    /// <para>Expected outcome: False when no button is held.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool _pressedTwice;
+
+    /// <summary>The Shift-drag zoom box.</summary>
+    private ZoomBoxDrag _boxDrag = null!;
+
+    /// <summary>The canvas layer that holds the zoom box's rectangle.</summary>
+    private readonly CanvasLayer _boxLayer = new() { Layer = 2, Name = "ZoomBoxLayer" };
+
+    /// <summary>When and where the last left press was, unless it was itself a double-click.</summary>
+    /// <remarks>
+    /// <para>Purpose: Injected and fast presses do not always carry the engine's double-click flag, so the rig also treats a press within 400 ms and 6 pixels of the last as the second of a double-click.</para>
+    /// <para>When to use: Set and read on each left press.</para>
+    /// <para>Expected outcome: Null after a double-click.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private (long Ms, Vector2 At)? _lastPress;
+
+    /// <summary>Raised when the left button goes down.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map input keeps the gesture's snapshot from the press, before it is known whether the press is a click or a drag.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the position, modifier and time of the press.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal event Action<MapPress>? Pressed;
+
+    /// <summary>Raised when a left press ends without becoming a drag.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the map input the click with its modifier and its double-click flag. <see cref="Clicked"/> stays for the map proof.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the facts of the press that started the click.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal event Action<MapPress>? ClickedWith;
+
+    /// <summary>Raised when the right button goes down.</summary>
+    /// <remarks>
+    /// <para>Purpose: A right-click on the map clears the selection.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the position of the press.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<Vector2>? RightClicked;
+
     /// <summary>Raised when a press ends without moving more than 5 pixels.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the map view select a hex.</para>
@@ -169,6 +220,10 @@ public sealed partial class CameraRig : Node3D
     {
         _camera = new Camera3D { Name = "Camera", Near = 1f, Fov = (float)CameraPose.FieldOfViewDegrees, KeepAspect = Camera3D.KeepAspectEnum.Height, Current = true };
         AddChild(_camera);
+        var zoomBox = new ZoomBox { Name = "ZoomBox" };
+        _boxLayer.AddChild(zoomBox);
+        AddChild(_boxLayer);
+        _boxDrag = new ZoomBoxDrag(zoomBox);
     }
 
     /// <summary>Sets the map's size and the first pose.</summary>
@@ -215,6 +270,30 @@ public sealed partial class CameraRig : Node3D
         _limits = new CameraLimits(state.WorldWidth, state.WorldDepth, state.Wraps, _aspect);
         _home = state.Home;
         Apply(state.Pose.WithDistance(state.Pose.Distance, _limits).ClampedTo(_limits));
+    }
+
+    /// <summary>Moves and zooms the camera to show a fitted area, keeping its turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The automatic frame of an observer's turn shows the box around the units, as the reference's fit does. The distance stays inside the camera's limits.</para>
+    /// <para>When to use: When the map frames the units.</para>
+    /// <para>Expected outcome: The target is the fit's middle, taking the shortest way around a map that wraps, and the distance fits its width and depth.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fit">The area to show.</param>
+    internal void FitTo(UnitFit fit)
+    {
+        if (_limits is null)
+        {
+            return;
+        }
+
+        double dx = fit.X - Pose.TargetX;
+        if (_limits.Wraps)
+        {
+            dx -= Math.Round(dx / _limits.WorldWidth) * _limits.WorldWidth;
+        }
+
+        Apply((Pose with { TargetX = Pose.TargetX + dx, TargetZ = fit.Z, Distance = CameraFit.Distance(fit.Width, fit.Depth, 0.0, _limits) }).ClampedTo(_limits));
     }
 
     /// <summary>Moves the camera's target on the ground.</summary>
@@ -264,6 +343,7 @@ public sealed partial class CameraRig : Node3D
             pose = pose.Rotated(turn * TurnSpeed * delta);
         }
 
+        pose = GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit ? pose : KeyPan.Step(pose, _limits, delta);
         if (pose != Pose || Math.Abs(previous - _aspect) > 1e-9)
         {
             Apply(pose);
@@ -287,11 +367,11 @@ public sealed partial class CameraRig : Node3D
 
         switch (@event)
         {
-            case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp, Pressed: true }:
-                Apply(Pose.Zoomed(-1, _limits));
+            case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp, Pressed: true } wheel:
+                ZoomAt(-1, wheel.Position);
                 break;
-            case InputEventMouseButton { ButtonIndex: MouseButton.WheelDown, Pressed: true }:
-                Apply(Pose.Zoomed(1, _limits));
+            case InputEventMouseButton { ButtonIndex: MouseButton.WheelDown, Pressed: true } wheel:
+                ZoomAt(1, wheel.Position);
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
                 HandleButton(button);
@@ -299,12 +379,45 @@ public sealed partial class CameraRig : Node3D
             case InputEventMouseMotion motion when _pressedAt is Vector2 start:
                 HandleDrag(motion, start);
                 break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } right:
+                RightClicked?.Invoke(right.Position);
+                break;
+            case InputEventKey { Pressed: true, Keycode: Key.Escape } when _boxDrag.Armed:
+                _boxDrag.Cancel();
+                _pressedAt = null;
+                _moved = false;
+                break;
             case InputEventKey { Pressed: true, Keycode: Key.Home }:
                 Apply(_home.PoseIn(_limits));
+                break;
+            case InputEventKey { Pressed: true, Keycode: Key.Equal or Key.Plus or Key.KpAdd }:
+                Apply(Pose.Zoomed(-1, _limits));
+                break;
+            case InputEventKey { Pressed: true, Keycode: Key.Minus or Key.KpSubtract }:
+                Apply(Pose.Zoomed(1, _limits));
                 break;
             default:
                 break;
         }
+    }
+
+    /// <summary>Zooms one wheel step toward the pointer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ground point under the pointer stays under it, as in the reference. A pointer above the horizon zooms on the middle of the view.</para>
+    /// <para>When to use: On a wheel step.</para>
+    /// <para>Expected outcome: The camera is closer or farther, within its limits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="steps">Negative zooms in, positive out.</param>
+    /// <param name="pointer">The window position of the pointer.</param>
+    private void ZoomAt(int steps, Vector2 pointer)
+    {
+        if (_limits is null)
+        {
+            return;
+        }
+
+        Apply(GroundUnder(pointer) is Vector3 ground ? Pose.ZoomedAt(steps, _limits, ground.X, ground.Z) : Pose.Zoomed(steps, _limits));
     }
 
     /// <summary>Gives the ray under a viewport position, in world space.</summary>
@@ -322,6 +435,16 @@ public sealed partial class CameraRig : Node3D
         return new GroundRayStart(origin.X, origin.Y, origin.Z, direction.X, direction.Y, direction.Z);
     }
 
+    /// <summary>Gives where a world point is on the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Dice chips follow their hex on the screen.</para>
+    /// <para>When to use: Each frame that a chip shows.</para>
+    /// <para>Expected outcome: The viewport position, or null when the point is behind the camera.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="world">The point in world space.</param>
+    public Vector2? ScreenOf(Vector3 world) => _camera.IsPositionBehind(world) ? null : _camera.UnprojectPosition(world);
+
     /// <summary>Starts or ends a press of the left button.</summary>
     /// <remarks>
     /// <para>Purpose: Remembers the grabbed ground point, and raises <see cref="Clicked"/> on a release that did not move.</para>
@@ -335,11 +458,22 @@ public sealed partial class CameraRig : Node3D
         if (button.Pressed)
         {
             _pressedAt = button.Position;
+            long now = (long)Time.GetTicksMsec();
+            _pressedTwice = button.DoubleClick || (_lastPress is { } last && now - last.Ms <= 400 && Math.Abs(button.Position.X - last.At.X) <= 6f && Math.Abs(button.Position.Y - last.At.Y) <= 6f);
+            _lastPress = _pressedTwice ? null : (now, button.Position);
             _moved = false;
+            _boxDrag.Press(button.ShiftPressed);
+            Pressed?.Invoke(PressOf(button));
             _grabbed = GroundUnder(button.Position);
             return;
         }
 
+        if (_boxDrag.Armed && _moved && _pressedAt is Vector2 from && _limits is not null && _boxDrag.Release(from, button.Position, GetViewport().GetVisibleRect().Size, GroundUnder, Pose, _limits) is { } boxed)
+        {
+            Apply(boxed);
+        }
+
+        _boxDrag.Cancel();
         bool click = _pressedAt is not null && !_moved;
         _pressedAt = null;
         _grabbed = null;
@@ -347,7 +481,10 @@ public sealed partial class CameraRig : Node3D
         if (click)
         {
             Clicked?.Invoke(button.Position);
+            ClickedWith?.Invoke(PressOf(button) with { DoubleClick = _pressedTwice });
         }
+
+        _pressedTwice = false;
     }
 
     /// <summary>Pans so that the grabbed point stays under the pointer.</summary>
@@ -367,6 +504,12 @@ public sealed partial class CameraRig : Node3D
         }
 
         _moved = true;
+        if (_boxDrag.Armed)
+        {
+            _boxDrag.Drag(start, motion.Position);
+            return;
+        }
+
         if (_grabbed is not Vector3 grabbed || GroundUnder(motion.Position) is not Vector3 now || _limits is null)
         {
             return;
@@ -384,6 +527,16 @@ public sealed partial class CameraRig : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="screen">The viewport position.</param>
+    /// <summary>Describes a left button event for the map input.</summary>
+    /// <remarks>
+    /// <para>Purpose: Collects the position, Shift, time and double-click flag of an event in one value.</para>
+    /// <para>When to use: On a press and on its release.</para>
+    /// <para>Expected outcome: A press with the engine's tick count as its time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="button">The button event.</param>
+    private static MapPress PressOf(InputEventMouseButton button) => new(button.Position, button.ShiftPressed, (long)Time.GetTicksMsec(), button.DoubleClick);
+
     private Vector3? GroundUnder(Vector2 screen) =>
         new Plane(Vector3.Up, 0f).IntersectsRay(_camera.ProjectRayOrigin(screen), _camera.ProjectRayNormal(screen));
 

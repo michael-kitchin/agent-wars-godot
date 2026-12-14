@@ -1,0 +1,282 @@
+using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Style;
+using Godot;
+
+namespace AgentWars.Godot.Chrome;
+
+/// <summary>Small icons drawn in code for the interface.</summary>
+/// <remarks>
+/// <para>Purpose: The chevrons, the cross and the check mark of the panels and check boxes need no image files. Each icon is a white line drawing with soft edges, so a control can tint it.</para>
+/// <para>When to use: Ask for an icon when a control is built. Each one is made once and shared.</para>
+/// <para>Expected outcome: A texture of 16 by 16 pixels.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal static class ChromeIcons
+{
+    /// <summary>The side of every icon in pixels.</summary>
+    private const int Size = 16;
+
+    /// <summary>The icons made so far, by name.</summary>
+    private static readonly Dictionary<string, ImageTexture> Made = [];
+
+    /// <summary>A chevron that points up.</summary>
+    /// <remarks>
+    /// <para>Purpose: The expand control of the selection panel while it is compact.</para>
+    /// <para>When to use: On a button.</para>
+    /// <para>Expected outcome: A white chevron.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture ChevronUp => Of("up", "<path d=\"M3.5 10l4.5-4.5 4.5 4.5\"/>");
+
+    /// <summary>A chevron that points down.</summary>
+    /// <remarks>
+    /// <para>Purpose: The expand control while the panel is expanded.</para>
+    /// <para>When to use: On a button.</para>
+    /// <para>Expected outcome: A white chevron.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture ChevronDown => Of("down", "<path d=\"M3.5 6l4.5 4.5 4.5-4.5\"/>");
+
+    /// <summary>A cross.</summary>
+    /// <remarks>
+    /// <para>Purpose: Close controls and cancel controls.</para>
+    /// <para>When to use: On a button.</para>
+    /// <para>Expected outcome: A white cross.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Cross => Of("cross", "<path d=\"M4.5 4.5l7 7M11.5 4.5l-7 7\"/>");
+
+    /// <summary>A check mark.</summary>
+    /// <remarks>
+    /// <para>Purpose: A ticked check box or a selected toggle.</para>
+    /// <para>When to use: On a check box or a toggle.</para>
+    /// <para>Expected outcome: A white tick.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Check => Of("check", "<path d=\"M3 8.5l3.2 3.2L13 4.8\"/>");
+
+    /// <summary>A target reticle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The aim button shows a reticle and no text, as the reference's does.</para>
+    /// <para>When to use: On the selection panel's aim button.</para>
+    /// <para>Expected outcome: A white ring with four ticks.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Reticle => Of("reticle", "<circle cx=\"8\" cy=\"8\" r=\"4.5\"/><path d=\"M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3\"/>");
+
+    /// <summary>A parachute.</summary>
+    /// <remarks>
+    /// <para>Purpose: The air-drop button.</para>
+    /// <para>When to use: On a button.</para>
+    /// <para>Expected outcome: A white parachute, the reference's own path.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture AirDrop => Of("air-drop", "<path d=\"M2 7a6 6 0 0 1 12 0\"/><path d=\"M8 7v4M5 11h6\"/>");
+
+    /// <summary>The icon of a console tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: A white line drawing above the tab's label, from the reference's own icon paths. The Players tab has none in the reference, so a person-shaped one is drawn in the same style.</para>
+    /// <para>When to use: On a rail button.</para>
+    /// <para>Expected outcome: A texture of 16 by 16 pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tab">The tab.</param>
+    public static ImageTexture ForTab(ConsoleTab tab) => tab switch
+    {
+        ConsoleTab.Orders => Of("tab-orders", "<path d=\"M5 4h9M5 8h9M5 12h9M2 4h.1M2 8h.1M2 12h.1\"/>", 18),
+        ConsoleTab.Reports => Of("tab-reports", "<path d=\"M1.5 9.5l2-6h9l2 6v4h-13zM1.5 9.5h4l1 1.5h3l1-1.5h4\"/>", 18),
+        ConsoleTab.Command => Of("tab-command", "<rect x=\"4\" y=\"4\" width=\"8\" height=\"8\" rx=\"1\"/><path d=\"M6 1.5V4M10 1.5V4M6 12v2.5M10 12v2.5M1.5 6H4M1.5 10H4M12 6h2.5M12 10h2.5\"/>", 18),
+        ConsoleTab.Build => Of("tab-build", "<path d=\"M1.5 14V7l4 2.2V7l4 2.2V3.5h4.5V14z\"/>", 18),
+        ConsoleTab.Players => Of("tab-players", "<circle cx=\"8\" cy=\"5.5\" r=\"2.5\"/><path d=\"M3 14c0-3 2-4.5 5-4.5s5 1.5 5 4.5\"/>", 18),
+        _ => Of("tab-forces", "<path d=\"M8 1.8l5.2 2v4.1c0 3-2.2 5.3-5.2 6.3-3-1-5.2-3.3-5.2-6.3V3.8z\"/>", 18),
+    };
+
+    /// <summary>A plus.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's Add another opponent button, its own path.</para>
+    /// <para>When to use: On a button.</para>
+    /// <para>Expected outcome: A white drawing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Plus => Of("plus", "<path d=\"M8 3v10M3 8h10\"/>");
+
+    /// <summary>The icon of the top bar's menu button.</summary>
+    /// <remarks>
+    /// <para>Purpose: Three bars, the reference's own path.</para>
+    /// <para>When to use: On the bar's first cell.</para>
+    /// <para>Expected outcome: A white drawing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Menu => Of("menu", "<path d=\"M2 4h12M2 8h12M2 12h12\"/>");
+
+    /// <summary>The icon of the Settings button.</summary>
+    /// <remarks>
+    /// <para>Purpose: Three sliders, the reference's own path.</para>
+    /// <para>When to use: On the top bar.</para>
+    /// <para>Expected outcome: A white drawing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Settings => Of("settings", "<path d=\"M2 4h6.5M12.5 4H14M2 8h1.5M7.5 8H14M2 12h8.5\"/><circle cx=\"10.5\" cy=\"4\" r=\"1.8\"/><circle cx=\"5.5\" cy=\"8\" r=\"1.8\"/><circle cx=\"12.3\" cy=\"12\" r=\"1.8\"/>");
+
+    /// <summary>The icon of the Help button.</summary>
+    /// <remarks>
+    /// <para>Purpose: A question mark in a ring, the reference's own path.</para>
+    /// <para>When to use: On the top bar.</para>
+    /// <para>Expected outcome: A white drawing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Help => Of("help", "<circle cx=\"8\" cy=\"8\" r=\"6.3\"/><path d=\"M6.3 6.2a1.8 1.8 0 1 1 2.5 1.7c-.5.2-.8.6-.8 1.1v.5M8 11.4v.1\"/>");
+
+    /// <summary>The eye before "Observing".</summary>
+    /// <remarks>
+    /// <para>Purpose: Marks an observer's bar, the reference's own path.</para>
+    /// <para>When to use: On the top bar while observing.</para>
+    /// <para>Expected outcome: A white drawing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Eye => Of("eye", "<path d=\"M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z\" stroke-width=\"1.4\"/><circle cx=\"8\" cy=\"8\" r=\"1.6\" fill=\"#fff\" stroke=\"none\"/>");
+
+    /// <summary>The picture of an unticked check box.</summary>
+    /// <remarks>
+    /// <para>Purpose: A light teal rounded square with a teal border, the reference's field look.</para>
+    /// <para>When to use: As the unchecked icon of the theme's check box.</para>
+    /// <para>Expected outcome: A texture of 14 by 14 pixels, the reference's 0.85 rem.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture CheckBoxOff => BoxOf(false);
+
+    /// <summary>The picture of a ticked check box.</summary>
+    /// <remarks>
+    /// <para>Purpose: A light teal rounded square with a dark tick, so the checked state shows at a glance.</para>
+    /// <para>When to use: As the checked icon of the theme's check box.</para>
+    /// <para>Expected outcome: A texture of 14 by 14 pixels, the reference's 0.85 rem.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture CheckBoxOn => BoxOf(true);
+
+    /// <summary>Draws a check box with a border, and a tick when it is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Uses the distance to a rounded square for a smooth border, and the tick's segments for the mark.</para>
+    /// <para>When to use: By <see cref="CheckBoxOff"/> and <see cref="CheckBoxOn"/>.</para>
+    /// <para>Expected outcome: The same texture for the same state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="on">Whether the box is ticked.</param>
+    private static ImageTexture BoxOf(bool on)
+    {
+        string name = on ? "box-on" : "box-off";
+        if (Made.TryGetValue(name, out ImageTexture? known))
+        {
+            return known;
+        }
+
+        const int side = 14;
+        const float half = side / 2f;
+        Color border = ChromeTheme.ToColor(ChromeColors.FieldBorder);
+        Color fill = ChromeTheme.ToColor(ChromeColors.Field);
+        (float, float, float, float)[] tick = [(3f, 7.4f, 6f, 10.5f), (6f, 10.5f, 11f, 4f)];
+        Image image = Image.CreateEmpty(side, side, false, Image.Format.Rgba8);
+        for (int y = 0; y < side; y++)
+        {
+            for (int x = 0; x < side; x++)
+            {
+                float qx = Math.Abs(x + 0.5f - half) - (half - 2f);
+                float qy = Math.Abs(y + 0.5f - half) - (half - 2f);
+                float distance = MathF.Sqrt((Math.Max(qx, 0f) * Math.Max(qx, 0f)) + (Math.Max(qy, 0f) * Math.Max(qy, 0f))) + Math.Min(Math.Max(qx, qy), 0f) - 2f;
+                float inside = Math.Clamp(0.5f - distance, 0f, 1f);
+                Color color = distance < -1f ? fill : border;
+                if (on)
+                {
+                    float mark = Math.Clamp(1.3f - tick.Min(segment => DistanceToSegment(x + 0.5f, y + 0.5f, segment)), 0f, 1f);
+                    color = color.Lerp(ChromeTheme.ToColor(ChromeColors.FieldText), mark);
+                }
+
+                image.SetPixel(x, y, new Color(color.R, color.G, color.B, inside));
+            }
+        }
+
+        var texture = ImageTexture.CreateFromImage(image);
+        Made[name] = texture;
+        return texture;
+    }
+
+    /// <summary>The picture of a radio mark in a menu.</summary>
+    /// <remarks>
+    /// <para>Purpose: The built-in radio marks nearly vanish on the dark menus. This one is a light ring, with a gold dot when chosen.</para>
+    /// <para>When to use: As the radio icons of the theme's popup menu.</para>
+    /// <para>Expected outcome: A texture of 16 by 16 pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="chosen">Whether the item is chosen.</param>
+    public static ImageTexture Radio(bool chosen)
+    {
+        string name = chosen ? "radio-on" : "radio-off";
+        if (Made.TryGetValue(name, out ImageTexture? known))
+        {
+            return known;
+        }
+
+        const int side = 16;
+        Image image = Image.CreateEmpty(side, side, false, Image.Format.Rgba8);
+        for (int y = 0; y < side; y++)
+        {
+            for (int x = 0; x < side; x++)
+            {
+                float distance = MathF.Sqrt(MathF.Pow(x + 0.5f - (side / 2f), 2f) + MathF.Pow(y + 0.5f - (side / 2f), 2f));
+                float ring = Math.Clamp(1f - MathF.Abs(distance - 6.5f), 0f, 1f);
+                float dot = chosen ? Math.Clamp(3.8f - distance, 0f, 1f) : 0f;
+                Color color = dot > ring ? ChromeTheme.ToColor(ChromeColors.Selection) with { A = dot } : ChromeTheme.ToColor(ChromeColors.MutedText) with { A = ring };
+                image.SetPixel(x, y, color);
+            }
+        }
+
+        var texture = ImageTexture.CreateFromImage(image);
+        Made[name] = texture;
+        return texture;
+    }
+
+    /// <summary>Makes an icon, or returns the one made earlier.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws the reference's own icon paths with its line style: 1.5 wide, round caps and joins, in a 16 by 16 view box.</para>
+    /// <para>When to use: By the properties above.</para>
+    /// <para>Expected outcome: The same texture for the same name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The name that identifies the icon.</param>
+    /// <param name="body">The SVG elements of the icon.</param>
+    /// <param name="px">The side of the texture in pixels.</param>
+    private static ImageTexture Of(string name, string body, int px = Size)
+    {
+        if (Made.TryGetValue(name, out ImageTexture? known))
+        {
+            return known;
+        }
+
+        string svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" width=\"{px}\" height=\"{px}\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">{body}</svg>";
+        var image = new Image();
+        image.LoadSvgFromString(svg);
+        var texture = ImageTexture.CreateFromImage(image);
+        Made[name] = texture;
+        return texture;
+    }
+
+    /// <summary>Gives the distance from a point to a line segment.</summary>
+    /// <remarks>
+    /// <para>Purpose: The soft edge of a drawn line comes from this distance.</para>
+    /// <para>When to use: By <see cref="Of"/> for each pixel.</para>
+    /// <para>Expected outcome: The distance in pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="x">The pixel's x.</param>
+    /// <param name="y">The pixel's y.</param>
+    /// <param name="segment">The segment.</param>
+    private static float DistanceToSegment(float x, float y, (float X1, float Y1, float X2, float Y2) segment)
+    {
+        float dx = segment.X2 - segment.X1;
+        float dy = segment.Y2 - segment.Y1;
+        float along = Math.Clamp((((x - segment.X1) * dx) + ((y - segment.Y1) * dy)) / ((dx * dx) + (dy * dy)), 0f, 1f);
+        float px = segment.X1 + (along * dx) - x;
+        float py = segment.Y1 + (along * dy) - y;
+        return MathF.Sqrt((px * px) + (py * py));
+    }
+}

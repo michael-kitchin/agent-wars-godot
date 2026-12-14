@@ -28,7 +28,7 @@ public sealed class ExportedAiTurnTests
     /// <remarks>
     /// <para>Purpose: Compares units, control, rubble, fortifications, infrastructure, queues, progress, credits, hire orders, knockouts and the turn number, and every draw with its purpose.</para>
     /// <para>When to use: In every run.</para>
-    /// <para>Expected outcome: No difference in the turn tables, the cargo, the standing orders of every owner, the notes, the losses, the contacts and the operation memory. Intel and the rest of the commander's own tables are compared on their own.</para>
+    /// <para>Expected outcome: No difference in the turn tables, the cargo, the standing orders of every owner, the notes, the losses, the contacts and the operation memory. The playbacks cover the turn and hide what a seat cannot see. Intel and the rest of the commander's own tables are compared on their own.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -36,6 +36,7 @@ public sealed class ExportedAiTurnTests
     {
         List<string> differences = [];
         int turns = 0;
+        int rows = 0;
         foreach (string name in ExportedAi.MatchNames)
         {
             ExportedAiMatch match = ExportedAi.Match(name);
@@ -52,12 +53,48 @@ public sealed class ExportedAiTurnTests
                 turns++;
                 ExportedAiStep gather = match.Steps[index - 1];
                 Assert.Equal("gather", gather.Kind);
-                differences.AddRange(Play(map, start, names, step, gather, true).Differences);
+                (List<string> found, TurnResult result, MatchState before) = Play(map, start, names, step, gather, true);
+                differences.AddRange(found);
+                rows += result.Playbacks.Sum(playback => PlaybackKnowledge.Check(map, before, result, playback));
+                AssertPlaybackCoversTheTurn(before, result);
             }
         }
 
         Assert.Equal(50, turns);
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(8)));
+        Assert.True(rows > 0, "No playback showed a seat what another owner did.");
+    }
+
+    /// <summary>Fails when a unit is somewhere that the playbacks of the turn do not lead to.</summary>
+    /// <remarks>
+    /// <para>Purpose: A led seat's turn also holds the orders that were gathered for it and the operations that advance after the resolution. The client goes from the old view to the new one through the playback, so nothing may move or vanish outside it.</para>
+    /// <para>When to use: After each replayed turn.</para>
+    /// <para>Expected outcome: Each unit that changed hex has a move or a landing that ends there, and each unit that is gone has a loss, was launched or deserted, in the full playback and in its owner's.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="before">The state that the turn started from.</param>
+    /// <param name="result">The turn.</param>
+    private static void AssertPlaybackCoversTheTurn(MatchState before, TurnResult result)
+    {
+        TurnPlayback full = result.FullPlayback ?? throw new InvalidDataException("The turn has no full playback.");
+        HashSet<UnitId> deserted = [.. result.Reports.SelectMany(report => report.Deserted)];
+        foreach (MatchUnit unit in before.Units)
+        {
+            TurnPlayback[] playbacks = [full, .. result.Playbacks.Where(row => Owner.Of(row.Seat) == unit.Owner).Select(row => row.Playback)];
+            HexCell? end = result.State.Units.FirstOrDefault(candidate => candidate.Id == unit.Id)?.Cell;
+            if (end is null && !deserted.Contains(unit.Id))
+            {
+                Assert.All(playbacks, playback => Assert.True(
+                    playback.Losses.Any(loss => loss.Unit == unit.Id) || (unit.Type == UnitType.Missile && playback.Launches.Any(launch => launch.Owner == unit.Owner && launch.From == unit.Cell)),
+                    $"{unit.Id} is gone without a loss or a launch on turn {before.TurnNumber}."));
+            }
+            else if (end is { } cell && cell != unit.Cell)
+            {
+                Assert.All(playbacks, playback => Assert.True(
+                    playback.Moves.Any(move => move.Unit == unit.Id && move.To == cell) || playback.Flights.Any(flight => flight.To == cell && flight.Landed.Contains(unit.Id)),
+                    $"{unit.Id} ends on {cell} without a move on turn {before.TurnNumber}."));
+            }
+        }
     }
 
     /// <summary>Replays a turn with no led seat.</summary>

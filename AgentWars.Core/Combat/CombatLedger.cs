@@ -3,6 +3,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.State;
+using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Combat;
@@ -136,6 +137,52 @@ internal sealed class CombatLedger(GameMap map, MatchState state, IRandomSource 
     /// </remarks>
     internal ImmutableArray<HeadOnRecord> HeadOnContacts { get; set; } = [];
 
+    /// <summary>The air flights of strikes and drops.</summary>
+    /// <remarks>
+    /// <para>Purpose: The playback draws each flight out and, when the unit lives, back. A commander's loss notes blame the strikers of a hex for what was lost there, and tell a strike from a drop by its attack die.</para>
+    /// <para>When to use: Filled by <see cref="AirStrikes"/> and <see cref="AirDrops"/>.</para>
+    /// <para>Expected outcome: In the order of the flights.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal List<FlightRecord> Flights { get; } = [];
+
+    /// <summary>The lines of ranged fire and return fire.</summary>
+    /// <remarks>
+    /// <para>Purpose: The playback draws one line for each pair of hexes and owner that fired.</para>
+    /// <para>When to use: Filled by <see cref="RangedFire"/>.</para>
+    /// <para>Expected outcome: In the order of the fights.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal List<ShotRecord> Shots { get; } = [];
+
+    /// <summary>The units that changed hex during the movement stage.</summary>
+    /// <remarks>
+    /// <para>Purpose: The playback glides each of them from its start to its end.</para>
+    /// <para>When to use: Filled by <see cref="TurnMovement"/>.</para>
+    /// <para>Expected outcome: In the order of the units in the state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal List<UnitMoveRecord> UnitMoves { get; } = [];
+
+    /// <summary>The number of losses at the end of each stage that has ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: A loss belongs to the first stage whose count covers its index. A loss past the last count belongs to melee.</para>
+    /// <para>When to use: Written by <see cref="EndStage"/> and read by the playback builder.</para>
+    /// <para>Expected outcome: One entry for each stage that ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal SortedDictionary<PlaybackStage, int> StageEnds { get; } = [];
+
+    /// <summary>Marks the end of a stage of the turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stores how many losses there are so far, so each loss can be placed in its stage. It changes no state and draws no random number.</para>
+    /// <para>When to use: By <see cref="TurnCombat.Resolve"/> after each stage.</para>
+    /// <para>Expected outcome: The stage has a count.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="stage">The stage that ended.</param>
+    internal void EndStage(PlaybackStage stage) => StageEnds[stage] = Losses.Count;
+
     /// <summary>The ferries carried out.</summary>
     /// <remarks>
     /// <para>Purpose: Reports read the unit and its path.</para>
@@ -194,15 +241,6 @@ internal sealed class CombatLedger(GameMap map, MatchState state, IRandomSource 
         InfrastructureLosses.Add(loss);
         MissileDamage.Add(loss);
     }
-
-    /// <summary>The air strikes that were flown, in the order they were resolved.</summary>
-    /// <remarks>
-    /// <para>Purpose: A commander's loss notes blame the strikers of a hex for what was lost there. A striker that was shot down does not return.</para>
-    /// <para>When to use: Filled by the air strike step, read by the loss notes.</para>
-    /// <para>Expected outcome: One row for each strike that passed its checks.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public List<StrikeFlight> StrikeFlights { get; } = [];
 
     /// <summary>The units as movement left them, before the melee.</summary>
     /// <remarks>

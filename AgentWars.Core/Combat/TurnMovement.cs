@@ -36,6 +36,7 @@ internal static class TurnMovement
         // A march of a unit that boarded this turn was merged before it boarded, so a unit aboard whose owner's moves do not unload stays on its carrier.
         HashSet<UnitId> staying = [.. ledger.State.Units.Where(unit => unit.Carrier is not null && !AshoreRules.MoveUnloads(ledger.State, unit.Owner)).Select(unit => unit.Id)];
         List<UnitMove> moves = [.. sentMoves.Where(move => !staying.Contains(move.Unit))];
+        ImmutableArray<MatchUnit> atStart = ledger.State.Units;
         (ImmutableArray<HeadOnRecord> contacts, HashSet<UnitId> cancelled) = HeadOnContact.Resolve(ledger.State, Movers(ledger.State, moves), random);
         ledger.HeadOnContacts = contacts;
         List<UnitMove> kept = [.. moves.Where(move => !cancelled.Contains(move.Unit))];
@@ -47,6 +48,29 @@ internal static class TurnMovement
         }
 
         ledger.State = Cargo.Follow(ledger.State);
+        RecordMoves(ledger, atStart);
+    }
+
+    /// <summary>Writes down each unit that changed hex during the stage, for the playback.</summary>
+    /// <remarks>
+    /// <para>Purpose: Comparing the hex at the start with the hex at the end catches marches, ferries, units that went ashore and cargo that moved with its carrier. Only a ferry and its cargo have a path. A unit that is still aboard at the end moved with its carrier, and one that is not moved by itself, because a move takes a unit off its carrier. This only reads results.</para>
+    /// <para>When to use: At the end of <see cref="Resolve"/>.</para>
+    /// <para>Expected outcome: One row for each unit whose hex changed, in the order of the units at the start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The ledger.</param>
+    /// <param name="atStart">The units before the stage.</param>
+    private static void RecordMoves(CombatLedger ledger, ImmutableArray<MatchUnit> atStart)
+    {
+        Dictionary<UnitId, MatchUnit> atEnd = ledger.State.Units.ToDictionary(unit => unit.Id);
+        foreach (MatchUnit before in atStart)
+        {
+            if (atEnd.TryGetValue(before.Id, out MatchUnit? after) && after.Cell != before.Cell)
+            {
+                ImmutableArray<HexCell> path = ledger.Ferries.FirstOrDefault(ferry => ferry.Unit == (after.Carrier ?? before.Id))?.Path ?? [];
+                ledger.UnitMoves.Add(new UnitMoveRecord(before.Id, before.Owner, before.Cell, after.Cell, path) { Carrier = after.Carrier });
+            }
+        }
     }
 
     /// <summary>Lists the units whose order leads to another hex.</summary>

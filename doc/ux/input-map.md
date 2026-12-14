@@ -1,0 +1,104 @@
+# Input Map
+
+Mouse and keyboard bindings of the Godot client. Element documents own the response once an input reaches an element.
+
+## Purpose
+
+Say which input does what, and which binding wins when two surfaces could handle the same key.
+
+## Availability
+
+These bindings apply while the client shows a match. The new-game screen has the bindings of its own controls only, and no key starts the match.
+
+## Information Displayed
+
+None. This document lists bindings.
+
+## Inputs and Responses
+
+### Mouse
+
+| Input | Context | Result | Details in |
+|---|---|---|---|
+| Drag | Map | Pans the camera | [map-surface.md](map-surface.md) |
+| Wheel | Map | Zooms toward the pointer, so that the ground under it stays under it |
+| Shift-drag | Map | Draws a box and zooms to it on release. Escape cancels it | [map-surface.md](map-surface.md) |
+| Click | Map | Selects a hex or a stack, or opens the stack callout | [selection-model.md](selection-model.md) |
+| Shift-click | Map | Toggles one unit, or opens the callout when a plain click would | [selection-model.md](selection-model.md) |
+| Double-click | Map | With no aim: plans a march or a ferry, or clears the selection. With an aim on: places that order | [order-lifecycle.md](order-lifecycle.md) |
+| Right-click | Map | Clears the selection, the hover preview and every aim. Queued orders stay | [selection-model.md](selection-model.md) |
+| Click | Panel, bar, console | Goes to the panel and never reaches the map | each element |
+| Click | Minimap | Nothing. The minimap shows the view and takes no click | [minimap.md](minimap.md) |
+| Click | Press outside a popup | Closes that popup | [stack-callout.md](stack-callout.md) |
+
+A press on a panel never starts a pan. A drag that began on the map keeps panning even when the pointer crosses a panel.
+
+### Keyboard
+
+| Key | Result | Details in |
+|---|---|---|
+| W, A, S, D, arrows | Pan. Opposite keys cancel | [map-surface.md](map-surface.md) |
+| Q, E | Turn the camera. Turning never changes the zoom | [map-surface.md](map-surface.md) |
+| Home | Returns the camera to the view that the match opened with | [map-surface.md](map-surface.md) |
+| `=`, `+`, `-`, numpad plus and minus | Zoom one step | [map-surface.md](map-surface.md) |
+| Escape | Closes one thing per press, in the order below | below |
+
+Keys not listed here do nothing. A text field that has focus keeps its own keys, and the pan keys do not act while it has focus.
+
+### Escape
+
+One thing closes per press:
+
+1. Settings, when it is open.
+2. The stack callout, including one that is scheduled but not open yet.
+3. Nothing else.
+
+Escape never closes the new-game screen, the knocked-out dialog or the match-over dialog, which need an explicit choice. It also leaves an aim, a selection and a loading screen alone. Right-click clears an aim and a selection, and the loading screen has a Cancel button.
+
+## States
+
+| Mode | Map input |
+|---|---|
+| Strategic planning | All of the above |
+| Ready, Resolving | Camera input only. Selection and orders are frozen. Right-click still clears the selection |
+| Playback | Camera input, right-click, and the selection panel's close control. No order can be given |
+| Observe | Camera input. A click selects the hex only |
+| Knocked out, Match over | The dialog takes input. The camera behind it works |
+
+## Invariants
+
+- Control and Alt never pan the map and never toggle a unit.
+- Right-click on the map never shows a context menu.
+- Double-click on the map never zooms.
+- A key that panned never keeps panning after focus moves into a field or the window loses focus.
+- Camera input reads only what no panel took.
+
+## Strategic and Tactical Differences
+
+None until tactical battles exist.
+
+## Several Humans
+
+Keys and clicks act on this client's seat only. No input is ever sent to another seat's client.
+
+## Related Documents
+
+- [selection-model.md](selection-model.md)
+- [order-lifecycle.md](order-lifecycle.md)
+- [modes-and-transitions.md](modes-and-transitions.md)
+
+## Known Deviations
+
+- **Q, E and Home** are new, for the camera that the user chose.
+- **The keys zoom on the middle of the view.** Only the wheel zooms toward the pointer, as the reference's map does.
+- **One zoom step** is 1.15 times, for the keys and the wheel. The reference uses its map's zoom delta.
+- **Not built yet.** The T key (hex codes and production labels), the C, P, N and next-idle keys and the chat keys come with the panels that they act on, in G4.2 or later. Escape for Ignore on the battles list comes with G5.
+- **In the map proof,** Escape closes a battle.
+
+## Open Questions
+
+None.
+
+## Code Entry Points
+
+`CameraRig` and `MapInput` in `AgentWars.Godot`.

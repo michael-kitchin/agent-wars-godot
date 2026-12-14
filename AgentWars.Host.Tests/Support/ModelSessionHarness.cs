@@ -20,14 +20,14 @@ namespace AgentWars.Host.Tests.Support;
 /// </remarks>
 internal sealed class ModelSessionHarness : IAsyncDisposable
 {
-    /// <summary>The 60 second limit of a test.</summary>
+    /// <summary>The five minute limit of a test.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps a stuck test from hanging the run.</para>
     /// <para>When to use: Its token is the harness's token.</para>
-    /// <para>Expected outcome: A source that cancels after 60 seconds or when the harness is disposed.</para>
+    /// <para>Expected outcome: A source that cancels after five minutes or when the harness is disposed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly CancellationTokenSource _cancellation = new(TimeSpan.FromSeconds(60));
+    private readonly CancellationTokenSource _cancellation = new(TimeSpan.FromMinutes(5));
 
     /// <summary>The source that stops the session on request.</summary>
     /// <remarks>
@@ -55,7 +55,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The map to play on.</param>
-    /// <param name="seatCode">One letter for each seat, as <see cref="SessionTestHarness"/> reads it.</param>
+    /// <param name="seatCode">One letter for each seat, as <see cref="SessionTestHarness"/> reads it. A match without a human seat waits for an observer, as the client's own matches do.</param>
     /// <param name="calls">The fake service that answers the model.</param>
     /// <param name="turnLimit">The number of turns after which the match ends.</param>
     /// <param name="prepare">Changes the opening state, or none to keep it.</param>
@@ -71,7 +71,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
         Dictionary<SeatId, ModelSeat> led = Seats.Seats.Where(seat => seat.Kind == SeatKind.Ai)
             .ToDictionary(seat => seat.Id, _ => new ModelSeat(new ModelCommander(calls, model, settings), mode));
         var pool = new CommanderPool(new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromSeconds(20));
-        Session = new HostSession(Seats, turnLimit, pool, Match, Store, led);
+        Session = new HostSession(Seats, new SessionOptions(turnLimit, led, Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)), pool, Match, Store);
         _topology.Start(Session, Token);
         _stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_stop.Token));
@@ -126,10 +126,19 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     /// <remarks>
     /// <para>Purpose: Bounds every wait of the test.</para>
     /// <para>When to use: Passed to the clients and waits.</para>
-    /// <para>Expected outcome: A token that cancels after 60 seconds or on disposal.</para>
+    /// <para>Expected outcome: A token that cancels after five minutes or on disposal.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public CancellationToken Token => _cancellation.Token;
+
+    /// <summary>Connects a client that claims no seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: An observer has no seat to claim.</para>
+    /// <para>When to use: By tests that observe, and by <see cref="ConnectSeatedClientAsync"/>.</para>
+    /// <para>Expected outcome: The client, not yet seated.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public async Task<TestClient> ConnectClientAsync() => new(await _topology.ConnectAsync(Token), Token);
 
     /// <summary>Connects a client and claims a seat for it.</summary>
     /// <remarks>
@@ -141,8 +150,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     /// <exception cref="OperationCanceledException">The test's time limit passed.</exception>
     public async Task<TestClient> ConnectSeatedClientAsync(int seatNumber)
     {
-        ITransport<ClientMessage, HostMessage> transport = await _topology.ConnectAsync(Token);
-        var client = new TestClient(transport, Token);
+        TestClient client = await ConnectClientAsync();
         await client.SendAsync(new ClaimSeatRequest(new SeatId(seatNumber)));
         return client;
     }

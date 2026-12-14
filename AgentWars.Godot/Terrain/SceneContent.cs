@@ -7,7 +7,7 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>Everything the main thread needs to build the 3D scene of a map or a battle.</summary>
 /// <remarks>
-/// <para>Purpose: A worker builds it, and <see cref="MapScene"/> turns it into nodes. A strategic map and a battle differ only in this content: the ground, the images, how cells look, the coins, the forest cells and the route.</para>
+/// <para>Purpose: A worker builds it, and <see cref="MapScene"/> turns it into nodes. A strategic map and a battle differ only in this content: the ground, the images, how cells look, the forest cells and, in the proof, the coins and route.</para>
 /// <para>When to use: Produced by <see cref="MapLoader"/> and <see cref="BattleLoader"/>.</para>
 /// <para>Expected outcome: An immutable record.</para>
 /// <para>Exceptions: None.</para>
@@ -15,10 +15,9 @@ namespace AgentWars.Godot.Terrain;
 /// <param name="Ground">The drawn ground at the chosen relief.</param>
 /// <param name="Images">The images for the shader.</param>
 /// <param name="Looks">Gives the look of every cell for a selection.</param>
-/// <param name="Coins">The sample coins.</param>
-/// <param name="SideColors">The side colors of the coins.</param>
+/// <param name="Proof">The sample coins and route of the map proof, or null for a match.</param>
 /// <param name="ForestCells">The forest cells that get trees.</param>
-/// <param name="Route">The sample route, or empty.</param>
+/// <param name="KeepFree">The cells whose middle keeps no tree, because a coin may stand there.</param>
 /// <param name="Describe">Describes a cell for the label.</param>
 /// <param name="StrategicResolution">The map's strategic resolution, which picks the exaggeration.</param>
 /// <param name="Battle">Whether the scene is a battle.</param>
@@ -26,10 +25,21 @@ internal sealed record SceneContent(
     DrawnGround Ground,
     TerrainImages Images,
     Func<HexCell?, ImmutableArray<CellLook>> Looks,
-    ImmutableArray<SampleCoin> Coins,
-    ImmutableArray<RgbColor> SideColors,
+    ProofContent? Proof,
     ImmutableArray<HexCell> ForestCells,
-    ImmutableArray<HexCell> Route,
+    ImmutableArray<HexCell> KeepFree,
     Func<HexCell, string> Describe,
     int StrategicResolution,
     bool Battle);
+
+/// <summary>The made-up coins and route that only the map proof draws.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps the sample board out of the content that a match shares with the proof.</para>
+/// <para>When to use: Set in <see cref="SceneContent.Proof"/> by the proof's loaders.</para>
+/// <para>Expected outcome: An immutable record.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Coins">The sample coins.</param>
+/// <param name="SideColors">The side colors of the coins.</param>
+/// <param name="Route">The sample route, or empty.</param>
+internal sealed record ProofContent(ImmutableArray<SampleCoin> Coins, ImmutableArray<RgbColor> SideColors, ImmutableArray<HexCell> Route);

@@ -1,0 +1,198 @@
+using System.Collections.Concurrent;
+using AgentWars.Core.Edits;
+using AgentWars.Core.Logging;
+using AgentWars.Core.Orders;
+using AgentWars.Core.Seats;
+using AgentWars.Host.Protocol;
+using AgentWars.Host.Transports;
+
+namespace AgentWars.Host.Clients;
+
+/// <summary>A client's side of the conversation with the host.</summary>
+/// <remarks>
+/// <para>Purpose: Reads the host's messages on the thread pool, pairs each view with the playback of the turn before it, and queues the result as updates that a screen takes one at a time without blocking. The requests of a player go out through its methods.</para>
+/// <para>When to use: One for each connection. Poll <see cref="TryRead"/> from the screen's own thread, for example once each frame, and send requests from the same thread.</para>
+/// <para>Expected outcome: The queue ends with <see cref="ConnectionClosed"/>.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class SeatClient : IAsyncDisposable
+{
+    /// <summary>The connection to the host.</summary>
+    /// <remarks>
+    /// <para>Purpose: The messages go in and out through it.</para>
+    /// <para>When to use: By the methods of this class.</para>
+    /// <para>Expected outcome: Open until disposed or closed by the host.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly ITransport<ClientMessage, HostMessage> _transport;
+
+    /// <summary>The updates that are ready.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hands updates from the reading loop to the screen's thread.</para>
+    /// <para>When to use: Written by the reading loop and read by <see cref="TryRead"/>.</para>
+    /// <para>Expected outcome: In the order the host sent them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly ConcurrentQueue<ClientUpdate> _updates = new();
+
+    /// <summary>Stops the reading loop.</summary>
+    /// <remarks>
+    /// <para>Purpose: Disposing cancels the loop through it.</para>
+    /// <para>When to use: By <see cref="DisposeAsync"/>.</para>
+    /// <para>Expected outcome: Cancelled once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly CancellationTokenSource _stop = new();
+
+    /// <summary>The reading loop.</summary>
+    /// <remarks>
+    /// <para>Purpose: Disposing waits for it.</para>
+    /// <para>When to use: By <see cref="DisposeAsync"/>.</para>
+    /// <para>Expected outcome: Completes when the connection closes or the client is disposed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Task _reading;
+
+    /// <summary>Starts reading from a connection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes over the connection and begins queueing updates.</para>
+    /// <para>When to use: Once for each connection.</para>
+    /// <para>Expected outcome: The client owns the transport and disposes it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="transport">The client's end of the connection.</param>
+    public SeatClient(ITransport<ClientMessage, HostMessage> transport)
+    {
+        ArgumentNullException.ThrowIfNull(transport);
+        _transport = transport;
+        _reading = Task.Run(() => ReadAsync(_stop.Token));
+    }
+
+    /// <summary>Takes the next update, if there is one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a screen poll without waiting.</para>
+    /// <para>When to use: Once each frame, until it returns false.</para>
+    /// <para>Expected outcome: True with the oldest update, or false when none is ready.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="update">Receives the update.</param>
+    public bool TryRead(out ClientUpdate? update) => _updates.TryDequeue(out update);
+
+    /// <summary>Asks to hold a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human seat is claimed before it plays.</para>
+    /// <para>When to use: After the match starts.</para>
+    /// <para>Expected outcome: A view, or a refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public Task ClaimAsync(SeatId seat) => SendAsync(new ClaimSeatRequest(seat));
+
+    /// <summary>Asks to observe.</summary>
+    /// <remarks>
+    /// <para>Purpose: Watches every side or one seat.</para>
+    /// <para>When to use: When no human plays.</para>
+    /// <para>Expected outcome: An observer view, or a refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="viewAs">The seat to watch as, or null for every side.</param>
+    public Task ObserveAsync(SeatId? viewAs) => SendAsync(new ObserveRequest(viewAs));
+
+    /// <summary>Sends one edit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Changes the seat's standing orders, queues or hires.</para>
+    /// <para>When to use: During planning, while not Ready.</para>
+    /// <para>Expected outcome: A view, or a refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn that the edit is for.</param>
+    /// <param name="edit">The edit.</param>
+    public Task EditAsync(int turnNumber, SeatEdit edit) => SendAsync(new EditRequest(turnNumber, edit));
+
+    /// <summary>Marks Ready with the orders, or asks for the turn as an observer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Commits the seat's orders. An observer sends it with empty orders.</para>
+    /// <para>When to use: When the player is done planning.</para>
+    /// <para>Expected outcome: A view, or a refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn that the orders are for.</param>
+    /// <param name="orders">The orders.</param>
+    public Task ReadyAsync(int turnNumber, OrderSet orders) => SendAsync(new ReadyRequest(turnNumber, orders));
+
+    /// <summary>Takes Ready back.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the player change the plan again.</para>
+    /// <para>When to use: After Ready, before the turn resolves.</para>
+    /// <para>Expected outcome: A view, or a refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn.</param>
+    public Task UnreadyAsync(int turnNumber) => SendAsync(new UnreadyRequest(turnNumber));
+
+    /// <summary>Stops reading and closes the connection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Releases the reading loop and the transport.</para>
+    /// <para>When to use: When the screen leaves the match.</para>
+    /// <para>Expected outcome: Nothing keeps running.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public async ValueTask DisposeAsync()
+    {
+        GameLog.Debug("Disposing a seat client");
+        await _stop.CancelAsync().ConfigureAwait(false);
+        await _transport.DisposeAsync().ConfigureAwait(false);
+        await _reading.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        _stop.Dispose();
+    }
+
+    /// <summary>Sends one request.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that writes to the transport.</para>
+    /// <para>When to use: By the request methods.</para>
+    /// <para>Expected outcome: The request is sent, or the connection has closed and nothing is sent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="request">The request.</param>
+    private async Task SendAsync(ClientMessage request)
+    {
+        GameLog.Debug("Sending a {0}", request.GetType().Name);
+        try
+        {
+            await _transport.SendAsync(request, _stop.Token).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is IOException or OperationCanceledException or ObjectDisposedException or InvalidOperationException)
+        {
+            GameLog.Debug("A request was not sent because the connection is closed");
+        }
+    }
+
+    /// <summary>Reads messages until the connection closes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Queues one update at the most for each message, and a last one when the connection ends.</para>
+    /// <para>When to use: Started by the constructor.</para>
+    /// <para>Expected outcome: Completes when the host closes the connection or the client is disposed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="token">Stops the loop.</param>
+    private async Task ReadAsync(CancellationToken token)
+    {
+        var pairing = new UpdatePairing();
+        try
+        {
+            while (await _transport.ReceiveAsync(token).ConfigureAwait(false) is { } message)
+            {
+                if (pairing.Accept(message) is { } update)
+                {
+                    _updates.Enqueue(update);
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException or OperationCanceledException or ObjectDisposedException or FormatException)
+        {
+            GameLog.Debug("The client stopped reading: {0}", exception.GetType().Name);
+        }
+
+        _updates.Enqueue(new ConnectionClosed());
+    }
+}
