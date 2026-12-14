@@ -64,18 +64,18 @@ internal sealed partial class EndDialogLayer : Control
     /// <remarks>
     /// <para>Purpose: Decides with <see cref="EndDialogs.Which"/> and words the dialog with the map's side names.</para>
     /// <para>When to use: After a view has been shown for good.</para>
-    /// <para>Expected outcome: A dialog opens the first time a view calls for it.</para>
+    /// <para>Expected outcome: A dialog opens the first time a view calls for it, and the result is true that time only.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The match's map.</param>
     /// <param name="view">The view that is shown.</param>
     /// <param name="viewer">The seat that plays, or null while observing.</param>
-    public void Show(GameMap map, MatchView view, SeatId? viewer)
+    public bool Show(GameMap map, MatchView view, SeatId? viewer)
     {
         EndDialog which = EndDialogs.Which(view, viewer);
         if (which == EndDialog.None || which == _shown)
         {
-            return;
+            return false;
         }
 
         _shown = which;
@@ -88,5 +88,7 @@ internal sealed partial class EndDialogLayer : Control
         {
             _knockedOut.Show(EndDialogs.KnockedOut(map, view, seat));
         }
+
+        return true;
     }
 }

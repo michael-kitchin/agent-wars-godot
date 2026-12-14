@@ -21,7 +21,7 @@ namespace AgentWars.Presentation.Board;
 /// </remarks>
 public sealed class MapBoard
 {
-    /// <summary>The border of a home hex that nobody holds or whose holder the seat does not know.</summary>
+    /// <summary>The border of a home hex that nobody holds or whose holder the seat does not know, and the ticks of a fortified hex with such a holder.</summary>
     private static readonly RgbColor UnknownBorder = RgbColor.FromHex("B0B0B0");
 
     /// <summary>The home line of a hex that several homes share.</summary>
@@ -235,7 +235,7 @@ public sealed class MapBoard
         ImmutableArray<SeatId> homes = _homeSeats.GetValueOrDefault(cell, []);
         if (!known && homes.IsEmpty)
         {
-            return new CellLook(ground, default, 0.0, explored, selected);
+            return new CellLook(ground, default, false, explored, selected);
         }
 
         RgbColor border = !known ? UnknownBorder : SeatPalettes.Of(controller).Outline;
@@ -245,7 +245,7 @@ public sealed class MapBoard
         }
 
         RgbColor home = homes.Length == 1 ? SeatPalettes.Of(homes[0]).Map : SharedHome;
-        return new CellLook(ground, border, 1.0, explored, selected, home, !homes.IsEmpty);
+        return new CellLook(ground, border, true, explored, selected, home, !homes.IsEmpty);
     }
 
     /// <summary>Lists the seats whose home holds each home hex.</summary>
@@ -336,7 +336,7 @@ public sealed class MapBoard
                 continue;
             }
 
-            marks.Add(new HexMarks(hex.Cell, start, damaged.GetValueOrDefault(hex.Cell, start), count, FortificationTicks.PerEdge(count, start.UrbanCells), controllers.GetValueOrDefault(hex.Cell)));
+            marks.Add(new HexMarks(hex.Cell, start, damaged.GetValueOrDefault(hex.Cell, start), count, FortificationTicks.PerEdge(count, start.UrbanCells), controllers.TryGetValue(hex.Cell, out Owner controller) ? SeatPalettes.Of(controller).Map : UnknownBorder));
         }
 
         return marks.ToImmutable();

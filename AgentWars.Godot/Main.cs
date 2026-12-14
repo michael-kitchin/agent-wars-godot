@@ -1,6 +1,7 @@
 using AgentWars.Core.Logging;
 using AgentWars.Host.Runner;
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Style;
 using AgentWars.Godot.Play;
 using Godot;
 
@@ -20,7 +21,9 @@ public sealed partial class Main : Node3D
     {
         GameLog.Configure(LogLevel.Info, new GodotLogSink());
         GameLog.Info("Agent Wars client ready with {0}", typeof(ConsoleLogSink).Assembly.GetName().Name);
-        if (MapLaunchOptions.Parse(OS.GetCmdlineUserArgs()).OpensMapProof)
+        MapLaunchOptions options = MapLaunchOptions.Parse(OS.GetCmdlineUserArgs());
+        PlaceWindow(options);
+        if (options.OpensMapProof)
         {
             AddChild(GD.Load<PackedScene>("res://MapView.tscn").Instantiate());
         }
@@ -28,6 +31,35 @@ public sealed partial class Main : Node3D
         {
             AddChild(new GameClient { Name = "GameClient" });
         }
+    }
+
+    /// <summary>Gives the window its opening size and its smallest size.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opens the window like the reference's. A size that the engine's own options gave is kept, and so is the fixed size of a picture or a measurement, so those stay comparable between machines.</para>
+    /// <para>When to use: Once, when the client starts.</para>
+    /// <para>Expected outcome: A centered window at three quarters of the work area. Nothing happens without a display.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="options">The launch options.</param>
+    private void PlaceWindow(MapLaunchOptions options)
+    {
+        if (DisplayServer.GetName() == "headless")
+        {
+            return;
+        }
+
+        Window window = GetWindow();
+        window.MinSize = new Vector2I(OpeningWindow.MinimumWidth, OpeningWindow.MinimumHeight);
+        var standard = new Vector2I(ProjectSettings.GetSetting("display/window/size/viewport_width").AsInt32(), ProjectSettings.GetSetting("display/window/size/viewport_height").AsInt32());
+        if (options.Screenshot is not null || options.Measure is not null || window.Mode != Window.ModeEnum.Windowed || window.Size != standard)
+        {
+            return;
+        }
+
+        Rect2I area = DisplayServer.ScreenGetUsableRect(DisplayServer.GetPrimaryScreen());
+        var opening = OpeningWindow.For(area.Position.X, area.Position.Y, area.Size.X, area.Size.Y);
+        window.Size = new Vector2I(opening.Width, opening.Height);
+        window.Position = new Vector2I(opening.X, opening.Y);
     }
 
     /// <summary>Silences the log when the client closes.</summary>

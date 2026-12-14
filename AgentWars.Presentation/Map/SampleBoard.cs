@@ -35,15 +35,6 @@ public sealed class SampleBoard
     /// </remarks>
     private const int ClearSteps = 3;
 
-    /// <summary>The strength of a side's tint.</summary>
-    /// <remarks>
-    /// <para>Purpose: Lets the terrain show through.</para>
-    /// <para>When to use: By <see cref="Looks"/>.</para>
-    /// <para>Expected outcome: 0.32.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private const double TintStrength = 0.32;
-
     /// <summary>The side colors in order.</summary>
     /// <remarks>
     /// <para>Purpose: Teal, orange, blue and plum, close to the mockups.</para>
@@ -166,7 +157,7 @@ public sealed class SampleBoard
     /// <summary>Gives the steep and flat test hexes of a map.</summary>
     /// <remarks>
     /// <para>Purpose: Western Europe has the Alps (831f9dfffffffff) and the Netherlands (831969fffffffff), and the global map has the Himalaya (813c3ffffffffff) and the Congo (816abffffffffff). Any other map uses its first mountain hex and its first plains hex.</para>
-    /// <para>When to use: By <see cref="CoinsFor"/>, and for the steep and flat places of the test panel.</para>
+    /// <para>When to use: By <see cref="CoinsFor"/>, and for the steep and flat places that a measurement looks at.</para>
     /// <para>Expected outcome: Two hexes that are on the map. A map with no mountains or no plains gives its first or last hex instead.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -257,7 +248,7 @@ public sealed class SampleBoard
 
     /// <summary>Gives the look of each cell of a surface.</summary>
     /// <remarks>
-    /// <para>Purpose: Ground from the terrain, the side's tint, whether it is explored, and selection.</para>
+    /// <para>Purpose: Ground from the terrain, the side's border, whether it is explored, and selection.</para>
     /// <para>When to use: When a map loads, and again for the flags when the selection changes.</para>
     /// <para>Expected outcome: One look for each cell, in the same order.</para>
     /// <para>Exceptions: None.</para>
@@ -271,7 +262,7 @@ public sealed class SampleBoard
         {
             RgbColor ground = Map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.ColorOf(hex.Terrain) : TerrainPalette.OffMap;
             bool held = Sides.TryGetValue(cell, out int side) && side < colors.Length;
-            return new CellLook(ground, held ? colors[side] : default, held ? TintStrength : 0.0, !Unexplored.Contains(cell), selected == cell);
+            return new CellLook(ground, held ? colors[side] : default, held, !Unexplored.Contains(cell), selected == cell);
         })];
     }
 }

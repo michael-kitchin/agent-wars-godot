@@ -35,6 +35,15 @@ internal sealed partial class TopBar : PanelContainer
     /// <summary>The side name labels with the width each would need in full.</summary>
     private readonly List<(Label Label, float Natural)> _names = [];
 
+    /// <summary>The widest a side name gets, as in the reference.</summary>
+    private const float NameWidth = 220f;
+
+    /// <summary>The widest a side name gets on a window below <see cref="NarrowWindow"/>.</summary>
+    private const float NarrowNameWidth = 120f;
+
+    /// <summary>The window width below which the names are shortened sooner.</summary>
+    private const float NarrowWindow = 1100f;
+
     /// <summary>The width of the parent when the names were last fitted.</summary>
     private float _fittedFor;
 
@@ -291,21 +300,30 @@ internal sealed partial class TopBar : PanelContainer
             badge.Show(chip.Seat.Number);
             box.AddChild(badge);
             string name = chip.IsYou ? $"{chip.Name} (You)" : chip.Name;
-            var label = new Label { Text = chip.KnockoutTurn is { } turn ? $"{name} (T{turn})" : name };
+            var label = new Label { Text = name };
             label.AddThemeFontSizeOverride("font_size", 14);
             label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
             label.ClipText = true;
-            label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             float natural = ChromeTheme.SemiBold.GetStringSize(label.Text, HorizontalAlignment.Left, -1, 14).X + 2f;
             label.CustomMinimumSize = new Vector2(natural, 0f);
             _names.Add((label, natural));
             if (chip.IsMuted)
             {
-                label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.DisabledText));
-                box.Modulate = new Color(1f, 1f, 1f, 0.6f);
+                Color muted = ChromeTheme.ToColor(ChromeColors.MutedText);
+                label.AddThemeColorOverride("font_color", muted);
+                label.Draw += () => label.DrawLine(new Vector2(0f, (label.Size.Y / 2f) + 1f), new Vector2(Math.Min(label.Size.X, natural), (label.Size.Y / 2f) + 1f), muted, 1f);
+                badge.Modulate = new Color(1f, 1f, 1f, 0.45f);
             }
 
             box.AddChild(label);
+            if (chip.KnockoutTurn is { } turn)
+            {
+                var turnOut = new Label { Text = $"(T{turn})", SizeFlagsVertical = SizeFlags.ShrinkCenter };
+                turnOut.AddThemeFontSizeOverride("font_size", 11);
+                turnOut.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+                box.AddChild(turnOut);
+            }
+
             if (chip.Status != SeatStatusKind.KnockedOut)
             {
                 box.AddChild(new SeatStatusMark { Status = chip.Status, Tint = ChromeTheme.ToColor(SeatPalettes.Of(chip.Seat).Text) });
@@ -319,7 +337,7 @@ internal sealed partial class TopBar : PanelContainer
 
     /// <summary>Shortens the side names when the bar is wider than the window.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's names shrink with an ellipsis before the date or the Settings and Help cells leave the bar.</para>
+    /// <para>Purpose: The reference's names are at most 220 px wide, 120 px on a narrow window, and shrink with an ellipsis before the date or the Settings and Help cells leave the bar.</para>
     /// <para>When to use: After the chips are built and when the window's width changes.</para>
     /// <para>Expected outcome: The bar's content is no wider than its parent, as far as the names can give.</para>
     /// <para>Exceptions: None.</para>
@@ -332,21 +350,27 @@ internal sealed partial class TopBar : PanelContainer
         }
 
         _fittedFor = GetParentAreaSize().X;
-        foreach ((Label label, float natural) in _names)
-        {
-            label.CustomMinimumSize = new Vector2(natural, 0f);
-        }
+        float widest = _fittedFor < NarrowWindow ? NarrowNameWidth : NameWidth;
+        float[] widths = [.. _names.Select(name => Math.Min(name.Natural, widest))];
+        SetNameWidths(widths);
+        SetNameWidths(TopBarFit.Shrink(widths, GetCombinedMinimumSize().X - _fittedFor));
+    }
 
-        float overflow = GetCombinedMinimumSize().X - _fittedFor;
-        if (overflow <= 0f)
-        {
-            return;
-        }
-
-        float[] widths = TopBarFit.Shrink([.. _names.Select(name => name.Natural)], overflow);
+    /// <summary>Gives each side name its width.</summary>
+    /// <remarks>
+    /// <para>Purpose: A name that gets less than it needs ends in an ellipsis. Godot leaves the ellipsis out of a short text unless it is forced, so "C. Asia" would read "C. Asi".</para>
+    /// <para>When to use: By <see cref="FitNames"/>.</para>
+    /// <para>Expected outcome: The labels have the widths.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="widths">One width for each name.</param>
+    private void SetNameWidths(float[] widths)
+    {
         for (int index = 0; index < widths.Length; index++)
         {
-            _names[index].Label.CustomMinimumSize = new Vector2(widths[index], 0f);
+            (Label label, float natural) = _names[index];
+            label.CustomMinimumSize = new Vector2(widths[index], 0f);
+            label.TextOverrunBehavior = widths[index] < natural ? TextServer.OverrunBehavior.TrimEllipsisForce : TextServer.OverrunBehavior.NoTrimming;
         }
     }
 }

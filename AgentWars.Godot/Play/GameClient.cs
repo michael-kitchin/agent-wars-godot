@@ -96,6 +96,9 @@ public sealed partial class GameClient : Node
     /// <summary>The turn on which the camera was last framed on the units.</summary>
     private int _framedTurn;
 
+    /// <summary>Whether the match has reached its end, after which its connection may close without an error.</summary>
+    private bool _matchEnded;
+
     /// <summary>The first-view target of the <c>look</c> option.</summary>
     private HexCell? _look;
 
@@ -415,7 +418,7 @@ public sealed partial class GameClient : Node
             _chrome.RefreshPanel();
         };
         _chrome.OrderCancelled += (unit, isDraft) => _orders.Cancel(unit, isDraft);
-        _chrome.ShowRelief(AgentWars.Godot.Terrain.MapLoader.ParseRelief(_options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief)));
+        _chrome.ShowRelief(MapLoader.ParseRelief(_options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief)));
         _chrome.ReliefChosen += relief =>
         {
             _map.SetRelief(relief);
@@ -425,7 +428,7 @@ public sealed partial class GameClient : Node
             }
         };
         _map.ViewShift = () => (_chrome.Size.X - _chrome.ConsoleLeft()) / 2f;
-        _chrome.Minimap.Attach(_map.Surface, _map.Footprint, _chrome.ConsoleLeft);
+        _chrome.Minimap.Attach(_map.Surface, _map.Footprint);
         _chrome.ScaleBar.Attach(() => _map.MetersPerPixel(_chrome.Size.Y), _chrome.ConsoleLeft);
         if (_options.Measure is string file)
         {
@@ -463,6 +466,7 @@ public sealed partial class GameClient : Node
                     _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(_loaded!.Map, arrived.View, arrived.Viewer, arrived.IsObserving), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback));
                     break;
                 case MatchFinished finished:
+                    _matchEnded = true;
                     _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(_loaded!.Map, finished.View, finished.Viewer, finished.IsObserving), finished.View, _queuedSeats, finished.Viewer, finished.Playback));
                     break;
                 case RequestRefused refused:
@@ -471,6 +475,11 @@ public sealed partial class GameClient : Node
                     break;
                 case ConnectionClosed:
                     GameLog.Info("The match connection closed");
+                    if (!_matchEnded)
+                    {
+                        _chrome?.Toast("The match stopped because of an error.");
+                    }
+
                     break;
                 default:
                     break;
@@ -480,7 +489,7 @@ public sealed partial class GameClient : Node
 
     /// <summary>Shows a view for good, after its playback.</summary>
     /// <remarks>
-    /// <para>Purpose: Draws the board, hands the view to the order input and updates the chrome.</para>
+    /// <para>Purpose: Draws the board, hands the view to the order input and updates the chrome. When the player has just been knocked out, it also asks to watch every side, so the map behind the dialog is not blank.</para>
     /// <para>When to use: By the playback runner, when a view's turn is over or has nothing to show.</para>
     /// <para>Expected outcome: The map and chrome show the view.</para>
     /// <para>Exceptions: None.</para>
@@ -499,7 +508,10 @@ public sealed partial class GameClient : Node
             _map.FrameUnits(view.Board);
         }
 
-        _chrome?.Ends.Show(_loaded!.Map, view.View, player);
+        if (_chrome?.Ends.Show(_loaded!.Map, view.View, player) == true && EndDialogs.ShowsEverySide(view.View, player))
+        {
+            _session?.Observe(null);
+        }
     }
 
     /// <summary>Ends the match and returns to the new-game screen.</summary>
@@ -515,6 +527,7 @@ public sealed partial class GameClient : Node
         _orders = null;
         _queuedSeats = [];
         _framedTurn = 0;
+        _matchEnded = false;
         _chrome?.QueueFree();
         _chrome = null;
         _map?.QueueFree();
@@ -529,7 +542,7 @@ public sealed partial class GameClient : Node
 
     /// <summary>Sends what the Ready button asks for.</summary>
     /// <remarks>
-    /// <para>Purpose: Ready sends the drafts, which are empty for now, Un-ready takes it back, and an observer's Next turn is a Ready too.</para>
+    /// <para>Purpose: Ready sends the drafts, Un-ready takes it back, and an observer's Next turn is a Ready too.</para>
     /// <para>When to use: When the button is clicked.</para>
     /// <para>Expected outcome: The request is on its way. The host answers with a view or a refusal.</para>
     /// <para>Exceptions: None.</para>

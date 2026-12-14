@@ -219,15 +219,15 @@ public sealed class MapBoardTests
         Assert.Empty(MapBoard.Create(map, seen, new SeatId(1)).LastSeen);
     }
 
-    /// <summary>Cell looks tint a controlled hex with its seat's color and fog the unseen.</summary>
+    /// <summary>A controlled hex has a border in its seat's color.</summary>
     /// <remarks>
     /// <para>Purpose: The terrain's colors come straight from these looks.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: A controlled hex carries the seat color at the tint strength, an uncontrolled one carries no tint.</para>
+    /// <para>Expected outcome: A controlled hex has a border in the seat color, an uncontrolled one outside every home has none.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void LooksTintControlledHexes()
+    public void LooksGiveControlledHexesABorder()
     {
         GameMap map = _maps.Map("western_europe");
         MatchView view = OpeningMatch.ViewOf(map, OpeningMatch.Start(map, false, SeatKind.Human, SeatKind.Ai), 1);
@@ -235,17 +235,17 @@ public sealed class MapBoardTests
         HexControl held = view.Controllers.First(control => control.Owner.Seat == new SeatId(2));
         CellLook look = board.LookOf(held.Cell, true);
         Assert.Equal(SeatPalettes.Of(new SeatId(2)).Map, look.Side);
-        Assert.Equal(1.0, look.Tint);
+        Assert.True(look.HasBorder);
         Assert.True(look.Selected);
         HexCell free = map.Hexes.Keys.First(cell => view.Controllers.All(control => control.Cell != cell) && map.Homes.All(home => !home.Hexes.Contains(cell)));
-        Assert.Equal(0.0, board.LookOf(free, false).Tint);
+        Assert.False(board.LookOf(free, false).HasBorder);
     }
 
     /// <summary>Marks list printed counts, damage and fortification ticks.</summary>
     /// <remarks>
     /// <para>Purpose: The mark layer reads these for cities, airports, seaports and rubble.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Damage lowers the current count and sets rubble. Fortification counts give ticks.</para>
+    /// <para>Expected outcome: Damage lowers the current count and sets rubble. Fortification counts give ticks in the color of the hex's holder, or gray when it is unknown.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -263,13 +263,19 @@ public sealed class MapBoardTests
         Assert.Equal(city.Infrastructure, marks.Start);
         Assert.Equal(FortificationTicks.PerEdge(1, city.Infrastructure.UrbanCells), marks.TicksPerEdge);
         Assert.DoesNotContain(MapBoard.Create(map, view, new SeatId(1)).Marks, mark => mark.HasRubble);
+
+        RgbColor TicksHeldBy(params HexControl[] held) =>
+            Assert.Single(MapBoard.Create(map, changed with { Controllers = [.. held] }, new SeatId(1)).Marks, mark => mark.Cell == city.Cell).TickColor;
+        Assert.Equal(SeatPalettes.Of(new SeatId(2)).Map, TicksHeldBy(new HexControl(city.Cell, Owner.Of(new SeatId(2)))));
+        Assert.Equal(SeatPalettes.Neutral.Map, TicksHeldBy(new HexControl(city.Cell, Owner.Neutral)));
+        Assert.Equal(RgbColor.FromHex("B0B0B0"), TicksHeldBy());
     }
 
     /// <summary>A global match with six seats gives each seat its own color and a correct board.</summary>
     /// <remarks>
     /// <para>Purpose: The six seat colors must reach the looks, and every seat's own units must be drawn from its view.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Six different tint colors, and each seat's piles hold its own units on top of the units of its hex.</para>
+    /// <para>Expected outcome: Six different border colors, and each seat's piles hold its own units on top of the units of its hex.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]

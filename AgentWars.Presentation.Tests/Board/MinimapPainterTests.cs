@@ -11,9 +11,9 @@ using AgentWars.Presentation.Tests.Surface;
 
 namespace AgentWars.Presentation.Tests.Board;
 
-/// <summary>Tests the colors and dots of the minimap.</summary>
+/// <summary>Tests the colors of the minimap.</summary>
 /// <remarks>
-/// <para>Purpose: The picture shows terrain, tint and fog, shaded by height, and the dots show the visible stacks.</para>
+/// <para>Purpose: The picture shows land and sea, shaded by height, and nothing that tells terrain, territory or units.</para>
 /// <para>When to use: Runs with the presentation tests.</para>
 /// <para>Expected outcome: All tests pass.</para>
 /// <para>Exceptions: None.</para>
@@ -167,24 +167,14 @@ public sealed class MinimapPainterTests
         Assert.True(falling < flat);
     }
 
-    /// <summary>A pile makes a dot in its owner's map color, and the middle of the world is the middle of the picture.</summary>
+    /// <summary>The middle of the world is the middle of the picture.</summary>
     /// <remarks>
-    /// <para>Purpose: Dots and the camera's outline use the same pixel mapping.</para>
+    /// <para>Purpose: The camera's outline uses this mapping.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: One dot for each pile, and the middle point at half the size.</para>
+    /// <para>Expected outcome: The middle point at half the size.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void DotsFollowThePilesAndTheMiddleIsTheMiddle()
-    {
-        GameMap map = _maps.Map("western_europe");
-        MapBoard board = BoardOf(map, false);
-        SurfaceFrame frame = Frame();
-
-        ImmutableArray<MinimapDot> dots = MinimapPainter.Dots(board, frame);
-
-        Assert.Equal(board.Piles.Length, dots.Length);
-        Assert.Equal(SeatPalettes.Of(board.Piles[0].TopOwner).Map, dots[0].Color);
-        Assert.Equal((32.0, 24.0), MinimapPainter.ToPixel(frame, 0.0, 0.0, 64, 48));
-    }
+    public void TheMiddleOfTheWorldIsTheMiddleOfThePicture() =>
+        Assert.Equal((32.0, 24.0), MinimapPainter.ToPixel(Frame(), 0.0, 0.0, 64, 48));
 }

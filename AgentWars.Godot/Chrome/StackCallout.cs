@@ -6,9 +6,9 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The list of the units in one hex.</summary>
 /// <remarks>
-/// <para>Purpose: Draws a <see cref="StackCalloutModel"/>: a header with "+ All" or "- All" and a close control, then one row for each unit with its toggle (own units only), origin flag and name, and for another seat's unit the numbered seat flag. It decides nothing: presses go out as events and the chrome asks the model what they mean.</para>
+/// <para>Purpose: Draws a <see cref="StackCalloutModel"/>: a header with "+ All", a "- All" that shows while Shift is held, and a close control, then one row for each unit with its toggle (own units only), origin flag and name, and for another seat's unit the numbered seat flag. It decides nothing: presses go out as events and the chrome asks the model what they mean.</para>
 /// <para>When to use: The chrome builds one for each opening, and opens it in the popup layer.</para>
-/// <para>Expected outcome: A panel at least 200 pixels wide. Holding Shift turns "+ All" into "- All" when every selectable unit is selected.</para>
+/// <para>Expected outcome: A panel at least 200 pixels wide. Holding Shift shows "- All" beside "+ All".</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed partial class StackCallout : PanelContainer
@@ -114,9 +114,9 @@ internal sealed partial class StackCallout : PanelContainer
     /// </remarks>
     public event Action? CloseRequested;
 
-    /// <summary>Follows the Shift key for the label of the all control.</summary>
+    /// <summary>Follows the Shift key for the "- All" control.</summary>
     /// <remarks>
-    /// <para>Purpose: "+ All" and "- All" are never shown together, and Shift decides which one shows.</para>
+    /// <para>Purpose: "+ All" always shows, and Shift decides whether "- All" shows beside it.</para>
     /// <para>When to use: Called by the engine each frame.</para>
     /// <para>Expected outcome: The label changes when Shift goes down or up.</para>
     /// <para>Exceptions: None.</para>
@@ -130,7 +130,7 @@ internal sealed partial class StackCallout : PanelContainer
         }
     }
 
-    /// <summary>Sets the label of the all control from Shift.</summary>
+    /// <summary>Shows or hides "- All" by Shift.</summary>
     /// <remarks>
     /// <para>Purpose: Shows "- All" beside "+ All" while Shift is held.</para>
     /// <para>When to use: At the start and whenever Shift changes.</para>

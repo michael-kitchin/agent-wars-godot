@@ -40,6 +40,9 @@ internal sealed partial class MatchMap : Node3D
     /// <summary>The view name that the opening frame uses.</summary>
     private string _view = "start";
 
+    /// <summary>The camera's starting rotation in degrees, kept so that framing the first view does not lose it.</summary>
+    private double _turn;
+
     /// <summary>The layer that draws order lines.</summary>
     private OrderLayer _orders = null!;
 
@@ -97,6 +100,7 @@ internal sealed partial class MatchMap : Node3D
     /// <param name="turn">The camera's rotation in degrees.</param>
     public void Build(SceneContent content, string view, double turn)
     {
+        _turn = turn;
         _sun = MapLighting.AddTo(this);
         _rig = new CameraRig { Name = "CameraRig" };
         AddChild(_rig);
@@ -109,7 +113,7 @@ internal sealed partial class MatchMap : Node3D
         _scene.AddLayer(_marks);
         _infra = new InfraLayer(_scene.Terrain);
         _scene.AddLayer(_infra);
-        _hexSpan = SpanOf(_scene.Ground.Surface.Frame, _scene.Cells[0]);
+        _hexSpan = HexSpan.Of(_scene.Ground.Surface.Frame, _scene.Cells[0]).Span;
         _orders = new OrderLayer(_scene.Terrain);
         _scene.AddLayer(_orders);
         _playback = new PlaybackLayer(_scene.Terrain);
@@ -155,7 +159,7 @@ internal sealed partial class MatchMap : Node3D
         FollowConsole();
         _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
         _sun.DirectionalShadowMaxDistance = (float)(_rig.Pose.Distance * 1.5);
-        _scene.Terrain.SetPixelWorld(2.0 * _rig.Pose.Distance * Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0) / Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y));
+        _scene.Terrain.SetPixelWorld(UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y)));
         _units.Face(_rig.Pose.RotationDegrees);
         _closeGate ??= new CloseViewGate(CloseViewGate.Fill(_hexSpan, CameraPose.MinDistance, _rig.Aspect));
         _infra.SetClose(_closeGate.Update(CloseViewGate.Fill(_hexSpan, _rig.Pose.Distance, _rig.Aspect)));
@@ -200,35 +204,6 @@ internal sealed partial class MatchMap : Node3D
         _playback.Show(moment);
     }
 
-    /// <summary>Measures a hex's width across its flats.</summary>
-    /// <remarks>
-    /// <para>Purpose: The close view switches when one hex fills enough of the view.</para>
-    /// <para>When to use: Once, when the map is built.</para>
-    /// <para>Expected outcome: The span in world units.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="frame">The surface frame.</param>
-    /// <param name="cell">A hex of the map.</param>
-    private static double SpanOf(SurfaceFrame frame, HexCell cell)
-    {
-        WorldPoint center = frame.WorldAt(HexGrid.Center(cell));
-        System.Collections.Immutable.ImmutableArray<LatLng> ring = HexGrid.Boundary(cell);
-        double total = 0.0;
-        foreach (LatLng corner in ring)
-        {
-            WorldPoint at = frame.WorldAt(corner);
-            double dx = at.X - center.X;
-            if (frame.Wraps)
-            {
-                dx -= Math.Round(dx / frame.WorldWidth) * frame.WorldWidth;
-            }
-
-            total += Math.Sqrt((dx * dx) + Math.Pow(at.Z - center.Z, 2));
-        }
-
-        return total / ring.Length * Math.Sqrt(3.0);
-    }
-
     /// <summary>Tells whether an owner's symbols are drawn mirrored.</summary>
     /// <remarks>
     /// <para>Purpose: The dice chips' mini tokens face the way the coins do.</para>
@@ -266,11 +241,21 @@ internal sealed partial class MatchMap : Node3D
             return;
         }
 
-        double unitsPerPixel = 2.0 * _rig.Pose.Distance * Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0) / Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y);
+        double unitsPerPixel = UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y));
         (double x, double z) = CameraPose.Rotate((shift - _shiftedPixels) * unitsPerPixel, 0.0, _rig.Pose.RotationDegrees);
         _rig.Nudge(x, z);
         _shiftedPixels = shift;
     }
+
+    /// <summary>Gives the world units that one pixel covers at the middle of the view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The borders, the pan that follows the console and the scale bar all turn pixels into ground.</para>
+    /// <para>When to use: After the camera has a pose.</para>
+    /// <para>Expected outcome: World units per pixel.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="viewportHeight">The window's height in pixels, above zero.</param>
+    private double UnitsPerPixel(double viewportHeight) => 2.0 * _rig.Pose.Distance * Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0) / viewportHeight;
 
     /// <summary>Gives the ground distance that one pixel covers at the middle of the view.</summary>
     /// <remarks>
@@ -287,8 +272,7 @@ internal sealed partial class MatchMap : Node3D
             return 0.0;
         }
 
-        double unitsPerPixel = 2.0 * _rig.Pose.Distance * Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0) / viewportHeight;
-        return unitsPerPixel / _scene.Ground.Surface.Frame.UnitsPerMeter;
+        return UnitsPerPixel(viewportHeight) / _scene.Ground.Surface.Frame.UnitsPerMeter;
     }
 
     /// <summary>Gives the corners of what the camera shows, in world units.</summary>
@@ -427,7 +411,7 @@ internal sealed partial class MatchMap : Node3D
             return;
         }
 
-        _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, _view, (point.X, point.Z), 0.0);
+        _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, _view, (point.X, point.Z), _turn);
         _shiftedPixels = 0f;
     }
 

@@ -38,7 +38,7 @@ internal sealed class UnitCoinKit
     /// </remarks>
     public StandardMaterial3D SelectionMaterial { get; } = new()
     {
-        AlbedoColor = new Color(0.949f, 0.757f, 0.306f),
+        AlbedoColor = TokenLayer.ToColor(ChromeColors.Selection),
         ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
         NoDepthTest = true,
         RenderPriority = 3,

@@ -7,7 +7,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The console that docks on the right.</summary>
 /// <remarks>
-/// <para>Purpose: A rail of tab buttons with a panel beside it, and a footer that holds the commander status, the observer's checkbox and Ready. It starts folded. Only the Orders tab works, and only when this client is not observing; the others are shown disabled. Which tab opens and when it folds is decided by <see cref="ConsoleState"/>.</para>
+/// <para>Purpose: A rail of tab buttons with a panel beside it, and a footer that holds the commander status, the observer's checkbox and Ready. It starts folded. Only the Orders tab works, and while observing it shows a note in place of the list; the others are shown disabled. Which tab opens and when it folds is decided by <see cref="ConsoleState"/>.</para>
 /// <para>When to use: Add it to the interface, call <see cref="Show"/> when the view changes.</para>
 /// <para>Expected outcome: The panel shows how many orders are queued and what the commanders are doing.</para>
 /// <para>Exceptions: None.</para>
@@ -95,7 +95,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         GrowHorizontal = GrowDirection.Begin;
         MouseFilter = MouseFilterEnum.Stop;
         AddThemeConstantOverride("separation", 0);
-        _title.AddThemeFontSizeOverride("font_size", 16);
+        _title.AddThemeFontSizeOverride("font_size", 15);
         _subtitle.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         _title.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         _subtitle.AddThemeFontSizeOverride("font_size", 12);

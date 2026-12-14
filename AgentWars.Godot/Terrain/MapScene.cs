@@ -89,6 +89,9 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     public System.Collections.Immutable.ImmutableArray<HexCell> Cells => _content.Ground.Surface.Cells;
 
+    /// <summary>The look of the ground off the map.</summary>
+    private static readonly CellLook OffMap = new(TerrainPalette.OffMap, default, false, true, false);
+
     /// <summary>Builds the nodes.</summary>
     /// <remarks>
     /// <para>Purpose: The terrain, the look textures and the layers.</para>
@@ -105,9 +108,8 @@ internal sealed partial class MapScene : Node3D
         _terrain.Build(content.Images, content.Ground);
         _picker = new SurfacePicker(content.Ground.Surface);
         var looks = content.Looks(null);
-        var offMap = new CellLook(TerrainPalette.OffMap, default, 0.0, true, false);
-        _looks = new CellLookLayer(_terrain.Material!, CellLookTable.EncodeColors(looks, offMap), CellLookTable.EncodeFlags(looks));
-        _trees.Build(_terrain, content.ForestCells, content.KeepFree);
+        _looks = new CellLookLayer(_terrain.Material!, CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
+        _trees.Build(_terrain, new ForestGround(content.ForestCells, content.KeepFree), UnexploredIn(looks));
         _layers.Add(_trees);
         if (content.Proof is ProofContent proof)
         {
@@ -129,7 +131,7 @@ internal sealed partial class MapScene : Node3D
 
     /// <summary>Replaces the colors and flags of every cell.</summary>
     /// <remarks>
-    /// <para>Purpose: Territory and fog change during a match.</para>
+    /// <para>Purpose: Territory and the explored hexes change during a match.</para>
     /// <para>When to use: When a new view arrives.</para>
     /// <para>Expected outcome: The shader shows the new looks in the next frame.</para>
     /// <para>Exceptions: None.</para>
@@ -137,13 +139,20 @@ internal sealed partial class MapScene : Node3D
     /// <param name="looks">One look for each surface cell, in surface order.</param>
     public void ApplyLooks(IReadOnlyList<CellLook> looks)
     {
-        System.Collections.Immutable.ImmutableArray<HexCell> cells = _content.Ground.Surface.Cells;
-        _trees.Hide([.. cells.Where((_, index) => index < looks.Count && !looks[index].Explored)]);
-        ApplyTable(looks);
+        _trees.Hide(UnexploredIn(looks));
+        _looks.Update(CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
     }
 
-    private void ApplyTable(IReadOnlyList<CellLook> looks) =>
-        _looks.Update(CellLookTable.EncodeColors(looks, new CellLook(TerrainPalette.OffMap, default, 0.0, true, false)), CellLookTable.EncodeFlags(looks));
+    /// <summary>Lists the hexes that the seat has not explored.</summary>
+    /// <remarks>
+    /// <para>Purpose: A tree on an unexplored hex would tell its terrain.</para>
+    /// <para>When to use: When the looks change, for the tree layer.</para>
+    /// <para>Expected outcome: The cells whose look is unexplored.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="looks">One look for each surface cell, in surface order.</param>
+    private HashSet<HexCell> UnexploredIn(IReadOnlyList<CellLook> looks) =>
+        [.. _content.Ground.Surface.Cells.Where((_, index) => index < looks.Count && !looks[index].Explored)];
 
     /// <summary>Sets the color of the selected hex's outline.</summary>
     /// <remarks>

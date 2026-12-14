@@ -81,7 +81,7 @@ internal static class MapLoader
             }
             else
             {
-                content = new SceneContent(ground, images, selected => TerrainLooks(map, surface.Cells, selected), null, forests, forests, cell => CellDescription.Describe(map, surface, cell), resolution, false);
+                content = new SceneContent(ground, images, selected => UnknownLooks(surface.Cells, selected), null, forests, forests, cell => CellDescription.Describe(map, surface, cell), resolution, false);
             }
 
             return new LoadedMap(map, pack, content);
@@ -93,38 +93,17 @@ internal static class MapLoader
         }
     }
 
-    /// <summary>Gives every cell the color of its terrain, with no territory and no fog.</summary>
+    /// <summary>Gives every cell the look of a hex that the seat has not explored.</summary>
     /// <remarks>
-    /// <para>Purpose: The look of a match's map before its first view arrives.</para>
+    /// <para>Purpose: The map of a match before its first view arrives. The client does not know yet what its seat may see, so it shows no terrain.</para>
     /// <para>When to use: For the looks of a match's content.</para>
-    /// <para>Expected outcome: One look for each cell.</para>
+    /// <para>Expected outcome: One look for each cell, with the unexplored ground.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="map">The map.</param>
     /// <param name="cells">The cells of the surface.</param>
     /// <param name="selected">The selected cell, or null.</param>
-    private static ImmutableArray<CellLook> TerrainLooks(GameMap map, ImmutableArray<HexCell> cells, HexCell? selected) =>
-        TerrainLooks(GroundColors.Of(map), cells, selected);
-
-    /// <summary>Gives every cell the color from a table of ground colors.</summary>
-    /// <remarks>
-    /// <para>Purpose: The same looks as above, with the table made once.</para>
-    /// <para>When to use: By the method above.</para>
-    /// <para>Expected outcome: One look for each cell.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="grounds">The color of each hex.</param>
-    /// <param name="cells">The cells of the surface.</param>
-    /// <param name="selected">The selected cell, or null.</param>
-    private static ImmutableArray<CellLook> TerrainLooks(System.Collections.Frozen.FrozenDictionary<HexCell, RgbColor> grounds, ImmutableArray<HexCell> cells, HexCell? selected) =>
-    [
-        .. cells.Select(cell => new CellLook(
-            grounds.TryGetValue(cell, out RgbColor ground) ? ground : TerrainPalette.OffMap,
-            default,
-            0.0,
-            true,
-            selected == cell)),
-    ];
+    private static ImmutableArray<CellLook> UnknownLooks(ImmutableArray<HexCell> cells, HexCell? selected) =>
+        [.. cells.Select(cell => new CellLook(TerrainPalette.Unexplored, default, false, false, selected == cell))];
 
     /// <summary>Turns a relief name into the setting.</summary>
     /// <remarks>

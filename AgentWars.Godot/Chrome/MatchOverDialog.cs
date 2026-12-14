@@ -37,7 +37,7 @@ internal sealed partial class MatchOverDialog : ModalDialog
     public MatchOverDialog()
     {
         Body.AddChild(Heading("Match over"));
-        var row = new HBoxContainer();
+        var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         row.AddThemeConstantOverride("separation", 10);
         row.AddChild(_badge);
         row.AddChild(_heading);

@@ -12,7 +12,7 @@ namespace AgentWars.Godot.Chrome;
 /// <remarks>
 /// <para>Purpose: Draws a <see cref="LobbyModel"/>: the map, a row for each side with its numbered flag, Human or AI and home, Add and Remove side, Observe only, the caption and Start. It holds no rule; every choice goes through the model and the screen draws the model that comes back. Nothing for chat, invitations or options that are not built is offered.</para>
 /// <para>When to use: Add it to the interface, call <see cref="Show"/> when the installed maps are known, and listen to <see cref="StartRequested"/>.</para>
-/// <para>Expected outcome: Enter or Start raises the event with the chosen model when every row has a home.</para>
+/// <para>Expected outcome: Start raises the event with the chosen model when every row has a home. No key starts a match by itself; Enter only presses a button that has the focus.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed partial class LobbyScreen : Control
@@ -54,12 +54,12 @@ internal sealed partial class LobbyScreen : Control
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var backdrop = new ColorRect { Color = ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.Bar) };
+        var backdrop = new ColorRect { Color = ChromeTheme.ToColor(ChromeColors.Bar) };
         backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(backdrop);
         var bar = new PanelContainer { CustomMinimumSize = new Vector2(0f, TopBar.BarHeight) };
         bar.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
-        var barBox = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.Border), BorderWidthBottom = 1, ContentMarginLeft = 16f };
+        var barBox = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1, ContentMarginLeft = 16f };
         bar.AddThemeStyleboxOverride("panel", barBox);
         var title = new Label { Text = "New game", VerticalAlignment = VerticalAlignment.Center };
         title.AddThemeFontSizeOverride("font_size", 15);
@@ -67,28 +67,11 @@ internal sealed partial class LobbyScreen : Control
         bar.AddChild(title);
         AddChild(bar);
         _panel = new PanelContainer { CustomMinimumSize = new Vector2(PanelWidth, 0f), Position = new Vector2(12f, TopBar.BarHeight + 12f) };
-        _panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.Border), BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1, CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6, CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6 });
+        _panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1, CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6, CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6 });
         AddChild(_panel);
         _content.AddThemeConstantOverride("separation", 0);
         _panel.AddChild(_content);
         Render();
-    }
-
-    /// <summary>Starts a match when Enter is pressed.</summary>
-    /// <remarks>
-    /// <para>Purpose: Enter starts when Start is enabled, and Escape does nothing.</para>
-    /// <para>When to use: Called by the engine.</para>
-    /// <para>Expected outcome: <see cref="StartRequested"/> is raised.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="event">The input event.</param>
-    public override void _UnhandledKeyInput(InputEvent @event)
-    {
-        if (Visible && @event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Enter or Key.KpEnter } && _model is { CanStart: true } model)
-        {
-            GetViewport().SetInputAsHandled();
-            StartRequested?.Invoke(model);
-        }
     }
 
     /// <summary>Shows the screen with the installed maps.</summary>
@@ -164,7 +147,7 @@ internal sealed partial class LobbyScreen : Control
         _content.AddChild(Padded(body));
         _content.AddChild(Rule());
         var sides = Section("SIDES");
-        sides.AddChild(Muted($"{_model.Rows.Length} of {_model.Map.MaxSides} sides in play"));
+        sides.AddChild(Muted(_model.SidesCaption));
         var observe = new CheckBox { Text = "Observe only: an AI commander plays every side", ButtonPressed = _model.ObserveOnly };
         observe.Toggled += pressed => Use(_model.WithObserveOnly(pressed));
         sides.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 8f) });
@@ -176,13 +159,10 @@ internal sealed partial class LobbyScreen : Control
         }
 
         sides.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 10f) });
-
-
-        Button add = Action("Add another opponent", _model.Rows.Length < _model.Map.MaxSides, () => Use(_model.AddSide()));
+        Button add = Action(string.Empty, _model.Rows.Length < _model.Map.MaxSides, () => Use(_model.AddSide()));
         add.CustomMinimumSize = new Vector2(0f, 28f);
         add.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        add.Text = string.Empty;
-        add.AddChild(IconAndText(ChromeIcons.Plus, "Add another opponent", _model.Rows.Length < _model.Map.MaxSides));
+        add.AddChild(IconAndText(ChromeIcons.Plus, _model.AddSideText, _model.Rows.Length < _model.Map.MaxSides));
         sides.AddChild(add);
         _content.AddChild(Padded(sides));
         _content.AddChild(Rule());
@@ -211,7 +191,7 @@ internal sealed partial class LobbyScreen : Control
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 6);
-        Color color = ChromeTheme.ToColor(enabled ? AgentWars.Presentation.Style.ChromeColors.Text : AgentWars.Presentation.Style.ChromeColors.DisabledText);
+        Color color = ChromeTheme.ToColor(enabled ? ChromeColors.Text : ChromeColors.DisabledText);
         row.AddChild(new TextureRect { Texture = icon, CustomMinimumSize = new Vector2(14f, 14f), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, SizeFlagsVertical = SizeFlags.ShrinkCenter, Modulate = color, MouseFilter = MouseFilterEnum.Ignore });
         var label = new Label { Text = text, MouseFilter = MouseFilterEnum.Ignore };
         label.AddThemeFontSizeOverride("font_size", 13);
@@ -244,12 +224,12 @@ internal sealed partial class LobbyScreen : Control
             var chevron = new Button { Icon = collapsed ? ChromeIcons.ChevronDown : ChromeIcons.ChevronUp, CustomMinimumSize = new Vector2(32f, 0f), FocusMode = Control.FocusModeEnum.None, TooltipText = collapsed ? "Show the choices" : "Hide the choices", IconAlignment = HorizontalAlignment.Center, ExpandIcon = false, Name = "FoldButton" };
             foreach (string state in new[] { "normal", "pressed", "disabled", "focus" })
             {
-                chevron.AddThemeStyleboxOverride(state, new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.Divider), BorderWidthRight = 1 });
+                chevron.AddThemeStyleboxOverride(state, new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthRight = 1 });
             }
 
             foreach (string state in new[] { "hover", "hover_pressed" })
             {
-                chevron.AddThemeStyleboxOverride(state, new StyleBoxFlat { BgColor = ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.Raised), BorderColor = ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.Divider), BorderWidthRight = 1 });
+                chevron.AddThemeStyleboxOverride(state, new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Raised), BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthRight = 1 });
             }
 
             chevron.Pressed += toggle;
@@ -304,7 +284,7 @@ internal sealed partial class LobbyScreen : Control
         var label = new Label { Text = title };
         label.AddThemeFontSizeOverride("font_size", 11);
         label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.MutedText));
+        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         box.AddChild(label);
         box.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 10f - separation) });
         return box;
@@ -336,7 +316,7 @@ internal sealed partial class LobbyScreen : Control
     /// <para>Expected outcome: A line in the border color.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static ColorRect Rule() => new() { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.Divider) };
+    private static ColorRect Rule() => new() { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider) };
 
     /// <summary>Makes a muted 12 px line.</summary>
     /// <remarks>
@@ -350,7 +330,7 @@ internal sealed partial class LobbyScreen : Control
     {
         var label = new Label { Text = text };
         label.AddThemeFontSizeOverride("font_size", 12);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.MutedText));
+        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         return label;
     }
 
@@ -379,7 +359,7 @@ internal sealed partial class LobbyScreen : Control
         string? target = regions.FirstOrDefault(map => string.Equals(map.Id, _regionId, StringComparison.Ordinal))?.Id ?? regions.FirstOrDefault()?.Id;
         tabs.AddChild(Tab("Regional", !global, target is not null, () => Use(model.ChooseMap(target!))));
         body.AddChild(tabs);
-        body.AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.Border) });
+        body.AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Border) });
         body.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 12f) });
         if (global)
         {
@@ -419,10 +399,9 @@ internal sealed partial class LobbyScreen : Control
     {
         var button = new Button { Text = text, Disabled = !enabled, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(110f, 30f) };
         button.AddThemeFontSizeOverride("font_size", 13);
-        var colors = AgentWars.Presentation.Style.ChromeColors.ButtonFace;
         foreach (string state in new[] { "normal", "hover", "pressed", "disabled", "focus" })
         {
-            var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(on ? colors : AgentWars.Presentation.Style.ChromeColors.ButtonDisabled), BorderColor = ChromeTheme.ToColor(on ? AgentWars.Presentation.Style.ChromeColors.Accent : AgentWars.Presentation.Style.ChromeColors.Divider), BorderWidthBottom = on ? 2 : 0, ContentMarginLeft = 10f, ContentMarginRight = 10f };
+            var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(on ? ChromeColors.ButtonFace : ChromeColors.ButtonDisabled), BorderColor = ChromeTheme.ToColor(on ? ChromeColors.Accent : ChromeColors.Divider), BorderWidthBottom = on ? 2 : 0, ContentMarginLeft = 10f, ContentMarginRight = 10f };
             box.SetBorderWidthAll(on ? 1 : 0);
             button.AddThemeStyleboxOverride(state, box);
         }
@@ -453,7 +432,7 @@ internal sealed partial class LobbyScreen : Control
         var badge = new SeatBadge();
         badge.Show(row.Number);
         line.AddChild(badge);
-        line.AddChild(new Label { Text = row.Kind == SeatKind.Human ? "You" : $"Opponent {row.Number - 1}", CustomMinimumSize = new Vector2(76f, 0f) });
+        line.AddChild(new Label { Text = model.NameOf(row), CustomMinimumSize = new Vector2(76f, 0f) });
         var homes = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill, FitToLongestItem = false, ClipText = true };
         ImmutableArray<HomeSummary> free = model.FreeHomes(index);
         for (int item = 0; item < free.Length; item++)
@@ -484,7 +463,7 @@ internal sealed partial class LobbyScreen : Control
 
             remove.CustomMinimumSize = new Vector2(18f, 18f);
             remove.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            remove.TooltipText = "Remove this opponent";
+            remove.TooltipText = model.ObserveOnly ? "Remove this side" : "Remove this opponent";
             line.AddChild(remove);
         }
         else

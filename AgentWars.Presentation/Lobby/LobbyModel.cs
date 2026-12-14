@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
@@ -81,12 +82,47 @@ public sealed record LobbyModel
     /// <remarks>
     /// <para>Purpose: One caption under the choices.</para>
     /// <para>When to use: When drawing the screen.</para>
-    /// <para>Expected outcome: For example "Start the regional game when ready." or "Watch the global game when ready.", or the no-maps sentence.</para>
+    /// <para>Expected outcome: For example "Start the regional game when ready.", or the no-maps sentence. It reads the same while observing, as in the reference.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public string Caption => Map is null
         ? NoMapsText
-        : $"{(ObserveOnly ? "Watch" : "Start")} the {(string.Equals(Map.Id, MapCatalog.GlobalId, StringComparison.Ordinal) ? "global" : "regional")} game when ready.";
+        : $"Start the {(string.Equals(Map.Id, MapCatalog.GlobalId, StringComparison.Ordinal) ? "global" : "regional")} game when ready.";
+
+    /// <summary>The line that says how many sides there are.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's caption of the Sides section.</para>
+    /// <para>When to use: When drawing the screen with a map.</para>
+    /// <para>Expected outcome: For example "2 of 6 sides in play", or "2 of 6 sides, all AI" while observing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string SidesCaption =>
+        string.Create(CultureInfo.InvariantCulture, $"{Rows.Length} of {Map?.MaxSides ?? 0} sides{(ObserveOnly ? ", all AI" : " in play")}");
+
+    /// <summary>The words of the button that adds a side.</summary>
+    /// <remarks>
+    /// <para>Purpose: While observing nobody is an opponent, so the reference says "side".</para>
+    /// <para>When to use: When drawing the button.</para>
+    /// <para>Expected outcome: "Add another opponent" or "Add another side".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string AddSideText => ObserveOnly ? "Add another side" : "Add another opponent";
+
+    /// <summary>Names a row.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rows have the reference's names.</para>
+    /// <para>When to use: When drawing a row.</para>
+    /// <para>Expected outcome: "Side 1" and so on while observing, and otherwise "You" for the human and "Opponent 1" and so on for the rest.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null row.</para>
+    /// </remarks>
+    /// <param name="row">The row.</param>
+    public string NameOf(LobbyRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return ObserveOnly
+            ? string.Create(CultureInfo.InvariantCulture, $"Side {row.Number}")
+            : row.Kind == SeatKind.Human ? "You" : string.Create(CultureInfo.InvariantCulture, $"Opponent {row.Number - 1}");
+    }
 
     /// <summary>Makes the model of a new screen.</summary>
     /// <remarks>

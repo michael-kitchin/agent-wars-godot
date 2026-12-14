@@ -2,12 +2,13 @@ using System.Collections.Immutable;
 using AgentWars.Core.Logging;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
 
-/// <summary>The minimap: a small picture of the whole map with a dot for each visible stack and the camera's outline.</summary>
+/// <summary>The minimap: a small picture of the whole map and the camera's outline.</summary>
 /// <remarks>
 /// <para>Purpose: Shows where the camera is on the whole map. It takes no input except its collapse button. The picture is painted on the thread pool and the texture is made here on the main thread.</para>
 /// <para>When to use: The match chrome adds one, gives it the map's surface, and calls <see cref="ShowBoard"/> when a view is shown.</para>
@@ -52,9 +53,6 @@ internal sealed partial class MinimapPanel : Control
     /// <summary>Gives the camera's footprint corners in world units.</summary>
     private Func<ImmutableArray<(double X, double Z)>>? _footprint;
 
-    /// <summary>Gives the left edge of the console, which the panel keeps clear of.</summary>
-    private Func<float>? _leftLimit;
-
     /// <summary>The picture's texture.</summary>
     private ImageTexture? _texture;
 
@@ -75,19 +73,17 @@ internal sealed partial class MinimapPanel : Control
 
     /// <summary>Joins the panel to a map.</summary>
     /// <remarks>
-    /// <para>Purpose: The picture, the dots and the outline all follow the map's frame.</para>
+    /// <para>Purpose: The picture and the outline both follow the map's frame.</para>
     /// <para>When to use: Once, when the match's map has loaded.</para>
     /// <para>Expected outcome: An empty picture until the first board is painted.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="surface">The map's surface.</param>
     /// <param name="footprint">Gives the camera's footprint.</param>
-    /// <param name="leftLimit">Gives the left edge of the console.</param>
-    public void Attach(MapSurface surface, Func<ImmutableArray<(double X, double Z)>> footprint, Func<float> leftLimit)
+    public void Attach(MapSurface surface, Func<ImmutableArray<(double X, double Z)>> footprint)
     {
         _surface = surface;
         _footprint = footprint;
-        _leftLimit = leftLimit;
         _size = MinimapPainter.SizeOf(surface.Frame);
         Layout();
     }
@@ -110,8 +106,6 @@ internal sealed partial class MinimapPanel : Control
         {
             _collapsed = !_collapsed;
             _toggle.Icon = _collapsed ? ChromeIcons.ChevronDown : ChromeIcons.ChevronUp;
-            Layout();
-            QueueRedraw();
         };
         AddChild(_toggle);
     }
@@ -160,7 +154,14 @@ internal sealed partial class MinimapPanel : Control
             }
         }
 
-        Layout();
+        float target = _collapsed ? 1f : 0f;
+        if (_slide != target)
+        {
+            _slide = Mathf.MoveToward(_slide, target, (float)delta / SlideSeconds);
+            Layout();
+            QueueRedraw();
+        }
+
         if (_footprint is not null && _slide < 1f)
         {
             ImmutableArray<(double X, double Z)> corners = _footprint();
@@ -172,7 +173,7 @@ internal sealed partial class MinimapPanel : Control
         }
     }
 
-    /// <summary>Draws the picture, the dots and the camera's outline.</summary>
+    /// <summary>Draws the picture and the camera's outline.</summary>
     /// <remarks>
     /// <para>Purpose: A frame with the picture inside. The outline is drawn once more a map width to each side where the global map wraps.</para>
     /// <para>When to use: Called by the engine.</para>
@@ -186,17 +187,16 @@ internal sealed partial class MinimapPanel : Control
             return;
         }
 
-        Color edge = new(0.353f, 0.439f, 0.565f);
-        DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.106f, 0.157f, 0.22f));
+        Color edge = ChromeTheme.ToColor(ChromeColors.Border);
+        DrawRect(new Rect2(Vector2.Zero, Size), ChromeTheme.ToColor(ChromeColors.Panel));
         DrawRect(new Rect2(Vector2.Zero, Size), edge, false, 1f);
         if (_slide >= 1f)
         {
             return;
         }
 
-        RgbColor off = TerrainPalette.UnexploredSea;
         var picture = new Rect2(new Vector2(Frame, Frame), new Vector2(PanelWidth - (2f * Frame), PanelHeight - (2f * Frame)));
-        DrawRect(picture, new Color(off.R / 255f, off.G / 255f, off.B / 255f));
+        DrawRect(picture, ChromeTheme.ToColor(TerrainPalette.UnexploredSea));
         Vector2 origin = PictureOrigin();
         if (_texture is not null)
         {
@@ -222,6 +222,14 @@ internal sealed partial class MinimapPanel : Control
         return new Vector2((PanelWidth - (_size.Width * _fit)) / 2f, (PanelHeight - (_size.Height * _fit)) / 2f);
     }
 
+    /// <summary>Draws the outline of what the camera shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: On a map that goes around the world the outline can cross the picture's edge, so it is drawn once on each side too and the panel clips the rest.</para>
+    /// <para>When to use: After the picture, while the panel is open.</para>
+    /// <para>Expected outcome: A closed line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="origin">The top left of the picture inside the panel.</param>
     private void DrawFootprint(Vector2 origin)
     {
         if (_footprint is null || _surface is null)
@@ -249,32 +257,24 @@ internal sealed partial class MinimapPanel : Control
                 moved[index] = points[index] + new Vector2(offset, 0f);
             }
 
-            DrawPolyline(moved, new Color(0.353f, 0.439f, 0.565f), 2f);
+            DrawPolyline(moved, ChromeTheme.ToColor(ChromeColors.Border), 2f);
         }
     }
 
-    /// <summary>Sizes the panel and puts it in the lower right.</summary>
+    /// <summary>Sizes the panel and puts it in the top left.</summary>
     /// <remarks>
-    /// <para>Purpose: The panel keeps 12 px from the window's bottom and from the console. Folded, only the button remains.</para>
-    /// <para>When to use: Each frame and when it folds.</para>
+    /// <para>Purpose: The panel keeps 12 px from the window's left edge and from the top bar. Folded, only the button remains.</para>
+    /// <para>When to use: When the panel is joined to a map and while it slides.</para>
     /// <para>Expected outcome: The panel's size and place are set.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private void Layout()
     {
-        float target = _collapsed ? 1f : 0f;
-        _slide = Math.Clamp(_slide + ((target - _slide) * 0.5f) + (Math.Sign(target - _slide) * 0.02f), 0f, 1f);
-        if (Math.Abs(target - _slide) < 0.02f)
-        {
-            _slide = target;
-        }
-
         float eased = 1f - ((1f - _slide) * (1f - _slide));
         float width = PanelWidth + ((CollapsedWidth - PanelWidth) * eased);
         float height = PanelHeight + ((ButtonSize + 2f - PanelHeight) * eased);
         Size = new Vector2(width, height);
         Position = new Vector2(Gap, TopInset + Gap);
         _toggle.Position = new Vector2(1f, 1f);
-        MouseFilter = MouseFilterEnum.Ignore;
     }
 }

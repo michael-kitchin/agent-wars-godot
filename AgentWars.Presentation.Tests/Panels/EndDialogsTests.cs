@@ -72,6 +72,28 @@ public sealed class EndDialogsTests
         Assert.Equal(EndDialog.KnockedOut, EndDialogs.Which(view, new SeatId(1)));
     }
 
+    /// <summary>The map behind the knocked-out dialog shows every side, unless another human still plays.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that is out has lost its knowledge of the map, so its own view would be blank. The host refuses observers while a human seat plays.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: True only for the knocked-out seat of a match that goes on among AI seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AKnockedOutSeatWatchesEverySideWhenNoHumanIsLeft()
+    {
+        GameMap map = _maps.Map("western_europe");
+        SeatId seat = new(1);
+        MatchView view = KnockedOutView(map, new SeatId(2), null);
+        MatchView withAnotherHuman = view with { Seats = [.. view.Seats.Select(summary => summary.Id == seat ? summary : summary with { Kind = SeatKind.Human })] };
+
+        Assert.True(EndDialogs.ShowsEverySide(view, seat));
+        Assert.False(EndDialogs.ShowsEverySide(view, null));
+        Assert.False(EndDialogs.ShowsEverySide(view, new SeatId(2)));
+        Assert.False(EndDialogs.ShowsEverySide(withAnotherHuman, seat));
+        Assert.False(EndDialogs.ShowsEverySide(view with { Result = new MatchResult(GameEndReason.LastSideStanding, new SeatId(2)) }, seat));
+    }
+
     /// <summary>An uncredited knockout says why, in the reference's order.</summary>
     /// <remarks>
     /// <para>Purpose: Home control comes before no city hexes.</para>
@@ -108,6 +130,7 @@ public sealed class EndDialogsTests
         Assert.EndsWith(" wins.", EndDialogs.MatchOver(map, won).Heading, StringComparison.Ordinal);
         Assert.StartsWith("You placed ", EndDialogs.MatchOver(map, won, new SeatId(1)).Heading, StringComparison.Ordinal);
         Assert.Equal(new SeatId(2), EndDialogs.MatchOver(map, won).Winner);
+        Assert.Null(EndDialogs.MatchOver(map, won, new SeatId(1)).Winner);
         Assert.Equal(new MatchOverText("No side won.", null), EndDialogs.MatchOver(map, draw));
     }
 
@@ -157,7 +180,7 @@ public sealed class EndDialogsTests
 
         TopBarModel model = TopBarModel.Create(map, view, seats, null, 0, new SeatId(2));
 
-        Assert.Equal("Turn 1 · Observing", model.Turn);
+        Assert.Equal("Turn 1 \u00b7 Observing", model.Turn);
         Assert.Equal(new SeatId(2), Assert.Single(model.ViewAs, choice => choice.IsCurrent).Seat);
         Assert.False(model.ViewAs.First(choice => choice.Seat == new SeatId(1)).IsEnabled);
         Assert.Empty(TopBarModel.Create(map, view, seats, new SeatId(2), 0).ViewAs);

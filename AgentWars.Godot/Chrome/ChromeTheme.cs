@@ -23,7 +23,26 @@ internal static class ChromeTheme
     /// <para>Expected outcome: The same family as the theme at weight 600.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static SystemFont SemiBold { get; } = new() { FontNames = new[] { "system-ui", "Segoe UI", "Segoe UI Symbol", "sans-serif" }, FontWeight = 600 };
+    public static SystemFont SemiBold { get; } = FontOf(600);
+
+    /// <summary>The bold face of the map's count badges and of the dice chips.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference draws both with a bold system font on its canvas.</para>
+    /// <para>When to use: For text that stands on the map.</para>
+    /// <para>Expected outcome: The same family as the theme at weight 700.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static SystemFont Bold { get; } = FontOf(700);
+
+    /// <summary>Makes the interface's font at one weight.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every face of the client has the same family.</para>
+    /// <para>When to use: By the fonts of this class.</para>
+    /// <para>Expected outcome: A system font.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="weight">The weight, 400 for plain text.</param>
+    private static SystemFont FontOf(int weight) => new() { FontNames = ["system-ui", "Segoe UI", "Segoe UI Symbol", "sans-serif"], FontWeight = weight };
 
     /// <summary>Builds the theme.</summary>
     /// <remarks>
@@ -34,7 +53,7 @@ internal static class ChromeTheme
     /// </remarks>
     public static Theme Build()
     {
-        var theme = new Theme { DefaultFontSize = FontSize, DefaultFont = new SystemFont { FontNames = new[] { "system-ui", "Segoe UI", "Segoe UI Symbol", "sans-serif" } } };
+        var theme = new Theme { DefaultFontSize = FontSize, DefaultFont = FontOf(400) };
         theme.SetColor("font_color", "Label", ToColor(ChromeColors.Text));
         foreach (string type in new[] { "Button", "OptionButton", "CheckBox" })
         {
@@ -51,7 +70,7 @@ internal static class ChromeTheme
             theme.SetStylebox("hover", type, Box(ChromeColors.ButtonHover, ChromeColors.ButtonBorder, 2, 1));
             theme.SetStylebox("pressed", type, Box(ChromeColors.ButtonHover, ChromeColors.ButtonBorder, 2, 1));
             theme.SetStylebox("focus", type, Box(ChromeColors.ButtonFace, ChromeColors.ButtonBorder, 2, 1, true));
-            theme.SetStylebox("disabled", type, Box(ChromeColors.ButtonDisabled, ChromeColors.ButtonDisabled, 2, 1));
+            theme.SetStylebox("disabled", type, Box(ChromeColors.ButtonDisabled, ChromeColors.ButtonDisabledBorder, 2, 1));
         }
 
         foreach (string state in new[] { "normal", "hover", "pressed" })

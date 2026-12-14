@@ -1,6 +1,6 @@
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
-using AgentWars.Core.State;
+using AgentWars.Presentation.Map;
 
 namespace AgentWars.Presentation.Board;
 
@@ -16,8 +16,8 @@ namespace AgentWars.Presentation.Board;
 /// <param name="Now">The counts the viewer knows now, which differ after damage.</param>
 /// <param name="Fortified">How many of the hex's tactical cells are fortified.</param>
 /// <param name="TicksPerEdge">Ticks on each edge, from 0 to 4.</param>
-/// <param name="Controller">Who controls the hex, or Neutral.</param>
-public sealed record HexMarks(HexCell Cell, HexInfrastructure Start, HexInfrastructure Now, int Fortified, int TicksPerEdge, Owner Controller)
+/// <param name="TickColor">The map color of the hex's controller, or gray when the viewer does not know one.</param>
+public sealed record HexMarks(HexCell Cell, HexInfrastructure Start, HexInfrastructure Now, int Fortified, int TicksPerEdge, RgbColor TickColor)
 {
     /// <summary>Whether rubble lies on the hex.</summary>
     /// <remarks>

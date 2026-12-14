@@ -9,8 +9,8 @@ namespace AgentWars.Presentation.Panels;
 /// </remarks>
 public static class TopBarFit
 {
-    /// <summary>The narrowest a name may get, enough for a few letters and the ellipsis.</summary>
-    public const float MinimumNameWidth = 36f;
+    /// <summary>The narrowest a name may get, which is room for the ellipsis. The badge beside it still tells the side.</summary>
+    public const float MinimumNameWidth = 16f;
 
     /// <summary>Shrinks the names.</summary>
     /// <remarks>

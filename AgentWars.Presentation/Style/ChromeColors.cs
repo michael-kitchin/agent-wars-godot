@@ -110,6 +110,24 @@ public static class ChromeColors
     /// </remarks>
     public static RgbColor ButtonDisabled { get; } = RgbColor.FromHex("3B5654");
 
+    /// <summary>The green that means done: a seat's Ready check and a hit die.</summary>
+    /// <remarks>
+    /// <para>Purpose: One light green for good news on dark panels.</para>
+    /// <para>When to use: For the check on a side's chip and for the dice chips.</para>
+    /// <para>Expected outcome: <c>#86EFAC</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static RgbColor ReadyMark { get; } = RgbColor.FromHex("86EFAC");
+
+    /// <summary>The border of a disabled button.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the button's edge while it is dimmed.</para>
+    /// <para>When to use: For disabled buttons.</para>
+    /// <para>Expected outcome: <c>#6B8A87</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static RgbColor ButtonDisabledBorder { get; } = RgbColor.FromHex("6B8A87");
+
     /// <summary>The text of a disabled control.</summary>
     /// <remarks>
     /// <para>Purpose: Pairs with <see cref="ButtonDisabled"/>.</para>

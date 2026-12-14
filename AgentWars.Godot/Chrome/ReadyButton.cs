@@ -1,4 +1,5 @@
 using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Style;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -24,9 +25,21 @@ internal sealed partial class ReadyButton : Button
     /// </remarks>
     public event Action<ReadyPress>? PressedWith;
 
-    /// <summary>Sets the size and connects the click.</summary>
+    /// <summary>The check mark.</summary>
+    private readonly TextureRect _check = new() { Texture = ChromeIcons.Check, CustomMinimumSize = new Vector2(18f, 18f), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
+
+    /// <summary>The words. They are not the button's own text, because Godot would put the check mark at the button's left edge, away from centered text.</summary>
+    private readonly Label _words = new() { HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+
+    /// <summary>The last state shown.</summary>
+    private ReadyState? _state;
+
+    /// <summary>Whether the console is folded, so the button is small.</summary>
+    private bool _folded;
+
+    /// <summary>Sets the size, lays the check mark and the words out, and connects the click.</summary>
     /// <remarks>
-    /// <para>Purpose: Full width and 46 px, the reference's.</para>
+    /// <para>Purpose: Full width and 46 px, with 4 px corners and a check mark 8 px left of the semibold words, the pair centered, as the reference's.</para>
     /// <para>When to use: Called by the engine.</para>
     /// <para>Expected outcome: A button across its parent, 46 pixels high.</para>
     /// <para>Exceptions: None.</para>
@@ -35,7 +48,22 @@ internal sealed partial class ReadyButton : Button
     {
         CustomMinimumSize = new Vector2(0f, 46f);
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        AddThemeFontSizeOverride("font_size", 16);
+        foreach (string state in new[] { "normal", "hover", "pressed", "focus", "disabled" })
+        {
+            var box = (StyleBoxFlat)GetThemeStylebox(state).Duplicate();
+            box.SetCornerRadiusAll(4);
+            AddThemeStyleboxOverride(state, box);
+        }
+
+        var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
+        center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", 8);
+        _words.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        row.AddChild(_check);
+        row.AddChild(_words);
+        center.AddChild(row);
+        AddChild(center);
         Pressed += () =>
         {
             if (_press != ReadyPress.None)
@@ -43,6 +71,7 @@ internal sealed partial class ReadyButton : Button
                 PressedWith?.Invoke(_press);
             }
         };
+        Apply();
     }
 
     /// <summary>Shows a state.</summary>
@@ -61,29 +90,27 @@ internal sealed partial class ReadyButton : Button
         Apply();
     }
 
-    /// <summary>The last state shown.</summary>
-    private ReadyState? _state;
-
-    /// <summary>Whether the console is folded, so the button is small.</summary>
-    private bool _folded;
-
     /// <summary>Shrinks the button to the folded form.</summary>
     /// <remarks>
     /// <para>Purpose: Folded, only the check mark remains, 44 px high, and the AI wait wraps onto two lines.</para>
-    /// <para>When to use: When the console folds or unfolds.</para>
+    /// <para>When to use: When the console folds or unfolds. A repeated call does nothing.</para>
     /// <para>Expected outcome: The button redraws.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="folded">Whether the console is folded.</param>
     public void SetFolded(bool folded)
     {
+        if (folded == _folded)
+        {
+            return;
+        }
+
         _folded = folded;
         CustomMinimumSize = new Vector2(0f, folded ? 44f : 46f);
-        AddThemeFontSizeOverride("font_size", folded ? 12 : 16);
         Apply();
     }
 
-    /// <summary>Applies the last state to the text and the icon.</summary>
+    /// <summary>Applies the last state to the check mark and the words.</summary>
     /// <remarks>
     /// <para>Purpose: The check mark sits with "Ready"; a wait label has no check.</para>
     /// <para>When to use: After a state or a fold.</para>
@@ -99,8 +126,13 @@ internal sealed partial class ReadyButton : Button
 
         bool isReadyWord = _state.Mode is ReadyMode.Ready or ReadyMode.Playback or ReadyMode.Resolving or ReadyMode.NextTurn;
         string text = _state.SecondLine is { } second ? $"{_state.Label}\n{second}" : _state.Label;
-        Icon = isReadyWord ? ChromeIcons.Check : null;
-        Text = _folded && isReadyWord ? string.Empty : _folded ? text.Replace(" (", "\n(", StringComparison.Ordinal) : text;
-        ExpandIcon = false;
+        Color color = ChromeTheme.ToColor(Disabled ? ChromeColors.DisabledText : ChromeColors.Text);
+        AccessibilityName = text;
+        _check.Visible = isReadyWord;
+        _check.Modulate = color;
+        _words.Visible = !_folded || !isReadyWord;
+        _words.Text = _folded ? text.Replace(" (", "\n(", StringComparison.Ordinal) : text;
+        _words.AddThemeFontSizeOverride("font_size", _folded ? 12 : 16);
+        _words.AddThemeColorOverride("font_color", color);
     }
 }

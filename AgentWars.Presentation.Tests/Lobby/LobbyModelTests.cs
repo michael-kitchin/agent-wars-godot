@@ -120,7 +120,7 @@ public sealed class LobbyModelTests
     /// <remarks>
     /// <para>Purpose: The match then waits for the observer.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: All kinds are AI, and the caption says Watch.</para>
+    /// <para>Expected outcome: All kinds are AI, and the names, the caption and the add button speak of sides, as in the reference.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -128,7 +128,14 @@ public sealed class LobbyModelTests
     {
         LobbyModel model = LobbyModel.Create(Maps).WithObserveOnly(true);
         Assert.All(model.ToSeatRequests(), request => Assert.Equal(SeatKind.Ai, request.Kind));
-        Assert.Equal("Watch the global game when ready.", model.Caption);
+        Assert.Equal("Start the global game when ready.", model.Caption);
+        Assert.Equal(["Side 1", "Side 2"], model.Rows.Select(model.NameOf));
+        Assert.Equal($"2 of {model.Map!.MaxSides} sides, all AI", model.SidesCaption);
+        Assert.Equal("Add another side", model.AddSideText);
+        LobbyModel playing = model.WithObserveOnly(false);
+        Assert.Equal(["You", "Opponent 1"], playing.Rows.Select(playing.NameOf));
+        Assert.Equal($"2 of {model.Map.MaxSides} sides in play", playing.SidesCaption);
+        Assert.Equal("Add another opponent", playing.AddSideText);
         Assert.Equal(SeatKind.Human, model.WithObserveOnly(false).Rows[0].Kind);
     }
 

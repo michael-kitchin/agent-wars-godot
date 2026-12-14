@@ -1,5 +1,5 @@
-using System.Collections.Concurrent;
 using System.Collections.Frozen;
+using System.Runtime.CompilerServices;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Presentation.Map;
@@ -11,13 +11,13 @@ namespace AgentWars.Presentation.Board;
 /// <remarks>
 /// <para>Purpose: A hex's color depends on its terrain kind and, for a Water hex, on its latitude, and every view needs it for every hex. Working it out again for each view put the latitude of every Water hex on the frame time's tail.</para>
 /// <para>When to use: Call <see cref="Of"/> with the map instead of <see cref="TerrainPalette.GroundOf"/> for each hex.</para>
-/// <para>Expected outcome: The same colors as <see cref="TerrainPalette.GroundOf"/>, from a table made on first use.</para>
+/// <para>Expected outcome: The same colors as <see cref="TerrainPalette.GroundOf"/>, from a table made on first use and dropped with its map, so a finished match keeps no map in memory.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class GroundColors
 {
-    /// <summary>The tables made so far, one for each map.</summary>
-    private static readonly ConcurrentDictionary<GameMap, FrozenDictionary<HexCell, RgbColor>> Tables = new(ReferenceEqualityComparer.Instance);
+    /// <summary>The tables made so far, one for each map that is still in use. The keys are weak, because each match loads a map of its own.</summary>
+    private static readonly ConditionalWeakTable<GameMap, FrozenDictionary<HexCell, RgbColor>> Tables = new();
 
     /// <summary>Gives the ground colors of a map.</summary>
     /// <remarks>
@@ -30,6 +30,6 @@ public static class GroundColors
     public static FrozenDictionary<HexCell, RgbColor> Of(GameMap map)
     {
         ArgumentNullException.ThrowIfNull(map);
-        return Tables.GetOrAdd(map, static known => known.Hexes.ToFrozenDictionary(pair => pair.Key, pair => TerrainPalette.GroundOf(pair.Key, pair.Value.Terrain)));
+        return Tables.GetValue(map, static known => known.Hexes.ToFrozenDictionary(pair => pair.Key, pair => TerrainPalette.GroundOf(pair.Key, pair.Value.Terrain)));
     }
 }

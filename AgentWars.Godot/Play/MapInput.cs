@@ -509,7 +509,13 @@ internal sealed partial class MapInput : Node
     /// <param name="click">The click.</param>
     private void Act(PendingClick click)
     {
-        BoardUnit? sole = click.Pile.Units.FirstOrDefault(IsSelectable);
+        // A new view may have arrived since the click, so the pile is read again from the board on screen.
+        if (_board?.PileAt(click.Pile.Cell) is not { } pile)
+        {
+            return;
+        }
+
+        BoardUnit? sole = pile.Units.FirstOrDefault(IsSelectable);
         switch (click.Action)
         {
             case ClickAction.SelectSoleUnit when sole is not null:
@@ -526,7 +532,7 @@ internal sealed partial class MapInput : Node
                 Changed?.Invoke();
                 break;
             case ClickAction.OpenCallout:
-                CalloutRequested?.Invoke(click.Pile, click.Anchor, click.Shift);
+                CalloutRequested?.Invoke(pile, click.Anchor, click.Shift);
                 break;
             default:
                 break;

@@ -8,11 +8,11 @@ using GodotArray = Godot.Collections.Array;
 
 namespace AgentWars.Godot.Terrain;
 
-/// <summary>The city, airport and seaport marks, the rubble and the fortification ticks of a board.</summary>
+/// <summary>The fortification ticks of a board.</summary>
 /// <remarks>
-/// <para>Purpose: Draws the fortification ticks: inward ticks on every edge of a fortified hex in its controller's color, lying on the ground so they follow its relief like <see cref="RouteLayer"/>. Airports, seaports and cities are drawn by <see cref="InfraLayer"/>. There is one mesh for each terrain column.</para>
+/// <para>Purpose: Draws inward ticks on every edge of a fortified hex in its controller's color, lying on the ground so they follow its relief like <see cref="RouteLayer"/>. Airports, seaports and cities are drawn by <see cref="InfraLayer"/>. There is one mesh for each terrain column.</para>
 /// <para>When to use: Make one after the terrain is built, call <see cref="Show"/> when a view arrives and <see cref="Refresh"/> after the relief changes.</para>
-/// <para>Expected outcome: Marks lie on the ground and scroll with their terrain column.</para>
+/// <para>Expected outcome: Ticks lie on the ground and scroll with their terrain column.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class MarkLayer : IGroundLayer
@@ -65,7 +65,7 @@ internal sealed class MarkLayer : IGroundLayer
     /// <remarks>
     /// <para>Purpose: The marks lie on the ground, so a new relief needs new heights.</para>
     /// <para>When to use: After a view arrives and after the relief changes.</para>
-    /// <para>Expected outcome: One mesh for each kind and column that has marks.</para>
+    /// <para>Expected outcome: One mesh for each column that has ticks.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="ground">The drawn ground.</param>
@@ -78,56 +78,52 @@ internal sealed class MarkLayer : IGroundLayer
 
         _nodes.Clear();
         SurfaceFrame frame = ground.Surface.Frame;
-        Dictionary<(int Column, string Kind), MarkMesh> meshes = [];
+        Dictionary<int, MarkMesh> meshes = [];
         foreach (HexMarks marks in _marks)
         {
             AddHex(meshes, ground, frame, marks);
         }
 
-        foreach (((int column, string kind), MarkMesh mesh) in meshes.OrderBy(pair => pair.Key))
+        foreach ((int column, MarkMesh mesh) in meshes.OrderBy(pair => pair.Key))
         {
-            var node = new MeshInstance3D { Name = $"Marks{kind}{column}", Mesh = mesh.Build(), MaterialOverride = Material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            var node = new MeshInstance3D { Name = $"Ticks{column}", Mesh = mesh.Build(), MaterialOverride = Material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             _terrain.ColumnAt(column).AddChild(node);
             _nodes.Add(node);
         }
     }
 
-    /// <summary>Adds the shapes and ticks of one hex.</summary>
+    /// <summary>Adds the ticks of one hex.</summary>
     /// <remarks>
     /// <para>Purpose: Lays the ticks out in world units.</para>
     /// <para>When to use: By <see cref="Refresh"/>.</para>
-    /// <para>Expected outcome: The hex's shapes are in the meshes.</para>
+    /// <para>Expected outcome: The hex's ticks are in its column's mesh. A hex without a fortification adds nothing, and one whose controller is unknown has gray ticks.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="meshes">The meshes by column and kind.</param>
+    /// <param name="meshes">The meshes by column.</param>
     /// <param name="ground">The ground.</param>
     /// <param name="frame">The frame.</param>
     /// <param name="marks">The hex's marks.</param>
-    private static void AddHex(Dictionary<(int Column, string Kind), MarkMesh> meshes, DrawnGround ground, SurfaceFrame frame, HexMarks marks)
+    private static void AddHex(Dictionary<int, MarkMesh> meshes, DrawnGround ground, SurfaceFrame frame, HexMarks marks)
     {
+        if (marks.TicksPerEdge <= 0)
+        {
+            return;
+        }
+
         WorldPoint center = frame.WorldAt(HexGrid.Center(marks.Cell));
         int column = TerrainColumns.IndexOf(frame, center.X);
         PlanePoint[] ring = [.. HexGrid.Boundary(marks.Cell).Select(point => Aligned(frame.WorldAt(point), center, frame.WorldWidth))];
         double radius = ring.Average(point => Math.Sqrt(Math.Pow(point.X - center.X, 2) + Math.Pow(point.Y - center.Z, 2)));
-        double size = Math.Clamp(radius * 0.09, 0.5, 1.3);
-        MarkMesh Mesh(string kind)
+        Color color = TokenLayer.ToColor(marks.TickColor);
+        if (!meshes.TryGetValue(column, out MarkMesh? mesh))
         {
-            if (!meshes.TryGetValue((column, kind), out MarkMesh? mesh))
-            {
-                mesh = new MarkMesh(ground);
-                meshes[(column, kind)] = mesh;
-            }
-
-            return mesh;
+            mesh = new MarkMesh(ground);
+            meshes[column] = mesh;
         }
 
-        if (marks.TicksPerEdge > 0 && marks.Controller.Seat is not null)
+        foreach (TickSegment segment in FortificationTicks.Segments(ring, Math.Min(ring.Length, 6), marks.TicksPerEdge, Math.Max(radius * 0.18, 0.8)))
         {
-            Color tick = TokenLayer.ToColor(SeatPalettes.Of(marks.Controller).Map);
-            foreach (TickSegment segment in FortificationTicks.Segments(ring, ring.Length < 6 ? ring.Length : 6, marks.TicksPerEdge, Math.Max(radius * 0.18, 0.8)))
-            {
-                Mesh("ticks").AddLine(segment.From, segment.To, Math.Max(size * 0.5, 0.2), tick);
-            }
+            mesh.AddLine(segment.From, segment.To, Math.Clamp(radius * 0.045, 0.25, 0.65), color);
         }
     }
 
@@ -156,7 +152,7 @@ internal sealed class MarkLayer : IGroundLayer
         return new PlanePoint(x, point.Z);
     }
 
-    /// <summary>The triangles of one kind in one column.</summary>
+    /// <summary>The triangles of one column.</summary>
     /// <remarks>
     /// <para>Purpose: Collects flat shapes at ground height, then makes the mesh.</para>
     /// <para>When to use: Only by <see cref="MarkLayer"/>.</para>
@@ -211,8 +207,8 @@ internal sealed class MarkLayer : IGroundLayer
             (double, double) b = (from.X + nx, from.Y + nz);
             (double, double) c = (to.X + nx, to.Y + nz);
             (double, double) d = (to.X - nx, to.Y - nz);
-            AddTriangle(a, b, c, color, 0.0);
-            AddTriangle(a, c, d, color, 0.0);
+            AddTriangle(a, b, c, color);
+            AddTriangle(a, c, d, color);
         }
 
         /// <summary>Makes the mesh.</summary>
@@ -244,12 +240,11 @@ internal sealed class MarkLayer : IGroundLayer
         /// <param name="b">The second corner.</param>
         /// <param name="c">The third corner.</param>
         /// <param name="color">The color.</param>
-        /// <param name="lift">How far above the line of marks the triangle is raised, so an outline can lie under a shape.</param>
-        private void AddTriangle((double X, double Z) a, (double X, double Z) b, (double X, double Z) c, Color color, double lift)
+        private void AddTriangle((double X, double Z) a, (double X, double Z) b, (double X, double Z) c, Color color)
         {
             foreach ((double x, double z) in new[] { a, b, c })
             {
-                _vertices.Add(new Vector3((float)x, (float)(_ground.HeightAt(x, z) + Lift + lift), (float)z));
+                _vertices.Add(new Vector3((float)x, (float)(_ground.HeightAt(x, z) + Lift), (float)z));
                 _colors.Add(color);
             }
         }

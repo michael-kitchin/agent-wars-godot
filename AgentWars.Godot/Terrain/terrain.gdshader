@@ -222,12 +222,13 @@ void fragment() {
 		selected_near = 1.0;
 	}
 
-	// The dashed home line lies 1.5 border widths inside the border and is half as wide, with a white
-	// casing on its two long sides so that a dark seat color shows on the sea and on dark ground.
+	// The middle of the dashed home line lies 1.5 border widths inside the edge of the hex. The line is 0.6 of the
+	// border's width, with a faint white casing of 0.4 px on its two long sides so that a dark seat color shows on the
+	// sea and on dark ground.
 	// The distance to the border comes from the filtered distance texture while it reaches far enough from the border (it
-	// stops at 8 texels), and otherwise from looking along four to twelve screen directions, which costs more, so only a home hex pays for it.
+	// stops at 8 texels), and otherwise from looking along eight or twelve screen directions, which costs more, so only a home hex pays for it.
 	// The dashes are spaced by the angle of the pixel around the middle of the hex: the outline is cut into a whole
-	// number of periods of 7 line widths, 4.8 on and 2.2 off. They do not move when the camera does, and the
+	// number of periods of about 5.5 line widths, 3.8 on and 1.7 off. They do not move when the camera does, and the
 	// direction of the edge is not needed, so they stay even where the distance texture is rough.
 	float dash_core = 0.0;
 	float dash_case = 0.0;
@@ -277,8 +278,8 @@ void fragment() {
 	float border_alpha = side.a * border_band * 0.85;
 	mark = side.rgb * border_alpha;
 	mark_alpha = border_alpha;
-	// The dash is the seat's own color inside a white casing, so it shows over green and brown ground, over pale ground,
-	// over both seas and over its own border.
+	// The dash is the home seat's own color inside the faint casing, so it shows over terrain, over pale ground and over
+	// both seas.
 	float case_alpha = home.a * dash_case * side.a * 0.25;
 	mark = vec3(1.0) * case_alpha + mark * (1.0 - case_alpha);
 	mark_alpha = case_alpha + mark_alpha * (1.0 - case_alpha);

@@ -78,15 +78,6 @@ internal sealed class PlaybackRunner
         _changed = changed;
     }
 
-    /// <summary>Tells whether a playback is on the screen.</summary>
-    /// <remarks>
-    /// <para>Purpose: Ready, selection and orders are off meanwhile.</para>
-    /// <para>When to use: By the client and the chrome.</para>
-    /// <para>Expected outcome: True from the start of a playback until its view is shown.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public bool IsRunning => _script is not null;
-
     /// <summary>Adds a view to the end of the queue.</summary>
     /// <remarks>
     /// <para>Purpose: Updates that arrive during a playback wait in order.</para>

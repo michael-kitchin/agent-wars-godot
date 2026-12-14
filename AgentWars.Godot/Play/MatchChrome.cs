@@ -200,6 +200,7 @@ internal sealed partial class MatchChrome : Control
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
+        _chips.RightEdge = ConsoleLeft;
         AddChild(_chips);
         AddChild(_minimap);
         AddChild(ScaleBar);
@@ -441,7 +442,7 @@ internal sealed partial class MatchChrome : Control
             _console.Orders.Show(_groups, _atlas ?? FlagAtlas.Load(_map), _input?.Selection ?? UnitSelection.Empty);
         }
 
-                _console.Show(_viewer is null, OrderRows.CountOf(_groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
+            _console.Show(_viewer is null, OrderRows.CountOf(_groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
     }
 
     /// <summary>The order rows last shown.</summary>

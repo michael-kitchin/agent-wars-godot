@@ -43,6 +43,18 @@ public static class EndDialogs
         return viewer is { } seat && view.Seats.Any(summary => summary.Id == seat && summary.Knockout is not null) ? EndDialog.KnockedOut : EndDialog.None;
     }
 
+    /// <summary>Tells whether the client should watch every side behind the knocked-out dialog.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that is out loses its knowledge of the map, so its own view shows nothing explored. The reference shows every side without fog as soon as its human is out, and so the map behind the dialog does too.</para>
+    /// <para>When to use: When the knocked-out dialog opens, before asking the host to observe.</para>
+    /// <para>Expected outcome: True when the seat is out, the match goes on and no human seat still plays. The host refuses observers while one does.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null view.</para>
+    /// </remarks>
+    /// <param name="view">The view that is now shown.</param>
+    /// <param name="viewer">The seat of this client, or null when observing.</param>
+    public static bool ShowsEverySide(MatchView view, SeatId? viewer) =>
+        Which(view, viewer) == EndDialog.KnockedOut && !view.Seats.Any(summary => summary.Kind == SeatKind.Human && summary.Knockout is null);
+
     /// <summary>Writes the knocked-out dialog.</summary>
     /// <remarks>
     /// <para>Purpose: The lead names the side credited with the knockout, and otherwise says why, as the reference does.</para>
@@ -71,11 +83,12 @@ public static class EndDialogs
     /// <remarks>
     /// <para>Purpose: Names the winner, or says that no side won.</para>
     /// <para>When to use: When <see cref="Which"/> says MatchOver.</para>
-    /// <para>Expected outcome: The sentence and the winner's seat.</para>
+    /// <para>Expected outcome: The viewer's own place, or the winner's name with the winner's seat for the flag beside it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The map.</param>
     /// <param name="view">The finished match's view.</param>
+    /// <param name="viewer">The seat that this client played, or null when it only watched.</param>
     public static MatchOverText MatchOver(GameMap map, MatchView view, SeatId? viewer = null)
     {
         ArgumentNullException.ThrowIfNull(map);
@@ -90,7 +103,7 @@ public static class EndDialogs
         string heading = player is null
             ? string.Create(CultureInfo.InvariantCulture, $"{SideNames.Of(map, winner)} wins.")
             : string.Create(CultureInfo.InvariantCulture, $"You placed {Ordinals.Of(player.Place ?? view.Seats.Length)} of {view.Seats.Length}.");
-        return new MatchOverText(heading, winner.Id);
+        return new MatchOverText(heading, player is null ? winner.Id : null);
     }
 
     /// <summary>Writes why a seat is out when no side is credited.</summary>

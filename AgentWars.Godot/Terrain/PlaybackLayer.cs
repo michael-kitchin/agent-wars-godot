@@ -17,20 +17,11 @@ namespace AgentWars.Godot.Terrain;
 /// </remarks>
 internal sealed class PlaybackLayer : IGroundLayer
 {
-    /// <summary>The half width of a line's colored core.</summary>
-    private const double CoreHalfWidth = 0.45;
-
-    /// <summary>The half width of a line's light casing.</summary>
-    private const double CasingHalfWidth = 0.8;
-
     /// <summary>The progress after which an arrowhead shows.</summary>
     private const double ArrowAt = 0.95;
 
     /// <summary>The terrain that carries the lines.</summary>
     private readonly TerrainView _terrain;
-
-    /// <summary>The line shader that the order layer uses too.</summary>
-    private readonly Shader _shader = GD.Load<Shader>("res://Terrain/order_line.gdshader");
 
     /// <summary>The lines made so far, by what they show.</summary>
     private readonly Dictionary<PlaybackLine, LineNodes> _lines = [];
@@ -203,27 +194,28 @@ internal sealed class PlaybackLayer : IGroundLayer
     {
         bool returning = line.Kind == PlaybackLineKind.Return;
         RgbColor core = returning && line.Owner is { } owner ? SeatPalettes.Of(owner).Map : ChromeColors.Attack;
-        (float dash, float gap) = line.Kind switch
+        (float Dash, float Gap) pattern = line.Kind switch
         {
-            PlaybackLineKind.Launch => (0.7f, 1.3f),
-            PlaybackLineKind.Outbound => (2.4f, 1.8f),
-            PlaybackLineKind.Shot when line.Dashed => (2.4f, 1.8f),
-            _ => (0f, 0f),
+            PlaybackLineKind.Launch => OrderLineLook.Dotted,
+            PlaybackLineKind.Outbound => OrderLineLook.Dashed,
+            PlaybackLineKind.Shot when line.Dashed => OrderLineLook.Dashed,
+            _ => OrderLineLook.Solid,
         };
+        float speed = pattern.Dash > 0f ? OrderLineLook.FlowSpeed : 0f;
         ImmutableArray<RoutePart> parts = RouteLine.Build(_terrain.Ground!, new[] { line.From, line.To });
         var nodes = new LineNodes();
         double offset = 0.0;
         for (int index = 0; index < parts.Length; index++)
         {
             RoutePart part = parts[index];
-            ShaderMaterial casing = MaterialOf(new RgbColor(235, 238, 242), 0.9f, dash, gap, 2);
-            ShaderMaterial body = MaterialOf(core, 1f, dash, gap, 2);
-            MeshInstance3D casingNode = Node(part, RibbonMeshes.Ribbon(part.Points, CasingHalfWidth), casing, 0.0);
-            MeshInstance3D bodyNode = Node(part, RibbonMeshes.Ribbon(part.Points, CoreHalfWidth), body, 0.05);
+            ShaderMaterial casing = OrderLineLook.MaterialOf(OrderLineLook.Casing, OrderLineLook.CasingAlpha, pattern, speed);
+            ShaderMaterial body = OrderLineLook.MaterialOf(core, 1f, pattern, speed);
+            MeshInstance3D casingNode = OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, OrderLineLook.CasingHalfWidth), casing, 0.0);
+            MeshInstance3D bodyNode = OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, OrderLineLook.CoreHalfWidth), body, OrderLineLook.CoreLift);
             MeshInstance3D? head = null;
             if (index == parts.Length - 1)
             {
-                head = Node(part, RibbonMeshes.Arrow(part.Points, 2.2, 1.2), MaterialOf(core, 1f, 0f, 0f, 2), 0.1);
+                head = OrderLineLook.Attach(_terrain, part, OrderLineLook.Arrow(part), OrderLineLook.MaterialOf(core, 1f, OrderLineLook.Solid, 0f), OrderLineLook.ArrowLift);
             }
 
             nodes.Add(new LinePart(casing, body, [casingNode, bodyNode], head, offset));
@@ -233,31 +225,6 @@ internal sealed class PlaybackLayer : IGroundLayer
         nodes.Total = offset;
         nodes.SetVisible(false);
         return nodes;
-    }
-
-    /// <summary>Makes a hidden node for one part of a line.</summary>
-    /// <remarks>
-    /// <para>Purpose: Attaches a ribbon to the column that its part lies in.</para>
-    /// <para>When to use: By the build methods.</para>
-    /// <para>Expected outcome: A node in the tree.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="part">The part.</param>
-    /// <param name="mesh">The ribbon.</param>
-    /// <param name="material">The material.</param>
-    /// <param name="lift">The height above the ribbon's own.</param>
-    private MeshInstance3D Node(RoutePart part, ArrayMesh mesh, ShaderMaterial material, double lift)
-    {
-        var node = new MeshInstance3D
-        {
-            Mesh = mesh,
-            MaterialOverride = material,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            CustomAabb = RibbonMeshes.Box(part.Points),
-            Position = new Vector3(0f, (float)lift, 0f),
-        };
-        _terrain.ColumnAt(part.Column).AddChild(node);
-        return node;
     }
 
     /// <summary>Gives the length of a polyline on the ground.</summary>
@@ -277,28 +244,6 @@ internal sealed class PlaybackLayer : IGroundLayer
         }
 
         return length;
-    }
-
-    /// <summary>Makes a line material that this layer owns.</summary>
-    /// <remarks>
-    /// <para>Purpose: Each line has its own, because each grows by its own amount. The outlines share one by kind.</para>
-    /// <para>When to use: By the build methods.</para>
-    /// <para>Expected outcome: A material.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="color">The color.</param>
-    /// <param name="alpha">The opacity.</param>
-    /// <param name="dash">The dash length, or 0 for solid.</param>
-    /// <param name="gap">The gap length.</param>
-    /// <param name="priority">The render priority.</param>
-    private ShaderMaterial MaterialOf(RgbColor color, float alpha, float dash, float gap, int priority)
-    {
-        var material = new ShaderMaterial { Shader = _shader, RenderPriority = priority };
-        material.SetShaderParameter("line_color", new Color(color.R / 255f, color.G / 255f, color.B / 255f, alpha));
-        material.SetShaderParameter("dash", dash);
-        material.SetShaderParameter("gap", gap);
-        material.SetShaderParameter("speed", dash > 0f ? 3f : 0f);
-        return material;
     }
 
     /// <summary>One part of a line that crosses a column edge.</summary>

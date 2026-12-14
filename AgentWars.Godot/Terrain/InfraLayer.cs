@@ -92,13 +92,18 @@ internal sealed class InfraLayer : IGroundLayer
     /// <summary>Switches between the normal and the close view.</summary>
     /// <remarks>
     /// <para>Purpose: The camera decides which set shows.</para>
-    /// <para>When to use: When the close-view gate changes.</para>
+    /// <para>When to use: Each frame with the close-view gate's answer. Nothing happens while the answer stays the same, because a large map has hundreds of marks.</para>
     /// <para>Expected outcome: One set is visible.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="close">Whether the close view is on.</param>
     public void SetClose(bool close)
     {
+        if (close == _closeOn)
+        {
+            return;
+        }
+
         _closeOn = close;
         Apply();
     }
@@ -124,7 +129,7 @@ internal sealed class InfraLayer : IGroundLayer
         SurfaceFrame frame = ground.Surface.Frame;
         foreach (StrategicInfra glyph in _glyphs)
         {
-            (WorldPoint center, double span) = Measure(frame, glyph.Cell);
+            (WorldPoint center, double span) = HexSpan.Of(frame, glyph.Cell);
             foreach (GlyphPlace place in InfraGlyphs.Layout(span, glyph.Airport, glyph.Seaport, close: false))
             {
                 _strategic.Add(Glyph(ground, frame, center, place));
@@ -147,7 +152,7 @@ internal sealed class InfraLayer : IGroundLayer
         SurfaceFrame frame = ground.Surface.Frame;
         foreach (InfraMark mark in InfraMarks.Close(_board!))
         {
-            (WorldPoint center, double span) = Measure(frame, mark.Cell);
+            (WorldPoint center, double span) = HexSpan.Of(frame, mark.Cell);
             if (mark.Kind is InfraKind.Airport or InfraKind.Seaport)
             {
                 foreach (GlyphPlace place in InfraGlyphs.Layout(span, mark.Kind == InfraKind.Airport, mark.Kind == InfraKind.Seaport, close: true))
@@ -175,7 +180,7 @@ internal sealed class InfraLayer : IGroundLayer
     /// </remarks>
     private void Apply()
     {
-        if (_closeOn && !_closeBuilt)
+        if (_closeOn && !_closeBuilt && _board is not null)
         {
             BuildClose();
         }
@@ -189,36 +194,6 @@ internal sealed class InfraLayer : IGroundLayer
         {
             node.Visible = _closeOn;
         }
-    }
-
-    /// <summary>Gives the center of a hex or cell and its width across the flats.</summary>
-    /// <remarks>
-    /// <para>Purpose: The glyph sizes are parts of the span.</para>
-    /// <para>When to use: When building a mark.</para>
-    /// <para>Expected outcome: The center in world units and the span.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="frame">The surface frame.</param>
-    /// <param name="cell">The hex or cell.</param>
-    private static (WorldPoint Center, double Span) Measure(SurfaceFrame frame, HexCell cell)
-    {
-        WorldPoint center = frame.WorldAt(HexGrid.Center(cell));
-        double total = 0.0;
-        ImmutableArray<LatLng> ring = HexGrid.Boundary(cell);
-        foreach (LatLng corner in ring)
-        {
-            WorldPoint at = frame.WorldAt(corner);
-            double dx = at.X - center.X;
-            if (frame.Wraps)
-            {
-                dx -= Math.Round(dx / frame.WorldWidth) * frame.WorldWidth;
-            }
-
-            double dz = at.Z - center.Z;
-            total += Math.Sqrt((dx * dx) + (dz * dz));
-        }
-
-        return (center, total / ring.Length * Math.Sqrt(3.0));
     }
 
     /// <summary>Makes a billboard for one glyph.</summary>

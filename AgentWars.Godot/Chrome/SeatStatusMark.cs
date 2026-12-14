@@ -1,4 +1,5 @@
 using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Style;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -13,7 +14,7 @@ namespace AgentWars.Godot.Chrome;
 internal sealed partial class SeatStatusMark : Control
 {
     /// <summary>The check color of a seat that is ready.</summary>
-    private static readonly Color ReadyGreen = new(0.525f, 0.937f, 0.675f);
+    private static readonly Color ReadyGreen = ChromeTheme.ToColor(ChromeColors.ReadyMark);
 
     /// <summary>The status to draw.</summary>
     public SeatStatusKind Status { get; init; }

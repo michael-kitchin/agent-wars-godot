@@ -191,6 +191,31 @@ public sealed class PlaybackScriptTests
         Assert.Equal(C, Find(script, 1500, arriving)!.Unit.Cell);
     }
 
+    /// <summary>A strike shows the combat mark on its target, and an air drop does not.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference marks the hexes of strikes and missiles only.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: A mark on the strike's target and none on the drop's.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyAStrikeMarksItsTarget()
+    {
+        UnitId bomber = Id(Mine, UnitType.Air, 1);
+        UnitId carrier = Id(Mine, UnitType.Air, 2);
+        UnitId rider = Id(Mine, UnitType.Infantry, 3);
+        UnitId victim = Id(Enemy, UnitType.Infantry, 4);
+        var playback = new TurnPlayback(1)
+        {
+            Flights = [new PlaybackFlight(bomber, Mine, A, B, true, []), new PlaybackFlight(carrier, Mine, A, C, true, [rider]) { Aboard = [rider] }],
+            Losses = [new PlaybackLoss(PlaybackStage.Air, victim, Enemy, B)],
+        };
+        MapBoard board = Board(Seen(bomber, Mine, A), Seen(carrier, Mine, A));
+        var script = PlaybackScript.Create(board, board, playback);
+        PlaybackMark[] marks = [.. Enumerable.Range(0, (int)script.TotalMs / 100).SelectMany(step => script.At(step * 100).Marks).Where(mark => mark.Kind == PlaybackMarkKind.Combat).Distinct()];
+        Assert.Equal([new PlaybackMark(B, PlaybackMarkKind.Combat)], marks);
+    }
+
     /// <summary>A lost unit stands until its stage's casualty time ends.</summary>
     /// <remarks>
     /// <para>Purpose: A unit lost in ranged fire stays drawn through the casualty stage and is not drawn again.</para>

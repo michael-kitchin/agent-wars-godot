@@ -18,23 +18,20 @@ namespace AgentWars.Godot.Terrain;
 /// </remarks>
 internal sealed class OrderLayer : IGroundLayer
 {
-    /// <summary>Half the width of a line's core, in world units.</summary>
-    private const double CoreHalfWidth = 0.45;
+    /// <summary>How solid attack lines and previews are, as the reference's 55%.</summary>
+    private const float FaintAlpha = 0.55f;
 
-    /// <summary>Half the width of a line's casing, in world units.</summary>
-    private const double CasingHalfWidth = 0.8;
+    /// <summary>How solid the reach outline is, as the reference's 75%.</summary>
+    private const float ReachAlpha = 0.75f;
 
     /// <summary>The terrain that the lines stand on.</summary>
     private readonly TerrainView _terrain;
-
-    /// <summary>The shader of every line.</summary>
-    private readonly Shader _shader = GD.Load<Shader>("res://Terrain/order_line.gdshader");
 
     /// <summary>The nodes that were built for the last input.</summary>
     private readonly List<MeshInstance3D> _nodes = [];
 
     /// <summary>The materials made so far, by their settings.</summary>
-    private readonly Dictionary<(RgbColor Color, float Alpha, float Dash, float Gap, float Speed), ShaderMaterial> _materials = [];
+    private readonly Dictionary<(RgbColor Color, float Alpha, (float Dash, float Gap) Pattern, float Speed), ShaderMaterial> _materials = [];
 
     /// <summary>The lines last shown.</summary>
     private ImmutableArray<OrderLineSpec> _lines = [];
@@ -101,12 +98,12 @@ internal sealed class OrderLayer : IGroundLayer
         _nodes.Clear();
         foreach (OrderLineSpec line in _lines)
         {
-            Add(RouteLine.Build(ground, line.Hexes), line.Style, line.Arrow, line.Preview, 0f);
+            Add(RouteLine.Build(ground, line.Hexes), line.Style, line.Preview || IsAttack(line.Style) ? FaintAlpha : 1f, line.Arrow, 0f);
         }
 
         foreach (ImmutableArray<LatLng> loop in _reach)
         {
-            Add(RouteLine.Build(ground, loop), OrderLineStyle.AttackDashed, false, false, 3f);
+            Add(RouteLine.Build(ground, loop), OrderLineStyle.AttackDashed, ReachAlpha, false, OrderLineLook.FlowSpeed);
         }
     }
 
@@ -119,85 +116,62 @@ internal sealed class OrderLayer : IGroundLayer
     /// </remarks>
     /// <param name="parts">The parts of the line.</param>
     /// <param name="style">The stroke.</param>
+    /// <param name="alpha">How solid the line is.</param>
     /// <param name="arrow">Whether the line ends in an arrowhead.</param>
-    /// <param name="preview">Whether the line is a hover preview.</param>
     /// <param name="speed">How fast the dashes move, in world units for each second.</param>
-    private void Add(ImmutableArray<RoutePart> parts, OrderLineStyle style, bool arrow, bool preview, float speed)
+    private void Add(ImmutableArray<RoutePart> parts, OrderLineStyle style, float alpha, bool arrow, float speed)
     {
-        bool attack = style is OrderLineStyle.AttackSolid or OrderLineStyle.AttackDashed or OrderLineStyle.AttackDotted;
-        RgbColor core = attack ? ChromeColors.Attack : SeatPalettes.Of(_seat ?? new SeatId(1)).Map;
-        float alpha = preview || attack ? 0.55f : 1f;
-        (float dash, float gap) = style switch
+        // Only a seat that plays has march lines, and a view without a seat has no lines at all.
+        RgbColor core = IsAttack(style) || _seat is not { } seat ? ChromeColors.Attack : SeatPalettes.Of(seat).Map;
+        (float Dash, float Gap) pattern = style switch
         {
-            OrderLineStyle.MovementDashed or OrderLineStyle.AttackDashed => (2.4f, 1.8f),
-            OrderLineStyle.AttackDotted => (0.7f, 1.3f),
-            _ => (0f, 0f),
+            OrderLineStyle.MovementDashed or OrderLineStyle.AttackDashed => OrderLineLook.Dashed,
+            OrderLineStyle.AttackDotted => OrderLineLook.Dotted,
+            _ => OrderLineLook.Solid,
         };
-        ShaderMaterial casing = MaterialOf(new RgbColor(235, 238, 242), alpha * 0.8f, dash, gap, speed);
-        ShaderMaterial body = MaterialOf(core, alpha, dash, gap, speed);
-        ShaderMaterial head = MaterialOf(core, alpha, 0f, 0f, 0f);
+        ShaderMaterial casing = MaterialOf(OrderLineLook.Casing, alpha * OrderLineLook.CasingAlpha, pattern, speed);
+        ShaderMaterial body = MaterialOf(core, alpha, pattern, speed);
         for (int index = 0; index < parts.Length; index++)
         {
             RoutePart part = parts[index];
-            Attach(part, RibbonMeshes.Ribbon(part.Points, CasingHalfWidth), casing, 0.0);
-            Attach(part, RibbonMeshes.Ribbon(part.Points, CoreHalfWidth), body, 0.05);
+            _nodes.Add(OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, OrderLineLook.CasingHalfWidth), casing, 0.0));
+            _nodes.Add(OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, OrderLineLook.CoreHalfWidth), body, OrderLineLook.CoreLift));
             if (arrow && index == parts.Length - 1)
             {
-                Attach(part, RibbonMeshes.Arrow(part.Points, 2.2, 1.2), head, 0.1);
+                _nodes.Add(OrderLineLook.Attach(_terrain, part, OrderLineLook.Arrow(part), MaterialOf(core, alpha, OrderLineLook.Solid, 0f), OrderLineLook.ArrowLift));
             }
         }
     }
 
-    /// <summary>Adds one mesh to its terrain column.</summary>
+    /// <summary>Tells whether a stroke is an attack's.</summary>
     /// <remarks>
-    /// <para>Purpose: Everything that stands on the ground is a child of its column, so it scrolls across 180 degrees. The mesh gets its own bounding box.</para>
-    /// <para>When to use: By <see cref="Add"/>.</para>
-    /// <para>Expected outcome: A mesh node in the layer's list.</para>
+    /// <para>Purpose: Attacks are crimson and see-through, and movement has the seat's color.</para>
+    /// <para>When to use: When a line is drawn.</para>
+    /// <para>Expected outcome: True for the three attack strokes.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="part">The part that the mesh follows.</param>
-    /// <param name="mesh">The mesh.</param>
-    /// <param name="material">The material.</param>
-    /// <param name="lift">How far above the part's points the mesh is raised, so layers do not fight.</param>
-    private void Attach(RoutePart part, ArrayMesh mesh, ShaderMaterial material, double lift)
-    {
-        var node = new MeshInstance3D
-        {
-            Mesh = mesh,
-            MaterialOverride = material,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            CustomAabb = RibbonMeshes.Box(part.Points),
-            Position = new Vector3(0f, (float)lift, 0f),
-        };
-        _terrain.ColumnAt(part.Column).AddChild(node);
-        _nodes.Add(node);
-    }
+    /// <param name="style">The stroke.</param>
+    private static bool IsAttack(OrderLineStyle style) => style is OrderLineStyle.AttackSolid or OrderLineStyle.AttackDashed or OrderLineStyle.AttackDotted;
 
-    /// <summary>Gives the material for a color and a dash pattern.</summary>
+    /// <summary>Gives the material of a look, made once.</summary>
     /// <remarks>
-    /// <para>Purpose: Few materials serve every line, so they are made once and kept.</para>
+    /// <para>Purpose: The lines are rebuilt on every selection change, and their looks are few.</para>
     /// <para>When to use: By <see cref="Add"/>.</para>
-    /// <para>Expected outcome: The same material for the same settings.</para>
+    /// <para>Expected outcome: The same material for the same look.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="color">The color.</param>
-    /// <param name="alpha">The opacity.</param>
-    /// <param name="dash">The dash length, or 0 for a solid line.</param>
-    /// <param name="gap">The gap length.</param>
-    /// <param name="speed">The speed of the dashes.</param>
-    private ShaderMaterial MaterialOf(RgbColor color, float alpha, float dash, float gap, float speed)
+    /// <param name="alpha">How solid the line is.</param>
+    /// <param name="pattern">The dash and gap.</param>
+    /// <param name="speed">How fast the dashes run.</param>
+    private ShaderMaterial MaterialOf(RgbColor color, float alpha, (float Dash, float Gap) pattern, float speed)
     {
-        if (_materials.TryGetValue((color, alpha, dash, gap, speed), out ShaderMaterial? known))
+        if (!_materials.TryGetValue((color, alpha, pattern, speed), out ShaderMaterial? material))
         {
-            return known;
+            material = OrderLineLook.MaterialOf(color, alpha, pattern, speed);
+            _materials[(color, alpha, pattern, speed)] = material;
         }
 
-        var material = new ShaderMaterial { Shader = _shader, RenderPriority = 2 };
-        material.SetShaderParameter("line_color", new Color(color.R / 255f, color.G / 255f, color.B / 255f, alpha));
-        material.SetShaderParameter("dash", dash);
-        material.SetShaderParameter("gap", gap);
-        material.SetShaderParameter("speed", speed);
-        _materials[(color, alpha, dash, gap, speed)] = material;
         return material;
     }
 }

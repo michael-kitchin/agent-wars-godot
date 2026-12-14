@@ -5,7 +5,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The dialog that tells a seat that it is out of the match.</summary>
 /// <remarks>
-/// <para>Purpose: Opens after the turn's playback with who knocked the seat out and its place. Watch the rest observes every side, and End game ends the match.</para>
+/// <para>Purpose: Opens after the turn's playback with who knocked the seat out and its place. Watch the rest observes every side, and Leave ends the match.</para>
 /// <para>When to use: The match chrome owns one and opens it with <see cref="Show"/>.</para>
 /// <para>Expected outcome: Closes only by one of its two buttons.</para>
 /// <para>Exceptions: None.</para>
@@ -30,7 +30,7 @@ internal sealed partial class KnockedOutDialog : ModalDialog
     /// </remarks>
     public event Action? WatchRequested;
 
-    /// <summary>Raised by End game.</summary>
+    /// <summary>Raised by Leave.</summary>
     /// <remarks>
     /// <para>Purpose: The client ends the match and returns to the new-game screen.</para>
     /// <para>When to use: Listen to it once.</para>
@@ -59,7 +59,7 @@ internal sealed partial class KnockedOutDialog : ModalDialog
             Close();
             WatchRequested?.Invoke();
         };
-        var leave = DialogButton("End game", "Leave");
+        var leave = DialogButton("Leave", "Leave");
         leave.Pressed += () =>
         {
             Close();

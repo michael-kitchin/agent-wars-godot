@@ -38,7 +38,7 @@ internal sealed partial class OrdersTab : VBoxContainer
     public event Action<OrderRow>? CancelPressed;
 
     /// <summary>The seven-pixel gold of a selected row, the same as the map's selection color.</summary>
-    private static readonly Color SelectionGold = new(1f, 0.85f, 0.25f);
+    private static readonly Color SelectionGold = ChromeTheme.ToColor(ChromeColors.Selection);
 
     /// <summary>The heading font: 11 px semibold with the reference's letter spacing.</summary>
     private static readonly FontVariation HeadingFont = new() { BaseFont = ChromeTheme.SemiBold, SpacingGlyph = 1 };

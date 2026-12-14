@@ -225,7 +225,7 @@ internal static class ChromeIcons
                 float distance = MathF.Sqrt(MathF.Pow(x + 0.5f - (side / 2f), 2f) + MathF.Pow(y + 0.5f - (side / 2f), 2f));
                 float ring = Math.Clamp(1f - MathF.Abs(distance - 6.5f), 0f, 1f);
                 float dot = chosen ? Math.Clamp(3.8f - distance, 0f, 1f) : 0f;
-                Color color = dot > ring ? new Color(0.949f, 0.757f, 0.306f, dot) : new Color(0.718f, 0.769f, 0.831f, ring);
+                Color color = dot > ring ? ChromeTheme.ToColor(ChromeColors.Selection) with { A = dot } : ChromeTheme.ToColor(ChromeColors.MutedText) with { A = ring };
                 image.SetPixel(x, y, color);
             }
         }

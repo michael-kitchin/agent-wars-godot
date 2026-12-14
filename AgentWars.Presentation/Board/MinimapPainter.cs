@@ -6,10 +6,10 @@ using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Board;
 
-/// <summary>Paints the minimap's picture and places its dots.</summary>
+/// <summary>Paints the minimap's picture.</summary>
 /// <remarks>
 /// <para>Purpose: Draws the whole map from straight above as the reference's minimap does: the neutral base map, pale land and a medium blue sea with soft relief, and no terrain class, territory or fog, so it never shows what a seat has not explored. The sea is the neutral sea of the main map, deeper than the reference's by the user's decision. It holds no engine type, so it can run on any thread.</para>
-/// <para>When to use: Once when a map loads, and for the dots of every view.</para>
+/// <para>When to use: Once when a map loads.</para>
 /// <para>Expected outcome: A picture whose longer side is at most <see cref="LongSide"/> pixels.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
@@ -61,31 +61,6 @@ public static class MinimapPainter
         return new MinimapImage(width, height, pixels);
     }
 
-    /// <summary>Gives the dots of the visible stacks.</summary>
-    /// <remarks>
-    /// <para>Purpose: One dot for each pile on the board, in its owner's map color. A pile of mixed owners is gray. Last-seen markers get no dot.</para>
-    /// <para>When to use: When a view is shown.</para>
-    /// <para>Expected outcome: Dots in picture pixels.</para>
-    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
-    /// </remarks>
-    /// <param name="board">The board.</param>
-    /// <param name="frame">The surface frame.</param>
-    public static ImmutableArray<MinimapDot> Dots(MapBoard board, SurfaceFrame frame)
-    {
-        ArgumentNullException.ThrowIfNull(board);
-        ArgumentNullException.ThrowIfNull(frame);
-        (int width, int height) = SizeOf(frame);
-        ImmutableArray<MinimapDot>.Builder dots = ImmutableArray.CreateBuilder<MinimapDot>(board.Piles.Length);
-        foreach (UnitPile pile in board.Piles)
-        {
-            WorldPoint at = frame.WorldAt(HexGrid.Center(pile.Cell));
-            (double x, double y) = ToPixel(frame, at.X, at.Z, width, height);
-            dots.Add(new MinimapDot(x, y, pile.IsMixed ? SeatPalettes.Neutral.Map : SeatPalettes.Of(pile.TopOwner).Map));
-        }
-
-        return dots.MoveToImmutable();
-    }
-
     /// <summary>Gives the size of the picture for a frame.</summary>
     /// <remarks>
     /// <para>Purpose: The panel and the painter must agree on the picture's size and shape.</para>
@@ -103,7 +78,7 @@ public static class MinimapPainter
 
     /// <summary>Gives the picture pixel under a world point.</summary>
     /// <remarks>
-    /// <para>Purpose: The camera's outline and the dots are drawn over the picture. World X runs east and world Z south, both from the middle of the map.</para>
+    /// <para>Purpose: The camera's outline is drawn over the picture. World X runs east and world Z south, both from the middle of the map.</para>
     /// <para>When to use: For every point that the panel draws over the picture.</para>
     /// <para>Expected outcome: A point that may lie outside the picture, which is how a footprint that crosses the edge shows.</para>
     /// <para>Exceptions: None.</para>

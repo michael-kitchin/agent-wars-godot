@@ -292,7 +292,11 @@ public sealed class PlaybackScript
 
         foreach (PlaybackFlight flight in playback.Flights)
         {
-            Combat(flight.To, phase.AirCombatStart, phase.AirReturnStart);
+            // An air drop is no attack, so only its dice, if any were rolled over its target, show combat there.
+            if (flight.Landed.IsEmpty && flight.Aboard.IsEmpty)
+            {
+                Combat(flight.To, phase.AirCombatStart, phase.AirReturnStart);
+            }
         }
 
         foreach (AgentWars.Core.Combat.DieRoll die in playback.AirDice)

@@ -371,7 +371,7 @@ internal sealed partial class SelectionPanel : PanelContainer
         button.TooltipText = model.Reason ?? (string)button.GetMeta("label", string.Empty);
         foreach (string state in new[] { "pressed", "hover_pressed" })
         {
-            button.AddThemeStyleboxOverride(state, CrimsonBox(true));
+            button.AddThemeStyleboxOverride(state, CrimsonBox());
         }
     }
 
@@ -450,15 +450,14 @@ internal sealed partial class SelectionPanel : PanelContainer
 
     /// <summary>Makes the crimson box that marks an aim.</summary>
     /// <remarks>
-    /// <para>Purpose: While an aim is on, the panel's border and the pressed button take the attack crimson.</para>
+    /// <para>Purpose: While an aim is on, its pressed button takes the attack crimson.</para>
     /// <para>When to use: When an aim is on.</para>
-    /// <para>Expected outcome: A rounded box with a crimson border.</para>
+    /// <para>Expected outcome: A rounded crimson box.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="filled">Whether the box is filled crimson, as a pressed button is, or only outlined, as the panel is.</param>
-    private static StyleBoxFlat CrimsonBox(bool filled)
+    private static StyleBoxFlat CrimsonBox()
     {
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(filled ? ChromeColors.Attack : ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Attack), ContentMarginLeft = 10f, ContentMarginRight = 10f, ContentMarginTop = 6f, ContentMarginBottom = 6f };
+        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Attack), BorderColor = ChromeTheme.ToColor(ChromeColors.Attack), ContentMarginLeft = 10f, ContentMarginRight = 10f, ContentMarginTop = 6f, ContentMarginBottom = 6f };
         box.SetCornerRadiusAll(6);
         box.SetBorderWidthAll(2);
         return box;

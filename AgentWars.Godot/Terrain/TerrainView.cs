@@ -112,6 +112,7 @@ public sealed partial class TerrainView : Node3D
         _material.SetShaderParameter("heights", ImageTexture.CreateFromImage(images.Heights));
         _material.SetShaderParameter("cover", ImageTexture.CreateFromImage(images.Cover));
         _material.SetShaderParameter("cell_numbers", ImageTexture.CreateFromImage(images.CellNumbers));
+        images.Release();
         _material.SetShaderParameter("world_size", new Vector2((float)frame.WorldWidth, (float)frame.WorldDepth));
         _material.SetShaderParameter("wraps", frame.Wraps);
         float[] geometry = CellGeometryTable.Encode(frame, ground.Surface.Cells);

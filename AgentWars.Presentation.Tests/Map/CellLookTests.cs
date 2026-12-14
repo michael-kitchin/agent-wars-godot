@@ -46,9 +46,9 @@ public sealed class CellLookTests
     [Fact]
     public void EncodingPutsEachCellInItsColumn()
     {
-        CellLook first = new(new RgbColor(1, 2, 3), new RgbColor(4, 5, 6), 1.0, true, false, new RgbColor(13, 14, 15), true);
-        CellLook second = new(new RgbColor(7, 8, 9), default, 0.0, false, true);
-        CellLook off = new(new RgbColor(10, 11, 12), default, 0.0, false, false);
+        CellLook first = new(new RgbColor(1, 2, 3), new RgbColor(4, 5, 6), true, true, false, new RgbColor(13, 14, 15), true);
+        CellLook second = new(new RgbColor(7, 8, 9), default, false, false, true);
+        CellLook off = new(new RgbColor(10, 11, 12), default, false, false, false);
         byte[] colors = CellLookTable.EncodeColors([first, second], off);
         Assert.Equal(36, colors.Length);
         Assert.Equal([10, 11, 12, 255, 1, 2, 3, 255, 7, 8, 9, 255], colors[..12]);

@@ -21,11 +21,20 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class DiceChipLayer : Control
 {
-    /// <summary>The gap between the screen's edge and a chip.</summary>
-    private const float Margin = 8f;
+    /// <summary>The space kept between a chip and the edge of the map, as the reference's.</summary>
+    private const float Margin = 2f;
 
-    /// <summary>The space kept clear at the top for the top bar.</summary>
-    private const float TopBarHeight = 76f;
+    /// <summary>Gives the right edge of the map, where the console begins, or null for the window's edge.</summary>
+    /// <remarks>
+    /// <para>Purpose: The console covers the right of the window, and a chip under it could not be read.</para>
+    /// <para>When to use: Set once by the match chrome.</para>
+    /// <para>Expected outcome: A place in pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<float>? RightEdge { get; set; }
+
+    /// <summary>The highest place of a chip, just under the top bar.</summary>
+    private const float Top = TopBar.BarHeight + Margin;
 
     /// <summary>How far below its hex's center a chip hangs, which is just below the coin, as the reference's chip sits under its marker.</summary>
     private const float Below = 24f;
@@ -59,6 +68,7 @@ internal sealed partial class DiceChipLayer : Control
     public void Show(ImmutableArray<DiceChipMoment> chips, Func<HexCell, Vector2?> screenOf, Func<Owner, bool> mirrored)
     {
         Vector2 size = Size;
+        float right = RightEdge?.Invoke() ?? size.X;
         int used = 0;
         foreach (DiceChipMoment moment in chips)
         {
@@ -78,8 +88,8 @@ internal sealed partial class DiceChipLayer : Control
             panel.Set(moment.Chip);
             Vector2 chipSize = panel.BoxSize();
             panel.Size = chipSize;
-            float x = Math.Clamp(at.X - (chipSize.X / 2f), Margin, Math.Max(Margin, size.X - chipSize.X - Margin));
-            float y = Math.Clamp(at.Y + Below, TopBarHeight, Math.Max(TopBarHeight, size.Y - chipSize.Y - Margin));
+            float x = Math.Clamp(at.X - (chipSize.X / 2f), Margin, Math.Max(Margin, right - chipSize.X - Margin));
+            float y = Math.Clamp(at.Y + Below, Top, Math.Max(Top, size.Y - chipSize.Y - Margin));
             panel.Position = new Vector2(x, y);
             panel.Modulate = new Color(1f, 1f, 1f, (float)moment.Opacity);
             panel.Visible = true;
@@ -142,14 +152,12 @@ internal sealed partial class DiceChipLayer : Control
         private const float GlyphSize = 10f;
         private const int FontSize = 10;
 
-        private static readonly Color Background = new(27f / 255f, 40f / 255f, 56f / 255f, 0.92f);
-        private static readonly Color Border = new(0x5a / 255f, 0x70 / 255f, 0x90 / 255f);
-        private static readonly Color Text = new(0xf4 / 255f, 0xf6 / 255f, 0xf8 / 255f);
-        private static readonly Color Tag = new(0xb7 / 255f, 0xc4 / 255f, 0xd4 / 255f);
-        private static readonly Color Hit = new(0x86 / 255f, 0xef / 255f, 0xac / 255f);
-        private static readonly Color Miss = new(0x8a / 255f, 0xa0 / 255f, 0xb8 / 255f);
-
-        private static readonly SystemFont Bold = new() { FontNames = new[] { "system-ui", "Segoe UI", "Segoe UI Symbol", "sans-serif" }, FontWeight = 700 };
+        private static readonly Color Background = ChromeTheme.ToColor(ChromeColors.Panel) with { A = 0.92f };
+        private static readonly Color Border = ChromeTheme.ToColor(ChromeColors.Border);
+        private static readonly Color Text = ChromeTheme.ToColor(ChromeColors.Text);
+        private static readonly Color Tag = ChromeTheme.ToColor(ChromeColors.MutedText);
+        private static readonly Color Hit = ChromeTheme.ToColor(ChromeColors.ReadyMark);
+        private static readonly Color Miss = ChromeTheme.ToColor(ChromeColors.DisabledGray);
 
         private readonly Func<Owner, bool> _mirrored;
 
@@ -254,7 +262,7 @@ internal sealed partial class DiceChipLayer : Control
         }
 
         private static float PieceWidth(Piece piece) =>
-            piece.IsToken ? TokenRadius * 2f : Bold.GetStringSize(piece.Text ?? string.Empty, HorizontalAlignment.Left, -1, FontSize).X;
+            piece.IsToken ? TokenRadius * 2f : ChromeTheme.Bold.GetStringSize(piece.Text ?? string.Empty, HorizontalAlignment.Left, -1, FontSize).X;
 
         /// <summary>Draws the box and its lines.</summary>
         /// <remarks>
@@ -282,7 +290,7 @@ internal sealed partial class DiceChipLayer : Control
                     }
                     else
                     {
-                        DrawString(Bold, new Vector2(x, centerY + (FontSize * 0.36f)), piece.Text!, HorizontalAlignment.Left, -1f, FontSize, piece.Color);
+                        DrawString(ChromeTheme.Bold, new Vector2(x, centerY + (FontSize * 0.36f)), piece.Text!, HorizontalAlignment.Left, -1f, FontSize, piece.Color);
                     }
 
                     x += PieceWidth(piece) + Gap;

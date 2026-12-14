@@ -16,7 +16,7 @@ public sealed class NoticesTests
     /// <remarks>
     /// <para>Purpose: Dataset credits and the license sentences of the data-generation tools.</para>
     /// <para>When to use: By the checks. Add a row for a new dataset or a vendored file.</para>
-    /// <para>Expected outcome: Eight headings.</para>
+    /// <para>Expected outcome: Ten headings.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static readonly (string Heading, string[] Snippets)[] Credits =
