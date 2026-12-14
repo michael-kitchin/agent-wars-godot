@@ -60,14 +60,12 @@ public sealed partial class GameClient : Node
     /// <summary>The model of the screen at the time of Start, kept for Cancel.</summary>
     private LobbyModel? _chosen;
 
-    /// <summary>The running start, or null.</summary>
-    private Task<Started>? _start;
-
-    /// <summary>The cancellation of the running start.</summary>
-    private CancellationTokenSource? _startCancellation;
-
-    /// <summary>The step that the worker has reached.</summary>
-    private volatile string _step = string.Empty;
+    /// <summary>The running start of a match.</summary>
+    private readonly BackgroundLoad<Started> _start = new(started =>
+    {
+        started.Session.Close();
+        started.Loaded.Pack.Dispose();
+    });
 
     /// <summary>The match on screen, or null.</summary>
     private MatchMap? _map;
@@ -188,12 +186,11 @@ public sealed partial class GameClient : Node
             FinishReading(read);
         }
 
-        if (_start is { } start)
+        if (_start.IsRunning)
         {
-            _loading.SetStep(_step);
-            if (start.IsCompleted)
+            _loading.SetStep(_start.Step);
+            if (_start.Poll() is { } start)
             {
-                _start = null;
                 FinishStart(start);
             }
         }
@@ -215,7 +212,7 @@ public sealed partial class GameClient : Node
     public override void _ExitTree()
     {
         _gate.Close();
-        Abandon();
+        _start.Cancel();
         LeaveMatch();
     }
 
@@ -294,7 +291,7 @@ public sealed partial class GameClient : Node
     /// <param name="model">The chosen map, sides and homes.</param>
     private void Start(LobbyModel model)
     {
-        if (_start is not null || model.Map is not MapSummary summary)
+        if (_start.IsRunning || model.Map is not MapSummary summary)
         {
             return;
         }
@@ -303,22 +300,20 @@ public sealed partial class GameClient : Node
         _lobby.Visible = false;
         _loading.Visible = true;
         _loading.Begin(summary.DisplayName);
-        _step = "Reading the map data";
-        _startCancellation = new CancellationTokenSource();
-        CancellationToken token = _startCancellation.Token;
         MapLaunchOptions options = _options with { MapId = summary.Id, Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) };
         string packs = _packs;
         var request = new LocalMatchRequest(model.ToSeatRequests(), _options.Seed ?? (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue), _options.Matches);
         bool observe = model.ObserveOnly;
         _look = _options.Look is string look ? HexCell.TryParse(look) : null;
-        _start = Task.Run(
-            async () =>
+        _start.Begin(
+            "Reading the map data",
+            async (token, step) =>
             {
-                LoadedMap loaded = MapLoader.Load(packs, options, _gate, token, proof: false, step: text => _step = text)
+                LoadedMap loaded = MapLoader.Load(packs, options, _gate, token, proof: false, step: step)
                     ?? throw new OperationCanceledException(token);
                 try
                 {
-                    _step = "Starting the match";
+                    step("Starting the match");
                     MatchSession session = await MatchSession.StartAsync(request, loaded.Map, observe, token).ConfigureAwait(false);
                     return new Started(loaded, session);
                 }
@@ -327,8 +322,7 @@ public sealed partial class GameClient : Node
                     loaded.Pack.Dispose();
                     throw;
                 }
-            },
-            token);
+            });
     }
 
     /// <summary>Goes back to the new-game screen with its choices kept.</summary>
@@ -340,40 +334,13 @@ public sealed partial class GameClient : Node
     /// </remarks>
     private void Cancel()
     {
-        Abandon();
+        _start.Cancel();
         _loading.Visible = false;
         _lobby.Visible = true;
         if (_chosen is not null)
         {
             _lobby.Use(_chosen);
         }
-    }
-
-    /// <summary>Cancels the running start and frees what it makes, whenever it ends.</summary>
-    /// <remarks>
-    /// <para>Purpose: A start that finishes after Cancel must not leave a match or an open pack behind. The main thread does not wait for it.</para>
-    /// <para>When to use: On Cancel and on exit.</para>
-    /// <para>Expected outcome: The result of the start, if any, is closed on the thread pool.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void Abandon()
-    {
-        _startCancellation?.Cancel();
-        if (_start is { } start)
-        {
-            _ = start.ContinueWith(
-                done =>
-                {
-                    if (done.IsCompletedSuccessfully)
-                    {
-                        done.Result.Session.Close();
-                        done.Result.Loaded.Pack.Dispose();
-                    }
-                },
-                TaskScheduler.Default);
-        }
-
-        _start = null;
     }
 
     /// <summary>Shows the match or the error when the start has finished.</summary>
