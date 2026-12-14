@@ -127,7 +127,7 @@ public static class OperationCandidates
 
         var terrain = new LiftTerrain(view, units);
         LiftTerrain landTerrain = includeLand || onlyLand ? new LiftTerrain(view, view.Units) : terrain;
-        CampaignPlan? plan = CampaignObjectiveFlow.PlanFor(view.Map, state, view.Seat);
+        CampaignPlan? plan = CampaignObjectiveFlow.PlanFor(view);
         HashSet<UnitId> protectedIds = LiftRules.ProtectedUnitIds(units, view.Seat, terrain.EnemyUnitsWithin, [.. plan?.Defenders ?? [], .. request.WithheldIds]);
         HexCell? named = request.Only?.Objective;
         ImmutableArray<OperationCandidate> land = includeLand || onlyLand

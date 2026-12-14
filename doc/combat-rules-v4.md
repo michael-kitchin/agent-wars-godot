@@ -115,7 +115,7 @@ The list is for the whole game and not only for combat. When you find another bu
 
 #### What Is Not Ported Yet
 
-- **AI operations and spared owners (G3.5).** The AI's multi-turn operations, and the owners it spares from automatic fire, are not ported.
+- **The commander's part of operations and spared owners (G3.5).** The tick after a turn is ported: each led seat steps its stored operations, the engine launches at most one raid from the offer and one campaign lift, and a seat that is out loses its operations. A commander's launch, cancel and reply, the release of a unit that a reply re-orders, and the owners the AI spares from automatic fire are not ported. A pact partner never holds a target yet, because the agreements wait for G3.6.
 - **Tactical battles (G3.7).** A hex is never fought out in a tactical battle, so every melee and siege is rolled strategically.
 - **Knockout consequences.** The seat's agreements wait for the agreements (G3.6). The commander's memory is cleared as the reference does: its notes, callbacks, consultation combat and loss rows, new contacts, operations, offer, event turn, operation note, posture and spared sides go, and the seat leaves every other commander's spared sides. Its turn notes, broadcasts, campaign, last consultation turn, plan picks, tool limit mark and attack mix stay as history.
 

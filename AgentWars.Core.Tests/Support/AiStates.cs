@@ -368,7 +368,7 @@ internal static class AiStates
     /// <param name="state">The state.</param>
     /// <param name="names">The seat names.</param>
     /// <param name="rows">The rows.</param>
-    private static ImmutableSortedDictionary<UnitId, StandingOrder> StandingOrdersOf(GameMap map, MatchState state, string[] names, ImmutableArray<JsonElement> rows)
+    internal static ImmutableSortedDictionary<UnitId, StandingOrder> StandingOrdersOf(GameMap map, MatchState state, string[] names, ImmutableArray<JsonElement> rows)
     {
         HexCell At(JsonElement point) => map.Profile.Resolutions.StrategicCellAt(new LatLng(point[0].GetDouble(), point[1].GetDouble()));
         return rows.Select(row =>

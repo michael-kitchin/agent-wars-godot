@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Production;
 using AgentWars.Core.State;
@@ -23,7 +24,7 @@ internal static class AiComparison
 {
     /// <summary>The tables that a turn must reproduce exactly.</summary>
     /// <remarks>
-    /// <para>Purpose: Names what the turn tests compare. Cargo, standing orders and intel are left out because operations change them after the turn, and intel is checked on its own.</para>
+    /// <para>Purpose: Names what the turn tests compare. Intel is checked on its own. The turn tests of led seats add the cargo, the standing orders and the operation memory, which the operations after the turn change.</para>
     /// <para>When to use: As the default of <see cref="Differences"/>.</para>
     /// <para>Expected outcome: Table names in the order they are reported.</para>
     /// <para>Exceptions: None.</para>
@@ -44,7 +45,7 @@ internal static class AiComparison
     /// <para>Expected outcome: The turn tables followed by the three memory tables.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static ImmutableArray<string> LedTurnTables { get; } = [.. TurnTables, "turn_notes", "ai_losses", "contacts"];
+    public static ImmutableArray<string> LedTurnTables { get; } = [.. TurnTables, "cargo", "standing_orders", "turn_notes", "ai_losses", "contacts", "commander_config"];
 
     public static ImmutableArray<string> MemoryTables { get; } = ["ai_memory", "ai_callbacks", "ai_combat", "ai_losses", "turn_notes", "propaganda", "commander_config"];
 
@@ -137,6 +138,9 @@ internal static class AiComparison
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="row">The row.</param>
+    private static string OrderRow(StandingOrder order, Func<Owner, string> name) =>
+        $"{order.Unit}|{name(order.Owner)}|{StoredText.Of(order.Type)}|{(order.Type == StandingOrderType.Patrol ? "-" : StoredText.Of(order.Status))}|{order.Origin}|{order.CreatedTurn}|{order.Target?.ToString() ?? "-"}|{order.TargetUnit?.ToString() ?? "-"}|{order.MaxDistance?.ToString(CultureInfo.InvariantCulture) ?? "-"}|{order.AvoidsEnemies}|{order.EngagesEnRoute}|{string.Join(",", order.Waypoints)}";
+
     private static string Cut(string row) => row.Length <= 900 ? row : row[..900];
 
     /// <summary>Writes the rows of one table from both sides.</summary>
@@ -173,6 +177,10 @@ internal static class AiComparison
             "cargo" => (
                 [.. state.Units.Where(unit => unit.Carrier is not null).Select(unit => $"{unit.Id}|{unit.Carrier}")],
                 [.. wanted.Of("unit_transport_assignments").Select(row => $"{AiStates.Text(row, "land_unit_id")}|{AiStates.Text(row, "naval_unit_id")}")],
+                false),
+            "standing_orders" => (
+                [.. state.StandingOrders.Values.Where(order => order.Owner != Owner.Neutral).Select(order => OrderRow(order, Name))],
+                [.. AiStates.StandingOrdersOf(map, state, names, wanted.Of("standing_orders")).Values.Where(order => order.Owner != Owner.Neutral).Select(order => OrderRow(order, Name))],
                 false),
             "control" => (
                 [.. state.Control.Select(pair => $"{pair.Key}|{Name(pair.Value)}")],

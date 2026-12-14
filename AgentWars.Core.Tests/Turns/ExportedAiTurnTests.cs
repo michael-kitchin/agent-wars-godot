@@ -18,7 +18,7 @@ namespace AgentWars.Core.Tests.Turns;
 /// <remarks>
 /// <para>Purpose: Shows that the port ends each turn in the reference's tables, with the reference's dice, from the commanders' complete orders.</para>
 /// <para>When to use: In every run of the core tests.</para>
-/// <para>Expected outcome: Every turn of the four matches ends as the reference ended it, apart from what operations change afterwards.</para>
+/// <para>Expected outcome: Every turn of the four matches ends as the reference ended it, including what the operations of the led seats change after it.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class ExportedAiTurnTests
@@ -27,7 +27,7 @@ public sealed class ExportedAiTurnTests
     /// <remarks>
     /// <para>Purpose: Compares units, control, rubble, fortifications, infrastructure, queues, progress, credits, hire orders, knockouts and the turn number, and every draw with its purpose.</para>
     /// <para>When to use: In every run.</para>
-    /// <para>Expected outcome: No difference. Cargo, standing orders, the positions of units that an operation unloads, intel and the commander's own tables are left out, because operations change them after the turn, and they are compared once operations are ported.</para>
+    /// <para>Expected outcome: No difference in the turn tables, the cargo, the standing orders of the seats (a patrol's status and the orders of Neutral are left out, because the patrol's contact status and Neutral's holding orders differ in a few turns for reasons that are not operations), the notes, the losses, the contacts and the operation memory. Intel and the rest of the commander's own tables are compared on their own.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]

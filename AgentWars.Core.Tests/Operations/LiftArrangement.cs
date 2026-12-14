@@ -32,7 +32,10 @@ internal sealed record LiftArrangement(GameMap Map, MatchState State, SeatId Sea
     /// <para>Expected outcome: The maritime posture is stored, so one ship carries four of the eight infantry, and no hex counts as a city but the target.</para>
     /// <para>Exceptions: <see cref="InvalidOperationException"/> when the map has no suitable hexes.</para>
     /// </remarks>
-    public static LiftArrangement Build()
+    /// <param name="infantry">How many infantry the seat has at the port.</param>
+    /// <param name="ships">How many ships the seat has beside the port.</param>
+    /// <param name="posture">The posture the seat has stored, or null for none.</param>
+    public static LiftArrangement Build(int infantry = 8, int ships = 2, Posture? posture = Posture.Maritime)
     {
         (GameMap map, MatchState start) = AiStates.Start(ExportedAi.Match("islands"));
         MatchSeat own = start.Seats[0];
@@ -49,8 +52,8 @@ internal sealed record LiftArrangement(GameMap Map, MatchState State, SeatId Sea
             Infrastructure = state.Infrastructure.SetItem(port, new HexInfrastructure(0, 0, 1)),
             Control = state.Control.SetItem(port, Owner.Of(own.Id)),
         };
-        state = state with { Units = state.Units.AddRange(Force(own, infantryHex, shipHex)) };
-        state = state.WithSeat(own.Id, seat => seat with { Memory = seat.Memory with { Posture = new StoredPosture(Posture.Maritime, 1) } });
+        state = state with { Units = state.Units.AddRange(Force(own, infantryHex, shipHex, infantry, ships)) };
+        state = posture is { } stored ? state.WithSeat(own.Id, seat => seat with { Memory = seat.Memory with { Posture = new StoredPosture(stored, 1) } }) : state;
         Dictionary<HexCell, int> walkable = CampaignLand.Steps(map, [infantryHex], CampaignRules.ReachLimitSteps);
         var terrain = new LiftTerrain(CommanderView.For(map, state, own.Id), state.Units);
         HexCell city = other.Home.Hexes.Order().First(cell =>
@@ -128,7 +131,7 @@ internal sealed record LiftArrangement(GameMap Map, MatchState State, SeatId Sea
     public static MatchUnit Placed(MatchSeat seat, UnitType type, int ordinal, HexCell cell) =>
         new(new UnitId(seat.Code, type, ordinal), Owner.Of(seat.Id), cell, new UnitOrigin(cell, null, TerrainKind.Plains, false), ordinal);
 
-    private static IEnumerable<MatchUnit> Force(MatchSeat own, HexCell infantryHex, HexCell shipHex) =>
-        Enumerable.Range(0, 8).Select(index => Placed(own, UnitType.Infantry, 700 + index, infantryHex))
-            .Concat(Enumerable.Range(0, 2).Select(index => Placed(own, UnitType.Naval, 700 + index, shipHex)));
+    private static IEnumerable<MatchUnit> Force(MatchSeat own, HexCell infantryHex, HexCell shipHex, int infantry, int ships) =>
+        Enumerable.Range(0, infantry).Select(index => Placed(own, UnitType.Infantry, 700 + index, infantryHex))
+            .Concat(Enumerable.Range(0, ships).Select(index => Placed(own, UnitType.Naval, 700 + index, shipHex)));
 }

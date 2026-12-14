@@ -64,7 +64,7 @@ public static class CampaignLiftLaunch
         }
 
         var terrain = new LiftTerrain(view, state.Units);
-        CampaignPlan? plan = CampaignObjectiveFlow.PlanFor(view.Map, state, seat);
+        CampaignPlan? plan = CampaignObjectiveFlow.PlanFor(view);
         HashSet<UnitId> protectedIds = LiftRules.ProtectedUnitIds(state.Units, seat, terrain.EnemyUnitsWithin, plan?.Defenders ?? []);
         IReadOnlySet<UnitId> eligible = CampaignStrandedUnits.StrandedUnitIds(view.Map, state.Units, seat, objective, active, protectedIds);
         ImmutableArray<HexCell> landings = Landings(view, terrain, objective.Target);
@@ -101,7 +101,7 @@ public static class CampaignLiftLaunch
 
         return new Operation
         {
-            Id = OperationIds.Next(seat.ToString(), active, state.TurnNumber),
+            Id = OperationIds.Next(Mercenaries.ReferenceSeatText.Of(state.Seats, seat), active, state.TurnNumber),
             Method = OperationMethod.Sea,
             Purpose = OperationPurpose.Campaign,
             Objective = objective.Target,

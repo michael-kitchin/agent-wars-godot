@@ -8,6 +8,7 @@ using AgentWars.Core.Losses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Movement;
+using AgentWars.Core.Operations;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Production;
 using AgentWars.Core.Randomness;
@@ -113,7 +114,7 @@ public static class StrategicTurn
         MatchState finished = TurnLifecycle.FinishTurn(hires.State, map);
         ImmutableArray<SeatId> active = [.. finished.Seats.Where(seat => seat.IsActive && extras.LedSeats.Contains(seat.Id)).Select(seat => seat.Id)];
         Dictionary<SeatId, ImmutableArray<UnitId>> contacts = active.ToDictionary(seat => seat, seat => IntelRefresh.NewContacts(map, finished, seat));
-        MatchState known = IntelRefresh.Apply(map, finished, ledger.Traversed);
+        MatchState known = OperationTurnFlow.AdvanceAfterTurn(map, IntelRefresh.Apply(map, finished, ledger.Traversed), extras.LedSeats);
         ImmutableArray<TurnReport> reports = Reports(map, known, new TurnParts(built, deserted, hires, changes, [.. known.Seats.Select(seat => (seat.Id, CombatReports.For(map, ledger, fortifications, resolving, known, seat.Id)))]));
         MatchState reported = known with { Seats = [.. known.Seats.Select(seat => seat with { LastTurn = reports.FirstOrDefault(report => report.Seat == seat.Id) })] };
         if (active.IsEmpty)

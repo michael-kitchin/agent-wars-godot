@@ -212,13 +212,30 @@ public static class CampaignObjectiveFlow
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
+        return PlanFor(CommanderView.For(map, state, seat));
+    }
+
+    /// <summary>Builds the plan for the stored campaign from a view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same plan as the overload that makes its own view, from the units of the view given. The turn flow passes a view with every unit in it, as the reference does.</para>
+    /// <para>When to use: When the caller has a view already.</para>
+    /// <para>Expected outcome: The plan, or null when the seat has no campaign.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the view is null.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    public static CampaignPlan? PlanFor(CommanderView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        GameMap map = view.Map;
+        MatchState state = view.State;
+        SeatId seat = view.Seat;
         MatchSeat own = state.Seats.First(candidate => candidate.Id == seat);
         if (own.Memory.Campaign is not { } objective || !map.Hexes.ContainsKey(objective.Target))
         {
             return null;
         }
 
-        CampaignStateInputs inputs = InputsFrom(CommanderView.For(map, state, seat));
+        CampaignStateInputs inputs = InputsFrom(view);
         return CampaignRules.BuildPlan(new CampaignPlanInput(
             objective,
             inputs.GroundUnits,

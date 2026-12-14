@@ -27,7 +27,8 @@ public static class OperationFactsBuilder
     /// </remarks>
     /// <param name="view">The seat's view.</param>
     /// <param name="operation">The operation.</param>
-    public static OperationFacts Build(CommanderView view, Operation operation)
+    /// <param name="live">The match whose standing orders are read, or null for the view's own. The reference reads units and cargo from the snapshot taken when the seat began and the orders from the database as they stand.</param>
+    public static OperationFacts Build(CommanderView view, Operation operation, MatchState? live = null)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(operation);
@@ -43,7 +44,7 @@ public static class OperationFactsBuilder
             state.TurnNumber,
             own.ToDictionary(unit => unit.Id, unit => unit.Cell),
             own.Where(unit => unit.Carrier is not null).ToDictionary(unit => unit.Id, unit => unit.Carrier!.Value),
-            state.StandingOrders.Values
+            (live ?? state).StandingOrders.Values
                 .Where(order => order.Owner == Owner.Of(seat))
                 .ToDictionary(order => order.Unit, order => new StoredOrderFact(order.Type, order.Type is StandingOrderType.March or StandingOrderType.Defend ? order.Target : null)),
             enemyCities.Contains(operation.Objective),

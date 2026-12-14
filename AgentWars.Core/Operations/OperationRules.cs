@@ -163,4 +163,20 @@ public static partial class OperationRules
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static readonly ImmutableArray<string> OptionLetters = ["A", "B", "C", "D", "E"];
+
+    /// <summary>Decides whether the engine may launch a candidate by itself.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>engineMayLaunchOperation</c>. The engine launches when the objective is not held by a pact partner and the candidate is clear or has no more defenders than the posture allows.</para>
+    /// <para>When to use: By the turn flow when it picks the candidate to launch.</para>
+    /// <para>Expected outcome: True when the engine may launch.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="candidate">The candidate.</param>
+    /// <param name="maxDefenders">The most defenders the seat's posture accepts.</param>
+    /// <param name="holderIsPartner">Whether a pact partner of the seat holds the objective.</param>
+    public static bool EngineMayLaunch(OperationCandidate candidate, int maxDefenders, bool holderIsPartner)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+        return !holderIsPartner && (candidate.Clear || candidate.Defenders <= maxDefenders);
+    }
 }
