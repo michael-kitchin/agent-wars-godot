@@ -58,6 +58,7 @@ internal sealed class UpdatePairing
             ObserverViewUpdate observer => OnView(new ViewArrived(observer.View, observer.ViewAs, true, observer.Seats, null)),
             TurnPlayed played => OnPlayback(played.Playback),
             MatchEnded ended => OnEnd(ended),
+            MessagesUpdate messages => new MessagesArrived(messages.IsRestart, messages.Messages),
             RequestRejected rejected => new RequestRefused(rejected.Reason, rejected.Detail),
             _ => null,
         };

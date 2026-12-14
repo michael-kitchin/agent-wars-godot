@@ -75,7 +75,7 @@ public sealed class HostSessionPlaybackTests(MapFixture maps) : IClassFixture<Ma
         await ReadToTurnAsync(first, new UpdatePairing(), delivered, 2);
 
         Assert.Collection(
-            first.Received,
+            first.Received.Where(message => message is not MessagesUpdate),
             message => Assert.Equal(1, Assert.IsType<SeatViewUpdate>(message).View.TurnNumber),
             message => Assert.Equal(2, Assert.IsType<SeatViewUpdate>(message).View.TurnNumber),
             message => Assert.Equal(1, Assert.IsType<TurnPlayed>(message).Playback.TurnNumber));

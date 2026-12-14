@@ -105,5 +105,5 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="viewAs">The seat watched as, or null for every side.</param>
-    public MatchView ObserverView(SeatId? viewAs) => viewAs is { } seat ? match.ViewFor(seat) : AllSidesView.For(match.Map, match.State);
+    public MatchView ObserverView(SeatId? viewAs) => viewAs is { } seat ? match.ViewFor(seat) with { Diplomacy = SeatDiplomacy.None } : AllSidesView.For(match.Map, match.State);
 }

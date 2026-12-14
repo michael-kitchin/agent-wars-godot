@@ -87,3 +87,8 @@
 | Implement the plan | Agent (sonnet) | Who may write to whom lives in MessageAudience, and HumanDrafts reads it | The request, the draft rules and the later per-player view share one rule. |
 | Implement the plan | Agent (sonnet) | The stage and cancel requests make 'to' a required field, with null meaning Public | A forgotten recipient must not become Public. |
 | Implement the plan | Agent (sonnet) | A stage or cancel answers its own client only | A draft is private; a broadcast would tell others that this player is writing. |
+| Implement the plan | Agent (sonnet) | Messages travel in their own update, apart from the view | The view is re-sent after every edit, and a history of hundreds of lines would go with each one. A separate update sent once keeps views small. |
+| Implement the plan | Agent (sonnet) | A client gets the whole history in parts of 200 lines only when its row or seat changes, then only new lines | Lines hold up to 280 characters, so 200 of them stay at about 700 KB at worst, under the 1 MiB line limit. |
+| Implement the plan | Agent (sonnet) | The side an observer watches as is not part of the feed key | An observer reads the same lines whatever side it watches, so changing it must not resend the history. |
+| Implement the plan | Agent (sonnet) | A human's view lists only the agreement kind, commander, turns and state | Terms, reasons, decisions, stances, zones and third sides are the commander's own and are never sent. |
+| Implement the plan | Agent (sonnet) | Two existing session tests now skip the messages update when they check the order of what was sent | The new update is intended, and those tests are about views and playback. |

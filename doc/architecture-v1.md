@@ -225,6 +225,7 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 | Host to client | `seatView` | The seat's `MatchView`, and the public status of every seat |
 | Host to client | `observerView` | An observer's `MatchView`, the seat it belongs to (none for every side), and the public status of every seat |
 | Host to client | `rejected` | A reason and one sentence of detail |
+| Host to client | `messages` | The messages the client may read, in parts of at most 200 lines (`isRestart` marks the first part of a whole history), each with its sender, recipient (null for Public), text and turn. A client with no seat that does not observe is sent none |
 | Host to client | `turnPlayed` | What the seat may watch of the turn that just resolved: launches, flights, shots, moves, losses by stage, and the dice, as `TurnPlayback`. Its own moves and flights, and those of an observer of every side, also name the cargo. Queued before the new `seatView` or the `matchEnded`, once for each resolved turn. The `seatView` can still arrive first, when it takes the place of an older one that was not sent yet, so a client pairs the two by turn number. It is not saved with the match |
 | Host to client | `matchEnded` | The seat's final `MatchView`, or an observer's, with `isObserver` and `viewAs` saying whose |
 
@@ -238,6 +239,8 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 | `placeHire`, `removeHire` | Places an order to raise or rehire mercenaries, or withdraws one by its number |
 | `dismissMercenary` | Dismisses a mercenary |
 | `setCargoSlot` | Loads a land unit into a slot of a ship or an air unit, replaces the unit in it, or unloads the slot |
+
+**Messages.** `MessageFeed` sends the messages apart from the views, after every send of views and after the end of the match. A client gets its whole history when it first holds a seat or observes, and when its row of the visibility table or its seat changes, which is when a seat is reclaimed or the match ends. After that it gets only the lines newer than its last. The side an observer watches as is not part of the key, because an observer reads the same lines whatever side it watches. `MessageVisibility` in `AgentWars.Core/Views` is the table: a player reads Public and its own lines, a watcher also reads every line that involves an AI, and after the match everyone does, and every direct message too when the match reveals them. The view of a human seat holds `Diplomacy` (`SeatDiplomacy`): whether it may write to Public, whom it may write to, its own drafts and the state of each agreement that an AI commander has with it. Terms, reasons, decisions, stances, zones and third sides are never in it, and an observer's view has none.
 
 **Views.** Every seated client gets a new `seatView` after each accepted request, settled consultation, dropped player and resolved turn. The exceptions are an accepted `edit`, which is answered to its own seat only unless it is a dismissal, and an accepted `stageMessage` or `cancelMessage`, which is always answered to its own seat only, because a draft is private to its writer.
 

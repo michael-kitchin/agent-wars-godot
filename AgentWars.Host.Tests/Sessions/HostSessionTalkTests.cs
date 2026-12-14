@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using AgentWars.Core.Briefings;
 using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Orders;
+using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Support;
 using AgentWars.Host.Protocol;
@@ -268,6 +269,30 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
 
         Assert.Single(harness.Match.State.StandingOrders, pair => pair.Value.Owner == AgentWars.Core.State.Owner.Of(new AgentWars.Core.Seats.SeatId(1)));
         Assert.Equal(2, harness.Match.State.Diplomacy.Messages.Length);
+    }
+
+    /// <summary>A line that an AI wrote to a player arrives before the turn resolves.</summary>
+    /// <remarks>
+    /// <para>Purpose: The talk round is stored in the middle of the planning, and the player must read the line then and not only when the turn is over.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: The human's client gets the line while the match is still on turn 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ALineAnAiWroteToAPlayerArrivesBeforeTheTurnResolves()
+    {
+        MatchState? state = null;
+        var calls = new FakeModelCalls((_, request, _) => Task.FromResult(IsTalk(request)
+            ? FakeModelCalls.Text($$"""{"messages":[{"to":"{{state!.Seats[0].Code}}","text":"A word for the player."}],"stances":[]}""")
+            : FakeModelCalls.Text(Orders)));
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, messages: true);
+        state = harness.Match.State;
+        TestClient human = await harness.ConnectSeatedClientAsync(1);
+
+        MessagesUpdate arrived = await human.WaitForAsync<MessagesUpdate>(update => update.Messages.Any(line => line.Text == "A word for the player."));
+
+        Assert.Equal(1, harness.Match.State.TurnNumber);
+        Assert.Equal(new SeatId(1), arrived.Messages[0].To);
     }
 
     /// <summary>A match with no model-led seat makes no model call, also with messages on.</summary>

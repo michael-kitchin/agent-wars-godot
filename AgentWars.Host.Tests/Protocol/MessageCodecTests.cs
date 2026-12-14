@@ -168,6 +168,27 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Null(Assert.IsType<StageMessageRequest>(MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"stageMessage","turnNumber":1,"to":null,"text":"Hello."}"""))).To);
     }
 
+    /// <summary>A part of messages survives a round trip, with its restart mark and a missing recipient.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the wire form of the messages update, with hard characters and a Public line.</para>
+    /// <para>When to use: Run it after a change to the update or to the codec.</para>
+    /// <para>Expected outcome: The decoded update equals the lines, and the Public recipient is written as null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void MessagesUpdateRoundTrips()
+    {
+        string hard = "a\"b\\c\nd\U0001F600";
+        var update = new MessagesUpdate(true, [new MessageLine(new SeatId(2), new SeatId(1), hard, 4), new MessageLine(new SeatId(3), null, "To everyone.", 5)]);
+
+        var decoded = Assert.IsType<MessagesUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(update)));
+
+        Assert.True(decoded.IsRestart);
+        Assert.Equal(update.Messages, decoded.Messages);
+        Assert.Contains("\"kind\":\"messages\"", Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(update)), StringComparison.Ordinal);
+        Assert.Contains("\"to\":null", Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(update)), StringComparison.Ordinal);
+    }
+
     /// <summary>A real view and its seat statuses survive a round trip.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the whole view, with its cells, units, owners and enums, has a wire form that reads back the same.</para>

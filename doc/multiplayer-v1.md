@@ -242,7 +242,7 @@ In the reference, the human sees only their own messages with fog on and every m
 - **Public:** one channel shared by every human seat. AI commanders never see it.
 - **Direct:** a message to one other human or to one AI commander. Only the sender and the recipient see it.
 
-Each human sees only Public and their own direct messages, with fog on or off. AI commanders still see only their own messages. Human messages use the same chat panel, the same length limit and the same delivery rule as messages to commanders: delivered when the sender's turn commits. The lobby has its own chat, which doesn't carry over into the match.
+Each human sees only Public and their own direct messages, with fog on or off. The host sends them in a separate `messages` update, once: a whole history when a player first holds a seat, and then only new lines. A human's view holds only a list of its own agreements with AI commanders, which shows the kind, the commander, the turns and the state, and never the terms or the reasons. AI commanders still see only their own messages. Human messages use the same chat panel, the same length limit and the same delivery rule as messages to commanders: delivered when the sender's turn commits. The lobby has its own chat, which doesn't carry over into the match.
 
 ### Charts, Relationship Graph and Replay
 

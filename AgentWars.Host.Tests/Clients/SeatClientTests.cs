@@ -125,6 +125,27 @@ public sealed class SeatClientTests(MapFixture maps) : IClassFixture<MapFixture>
         Assert.False(finished.IsObserving);
     }
 
+    /// <summary>Messages are passed on at once, and a view that waits is not released by them.</summary>
+    /// <remarks>
+    /// <para>Purpose: The history of messages is apart from the views, so a screen must get it without waiting for a playback.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: An update with the restart mark and the lines, while a view still waits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void MessagesArePassedOnAtOnceAndDoNotReleaseAViewThatWaits()
+    {
+        var pairing = new UpdatePairing();
+        pairing.Accept(ViewOf(1));
+        Assert.Null(pairing.Accept(ViewOf(2)));
+
+        MessagesArrived arrived = Assert.IsType<MessagesArrived>(pairing.Accept(new MessagesUpdate(true, [new MessageLine(new SeatId(2), null, "Hello.", 1)])));
+
+        Assert.True(arrived.IsRestart);
+        Assert.Equal(["Hello."], arrived.Messages.Select(line => line.Text));
+        Assert.Equal(2, Assert.IsType<ViewArrived>(pairing.Accept(new TurnPlayed(new TurnPlayback(1)))).View.TurnNumber);
+    }
+
     /// <summary>The viewer comes from the message, not from the last request.</summary>
     /// <remarks>
     /// <para>Purpose: The host may put an observer back to every side.</para>

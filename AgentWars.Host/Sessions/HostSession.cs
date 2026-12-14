@@ -179,6 +179,15 @@ public sealed class HostSession
     /// </remarks>
     private readonly MessageRequests _messageRequests;
 
+    /// <summary>Sends each client the messages it may read.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps what each client has had, so it gets its history once and then only what is new.</para>
+    /// <para>When to use: Only the loop calls it, after every send of views.</para>
+    /// <para>Expected outcome: Every client with a role has its messages up to date.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly MessageFeed _feed;
+
     /// <summary>Creates a session for a match that is already set up.</summary>
     /// <remarks>
     /// <para>Purpose: Builds the claim rules for the seat list around a match and the store that keeps its turns. A test may start from a prepared state, such as one with a seat already knocked out.</para>
@@ -213,6 +222,7 @@ public sealed class HostSession
         _broadcast = new SessionBroadcast(match, _claims, _observers);
         _observerRequests = new ObserverRequests(match, _observers, _broadcast);
         _messageRequests = new MessageRequests(match);
+        _feed = new MessageFeed(match, _claims, _observers);
     }
 
     /// <summary>Hands a client's transport to the session.</summary>
@@ -279,6 +289,7 @@ public sealed class HostSession
             }
 
             _broadcast.SendEnd();
+            _feed.Flush();
             GameLog.Info("Match ended on turn {0}", _match.State.TurnNumber);
             flushLimit = FlushLimit;
             return _match.State;
@@ -445,6 +456,7 @@ public sealed class HostSession
     {
         _clients.Remove(client);
         _observers.Remove(client);
+        _feed.Forget(client);
         if (_claims.Release(client) is { } seat)
         {
             GameLog.Info("{0} is vacant", seat);
@@ -633,7 +645,11 @@ public sealed class HostSession
     /// <para>Expected outcome: Every client with a role gets its own view and the public status of all seats. A client that reads slowly may get only the newest of several seat views. Clients with no role get nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private void SendViews() => _broadcast.SendViews(Statuses());
+    private void SendViews()
+    {
+        _broadcast.SendViews(Statuses());
+        _feed.Flush();
+    }
 
     /// <summary>Ends the session.</summary>
     /// <remarks>
