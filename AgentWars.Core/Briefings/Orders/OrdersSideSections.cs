@@ -129,7 +129,7 @@ public static class OrdersSideSections
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="view">The seat's view.</param>
-    private static ImmutableArray<AgreementView> Agreements(CommanderView view)
+    public static ImmutableArray<AgreementView> Agreements(CommanderView view)
     {
         MatchSeat own = view.State.Seats.First(seat => seat.Id == view.Seat);
         ImmutableArray<CombatRecordTurn> turns = TurnNoteHistory.CombatRecordTurns(own.Memory.TurnNotes, view.State.TurnNumber, []);
