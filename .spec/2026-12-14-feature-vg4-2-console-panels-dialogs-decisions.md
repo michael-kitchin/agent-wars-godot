@@ -100,3 +100,6 @@
 | Complete the plan | Agent (sonnet) | Anti-air fire counts as return fire, and carrier, base, drop and ferry losses as other losses | The report holds a cause for each loss, and the reference has only six buckets |
 | Complete the plan | Agent (sonnet) | Squadrons a missile destroyed are counted from the turn's missile losses of air units on the target hex | The report has no list of destroyed air units, and the reference counts them for the sentence |
 | Complete the plan | Agent (sonnet) | The report builders do not filter what the viewer may see again | A seat's report already holds only what it sees, and the reference repeats the test only because its data is not filtered |
+| Complete the plan | Agent (sonnet) | Hex sentences come from the viewer's own lost hexes and an optional list of further changes, and hexes the viewer gained are not listed | A seat's report names who took a lost hex but not who held a gained one, and the report is not widened |
+| Complete the plan | Agent (sonnet) | The destroyed-in-battle sentence is left out | Tactical battles are not ported |
+| Complete the plan | Agent (sonnet) | The notice counts a seat's remaining units through a function the caller gives | The view holds only the units the viewer sees, so the caller decides which units count |
