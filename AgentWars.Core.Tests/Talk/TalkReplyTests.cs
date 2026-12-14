@@ -291,11 +291,11 @@ public sealed class TalkReplyTests
     [Fact]
     public void ANonListGivesNoAgreementsAndNoDrops()
     {
-        ParsedTalkReply object_ = Parse("{\"agreements\":{\"id\":0}}")!;
+        ParsedTalkReply listed = Parse("{\"agreements\":{\"id\":0}}")!;
         ParsedTalkReply missing = Parse("{\"messages\":[]}")!;
 
-        Assert.Empty(object_.Agreements);
-        Assert.Equal(0, object_.DroppedCount);
+        Assert.Empty(listed.Agreements);
+        Assert.Equal(0, listed.DroppedCount);
         Assert.Equal(0, missing.DroppedCount);
     }
 

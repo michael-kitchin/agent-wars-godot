@@ -89,7 +89,7 @@ public sealed class TalkRequestTests : IDisposable
     /// </remarks>
     /// <param name="prompt">The prompt.</param>
     /// <param name="calls">The model.</param>
-    private static Task<TalkResult> Run(TalkPromptRead prompt, IModelCalls calls) => TalkRequest.RunAsync(prompt, Model, calls, TimeProvider.System, TestContext.Current.CancellationToken);
+    private static Task<TalkResult> RunAsync(TalkPromptRead prompt, IModelCalls calls) => TalkRequest.RunAsync(prompt, Model, calls, TimeProvider.System, TestContext.Current.CancellationToken);
 
     /// <summary>A valid reply speaks, an unreadable reply is silent, and a refusal is a failure.</summary>
     /// <remarks>
@@ -108,10 +108,10 @@ public sealed class TalkRequestTests : IDisposable
         ScriptedModelCalls empty = Calls(() => ChatResult.Success(new ChatCompletion { Content = null, HasMessage = true }));
         ScriptedModelCalls refused = Calls(() => ChatResult.Failure("HTTP 401"));
 
-        TalkResult spoke = await Run(prompt, good);
-        TalkResult unparsed = await Run(prompt, unreadable);
-        TalkResult nothing = await Run(prompt, empty);
-        TalkResult failed = await Run(prompt, refused);
+        TalkResult spoke = await RunAsync(prompt, good);
+        TalkResult unparsed = await RunAsync(prompt, unreadable);
+        TalkResult nothing = await RunAsync(prompt, empty);
+        TalkResult failed = await RunAsync(prompt, refused);
 
         Assert.Equal("Peace.", spoke.Reply!.Messages[0].Text);
         Assert.Equal(TalkSilence.Unparsed, unparsed.Silence);
@@ -134,8 +134,8 @@ public sealed class TalkRequestTests : IDisposable
         ScriptedModelCalls plain = Calls(() => ChatResult.Failure("x"));
         ScriptedModelCalls structured = Calls(() => ChatResult.Failure("x"), true);
 
-        await Run(prompt, plain);
-        await Run(prompt, structured);
+        await RunAsync(prompt, plain);
+        await RunAsync(prompt, structured);
 
         ChatRequest request = plain.Requests[0];
         Assert.Equal(["system", "user"], request.Messages.Select(message => message["role"]!.GetValue<string>()));
@@ -159,7 +159,7 @@ public sealed class TalkRequestTests : IDisposable
         TalkPromptRead prompt = Prompt(state => DiplomacyMatches.With(state, new DiplomacySettings { Agreements = new AgreementOptions(AgreementAllowance.Off, AgreementAllowance.Off, AgreementAllowance.Off, AgreementAllowance.Off, AgreementAllowance.Off) })).Prompt;
         ScriptedModelCalls calls = Calls(() => ChatResult.Failure("x"), true);
 
-        await Run(prompt, calls);
+        await RunAsync(prompt, calls);
 
         ChatRequest request = calls.Requests[0];
         Assert.DoesNotContain("Agreements:", request.Messages[0]["content"]!.GetValue<string>(), StringComparison.Ordinal);
@@ -180,7 +180,7 @@ public sealed class TalkRequestTests : IDisposable
         TalkPromptRead prompt = Prompt(state => DiplomacyMatches.With(state, new DiplomacySettings { AiMessages = false })).Prompt;
         ScriptedModelCalls calls = Calls(() => ChatResult.Failure("x"));
 
-        TalkResult result = await Run(prompt, calls);
+        TalkResult result = await RunAsync(prompt, calls);
 
         Assert.Equal(TalkSilence.NoRecipients, result.Silence);
         Assert.Empty(calls.Requests);
@@ -236,9 +236,9 @@ public sealed class TalkRequestTests : IDisposable
     public async Task AnExceptionBecomesAFailureAndNoLogLineHoldsAMessageOrAKey()
     {
         TalkPromptRead prompt = Prompt().Prompt;
-        TalkResult thrown = await Run(prompt, new ThrowingCalls("the reply said: SECRET-MESSAGE-TEXT"));
+        TalkResult thrown = await RunAsync(prompt, new ThrowingCalls("the reply said: SECRET-MESSAGE-TEXT"));
         string code = prompt.SideCodes[0];
-        await Run(prompt, Calls(() => ChatResult.Success(new ChatCompletion { Content = $"{{\"messages\":[{{\"to\":\"{code}\",\"text\":\"SECRET-MESSAGE-TEXT\"}}],\"stances\":[]}}", HasMessage = true })));
+        await RunAsync(prompt, Calls(() => ChatResult.Success(new ChatCompletion { Content = $"{{\"messages\":[{{\"to\":\"{code}\",\"text\":\"SECRET-MESSAGE-TEXT\"}}],\"stances\":[]}}", HasMessage = true })));
 
         Assert.Equal(TalkSilence.Failed, thrown.Silence);
         Assert.DoesNotContain(_sink.Lines, line => line.Contains("SECRET-MESSAGE-TEXT", StringComparison.Ordinal) || line.Contains(Key, StringComparison.Ordinal));
@@ -287,7 +287,7 @@ public sealed class TalkRequestTests : IDisposable
         TalkPromptRead prompt = Prompt().Prompt;
         string code = prompt.SideCodes[0];
 
-        await Run(prompt, Calls(() => ChatResult.Success(new ChatCompletion { Content = $"{{\"messages\":[{{\"to\":\"{code}\",\"text\":\"Peace.\"}}],\"stances\":[]}}", HasMessage = true })));
+        await RunAsync(prompt, Calls(() => ChatResult.Success(new ChatCompletion { Content = $"{{\"messages\":[{{\"to\":\"{code}\",\"text\":\"Peace.\"}}],\"stances\":[]}}", HasMessage = true })));
 
         Assert.Contains(_sink.Lines, line => line.Contains("spoke with 1 messages, 0 stances, 0 agreements and 0 dropped", StringComparison.Ordinal));
     }
