@@ -157,3 +157,5 @@
 | Complete the plan | Agent (sonnet) | A model list that cannot be loaded falls back to the baseline request profile and the match goes on. | The reference does the same, and a match must not fail because a service list is down. |
 | Complete the plan | Agent (sonnet) | The model client can be pointed at another address only by test code. | A command-line option for it would let a match send its key to any server. |
 | Complete the plan | Agent (sonnet) | A missing next-contacts list is stored as an empty list, not as an unset one. | The first consultation after a turn read an unset list and failed; an empty list stores the same. |
+| Complete the plan | Agent (sonnet) | The prompt tests for three, five and six sides check the situation messages only for hidden unit names, and not the system message. | The system message holds a worked example with a made-up unit ID that is not a unit of the match. |
+| Complete the plan | Agent (sonnet) | The documents state that the re-aim of a stored plan is not done yet, and that no real model has been called. | The plan leaves it out, and a reader must not take the compared parts for a real match. |

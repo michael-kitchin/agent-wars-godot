@@ -442,6 +442,18 @@ Art that the client needs, such as origin flags, comes over in step 3 with the s
 - **Scripted play.** Scripted seats do not use transports. Real use of them belongs to the AI commanders (G3.5).
 - **Left for later.** The AI's operations that board and unload units, and the change of a too-long AI move into a march (G3.5), boarding inside a tactical battle (G3.7), and in the client the stack callout where a player picks slots (G4).
 
+### Outcome of G3.5
+
+**Outcome so far (December 13, 2026):** A model can lead an AI seat in a hosted match. The prompts, the tools, the reply, the memory, the operations, the postures, the campaigns and the consultation loop are ported, the host runs a consultation for each model-led seat while the humans plan, and the console names the models. **No real model has been called.** Every test that reaches the client uses a scripted server on this machine, and no test or check reads a key.
+
+- **What was compared with the reference itself.** `reference/ai-rules/` holds what the commanders are told and answer in four scripted matches. Every briefing and message of its 140 consultations matches, every tool answer matches, every reply is read and applied to the same tables, and the orders it builds are equal. The consultation loop replays all 140 with the scripted answers of the export and reaches the same requests and the same state, with one known difference on the islands match that is listed by name in the test. The mandatory overrides, the subscriptions that fire and the table of events agree with the export, and a test for each reads the exported groups.
+- **What only the port's own tests cover.** The host's session with a model-led seat (a plan is played, a failure keeps a tool's change, humans ready while the model thinks, a stop does not wait, a knocked-out seat is not consulted, no message holds a commander's text), the console options and the key rules, the deadline of the pool, five and six sides on the global map with a fake model, and that no prompt or tool answer names a hidden unit for three, five and six seats.
+- **Reference tests left out.** Those that belong to the Electron screens and to messages and battles, and those that read TypeScript source text. The cases of `commanderPool.test.ts` about deadlines, cancelling and several seats are ported.
+- **Kept as the reference has it.** The weight of a ran-out budget (an empty plan, counted as a success), `unit_arrived` never firing, `territory_changed` doing nothing and the tool counts of registry groups only. A commander cannot dismiss a mercenary ship that carries units, and a human can ([multiplayer-v1.md](multiplayer-v1.md)): look at that after the port.
+- **Left out on purpose.** The re-aim of a stored plan when the list of spared sides changes (`repickStoredPlanAttacks`), which belongs with stored plans and battles.
+- **Changed for several humans.** No prompt text had to change: the strategic prompts hold no word for "the player", and they name every other side as an enemy.
+- **Left for later.** Messages, the talk round, stances and agreements (G3.6), tactical battles (G3.7), loading a saved match, and a real match against a model, which waits for a key with a spending limit and an inexpensive model.
+
 ### To Settle in G3.5
 
 These points wait for the AI commanders. Most come from G3.2 to G3.4:
@@ -451,8 +463,8 @@ These points wait for the AI commanders. Most come from G3.2 to G3.4:
 - **Owners that an AI spares.** Done: `AutomaticFire` and the sweep skip the sides in a seat's spared list. Only a reply fills that list, so the list is written with the reply.
 - **Dismissing a loaded ship.** Settled for a model: a commander cannot fire a mercenary ship with units aboard, and its reply gets the reference's reason for the row. A human may still do it, and the cargo turns Neutral with the ship. Whether a human should be allowed is for after the port.
 - **AI moves that are too long for one turn.** Done: a model's move that is over budget becomes a march with its first step when the route takes two turns or more and the step is legal (`ExplicitMoveMarch`).
-- **What a knockout clears.** A knockout deletes the seat's AI memory in the reference, and takes the seat off the automatic-fire lists of the others. The port keeps no AI memory yet, so port both together. Ending the seat's agreements belongs to G3.6.
-- **What the prompts say about battles.** Tactical battles come in G3.7, so until then every match plays as the reference does with Offer tactical battles unchecked and AI-only battles set to None. Check what the commanders' prompts say in that case, and match it.
+- **What a knockout clears.** Done: a knockout deletes the seat's AI memory and takes the seat off the automatic-fire lists of the others. Ending the seat's agreements belongs to G3.6.
+- **What the prompts say about battles.** Done: the strategic prompts are the reference's text for a match with Offer tactical battles unchecked and AI-only battles set to None, and all 140 exported messages match. A few rule lines still mention a battle's budget and beats, as the reference's do.
 
 ### How the Core Is Checked
 

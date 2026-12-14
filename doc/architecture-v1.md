@@ -99,7 +99,7 @@ This keeps database marshaling and model calls off the UI's critical path, which
 
 ### Model Calls as Built
 
-`AgentWars.Core/ModelCalls` holds the OpenRouter client. `OpenRouterClient` is the one type a commander needs: it takes a seat's `SeatModel` (its `ApiKey`, model, reasoning effort and provider sort) and a `ChatRequest`, and returns a completion or a described failure. No AI seat calls a model yet. Only the tests and the map's load check use the client, each with a scripted server on a loopback port and a fake key.
+`AgentWars.Core/ModelCalls` holds the OpenRouter client. `OpenRouterClient` is the one type a commander needs: it takes a seat's `SeatModel` (its `ApiKey`, model, reasoning effort and provider sort) and a `ChatRequest`, and returns a completion or a described failure. A model-led seat of a hosted match calls it through `ModelCommander` ([hybrid-ai.md](hybrid-ai.md)), with the key taken from the environment variable `AGENT_WARS_OPENROUTER_KEY`. The tests and the map's load check use the client with a scripted server on a loopback port and a fake key, and no test calls a real model.
 
 - **Failures.** HTTP and network failures come back as text in the result. Only a cancelled call throws, with `OperationCanceledException`.
 - **Limits that belong to a key.** The client keeps one `KeyLimits` for each key, so what one key learns never affects a seat with another key. After a reply that says the account has insufficient credits, calls with that key fail at once for 60 seconds (`OutOfCreditsWindow`). A 402 that names an affordable reply size of at least 512 tokens (`MinMaxTokens`) lowers the size for that key, and the call is sent again once. `ForgetLimits` clears both.
