@@ -233,6 +233,25 @@ public sealed class CameraZoomTests
         Assert.Null(UnitFits.Of(frame, cells, 0.0, 0.0));
     }
 
+    /// <summary>The unit fit works on the global map, whose frame wraps around the date line.</summary>
+    /// <remarks>
+    /// <para>Purpose: The north and the south of a wrapping frame came out the wrong way round, so no fit was found and Follow units never moved the camera.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Hexes far apart on the global map give a fit that is as wide as their span.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheUnitFitWorksOnAWrappingMap()
+    {
+        SurfaceFrame frame = FrameOf("global");
+        Assert.True(frame.Wraps);
+        var map = _maps.Map("global");
+        HexCell[] ordered = [.. map.Hexes.Keys.OrderBy(cell => HexGrid.Center(cell).Longitude).ThenBy(cell => HexGrid.Center(cell).Latitude)];
+        HexCell[] cells = [ordered[ordered.Length / 10], ordered[ordered.Length / 2], ordered[ordered.Length * 9 / 10]];
+        UnitFit fit = Assert.IsType<UnitFit>(UnitFits.Of(frame, cells, 1440.0, 780.0));
+        Assert.True(fit.Width > 0.0 && fit.Depth > 0.0);
+    }
+
     /// <summary>The mean of some hexes lies between them and follows the first across the date line.</summary>
     /// <remarks>
     /// <para>Purpose: The reference opens on the mean of the player's ground units.</para>

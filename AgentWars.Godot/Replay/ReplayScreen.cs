@@ -13,7 +13,7 @@ namespace AgentWars.Godot.Replay;
 
 /// <summary>One open recording on screen.</summary>
 /// <remarks>
-/// <para>Purpose: Owns the map, the interface over it and the frames of one recording. It shows the step that opened first, frames it as a watched match's first view, and leaves when P, Escape or Close recording asks. Later work adds the player and the panel.</para>
+/// <para>Purpose: Owns the map, the interface over it and the frames of one recording. It shows the step that opened first, frames it as a watched match's first view, and leaves when P, Escape or Close recording asks. The player runs the steps, and the panel shows them.</para>
 /// <para>When to use: The game client adds one when <see cref="RecordingLoader"/> has opened a recording, and frees it with <see cref="Close"/>.</para>
 /// <para>Expected outcome: The map shows the recorded turn with every side, no fog and no orders. Nothing here changes a rule.</para>
 /// <para>Exceptions: None.</para>
@@ -31,6 +31,15 @@ internal sealed partial class ReplayScreen : Node
 
     /// <summary>The corner that holds the Close recording button.</summary>
     private VBoxContainer _corner = null!;
+
+    /// <summary>Whether Follow units is on, kept until the program closes and across recordings.</summary>
+    private static bool _follow;
+
+    /// <summary>The replay panel.</summary>
+    private ReplayPanel _panel = null!;
+
+    /// <summary>The player that runs the steps.</summary>
+    private ReplayPlayer _player = null!;
 
     /// <summary>Whether <see cref="Close"/> has run.</summary>
     private bool _closed;
@@ -95,29 +104,64 @@ internal sealed partial class ReplayScreen : Node
         _chrome.Minimap.Attach(_map.Surface, _map.Footprint);
         _chrome.ScaleBar.Attach(() => _map.MetersPerPixel(_chrome.Size.Y), _chrome.ConsoleLeft);
         AddCorner();
-        ShowFrame(Opened.First);
+        _player = new ReplayPlayer(Opened.Frames, Opened.Step, _map, _chrome, ShowFrame);
+        _panel.RewindPressed += () => _player.GoTo(0);
+        _panel.StepBackPressed += () => _player.GoTo(_player.Position.Index - 1);
+        _panel.StepForwardPressed += () => _player.GoTo(_player.Position.Index + 1);
+        _panel.FastForwardPressed += () => _player.GoTo(_player.Position.StepCount - 1);
+        _panel.PlayPressed += _player.TogglePlay;
+        _panel.FollowToggled += on => _player.Follow = _follow = on;
+        _player.Changed += ShowPanel;
+        HexCell? look = Options.Look is string text ? HexCell.TryParse(text) : null;
+        _player.ShowFirst(Opened.First, look);
+        _panel.Follow = _follow;
+        _player.Follow = _follow;
+        ShowPanel();
         GameLog.Info("Replaying a recording of {0} turns", Opened.Recording.Turns.Length);
     }
 
-    /// <summary>Shows a frame for good.</summary>
+    /// <summary>Shows a frame's view in the interface.</summary>
     /// <remarks>
-    /// <para>Purpose: Draws the board and the top bar, with every seat ready, so no chip shows a running clock.</para>
-    /// <para>When to use: When a step is shown.</para>
-    /// <para>Expected outcome: The map and the interface show the frame.</para>
+    /// <para>Purpose: Updates the top bar and the console, with every seat ready, so no chip shows a running clock. The player draws the board.</para>
+    /// <para>When to use: When a step is shown or an animation into it starts.</para>
+    /// <para>Expected outcome: The interface shows the frame's view.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="frame">The frame.</param>
     private void ShowFrame(ReplayFrame frame)
     {
-        HexCell? look = Options.Look is string text ? HexCell.TryParse(text) : null;
-        _map.Show(frame.Board, look);
         ImmutableArray<SeatStatus> seats = [.. frame.View.Seats.Select(seat => new SeatStatus(seat.Id, seat.Kind, seat.Nickname ?? string.Empty, SeatPhase.Ready))];
         _chrome.Update(Opened.Loaded.Map, frame.View, frame.Board, seats, null);
     }
 
+    /// <summary>Draws the panel from the player's position.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every name, tip and enabled state comes from the model.</para>
+    /// <para>When to use: When the player announces a change.</para>
+    /// <para>Expected outcome: The panel matches the position.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void ShowPanel() => _panel.Apply(ReplayPanelModel.Of(_player.Position, Opened.Recording.Turns, false));
+
+    /// <summary>Moves the player on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Polls the worker, runs the animation and counts the hold.</para>
+    /// <para>When to use: Called by the engine every frame.</para>
+    /// <para>Expected outcome: The shown step follows the sequence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public override void _Process(double delta)
+    {
+        if (!_closed)
+        {
+            _player.Process(delta);
+        }
+    }
+
     /// <summary>Adds the Close recording button at the map's bottom left.</summary>
     /// <remarks>
-    /// <para>Purpose: A corner box 12 px from the left and the bottom, which the replay panel joins below the button later.</para>
+    /// <para>Purpose: A corner box 12 px from the left and the bottom, with the replay panel below the button.</para>
     /// <para>When to use: By <see cref="_Ready"/>.</para>
     /// <para>Expected outcome: The box lets every click through except those on its button.</para>
     /// <para>Exceptions: None.</para>
@@ -129,6 +173,8 @@ internal sealed partial class ReplayScreen : Node
         var close = new Button { Name = "CloseRecording", Text = "Close recording", FocusMode = Control.FocusModeEnum.None, SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
         close.Pressed += () => LeaveRequested?.Invoke();
         _corner.AddChild(close);
+        _panel = new ReplayPanel();
+        _corner.AddChild(_panel);
         InterfaceRoot.AddChild(_corner);
     }
 
@@ -164,6 +210,7 @@ internal sealed partial class ReplayScreen : Node
         }
 
         _closed = true;
+        _player.Stop();
         _chrome.QueueFree();
         _corner.QueueFree();
         _map.QueueFree();

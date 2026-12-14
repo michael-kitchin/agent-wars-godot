@@ -1,0 +1,332 @@
+using AgentWars.Godot.Chrome;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Replay;
+using AgentWars.Presentation.Style;
+using Godot;
+
+namespace AgentWars.Godot.Replay;
+
+/// <summary>The replay panel at the map's bottom left.</summary>
+/// <remarks>
+/// <para>Purpose: Copies the Electron build's panel: a 50 px bar with the expand button, Follow units, the label, and the buttons Rewind, Step back, Step forward, Play or Pause, and Fast forward. It holds no rule: every name, tip and enabled state comes from a <see cref="ReplayPanelModel"/>.</para>
+/// <para>When to use: The replay screen adds one beside the Close recording button and calls <see cref="Apply"/> after each change of the position.</para>
+/// <para>Expected outcome: A panel that is 440 px wide, or as wide as the map allows, and raises an event for each press.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed partial class ReplayPanel : PanelContainer
+{
+    /// <summary>The panel's width in pixels, as in the reference's style sheet.</summary>
+    private const float Width = 440f;
+
+    /// <summary>The room that the map keeps free beside the panel, which is 12 px on each side.</summary>
+    private const float SideRoom = 24f;
+
+    /// <summary>The height of the bar.</summary>
+    private const float BarHeight = 50f;
+
+    /// <summary>The side of a bar button.</summary>
+    private const float ButtonSide = 28f;
+
+    /// <summary>The gap between the parts of the bar.</summary>
+    private const int Gap = 10;
+
+    /// <summary>The Follow units toggle.</summary>
+    private readonly Button _follow;
+
+    /// <summary>The label of the shown turn.</summary>
+    private readonly Label _label = new() { Name = "ReplayLabel", ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter, CustomMinimumSize = new Vector2(0f, 0f), MouseFilter = MouseFilterEnum.Ignore };
+
+    /// <summary>The expand button.</summary>
+    private readonly Button _expand;
+
+    /// <summary>The Rewind button.</summary>
+    private readonly Button _rewind;
+
+    /// <summary>The Step back button.</summary>
+    private readonly Button _back;
+
+    /// <summary>The Step forward button.</summary>
+    private readonly Button _forward;
+
+    /// <summary>The Play or Pause button.</summary>
+    private readonly Button _play;
+
+    /// <summary>The Fast forward button.</summary>
+    private readonly Button _fastForward;
+
+    /// <summary>The buttons of the bar that can lose focus when they become disabled, in the order that focus moves on.</summary>
+    private readonly Button[] _focusOrder;
+
+    /// <summary>Creates the panel and its bar.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds the bar once, so a change of state only sets values.</para>
+    /// <para>When to use: Once.</para>
+    /// <para>Expected outcome: A panel with every control disabled until <see cref="Apply"/> runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ReplayPanel()
+    {
+        Name = "ReplayPanel";
+        _expand = ExpandButton();
+        _follow = BarButton("ReplayFollow", ChromeIcons.Follow, toggle: true);
+        _rewind = BarButton("ReplayRewind", ChromeIcons.Rewind);
+        _back = BarButton("ReplayStepBack", ChromeIcons.StepBack);
+        _forward = BarButton("ReplayStepForward", ChromeIcons.StepForward);
+        _play = BarButton("ReplayPlay", ChromeIcons.Play);
+        _fastForward = BarButton("ReplayFastForward", ChromeIcons.FastForward);
+        _focusOrder = [_rewind, _back, _forward, _play, _fastForward];
+        _label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        _follow.TooltipText = ReplayPanelModel.FollowTip;
+        _follow.Toggled += on => FollowToggled?.Invoke(on);
+        _rewind.TooltipText = ReplayPanelModel.RewindTip;
+        _back.TooltipText = ReplayPanelModel.StepBackTip;
+        _forward.TooltipText = ReplayPanelModel.StepForwardTip;
+        _fastForward.TooltipText = ReplayPanelModel.FastForwardTip;
+        _rewind.Pressed += () => RewindPressed?.Invoke();
+        _back.Pressed += () => StepBackPressed?.Invoke();
+        _forward.Pressed += () => StepForwardPressed?.Invoke();
+        _play.Pressed += () => PlayPressed?.Invoke();
+        _fastForward.Pressed += () => FastForwardPressed?.Invoke();
+        _expand.Pressed += () => ExpandPressed?.Invoke();
+        _follow.AddThemeStyleboxOverride("pressed", FollowOnBox());
+        _follow.AddThemeStyleboxOverride("hover_pressed", FollowOnBox());
+        _follow.AddThemeColorOverride("icon_pressed_color", Colors.White);
+        _follow.AddThemeColorOverride("icon_hover_pressed_color", Colors.White);
+
+        AddThemeStyleboxOverride("panel", PanelBox());
+        ClipContents = true;
+        SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        CustomMinimumSize = new Vector2(Width, 0f);
+        var bar = new HBoxContainer { Name = "ReplayBar", CustomMinimumSize = new Vector2(0f, BarHeight) };
+        bar.AddThemeConstantOverride("separation", Gap);
+        bar.AddChild(_expand);
+        bar.AddChild(_follow);
+        bar.AddChild(_label);
+        foreach (Button button in _focusOrder)
+        {
+            bar.AddChild(button);
+        }
+
+        bar.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 0f), MouseFilter = MouseFilterEnum.Ignore });
+        Content = new VBoxContainer { Name = "ReplayRows", MouseFilter = MouseFilterEnum.Ignore };
+        Content.AddThemeConstantOverride("separation", 0);
+        Content.AddChild(bar);
+        AddChild(Content);
+    }
+
+    /// <summary>The column that holds the rows of the panel, with the bar as its last row.</summary>
+    public VBoxContainer Content { get; }
+
+    /// <summary>Raised when Rewind is pressed.</summary>
+    public event Action? RewindPressed;
+
+    /// <summary>Raised when Step back is pressed.</summary>
+    public event Action? StepBackPressed;
+
+    /// <summary>Raised when Step forward is pressed.</summary>
+    public event Action? StepForwardPressed;
+
+    /// <summary>Raised when Fast forward is pressed.</summary>
+    public event Action? FastForwardPressed;
+
+    /// <summary>Raised when Play or Pause is pressed.</summary>
+    public event Action? PlayPressed;
+
+    /// <summary>Raised when the expand button is pressed.</summary>
+    public event Action? ExpandPressed;
+
+    /// <summary>Raised when Follow units is switched, with its new state.</summary>
+    public event Action<bool>? FollowToggled;
+
+    /// <summary>Whether Follow units is on.</summary>
+    public bool Follow
+    {
+        get => _follow.ButtonPressed;
+        set => _follow.SetPressedNoSignal(value);
+    }
+
+    /// <summary>The expand button, which the slider's row uses.</summary>
+    public Button Expand => _expand;
+
+    /// <summary>Keeps the panel as wide as the map allows.</summary>
+    /// <remarks>
+    /// <para>Purpose: The style sheet caps the width at the map's width minus 24 px.</para>
+    /// <para>When to use: Called by the engine every frame.</para>
+    /// <para>Expected outcome: The minimum width is 440 px or less.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public override void _Process(double delta)
+    {
+        float wanted = Math.Min(Width, Math.Max(0f, GetViewport().GetVisibleRect().Size.X - SideRoom));
+        if (!Mathf.IsEqualApprox(CustomMinimumSize.X, wanted))
+        {
+            CustomMinimumSize = new Vector2(wanted, 0f);
+        }
+    }
+
+    /// <summary>Shows a model.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sets the label, the names, the tips and the enabled states. A focused button that this change disables hands its focus on, so keys still reach the panel.</para>
+    /// <para>When to use: After every change of the position, and after a press that changed nothing.</para>
+    /// <para>Expected outcome: The bar matches the model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The model.</param>
+    public void Apply(ReplayPanelModel model)
+    {
+        Control? focused = GetViewport()?.GuiGetFocusOwner();
+        _label.Text = model.Label;
+        _label.TooltipText = model.Label;
+        _rewind.Disabled = !model.CanStepBack;
+        _back.Disabled = !model.CanStepBack;
+        _forward.Disabled = !model.CanStepForward;
+        _fastForward.Disabled = !model.CanStepForward;
+        _play.Disabled = !model.CanPlay;
+        _play.Icon = model.ShowsPause ? ChromeIcons.Pause : ChromeIcons.Play;
+        _play.TooltipText = model.PlayTip;
+        _expand.TooltipText = model.ExpandTip;
+        KeepFocus(focused);
+    }
+
+    /// <summary>Moves the focus off a button that is now disabled.</summary>
+    /// <remarks>
+    /// <para>Purpose: As <c>keepFocusInPanel</c> does in the reference: the first enabled button of the bar, or else the expand control. Nothing moves otherwise, so a redraw never takes focus from elsewhere.</para>
+    /// <para>When to use: At the end of <see cref="Apply"/>.</para>
+    /// <para>Expected outcome: Focus is on an enabled control of the panel when it was on a button that is now disabled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="focused">The control that had focus before the change.</param>
+    private void KeepFocus(Control? focused)
+    {
+        if (focused is not Button { Disabled: true } || !_focusOrder.Contains(focused))
+        {
+            return;
+        }
+
+        foreach (Button candidate in ((Button[])[.. _focusOrder, _expand]).Where(button => !button.Disabled))
+        {
+            candidate.GrabFocus();
+            return;
+        }
+    }
+
+    /// <summary>Makes the panel's box.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chrome background, a 1 px border, a radius of 6 and the shadow of the style sheet.</para>
+    /// <para>When to use: By the constructor.</para>
+    /// <para>Expected outcome: A flat box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static StyleBoxFlat PanelBox()
+    {
+        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ShadowColor = new Color(0f, 0f, 0f, 0.35f), ShadowSize = 10, ShadowOffset = new Vector2(0f, 2f) };
+        box.SetBorderWidthAll(1);
+        box.SetCornerRadiusAll(6);
+        return box;
+    }
+
+    /// <summary>Makes a box for a bar button with no room inside.</summary>
+    /// <remarks>
+    /// <para>Purpose: The theme's buttons keep 10 px at the sides, which would not fit a 28 px square.</para>
+    /// <para>When to use: For the states of a bar button.</para>
+    /// <para>Expected outcome: A box with the given fill and border.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fill">The fill.</param>
+    /// <param name="border">The border.</param>
+    /// <param name="outlineOnly">True for the focus outline.</param>
+    private static StyleBoxFlat SmallBox(RgbColor fill, RgbColor border, bool outlineOnly = false)
+    {
+        var box = new StyleBoxFlat { DrawCenter = !outlineOnly, BgColor = ChromeTheme.ToColor(fill), BorderColor = ChromeTheme.ToColor(border) };
+        box.SetBorderWidthAll(1);
+        box.SetCornerRadiusAll(2);
+        box.SetContentMarginAll(0f);
+        return box;
+    }
+
+    /// <summary>Makes the box of Follow units while it is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The raised background and a 3 px accent line at the top, as the style sheet draws with an inset shadow.</para>
+    /// <para>When to use: For the pressed states of the toggle.</para>
+    /// <para>Expected outcome: A box with a thick top edge.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static StyleBoxFlat FollowOnBox()
+    {
+        StyleBoxFlat box = SmallBox(ChromeColors.Raised, ChromeColors.Accent);
+        box.SetBorderWidth(Side.Left, 0);
+        box.SetBorderWidth(Side.Right, 0);
+        box.SetBorderWidth(Side.Bottom, 0);
+        box.SetBorderWidth(Side.Top, 3);
+        return box;
+    }
+
+    /// <summary>Makes a 28 px square button with an icon.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every button of the bar shares its size, face and focus rule. It can take focus, so Space and Enter press it, and the arrow keys never move the focus away from it.</para>
+    /// <para>When to use: By the constructor.</para>
+    /// <para>Expected outcome: A button that is not yet part of the tree.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The node name.</param>
+    /// <param name="icon">The icon.</param>
+    /// <param name="toggle">Whether the button is a toggle.</param>
+    private static Button BarButton(string name, Texture2D icon, bool toggle = false)
+    {
+        var button = new Button { Name = name, Icon = icon, ToggleMode = toggle, CustomMinimumSize = new Vector2(ButtonSide, ButtonSide), SizeFlagsVertical = SizeFlags.ShrinkCenter, IconAlignment = HorizontalAlignment.Center, ExpandIcon = false, FocusMode = FocusModeEnum.All };
+        button.AddThemeStyleboxOverride("normal", SmallBox(ChromeColors.ButtonFace, ChromeColors.ButtonBorder));
+        button.AddThemeStyleboxOverride("hover", SmallBox(ChromeColors.ButtonHover, ChromeColors.ButtonBorder));
+        button.AddThemeStyleboxOverride("pressed", SmallBox(ChromeColors.ButtonHover, ChromeColors.ButtonBorder));
+        button.AddThemeStyleboxOverride("disabled", SmallBox(ChromeColors.ButtonDisabled, ChromeColors.ButtonDisabledBorder));
+        button.AddThemeStyleboxOverride("focus", SmallBox(ChromeColors.ButtonFace, ChromeColors.Text, outlineOnly: true));
+        button.AddThemeColorOverride("icon_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));
+        KeepFocusInPlace(button);
+        return button;
+    }
+
+    /// <summary>Makes the expand button.</summary>
+    /// <remarks>
+    /// <para>Purpose: 32 px wide, with a line on its right and no face, and raised on hover.</para>
+    /// <para>When to use: By the constructor.</para>
+    /// <para>Expected outcome: A flat button that stretches over the height of the bar.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static Button ExpandButton()
+    {
+        var button = new Button { Name = "ReplayExpand", Icon = ChromeIcons.ChevronUp, CustomMinimumSize = new Vector2(32f, 0f), SizeFlagsVertical = SizeFlags.Fill, IconAlignment = HorizontalAlignment.Center, ExpandIcon = false, FocusMode = FocusModeEnum.All, Disabled = true };
+        var flat = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider) };
+        flat.SetBorderWidth(Side.Right, 1);
+        flat.SetContentMarginAll(0f);
+        StyleBoxFlat raised = (StyleBoxFlat)flat.Duplicate();
+        raised.BgColor = ChromeTheme.ToColor(ChromeColors.Raised);
+        button.AddThemeStyleboxOverride("normal", flat);
+        button.AddThemeStyleboxOverride("disabled", flat);
+        button.AddThemeStyleboxOverride("hover", raised);
+        button.AddThemeStyleboxOverride("pressed", raised);
+        button.AddThemeStyleboxOverride("focus", SmallBox(ChromeColors.ButtonFace, ChromeColors.Text, outlineOnly: true));
+        button.AddThemeColorOverride("icon_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));
+        KeepFocusInPlace(button);
+        return button;
+    }
+
+    /// <summary>Stops the arrow keys from moving the focus between the buttons.</summary>
+    /// <remarks>
+    /// <para>Purpose: The arrow keys pan the map, so a focused button must not also hand its focus to a neighbor.</para>
+    /// <para>When to use: For every focusable button.</para>
+    /// <para>Expected outcome: The four direction neighbors are the button itself.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="button">The button.</param>
+    private static void KeepFocusInPlace(Button button)
+    {
+        button.Ready += () =>
+        {
+            NodePath self = button.GetPath();
+            button.FocusNeighborLeft = self;
+            button.FocusNeighborRight = self;
+            button.FocusNeighborTop = self;
+            button.FocusNeighborBottom = self;
+        };
+    }
+}

@@ -82,7 +82,7 @@ public static class UnitFits
         double north = frame.LatLngAtWorld(0.0, halfDepth).Latitude;
         if (frame.Wraps)
         {
-            return new LatLngBox(south, middleLongitude - 180.0, north, middleLongitude + 180.0);
+            return new LatLngBox(Math.Min(south, north), middleLongitude - 180.0, Math.Max(south, north), middleLongitude + 180.0);
         }
 
         double west = frame.LatLngAtWorld(-halfWidth, 0.0).Longitude;
