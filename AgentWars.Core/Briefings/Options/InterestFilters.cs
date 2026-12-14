@@ -104,7 +104,7 @@ internal static class InterestFilters
         return grabs.Count > 0 ? new MoveChoice(grabs, OptionRows.MoveMelee, null) : new MoveChoice(closing, OptionRows.Advance, ActionIndex.Dash);
     }
 
-    private static List<HexCell> Closing(HexCell unit, IEnumerable<HexCell> hexes, IEnumerable<HexCell> targets)
+    internal static List<HexCell> Closing(HexCell unit, IEnumerable<HexCell> hexes, IEnumerable<HexCell> targets)
     {
         List<HexCell> candidates = [.. hexes];
         if (candidates.Count == 0)

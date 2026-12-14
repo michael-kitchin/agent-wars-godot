@@ -103,7 +103,7 @@ public static class OptionRows
 
 
 
-    private static HashSet<HexCell> StayPut(ActionIndex index)
+    internal static HashSet<HexCell> StayPut(ActionIndex index)
     {
         Owner own = Owner.Of(index.Seat);
         Dictionary<UnitId, HexCell> moves = [];
