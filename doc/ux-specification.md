@@ -121,7 +121,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 | Hex tooltips (`hex-tooltips.md`) | Shared tooltip layer | Control line names seats by name; "Unknown" only for a hex that this seat has not explored and that is in no home region; an explored hex out of sight shows its current controller and fortifications |
 | Stack callout ([stack-callout.md](ux/stack-callout.md)) | Popup layer | Toggles only on this seat's units. Rows read "{side} · {unit}" with 3+ seats, as in the reference |
 | Build popup ([build-popup.md](ux/build-popup.md)) | Popup layer | This seat's production hexes only |
-| Multi-hex build popup (`multi-hex-build-popup.md`) | Popup layer | None |
+| Multi-hex build popup ([multi-hex-build-popup.md](ux/multi-hex-build-popup.md)) | Popup layer | None |
 | Tactical entry markers (`tactical-entry-markers.md`) | Map viewport | Shown only on hexes holding this seat and exactly one other owner. Whether a human-against-human hex gets one follows the battle option |
 | Minimap ([minimap.md](ux/minimap.md)) | Top-left of the map, as in the reference. A top-down render of the same relief, while the main map is tilted; it outlines the camera's footprint | None |
 | Terrain legend ([terrain-legend.md](ux/terrain-legend.md)) | Popup beside the minimap | None |

@@ -81,7 +81,7 @@ Only the strategic map is built. Tactical battles reuse these rules in a later m
 ## Known Deviations
 
 - **The selection ring** lies on the ground under the stack, for the reason in [map-surface.md](map-surface.md).
-- **Build selection** follows the reference's click rules in `BuildSelection`: a plain click selects one build hex and opens its popup, and a second click closes it. Shift toggles hexes only while every selected hex and the clicked one are build hexes. Shift acts as a plain click until the multi-hex popup is built ([build-popup.md](build-popup.md)).
+- **Build selection** follows the reference's click rules in `BuildSelection`: a plain click selects one build hex and opens its popup, and a second click closes it. Shift toggles hexes only while every selected hex and the clicked one are build hexes. Two or more selected hexes use [multi-hex-build-popup.md](multi-hex-build-popup.md), and one hex left or a lost hex returns to the single popup ([build-popup.md](build-popup.md)).
 - **Not built yet.** The Hire marker comes with hiring, and selection in a battle with the battle milestone (G5).
 
 ## Open Questions

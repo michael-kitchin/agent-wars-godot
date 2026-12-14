@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Views;
@@ -59,6 +60,12 @@ internal sealed class BuildHost
 
     /// <summary>Where the popup was opened on the screen.</summary>
     private Vector2 _at;
+
+    /// <summary>The template queue of the multi-hex popup.</summary>
+    private ImmutableArray<QueueEntry> _template = [];
+
+    /// <summary>Whether the open popup is the multi-hex popup.</summary>
+    private bool _many;
 
     /// <summary>Whether this host is replacing its own popup, so a close it causes is not a close by the player.</summary>
     private bool _replacing;
@@ -129,14 +136,30 @@ internal sealed class BuildHost
         _view = view;
         _board = board;
         _context = new HexTooltipContext(map, PlanningState.From(map, view), viewer, HexCodes.For(map));
-        bool closes = _selection.Prune(cell => BuildMarkers.IsBuildHex(_context, cell));
-        if (closes || view.Phase != MatchPhase.Planning && _shown is not null && !_playing())
+        BuildStep? pruned = _selection.Prune(cell => BuildMarkers.IsBuildHex(_context, cell));
+        if (pruned is { Kind: BuildStepKind.OneHex or BuildStepKind.Close })
+        {
+            _template = [];
+        }
+
+        if (pruned is { Kind: BuildStepKind.Close } || (view.Phase != MatchPhase.Planning && _shown is not null && !_playing()))
         {
             CloseOwn();
         }
+        else if (pruned?.Anchor is { } anchor)
+        {
+            Show(pruned, _at);
+        }
         else if (_shown is { } shown)
         {
-            ShowOne(shown, _at);
+            if (_many)
+            {
+                ShowMany(shown, _at);
+            }
+            else
+            {
+                ShowOne(shown, _at);
+            }
         }
 
         Refresh(true);
@@ -162,7 +185,7 @@ internal sealed class BuildHost
 
     /// <summary>Handles a press on a marker.</summary>
     /// <remarks>
-    /// <para>Purpose: Applies the click rules. A shift press acts as a plain click until the multi-hex popup exists.</para>
+    /// <para>Purpose: Applies the click rules of <see cref="BuildSelection"/>, including Shift for several hexes.</para>
     /// <para>When to use: When a marker is pressed.</para>
     /// <para>Expected outcome: The popup opens, moves or closes.</para>
     /// <para>Exceptions: None.</para>
@@ -176,18 +199,159 @@ internal sealed class BuildHost
             return;
         }
 
-        BuildStep step = _selection.Click(cell, false, _shown is not null, hex => BuildMarkers.IsBuildHex(_context, hex));
+        BuildStep step = _selection.Click(cell, shift, _shown is not null, hex => BuildMarkers.IsBuildHex(_context, hex));
         if (step.Kind == BuildStepKind.Close)
         {
+            _template = [];
             CloseOwn();
-        }
-        else if (step.Anchor is { } anchor)
-        {
-            _at = _markers.ScreenOf?.Invoke(anchor) ?? _at;
-            ShowOne(anchor, _at);
+            return;
         }
 
+        _at = step.Anchor is { } anchor ? _markers.ScreenOf?.Invoke(anchor) ?? _at : _at;
+        SeedTemplate(step);
+        Show(step, _at);
         Refresh(true);
+    }
+
+    /// <summary>Sets the template for a step and writes it onto the hexes that need it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A second hex seeds the template from the first hex's queue and writes it onto both. A later hex gets the template. A single hex has none.</para>
+    /// <para>When to use: After a click on a marker.</para>
+    /// <para>Expected outcome: The template is current and its edits are on their way.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="step">The step.</param>
+    private void SeedTemplate(BuildStep step)
+    {
+        if (step.Kind == BuildStepKind.OneHex)
+        {
+            _template = [];
+            return;
+        }
+
+        if (_context is null || _map is null || _view is null)
+        {
+            return;
+        }
+
+        if (step.Seed is { } seed && BuildPopupModel.Create(_map, _context.State, _context.Viewer, seed, null, null) is { } seedModel)
+        {
+            _template = MultiBuildChange.Seed(seedModel);
+            SendAll(MultiBuildChange.Apply(step.Hexes, _template));
+        }
+        else if (step.Joined is { } joined)
+        {
+            SendAll(MultiBuildChange.Apply([joined], _template));
+        }
+    }
+
+    /// <summary>Shows the popup that a step names.</summary>
+    /// <remarks>
+    /// <para>Purpose: One hex uses the single popup and several use the multi-hex popup.</para>
+    /// <para>When to use: After a click and after a hex is lost.</para>
+    /// <para>Expected outcome: The popup is open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="step">The step.</param>
+    /// <param name="at">Where to open it.</param>
+    private void Show(BuildStep step, Vector2 at)
+    {
+        if (step.Anchor is not { } anchor)
+        {
+            return;
+        }
+
+        if (step.Kind == BuildStepKind.ManyHexes)
+        {
+            ShowMany(anchor, at);
+        }
+        else
+        {
+            ShowOne(anchor, at);
+        }
+    }
+
+    /// <summary>Opens or redraws the multi-hex popup.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds the model of the template and the selected hexes.</para>
+    /// <para>When to use: When a second hex joins, after a template change and when a view arrives.</para>
+    /// <para>Expected outcome: The popup shows the template, or closes when the seat cannot build.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="anchor">The hex that the popup is anchored on.</param>
+    /// <param name="at">Where to open it.</param>
+    private void ShowMany(HexCell anchor, Vector2 at)
+    {
+        if (_map is null || _context is null || _view is null)
+        {
+            return;
+        }
+
+        MultiBuildModel? model = MultiBuildModel.Create(_map, _context.State, _context.Viewer, _selection.Hexes, _template, _context.Codes);
+        if (model is null)
+        {
+            CloseOwn();
+            return;
+        }
+
+        var popup = new MultiBuildPopup(model);
+        int turn = _view.TurnNumber;
+        popup.CloseRequested += CloseOwn;
+        popup.AddPressed += () => Change(MultiBuildChange.Add(model), turn);
+        popup.ItemChosen += (row, item) => Change(MultiBuildChange.SetItem(model, row, item), turn);
+        popup.CountEntered += (row, text) => Change(MultiBuildChange.SetCount(model, row, text), turn);
+        popup.RemovePressed += row => Change(MultiBuildChange.Remove(model, row), turn);
+        popup.KeepChanged += on => SendAll(MultiBuildChange.Keep(model, on));
+        _replacing = true;
+        _popups.Open(popup, at, false);
+        _replacing = false;
+        _shown = anchor;
+        _many = true;
+    }
+
+    /// <summary>Takes a new template and writes it onto every selected hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The popup draws the template at once, and the host answers each hex's edit on its own.</para>
+    /// <para>When to use: When a control of the multi-hex popup changes.</para>
+    /// <para>Expected outcome: The template is replaced, and one edit for each hex is on its way. Playback ignores the change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="template">The new template, or null for no change.</param>
+    /// <param name="turn">The turn of the view.</param>
+    private void Change(ImmutableArray<QueueEntry>? template, int turn)
+    {
+        if (template is not { } changed || _playing() || _shown is not { } anchor)
+        {
+            return;
+        }
+
+        _template = changed;
+        ShowMany(anchor, _at);
+        foreach (SeatEdit edit in MultiBuildChange.Apply(_selection.Hexes, changed))
+        {
+            EditChosen?.Invoke(edit, turn);
+        }
+    }
+
+    /// <summary>Sends several edits.</summary>
+    /// <remarks>
+    /// <para>Purpose: A template or a Keep building change is one edit for each hex.</para>
+    /// <para>When to use: After a step that seeds a template and for Keep building.</para>
+    /// <para>Expected outcome: Each edit is raised with the turn of the view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="edits">The edits.</param>
+    private void SendAll(ImmutableArray<SeatEdit> edits)
+    {
+        if (_view is null || _playing())
+        {
+            return;
+        }
+
+        foreach (SeatEdit edit in edits)
+        {
+            EditChosen?.Invoke(edit, _view.TurnNumber);
+        }
     }
 
     /// <summary>Opens or redraws the single-hex popup.</summary>
@@ -226,6 +390,7 @@ internal sealed class BuildHost
         _popups.Open(popup, at, false);
         _replacing = false;
         _shown = cell;
+        _many = false;
     }
 
     /// <summary>Names a hex for the popup's first line.</summary>
@@ -268,6 +433,8 @@ internal sealed class BuildHost
     private void CloseOwn()
     {
         _selection.Clear();
+        _template = [];
+        _many = false;
         if (_shown is not null)
         {
             _shown = null;
@@ -292,6 +459,8 @@ internal sealed class BuildHost
         }
 
         _shown = null;
+        _many = false;
+        _template = [];
         _selection.Clear();
         Refresh(true);
     }

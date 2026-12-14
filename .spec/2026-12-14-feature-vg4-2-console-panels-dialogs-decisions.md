@@ -91,3 +91,5 @@
 | Complete the plan | Agent (sonnet) | A build popup count is sent on Enter or on losing focus, not on each key | Electron's per-key request redraws the popup and drops the focus |
 | Complete the plan | Agent (sonnet) | Shift on a build marker acts as a plain click until the multi-hex popup exists | The selection rules are built and tested, and the multi-hex popup is the next piece |
 | Complete the plan | Agent (sonnet) | The build popup's hex name shows as text without country flags | The caption runs are joined as plain text in a Godot rich text label |
+| Complete the plan | Agent (sonnet) | The multi-hex popup is written to every hex as one edit each, with the template kept by the client | The host answers each edit on its own, so one refusal leaves the others, and the toast repeats the same sentence |
+| Complete the plan | Agent (sonnet) | A lost hex leaves the build selection and one hex left returns to the single popup | The reference keeps a lost hex's popup open with an error, which helps no one |

@@ -33,6 +33,21 @@ public static class BuildPopupTexts
     /// <summary>The tip of a row's count field.</summary>
     public const string CountField = "Enter how many to build, from 1 to 99, digits only. Other values are corrected, and a count the game rejects is restored.";
 
+    /// <summary>The tip of the control that removes a row on every selected hex.</summary>
+    public const string RemoveMultiRow = "Remove this row on every selected hex.";
+
+    /// <summary>The tip of the control that adds a row to every selected hex.</summary>
+    public const string AddMultiRow = "Add a row and copy it onto every selected hex. A hex that cannot build that type skips the row.";
+
+    /// <summary>The tip of a type list of the multi-hex popup.</summary>
+    public const string MultiTypeList = "Change the unit type for this row on every selected hex. A hex that cannot build the type skips it.";
+
+    /// <summary>The tip of a count field of the multi-hex popup.</summary>
+    public const string MultiCountField = "Set how many to build on each selected hex, from 1 to 99, digits only. Other values are corrected, and a count the game rejects is restored.";
+
+    /// <summary>The tip of the Keep building box of the multi-hex popup.</summary>
+    public const string MultiKeepBuilding = "After each selected hex finishes its queue, keep building that hex's last unit type. You can change this only when every selected hex can, and it is checked only when every selected hex is already set to keep building. " + KeepNote;
+
     /// <summary>The tip of the Build tab.</summary>
     public const string BuildTab = "Show the build queue for this hex.";
 

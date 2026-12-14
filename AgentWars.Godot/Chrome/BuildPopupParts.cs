@@ -1,0 +1,245 @@
+using AgentWars.Presentation.Build;
+using AgentWars.Presentation.Tooltips;
+using AgentWars.Presentation.Style;
+using Godot;
+
+namespace AgentWars.Godot.Chrome;
+
+/// <summary>The controls that the single-hex and multi-hex build popups share.</summary>
+/// <remarks>
+/// <para>Purpose: Both popups have the same frame, text lines, gaps, count field, add and remove controls and Keep building box, so they are made in one place and cannot drift apart.</para>
+/// <para>When to use: By <see cref="BuildPopup"/> and <see cref="MultiBuildPopup"/>.</para>
+/// <para>Expected outcome: Controls in the reference's style.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal static class BuildPopupParts
+{
+    /// <summary>The width of every build popup, in pixels.</summary>
+    public const float Width = 200f;
+
+    /// <summary>The width of the text inside the frame.</summary>
+    public const float InnerWidth = Width - 16f;
+
+    /// <summary>Gives a popup its frame.</summary>
+    /// <remarks>
+    /// <para>Purpose: The panel color, border, padding and shadow of the reference's popups.</para>
+    /// <para>When to use: In a popup's constructor.</para>
+    /// <para>Expected outcome: The popup is 200 pixels wide at least, with the frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="popup">The popup.</param>
+    public static void Frame(PanelContainer popup)
+    {
+        popup.CustomMinimumSize = new Vector2(Width, 0f);
+        var frame = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 5.6f, ContentMarginBottom = 5.6f, ShadowColor = new Color(0f, 0f, 0f, 0.35f), ShadowSize = 4, ShadowOffset = new Vector2(0f, 2f) };
+        frame.SetBorderWidthAll(1);
+        frame.SetCornerRadiusAll(2);
+        popup.AddThemeStyleboxOverride("panel", frame);
+    }
+
+    /// <summary>Makes the row with the close control.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every popup starts with the same close control.</para>
+    /// <para>When to use: First in a popup's column.</para>
+    /// <para>Expected outcome: A row with the close button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="closed">What the control does.</param>
+    public static HBoxContainer CloseRow(Action closed)
+    {
+        Button close = StackCallout.SquareButton("\u00d7", "Close");
+        close.SetTip(BuildPopupTexts.Close);
+        close.Pressed += closed;
+        var row = new HBoxContainer();
+        row.AddChild(close);
+        return row;
+    }
+
+    /// <summary>Makes the title row with its add control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Build Queue title and the add control.</para>
+    /// <para>When to use: Above the rows.</para>
+    /// <para>Expected outcome: The row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tip">The add control's tip.</param>
+    /// <param name="added">What the control does.</param>
+    public static HBoxContainer Head(string tip, Action added)
+    {
+        var head = new HBoxContainer { Name = "Head" };
+        var title = new Label { Text = BuildPopupTexts.QueueTitle, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        title.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        title.AddThemeFontSizeOverride("font_size", 13);
+        head.AddChild(title);
+        Button add = StackCallout.SquareButton("+", "Add");
+        add.SetTip(tip);
+        add.Pressed += added;
+        head.AddChild(add);
+        return head;
+    }
+
+    /// <summary>Makes a count field.</summary>
+    /// <remarks>
+    /// <para>Purpose: Two digits at most, corrected to 1 to 99 and sent on Enter or when the field loses focus.</para>
+    /// <para>When to use: In each queue row.</para>
+    /// <para>Expected outcome: The field.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="count">The count to show.</param>
+    /// <param name="tip">The field's tip.</param>
+    /// <param name="entered">What is done with the corrected text.</param>
+    public static LineEdit CountField(int count, string tip, Action<string> entered)
+    {
+        var field = new LineEdit { Text = count.ToString(System.Globalization.CultureInfo.InvariantCulture), MaxLength = 2, Alignment = HorizontalAlignment.Center, CustomMinimumSize = new Vector2(40f, 0f), Name = "Count" };
+        field.AddThemeFontSizeOverride("font_size", 11);
+        field.SetTip(tip);
+        field.TextChanged += text =>
+        {
+            string clean = new([.. text.Where(char.IsAsciiDigit)]);
+            if (!string.Equals(clean, text, StringComparison.Ordinal))
+            {
+                int caret = field.CaretColumn;
+                field.Text = clean;
+                field.CaretColumn = Math.Min(caret, clean.Length);
+            }
+        };
+        field.TextSubmitted += text => Enter(field, text, entered);
+        field.FocusExited += () => Enter(field, field.Text, entered);
+        return field;
+    }
+
+    /// <summary>Makes a row's remove control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The small x of each row.</para>
+    /// <para>When to use: In each queue row.</para>
+    /// <para>Expected outcome: The button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tip">The control's tip.</param>
+    /// <param name="removed">What the control does.</param>
+    public static Button RemoveButton(string tip, Action removed)
+    {
+        Button remove = StackCallout.SquareButton("x", "Remove");
+        remove.SetTip(tip);
+        remove.Pressed += removed;
+        return remove;
+    }
+
+    /// <summary>Makes the Keep building box.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same box with its own tip and state.</para>
+    /// <para>When to use: Under the rows.</para>
+    /// <para>Expected outcome: The box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ticked">Whether it is ticked.</param>
+    /// <param name="enabled">Whether it can change.</param>
+    /// <param name="tip">The tip.</param>
+    /// <param name="changed">What a change does.</param>
+    public static CheckBox KeepBox(bool ticked, bool enabled, string tip, Action<bool> changed)
+    {
+        var keep = new CheckBox { Text = BuildPopupTexts.KeepLabel, ButtonPressed = ticked, Disabled = !enabled, FocusMode = Control.FocusModeEnum.None };
+        keep.AddThemeFontSizeOverride("font_size", 12);
+        keep.SetTip(tip);
+        keep.Toggled += on => changed(on);
+        return keep;
+    }
+
+    /// <summary>Makes the Tech line.</summary>
+    /// <remarks>
+    /// <para>Purpose: A bold "Tech:" then each tier's icon and word, as <c>formatTechTierHtml</c> writes them.</para>
+    /// <para>When to use: Under the hex name, when the match awards tech.</para>
+    /// <para>Expected outcome: One row of the label and the tiers.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="words">The tier words, such as "Basic".</param>
+    /// <param name="icons">The tier icons, in the same order.</param>
+    public static HBoxContainer TechRow(IReadOnlyList<string> words, IReadOnlyList<TipIcon> icons)
+    {
+        var row = new HBoxContainer { Name = "Tech" };
+        row.AddThemeConstantOverride("separation", 4);
+        var label = new Label { Text = "Tech:" };
+        label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        label.AddThemeFontSizeOverride("font_size", 12);
+        row.AddChild(label);
+        for (int index = 0; index < words.Count; index++)
+        {
+            if (TipPictures.Of(icons[index]) is { } texture)
+            {
+                row.AddChild(new TextureRect { Texture = texture, CustomMinimumSize = new Vector2(14f, 14f), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = Control.MouseFilterEnum.Ignore });
+            }
+
+            var word = new Label { Text = words[index] + (index < words.Count - 1 ? "," : string.Empty) };
+            word.AddThemeFontSizeOverride("font_size", 12);
+            row.AddChild(word);
+        }
+
+        return row;
+    }
+
+    /// <summary>Corrects a count field and passes the text on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The field shows the corrected count the player sees sent, as <c>readSanitizedBuildCount</c> does.</para>
+    /// <para>When to use: When Enter is pressed or the field loses focus.</para>
+    /// <para>Expected outcome: The field holds 1 to 99, and the callback gets it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="field">The field.</param>
+    /// <param name="text">What it held.</param>
+    /// <param name="entered">The callback.</param>
+    private static void Enter(LineEdit field, string text, Action<string> entered)
+    {
+        string clean = BuildPopupTexts.SanitizeCount(text);
+        if (!string.Equals(field.Text, clean, StringComparison.Ordinal))
+        {
+            field.Text = clean;
+        }
+
+        entered(clean);
+    }
+
+    /// <summary>Makes a line of text with bold parts.</summary>
+    /// <remarks>
+    /// <para>Purpose: The popup's lines mix a bold label with plain text.</para>
+    /// <para>When to use: By the summary lines.</para>
+    /// <para>Expected outcome: A wrapped label as wide as the popup's text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="bbcode">The text with [b] marks.</param>
+    public static RichTextLabel Line(string bbcode)
+    {
+        var label = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(InnerWidth, 0f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        label.AddThemeFontSizeOverride("normal_font_size", 12);
+        label.AddThemeFontSizeOverride("bold_font_size", 12);
+        label.AddThemeFontOverride("bold_font", ChromeTheme.SemiBold);
+        label.AddThemeColorOverride("default_color", ChromeTheme.ToColor(ChromeColors.Text));
+        label.AppendText(bbcode);
+        return label;
+    }
+
+    /// <summary>Makes a muted note.</summary>
+    /// <remarks>
+    /// <para>Purpose: The paused note and the reason a hex cannot build, in the reference's smaller muted text.</para>
+    /// <para>When to use: By the summary and the no-build notice.</para>
+    /// <para>Expected outcome: A wrapped label.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text.</param>
+    public static Label Note(string text)
+    {
+        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(InnerWidth, 0f) };
+        label.AddThemeFontSizeOverride("font_size", 11);
+        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        return label;
+    }
+
+    /// <summary>Makes a vertical gap.</summary>
+    /// <remarks>
+    /// <para>Purpose: Spacing between the lines.</para>
+    /// <para>When to use: By the builders.</para>
+    /// <para>Expected outcome: An empty control of that height.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="height">The height in pixels.</param>
+    public static Control Gap(float height) => new() { CustomMinimumSize = new Vector2(0f, height), MouseFilter = Control.MouseFilterEnum.Ignore };
+}

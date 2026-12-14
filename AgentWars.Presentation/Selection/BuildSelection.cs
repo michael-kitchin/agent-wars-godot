@@ -85,25 +85,32 @@ public sealed class BuildSelection
         PopupHex = null;
     }
 
-    /// <summary>Drops a hex that the seat lost.</summary>
+    /// <summary>Drops the hexes that the seat lost.</summary>
     /// <remarks>
-    /// <para>Purpose: A lost hex leaves the selection, and the popup closes when none is left.</para>
+    /// <para>Purpose: A lost hex leaves the selection. One hex left returns to the single popup, anchored on the last one chosen, and none closes the popup.</para>
     /// <para>When to use: When a new view arrives.</para>
-    /// <para>Expected outcome: True when the popup must close.</para>
+    /// <para>Expected outcome: Null when every selected hex is still a build hex, otherwise the step that follows.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="isBuildHex">Whether a hex is still a build hex.</param>
-    public bool Prune(Func<HexCell, bool> isBuildHex)
+    public BuildStep? Prune(Func<HexCell, bool> isBuildHex)
     {
         ArgumentNullException.ThrowIfNull(isBuildHex);
-        Hexes = [.. Hexes.Where(isBuildHex)];
-        if (Hexes.IsEmpty || (PopupHex is { } popup && !Hexes.Contains(popup)))
+        ImmutableArray<HexCell> kept = [.. Hexes.Where(isBuildHex)];
+        if (kept.Length == Hexes.Length)
         {
-            bool open = PopupHex is not null;
-            Clear();
-            return open;
+            return null;
         }
 
-        return false;
+        Hexes = kept;
+        if (kept.IsEmpty)
+        {
+            Clear();
+            return new BuildStep(BuildStepKind.Close, null, [], null, null);
+        }
+
+        HexCell anchor = kept[^1];
+        PopupHex = anchor;
+        return new BuildStep(kept.Length == 1 ? BuildStepKind.OneHex : BuildStepKind.ManyHexes, anchor, kept, null, null);
     }
 }

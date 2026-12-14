@@ -22,7 +22,7 @@ The popup closes on its close control, on Escape, on a press outside it and outs
 
 ## Inputs and Responses
 
-- A click on a marker opens the popup and selects that hex. Shift acts as a plain click until [multi-hex-build-popup.md](multi-hex-build-popup.md) is built.
+- A click on a marker opens the popup and selects that hex. Shift-click toggles hexes in the selection and uses [multi-hex-build-popup.md](multi-hex-build-popup.md) for two or more.
 - Add appends a row of the first item the hex can build, with a count of 1. A type or count change replaces that row, and remove drops it. The count is sent when Enter is pressed or the field loses focus, and it is corrected to 1 to 99 first.
 - Each change is a whole new queue sent to the host at once, outside the drafts. The host's answer draws the popup again in place, and a refusal shows as the toast of any other edit.
 - Keep building sends its own edit. It cannot be ticked while the queue is empty.

@@ -132,7 +132,7 @@ public sealed class BuildSelectionTests
     /// <remarks>
     /// <para>Purpose: The popup closes when nothing is left to edit.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: True once the only hex is lost, false while another stays and the popup hex stays.</para>
+    /// <para>Expected outcome: Null while every hex stays, and a close step once the only hex is lost.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -140,8 +140,27 @@ public sealed class BuildSelectionTests
     {
         var selection = new BuildSelection();
         selection.Click(Hex('a'), false, false, All);
-        Assert.False(selection.Prune(All));
-        Assert.True(selection.Prune(cell => false));
+        Assert.Null(selection.Prune(All));
+        Assert.Equal(BuildStepKind.Close, selection.Prune(cell => false)!.Kind);
         Assert.Empty(selection.Hexes);
+    }
+
+    /// <summary>Losing one of two selected hexes leaves the single popup of the other.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference anchors on the remaining hex.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: A one-hex step for the hex that stays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void PruneKeepsTheRemainingHexesAndReturnsToOneWhenOneIsLeft()
+    {
+        var selection = new BuildSelection();
+        selection.Click(Hex('a'), false, false, All);
+        selection.Click(Hex('b'), true, true, All);
+        BuildStep step = selection.Prune(cell => cell == Hex('a'))!;
+        Assert.Equal(BuildStepKind.OneHex, step.Kind);
+        Assert.Equal(Hex('a'), step.Anchor);
+        Assert.Equal([Hex('a')], selection.Hexes);
     }
 }
