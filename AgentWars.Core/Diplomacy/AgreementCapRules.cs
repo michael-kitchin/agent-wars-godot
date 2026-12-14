@@ -1,3 +1,5 @@
+using AgentWars.Core.Seats;
+
 namespace AgentWars.Core.Diplomacy;
 
 /// <summary>The caps on agreements, which the options and the number of sides decide.</summary>
@@ -80,4 +82,43 @@ public static class AgreementCapRules
         ArgumentNullException.ThrowIfNull(options);
         return AgreementNames.Kinds.Where(kind => options.For(kind) is AgreementAllowance.Exclusive or AgreementAllowance.Limited).ToHashSet();
     }
+
+    /// <summary>Says which stored agreements the limits no longer allow.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>sideAgreementCloseCauses</c>: for each kind the newest partners are kept up to the cap, every row of another partner is not allowed, and under one-per-side the older rows of a kept partner are replaced.</para>
+    /// <para>When to use: When the options change or a side leaves the match.</para>
+    /// <para>Expected outcome: The agreements to close, kind by kind, newest first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rows">The open agreements of one commander.</param>
+    /// <param name="limits">The limits in force.</param>
+    public static IReadOnlyList<AgreementClosure> CloseCauses(IEnumerable<AgreementCapRow> rows, AgreementLimitSet limits)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(limits);
+        AgreementCapRow[] all = [.. rows];
+        List<AgreementClosure> causes = [];
+        foreach (AgreementKind kind in AgreementNames.Kinds)
+        {
+            AgreementCapRow[] newestFirst = [.. all.Where(row => row.Kind == kind).OrderByDescending(row => row.StartTurn).ThenByDescending(row => row.Id)];
+            SeatId[] partners = [.. newestFirst.Select(row => row.Counterpart).Distinct()];
+            HashSet<SeatId> kept = [.. partners.Take(Math.Max(0, limits.Caps.For(kind)))];
+            HashSet<SeatId> seen = [];
+            foreach (AgreementCapRow row in newestFirst)
+            {
+                bool olderWithSamePartner = !seen.Add(row.Counterpart);
+                if (!kept.Contains(row.Counterpart))
+                {
+                    causes.Add(new AgreementClosure(row.Id, AgreementCloseCause.NotAllowed));
+                }
+                else if (olderWithSamePartner && limits.OnePerSideKinds.Contains(kind))
+                {
+                    causes.Add(new AgreementClosure(row.Id, AgreementCloseCause.Replaced));
+                }
+            }
+        }
+
+        return causes;
+    }
 }
+

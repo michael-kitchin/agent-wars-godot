@@ -38,4 +38,13 @@ public sealed record AgreementAvailability(AgreementOptions Options, ImmutableAr
         AgreementCaps caps = AgreementCapRules.Caps(options, opponents);
         return new AgreementAvailability(options, active, opponents, caps, AgreementCapRules.OnePerSideKinds(options), AgreementCapRules.AvailableKinds(caps));
     }
+
+    /// <summary>The limits of this availability.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the caps and one-per-side kinds in the form that recording and enforcement take.</para>
+    /// <para>When to use: When agreements are recorded or enforced.</para>
+    /// <para>Expected outcome: The caps with the one-per-side kinds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public AgreementLimitSet Limits => new(Caps, OnePerSideKinds);
 }
