@@ -235,7 +235,6 @@ internal sealed partial class SelectionPanel : PanelContainer
     {
         var bar = new HBoxContainer { CustomMinimumSize = new Vector2(0f, BarHeight) };
         bar.AddThemeConstantOverride("separation", 8);
-        _first.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         var lines = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = BoxContainer.AlignmentMode.Center };
         lines.AddThemeConstantOverride("separation", 0);
         lines.AddChild(_first);
@@ -289,23 +288,38 @@ internal sealed partial class SelectionPanel : PanelContainer
         }
 
         _first.AddThemeConstantOverride("separation", 6);
-        _first.AddChild(new Label { Text = $"({model.HexCode}) ·" });
+        _first.AddChild(SemiBoldLabel($"({model.HexCode}) ·"));
         if (model.OnlyUnit is { } only)
         {
             var flag = new OriginFlag();
             flag.Show(atlas, only.OriginCode);
             _first.AddChild(flag);
-            _first.AddChild(new Label { Text = only.Name });
+            _first.AddChild(SemiBoldLabel(only.Name));
         }
         else if (model.CountText is { } count)
         {
-            _first.AddChild(new Label { Text = count });
+            _first.AddChild(SemiBoldLabel(count));
         }
 
         if (model.ElsewhereText is { } elsewhere)
         {
-            _first.AddChild(new Label { Text = $"· {elsewhere}" });
+            _first.AddChild(SemiBoldLabel($"· {elsewhere}"));
         }
+    }
+
+    /// <summary>Makes one piece of the first line, which the reference sets in semibold.</summary>
+    /// <remarks>
+    /// <para>Purpose: A font override on the row container does not reach its labels, so each label carries it.</para>
+    /// <para>When to use: For each label of the first line.</para>
+    /// <para>Expected outcome: A semibold label.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text.</param>
+    private static Label SemiBoldLabel(string text)
+    {
+        var label = new Label { Text = text };
+        label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        return label;
     }
 
     /// <summary>Shows the aim buttons and the strike target list.</summary>
@@ -393,7 +407,7 @@ internal sealed partial class SelectionPanel : PanelContainer
         float window = GetViewportRect().Size.Y;
         float used = BarHeight + 14f + 24f;
         float cap = Math.Max((_userHeight is { } set ? Math.Min(set, window - 24f) : window / 2f) - used, 0f);
-        return _userHeight is null ? Math.Min(_body.GetCombinedMinimumSize().Y, cap) : cap;
+        return _userHeight is null ? Math.Min(_body.GetParent<Control>().GetCombinedMinimumSize().Y, cap) : cap;
     }
 
     /// <summary>Sets the details' height.</summary>

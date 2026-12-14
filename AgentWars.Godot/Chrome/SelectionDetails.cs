@@ -8,7 +8,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>Builds the expanded part of the selection panel.</summary>
 /// <remarks>
-/// <para>Purpose: Fills a container with the reasons that an aim button is off, the hex's chips and one row for each selected unit, from a <see cref="SelectionPanelModel"/>. Presses leave through the two callbacks.</para>
+/// <para>Purpose: Fills a container with the hex's chips, one row for each selected unit and the reasons that an aim button is off, from a <see cref="SelectionPanelModel"/>. Presses leave through the two callbacks.</para>
 /// <para>When to use: By <see cref="SelectionPanel"/> each time a model is shown.</para>
 /// <para>Expected outcome: The container holds the details of the model and nothing else.</para>
 /// <para>Exceptions: None.</para>
@@ -36,13 +36,6 @@ internal static class SelectionDetails
             child.QueueFree();
         }
 
-        foreach (string reason in new[] { model.Support.Reason, model.Drop.Reason }.OfType<string>())
-        {
-            var note = new Label { Text = reason, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-            note.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.ErrorText));
-            body.AddChild(note);
-        }
-
         var chips = new HFlowContainer();
         chips.AddThemeConstantOverride("h_separation", 6);
         foreach (PanelChip chip in model.Chips)
@@ -54,6 +47,14 @@ internal static class SelectionDetails
         foreach (SelectionPanelRow row in model.Rows)
         {
             body.AddChild(RowOf(row, atlas, dismissBusy, cancelOrder, dismiss));
+        }
+
+        // The reference lists the reasons that an aim button is off under the unit rows.
+        foreach (string reason in new[] { model.Support.Reason, model.Drop.Reason }.OfType<string>())
+        {
+            var note = new Label { Text = reason, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+            note.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.ErrorText));
+            body.AddChild(note);
         }
     }
 

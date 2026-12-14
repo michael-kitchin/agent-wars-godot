@@ -58,7 +58,7 @@ Only this seat's units are listed. An enemy hex shows its code and chips and no 
 
 ## Known Deviations
 
-- The aim buttons show icons only, as the reference's do, and end controls are 32 px wide and full height. The reason still shows above the chips, the type's symbol has no round mark, and the grip has its own strip.
+- The aim buttons show icons only, as the reference's do, and end controls are 32 px wide and full height. The reason shows under the unit rows, as in the reference. The type's symbol has no round mark, and the grip has its own strip.
 - In Observe a clicked hex shows its code and chips. The reference shows the panel only for selected units. The user has not decided on this yet. It goes on the list of differences that the G4.1 comparison gives the user.
 - The caption that names the place, the weather and tech chips, and the production chip come with the hex tooltips and the panels work.
 - Control tips for the panel's buttons come with the tooltips.

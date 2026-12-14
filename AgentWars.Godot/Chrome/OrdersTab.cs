@@ -103,7 +103,7 @@ internal sealed partial class OrdersTab : VBoxContainer
     private static MarginContainer HeadingOf(OrderGroup group, int count)
     {
         var line = new HBoxContainer();
-        line.AddThemeConstantOverride("separation", 6);
+        line.AddThemeConstantOverride("separation", 9);
         var name = new Label { Text = OrderRows.HeadingOf(group).ToUpperInvariant() };
         name.AddThemeFontOverride("font", HeadingFont);
         name.AddThemeFontSizeOverride("font_size", 11);
@@ -145,7 +145,7 @@ internal sealed partial class OrdersTab : VBoxContainer
         var line = new HBoxContainer();
         line.AddThemeConstantOverride("separation", 8);
         var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
-        text.AddThemeConstantOverride("separation", -3);
+        text.AddThemeConstantOverride("separation", -6);
         var first = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         first.AddThemeConstantOverride("separation", 6);
         var flag = new OriginFlag();
@@ -153,6 +153,7 @@ internal sealed partial class OrdersTab : VBoxContainer
         first.AddChild(flag);
         var unitName = new Label { Text = row.UnitName, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         unitName.AddThemeConstantOverride("line_spacing", 0);
+        unitName.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         first.AddChild(unitName);
         text.AddChild(first);
         var detail = new Label { Text = row.Detail, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = MouseFilterEnum.Ignore };

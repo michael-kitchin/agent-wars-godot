@@ -41,11 +41,16 @@ internal sealed partial class StackCallout : PanelContainer
         _model = model;
         Name = "StackCallout";
         CustomMinimumSize = new Vector2(200f, 0f);
+        var frame = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 5.6f, ContentMarginBottom = 5.6f, ShadowColor = new Color(0f, 0f, 0f, 0.35f), ShadowSize = 4, ShadowOffset = new Vector2(0f, 2f) };
+        frame.SetBorderWidthAll(1);
+        frame.SetCornerRadiusAll(2);
+        AddThemeStyleboxOverride("panel", frame);
         var content = new VBoxContainer();
-        content.AddThemeConstantOverride("separation", 6);
+        content.AddThemeConstantOverride("separation", 4);
         var header = new HBoxContainer();
-        header.AddThemeConstantOverride("separation", 8);
-        var close = new Button { Icon = ChromeIcons.Cross, Name = "Close", FocusMode = FocusModeEnum.None, TooltipText = "Close" };
+        header.AddThemeConstantOverride("separation", 6);
+        var close = SquareButton("\u00d7", "Close");
+        close.TooltipText = "Close";
         close.Pressed += () => CloseRequested?.Invoke();
         header.AddChild(close);
         header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
@@ -53,11 +58,17 @@ internal sealed partial class StackCallout : PanelContainer
         {
             _all.Pressed += () => AllPressed?.Invoke(Input.IsKeyPressed(Key.Shift));
             _removeAll.Pressed += () => RemoveAllPressed?.Invoke();
-            header.AddChild(_all);
-            header.AddChild(_removeAll);
+            foreach (Button all in new[] { _removeAll, _all })
+            {
+                StyleSmall(all, 6, 1);
+                header.AddChild(all);
+            }
         }
 
-        content.AddChild(header);
+        var headerMargin = new MarginContainer();
+        headerMargin.AddThemeConstantOverride("margin_bottom", 2);
+        headerMargin.AddChild(header);
+        content.AddChild(headerMargin);
         foreach (CalloutRow row in model.Rows)
         {
             content.AddChild(BuildRow(row, atlas));
@@ -132,6 +143,47 @@ internal sealed partial class StackCallout : PanelContainer
         _removeAll.Visible = _shift;
     }
 
+    /// <summary>Makes a small square button.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's close and toggle buttons are 1.1 rem square, with no padding and a bold 11 px glyph.</para>
+    /// <para>When to use: For the close control and each row's toggle.</para>
+    /// <para>Expected outcome: An 18 px square button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The glyph.</param>
+    /// <param name="name">The control's name.</param>
+    private static Button SquareButton(string text, string name)
+    {
+        var button = new Button { Name = name, Text = text, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(18f, 18f) };
+        StyleSmall(button, 0, 0);
+        button.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        return button;
+    }
+
+    /// <summary>Gives a button the callout's 11 px text and padding.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>.unit-select</c> is 11 px with 0.15 rem and 0.4 rem of padding.</para>
+    /// <para>When to use: For each button of the callout.</para>
+    /// <para>Expected outcome: Flat boxes in the button colors with the given padding.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="button">The button.</param>
+    /// <param name="horizontal">The room at the sides.</param>
+    /// <param name="vertical">The room above and below.</param>
+    private static void StyleSmall(Button button, int horizontal, int vertical)
+    {
+        button.AddThemeFontSizeOverride("font_size", 11);
+        foreach (string state in new[] { "normal", "focus" })
+        {
+            button.AddThemeStyleboxOverride(state, ChromeTheme.PaddedButtonBox(ChromeColors.ButtonFace, horizontal, vertical));
+        }
+
+        foreach (string state in new[] { "hover", "pressed" })
+        {
+            button.AddThemeStyleboxOverride(state, ChromeTheme.PaddedButtonBox(ChromeColors.ButtonHover, horizontal, vertical));
+        }
+    }
+
     /// <summary>Builds one row.</summary>
     /// <remarks>
     /// <para>Purpose: The toggle or a spacer of its size, the seat flag for another seat's unit, the origin flag and the name.</para>
@@ -144,7 +196,7 @@ internal sealed partial class StackCallout : PanelContainer
     private HBoxContainer BuildRow(CalloutRow row, FlagAtlas atlas)
     {
         var box = new HBoxContainer();
-        box.AddThemeConstantOverride("separation", 8);
+        box.AddThemeConstantOverride("separation", 6);
         var flag = new OriginFlag();
         flag.Show(atlas, row.Unit.OriginCode);
         box.AddChild(flag);
@@ -158,7 +210,8 @@ internal sealed partial class StackCallout : PanelContainer
         box.AddChild(new Label { Text = row.Text, SizeFlagsHorizontal = SizeFlags.ExpandFill });
         if (row.HasToggle)
         {
-            var toggle = new Button { Name = "Toggle", Text = row.IsSelected ? "-" : "+", FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(28f, 0f) };
+            Button toggle = SquareButton(row.IsSelected ? "-" : "+", "Toggle");
+            toggle.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             toggle.Pressed += () => RowPressed?.Invoke(row, Input.IsKeyPressed(Key.Shift));
             box.AddChild(toggle);
         }
