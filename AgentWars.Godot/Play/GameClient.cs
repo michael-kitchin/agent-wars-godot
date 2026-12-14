@@ -5,6 +5,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 using AgentWars.Godot.Chrome;
+using AgentWars.Godot.Replay;
 using AgentWars.Godot.Terrain;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
@@ -56,6 +57,9 @@ public sealed partial class GameClient : Node
 
     /// <summary>The running read of the installed maps, or null.</summary>
     private Task<ImmutableArray<MapSummary>>? _reading;
+
+    /// <summary>Opens, shows and closes recordings.</summary>
+    private RecordingHost? _recordings;
 
     /// <summary>The model of the screen at the time of Start, kept for Cancel.</summary>
     private LobbyModel? _chosen;
@@ -110,7 +114,7 @@ public sealed partial class GameClient : Node
     /// <para>Expected outcome: True once the map has drawn a board.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool IsDrawn => _map?.IsDrawn == true;
+    public bool IsDrawn => _map?.IsDrawn == true || _recordings?.IsDrawn == true;
 
     /// <summary>Tells whether the match of the launch options could not be started.</summary>
     /// <remarks>
@@ -119,7 +123,7 @@ public sealed partial class GameClient : Node
     /// <para>Expected outcome: False until a start fails.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool HasFailed => _failed;
+    public bool HasFailed => _failed || _recordings?.HasFailed == true;
 
     /// <summary>Builds the screens and starts reading the installed maps.</summary>
     /// <remarks>
@@ -146,6 +150,20 @@ public sealed partial class GameClient : Node
         _loading = new LoadingScreen { Name = "Loading", Visible = false };
         _loading.Cancelled += Cancel;
         _lobbyRoot = root;
+        _recordings = new RecordingHost { Name = "Recordings", InterfaceRoot = root, Lobby = _lobby, Loading = _loading, Gate = _gate, Settings = _settings };
+        AddChild(_recordings);
+        _recordings.Closed += ReturnToLobbyScreen;
+        _lobby.RecordingChosen += path =>
+        {
+            if (_reading is not null)
+            {
+                _recordings.Wait(path);
+            }
+            else if (!_start.IsRunning)
+            {
+                _recordings.Open(path, RecordingSetupNow());
+            }
+        };
         root.AddChild(_lobby);
         root.AddChild(_loading);
         layer.AddChild(root);
@@ -166,7 +184,7 @@ public sealed partial class GameClient : Node
 
         if (_options.Screenshot is string picture)
         {
-            AddChild(new MapScreenshot { Path = picture, IsReady = () => IsDrawn || (_options.Match is null && _lobby.Visible && _maps.Length > 0), HasFailed = () => HasFailed });
+            AddChild(new MapScreenshot { Path = picture, IsReady = () => IsDrawn || (_options.Match is null && _options.Recording is null && _lobby.Visible && _maps.Length > 0), HasFailed = () => HasFailed });
         }
     }
 
@@ -194,6 +212,7 @@ public sealed partial class GameClient : Node
                 FinishStart(start);
             }
         }
+
 
         if (_session is not null)
         {
@@ -236,6 +255,12 @@ public sealed partial class GameClient : Node
 
         _maps = read.Result;
         _lobby.Show(_maps, _options.Sides, _options.Observe);
+        if ((_recordings!.TakeWaiting() ?? _options.Recording) is string recording)
+        {
+            _recordings.Open(recording, RecordingSetupNow());
+            return;
+        }
+
         if (_options.Match is not string id)
         {
             return;
@@ -325,6 +350,32 @@ public sealed partial class GameClient : Node
             });
     }
 
+    /// <summary>Makes what the recording host needs from this client.</summary>
+    /// <remarks>
+    /// <para>Purpose: The pack folder, the options with the relief that applies, and the installed maps.</para>
+    /// <para>When to use: When a recording opens.</para>
+    /// <para>Expected outcome: A setup.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private RecordingSetup RecordingSetupNow() =>
+        new(_packs, _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) }, _maps);
+
+    /// <summary>Shows the new-game screen again after a recording.</summary>
+    /// <remarks>
+    /// <para>Purpose: Close recording, P and Escape return with the choices kept.</para>
+    /// <para>When to use: When the recording host raises <c>Closed</c>.</para>
+    /// <para>Expected outcome: The new-game screen shows the model of the last start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void ReturnToLobbyScreen()
+    {
+        _lobby.Visible = true;
+        if (_chosen is not null)
+        {
+            _lobby.Use(_chosen);
+        }
+    }
+
     /// <summary>Goes back to the new-game screen with its choices kept.</summary>
     /// <remarks>
     /// <para>Purpose: Cancel on the loading screen, and Back after an error.</para>
@@ -335,6 +386,7 @@ public sealed partial class GameClient : Node
     private void Cancel()
     {
         _start.Cancel();
+        _recordings?.Cancel();
         _loading.Visible = false;
         _lobby.Visible = true;
         if (_chosen is not null)

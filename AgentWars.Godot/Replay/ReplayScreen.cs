@@ -1,0 +1,173 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Logging;
+using AgentWars.Godot.Chrome;
+using AgentWars.Godot.Play;
+using AgentWars.Godot.Terrain;
+using AgentWars.Host.Protocol;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Replay;
+using Godot;
+
+namespace AgentWars.Godot.Replay;
+
+/// <summary>One open recording on screen.</summary>
+/// <remarks>
+/// <para>Purpose: Owns the map, the interface over it and the frames of one recording. It shows the step that opened first, frames it as a watched match's first view, and leaves when P, Escape or Close recording asks. Later work adds the player and the panel.</para>
+/// <para>When to use: The game client adds one when <see cref="RecordingLoader"/> has opened a recording, and frees it with <see cref="Close"/>.</para>
+/// <para>Expected outcome: The map shows the recorded turn with every side, no fog and no orders. Nothing here changes a rule.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed partial class ReplayScreen : Node
+{
+    /// <summary>The distance of the Close recording button from the left and the bottom edge.</summary>
+    private const float Margin = 12f;
+
+    /// <summary>The map on screen.</summary>
+    private MatchMap _map = null!;
+
+    /// <summary>The interface over the map.</summary>
+    private MatchChrome _chrome = null!;
+
+    /// <summary>The corner that holds the Close recording button.</summary>
+    private VBoxContainer _corner = null!;
+
+    /// <summary>Whether <see cref="Close"/> has run.</summary>
+    private bool _closed;
+
+    /// <summary>The recording that was opened.</summary>
+    public OpenedRecording Opened { get; init; } = null!;
+
+    /// <summary>The launch options, which carry the view, the look, the turn of the camera and the relief.</summary>
+    public MapLaunchOptions Options { get; init; } = new();
+
+    /// <summary>The root that the interface goes into.</summary>
+    public Control InterfaceRoot { get; init; } = null!;
+
+    /// <summary>The player's saved display choices.</summary>
+    public ClientSettings Settings { get; init; } = null!;
+
+    /// <summary>Raised when the player asks to leave.</summary>
+    /// <remarks>
+    /// <para>Purpose: The game client closes the screen and shows the new-game screen.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised once for P, Escape or the button, also while a turn plays or loads.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? LeaveRequested;
+
+    /// <summary>Tells whether the first frame is drawn.</summary>
+    /// <remarks>
+    /// <para>Purpose: A screenshot waits for it.</para>
+    /// <para>When to use: By the screenshot node, through the game client.</para>
+    /// <para>Expected outcome: True once the map has drawn a board.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsDrawn => _map?.IsDrawn == true;
+
+    /// <summary>Builds the map and the interface and shows the first frame.</summary>
+    /// <remarks>
+    /// <para>Purpose: Wires the chrome as a watched match's is, in replay mode, and applies the options.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: The recorded turn is on screen.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Ready()
+    {
+        LoadedMap loaded = Opened.Loaded;
+        _map = new MatchMap { Name = "Replay" };
+        AddChild(_map);
+        _map.Build(loaded.Content, Options.View, Options.Turn);
+        _chrome = new MatchChrome { Name = "ReplayChrome", IsReplay = true };
+        InterfaceRoot.AddChild(_chrome);
+        _chrome.Attach(_map.Input);
+        string relief = Options.ReliefGiven ? Options.Relief : ClientSettings.NameOf(Settings.Relief);
+        _chrome.ShowRelief(MapLoader.ParseRelief(relief));
+        _chrome.ReliefChosen += choice =>
+        {
+            _map.SetRelief(choice);
+            if (!Options.ReliefGiven)
+            {
+                Settings.Save(choice);
+            }
+        };
+        _map.ViewShift = () => (_chrome.Size.X - _chrome.ConsoleLeft()) / 2f;
+        _chrome.Minimap.Attach(_map.Surface, _map.Footprint);
+        _chrome.ScaleBar.Attach(() => _map.MetersPerPixel(_chrome.Size.Y), _chrome.ConsoleLeft);
+        AddCorner();
+        ShowFrame(Opened.First);
+        GameLog.Info("Replaying a recording of {0} turns", Opened.Recording.Turns.Length);
+    }
+
+    /// <summary>Shows a frame for good.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws the board and the top bar, with every seat ready, so no chip shows a running clock.</para>
+    /// <para>When to use: When a step is shown.</para>
+    /// <para>Expected outcome: The map and the interface show the frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The frame.</param>
+    private void ShowFrame(ReplayFrame frame)
+    {
+        HexCell? look = Options.Look is string text ? HexCell.TryParse(text) : null;
+        _map.Show(frame.Board, look);
+        ImmutableArray<SeatStatus> seats = [.. frame.View.Seats.Select(seat => new SeatStatus(seat.Id, seat.Kind, seat.Nickname ?? string.Empty, SeatPhase.Ready))];
+        _chrome.Update(Opened.Loaded.Map, frame.View, frame.Board, seats, null);
+    }
+
+    /// <summary>Adds the Close recording button at the map's bottom left.</summary>
+    /// <remarks>
+    /// <para>Purpose: A corner box 12 px from the left and the bottom, which the replay panel joins below the button later.</para>
+    /// <para>When to use: By <see cref="_Ready"/>.</para>
+    /// <para>Expected outcome: The box lets every click through except those on its button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void AddCorner()
+    {
+        _corner = new VBoxContainer { Name = "ReplayCorner", MouseFilter = Control.MouseFilterEnum.Ignore, GrowVertical = Control.GrowDirection.Begin };
+        _corner.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, (int)Margin);
+        var close = new Button { Name = "CloseRecording", Text = "Close recording", FocusMode = Control.FocusModeEnum.None, SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
+        close.Pressed += () => LeaveRequested?.Invoke();
+        _corner.AddChild(close);
+        InterfaceRoot.AddChild(_corner);
+    }
+
+    /// <summary>Leaves on P or Escape.</summary>
+    /// <remarks>
+    /// <para>Purpose: A popup, the Settings dialog or a text field takes Escape first, because they handle it before an unhandled key arrives here.</para>
+    /// <para>When to use: Called by the engine for a key that nothing took.</para>
+    /// <para>Expected outcome: <see cref="LeaveRequested"/> is raised for P or Escape.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="event">The input event.</param>
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.P or Key.Escape })
+        {
+            GetViewport().SetInputAsHandled();
+            LeaveRequested?.Invoke();
+        }
+    }
+
+    /// <summary>Frees the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Frees the nodes and disposes the elevation pack once no worker uses it. Later results are dropped by the nodes that owned them.</para>
+    /// <para>When to use: When the player leaves, and before the next recording or match opens.</para>
+    /// <para>Expected outcome: The map, the interface and the button are gone, and the next recording may open at once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Close()
+    {
+        if (_closed)
+        {
+            return;
+        }
+
+        _closed = true;
+        _chrome.QueueFree();
+        _corner.QueueFree();
+        _map.QueueFree();
+        MapLoader.DisposeWhenIdle(Opened.Loaded, null, null);
+        QueueFree();
+    }
+}

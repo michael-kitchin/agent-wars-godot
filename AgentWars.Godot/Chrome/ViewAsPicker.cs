@@ -29,6 +29,19 @@ internal sealed partial class ViewAsPicker : HBoxContainer
     /// </remarks>
     public event Action<SeatId?>? Chosen;
 
+    /// <summary>Whether the dropdown is locked.</summary>
+    /// <remarks>
+    /// <para>Purpose: A replay always shows every side, so its View as reads "All sides, no fog" and cannot be changed.</para>
+    /// <para>When to use: Set by the match chrome in replay mode.</para>
+    /// <para>Expected outcome: The dropdown is disabled while true.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Locked
+    {
+        get => _options.Disabled;
+        set => _options.Disabled = value;
+    }
+
     /// <summary>Builds the label and the dropdown.</summary>
     /// <remarks>
     /// <para>Purpose: Sets the controls up once.</para>

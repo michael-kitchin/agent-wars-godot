@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Godot.Replay;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Style;
@@ -50,6 +51,15 @@ internal sealed partial class LobbyScreen : Control
     /// </remarks>
     public event Action<LobbyModel>? StartRequested;
 
+    /// <summary>Raised when the player picks a recording to watch.</summary>
+    /// <remarks>
+    /// <para>Purpose: The game client opens the recording on a worker.</para>
+    /// <para>When to use: Listen to it once. The path is never logged.</para>
+    /// <para>Expected outcome: Raised once for each file that the file dialog returns.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<string>? RecordingChosen;
+
     /// <summary>Builds the frame and shows that the maps are being read.</summary>
     /// <remarks>
     /// <para>Purpose: Centers a panel and shows one line until <see cref="Show"/> is called.</para>
@@ -70,7 +80,15 @@ internal sealed partial class LobbyScreen : Control
         var title = new Label { Text = "New game", VerticalAlignment = VerticalAlignment.Center };
         title.AddThemeFontSizeOverride("font_size", 15);
         title.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        bar.AddChild(title);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", 12);
+        row.AddChild(title);
+        var picker = new RecordingPicker { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        picker.Chosen += path => RecordingChosen?.Invoke(path);
+        row.AddChild(picker);
+        row.AddChild(new Control { CustomMinimumSize = new Vector2(4f, 0f) });
+        bar.AddChild(row);
         AddChild(bar);
         _panel = new PanelContainer { CustomMinimumSize = new Vector2(PanelWidth, 0f), Position = new Vector2(12f, TopBar.BarHeight + 12f) };
         _panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1, CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6, CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6 });

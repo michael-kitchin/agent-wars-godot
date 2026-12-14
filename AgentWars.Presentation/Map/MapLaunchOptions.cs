@@ -5,7 +5,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The options that choose what the map screen shows at start.</summary>
 /// <remarks>
-/// <para>Purpose: Parses the arguments after <c>--</c> on the command line: <c>map=</c>, <c>relief=off|default|high</c>, <c>view=wide|middle|close</c>, <c>look=&lt;cell&gt;</c>, <c>select=&lt;cell&gt;</c>, <c>battle=&lt;cell&gt;</c>, <c>turn=&lt;degrees&gt;</c> and <c>screenshot=&lt;file&gt;</c>. A bad or unknown option is reported in <see cref="Problems"/> and its default is used, so a typo never stops the program.</para>
+/// <para>Purpose: Parses the arguments after <c>--</c> on the command line: <c>map=</c>, <c>relief=off|default|high</c>, <c>view=wide|middle|close</c>, <c>look=&lt;cell&gt;</c>, <c>select=&lt;cell&gt;</c>, <c>battle=&lt;cell&gt;</c>, <c>turn=&lt;degrees&gt;</c>, <c>screenshot=&lt;file&gt;</c>, <c>recording=&lt;file&gt;</c> and <c>recording-turn=&lt;number&gt;</c>. A bad or unknown option is reported in <see cref="Problems"/> and its default is used, so a typo never stops the program.</para>
 /// <para>When to use: Once at start, with the arguments that follow <c>--</c>.</para>
 /// <para>Expected outcome: An immutable record. The defaults are the global map, Miller, Default relief and the wide view.</para>
 /// <para>Exceptions: None.</para>
@@ -156,6 +156,24 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public string? Matches { get; init; }
 
+    /// <summary>The recording to open at once.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>recording=</c> opens an Electron recording and skips the new-game screen. A match option given with it is a problem and is ignored.</para>
+    /// <para>When to use: By the client's start-up code.</para>
+    /// <para>Expected outcome: A file name, or null. The name is never put in a problem text, because a folder name can hold a person's name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Recording { get; init; }
+
+    /// <summary>The turn that a recording opens on.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>recording-turn=</c> names a recorded turn. One that the recording lacks is reported when the file is open, and the last turn is used.</para>
+    /// <para>When to use: With <see cref="Recording"/>.</para>
+    /// <para>Expected outcome: A whole number of 1 or more, or null for the last turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? RecordingTurn { get; init; }
+
     /// <summary>Whether an option of the map proof was given.</summary>
     /// <remarks>
     /// <para>Purpose: <c>map=</c>, <c>select=</c>, <c>battle=</c>, <c>busy=</c> and the older display options open the map proof, as before. <c>screenshot=</c> alone does too, but <c>screenshot=</c> with <c>sides=</c> or <c>observe=</c> and no other proof option saves the new-game screen.</para>
@@ -169,10 +187,10 @@ public sealed record MapLaunchOptions
     /// <remarks>
     /// <para>Purpose: With no options, or only the match options, the program opens on the new-game screen instead.</para>
     /// <para>When to use: By <c>Main</c>.</para>
-    /// <para>Expected outcome: True when a proof option was given and no match was asked for.</para>
+    /// <para>Expected outcome: True when a proof option was given and neither a match nor a recording was asked for.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool OpensMapProof => ProofRequested && Match is null;
+    public bool OpensMapProof => ProofRequested && Match is null && Recording is null;
 
     /// <summary>The messages about bad options.</summary>
     /// <remarks>
@@ -196,12 +214,15 @@ public sealed record MapLaunchOptions
         var options = new MapLaunchOptions();
         ImmutableArray<string>.Builder problems = ImmutableArray.CreateBuilder<string>();
         HashSet<string> given = [];
-        foreach (string argument in arguments)
+        List<string> list = [.. arguments];
+        bool hasRecording = list.Any(argument => argument.StartsWith("recording=", StringComparison.OrdinalIgnoreCase));
+        foreach (string argument in list)
         {
             int equals = argument.IndexOf('=', StringComparison.Ordinal);
             if (equals <= 0)
             {
-                problems.Add($"Unknown option '{argument}'. Use name=value.");
+                // A path with a space and no quotes arrives as several arguments, so with a recording the rest of it is never quoted.
+                problems.Add(hasRecording ? "Unknown option. Use name=value, and put a path with spaces in quotes." : $"Unknown option '{argument}'. Use name=value.");
                 continue;
             }
 
@@ -211,12 +232,27 @@ public sealed record MapLaunchOptions
             options = Apply(options, name, value, problems);
         }
 
-        if (options.Match is not null)
+        if (options.Recording is not null)
         {
-            foreach (string clash in ConflictsWithMatch(given))
+            foreach (string clash in Clashes(given, RecordingClashes))
+            {
+                problems.Add($"Bad option '{clash}'. It cannot be used with recording=. The recording is opened and it is ignored.");
+            }
+
+            options = options with { Match = null, Select = null, Battle = null, Busy = null };
+        }
+        else if (options.Match is not null)
+        {
+            foreach (string clash in Clashes(given, MatchClashes))
             {
                 problems.Add($"Bad option '{clash}'. It cannot be used with match=. The match is started and it is ignored.");
             }
+        }
+
+        if (options.RecordingTurn is not null && options.Recording is null)
+        {
+            problems.Add("Bad option 'recording-turn'. It needs recording=<file>. It is ignored.");
+            options = options with { RecordingTurn = null };
         }
 
         if (options.Match is null && given.Contains("screenshot") && (given.Contains("sides") || given.Contains("observe")) && !given.Overlaps(ProofOnly))
@@ -240,16 +276,20 @@ public sealed record MapLaunchOptions
     /// <summary>The options that cannot be given with <c>match=</c>.</summary>
     private static readonly string[] MatchClashes = ["map", "select", "battle", "busy"];
 
-    /// <summary>Lists the options that cannot be used with a match.</summary>
+    /// <summary>The options that cannot be given with <c>recording=</c>.</summary>
+    private static readonly string[] RecordingClashes = ["match", "map", "select", "battle", "busy", "sides", "observe", "seed", "matches"];
+
+    /// <summary>Lists the given options that clash with a mode.</summary>
     /// <remarks>
-    /// <para>Purpose: <c>map=</c>, <c>select=</c>, <c>battle=</c> and <c>busy=</c> belong to the map proof.</para>
+    /// <para>Purpose: <c>map=</c>, <c>select=</c>, <c>battle=</c> and <c>busy=</c> belong to the map proof, and a recording takes no match option either.</para>
     /// <para>When to use: By <see cref="Parse"/>.</para>
     /// <para>Expected outcome: The names that clash, in a fixed order.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="given">The names of the options that were given.</param>
-    private static IEnumerable<string> ConflictsWithMatch(HashSet<string> given) =>
-        MatchClashes.Where(given.Contains);
+    /// <param name="clashing">The names that the mode cannot share.</param>
+    private static IEnumerable<string> Clashes(HashSet<string> given, string[] clashing) =>
+        clashing.Where(given.Contains);
 
     /// <summary>Applies one option.</summary>
     /// <remarks>
@@ -276,6 +316,10 @@ public sealed record MapLaunchOptions
                 return options with { Seed = seed };
             case "matches" when value.Length > 0:
                 return options with { Matches = value };
+            case "recording" when value.Length > 0:
+                return options with { Recording = value };
+            case "recording-turn" when int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int recordedTurn) && recordedTurn >= 1:
+                return options with { RecordingTurn = recordedTurn };
             case "map" when value.Length > 0:
                 return options with { MapId = value, ProofRequested = true };
             case "relief" when value is "off" or "default" or "high":
@@ -297,7 +341,8 @@ public sealed record MapLaunchOptions
             case "busy" when Uri.TryCreate(value, UriKind.Absolute, out Uri? address) && address.Scheme == Uri.UriSchemeHttp && address.IsLoopback && address.UserInfo.Length == 0:
                 return options with { Busy = address, ProofRequested = true };
             default:
-                problems.Add($"Bad option '{name}={value}'. The default is used.");
+                // The value of recording= is a path, so it never enters a message.
+                problems.Add(name == "recording" ? "Bad option 'recording'. The file name is empty. It is ignored." : $"Bad option '{name}={value}'. The default is used.");
                 return options;
         }
     }
