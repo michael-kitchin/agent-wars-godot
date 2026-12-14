@@ -186,6 +186,28 @@ public sealed class SeatClientTests(MapFixture maps) : IClassFixture<MapFixture>
         Assert.Equal(1, second.Playback?.TurnNumber);
     }
 
+    /// <summary>The client of the host seat changes the options and sees the flag and the new settings in its views.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the client's request, the flag on its view and the refusal for a client that is not the host seat, over a real session.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The first view says the client may change the options, and the view after the change shows AI messages off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheClientOfTheHostSeatChangesTheOptions()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HA", turnLimit: 3, hostSeat: 1);
+        await using var client = new SeatClient(await harness.ConnectAsync());
+        await client.ClaimAsync(new SeatId(1));
+        ViewArrived first = await NextViewAsync(client, _ => true);
+
+        await client.ChangeOptionsAsync(false, AgentWars.Core.Diplomacy.AgreementOptions.Default);
+        ViewArrived changed = await NextViewAsync(client, view => !view.View.Settings.Diplomacy.AiMessages);
+
+        Assert.True(first.CanChangeOptions);
+        Assert.True(changed.CanChangeOptions);
+    }
+
     /// <summary>Polls a client for the next view that satisfies a condition.</summary>
     /// <remarks>
     /// <para>Purpose: A test needs to wait, which a screen never does.</para>

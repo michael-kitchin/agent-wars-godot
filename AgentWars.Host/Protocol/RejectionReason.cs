@@ -107,4 +107,22 @@ public enum RejectionReason
     /// <para>Exceptions: None.</para>
     /// </remarks>
     MessageRefused,
+
+    /// <summary>A request to change the options came from a client that does not hold the host seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only the host seat changes the options, as the reference's one player does.</para>
+    /// <para>When to use: On a change request from a seat that is not the host seat, from a client with no seat, or while the host seat is vacant.</para>
+    /// <para>Expected outcome: The options are as they were.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    NotHostSeat,
+
+    /// <summary>A request to change the options held a value that no option has.</summary>
+    /// <remarks>
+    /// <para>Purpose: A process can send a missing set or a number in place of an allowance. A socket never carries one, because the codec refuses it.</para>
+    /// <para>When to use: On a change request whose allowances are not all known.</para>
+    /// <para>Expected outcome: The options are as they were.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    InvalidOptions,
 }

@@ -249,6 +249,16 @@ internal sealed class HostedMatch
         return result.Refusal;
     }
 
+    /// <summary>Changes the options for messages and agreements.</summary>
+    /// <remarks>
+    /// <para>Purpose: Applies the host's new choice to the live match, closing the agreements that a lowered allowance no longer permits. Results that are stored later follow the options in force then.</para>
+    /// <para>When to use: On a change request that passed the session's checks.</para>
+    /// <para>Expected outcome: The settings and the agreements follow the choice.</para>
+    /// <para>Exceptions: An argument null exception when the choice is missing.</para>
+    /// </remarks>
+    /// <param name="choice">The new options.</param>
+    internal void ChangeOptions(DiplomacyChoice choice) => State = DiplomacyOptionChange.Apply(State, choice);
+
     /// <summary>Takes back a human seat's draft.</summary>
     /// <remarks>
     /// <para>Purpose: Deletes the draft from the seat to the recipient, if there is one.</para>

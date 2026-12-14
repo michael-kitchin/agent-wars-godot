@@ -14,4 +14,14 @@ namespace AgentWars.Host.Protocol;
 /// <param name="View">The view.</param>
 /// <param name="ViewAs">The seat that the view belongs to, or null for every side.</param>
 /// <param name="Seats">The public status of every seat.</param>
-public sealed record ObserverViewUpdate(MatchView View, SeatId? ViewAs, ImmutableArray<SeatStatus> Seats) : HostMessage;
+public sealed record ObserverViewUpdate(MatchView View, SeatId? ViewAs, ImmutableArray<SeatStatus> Seats) : HostMessage
+{
+    /// <summary>Whether this client may change the options for messages and agreements.</summary>
+    /// <remarks>
+    /// <para>Purpose: A knocked-out host seat that observes keeps the controls, so its client must know.</para>
+    /// <para>When to use: Read it with each view.</para>
+    /// <para>Expected outcome: True only for the client that holds the host seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CanChangeOptions { get; init; }
+}

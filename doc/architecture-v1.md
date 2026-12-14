@@ -221,6 +221,7 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 | Client to host | `unready` | The turn number |
 | Client to host | `stageMessage` | The turn number, the recipient (a seat, or null for Public) and the text. The field `to` must be there, so a forgotten recipient is never Public |
 | Client to host | `cancelMessage` | The turn number and the recipient of the draft, or null for Public |
+| Client to host | `changeOptions` | Whether AI commanders talk to each other, and the allowance for each of the five kinds of agreement. Only the client that holds the host seat may send it, whatever the seat's phase, also while it observes. The codec refuses a line with a missing or unknown value |
 | Client to host | `observe` | The seat to watch as, or none for every side |
 | Host to client | `seatView` | The seat's `MatchView`, and the public status of every seat |
 | Host to client | `observerView` | An observer's `MatchView`, the seat it belongs to (none for every side), and the public status of every seat |
@@ -251,6 +252,7 @@ A `MatchView` holds the seat's own units (each with its birth hex and origin fla
 - A `ready` with a bad order of any kind, or with two orders of one kind for one unit, is refused as a whole with the reason, so the player can fix it. The host drops bad rows one by one only for an AI plan ([multiplayer-v1.md](multiplayer-v1.md), Plans and Ready).
 - A `ready`, `edit`, `unready`, `stageMessage` or `cancelMessage` that names a turn other than the current one is rejected as a stale turn.
 - An `edit`, `stageMessage` or `cancelMessage` while the seat is Ready is rejected until the seat sends `unready`. A seat that is out has no Ready that counts here.
+- A `changeOptions` from any client but the holder of the host seat is rejected as `notHostSeat`. The host seat is the first human seat in a match that the runner or the client's own match makes, and `SessionOptions.HostSeat` names it. A set of allowances that is missing, or has a value that no name stands for, is rejected as `invalidOptions`, which only an in-process client can send. An accepted change goes to every client as a new view, and each `seatView` and `observerView` carries `canChangeOptions`, set for the holder of the host seat only.
 - A `stageMessage` that the message rules refuse is rejected as `messageRefused`, with the rule's text as its detail. The sender is always the seat that the connection holds. `MessageAudience` in `AgentWars.Core/Diplomacy` says who may write to whom: an active human to every other active side, and to Public when another human is in the match.
 - The drafts of the seats that are Ready go out as messages of the turn at the very start of its resolution, in seat order and then in the order of writing. The drafts of a seat that is not Ready, also one that dropped, wait.
 - A `ready` from a seat that is out commits nothing, and its edits are refused.

@@ -269,7 +269,7 @@ Battles are offered after resolution, one at a time. While one is fought, the ot
 
 ### Match Options and Commanders
 
-Only the host seat changes match options and AI commander settings, as the single human does today. On a dedicated host they come from its settings file instead. Every client can see the options.
+Only the host seat changes match options and AI commander settings, as the single human does today. On a dedicated host they come from its settings file instead. Every client can see the options. During a match the host seat can change six of them with one `changeOptions` request: whether AI commanders talk to each other, and the allowance for each of the five kinds of agreement. The two options for knocked-out players and for the reveal of direct messages are fixed at the start and the request cannot carry them. The host seat may send it whether it is Ready or knocked out, and also while it observes. While the host seat is vacant nobody can. A change closes the agreements that a lowered allowance no longer permits, and results that arrive later, such as a round of talks that was out, follow the options in force then.
 
 ### Save and Load
 

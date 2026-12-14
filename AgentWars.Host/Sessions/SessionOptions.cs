@@ -23,4 +23,13 @@ internal sealed record SessionOptions(int TurnLimit, IReadOnlyDictionary<SeatId,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public TimeProvider Time { get; init; } = TimeProvider.System;
+
+    /// <summary>The seat whose holder may change the options during the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: A dedicated host names its first human seat, as the multiplayer document says, and a match with no human has none.</para>
+    /// <para>When to use: Set when the session is made.</para>
+    /// <para>Expected outcome: Null when nobody may change the options.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SeatId? HostSeat { get; init; }
 }

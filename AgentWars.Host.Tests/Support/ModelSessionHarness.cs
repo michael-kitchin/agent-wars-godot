@@ -62,7 +62,8 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     /// <param name="mode">When the model seats are consulted.</param>
     /// <param name="messages">Whether the model seats make a talk call before their orders call. Off by default, so a test that counts or orders the calls sees only the orders calls.</param>
     /// <param name="time">The clock of the round of talks, or none for the system clock.</param>
-    public ModelSessionHarness(GameMap map, string seatCode, FakeModelCalls calls, int turnLimit = 3, Func<MatchState, MatchState>? prepare = null, ConsultMode mode = ConsultMode.EveryTurn, bool messages = false, TimeProvider? time = null)
+    /// <param name="hostSeat">The number of the seat whose holder may change the options, or none.</param>
+    public ModelSessionHarness(GameMap map, string seatCode, FakeModelCalls calls, int turnLimit = 3, Func<MatchState, MatchState>? prepare = null, ConsultMode mode = ConsultMode.EveryTurn, bool messages = false, TimeProvider? time = null, int? hostSeat = null)
     {
         Seats = SessionTestHarness.SeatsFor(seatCode);
         var random = new SeededRandomSources();
@@ -73,7 +74,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
         Dictionary<SeatId, ModelSeat> led = Seats.Seats.Where(seat => seat.Kind == SeatKind.Ai)
             .ToDictionary(seat => seat.Id, _ => new ModelSeat(new ModelCommander(calls, model, settings), mode));
         var pool = new CommanderPool(new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromSeconds(20));
-        Session = new HostSession(Seats, new SessionOptions(turnLimit, led, Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)) { Time = time ?? TimeProvider.System }, pool, Match, Store);
+        Session = new HostSession(Seats, new SessionOptions(turnLimit, led, Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)) { Time = time ?? TimeProvider.System, HostSeat = hostSeat is { } host ? new SeatId(host) : null }, pool, Match, Store);
         _topology.Start(Session, Token);
         _stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_stop.Token));

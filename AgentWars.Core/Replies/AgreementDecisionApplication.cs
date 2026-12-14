@@ -8,7 +8,7 @@ namespace AgentWars.Core.Replies;
 
 /// <summary>Stores the decisions about agreements that an orders reply named.</summary>
 /// <remarks>
-/// <para>Purpose: Ports <c>applySideAgreementDecisions</c> of the reference. A decision counts only for an agreement that the seat holds and that is active now.</para>
+/// <para>Purpose: Ports <c>applySideAgreementDecisions</c> of the reference. A decision counts only for an agreement that the seat holds and that is active now, and only while agreements are in play. The host can turn them off while a consultation is out, and the reply that comes back then changes nothing.</para>
 /// <para>When to use: By the application of a reply's choices, after the posture.</para>
 /// <para>Expected outcome: The state with each decision stored, and a reason for each entry that was dropped.</para>
 /// <para>Exceptions: None.</para>
@@ -29,6 +29,12 @@ internal static class AgreementDecisionApplication
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(decisions);
+        if (!DiplomacyGates.AgreementsEnabled(state, true))
+        {
+            GameLog.Debug("Dropping the decisions of {0}, because agreements are off", seat);
+            return (state, decisions.Any() ? ["agreementDecisions dropped: agreements are off."] : []);
+        }
+
         MatchDiplomacy diplomacy = state.Diplomacy;
         List<string> drops = [];
         foreach (ParsedAgreementDecision decision in decisions)

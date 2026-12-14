@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Mercenaries;
@@ -187,6 +188,31 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Equal(update.Messages, decoded.Messages);
         Assert.Contains("\"kind\":\"messages\"", Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(update)), StringComparison.Ordinal);
         Assert.Contains("\"to\":null", Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(update)), StringComparison.Ordinal);
+    }
+
+    /// <summary>A request to change the options survives a round trip, and the options fixed at the start cannot ride on it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the wire form of the request, that a field the request does not have is ignored, and that a missing or unknown value makes the line unreadable, so a socket never carries invalid options.</para>
+    /// <para>When to use: Run it after a change to the request or to the codec.</para>
+    /// <para>Expected outcome: The decoded request equals the original, extra fields change nothing, and bad lines raise a format exception.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ChangeOptionsRequestRoundTripsAndRefusesBadValues()
+    {
+        var request = new ChangeOptionsRequest(false, AgreementOptions.Default with { NoEntryZone = AgreementAllowance.Off, JointAction = AgreementAllowance.Exclusive });
+        string text = Encoding.UTF8.GetString(MessageCodec.Encode<ClientMessage>(request));
+        string withExtras = text.Replace("{\"kind\":\"changeOptions\",", "{\"kind\":\"changeOptions\",\"knockedOutMayMessage\":true,\"revealDirectMessages\":true,", StringComparison.Ordinal);
+
+        Assert.Equal(request, MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(text)));
+        Assert.Equal(request, MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(withExtras)));
+        Assert.Contains("\"noEntryZone\":\"off\"", text, StringComparison.Ordinal);
+        Assert.Equal(["AiMessages", "Agreements"], typeof(ChangeOptionsRequest).GetProperties().Where(property => property.DeclaringType == typeof(ChangeOptionsRequest) && property.Name != "EqualityContract").Select(property => property.Name));
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"changeOptions","aiMessages":true}""")));
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"changeOptions","aiMessages":true,"agreements":null}""")));
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(text.Replace("\"off\"", "\"sometimes\"", StringComparison.Ordinal))));
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(text.Replace("\"off\"", "0", StringComparison.Ordinal))));
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"changeOptions","aiMessages":true,"agreements":{"nonAggression":"off"}}""")));
     }
 
     /// <summary>A real view and its seat statuses survive a round trip.</summary>

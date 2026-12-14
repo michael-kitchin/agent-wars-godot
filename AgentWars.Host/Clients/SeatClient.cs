@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Orders;
@@ -152,6 +153,17 @@ public sealed class SeatClient : IAsyncDisposable
     /// <param name="turnNumber">The turn.</param>
     /// <param name="to">The recipient, or null for Public.</param>
     public Task CancelMessageAsync(int turnNumber, SeatId? to) => SendAsync(new CancelMessageRequest(turnNumber, to));
+
+    /// <summary>Changes the options for messages and agreements.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host seat turn AI messages on or off and set each allowance for agreements, during the match.</para>
+    /// <para>When to use: Only from the client that holds the host seat, which a view says with its flag for changing options.</para>
+    /// <para>Expected outcome: Every client gets a new view, or the request is refused as not from the host seat or as invalid options.</para>
+    /// <para>Exceptions: An object disposed exception when the client has been disposed.</para>
+    /// </remarks>
+    /// <param name="aiMessages">Whether AI commanders talk to each other.</param>
+    /// <param name="agreements">The allowance for each kind of agreement.</param>
+    public Task ChangeOptionsAsync(bool aiMessages, AgreementOptions agreements) => SendAsync(new ChangeOptionsRequest(aiMessages, agreements));
 
     /// <summary>Stops reading and closes the connection.</summary>
     /// <remarks>

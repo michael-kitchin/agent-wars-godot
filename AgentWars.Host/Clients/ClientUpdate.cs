@@ -27,7 +27,17 @@ public abstract record ClientUpdate;
 /// <param name="IsObserving">Whether the view is an observer's.</param>
 /// <param name="Seats">The public status of every seat.</param>
 /// <param name="Playback">What happened in the turn before, or null.</param>
-public sealed record ViewArrived(MatchView View, SeatId? Viewer, bool IsObserving, ImmutableArray<SeatStatus> Seats, TurnPlayback? Playback) : ClientUpdate;
+public sealed record ViewArrived(MatchView View, SeatId? Viewer, bool IsObserving, ImmutableArray<SeatStatus> Seats, TurnPlayback? Playback) : ClientUpdate
+{
+    /// <summary>Whether this client may change the options for messages and agreements.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the screen whether to offer the controls.</para>
+    /// <para>When to use: Read it with each view.</para>
+    /// <para>Expected outcome: True only for the client that holds the host seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CanChangeOptions { get; init; }
+}
 
 /// <summary>The match has ended.</summary>
 /// <remarks>

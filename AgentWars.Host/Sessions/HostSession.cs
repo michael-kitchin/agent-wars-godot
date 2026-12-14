@@ -179,6 +179,15 @@ public sealed class HostSession
     /// </remarks>
     private readonly MessageRequests _messageRequests;
 
+    /// <summary>Answers the requests to change the options.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the rule that only the holder of the host seat changes them.</para>
+    /// <para>When to use: Only the loop calls it.</para>
+    /// <para>Expected outcome: A rejection, or null when the options changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly OptionRequests _optionRequests;
+
     /// <summary>Sends each client the messages it may read.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps what each client has had, so it gets its history once and then only what is new.</para>
@@ -219,7 +228,8 @@ public sealed class HostSession
         match.SetLedSeats(led.Keys);
         _consultations = new AiConsultations(commanders, match, PostAsync, led, options.Time);
         _waitsForObserver = options.WaitsForObserver;
-        _broadcast = new SessionBroadcast(match, _claims, _observers);
+        _optionRequests = new OptionRequests(match, options.HostSeat);
+        _broadcast = new SessionBroadcast(match, _claims, _observers, _optionRequests);
         _observerRequests = new ObserverRequests(match, _observers, _broadcast);
         _messageRequests = new MessageRequests(match);
         _feed = new MessageFeed(match, _claims, _observers);
@@ -503,6 +513,7 @@ public sealed class HostSession
             (EditRequest, _) when _observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer gives no orders."),
             (ReadyRequest ready, _) when _observers.Contains(client) => _observerRequests.Ask(client, ready.TurnNumber, true),
             (UnreadyRequest unready, _) when _observers.Contains(client) => _observerRequests.Ask(client, unready.TurnNumber, false),
+            (ChangeOptionsRequest change, var held) => _optionRequests.Change(held, change),
             (ClaimSeatRequest claim, _) => _claims.TryClaim(client, claim.Seat) is { } reason ? new RequestRejected(reason, $"{claim.Seat} cannot be claimed.") : null,
             (_, null) => new RequestRejected(RejectionReason.NoSeat, "Claim a seat first."),
             (EditRequest edit, { } seat) => Edit(seat, edit),
@@ -519,7 +530,7 @@ public sealed class HostSession
             if (!ReferenceEquals(before, _match.State) && _claims.SeatOf(client) is { } partlyApplied)
             {
                 // A queue edit keeps the entries that fit and refuses the rest, so the seat must see the queue it now has.
-                client.Send(new SeatViewUpdate(_match.ViewFor(partlyApplied), Statuses()));
+                client.Send(_broadcast.SeatView(partlyApplied, Statuses()));
             }
 
             return;
@@ -528,7 +539,7 @@ public sealed class HostSession
         if ((request is EditRequest { Edit: not DismissMercenaryEdit } || MessageRequests.IsMessageRequest(request)) && _claims.SeatOf(client) is { } editor)
         {
             // Only a dismissal changes what other seats may see, so any other edit answers its own seat alone.
-            client.Send(new SeatViewUpdate(_match.ViewFor(editor), Statuses()));
+            client.Send(_broadcast.SeatView(editor, Statuses()));
             return;
         }
 
