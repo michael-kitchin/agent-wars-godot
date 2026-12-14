@@ -86,7 +86,7 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 
 ## Known Deviations
 
-- **After an error ends the match,** the client opens a dialog, "The match stopped", with the text "The match stopped because of an error." and one button, "New game", which returns to the new-game screen. The reference has no such dialog, and the game menu that would offer the way back is not built.
+- **After an error ends the match,** the client opens a dialog, "The match stopped", with the text "An error ended this match, and it cannot go on." and one button, "New game", which returns to the new-game screen. The reference has no such dialog, and the game menu that would offer the way back is not built.
 - **The knocked-out dialog says "Leave"** where the reference says "End game", by the user's decision, because the match may go on for others.
 - **The match-over dialog is a dialog of its own.** The reference opens its new-game panel with a Result section. G4.6 makes this a simple results screen, and G4.3 the full one ([../ux-specification.md](../ux-specification.md), Match Over).
 - **How these were checked.** The toast and the two dialogs were compared with the reference's style sheets, and not side by side with the running Electron game.

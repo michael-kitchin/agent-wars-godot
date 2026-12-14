@@ -135,62 +135,78 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(mix(up, vec3(0.0, 1.0, 0.0), water), 0.0)).xyz);
 	// The stored distance is measured from texel centers and has no sign, so filtering it across a
 	// border leaves a floor above zero, and looking up the nearest texel's cell leaves stairs.
-	// Close to the ground, the four texels around the pixel are read instead: the distance gets a
-	// sign (positive in the nearest texel's cell, negative in the others), is filtered with that
-	// sign, and its zero is the border, so lines and colors follow a straight edge.
-	// Far from the ground a texel is smaller than a pixel and the filtered distance blurs away, so
-	// the border is found by looking at the cells of five points that are a pixel apart.
+	// Near the ground the four texels around the pixel are read instead: the distance gets a sign (positive in the
+	// nearest texel's cell, negative in the others), is filtered with that sign, and its zero is the
+	// border, so lines and colors follow a straight edge.
 	vec2 texels_across = fwidth(map_uv) * vec2(textureSize(cover, 0));
 	// The slope of the ground makes the screen derivatives jump at ridges, so they are capped by
 	// the value that the pixel's distance from the camera gives for a ground that is tilted by 60 degrees.
 	float pixel_size = 2.0 * -VERTEX.z / abs(PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
 	float texel_size = world_size.x / float(textureSize(cover, 0).x);
-	float texels_per_pixel = min(max(texels_across.x, texels_across.y), 2.0 * pixel_size / texel_size);
-	// Derivatives are only defined outside a branch, so both are read here.
+	float texels_per_pixel = max(min(max(texels_across.x, texels_across.y), 2.0 * pixel_size / texel_size), 0.0001);
+	float cap = 2.0 * pixel_size / texel_size / float(textureSize(cover, 0).x);
 	vec2 across = dFdx(map_uv);
 	vec2 down = dFdy(map_uv);
+	across *= min(1.0, cap / max(length(across), 1e-9));
+	down *= min(1.0, cap / max(length(down), 1e-9));
+
+	// Far from the ground the mean distance of the pixel's area is close enough, because its floor is then a small part
+	// of a pixel, and it costs nothing more. Reading single texels there makes the widest view a third slower. Between
+	// the two, the widths blend, so no line changes its width where one way ends.
+	ivec2 size = textureSize(cell_numbers, 0);
+	float far_away = smoothstep(1.8, 2.4, texels_per_pixel);
 	int number = 0;
-	float line = 0.0;
-	float ring = 0.0;
-	float selected_near = 0.0;
-	float border_band = 0.0;
-	float edge_px = 1000.0;
-	if (texels_per_pixel < 2.0) {
-		float texels_from_border = surface.g * 8.0;
-		ivec2 size = textureSize(cell_numbers, 0);
+	float edge_px = surface.g * 8.0 / clamp(sqrt(length(across * vec2(size)) * length(down * vec2(size))), 0.5 * texels_per_pixel, texels_per_pixel);
+	if (far_away < 1.0) {
 		vec2 place = on_map(map_uv) * vec2(size) - 0.5;
 		ivec2 base = ivec2(floor(place));
 		vec2 fraction = place - vec2(base);
 		int reference = number_at_texel(base + ivec2(fraction.x >= 0.5 ? 1 : 0, fraction.y >= 0.5 ? 1 : 0), size);
-		float signed_distance = 0.0;
 		int other = reference;
 		float other_distance = 100.0;
+		vec4 corners = vec4(0.0);
 		for (int i = 0; i < 4; i++) {
-			ivec2 corner = ivec2(i & 1, i >> 1);
-			ivec2 texel = base + corner;
+			ivec2 texel = base + ivec2(i & 1, i >> 1);
 			int here = number_at_texel(texel, size);
 			float distance_here = border_at_texel(texel, size, here);
-			vec2 weights = mix(1.0 - fraction, fraction, vec2(corner));
-			signed_distance += weights.x * weights.y * (here == reference ? distance_here : -distance_here);
+			corners[i] = here == reference ? distance_here : -distance_here;
 			if (here != reference && distance_here < other_distance) {
 				other = here;
 				other_distance = distance_here;
 			}
 		}
-		float exact = 1.0 - smoothstep(1.0, 2.0, texels_per_pixel);
-		texels_from_border = mix(texels_from_border, abs(signed_distance), exact);
+		float signed_distance = mix(mix(corners[0], corners[1], fraction.x), mix(corners[2], corners[3], fraction.x), fraction.y);
 		number = signed_distance >= 0.0 ? reference : other;
-		float smooth_width = max(0.75 * texels_per_pixel, 0.05);
-		float line_half = clamp(max(0.5, 1.3 * texels_per_pixel), 0.5, 3.0);
-		line = 1.0 - smoothstep(line_half - smooth_width, line_half + smooth_width, texels_from_border);
-		edge_px = texels_from_border / max(texels_per_pixel, 0.0001);
+		// The distance in texels becomes one in pixels with the number of texels that one pixel steps across the border,
+		// not along it. A tilted view squeezes the ground in one direction, and this keeps a line equally wide in all of them.
+		vec2 slope = vec2(mix(corners[1] - corners[0], corners[3] - corners[2], fraction.y), mix(corners[2] - corners[0], corners[3] - corners[1], fraction.x));
+		vec2 slope_px = vec2(dot(slope, across * vec2(size)), dot(slope, down * vec2(size)));
+		float near_px = abs(signed_distance) / clamp(length(slope_px), 0.25 * texels_per_pixel, texels_per_pixel * 1.5);
+		// The ground off the map stores no distance, so away from the map's edge it has no border at all.
+		near_px = reference == 0 && other == 0 ? 1000.0 : near_px;
+		edge_px = mix(near_px, edge_px, far_away);
+	} else {
+		number = cell_number_at(map_uv);
+		edge_px = number == 0 ? 1000.0 : edge_px;
+	}
+
+	// The stored distance stops at 8 texels, so the line may not reach farther than that. This only matters at the
+	// widest views, where a pixel covers more than six texels.
+	float line_reach = min(1.0, 8.0 / (texels_per_pixel * 1.3));
+	float line_half = max(0.8, 0.5 / texels_per_pixel);
+	float line_soft = max(0.5, 0.05 / texels_per_pixel);
+	float line = 1.0 - smoothstep((line_half - line_soft) * line_reach, (line_half + line_soft) * line_reach, edge_px);
+	float ring = 0.0;
+	float selected_near = 0.0;
+	float border_band = 0.0;
+	if (texels_per_pixel < 2.0) {
 		border_band = 1.0 - smoothstep(border_px - 0.6, border_px + 0.6, edge_px);
-		float ring_half = line_half + max(0.5, 1.2 * texels_per_pixel);
-		ring = 1.0 - smoothstep(ring_half - smooth_width, ring_half + smooth_width, texels_from_border);
+		float ring_half = max(2.0, 1.0 / texels_per_pixel);
+		ring = 1.0 - smoothstep(ring_half - line_soft, ring_half + line_soft, edge_px);
 		selected_near = texelFetch(cell_flags, ivec2(number, 0), 0).g;
 		if (ring > 0.0) {
 			// Looking at the cells on all sides makes the ring follow the border on both sides of it.
-			vec2 reach = (ring_half + 1.5) / vec2(size);
+			vec2 reach = (ring_half * texels_per_pixel + 1.5) / vec2(size);
 			for (int i = 0; i < 8; i++) {
 				float angle = float(i) * 0.785398;
 				vec2 step = vec2(cos(angle), sin(angle)) * reach;
@@ -198,28 +214,21 @@ void fragment() {
 			}
 		}
 	} else {
-		float cap = 2.0 * pixel_size / texel_size / float(textureSize(cover, 0).x);
-		across *= min(1.0, cap / max(length(across), 1e-9));
-		down *= min(1.0, cap / max(length(down), 1e-9));
-		number = cell_number_at(map_uv);
-		float center_selected = texelFetch(cell_flags, ivec2(number, 0), 0).g;
-		float different = 0.0;
-		float selected_sum = center_selected;
-		for (int i = 0; i < 4; i++) {
-			vec2 offset = (i < 2 ? across : down) * (i % 2 == 0 ? 0.7 : -0.7);
-			int here = cell_number_at(map_uv + offset);
-			different += here != number ? 1.0 : 0.0;
-			selected_sum += texelFetch(cell_flags, ivec2(here, 0), 0).g;
-		}
-		line = min(1.0, different * 0.8);
-		float wide_different = 0.0;
+		// Far from the ground the wide territory border reaches past the stored distance, so it is found by looking at
+		// the cells of four points that lie its width away on the screen. The selection ring does the same with its own.
 		for (int i = 0; i < 4; i++) {
 			vec2 offset = (i < 2 ? across : down) * (i % 2 == 0 ? border_px : -border_px);
-			wide_different += cell_number_at(map_uv + offset) != number ? 1.0 : 0.0;
+			border_band = cell_number_at(map_uv + offset) != number ? 1.0 : border_band;
 		}
-		border_band = min(1.0, wide_different);
-		ring = selected_sum > 0.5 && selected_sum < 4.5 ? 1.0 : 0.0;
-		selected_near = 1.0;
+		if (border_band > 0.0) {
+			float selected_sum = texelFetch(cell_flags, ivec2(number, 0), 0).g;
+			for (int i = 0; i < 4; i++) {
+				vec2 offset = (i < 2 ? across : down) * (i % 2 == 0 ? 2.0 : -2.0);
+				selected_sum += texelFetch(cell_flags, ivec2(cell_number_at(map_uv + offset), 0), 0).g;
+			}
+			ring = selected_sum > 0.5 && selected_sum < 4.5 ? 1.0 : 0.0;
+			selected_near = 1.0;
+		}
 	}
 
 	// The middle of the dashed home line lies 1.5 border widths inside the edge of the hex. The line is 0.6 of the
@@ -237,7 +246,7 @@ void fragment() {
 		float centre = border_px * 1.5;
 		vec4 geometry = texelFetch(cell_geometry, ivec2(number, 0), 0);
 		float units_per_px = pixel_world > 0.0 ? pixel_world : pixel_size;
-		float depth = 8.0 / max(texels_per_pixel, 0.0001) > centre + 1.6 ? edge_px : border_distance_px(map_uv, across, down, number, centre - 1.6, centre + 1.6, geometry.z / units_per_px > 600.0 ? 6 : 4);
+		float depth = 8.0 / texels_per_pixel > centre + 1.6 ? edge_px : border_distance_px(map_uv, across, down, number, centre - 1.6, centre + 1.6, geometry.z / units_per_px > 600.0 ? 6 : 4);
 		vec2 from_middle = map_uv - geometry.xy;
 		if (wraps) {
 			from_middle.x -= round(from_middle.x);

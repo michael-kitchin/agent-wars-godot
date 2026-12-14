@@ -97,7 +97,6 @@ Another human's orders and drafts are never drawn. Un-ready is the only way to c
 
 - **No loading or boarding yet.** The host takes cargo slot edits and boarding orders from every seat, but the client has no control for them. The stack callout's Transport tab comes with G4.2. Until then no air unit of a player carries infantry, so a player can give no air drop.
 - **Build and hire** orders come with the console and panels work (G4.2).
-- **The hover preview** works out the route of the first selected unit, and not of each unit in a group.
 - **Tactical orders and beats** come with the battle milestone (G5).
 
 ## Open Questions

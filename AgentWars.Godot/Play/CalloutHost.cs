@@ -176,8 +176,6 @@ internal sealed class CalloutHost
             return;
         }
 
-        (Vector2 at, bool shift) = _opening;
         Show(current);
-        _opening = (at, shift);
     }
 }

@@ -62,7 +62,8 @@ A fortified hex shows inward ticks on every edge, in the controller's map color,
 
 ### Selection, Scale, Names and Lines
 
-- **Selection.** A gold ring lies on the ground under every selected stack. The selected hex has an outline in this seat's map color, at least 1.8 px wide.
+- **Hex edges.** A thin line of about 1.6 px, equally wide everywhere on the screen and at every zoom but the closest, where it grows with the hexes.
+- **Selection.** A gold ring lies on the ground under every selected stack. The selected hex has an outline in this seat's map color, 2 px wide on each side of the border, and wider close to the ground.
 - **Scale.** A scale in metric and imperial units sits at the middle of the map's bottom edge, 12 px in.
 - **Names and lines.** Place and city names, the coastline, national and state borders, roads and railways, as in the reference's `map-surface.md`.
 - **Orders and playback.** Lines, reach outlines, flights, shots, marks and dice chips are described in [map-overlays.md](map-overlays.md) and [resolution-playback.md](resolution-playback.md).
@@ -137,7 +138,6 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **Unexplored hexes have a light gray edge.** A dark edge vanished on pale land under the lighting.
 - **Land inside a hex of the Water class** has its own color. The sea is drawn from the elevation data, which has land in some of those hexes, and the Water class's blue made Antarctica look like sea. Equatorward of 58 degrees that land takes the Coastal color (`#A3BB86`), and poleward of it a pale gray-blue (`#A9BCCD`).
 - **Coins face the camera.** They are tipped by the camera's tilt, so they read as round disks. A coin is 0.6 of a hex wide and grows with the zoom, with its rim, count and `¤`, where the reference's marker is 36 px at every zoom.
-- **The two coins of a pile and its count keep their place on the ground,** so they turn around the pile when the camera turns.
 - **The gold ring lies on the ground,** because a coin hovers above it and has a rim of its own.
 - **The selected hex's outline** follows the border on both sides of it and is wider than the reference's.
 - **The scale** measures the ground at the middle of the view, because the map is tilted.

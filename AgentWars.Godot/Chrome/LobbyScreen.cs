@@ -140,6 +140,37 @@ internal sealed partial class LobbyScreen : Control
         Render();
     }
 
+    /// <summary>Scrolls a new body to where the last one was.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every choice draws the panel again, and a player who set the sixth side's home must not be thrown back to the top of the list.</para>
+    /// <para>When to use: For each new body, before its first layout.</para>
+    /// <para>Expected outcome: The body is scrolled as soon as its first layout knows its height, before anything is drawn. A shorter body stops at its end.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="scroll">The new scrolling body.</param>
+    /// <param name="content">The list inside it.</param>
+    /// <param name="offset">The pixels that the last body was scrolled by.</param>
+    private static void KeepScroll(ScrollContainer scroll, Control content, int offset)
+    {
+        if (offset <= 0)
+        {
+            return;
+        }
+
+        VScrollBar bar = scroll.GetVScrollBar();
+        void Restore()
+        {
+            // The bar starts with a made-up range, and only the layout gives it the height of the list and of the window onto it.
+            if (bar.Page > 0.0 && Mathf.IsEqualApprox(bar.MaxValue, content.GetCombinedMinimumSize().Y))
+            {
+                bar.Changed -= Restore;
+                scroll.ScrollVertical = offset;
+            }
+        }
+
+        bar.Changed += Restore;
+    }
+
     /// <summary>Draws the model.</summary>
     /// <remarks>
     /// <para>Purpose: A 50 px header with the caption, the Map section with its Global and Regional tabs, the Sides section and a footer with Start, as the reference's panel.</para>
@@ -149,6 +180,7 @@ internal sealed partial class LobbyScreen : Control
     /// </remarks>
     private void Render()
     {
+        int scrolledTo = _scroll?.ScrollVertical ?? 0;
         foreach (Node child in _content.GetChildren())
         {
             _content.RemoveChild(child);
@@ -180,6 +212,7 @@ internal sealed partial class LobbyScreen : Control
         _scrolled = scrolled;
         _scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, Name = "Body" };
         _scroll.AddChild(scrolled);
+        KeepScroll(_scroll, scrolled, scrolledTo);
         var body = Section("MAP");
         AddTabs(body, _model);
         scrolled.AddChild(Padded(body));

@@ -181,6 +181,14 @@ internal sealed class CoinStack
         _badge.Position = Screen((float)TokenPlacement.Radius * 0.9f, _top + 2.2f, 0f);
     }
 
+    /// <summary>Makes a label that stands on the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: The badge and the credits sign are black with a white outline, in the reference's <c>bold 13px</c>, and nothing on the map hides them.</para>
+    /// <para>When to use: When a stack is made.</para>
+    /// <para>Expected outcome: A label that faces the camera.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pixelSize">The world size of one font pixel.</param>
     private static Label3D MapLabel(float pixelSize) => new()
     {
         Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,

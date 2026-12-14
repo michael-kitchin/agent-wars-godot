@@ -411,10 +411,10 @@ The shader draws in this order: ground or water, the thin hex edge, the territor
 
 The shader finds the border in one of two ways, so that it has no stairs at any distance:
 
-- **Close to the ground,** it reads the four texels around a pixel and gives the stored border distance a sign, positive in the pixel's own cell and negative in the next one. The border is where that value is zero, so the edge, the territory border and the selection outline are straight and the same width everywhere.
-- **Farther away,** where a texel is smaller than a pixel, it compares the cells of five points one pixel apart.
+- **Close to the ground,** up to about two texels for each pixel, it reads the four texels around a pixel and gives the stored border distance a sign, positive in the pixel's own cell and negative in the next one. The border is where that value is zero, so every line is straight. The slope of that value turns texels into pixels across the border, so a line is equally wide in every direction, although the tilt squeezes the ground.
+- **Farther away,** the thin edge comes from the mean border distance of the pixel's area, which the filtered texture already holds. The territory border and the selection outline compare the cells of four points that lie their width away. Reading single texels here too made the global map's widest view about 4 ms slower.
 
-Both ways cap the screen derivatives by the pixel's distance from the camera, because the derivatives jump at ridges.
+Between 1.8 and 2.4 texels for each pixel the two blend. Both ways give a line the same width in pixels, so no line changes its thickness where one way ends, which can be in the middle of the screen. Both also cap the screen derivatives by the pixel's distance from the camera, because the derivatives jump at ridges.
 
 ### Terrain Hints
 
@@ -483,10 +483,10 @@ For the global map, about 4 seconds are map data and 5 to 6 seconds are the surf
 
 | Match | Wide, 99th percentile | Middle | Close |
 |---|---|---|---|
-| Global, six AI sides | 15.6 ms | 15.4 ms | 12.5 ms |
-| Western Europe, two AI sides | 11.7 ms | 16.2 ms | 10.0 ms |
+| Global, six AI sides, 4 runs | 14.5 to 14.9 ms | 12.2 to 12.7 ms | 9.8 to 10.0 ms |
+| Western Europe, two AI sides, 6 runs | 10.9 to 12.6 ms | 12.9 to 14.3 ms | 11.4 to 12.2 ms, and 25.5 ms once |
 
-Every view meets the 16.7 ms target. Single frames on the global map still reach 40 to 100 ms, and the cause is not known. Western Europe's numbers vary by several milliseconds between runs.
+Every view meets the 16.7 ms target, except one run of Western Europe's close view, which five more runs did not repeat. The slowest single frame of these ten runs took 38 ms. Earlier runs had single frames of 40 to 100 ms on the global map. Later ones did not repeat them, so their cause is not known, and other work on the machine is the likeliest one.
 
 **Under load.** `python -m tools.measure_busy_map` measures the same three views while the client sends model calls to a server on a loopback port and saves a copy of a six-seat match file twice a second, both on the thread pool. On the GTX 1060 at 1,920 by 1,080 the worst frame of any view on the global map and Western Europe was 15.3 ms when run from the project and 12.3 ms in the exported client. The limit is 100 ms. The calls and saves do not touch Godot's main thread, which only reads their counters.
 

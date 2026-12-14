@@ -615,7 +615,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 
 - **Against the Electron game.** Every finished screen was compared with it, except the toast and the knocked-out and match-over dialogs, which were only checked against its style sheets. Each difference that stays is in the Known Deviations of its document.
 - **In real matches.** Both dialogs have been seen on the screen in matches that were played. Only tests cover Un-ready, which needs a second human, and a unit that leaves sight during playback, which nobody has watched yet.
-- **Frame times.** The 99th percentile of the global map with six sides is 15.6 ms wide, 15.4 ms middle and 12.5 ms close, against a target of 16.7 ms. Single frames reach 40 to 100 ms, and the cause is not known. The global map takes about 1.85 GB of memory ([architecture-v1.md](architecture-v1.md), Measured Frame Times).
+- **Frame times.** The 99th percentile of the global map with six sides is at most 14.9 ms wide, 12.7 ms middle and 10.0 ms close in four runs, against a target of 16.7 ms. Earlier runs had single frames of 40 to 100 ms, which the last runs did not repeat, and their cause is not known. The global map takes about 1.9 GB of memory ([architecture-v1.md](architecture-v1.md), Measured Frame Times).
 
 **What G4.1 leaves over, and where it went:**
 

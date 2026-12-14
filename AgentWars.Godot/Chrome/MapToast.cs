@@ -21,10 +21,13 @@ internal sealed partial class MapToast : PanelContainer
     /// <summary>The control that dismisses the toast.</summary>
     private readonly Button _close = new() { Text = "\u00d7", Name = "ToastClose", Flat = true, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkBegin };
 
-    /// <summary>Seconds left.</summary>
     /// <summary>Scrolls the text when it is taller than the toast may be.</summary>
     private readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsHorizontal = SizeFlags.ExpandFill, Name = "ToastScroll" };
 
+    /// <summary>The text beside the dismiss control.</summary>
+    private readonly HBoxContainer _row = new();
+
+    /// <summary>Seconds left.</summary>
     private double _left;
 
     /// <summary>The frame, whose border is the error color for an error and the panel border for information.</summary>
@@ -45,12 +48,11 @@ internal sealed partial class MapToast : PanelContainer
         _frame = box;
         AddThemeStyleboxOverride("panel", box);
         CustomMinimumSize = new Vector2(0f, 62f);
-        var row = new HBoxContainer();
         _scroll.AddChild(_text);
-        row.AddChild(_scroll);
-        row.AddChild(_close);
+        _row.AddChild(_scroll);
+        _row.AddChild(_close);
         _close.Pressed += () => Visible = false;
-        AddChild(row);
+        AddChild(_row);
         Visible = false;
     }
 
@@ -83,7 +85,9 @@ internal sealed partial class MapToast : PanelContainer
     public void Place(float rightEdge, Vector2 area)
     {
         float width = Math.Max(240f, rightEdge / 3f);
-        _text.CustomMinimumSize = new Vector2(width - 40f, 0f);
+        // The text is wrapped in what the margins, the dismiss control and the scroll bar leave, so a long text does not widen the toast.
+        float beside = _frame.GetMinimumSize().X + _row.GetThemeConstant("separation") + _close.GetCombinedMinimumSize().X + _scroll.GetVScrollBar().GetCombinedMinimumSize().X;
+        _text.CustomMinimumSize = new Vector2(width - beside, 0f);
         // The toast is at most 40% of the window high. A longer text scrolls inside it, and the 16 px of margins stay outside the scroll.
         float room = (area.Y * 0.4f) - 16f;
         _scroll.CustomMinimumSize = new Vector2(0f, Math.Min(Math.Max(_text.GetCombinedMinimumSize().Y, 46f), Math.Max(room, 46f)));

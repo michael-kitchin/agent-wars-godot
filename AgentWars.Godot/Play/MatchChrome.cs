@@ -150,11 +150,11 @@ internal sealed partial class MatchChrome : Control
     /// <summary>The drafts last given.</summary>
     private OrderDrafts _drafts = OrderDrafts.Empty;
 
-    /// <summary>Whether the Orders tab's rows must be worked out again at the next redraw.</summary>
+    /// <summary>Whether the Orders tab's rows must be worked out again.</summary>
     /// <remarks>
-    /// <para>Purpose: The once-a-second redraw only keeps times current, and the rows change with a view, a playback or a draft.</para>
+    /// <para>Purpose: The rows change with a view, a playback or a draft, and several drafts can change in one frame.</para>
     /// <para>When to use: Set when one of those changes, cleared when the rows are made.</para>
-    /// <para>Expected outcome: True until the next redraw.</para>
+    /// <para>Expected outcome: True until the next redraw, which <see cref="_Process"/> makes in the next frame at the latest.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private bool _rowsDirty = true;
@@ -247,7 +247,7 @@ internal sealed partial class MatchChrome : Control
     /// <remarks>
     /// <para>Purpose: The Ready button's time updates once a second.</para>
     /// <para>When to use: Called by the engine each frame.</para>
-    /// <para>Expected outcome: The panels are redrawn when a new whole second begins.</para>
+    /// <para>Expected outcome: The button shows the new time when a new whole second begins, and everything is redrawn when an order was drafted or cancelled.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="delta">The seconds since the last frame.</param>
@@ -259,7 +259,11 @@ internal sealed partial class MatchChrome : Control
             _toast.Place(ConsoleLeft(), Size);
         }
 
-        if ((int)_waited != _shown)
+        if (_rowsDirty && _view is not null)
+        {
+            Redraw();
+        }
+        else if ((int)_waited != _shown)
         {
             TickReady();
         }
@@ -404,7 +408,7 @@ internal sealed partial class MatchChrome : Control
     /// <summary>Builds the models and draws them.</summary>
     /// <remarks>
     /// <para>Purpose: Maps the host's statuses to the presentation's readiness records, so the models never see a host type.</para>
-    /// <para>When to use: After a view, and once a second.</para>
+    /// <para>When to use: After a view, a playback or a change of the drafts.</para>
     /// <para>Expected outcome: The panels match the view.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -426,6 +430,7 @@ internal sealed partial class MatchChrome : Control
         {
             _input.Enabled = ready.Mode is ReadyMode.Ready or ReadyMode.AiThinking or ReadyMode.NextTurn;
         }
+
         ImmutableArray<SeatReadiness> active = [.. readiness.Where(seat => !seat.IsKnockedOut && seat.Seat != _viewer)];
         if (_rowsDirty || _groups.IsDefault)
         {
@@ -434,7 +439,7 @@ internal sealed partial class MatchChrome : Control
             _console.Orders.Show(_groups, _atlas ?? FlagAtlas.Load(_map), _input?.Selection ?? UnitSelection.Empty);
         }
 
-            _console.Show(_viewer is null, OrderRows.CountOf(_groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
+        _console.Show(_viewer is null, OrderRows.CountOf(_groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
     }
 
     /// <summary>Redraws only the Ready button's label for the next whole second.</summary>

@@ -31,7 +31,7 @@ internal sealed partial class MatchStoppedDialog : ModalDialog
     {
         Body.AddChild(Heading("The match stopped"));
         Label copy = Copy();
-        copy.Text = "The match stopped because of an error.";
+        copy.Text = "An error ended this match, and it cannot go on.";
         Body.AddChild(copy);
         var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         Button leave = DialogButton("New game", "Leave");

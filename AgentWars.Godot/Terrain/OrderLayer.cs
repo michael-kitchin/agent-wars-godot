@@ -39,10 +39,10 @@ internal sealed class OrderLayer : IGroundLayer
     /// <summary>The reach outline last shown.</summary>
     private ImmutableArray<ImmutableArray<LatLng>> _reach = [];
 
-    /// <summary>The seat whose color the movement lines take.</summary>
     /// <summary>The hex that carries the X, or null.</summary>
     private HexCell? _invalid;
 
+    /// <summary>The seat whose color the movement lines take.</summary>
     private SeatId? _seat;
 
     /// <summary>Builds the layer.</summary>

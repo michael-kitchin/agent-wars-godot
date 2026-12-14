@@ -93,7 +93,7 @@ public static class HoverRoutes
     /// <remarks>
     /// <para>Purpose: Uses the same assignment as a double-click, so the preview and the order agree.</para>
     /// <para>When to use: By <see cref="For"/> for land and naval units.</para>
-    /// <para>Expected outcome: The unit's preview lines, or null when the order is refused.</para>
+    /// <para>Expected outcome: The unit's preview lines, an empty list for a unit that already stands on the hex, or null when the order is refused.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The map.</param>
@@ -104,7 +104,12 @@ public static class HoverRoutes
     private static ImmutableArray<OrderLineSpec>? March(GameMap map, MatchState state, SeatId seat, MatchUnit unit, HexCell hover)
     {
         StateChange change = StandingOrderAssignment.Assign(map, state, Owner.Of(seat), new StandingOrderRequest(unit.Id, StandingOrderType.March) { Target = hover });
-        return change.State is { } after && after.StandingOrders.TryGetValue(unit.Id, out StandingOrder? order) ? OrderLines.March(unit.Cell, order, preview: true) : null;
+        if (change.State is not { } after)
+        {
+            return null;
+        }
+
+        return after.StandingOrders.TryGetValue(unit.Id, out StandingOrder? order) ? OrderLines.March(unit.Cell, order, preview: true) : [];
     }
 
     /// <summary>Tries a ferry for one air unit.</summary>

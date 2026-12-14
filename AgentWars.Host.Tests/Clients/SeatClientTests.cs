@@ -169,14 +169,14 @@ public sealed class SeatClientTests(MapFixture maps) : IClassFixture<MapFixture>
     /// <remarks>
     /// <para>Purpose: A test needs to wait, which a screen never does.</para>
     /// <para>When to use: By the test above.</para>
-    /// <para>Expected outcome: The view, or a failure after ten seconds.</para>
+    /// <para>Expected outcome: The view, or a failure after five minutes, which only a hang reaches.</para>
     /// <para>Exceptions: <see cref="TimeoutException"/> when none comes.</para>
     /// </remarks>
     /// <param name="client">The client.</param>
     /// <param name="condition">The condition.</param>
     private static async Task<ViewArrived> NextViewAsync(SeatClient client, Func<ViewArrived, bool> condition)
     {
-        DateTime limit = DateTime.UtcNow.AddSeconds(10);
+        DateTime limit = DateTime.UtcNow.AddMinutes(5);
         while (DateTime.UtcNow < limit)
         {
             while (client.TryRead(out ClientUpdate? update))

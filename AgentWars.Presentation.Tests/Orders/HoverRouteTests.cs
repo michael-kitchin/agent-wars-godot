@@ -2,6 +2,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Terrain;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Orders;
@@ -48,57 +49,111 @@ public sealed class HoverRouteTests
         return (map, view, PlanningState.From(map, view));
     }
 
-    /// <summary>Nothing is drawn for an empty selection or a missile.</summary>
+    /// <summary>Gives the first units of two different hexes that can march on land.</summary>
+    /// <remarks>
+    /// <para>Purpose: The grouping of routes needs units that stand apart.</para>
+    /// <para>When to use: By the tests of this class.</para>
+    /// <para>Expected outcome: Two units on two hexes.</para>
+    /// <para>Exceptions: Fails the test when the opening has fewer.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    private static (OwnUnit First, OwnUnit Second) TwoStacks(MatchView view)
+    {
+        OwnUnit[] ground = [.. view.Own.Units.Where(unit => unit.Id.Type is UnitType.Infantry or UnitType.Armor).GroupBy(unit => unit.Cell).Select(group => group.First()).Take(2)];
+        Assert.Equal(2, ground.Length);
+        return (ground[0], ground[1]);
+    }
+
+    /// <summary>Nothing is drawn for an empty selection, a missile or a unit's own hex.</summary>
     /// <remarks>
     /// <para>Purpose: The reference shows no preview for these.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The route is the empty one.</para>
+    /// <para>Expected outcome: The route is the empty one, also when a missile is selected with a unit that could march.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void NoSelectionAndMissilesShowNothing()
+    public void NoSelectionMissilesAndTheOwnHexShowNothing()
     {
         (GameMap map, MatchView view, MatchState planning) = Open();
         OwnUnit unit = view.Own.Units.First(candidate => candidate.Id.Type == UnitType.Infantry);
+        var missile = unit.Id with { Type = UnitType.Missile };
         HexCell far = HexGrid.Disk(unit.Cell, 2).First(cell => cell != unit.Cell && map.Hexes.ContainsKey(cell));
         Assert.Equal(HoverRoute.None, HoverRoutes.For(map, planning, view.Seat, [], far));
+        Assert.Equal(HoverRoute.None, HoverRoutes.For(map, planning, view.Seat, [missile], far));
+        Assert.Equal(HoverRoute.None, HoverRoutes.For(map, planning, view.Seat, [unit.Id, missile], far));
         Assert.Equal(HoverRoute.None, HoverRoutes.For(map, planning, view.Seat, [unit.Id], unit.Cell));
     }
 
-    /// <summary>Every selected unit on its own hex gets a route, and a hex nobody can reach gets an X.</summary>
+    /// <summary>Each hex with selected units gets its own route.</summary>
     /// <remarks>
-    /// <para>Purpose: Lines cover each origin hex, and one refusal turns the whole preview into the cross.</para>
+    /// <para>Purpose: The preview shows every stack's way and not only the first unit's.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Two origins give at least two lines. A target that the rules refuse gives no lines and an X at the hover hex.</para>
+    /// <para>Expected outcome: For a hex that both stacks can march to, the lines start at both hexes and there is no X.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void EveryUnitGetsALineAndARefusalGetsACross()
+    public void EveryStackGetsARoute()
     {
         (GameMap map, MatchView view, MatchState planning) = Open();
-        OwnUnit[] ground = [.. view.Own.Units.Where(unit => unit.Id.Type is UnitType.Infantry or UnitType.Armor).GroupBy(unit => unit.Cell).Select(group => group.First()).Take(2)];
-        Assert.Equal(2, ground.Length);
-        HexCell target = HexGrid.Disk(ground[0].Cell, 2).First(cell => cell != ground[0].Cell && cell != ground[1].Cell && map.Hexes.ContainsKey(cell));
-        HoverRoute single = HoverRoutes.For(map, planning, view.Seat, [ground[0].Id], target);
-        HoverRoute both = HoverRoutes.For(map, planning, view.Seat, [ground[0].Id, ground[1].Id], target);
-        if (single.InvalidAt is null && both.InvalidAt is null)
-        {
-            Assert.True(both.Lines.Length >= single.Lines.Length);
-        }
-        else
-        {
-            Assert.Equal(target, both.InvalidAt);
-            Assert.Empty(both.Lines);
-        }
+        (OwnUnit first, OwnUnit second) = TwoStacks(view);
+        HexCell target = map.Hexes.Keys
+            .OrderBy(cell => cell.ToString(), StringComparer.Ordinal)
+            .First(cell => cell != first.Cell && cell != second.Cell
+                && new[] { first, second }.All(unit => HoverRoutes.For(map, planning, view.Seat, [unit.Id], cell).Lines.Length > 0));
+        HoverRoute both = HoverRoutes.For(map, planning, view.Seat, [first.Id, second.Id], target);
+        Assert.Null(both.InvalidAt);
+        Assert.Contains(both.Lines, line => line.Hexes[0] == first.Cell);
+        Assert.Contains(both.Lines, line => line.Hexes[0] == second.Cell);
+    }
 
-        LatLng from = HexGrid.Center(ground[0].Cell);
-        HexCell water = map.Hexes.Keys.OrderByDescending(cell => Math.Abs(HexGrid.Center(cell).Latitude - from.Latitude) + Math.Abs(HexGrid.Center(cell).Longitude - from.Longitude)).First();
-        HoverRoute refused = HoverRoutes.For(map, planning, view.Seat, [ground[0].Id], water);
-        if (refused.InvalidAt is not null)
-        {
-            Assert.Equal(water, refused.InvalidAt);
-            Assert.Empty(refused.Lines);
-        }
+    /// <summary>A unit that already stands on the hovered hex does not turn the route of the others into an X.</summary>
+    /// <remarks>
+    /// <para>Purpose: A double-click there is accepted, so the preview must not say that it is refused.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The other stack's route alone.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AUnitThatIsAlreadyThereDrawsNothingAndRefusesNothing()
+    {
+        (GameMap map, MatchView view, MatchState planning) = Open();
+        (OwnUnit first, OwnUnit second) = TwoStacks(view);
+        HoverRoute alone = HoverRoutes.For(map, planning, view.Seat, [first.Id], second.Cell);
+        Assert.NotEmpty(alone.Lines);
+        HoverRoute both = HoverRoutes.For(map, planning, view.Seat, [first.Id, second.Id], second.Cell);
+        Assert.Null(both.InvalidAt);
+        Assert.Equal(alone.Lines.Length, both.Lines.Length);
+        Assert.All(both.Lines, line => Assert.NotEqual(second.Cell, line.Hexes[0]));
+    }
+
+    /// <summary>A hex that one selected unit cannot be ordered to gets an X and no route.</summary>
+    /// <remarks>
+    /// <para>Purpose: One refusal refuses the whole order, so it turns the whole preview into the cross. Infantry can never march to open sea, and an air unit never moves together with a land unit.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No lines and an X at the hovered hex, for one unit, for two and for a mixed selection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARefusalGetsACrossAndNoRoute()
+    {
+        (GameMap map, MatchView view, MatchState planning) = Open();
+        (OwnUnit first, OwnUnit second) = TwoStacks(view);
+        HexCell sea = map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Water).Select(hex => hex.Cell).OrderBy(cell => cell.ToString(), StringComparer.Ordinal).First(cell => HexGrid.Disk(cell, 1).All(near => map.Hexes.TryGetValue(near, out StrategicHex? hex) && hex.Terrain == TerrainKind.Water));
+        OwnUnit air = view.Own.Units.First(unit => unit.Id.Type == UnitType.Air);
+        Assert.All(
+            new HoverRoute[]
+            {
+                HoverRoutes.For(map, planning, view.Seat, [first.Id], sea),
+                HoverRoutes.For(map, planning, view.Seat, [first.Id, second.Id], sea),
+            },
+            refused =>
+            {
+                Assert.Equal(sea, refused.InvalidAt);
+                Assert.Empty(refused.Lines);
+            });
+        HoverRoute mixed = HoverRoutes.For(map, planning, view.Seat, [first.Id, air.Id], second.Cell);
+        Assert.Equal(second.Cell, mixed.InvalidAt);
+        Assert.Empty(mixed.Lines);
     }
 
     /// <summary>The cross has two strokes that meet at the hex's middle.</summary>
