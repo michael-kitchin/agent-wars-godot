@@ -99,4 +99,30 @@ public sealed class ReferenceNumbersTests
     {
         Assert.Equal([3.0, -2.0, 1.0, 2.0, 0.0], [ReferenceNumbers.Round(2.5), ReferenceNumbers.Round(-2.5), ReferenceNumbers.Round(0.5), ReferenceNumbers.Round(1.5), ReferenceNumbers.Round(-0.5)]);
     }
+
+    /// <summary>Text is read as a number the way <c>Number(text)</c> reads it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A model may write a count as text, and the reference accepts more forms than .NET does. The expected values come from Node 24.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Each text gives the number that JavaScript gives, and NaN where JavaScript gives NaN.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text.</param>
+    /// <param name="expected">The number.</param>
+    [Theory]
+    [InlineData("", 0)]
+    [InlineData(" 3 ", 3)]
+    [InlineData("2.7", 2.7)]
+    [InlineData("1e3", 1000)]
+    [InlineData("0x10", 16)]
+    [InlineData("0XfF", 255)]
+    [InlineData("0b101", 5)]
+    [InlineData("0o17", 15)]
+    [InlineData("017", 17)]
+    [InlineData("0x", double.NaN)]
+    [InlineData("0xg", double.NaN)]
+    [InlineData("0b2", double.NaN)]
+    [InlineData("-0x10", double.NaN)]
+    [InlineData("3 turns", double.NaN)]
+    public void TextIsReadAsJavaScriptReadsIt(string text, double expected) => Assert.Equal(expected, ReferenceNumbers.FromText(text));
 }

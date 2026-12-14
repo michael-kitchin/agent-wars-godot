@@ -240,6 +240,25 @@ public sealed class ReplyReaderTests
         Assert.Equal(2, reply.Callbacks[2].Params["n"]!.GetValue<double>());
     }
 
+    /// <summary>A compact subscription is read as JavaScript's patterns and numbers read it.</summary>
+    /// <remarks>
+    /// <para>Purpose: JavaScript accepts a hexadecimal count, and its dot stops at a carriage return and at the line and paragraph separators, where .NET's goes on.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: Only the hexadecimal count survives, as 16. The texts with a line terminator in the argument are skipped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ACompactCallbackIsReadAsJavaScriptReadsIt()
+    {
+        ReplyFixture fixture = ReplyFixture.Create();
+
+        ParsedReply? reply = fixture.Read("{\"strategy\":\"x\",\"orders\":[],\"callbacks\":[\"turns(0x10)\",\"unit_destroyed(a\\r2)\",\"unit_destroyed(a\\u20282)\",\"unit_destroyed: a\\u20292\"]}");
+
+        ParsedCallback callback = Assert.Single(reply!.Callbacks);
+        Assert.Equal("turns", callback.Event);
+        Assert.Equal(16, callback.Params["n"]!.GetValue<double>());
+    }
+
     /// <summary>Memory update rows are kept only when they have a key and a write with content or a delete.</summary>
     /// <remarks>
     /// <para>Purpose: Guards which rows become writes and deletes and how an unknown tier is read.</para>

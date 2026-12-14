@@ -6,6 +6,7 @@ using AgentWars.Core.Briefings;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.State;
+using AgentWars.Core.Text;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.CommanderTools;
@@ -60,7 +61,7 @@ internal sealed record SideArgs(ImmutableArray<string> Units, ImmutableArray<(st
             ? value.GetValueKind() switch
             {
                 JsonValueKind.Number => value.GetValue<double>(),
-                JsonValueKind.String => ParseText(value.GetValue<string>()),
+                JsonValueKind.String => ReferenceNumbers.FromText(value.GetValue<string>()),
                 _ => double.NaN,
             }
             : double.NaN;
@@ -68,20 +69,6 @@ internal sealed record SideArgs(ImmutableArray<string> Units, ImmutableArray<(st
         {
             yield return (type.GetValue<string>(), (int)Math.Min(int.MaxValue, Math.Max(0, Math.Floor(count))));
         }
-    }
-
-    /// <summary>Reads numeric text the way JavaScript's <c>Number</c> does.</summary>
-    /// <remarks>
-    /// <para>Purpose: Blank text is 0, and text that is not a number is NaN.</para>
-    /// <para>When to use: For a count given as text.</para>
-    /// <para>Expected outcome: The number.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="text">The text.</param>
-    private static double ParseText(string text)
-    {
-        string trimmed = text.Trim();
-        return trimmed.Length == 0 ? 0 : double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) ? number : double.NaN;
     }
 }
 

@@ -70,6 +70,16 @@ The host puts the seat's own part into the live state field by field, so an edit
 - Standing orders of units it still owns, and the cargo of its units.
 - Its dismissals, which are repeated through the dismissal rule on the live state.
 
+### When Something Goes Wrong
+
+A fault in one seat's consultation never ends the match, and a seat never keeps half of a reply:
+
+- **A tool that throws** answers the model with an error, and the consultation goes on.
+- **Operation commands that cannot be applied** are dropped with a reason, and the rest of the reply counts, as in the reference.
+- **Any other fault while a reply is applied,** or the pool's deadline in the middle of it, takes back the whole reply (`ConsultWorkspace.DropReply`). What the tools changed before stays, and the consultation counts as failed.
+- **A plan that cannot be put into the live state** changes nothing, and the seat plays as one that was not consulted.
+- **Orders that cannot be gathered, or operations that cannot advance after the turn,** cost that seat its orders or leave its operations as stored. The turn resolves for everyone.
+
 ## What the Console Logs
 
 When a turn opens, each led seat gets one info line that says whether it is consulted and how many overrides and subscriptions fired.
@@ -93,6 +103,7 @@ A seat has a list of sides its units do not fire at on their own, with the turn 
 Each known difference is described in one place. These are described here:
 
 - **No second try in every-turn mode.** When a seat has no stored plan at Ready, for example because its consultation failed, the reference consults once more before it resolves the turn. In the port every human seat may already be Ready by then, so the turn goes on and the seat plays its standing orders and the sweep.
+- **No half of a reply.** When applying a reply fails or the deadline cuts it off, the port takes the whole reply back, and the reference keeps the rows it had applied (When Something Goes Wrong, above).
 - **No counts for each seat in the match file.** The reference adds up each seat's consultations, cost and thinking time. The port's `seats` table has the columns, and they stay at 0.
 - **Pact rules do nothing yet.** The campaign, the operations and the postures ask who holds a pact with the seat, and leave such a side's cities alone. `CampaignPactPartners.PartnersOf` names nobody until agreements exist (G3.6), so every other side counts as an enemy.
 - **No new aim for a stored plan.** The reference picks new targets for the automatic attacks of a stored plan when the list of spared sides changes (`repickStoredPlanAttacks`). That can only happen while an earlier plan is stored, which needs battles, so the port leaves it for them (G3.7).

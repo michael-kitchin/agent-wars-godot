@@ -18,7 +18,7 @@ What happens between a consultation's opening and its plan. This is the order of
 
 ## The Reply
 
-Each reply is read by `ReplyReader` and its rows applied by `ReplyApplication` in the order of the reference. Only the last reply's choices apply (strategy, propaganda, memory, callbacks, posture, campaign target, operations, spared sides), and then the orders are built (`ReplyOrders`) and stored as the seat's plan.
+Each reply is read by `ReplyReader` and its rows applied by `ReplyApplication` in the order of the reference. Only the last reply's choices apply (strategy, propaganda, memory, callbacks, posture, campaign target, operations, spared sides), and then the orders are built (`ReplyOrders`) and stored as the seat's plan. A reply counts in full or not at all: a fault in the middle takes all of it back ([hybrid-ai.md](../hybrid-ai.md), When Something Goes Wrong).
 
 ## The Outcome
 
@@ -26,7 +26,7 @@ Each reply is read by `ReplyReader` and its rows applied by `ReplyApplication` i
 |---|---|---|
 | Finished | A final reply was read | Its orders |
 | Budget exceeded | The rounds or the clock ran out | An empty set |
-| Failed | A model call failed for good | None |
+| Failed | A model call failed for good, the reply could not be read, or applying it failed | None |
 | Cancelled | The caller stopped it | None |
 | Wall clock | The clock passed before a round | None |
 

@@ -51,7 +51,9 @@ public static class OperationTurnFlow
             {
                 current = AdvanceForSeat(map, current, seat.Id);
             }
-            catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or ArgumentException or InvalidDataException)
+#pragma warning disable CA1031 // One seat's fault must not stop the turn for the others, whatever went wrong.
+            catch (Exception exception)
+#pragma warning restore CA1031
             {
                 GameLog.Error(exception, "The operations of {0} could not be advanced and stay as stored", seat.Id);
             }

@@ -196,7 +196,7 @@ public sealed class ModelCommanderTests
         (GameMap map, MatchState state, SeatId seat) = Opening();
         ConsultRequest request = Request(map, state, seat);
 
-        ModelPlan plan = await CommanderPool.ConsultModelAsync(new Throwing(), request, TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        ModelPlan plan = await CommanderPool.ConsultModelAsync(new Throwing(), request, TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken);
 
         Assert.Null(plan.Orders);
         Assert.Equal(seat, plan.Planning.Seat);
@@ -216,7 +216,7 @@ public sealed class ModelCommanderTests
         ConsultRequest request = Request(map, state, seat);
         using var source = new CancellationTokenSource();
 
-        Task<ModelPlan> consulting = CommanderPool.ConsultModelAsync(new NeverFinishing(), request, TimeSpan.FromSeconds(30), source.Token);
+        Task<ModelPlan> consulting = CommanderPool.ConsultModelAsync(new NeverFinishing(), request, TimeSpan.FromMinutes(2), source.Token);
         await source.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => consulting);
@@ -295,6 +295,32 @@ public sealed class ModelCommanderTests
             NextMove = null,
         }))),
     };
+
+    /// <summary>A reply that is cut off in the middle leaves nothing of itself behind.</summary>
+    /// <remarks>
+    /// <para>Purpose: A reply is applied in many steps, and the seat must never take half of one into the match. What a tool changed earlier stays.</para>
+    /// <para>When to use: Run by the test runner, once for an error and once for the deadline.</para>
+    /// <para>Expected outcome: No orders, the credits that a tool set, and not the mark that the reply set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="throws">True when the commander throws, and false when the deadline comes.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AReplyThatIsCutOffLeavesNothingBehind(bool throws)
+    {
+        (GameMap map, MatchState state, SeatId seat) = Opening();
+        ConsultRequest request = Request(map, state, seat);
+        request.Workspace.TryApply(current => current.WithSeat(seat, own => own with { Credits = 77 }));
+        request.Workspace.BeginReply();
+        request.Workspace.TryApply(current => current.WithSeat(seat, own => own with { Credits = 5, Memory = own.Memory with { ToolLimitExceeded = true } }));
+
+        ModelPlan plan = await CommanderPool.ConsultModelAsync(throws ? new Throwing() : new NeverFinishing(), request, throws ? TimeSpan.FromMinutes(2) : TimeSpan.FromMilliseconds(50), TestContext.Current.CancellationToken);
+
+        Assert.Null(plan.Orders);
+        Assert.Equal(77, plan.Planning.Credits);
+        Assert.False(plan.Planning.Memory.ToolLimitExceeded);
+    }
 
     /// <summary>A commander whose plan never completes.</summary>
     /// <remarks>

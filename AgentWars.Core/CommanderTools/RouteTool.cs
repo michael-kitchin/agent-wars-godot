@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AgentWars.Core.Briefings;
@@ -267,7 +266,7 @@ public static class RouteTool
         ? value.GetValueKind() switch
         {
             JsonValueKind.Number => value.TryGetValue(out double number) ? number : null,
-            JsonValueKind.String when value.TryGetValue(out string? text) => text.Trim().Length == 0 ? 0 : double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) ? parsed : null,
+            JsonValueKind.String when value.TryGetValue(out string? text) => ReferenceNumbers.FromText(text) is var parsed && double.IsNaN(parsed) ? null : parsed,
             JsonValueKind.True => 1,
             JsonValueKind.False => 0,
             _ => null,

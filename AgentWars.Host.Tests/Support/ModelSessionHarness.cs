@@ -191,7 +191,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _stop.CancelAsync();
-        await ((Task)Running).WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await ((Task)Running).WaitAsync(TimeSpan.FromMinutes(1)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         await _topology.DisposeAsync();
         await _cancellation.CancelAsync();
         _stop.Dispose();

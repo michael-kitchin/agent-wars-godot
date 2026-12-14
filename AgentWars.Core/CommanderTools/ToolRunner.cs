@@ -43,7 +43,7 @@ public static class ToolRunner
 
     /// <summary>Runs one tool call.</summary>
     /// <remarks>
-    /// <para>Purpose: A call to a tool that is not enabled gets the reference's refusal. Arguments that do not parse as JSON count as an empty object, so the tool answers with its own usage error. A hex code of the right shape that is not on the map refuses the whole call.</para>
+    /// <para>Purpose: A call to a tool that is not enabled gets the reference's refusal. Arguments that do not parse as JSON count as an empty object, so the tool answers with its own usage error. A hex code of the right shape that is not on the map refuses the whole call. A tool that throws answers with an error, as the reference's tools do, so the model can go on without it.</para>
     /// <para>When to use: For each tool call of a model.</para>
     /// <para>Expected outcome: The answer as JSON text.</para>
     /// <para>Exceptions: None.</para>
@@ -64,15 +64,25 @@ public static class ToolRunner
 
         // Logged only here, because a name that is not enabled is the model's own text.
         GameLog.Debug("Running the tool {0}", toolName);
-        JsonNode? arguments = Parse(argumentsText);
-        JsonObject? refused = ToolHexCodes.Gate(toolName, arguments, workspace.View.Codes);
-        if (refused is not null)
+        try
         {
-            return ReferenceJson.Write(refused);
-        }
+            JsonNode? arguments = Parse(argumentsText);
+            JsonObject? refused = ToolHexCodes.Gate(toolName, arguments, workspace.View.Codes);
+            if (refused is not null)
+            {
+                return ReferenceJson.Write(refused);
+            }
 
-        JsonObject answer = Tools.TryGetValue(toolName, out Func<JsonNode?, ConsultWorkspace, JsonObject>? tool) ? tool(arguments, workspace) : ToolArguments.Error($"Unknown tool: {toolName}");
-        return ReferenceJson.Write(answer);
+            JsonObject answer = Tools.TryGetValue(toolName, out Func<JsonNode?, ConsultWorkspace, JsonObject>? tool) ? tool(arguments, workspace) : ToolArguments.Error($"Unknown tool: {toolName}");
+            return ReferenceJson.Write(answer);
+        }
+#pragma warning disable CA1031 // A fault in one tool must not cost the seat its whole consultation.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            GameLog.Error(exception, "The tool {0} failed for {1}", toolName, workspace.Seat);
+            return ReferenceJson.Write(ToolArguments.Error("The tool failed due to an internal error."));
+        }
     }
 
     /// <summary>Reads the arguments of a call.</summary>

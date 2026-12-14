@@ -334,7 +334,7 @@ internal sealed class HostedMatch
     /// <remarks>
     /// <para>Purpose: Puts the seat's own part of the consultation into the live state, where humans edited meanwhile, and keeps the orders for the turn. The orders are not checked again, because the reply's own checks were made.</para>
     /// <para>When to use: When a model-led seat's consultation settles for the current turn.</para>
-    /// <para>Expected outcome: An empty set of orders, which marks the seat as committed. Its real orders are gathered when the turn resolves.</para>
+    /// <para>Expected outcome: An empty set of orders, which marks the seat as committed. Its real orders are gathered when the turn resolves. A plan that cannot be put into the state changes nothing, and the seat plays as one that was not consulted.</para>
     /// <para>Exceptions: An argument null exception when the plan is missing.</para>
     /// </remarks>
     /// <param name="seat">The seat.</param>
@@ -343,8 +343,18 @@ internal sealed class HostedMatch
     {
         ArgumentNullException.ThrowIfNull(plan);
         GameLog.Debug("Applying the model plan of {0}, orders {1}", seat, plan.Orders is not null);
-        State = plan.Planning.PutInto(_map, State);
-        _modelPlans[seat] = plan.Orders;
+        try
+        {
+            State = plan.Planning.PutInto(_map, State);
+            _modelPlans[seat] = plan.Orders;
+        }
+#pragma warning disable CA1031 // One seat's fault must not stop the match for the others, whatever went wrong.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            GameLog.Error(exception, "The plan of {0} on turn {1} could not be applied", seat, State.TurnNumber);
+        }
+
         return OrderSet.Empty;
     }
 
@@ -362,8 +372,7 @@ internal sealed class HostedMatch
         MatchState gathered = State;
         foreach (SeatId seat in State.Seats.Where(candidate => candidate.IsActive && _ledSeats.Contains(candidate.Id)).Select(candidate => candidate.Id))
         {
-            (gathered, OrderSet own) = TurnOrders.Gather(_map, gathered, seat, _modelPlans.GetValueOrDefault(seat));
-            complete[seat] = own;
+            (gathered, complete[seat]) = GatherOrders(gathered, seat);
         }
 
         TurnResult result = StrategicTurn.Resolve(gathered, _map, complete, _random, _ledSeats);
@@ -371,6 +380,30 @@ internal sealed class HostedMatch
         State = result.State;
         LastFacts = result.Facts;
         _modelPlans.Clear();
+    }
+
+    /// <summary>Gathers the orders of one model-led seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat whose orders cannot be gathered must not stop the turn of the others, as in the reference.</para>
+    /// <para>When to use: By <see cref="Resolve"/>, once for each led seat in seat order.</para>
+    /// <para>Expected outcome: The state after gathering and the seat's complete orders. After an error, the state as it was and no orders.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state so far.</param>
+    /// <param name="seat">The seat.</param>
+    private (MatchState State, OrderSet Orders) GatherOrders(MatchState state, SeatId seat)
+    {
+        try
+        {
+            return TurnOrders.Gather(_map, state, seat, _modelPlans.GetValueOrDefault(seat));
+        }
+#pragma warning disable CA1031 // One seat's fault must not stop the match for the others, whatever went wrong.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            GameLog.Error(exception, "The orders of {0} on turn {1} could not be gathered", seat, state.TurnNumber);
+            return (state, OrderSet.Empty);
+        }
     }
 
     /// <summary>Ends the match at the host's turn limit.</summary>

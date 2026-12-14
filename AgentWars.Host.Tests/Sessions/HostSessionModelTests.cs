@@ -169,7 +169,8 @@ public sealed class HostSessionModelTests(MapFixture maps) : IClassFixture<MapFi
 
         await harness.StopAsync();
 
-        Task finished = await Task.WhenAny(harness.Running, Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        // The gate never opens, so a session that waited for the model would reach this limit on any machine.
+        Task finished = await Task.WhenAny(harness.Running, Task.Delay(TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken));
         Assert.Same(harness.Running, finished);
     }
 

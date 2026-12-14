@@ -53,7 +53,7 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
     /// <remarks>
     /// <para>Purpose: Gets orders for the workspace's seat.</para>
     /// <para>When to use: Once for each consultation, on a workspace made by <see cref="ConsultPreparation"/>.</para>
-    /// <para>Expected outcome: A finished result with the outcome applied to the workspace, a budget result with no orders, or a failure.</para>
+    /// <para>Expected outcome: A finished result with the outcome applied to the workspace, a budget result with no orders, or a failure. When applying the reply fails, the workspace holds what the tools changed and nothing of the reply.</para>
     /// <para>Exceptions: An argument null exception when an argument is missing.</para>
     /// </remarks>
     /// <param name="workspace">The consultation's workspace.</param>
@@ -80,6 +80,7 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
         }
         catch (OperationCanceledException)
         {
+            workspace.DropReply();
             return Ended(ConsultOutcomeKind.Cancelled, CancelledText);
         }
 #pragma warning disable CA1031 // A consultation must end as a failed result, whatever went wrong inside it.
@@ -87,6 +88,7 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
 #pragma warning restore CA1031
         {
             GameLog.Error(exception, "The consultation of {0} failed", workspace.Seat);
+            workspace.DropReply();
             return Ended(ConsultOutcomeKind.Failed, "The consultation failed unexpectedly.");
         }
     }
@@ -143,6 +145,7 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
         }
 
         var context = new ReplyContext(workspace.View.Codes, workspace.View.Units, false, prompt.Flags.ProductionEnabled);
+        workspace.BeginReply();
         (ParsedReply, ReplyRowEffects)? parsed = Read(workspace, context, rounds.Content!);
         if (parsed is null)
         {
@@ -160,6 +163,7 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
 
         if (cancellationToken.IsCancellationRequested)
         {
+            workspace.DropReply();
             return ended(ConsultOutcomeKind.Cancelled, CancelledText, null, run.Counts);
         }
 
@@ -170,6 +174,7 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
 
         if (parsed is null)
         {
+            workspace.KeepReply();
             return ended(ConsultOutcomeKind.Failed, "Invalid response: could not parse orders", null, run.Counts);
         }
 
@@ -177,6 +182,7 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
         ReplyChoices choices = ReplyApplication.ApplyChoices(workspace, parsed.Value.Item1, parsed.Value.Item2, replyGates);
         ReplyOutcome outcome = ReplyOrders.Build(workspace, parsed.Value.Item1, parsed.Value.Item2, choices, replyGates);
         ReplyOrders.StoreConsultedPlan(workspace, outcome);
+        workspace.KeepReply();
         LogApplied(workspace, parsed.Value.Item2, outcome);
         return ended(ConsultOutcomeKind.Finished, null, outcome, run.Counts);
     }

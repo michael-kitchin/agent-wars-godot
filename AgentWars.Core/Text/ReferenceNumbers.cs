@@ -4,10 +4,10 @@ using System.Text;
 
 namespace AgentWars.Core.Text;
 
-/// <summary>Rounds and writes numbers as JavaScript does.</summary>
+/// <summary>Rounds, writes and reads numbers as JavaScript does.</summary>
 /// <remarks>
 /// <para>Purpose: <c>Math.round</c> rounds a half toward positive infinity, <c>toFixed</c> writes negative zero as <c>0</c>, and <c>String(number)</c> writes the shortest text that reads back as the same number, with no <c>.0</c>. <see cref="Math.Round(double)"/> and the default number format of .NET do none of these, and a prompt would differ by one character.</para>
-/// <para>When to use: Wherever the reference calls <c>Math.round</c>, <c>toFixed</c> or turns a number into text.</para>
+/// <para>When to use: Wherever the reference calls <c>Math.round</c>, <c>toFixed</c> or <c>Number(text)</c>, or turns a number into text.</para>
 /// <para>Expected outcome: The same number or text that Node 24 gives.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
@@ -144,6 +144,50 @@ public static class ReferenceNumbers
         }
 
         return text.Append('e').Append(exponentText).ToString();
+    }
+
+    /// <summary>Reads text as <c>Number(text)</c> does.</summary>
+    /// <remarks>
+    /// <para>Purpose: A model may write a number as text. Besides decimal numbers, JavaScript accepts whole numbers in base 16, 8 and 2 with the prefixes <c>0x</c>, <c>0o</c> and <c>0b</c> and no sign.</para>
+    /// <para>When to use: In place of every <c>Number(text)</c> of the reference.</para>
+    /// <para>Expected outcome: Zero for blank text, the number, or NaN when the text is not one.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the text is null.</para>
+    /// </remarks>
+    /// <param name="text">The text.</param>
+    public static double FromText(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        string trimmed = text.Trim();
+        if (trimmed.Length == 0)
+        {
+            return 0;
+        }
+
+        int radix = trimmed.Length < 3 || trimmed[0] != '0' ? 10 : trimmed[1] switch
+        {
+            'x' or 'X' => 16,
+            'o' or 'O' => 8,
+            'b' or 'B' => 2,
+            _ => 10,
+        };
+        if (radix == 10)
+        {
+            return double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) ? parsed : double.NaN;
+        }
+
+        BigInteger whole = BigInteger.Zero;
+        foreach (char character in trimmed.AsSpan(2))
+        {
+            int digit = char.IsAsciiHexDigit(character) ? Convert.ToInt32(character.ToString(), 16) : radix;
+            if (digit >= radix)
+            {
+                return double.NaN;
+            }
+
+            whole = (whole * radix) + digit;
+        }
+
+        return (double)whole;
     }
 
     /// <summary>Splits a positive number into its shortest digits and the place of the decimal point.</summary>

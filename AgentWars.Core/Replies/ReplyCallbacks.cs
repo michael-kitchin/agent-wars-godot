@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
-using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Core.Replies;
 
@@ -23,6 +23,15 @@ internal static partial class ReplyCallbacks
     /// </remarks>
     private static readonly ImmutableHashSet<string> Vocabulary = ImmutableHashSet.Create(StringComparer.Ordinal, "turns", "unit_engaged", "unit_destroyed", "unit_arrived", "threat_escalation", "infrastructure_destroyed", "territory_changed");
 
+    /// <summary>What a dot matches in a JavaScript pattern.</summary>
+    /// <remarks>
+    /// <para>Purpose: A dot stops at all four line terminators of JavaScript, and at the line feed only in .NET.</para>
+    /// <para>When to use: In the patterns of this class, in place of a dot.</para>
+    /// <para>Expected outcome: A character class.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string AnyInLine = @"[^\n\r\u2028\u2029]";
+
     /// <summary>Matches a compact subscription written like <c>name(argument)</c>.</summary>
     /// <remarks>
     /// <para>Purpose: Models write <c>unit_destroyed(a2)</c>, and the reader needs the name and the argument apart.</para>
@@ -30,7 +39,7 @@ internal static partial class ReplyCallbacks
     /// <para>Expected outcome: A regular expression whose first group is the name and second group the argument.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [GeneratedRegex(@"^([a-z_]+)\((.*)\)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^([a-z_]+)\((" + AnyInLine + @"*)\)\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Parenthesized();
 
     /// <summary>Matches a compact subscription written like <c>name: argument</c>.</summary>
@@ -40,7 +49,7 @@ internal static partial class ReplyCallbacks
     /// <para>Expected outcome: A regular expression whose first group is the name and second group the argument.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [GeneratedRegex(@"^([a-z_]+)\s*:\s*(.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^([a-z_]+)\s*:\s*(" + AnyInLine + @"+)\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Coloned();
 
     /// <summary>Matches a bracketed argument inside an event name.</summary>
@@ -50,7 +59,7 @@ internal static partial class ReplyCallbacks
     /// <para>Expected outcome: A regular expression that matches from the first opening bracket to the last closing one.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [GeneratedRegex(@"\(.*\)", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\(" + AnyInLine + @"*\)", RegexOptions.CultureInvariant)]
     private static partial Regex Bracketed();
 
     /// <summary>Reads the event subscriptions.</summary>
@@ -199,7 +208,7 @@ internal static partial class ReplyCallbacks
         switch (name)
         {
             case "turns":
-                return double.TryParse(arg, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) && double.IsFinite(number) && number > 0 ? new JsonObject { ["n"] = Math.Floor(number) } : null;
+                return ReferenceNumbers.FromText(arg) is var number && double.IsFinite(number) && number > 0 ? new JsonObject { ["n"] = Math.Floor(number) } : null;
             case "unit_destroyed":
                 return new JsonObject { ["side"] = arg };
             case "unit_engaged" or "unit_arrived" or "threat_escalation":

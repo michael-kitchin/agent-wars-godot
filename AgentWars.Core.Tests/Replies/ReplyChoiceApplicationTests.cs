@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Campaigns;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Memories;
 using AgentWars.Core.Operations;
@@ -6,6 +7,7 @@ using AgentWars.Core.Outcomes;
 using AgentWars.Core.Replies;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Support;
+using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Tests.Replies;
 
@@ -39,6 +41,44 @@ public sealed class ReplyChoiceApplicationTests
         (var map, MatchState state) = AiStates.Start(ExportedAi.Match("europe"));
         MatchSeat own = state.Seats[0];
         return (new ConsultWorkspace(map, state, own.Id), own, state.Seats[1]);
+    }
+
+    /// <summary>An error in the operation commands drops them and no other part of the reply.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the catch of <c>applyOperationCommands</c>. The offered row has no list of units, which stands in for any fault.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The reference's reason, no operation, and the posture of the same reply.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AFaultInTheOperationCommandsKeepsTheRestOfTheReply()
+    {
+        (ConsultWorkspace workspace, MatchSeat own, _) = Open();
+        MatchUnit unit = workspace.State.Units.First(candidate => candidate.Owner.Seat == own.Id);
+        OperationCandidate broken = new()
+        {
+            Method = OperationChoiceMethod.Sea,
+            Objective = unit.Cell,
+            Muster = unit.Cell,
+            Landing = unit.Cell,
+            Units = default,
+            Carriers = default,
+            EtaTurns = 1,
+            UrbanCells = 1,
+            InEnemyHome = false,
+            KnownFortifiedCount = 0,
+            Defenders = 0,
+            Reinforcers = 0,
+            Clear = true,
+        };
+        ParsedReply reply = new() { Operations = [new OperationCommand.LaunchOption("A")], Posture = Posture.Maritime };
+
+        ReplyChoices choices = ReplyApplication.ApplyChoices(workspace, reply, new ReplyRowEffects(), Gates, [broken]);
+
+        Assert.Contains("operations dropped: the engine could not apply them.", choices.DropReasons);
+        CommanderMemory memory = workspace.State.Seats.First(seat => seat.Id == own.Id).Memory;
+        Assert.Empty(memory.Operations);
+        Assert.Equal(Posture.Maritime, memory.Posture!.Posture);
     }
 
     /// <summary>Applies a hold-fire choice to a workspace.</summary>

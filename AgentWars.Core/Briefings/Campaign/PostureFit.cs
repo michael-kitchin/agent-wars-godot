@@ -19,7 +19,7 @@ namespace AgentWars.Core.Briefings.Campaign;
 /// <param name="LandSteps">The land steps from the seat's marching force to the enemy's home, or null when out of reach.</param>
 /// <param name="LandForce">The size of the force that counts.</param>
 /// <param name="SeaReachable">True when a landing from the sea could reach the enemy's home.</param>
-/// <param name="Garrison">The enemy's ground units in its home.</param>
+/// <param name="Garrison">The enemy's ground units in its home that the seat can see. The reference counts the same units, because it reads the seat's own view.</param>
 /// <param name="MaritimeCapacity">The ground units that a lift could carry.</param>
 public sealed record PostureFitFacts(int? LandSteps, int LandForce, bool SeaReachable, int Garrison, int MaritimeCapacity);
 

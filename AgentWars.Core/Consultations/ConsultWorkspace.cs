@@ -42,6 +42,15 @@ public sealed class ConsultWorkspace
     /// </remarks>
     private bool _closed;
 
+    /// <summary>The state before the reply that is being applied, or null when none is.</summary>
+    /// <remarks>
+    /// <para>Purpose: A reply is applied in many steps, and a seat must never keep only some of them.</para>
+    /// <para>When to use: Read and written under the lock.</para>
+    /// <para>Expected outcome: A state between <see cref="BeginReply"/> and <see cref="KeepReply"/> or <see cref="DropReply"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private MatchState? _beforeReply;
+
     /// <summary>Starts a workspace.</summary>
     /// <remarks>
     /// <para>Purpose: Takes the commander's view once, so that the prompt describes the match as it stood when the consultation began.</para>
@@ -132,9 +141,58 @@ public sealed class ConsultWorkspace
         }
     }
 
+    /// <summary>Starts applying a reply.</summary>
+    /// <remarks>
+    /// <para>Purpose: Remembers the state, so that an error or a deadline in the middle of the reply can take back all of it. What the tools changed before stays.</para>
+    /// <para>When to use: Before the first row of a final reply is applied. A repair of that reply belongs to it.</para>
+    /// <para>Expected outcome: The reply counts as unfinished until <see cref="KeepReply"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void BeginReply()
+    {
+        GameLog.Debug("Starting to apply a reply of {0}", Seat);
+        lock (_gate)
+        {
+            _beforeReply ??= _state;
+        }
+    }
+
+    /// <summary>Keeps everything a reply changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Marks the reply as applied in full.</para>
+    /// <para>When to use: After the last step of a reply.</para>
+    /// <para>Expected outcome: The state stays as it is.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void KeepReply()
+    {
+        GameLog.Debug("Keeping the reply of {0}", Seat);
+        lock (_gate)
+        {
+            _beforeReply = null;
+        }
+    }
+
+    /// <summary>Takes back a reply that was not applied in full.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaves no half of a reply behind when a step fails.</para>
+    /// <para>When to use: When applying a reply ended early. <see cref="Close"/> does it too.</para>
+    /// <para>Expected outcome: The state from before the reply. Nothing changes when no reply is unfinished.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void DropReply()
+    {
+        GameLog.Debug("Dropping an unfinished reply of {0}, if there is one", Seat);
+        lock (_gate)
+        {
+            _state = _beforeReply ?? _state;
+            _beforeReply = null;
+        }
+    }
+
     /// <summary>Closes the workspace.</summary>
     /// <remarks>
-    /// <para>Purpose: The host takes the state, and a late call can no longer change it.</para>
+    /// <para>Purpose: The host takes the state, and a late call can no longer change it. A reply that is still being applied is taken back.</para>
     /// <para>When to use: Called when the host takes the result of a consultation.</para>
     /// <para>Expected outcome: The final state.</para>
     /// <para>Exceptions: None.</para>
@@ -143,6 +201,7 @@ public sealed class ConsultWorkspace
     {
         lock (_gate)
         {
+            DropReply();
             _closed = true;
             return _state;
         }

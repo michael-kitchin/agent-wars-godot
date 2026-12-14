@@ -3,6 +3,7 @@ using AgentWars.Core.Briefings;
 using AgentWars.Core.Campaigns;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Logging;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Operations;
 using AgentWars.Core.Seats;
@@ -30,9 +31,18 @@ internal static class OperationCommandApplication
     /// </remarks>
     private const string CampaignCancel = "operations cancel dropped: the land campaign cannot be cancelled; launch a land option to give it a new target.";
 
+    /// <summary>The reason when the commands could not be applied at all.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's text. The model reads it in its next briefing.</para>
+    /// <para>When to use: When an error stopped the commands.</para>
+    /// <para>Expected outcome: A fixed sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string ApplyFailed = "operations dropped: the engine could not apply them.";
+
     /// <summary>Applies the commands.</summary>
     /// <remarks>
-    /// <para>Purpose: Resolves every command first, then writes the result once.</para>
+    /// <para>Purpose: Resolves every command first, then writes the result once. An error drops the commands and no other part of the reply, as in the reference.</para>
     /// <para>When to use: Once for each final reply that has commands.</para>
     /// <para>Expected outcome: The number applied, which counts cancels and a launch of a sea or air operation, and the reasons for the rest.</para>
     /// <para>Exceptions: None.</para>
@@ -43,14 +53,26 @@ internal static class OperationCommandApplication
     /// <param name="keptOrders">The units, as written, that the reply gave or cancelled a standing order for.</param>
     public static (int Applied, ImmutableArray<string> Reasons) Apply(ConsultWorkspace workspace, ImmutableArray<OperationCommand> commands, ImmutableArray<OperationCandidate> offered, IReadOnlySet<string> keptOrders)
     {
-        var resolution = new Resolution(workspace, offered);
-        resolution.Run(commands, keptOrders);
-        if (resolution.Applied > 0)
+        MatchState before = workspace.State;
+        try
         {
-            Write(workspace, resolution);
-        }
+            var resolution = new Resolution(workspace, offered);
+            resolution.Run(commands, keptOrders);
+            if (resolution.Applied > 0)
+            {
+                Write(workspace, resolution);
+            }
 
-        return (resolution.Applied, [.. resolution.Reasons]);
+            return (resolution.Applied, [.. resolution.Reasons]);
+        }
+#pragma warning disable CA1031 // The rest of the reply must still be applied, whatever went wrong here.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            GameLog.Error(exception, "The operation commands of {0} could not be applied", workspace.Seat);
+            workspace.TryApply(_ => before);
+            return (0, [ApplyFailed]);
+        }
     }
 
     /// <summary>Writes a resolved set of commands into the workspace.</summary>

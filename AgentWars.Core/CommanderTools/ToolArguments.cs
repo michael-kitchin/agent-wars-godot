@@ -1,7 +1,7 @@
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Text;
 
 namespace AgentWars.Core.CommanderTools;
 
@@ -80,28 +80,9 @@ internal static class ToolArguments
             JsonValueKind.Number => value.GetValue<double>(),
             JsonValueKind.True => 1,
             JsonValueKind.False => 0,
-            JsonValueKind.String => FromText(value.GetValue<string>()),
+            JsonValueKind.String => ReferenceNumbers.FromText(value.GetValue<string>()),
             _ => double.NaN,
         };
-    }
-
-    /// <summary>Converts text as JavaScript's Number function does.</summary>
-    /// <remarks>
-    /// <para>Purpose: Handles the plain decimal forms a model writes.</para>
-    /// <para>When to use: Called by <c>Number</c>.</para>
-    /// <para>Expected outcome: Zero for blank text, the value for a decimal number, and NaN otherwise.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="text">The text</param>
-    private static double FromText(string text)
-    {
-        string trimmed = text.Trim();
-        if (trimmed.Length == 0)
-        {
-            return 0;
-        }
-
-        return double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) ? parsed : double.NaN;
     }
 
     /// <summary>Reads an argument that must be a whole JSON number.</summary>
