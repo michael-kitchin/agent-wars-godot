@@ -42,6 +42,24 @@ public sealed class ManualTimeProvider : TimeProvider
     /// </remarks>
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
+    /// <summary>The number of timers that wait for the clock.</summary>
+    /// <remarks>
+    /// <para>Purpose: A limit that starts on another thread starts later than the test can see. A clock advanced before that never reaches it.</para>
+    /// <para>When to use: In a test that waits for a limit to start before it advances the clock.</para>
+    /// <para>Expected outcome: Timers that have fired or were disposed are not counted.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int WaitingTimers
+    {
+        get
+        {
+            lock (_timers)
+            {
+                return _timers.Count;
+            }
+        }
+    }
+
     /// <summary>Makes a timer that fires when the clock is advanced.</summary>
     /// <remarks>
     /// <para>Purpose: Replaces the real timer of the base class.</para>

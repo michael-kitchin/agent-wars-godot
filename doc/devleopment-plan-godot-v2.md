@@ -362,7 +362,7 @@ The reference's modules do not divide as cleanly as this table. Strategic turn c
 | G3.5 The hybrid AI | Pre-computation, the briefing generator, callbacks and overrides, the tool services, the response envelope, memory, operations, postures, campaigns and their lifts, the commander pool and its deadlines. Done ([Outcome of G3.5](#outcome-of-g35)) |
 | G3.6 Commander messages and agreements | Messages between any seats, the humans' Public channel, the talk round, stances, agreements and their limits, propaganda. Done, except for the battle parts ([Outcome of G3.6](#outcome-of-g36)) |
 | G3.7 Tactical battle rules | Multiplication, entry-side injection, beats, ranged and melee, exit mapping, AI-only battles, battle prompts; the multi-human battle rule chosen in [multiplayer-v1.md](multiplayer-v1.md) |
-| G3.8 Save, load, recording and statistics | The host's save format, rejoin from a save, the recorder, per-turn statistics |
+| G3.8 Save, load, recording and statistics | The host's save format, rejoin from a save, the recorder, per-turn statistics. Also the Sight cues match option, with the host sending an observer the lines from each AI side's units to the enemies they could see |
 
 Range perimeters and the panel text helpers are presentation logic, so they stay in G4.
 

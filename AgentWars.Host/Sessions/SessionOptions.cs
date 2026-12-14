@@ -15,7 +15,7 @@ namespace AgentWars.Host.Sessions;
 /// <param name="WaitsForObserver">True for a match that, while no human plays, resolves no turn until an observer is there and asks.</param>
 internal sealed record SessionOptions(int TurnLimit, IReadOnlyDictionary<SeatId, ModelSeat>? ModelSeats = null, bool WaitsForObserver = false)
 {
-    /// <summary>The clock of the round of talks and of the orders deadline that follows it.</summary>
+    /// <summary>The clock of the round of talks, of the orders deadline that follows it, and of the waits for the clients at the end.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test reach the time limits by moving a clock instead of waiting.</para>
     /// <para>When to use: Leave it out, except in a test.</para>

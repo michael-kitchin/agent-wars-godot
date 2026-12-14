@@ -123,12 +123,12 @@ public sealed class HostSessionMessageTests(MapFixture maps) : IClassFixture<Map
         int before = first.Received.Count;
 
         await second.SendAsync(new StageMessageRequest(1, new SeatId(1), "From the second seat."));
-        await second.WaitForViewAsync(_ => true);
         await second.SendAsync(new CancelMessageRequest(1, new SeatId(3)));
+        await BarrierAsync(second);
         await BarrierAsync(first);
         MessageDraft draft = Assert.Single(harness.Match.State.Diplomacy.Drafts);
         await second.SendAsync(new CancelMessageRequest(1, new SeatId(1)));
-        await second.WaitForViewAsync(_ => true);
+        await BarrierAsync(second);
         await BarrierAsync(first);
 
         Assert.Equal(new SeatId(2), draft.From);

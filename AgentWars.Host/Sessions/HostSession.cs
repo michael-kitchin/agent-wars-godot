@@ -34,14 +34,14 @@ public sealed class HostSession
     /// </remarks>
     private const int MaxQueuedEvents = 1024;
 
-    /// <summary>The longest the host waits for each client to close at the end.</summary>
+    /// <summary>The clock of the limits at the end of the match.</summary>
     /// <remarks>
-    /// <para>Purpose: Gives clients time to read their final view, because closing a socket with unread data can discard it.</para>
-    /// <para>When to use: After a match that ended normally. A cancelled match does not wait.</para>
-    /// <para>Expected outcome: Two seconds, shared by all clients, because they are flushed at the same time.</para>
+    /// <para>Purpose: Lets a test reach a limit without waiting for it.</para>
+    /// <para>When to use: When the clients are flushed.</para>
+    /// <para>Expected outcome: The clock from the session's options.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly TimeSpan FlushLimit = TimeSpan.FromSeconds(2);
+    private readonly TimeProvider _time;
 
     /// <summary>The one queue of session events.</summary>
     /// <remarks>
@@ -230,6 +230,7 @@ public sealed class HostSession
         GameLog.Debug("Creating a session of {0} turns for {1} seats", options.TurnLimit, seats.Seats.Length);
         _seats = seats;
         _turnLimit = options.TurnLimit;
+        _time = options.Time;
         _claims = new SeatClaims(seats);
         _match = match;
         IReadOnlyDictionary<SeatId, ModelSeat> led = options.ModelSeats ?? new Dictionary<SeatId, ModelSeat>();
@@ -291,7 +292,7 @@ public sealed class HostSession
         }
 
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        TimeSpan flushLimit = TimeSpan.Zero;
+        bool endedNormally = false;
         try
         {
             _store.Store(_match.State);
@@ -311,7 +312,7 @@ public sealed class HostSession
             _feed.Flush();
             _broadcast.SendEnd();
             GameLog.Info("Match ended on turn {0}", _match.State.TurnNumber);
-            flushLimit = FlushLimit;
+            endedNormally = true;
             return _match.State;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -323,7 +324,7 @@ public sealed class HostSession
         finally
         {
             await stop.CancelAsync().ConfigureAwait(false);
-            await CloseAsync(flushLimit).ConfigureAwait(false);
+            await CloseAsync(endedNormally).ConfigureAwait(false);
         }
     }
 
@@ -554,13 +555,13 @@ public sealed class HostSession
 
     /// <summary>Ends the session.</summary>
     /// <remarks>
-    /// <para>Purpose: Closes the queue, adopts clients that attached too late to be started, then flushes and disposes every client and waits for the consultations.</para>
+    /// <para>Purpose: Closes the queue, adopts clients that attached too late to be started, then flushes every client after a normal end, disposes them all and waits for the consultations.</para>
     /// <para>When to use: Once, when the loop ends for any reason.</para>
     /// <para>Expected outcome: No client task or consultation of this session is left running.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="flushLimit">How long to wait for each client to close, or zero.</param>
-    private async Task CloseAsync(TimeSpan flushLimit)
+    /// <param name="endedNormally">Whether the match ended. A cancelled or failed one does not wait for its clients.</param>
+    private async Task CloseAsync(bool endedNormally)
     {
         _events.Writer.TryComplete();
         while (_events.Reader.TryRead(out SessionEvent? pending))
@@ -573,7 +574,11 @@ public sealed class HostSession
 
         await Task.WhenAll(_clients.Select(async client =>
         {
-            await client.FlushAsync(flushLimit).ConfigureAwait(false);
+            if (endedNormally)
+            {
+                await client.FlushAsync(_time).ConfigureAwait(false);
+            }
+
             await client.DisposeAsync().ConfigureAwait(false);
         })).ConfigureAwait(false);
         await _consultations.WhenAllAsync().ConfigureAwait(false);

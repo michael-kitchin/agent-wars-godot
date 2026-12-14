@@ -2,9 +2,11 @@ using AgentWars.Core.Movement;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Tests.Support;
 using AgentWars.Core.Views;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Sessions;
 using AgentWars.Host.Tests.Support;
 using AgentWars.Host.Transports;
 
@@ -151,6 +153,36 @@ public sealed class HostSessionDropTests(MapFixture maps) : IClassFixture<MapFix
         MatchView final = await slowPlayer;
 
         Assert.Equal(4, final.TurnNumber);
+    }
+
+    /// <summary>A client that is slow to take its last messages still gets the end of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The short wait for clients to close must not cut off a client whose messages are still on their way.</para>
+    /// <para>When to use: Run it after a change to how a session ends. The clock moves by hand, so nothing waits for a limit.</para>
+    /// <para>Expected outcome: After the time that a client has to close has passed, the slow client still gets the match end.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task SlowClientStillGetsTheEndOfTheMatch()
+    {
+        var clock = new ManualTimeProvider();
+        await using var harness = new ModelSessionHarness(maps.Map, "HH", new FakeModelCalls((_, _, _) => throw new InvalidOperationException("No seat is led by a model.")), new ModelSessionSetup { TurnLimit = 1, Time = clock });
+        InProcessConnection connection = InProcessConnection.Create();
+        var gate = new GatedTransport(connection.HostEnd);
+        await harness.Session.AttachAsync(gate, harness.Token);
+        await using var slow = new TestClient(connection.ClientEnd, harness.Token);
+        await slow.SendAsync(new ClaimSeatRequest(new SeatId(1)));
+        await using TestClient quick = await harness.ConnectSeatedClientAsync(2);
+        await slow.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await quick.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await quick.WaitForAsync<MatchEnded>(_ => true);
+        await harness.WaitUntilAsync(() => clock.WaitingTimers == 2);
+
+        clock.Advance(ClientConnection.CloseLimit);
+        await quick.Closed;
+        gate.Open();
+
+        await slow.WaitForAsync<MatchEnded>(_ => true);
     }
 
     /// <summary>A connection that fails in an unexpected way is dropped like any other.</summary>

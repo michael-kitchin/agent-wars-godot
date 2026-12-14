@@ -42,23 +42,38 @@ public static class TalkRound
 
         stop.ThrowIfCancellationRequested();
         using CancellationTokenSource round = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        // Read before any talk starts: one that gets its thread only after the round has ended could not read it from the disposed source.
+        CancellationToken token = round.Token;
+        ImmutableArray<(int Seat, Task<TalkResult> Task)> started = [.. talks.Select(job => (job.Seat.Number, Task.Run(() => RunOneAsync(job, token, stop))))];
+        return await CollectAsync(started, limit, time, round, stop).ConfigureAwait(false);
+    }
+
+    /// <summary>Waits for the talks of a round and collects their results.</summary>
+    /// <remarks>
+    /// <para>Purpose: The part of a round after its talks have started. It ends when every talk has ended, at the limit, or at a stop, whichever comes first, and cancels the round's source in each case, so a talk that is left behind always hears of it.</para>
+    /// <para>When to use: By <see cref="RunAsync"/>, and by a test that must know which talks have ended before the limit.</para>
+    /// <para>Expected outcome: The result of each talk that has ended, and a timed out one for each that has not.</para>
+    /// <para>Exceptions: An operation canceled exception when <paramref name="stop"/> is cancelled.</para>
+    /// </remarks>
+    /// <param name="started">The running talks by seat number. None of them throws.</param>
+    /// <param name="limit">How long the round may take.</param>
+    /// <param name="time">The clock that the limit runs on.</param>
+    /// <param name="round">The source of the token that the talks were given.</param>
+    /// <param name="stop">Stops the round.</param>
+    internal static async Task<ImmutableSortedDictionary<int, TalkResult>> CollectAsync(ImmutableArray<(int Seat, Task<TalkResult> Task)> started, TimeSpan limit, TimeProvider time, CancellationTokenSource round, CancellationToken stop)
+    {
         // A stop also ends the wait, so a call that ignores its token cannot hold the shutdown until the limit.
         using CancellationTokenSource wait = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        ImmutableArray<(int Seat, Task<TalkResult> Task)> started = [.. talks.Select(job => (job.Seat.Number, Task.Run(() => RunOneAsync(job, round.Token, stop))))];
         Task everyone = Task.WhenAll(started.Select(entry => entry.Task));
-        Task timeout = Task.Delay(limit, time, wait.Token);
-        Task first = await Task.WhenAny(everyone, timeout).ConfigureAwait(false);
+        Task first = await Task.WhenAny(everyone, Task.Delay(limit, time, wait.Token)).ConfigureAwait(false);
         await wait.CancelAsync().ConfigureAwait(false);
-        stop.ThrowIfCancellationRequested();
         ImmutableSortedDictionary<int, TalkResult> results = started.ToImmutableSortedDictionary(entry => entry.Seat, entry => entry.Task.IsCompletedSuccessfully ? entry.Task.Result : TalkResult.Silent(TalkSilence.TimedOut));
+        // Also at a stop: this can run before the stop has reached the round's own source, which the caller then disposes.
+        await round.CancelAsync().ConfigureAwait(false);
+        stop.ThrowIfCancellationRequested();
         if (!ReferenceEquals(first, everyone))
         {
-            GameLog.Info("A round of {0} talks reached its limit, and the seats that were not done count as timed out", talks.Length);
-            await round.CancelAsync().ConfigureAwait(false);
-            foreach (Task<TalkResult> late in started.Select(entry => entry.Task).Where(task => !task.IsCompleted))
-            {
-                _ = late.ContinueWith(static finished => finished.Exception, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
-            }
+            GameLog.Info("A round of {0} talks reached its limit, and the seats that were not done count as timed out", started.Length);
         }
 
         return results;

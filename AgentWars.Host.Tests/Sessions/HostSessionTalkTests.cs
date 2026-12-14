@@ -100,8 +100,7 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
             ordersPrompts.Enqueue(Text(request, ^1));
             return Task.FromResult(FakeModelCalls.Text(Orders));
         });
-        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true });
-        state = harness.Match.State;
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Prepare = opening => state = opening, Messages = true });
 
         await harness.WaitUntilAsync(() => ordersPrompts.Count >= 2);
 
@@ -146,8 +145,7 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
                 _ => Task.FromResult(FakeModelCalls.Text("I have nothing to say { today")),
             };
         });
-        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true });
-        state = harness.Match.State;
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Prepare = opening => state = opening, Messages = true });
         TestClient human = await harness.ConnectSeatedClientAsync(1);
 
         await harness.WaitUntilAsync(() => harness.Match.State.Seats[1].Memory.LastConsultationTurn == 1 && harness.Match.State.Seats[2].Memory.LastConsultationTurn == 1);
@@ -158,17 +156,16 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
         Assert.DoesNotContain(ordersPrompts, prompt => prompt.Contains("Greetings from 2.", StringComparison.Ordinal));
     }
 
-    /// <summary>A talk that never ends is cut off by the clock, and the seat still gets its orders call.</summary>
+    /// <summary>Talks that never end are cut off by the clock, and their seats still get their orders calls.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports the case of the round closing at its limit with a pending seat, under a clock moved by hand.</para>
+    /// <para>Purpose: Ports the case of the round closing at its limit with pending seats, under a clock moved by hand. The tests of <c>TalkRound</c> cover the seat that answered in time, because only they can tell when its answer has arrived.</para>
     /// <para>When to use: Part of the suite.</para>
-    /// <para>Expected outcome: Nothing asks for orders before the clock reaches the limit, and afterwards both seats do, with the other seat's message in the request.</para>
+    /// <para>Expected outcome: Nothing asks for orders before the clock reaches the limit, and afterwards both seats do.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public async Task ATalkThatNeverEndsIsCutOffByTheClock()
     {
-        MatchState? state = null;
         var clock = new ManualTimeProvider();
         int hanging = 0;
         ConcurrentQueue<string> ordersPrompts = [];
@@ -180,24 +177,18 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
                 return FakeModelCalls.Text(Orders);
             }
 
-            if (SeatOf(state!, request) == 3)
-            {
-                return Says(state!, 3, 2);
-            }
-
             Interlocked.Increment(ref hanging);
             await Task.Delay(Timeout.Infinite, token);
             return FakeModelCalls.Text("never");
         });
         await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true, Time = clock });
-        state = harness.Match.State;
-        await harness.WaitUntilAsync(() => Volatile.Read(ref hanging) == 1 && calls.Calls >= 2);
+        await harness.WaitUntilAsync(() => Volatile.Read(ref hanging) == 2 && clock.WaitingTimers > 0);
 
         Assert.Empty(ordersPrompts);
         clock.Advance(TalkRoundLimit);
         await harness.WaitUntilAsync(() => ordersPrompts.Count >= 2);
 
-        Assert.Contains(ordersPrompts, prompt => prompt.Contains("they said: \"Greetings from 3.\"", StringComparison.Ordinal));
+        Assert.Empty(harness.Match.State.Diplomacy.Messages);
     }
 
     /// <summary>The time a round has.</summary>
@@ -260,8 +251,7 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
             int seat = SeatOf(state!, request);
             return Says(state!, seat, seat == 2 ? 3 : 2);
         });
-        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true });
-        state = harness.Match.State;
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Prepare = opening => state = opening, Messages = true });
         TestClient human = await harness.ConnectSeatedClientAsync(1);
         AgentWars.Core.Views.MatchView opening = (await human.WaitForViewAsync(_ => true)).View;
         await harness.WaitUntilAsync(() => calls.Calls >= 2);
@@ -290,8 +280,7 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
         var calls = new FakeModelCalls((_, request, _) => Task.FromResult(IsTalk(request)
             ? FakeModelCalls.Text($$"""{"messages":[{"to":"{{state!.Seats[0].Code}}","text":"A word for the player."}],"stances":[]}""")
             : FakeModelCalls.Text(Orders)));
-        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true });
-        state = harness.Match.State;
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Prepare = opening => state = opening, Messages = true });
         TestClient human = await harness.ConnectSeatedClientAsync(1);
 
         MessagesUpdate arrived = await human.WaitForAsync<MessagesUpdate>(update => update.Messages.Any(line => line.Text == "A word for the player."));
@@ -358,15 +347,16 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
     public async Task AMessageConsultsASeatThatItsPolicyLeavesAlone()
     {
         const int Turns = 12;
-        ModelSessionHarness? running = null;
+        var running = new TaskCompletionSource<ModelSessionHarness>();
         ConcurrentQueue<(int Turn, bool Talk, string Prompt)> asked = [];
-        var calls = new FakeModelCalls((_, request, _) =>
+        var calls = new FakeModelCalls(async (_, request, _) =>
         {
-            asked.Enqueue((running!.Match.State.TurnNumber, IsTalk(request), Text(request, ^1)));
-            return Task.FromResult(FakeModelCalls.Text(IsTalk(request) ? """{"messages":[],"stances":[]}""" : Orders));
+            ModelSessionHarness asking = await running.Task;
+            asked.Enqueue((asking.Match.State.TurnNumber, IsTalk(request), Text(request, ^1)));
+            return FakeModelCalls.Text(IsTalk(request) ? """{"messages":[],"stances":[]}""" : Orders);
         });
         await using var harness = new ModelSessionHarness(maps.Map, "HA", calls, new ModelSessionSetup { Messages = true, Mode = ConsultMode.Events, TurnLimit = Turns, Prepare = MarchesAlone });
-        running = harness;
+        running.SetResult(harness);
         TestClient human = await harness.ConnectSeatedClientAsync(1);
         for (int turn = 1; turn < Turns; turn++)
         {
@@ -422,8 +412,7 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
             await gate.Task.WaitAsync(token);
             return Says(state!, SeatOf(state!, request), 1);
         });
-        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true });
-        state = harness.Match.State;
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Prepare = opening => state = opening, Messages = true });
         TestClient gone = await harness.ConnectSeatedClientAsync(1);
         await gone.WaitForViewAsync(_ => true);
         await harness.WaitUntilAsync(() => calls.Calls >= 2);
@@ -435,7 +424,8 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
         await back.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await back.WaitForViewAsync(update => update.View.TurnNumber == 2);
 
-        Assert.Equal(2, harness.Match.State.Diplomacy.Messages.Length);
+        // The talks of turn 2 can already be stored here.
+        Assert.Equal(2, harness.Match.State.Diplomacy.Messages.Count(message => message.TurnNumber == 1));
     }
 
     /// <summary>A scripted seat beside a seat led by a model takes no part in the talks.</summary>
@@ -448,7 +438,6 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
     [Fact]
     public async Task AScriptedSeatMakesNoModelCall()
     {
-        MatchState? state = null;
         ConcurrentQueue<string> systems = [];
         var calls = new FakeModelCalls((_, request, _) =>
         {
@@ -456,7 +445,7 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
             return Task.FromResult(FakeModelCalls.Text(IsTalk(request) ? """{"messages":[],"stances":[]}""" : Orders));
         });
         await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true, LedSeats = new HashSet<int> { 2 } });
-        state = harness.Match.State;
+        MatchState state = harness.Match.State;
         TestClient human = await harness.ConnectSeatedClientAsync(1);
         await harness.WaitUntilAsync(() => harness.Match.State.Seats[1].Memory.LastConsultationTurn == 1);
 

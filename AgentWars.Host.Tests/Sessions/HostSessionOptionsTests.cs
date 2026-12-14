@@ -284,8 +284,7 @@ public sealed class HostSessionOptionsTests(MapFixture maps) : IClassFixture<Map
             string toOne = state.Seats[0].Code.ToString();
             return FakeModelCalls.Text($$"""{"messages":[{"to":"{{toThree}}","text":"Between AIs."},{"to":"{{toOne}}","text":"To the human."}],"stances":[]}""");
         });
-        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true, HostSeat = 1 });
-        state = harness.Match.State;
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Prepare = opening => state = opening, Messages = true, HostSeat = 1 });
         TestClient host = await harness.ConnectSeatedClientAsync(1);
         await harness.WaitUntilAsync(() => Volatile.Read(ref held) == 1);
 
