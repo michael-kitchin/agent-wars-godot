@@ -85,3 +85,5 @@
 | Complete the plan | Agent (sonnet) | The Transport tab's lists that the host would refuse (at sea, or in a hex with no port) get a control tip with the host's own sentence | Electron only greys them, so a player cannot tell why |
 | Complete the plan | Agent (sonnet) | The slot landing button is a small minus that shows only while the slot holds a unit | Electron's cross glyph reads as a close control on the lit map |
 | Complete the plan | Agent (sonnet) | The callout with tabs is 240 px wide and the tab bar is a shared PopupTabBar | Electron allows 280 px; 240 fits the lists, and the build popup reuses the bar |
+| Complete the plan | Agent (sonnet) | The build queue changes have no move up or move down edit | Electron's single-hex popup has none, and the interface matches Electron |
+| Complete the plan | Agent (sonnet) | BuildQueueMessages is public so the popup shows the host's own no-production sentence | The model reads the sentence the host refuses with instead of copying it |
