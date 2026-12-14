@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using AgentWars.Core.Consultations;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Mercenaries;
@@ -27,7 +28,7 @@ public sealed class ExportedAiTurnTests
     /// <remarks>
     /// <para>Purpose: Compares units, control, rubble, fortifications, infrastructure, queues, progress, credits, hire orders, knockouts and the turn number, and every draw with its purpose.</para>
     /// <para>When to use: In every run.</para>
-    /// <para>Expected outcome: No difference in the turn tables, the cargo, the standing orders of the seats (a patrol's status and the orders of Neutral are left out, because the patrol's contact status and Neutral's holding orders differ in a few turns for reasons that are not operations), the notes, the losses, the contacts and the operation memory. Intel and the rest of the commander's own tables are compared on their own.</para>
+    /// <para>Expected outcome: No difference in the turn tables, the cargo, the standing orders of every owner, the notes, the losses, the contacts and the operation memory. Intel and the rest of the commander's own tables are compared on their own.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -101,6 +102,12 @@ public sealed class ExportedAiTurnTests
             humans[state.Seats.First(seat => seat.Kind == SeatKind.Human).Id] = new OrderSet { Moves = [.. humanMoves] };
         }
 
+        var random = new RememberingRandomSources(new SeededRandomSources());
+        if (ledSeats)
+        {
+            return PlayLed(map, start, names, step, gather, humans, random, label);
+        }
+
         (MatchState merged, List<(Owner Owner, OrderSet Orders)> sets) = OrderMerge.Merge(map, NeutralTransports.Prepare(map, state), humans);
         foreach (JsonElement row in gather.Json.GetProperty("orders").EnumerateArray())
         {
@@ -110,16 +117,43 @@ public sealed class ExportedAiTurnTests
         }
 
         List<SeatHireOrder> hires = HiresInOrder(merged, names, step.Before);
-        var random = new RememberingRandomSources(new SeededRandomSources());
-        HashSet<SeatId> led = ledSeats ? [.. merged.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => seat.Id)] : [];
-        TurnResult result = StrategicTurn.ResolveMerged(merged, map, sets, new HashSet<HexCell>(), random, new TurnExtras(hires, led));
-        MatchState after = result.State;
-        List<string> differences = AiComparison.Differences(label, map, after, names, step.After, ledSeats ? AiComparison.LedTurnTables : AiComparison.TurnTables);
-        if (ledSeats)
+        TurnResult result = StrategicTurn.ResolveMerged(merged, map, sets, new HashSet<HexCell>(), random, new TurnExtras(hires, ImmutableHashSet<SeatId>.Empty));
+        List<string> differences = AiComparison.Differences(label, map, result.State, names, step.After, AiComparison.TurnTables);
+        differences.AddRange(DrawDifferences(label, random, step.Json.GetProperty("draws")));
+        return (differences, result, state);
+    }
+
+    /// <summary>Plays one exported turn with every AI seat led.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gathers the complete orders of each AI seat from the state after its consultations, with the plan of the turn's successful consultation or none, and resolves the turn through the public entry point with those sets.</para>
+    /// <para>When to use: By <see cref="Play"/>.</para>
+    /// <para>Expected outcome: The differences of tables, facts and draws.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="start">The opening state.</param>
+    /// <param name="names">The seat names.</param>
+    /// <param name="step">The turn step.</param>
+    /// <param name="gather">The step that holds the orders.</param>
+    /// <param name="humans">The explicit orders of the human seats.</param>
+    /// <param name="random">The random sources, which remember each draw.</param>
+    /// <param name="label">The match and turn.</param>
+    private static (List<string> Differences, TurnResult Result, MatchState Before) PlayLed(GameMap map, MatchState start, string[] names, ExportedAiStep step, ExportedAiStep gather, Dictionary<SeatId, OrderSet> humans, RememberingRandomSources random, string label)
+    {
+        int turn = step.Json.GetProperty("turn").GetInt32();
+        MatchState state = AiStates.Build(map, start, names, gather.Before);
+        Dictionary<SeatId, OrderSet> orders = new(humans);
+        foreach (JsonElement row in gather.Json.GetProperty("orders").EnumerateArray())
         {
-            differences.AddRange(FactDifferences(label, merged, names, result.Facts, step.Json.GetProperty("facts")));
+            SeatId seat = CombatStates.OwnerOf(state, names, row[0].GetString()).Seat ?? throw new InvalidDataException("A gather names a seat.");
+            (state, OrderSet complete) = TurnOrders.Gather(map, state, seat, AiOrderSets.StoredPlan(ExportedAi.Match(step.Match), turn, row[0].GetString() ?? string.Empty));
+            orders[seat] = complete;
         }
 
+        HashSet<SeatId> led = [.. state.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => seat.Id)];
+        TurnResult result = StrategicTurn.Resolve(state, map, orders, random, led);
+        List<string> differences = AiComparison.Differences(label, map, result.State, names, step.After, AiComparison.LedTurnTables);
+        differences.AddRange(FactDifferences(label, state, names, result.Facts, step.Json.GetProperty("facts")));
         differences.AddRange(DrawDifferences(label, random, step.Json.GetProperty("draws")));
         return (differences, result, state);
     }

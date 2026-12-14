@@ -1,6 +1,7 @@
 using AgentWars.Core.Combat;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
 
@@ -85,7 +86,7 @@ internal static class AutomaticFire
         int least = kind == FireKind.March ? 1 : 0;
         HexCell? nearest = null;
         int nearestDistance = int.MaxValue;
-        foreach (MatchUnit enemy in context.Routes.Others)
+        foreach (MatchUnit enemy in context.Targets)
         {
             if (HexRange.Distance(unit.Cell, enemy.Cell) is { } distance && distance >= least && distance <= range && distance < nearestDistance)
             {
@@ -114,7 +115,7 @@ internal static class AutomaticFire
         HexCell? nearest = null;
         int nearestDistance = int.MaxValue;
         bool found = false;
-        foreach (MatchUnit enemy in context.Routes.Others)
+        foreach (MatchUnit enemy in context.Targets)
         {
             if (!HexRange.IsWithin(unit.Cell, enemy.Cell, CombatValues.AirStrikeRange)
                 || AirRules.CheckForOwner(context.Map, context.State, new AirStrike(unit.Id, enemy.Cell, StrikeTarget.Units)) is not null)
@@ -145,7 +146,18 @@ internal static class AutomaticFire
 /// <param name="Map">The map.</param>
 /// <param name="State">The state after the orders were refreshed.</param>
 /// <param name="Routes">The owner's routes, whose other units are the enemies it can see.</param>
-internal sealed record FireContext(GameMap Map, MatchState State, OrderRoutes Routes);
+/// <param name="Spared">The sides that the owner will not fire at by itself. A human seat and Neutral spare none.</param>
+internal sealed record FireContext(GameMap Map, MatchState State, OrderRoutes Routes, IReadOnlySet<SeatId> Spared)
+{
+    /// <summary>The units that automatic fire may choose.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaves out the units of the sides the owner spares, as the reference does for defend and en route fire and for the sweep.</para>
+    /// <para>When to use: By <see cref="AutomaticFire"/>.</para>
+    /// <para>Expected outcome: The visible units of other owners, in state order, without the spared sides.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IEnumerable<MatchUnit> Targets => Routes.Others.Where(unit => unit.Owner.Seat is not { } side || !Spared.Contains(side));
+}
 
 /// <summary>The lists that automatic fire fills.</summary>
 /// <remarks>

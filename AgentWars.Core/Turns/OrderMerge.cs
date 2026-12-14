@@ -28,14 +28,37 @@ internal static class OrderMerge
     /// <param name="map">The map being played.</param>
     /// <param name="state">The match, resolving.</param>
     /// <param name="explicitOrders">The explicit orders of each seat. A seat that sent none has no entry.</param>
-    public static (MatchState State, List<(Owner Owner, OrderSet Orders)> Orders) Merge(GameMap map, MatchState state, IReadOnlyDictionary<SeatId, OrderSet> explicitOrders)
+    public static (MatchState State, List<(Owner Owner, OrderSet Orders)> Orders) Merge(GameMap map, MatchState state, IReadOnlyDictionary<SeatId, OrderSet> explicitOrders) =>
+        Merge(map, state, explicitOrders, ImmutableHashSet<SeatId>.Empty);
+
+    /// <summary>Merges the orders of one turn when some seats send their complete orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: The orders of a seat that a model leads already hold what its standing orders give, and its standing orders were followed when they were gathered. So they are neither followed nor merged again, and their rows keep their order, because the dice are rolled in that order. Every other owner takes the path of the overload without complete seats.</para>
+    /// <para>When to use: By <see cref="StrategicTurn.Resolve(MatchState, GameMap, IReadOnlyDictionary{SeatId, OrderSet}, IRandomSources, IReadOnlySet{SeatId})"/>.</para>
+    /// <para>Expected outcome: The sets in resolution order. A complete seat with no entry has an empty set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map being played.</param>
+    /// <param name="state">The match, resolving.</param>
+    /// <param name="explicitOrders">The explicit orders of each seat, complete for the seats in <paramref name="completeSeats"/>.</param>
+    /// <param name="completeSeats">The seats whose orders are complete.</param>
+    public static (MatchState State, List<(Owner Owner, OrderSet Orders)> Orders) Merge(GameMap map, MatchState state, IReadOnlyDictionary<SeatId, OrderSet> explicitOrders, IReadOnlySet<SeatId> completeSeats)
     {
         GameLog.Debug("Merging the orders of {0} seats", explicitOrders.Count);
         MatchState current = state;
         List<(Owner Owner, OrderSet Orders)> sets = [];
         foreach (Owner owner in state.Seats.Where(seat => seat.IsActive).Select(seat => Owner.Of(seat.Id)).Append(Owner.Neutral))
         {
-            GeneratedOrders generated = StandingOrderActions.Generate(map, current, owner);
+            if (owner.Seat is { } complete && completeSeats.Contains(complete))
+            {
+                sets.Add((owner, explicitOrders.TryGetValue(complete, out OrderSet? whole) ? whole.Normalized() : OrderSet.Empty));
+                continue;
+            }
+
+            // The reference builds Neutral's orders only while Neutral has a unit, so a stale row of a unit that left Neutral stays.
+            GeneratedOrders generated = owner == Owner.Neutral && !current.Units.Any(unit => unit.Owner == Owner.Neutral)
+                ? new GeneratedOrders(current, OrderSet.Empty)
+                : StandingOrderActions.Generate(map, current, owner);
             current = generated.State;
             OrderSet explicitSet = owner.Seat is { } seat && explicitOrders.TryGetValue(seat, out OrderSet? sent) ? sent.Normalized() : OrderSet.Empty;
             HashSet<UnitId> owned = [.. current.Units.Where(unit => unit.Owner == owner).Select(unit => unit.Id)];

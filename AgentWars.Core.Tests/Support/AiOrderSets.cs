@@ -37,4 +37,46 @@ internal static class AiOrderSets
             AirDrops = [.. Rows(orders, "airDropOrders").Select(row => new AirDropOrder(AiStates.Unit(row, "unitId"), Cell(row, "targetH3Index")))],
         };
     }
+
+    /// <summary>Reads the plan that a successful consultation stored.</summary>
+    /// <remarks>
+    /// <para>Purpose: The answer of a consultation holds the seat's complete rows under the names the reply uses, and leaves a list out when it is empty.</para>
+    /// <para>When to use: By the tests that gather the orders of a seat.</para>
+    /// <para>Expected outcome: The order set of the answer.</para>
+    /// <para>Exceptions: <see cref="InvalidDataException"/> for a row that cannot be read.</para>
+    /// </remarks>
+    /// <param name="answer">The answer of the consultation.</param>
+    public static OrderSet PlanOf(JsonElement answer)
+    {
+        static IEnumerable<JsonElement> Rows(JsonElement answer, string name) => answer.TryGetProperty(name, out JsonElement rows) ? rows.EnumerateArray() : [];
+        return new OrderSet
+        {
+            Moves = [.. Rows(answer, "orders").Select(row => new UnitMove(AiStates.Unit(row, "unitId"), AiStates.Cell(row, "toH3Index")))],
+            RangedAttacks = [.. Rows(answer, "rangedAttacks").Select(row => new RangedAttack(AiStates.Unit(row, "unitId"), AiStates.Cell(row, "targetH3Index")))],
+            AirStrikes = [.. Rows(answer, "airStrikes").Select(row => new AirStrike(AiStates.Unit(row, "unitId"), AiStates.Cell(row, "targetH3Index"), RecordedOrderSets.TargetOf(AiStates.Text(row, "targetType"))))],
+            Ferries = [.. Rows(answer, "ferryOrders").Select(row => new FerryOrder(AiStates.Unit(row, "unitId"), AiStates.Cell(row, "destinationH3Index")))],
+            Boardings = [.. Rows(answer, "embarkOrders").Select(row => new BoardingOrder(AiStates.Unit(row, "unitId"), AiStates.Unit(row, "navalUnitId")))],
+            MissileLaunches = [.. Rows(answer, "missileLaunches").Select(row => new MissileLaunch(AiStates.Unit(row, "unitId"), AiStates.Cell(row, "targetH3Index")))],
+            AirDrops = [.. Rows(answer, "airDropOrders").Select(row => new AirDropOrder(AiStates.Unit(row, "unitId"), AiStates.Cell(row, "targetH3Index")))],
+        };
+    }
+
+    /// <summary>Finds the plan that a seat's consultation stored on a turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The orders of a seat are its last successful consultation of the turn, or none after a failed one.</para>
+    /// <para>When to use: By the tests that gather the orders of a seat.</para>
+    /// <para>Expected outcome: The order set of the answer, or null when no consultation of the turn succeeded.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="match">The match.</param>
+    /// <param name="turn">The turn.</param>
+    /// <param name="seat">The exported seat name.</param>
+    public static OrderSet? StoredPlan(ExportedAiMatch match, int turn, string seat)
+    {
+        JsonElement answer = match.Steps
+            .Where(candidate => candidate.Kind == "consult" && candidate.Json.GetProperty("turn").GetInt32() == turn && candidate.Json.GetProperty("seat").GetString() == seat)
+            .Select(candidate => candidate.Json.GetProperty("answer"))
+            .LastOrDefault(candidate => candidate.GetProperty("success").GetBoolean());
+        return answer.ValueKind == JsonValueKind.Object ? PlanOf(answer) : null;
+    }
 }

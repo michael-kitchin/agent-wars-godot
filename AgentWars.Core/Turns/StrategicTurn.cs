@@ -43,14 +43,14 @@ public static class StrategicTurn
 
     /// <summary>Resolves the turn and writes the memory of the seats that a model leads.</summary>
     /// <remarks>
-    /// <para>Purpose: The same resolution as the overload without led seats, and in addition each led seat that is still in the match gets the loss events, the loss notes of the turn and the new contacts in its memory, and the result carries the turn's facts.</para>
+    /// <para>Purpose: The same resolution as the overload without led seats, except that the entry of a led seat is its complete set and its standing orders are not followed again, and in addition each led seat that is still in the match gets the loss events, the loss notes of the turn and the new contacts in its memory, and the result carries the turn's facts.</para>
     /// <para>When to use: By the host, for a match that has a seat whose commander is a model.</para>
     /// <para>Expected outcome: The same state as the other overload apart from the memories of the led seats.</para>
     /// <para>Exceptions: <see cref="InvalidOperationException"/> when the match is not planning, as <see cref="TurnLifecycle.BeginResolution"/> says.</para>
     /// </remarks>
     /// <param name="state">The match, in planning.</param>
     /// <param name="map">The map being played.</param>
-    /// <param name="orders">The explicit orders of each seat. A seat that sent none has no entry.</param>
+    /// <param name="orders">The explicit orders of each seat. A seat that sent none has no entry. The entry of a led seat is its complete set from <see cref="Consultations.TurnOrders.Gather"/>, and the state is the one that came back with it.</param>
     /// <param name="random">The random sources.</param>
     /// <param name="ledSeats">The seats that a model leads.</param>
     public static TurnResult Resolve(MatchState state, GameMap map, IReadOnlyDictionary<SeatId, OrderSet> orders, IRandomSources random, IReadOnlySet<SeatId> ledSeats)
@@ -66,7 +66,7 @@ public static class StrategicTurn
         }
 
         MatchState prepared = NeutralTransports.Prepare(map, state);
-        (MatchState followed, List<(Owner Owner, OrderSet Orders)> merged) = OrderMerge.Merge(map, prepared, orders);
+        (MatchState followed, List<(Owner Owner, OrderSet Orders)> merged) = OrderMerge.Merge(map, prepared, orders, ledSeats);
         return ResolveMerged(followed, map, merged, new HashSet<HexCell>(), random, new TurnExtras(null, ledSeats));
     }
 

@@ -139,7 +139,7 @@ internal static class AiComparison
     /// </remarks>
     /// <param name="row">The row.</param>
     private static string OrderRow(StandingOrder order, Func<Owner, string> name) =>
-        $"{order.Unit}|{name(order.Owner)}|{StoredText.Of(order.Type)}|{(order.Type == StandingOrderType.Patrol ? "-" : StoredText.Of(order.Status))}|{order.Origin}|{order.CreatedTurn}|{order.Target?.ToString() ?? "-"}|{order.TargetUnit?.ToString() ?? "-"}|{order.MaxDistance?.ToString(CultureInfo.InvariantCulture) ?? "-"}|{order.AvoidsEnemies}|{order.EngagesEnRoute}|{string.Join(",", order.Waypoints)}";
+        $"{order.Unit}|{name(order.Owner)}|{StoredText.Of(order.Type)}|{StoredText.Of(order.Status)}|{order.Origin}|{order.CreatedTurn}|{order.Target?.ToString() ?? "-"}|{order.TargetUnit?.ToString() ?? "-"}|{order.MaxDistance?.ToString(CultureInfo.InvariantCulture) ?? "-"}|{order.AvoidsEnemies}|{order.EngagesEnRoute}|{string.Join(",", order.Waypoints)}";
 
     private static string Cut(string row) => row.Length <= 900 ? row : row[..900];
 
@@ -179,8 +179,8 @@ internal static class AiComparison
                 [.. wanted.Of("unit_transport_assignments").Select(row => $"{AiStates.Text(row, "land_unit_id")}|{AiStates.Text(row, "naval_unit_id")}")],
                 false),
             "standing_orders" => (
-                [.. state.StandingOrders.Values.Where(order => order.Owner != Owner.Neutral).Select(order => OrderRow(order, Name))],
-                [.. AiStates.StandingOrdersOf(map, state, names, wanted.Of("standing_orders")).Values.Where(order => order.Owner != Owner.Neutral).Select(order => OrderRow(order, Name))],
+                [.. state.StandingOrders.Values.Select(order => OrderRow(order, Name))],
+                [.. AiStates.StandingOrdersOf(map, state, names, wanted.Of("standing_orders")).Values.Select(order => OrderRow(order, Name))],
                 false),
             "control" => (
                 [.. state.Control.Select(pair => $"{pair.Key}|{Name(pair.Value)}")],
