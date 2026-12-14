@@ -140,6 +140,34 @@ public sealed class MessageFeedTests(MapFixture maps) : IClassFixture<MapFixture
         Assert.Equal(lines.Select(line => line.Item3), parts.SelectMany(part => part.Messages).Select(line => line.Text));
     }
 
+    /// <summary>A history is cut at the part size and not before.</summary>
+    /// <remarks>
+    /// <para>Purpose: The borders of a part are where an off-by-one would lose a line or send an empty part.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: A history of 1, 200, 201 or 400 lines is sent in parts of at most 200 lines, only the first marked as a restart, with no line lost or repeated and no empty part.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="count">The number of lines in the history.</param>
+    /// <param name="parts">The sizes of the parts that are expected.</param>
+    [Theory]
+    [InlineData(1, new[] { 1 })]
+    [InlineData(200, new[] { 200 })]
+    [InlineData(201, new[] { 200, 1 })]
+    [InlineData(400, new[] { 200, 200 })]
+    public async Task AHistoryIsCutAtThePartSizeAndNotBefore(int count, int[] parts)
+    {
+        (int, int, string)[] lines = [.. Enumerable.Range(0, count).Select(index => (3, 1, $"line {index:D3}"))];
+        await using var harness = new SessionTestHarness(maps.Map, "HHA", prepare: Seeded(lines));
+        TestClient first = await harness.ConnectSeatedClientAsync(1);
+        await BarrierAsync(first);
+
+        MessagesUpdate[] sent = Updates(first);
+
+        Assert.Equal(parts, sent.Select(part => part.Messages.Length));
+        Assert.Equal(parts.Select((_, index) => index == 0), sent.Select(part => part.IsRestart));
+        Assert.Equal(lines.Select(line => line.Item3), sent.SelectMany(part => part.Messages).Select(line => line.Text));
+    }
+
     /// <summary>A seat that is reclaimed starts again from the whole history.</summary>
     /// <remarks>
     /// <para>Purpose: Proves that a dropped client is forgotten, so the next one to hold the seat gets everything.</para>

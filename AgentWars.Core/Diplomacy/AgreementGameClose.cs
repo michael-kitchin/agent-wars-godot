@@ -43,7 +43,17 @@ public static class AgreementGameClose
         ArgumentNullException.ThrowIfNull(diplomacy);
         ArgumentNullException.ThrowIfNull(agreement);
         GameLog.Debug("The game ends agreement {0} on turn {1}", agreement.Id, turnNumber);
-        var update = new AgreementUpdate(agreement.Id, agreement.Terms, agreement.Zone, Math.Min(agreement.EndTurn, turnNumber), AgreementStatus.Ended, agreement.Intent, Reason(cause), turnNumber);
+        var update = new AgreementUpdate
+        {
+            Id = agreement.Id,
+            Terms = agreement.Terms,
+            Zone = agreement.Zone,
+            EndTurn = Math.Min(agreement.EndTurn, turnNumber),
+            Status = AgreementStatus.Ended,
+            Intent = agreement.Intent,
+            Reason = Reason(cause),
+            TurnNumber = turnNumber,
+        };
         AgreementUpdateResult? result = AgreementRecords.Update(diplomacy, update);
         return result is { Changed: true } ? (result.Diplomacy, true) : (diplomacy, false);
     }

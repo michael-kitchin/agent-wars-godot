@@ -1,6 +1,7 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json;
 using AgentWars.Core.Diplomacy;
+using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -115,8 +116,9 @@ internal sealed class AgreementLimitNoteConfig : IConfigGroup
 
             return entries.Count > 0 ? new AgreementLimitNote(seat, turn, [.. entries]) : null;
         }
-        catch (JsonException)
+        catch (JsonException exception)
         {
+            GameLog.Error(exception, "A stored note about agreement limits is not valid JSON, so it is left out");
             return null;
         }
     }

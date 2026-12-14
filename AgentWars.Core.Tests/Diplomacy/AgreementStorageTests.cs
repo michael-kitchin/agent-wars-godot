@@ -140,6 +140,42 @@ public sealed class AgreementStorageTests
         Assert.Equal(state.Diplomacy.LimitNotes[0].Entries, note.Entries);
     }
 
+    /// <summary>A smaller state written over a larger one leaves nothing of the larger in the file.</summary>
+    /// <remarks>
+    /// <para>Purpose: The file is replaced whole after each turn, so agreements that closed and notes that were cleared must not come back when the match is read.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: No agreement and no note is read after the second write, and the options of the second state are the ones stored.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void ASmallerStateWrittenOverALargerOneLeavesNoAgreementOrNote()
+    {
+        GameMap map = StoredStates.Map("western_europe");
+        MatchState talk = DiplomacyMatches.Match(SeatKind.Human, SeatKind.Ai, SeatKind.Ai, SeatKind.Ai) with { Diplomacy = StoredStates.Talk() };
+        MatchState quiet = talk with
+        {
+            Diplomacy = MatchDiplomacy.Empty,
+            Settings = talk.Settings with { Diplomacy = talk.Settings.Diplomacy with { AiMessages = !talk.Settings.Diplomacy.AiMessages } },
+        };
+        using var folder = new TemporaryFolder();
+        string path;
+        using (MatchFile file = MatchFile.Create(folder.Path, TimeProvider.System))
+        {
+            path = file.FilePath;
+            MatchTables.Initialize(file, map);
+            MatchTables.Replace(file, map, talk);
+            MatchTables.Replace(file, map, quiet);
+        }
+
+        MatchState read = MatchStateReader.Read(path, map);
+
+        Assert.NotEmpty(talk.Diplomacy.Agreements);
+        Assert.NotEmpty(talk.Diplomacy.LimitNotes);
+        Assert.Empty(read.Diplomacy.Agreements);
+        Assert.Empty(read.Diplomacy.LimitNotes);
+        Assert.Equal(quiet.Settings.Diplomacy.AiMessages, read.Settings.Diplomacy.AiMessages);
+    }
+
     /// <summary>A damaged zone in the file reads as empty.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the bad-zone half of the list case.</para>

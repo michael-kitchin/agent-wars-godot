@@ -298,7 +298,18 @@ public static class AgreementRecording
             }
 
             AgreementStatus status = existing.Status == AgreementStatus.Active && entry.Status == AgreementStatus.Proposed ? existing.Status : entry.Status;
-            AgreementUpdateResult? written = AgreementRecords.Update(_diplomacy, new AgreementUpdate(existing.Id, entry.Terms, zone, last, status, entry.Intent, entry.Reason, Turn));
+            var update = new AgreementUpdate
+            {
+                Id = existing.Id,
+                Terms = entry.Terms,
+                Zone = zone,
+                EndTurn = last,
+                Status = status,
+                Intent = entry.Intent,
+                Reason = entry.Reason,
+                TurnNumber = Turn,
+            };
+            AgreementUpdateResult? written = AgreementRecords.Update(_diplomacy, update);
             if (written is null)
             {
                 return false;

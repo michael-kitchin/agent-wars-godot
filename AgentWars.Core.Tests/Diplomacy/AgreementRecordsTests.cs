@@ -94,7 +94,7 @@ public sealed class AgreementRecordsTests
     public void AnUpdateWritesOnlyWhenAFieldDiffers()
     {
         (MatchDiplomacy d, SideAgreement row) = AgreementRecords.Insert(MatchDiplomacy.Empty, Draft(A, B) with { Status = AgreementStatus.Proposed });
-        var fields = new AgreementUpdate(row.Id, row.Terms, row.Zone, row.EndTurn, row.Status, row.Intent, row.Reason, 5);
+        var fields = new AgreementUpdate { Id = row.Id, Terms = row.Terms, Zone = row.Zone, EndTurn = row.EndTurn, Status = row.Status, Intent = row.Intent, Reason = row.Reason, TurnNumber = 5 };
 
         AgreementUpdateResult same = AgreementRecords.Update(d, fields)!;
         Assert.False(same.Changed);

@@ -35,11 +35,11 @@ public sealed class SeveralHumansTalkTests
     /// <remarks>
     /// <para>Purpose: Two humans and two AI seats: the talk of one AI may reach both humans and not the other AI.</para>
     /// <para>When to use: Part of the suite.</para>
-    /// <para>Expected outcome: The talk prompt names two addressable seats and no single partner. The messages to the humans are stored, in order, and the one to the AI is not.</para>
+    /// <para>Expected outcome: The talk prompt names two addressable seats, and its system text says that they are the only sides. The messages to the humans are stored, in order, and the one to the AI is not.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void WithAiMessagesOffAnAiWritesOnlyToHumansAndNamesNoSinglePartner()
+    public void WithAiMessagesOffAnAiWritesOnlyToHumansAndNamesThem()
     {
         GameMap map = StoredStates.Map("western_europe");
         MatchState state = DiplomacyMatches.With(DiplomacyMatches.Match(SeatKind.Human, SeatKind.Human, SeatKind.Ai, SeatKind.Ai), new DiplomacySettings { AiMessages = false });
@@ -48,7 +48,8 @@ public sealed class SeveralHumansTalkTests
         TalkStored stored = TalkResults.Store(map, state, 1, ImmutableSortedDictionary<int, TalkResult>.Empty.Add(3, Says((2, "To two."), (4, "To the AI."), (1, "To one."))), new ListedSources([]));
 
         Assert.Equal([1, 2], read.Addressable.Select(seat => seat.Number));
-        Assert.Null(read.Input.MessagePartner);
+        string named = string.Join(", ", state.Seats.Take(2).Select(seat => $"{seat.Home.DisplayName} ({seat.Code})"));
+        Assert.Contains($"- Send one short message to each of these sides: {named}. In this match, those are the only sides you can exchange messages with.", TalkSystemText.Build(read.Input), StringComparison.Ordinal);
         Assert.Equal(["To two.", "To one."], stored.Sent[3].Select(message => message.Text));
     }
 
@@ -68,7 +69,7 @@ public sealed class SeveralHumansTalkTests
         TalkPromptRead read = TalkPromptReader.Read(map, state, new SeatId(2));
 
         Assert.Equal([1], read.Addressable.Select(seat => seat.Number));
-        Assert.Equal(state.Seats[0].Code.ToString(), read.Input.MessagePartner?.Code);
+        Assert.Equal([state.Seats[0].Code.ToString()], read.Input.MessagePartners.Select(partner => partner.Code));
     }
 
     /// <summary>A human who is out is never spoken to, and the others still are.</summary>

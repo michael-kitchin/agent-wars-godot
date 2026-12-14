@@ -18,7 +18,7 @@ public static class TalkSystemText
     /// <remarks>
     /// <para>Purpose: Says what the talk step is for, where messages come from, what the seat may do, and the shape of the reply.</para>
     /// <para>When to use: Once for each talk.</para>
-    /// <para>Expected outcome: The text. The agreements part appears only when a kind may be recorded, and a single partner replaces "each other side".</para>
+    /// <para>Expected outcome: The text. The agreements part appears only when a kind may be recorded, and the partners are named when the seat may not write to every side.</para>
     /// <para>Exceptions: An argument null exception when the input is null.</para>
     /// </remarks>
     /// <param name="input">The prompt input.</param>
@@ -39,9 +39,7 @@ public static class TalkSystemText
         string unavailableLine = unavailable is null ? string.Empty : $"\n- {unavailable}";
         string sameMessages = offered ? "the same messages and your agreements" : "the same messages";
         string replyRules = offered ? DiplomacyRuleText.ReplyRules(kinds) : "Use the side codes from the Sides table. Either list may be empty.";
-        string sendBullet = input.MessagePartner is { } partner
-            ? $"Send one short message to {partner.Label} ({partner.Code}). In this match, that is the only side you can exchange messages with. A message is one or two sentences, at most {HumanDrafts.MaxChars} characters. Longer text is cut off."
-            : $"Send one short message to each other side. A message is one or two sentences, at most {HumanDrafts.MaxChars} characters. Longer text is cut off.";
+        string sendBullet = SendBullet(input.MessagePartners);
         string stances = string.Join(", ", StanceNames.All.Select(StanceNames.Of));
         string stanceEnum = string.Join('|', StanceNames.All.Select(StanceNames.Of));
         int max = RelationshipScores.Max;
@@ -58,6 +56,26 @@ public static class TalkSystemText
             + $"- Set how you regard each side. A stance is your private view of one side: {stances}. With each stance give trust, from 0 to {max}, for how far you believe what that side tells you, and threat, from 0 to {max}, for how dangerous that side is to you now. No other commander is told your stance, trust, or threat. Base all three on what a side has done to you, as the loss lines in Recent Turn Notes and the Record column show, more than on what it says. Give a stance only for a side whose stance you want to set or change, with a reason of one short sentence.{unavailableLine}\n"
             + $"{agreementsBlock}\n"
             + $"Reply with one JSON object and nothing else:\n{replyShape}\n{replyRules}";
+    }
+
+    /// <summary>Writes the bullet about sending messages.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the commander whom it may write to and how long a message may be.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: With no partners every other side is meant. With one, the reference's words for its one human. With more, a wording of this port, because the reference has no such match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="partners">The only sides it may write to, or none when it may write to every side.</param>
+    private static string SendBullet(ImmutableArray<TalkPartner> partners)
+    {
+        string length = $"A message is one or two sentences, at most {HumanDrafts.MaxChars} characters. Longer text is cut off.";
+        string names = string.Join(", ", partners.Select(partner => $"{partner.Label} ({partner.Code})"));
+        return partners.Length switch
+        {
+            0 => $"Send one short message to each other side. {length}",
+            1 => $"Send one short message to {names}. In this match, that is the only side you can exchange messages with. {length}",
+            _ => $"Send one short message to each of these sides: {names}. In this match, those are the only sides you can exchange messages with. {length}",
+        };
     }
 
     /// <summary>Writes lines as a bullet list.</summary>

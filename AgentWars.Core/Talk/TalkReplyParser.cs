@@ -140,6 +140,8 @@ public static class TalkReplyParser
         }
         catch (JsonException)
         {
+            // The text of the exception can hold a piece of the reply, so a stand-in is logged.
+            GameLog.Error(new JsonException("The text is not valid JSON."), "A talk reply could not be read");
             return null;
         }
     }
@@ -230,7 +232,7 @@ public static class TalkReplyParser
         AgreementIntent? intent = AgreementNames.TryParseIntent(JsValues.Text(row["intent"]));
         string terms = Clean(row["terms"], AgreementLimits.TermsMaxChars);
         double? endTurn = JsValues.Number(row["endTurn"]);
-        if (with is not { } partner || partner == own || kind is not { } named || status is not { } state || intent is not { } plan || terms.Length == 0 || endTurn is not { } turn || Math.Floor(turn) != turn)
+        if (with is not { } partner || partner == own || kind is not { } named || status is not { } state || intent is not { } plan || terms.Length == 0 || endTurn is not { } turn || !double.IsInteger(turn))
         {
             return null;
         }
@@ -261,7 +263,19 @@ public static class TalkReplyParser
             seen.Add((int)id);
         }
 
-        return new OfferedAgreement((int)id, partner, named, terms, zone, against, (int)Math.Clamp(turn, int.MinValue, int.MaxValue), state, plan, Clean(row["reason"], ReasonMaxChars));
+        return new OfferedAgreement
+        {
+            Id = (int)id,
+            With = partner,
+            Kind = named,
+            Terms = terms,
+            ZoneCodes = zone,
+            Against = against,
+            EndTurn = (int)Math.Clamp(turn, int.MinValue, int.MaxValue),
+            Status = state,
+            Intent = plan,
+            Reason = Clean(row["reason"], ReasonMaxChars),
+        };
     }
 
     /// <summary>Reads the codes of a zone.</summary>

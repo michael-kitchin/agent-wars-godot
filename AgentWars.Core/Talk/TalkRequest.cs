@@ -62,7 +62,7 @@ public static class TalkRequest
         catch (Exception exception)
 #pragma warning restore CA1031
         {
-            GameLog.Info("The talk of {0} failed with {1}", prompt.Seat, exception.GetType().Name);
+            GameLog.Error(new InvalidOperationException(exception.GetType().Name), "The talk of {0} failed", prompt.Seat);
             result = TalkResult.Silent(TalkSilence.Failed, usage.Cost);
         }
 

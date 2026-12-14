@@ -106,7 +106,18 @@ internal sealed class RecordingTalk
     /// <para>Expected outcome: An entry that each test changes with <c>with</c>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static OfferedAgreement Entry() => new(0, Other, AgreementKind.NonAggression, "No strikes.", [], null, 8, AgreementStatus.Active, AgreementIntent.Keep, "Quiet.");
+    public static OfferedAgreement Entry() => new()
+    {
+        Id = 0,
+        With = Other,
+        Kind = AgreementKind.NonAggression,
+        Terms = "No strikes.",
+        ZoneCodes = [],
+        EndTurn = 8,
+        Status = AgreementStatus.Active,
+        Intent = AgreementIntent.Keep,
+        Reason = "Quiet.",
+    };
 
     /// <summary>Builds entries that differ only in their terms.</summary>
     /// <remarks>

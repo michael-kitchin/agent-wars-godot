@@ -186,6 +186,27 @@ public sealed class CampaignLiftLaunchTests
         Assert.Null(CampaignLiftLaunch.ForSeat(arranged.View, [], everyGroundUnit));
     }
 
+    /// <summary>An engine target that belongs to a pact partner gets no lift, and a commander target does.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports both pact cases of the reference: a city that the partner holds, and one that the seat knows only as the home of the partner.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: No lift for the engine and one for the commander, in both cases.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="held">True when the partner holds the city.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void APactPartnersCityGetsALiftOnlyWhenTheCommanderChoseIt(bool held)
+    {
+        LiftArrangement pact = LiftArrangement.Build().WithPactOverUnseenCity();
+        Assert.DoesNotContain(pact.View.Perspective.Explored, cell => cell == pact.City);
+        pact = held ? pact with { State = pact.State with { Control = pact.State.Control.SetItem(pact.City, Owner.Of(pact.Enemy)) } } : pact;
+
+        Assert.Null(Launch(pact.WithCampaign()));
+        Assert.NotNull(Launch(pact.WithCampaign(CampaignSource.Commander)));
+    }
+
     /// <summary>Asks for a campaign lift with no operations active and nothing withheld.</summary>
     /// <remarks>
     /// <para>Purpose: Most cases only need the launch result for the plain arrangement.</para>

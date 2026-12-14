@@ -89,7 +89,7 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
         catch (Exception exception)
 #pragma warning restore CA1031
         {
-            GameLog.Info("The talk prompt of {0} could not be built: {1}", seat, exception.GetType().Name);
+            GameLog.Error(exception, "The talk prompt of {0} could not be built", seat);
             return TalkResult.Silent(TalkSilence.Failed);
         }
 

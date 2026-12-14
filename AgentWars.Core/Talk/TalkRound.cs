@@ -42,7 +42,8 @@ public static class TalkRound
 
         stop.ThrowIfCancellationRequested();
         using CancellationTokenSource round = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        using var wait = new CancellationTokenSource();
+        // A stop also ends the wait, so a call that ignores its token cannot hold the shutdown until the limit.
+        using CancellationTokenSource wait = CancellationTokenSource.CreateLinkedTokenSource(stop);
         ImmutableArray<(int Seat, Task<TalkResult> Task)> started = [.. talks.Select(job => (job.Seat.Number, Task.Run(() => RunOneAsync(job, round.Token, stop))))];
         Task everyone = Task.WhenAll(started.Select(entry => entry.Task));
         Task timeout = Task.Delay(limit, time, wait.Token);
@@ -87,7 +88,8 @@ public static class TalkRound
         catch (Exception exception)
 #pragma warning restore CA1031
         {
-            GameLog.Info("The talk of {0} threw {1}", job.Seat, exception.GetType().Name);
+            // The text of an exception from a call can hold a piece of the reply, so a stand-in names only its type.
+            GameLog.Error(new InvalidOperationException(exception.GetType().Name), "The talk of {0} threw", job.Seat);
             return TalkResult.Silent(TalkSilence.Failed);
         }
     }

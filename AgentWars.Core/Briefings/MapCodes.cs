@@ -121,6 +121,16 @@ public sealed class MapCodes
     public string Code(HexCell cell) =>
         _codes.TryGetValue(cell, out string? code) ? code : throw new InvalidOperationException("hex-code-translator: no code for H3 in active context (mode=strategic)");
 
+    /// <summary>Gives the code of a hex that may not be on the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a caller leave out an unknown hex without catching an exception.</para>
+    /// <para>When to use: When the hex comes from a stored record.</para>
+    /// <para>Expected outcome: Two characters, or null for a hex that is not on the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    public string? TryCode(HexCell cell) => _codes.GetValueOrDefault(cell);
+
     /// <summary>Tells whether text has the shape of a code.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's <c>HEX_CODE_PATTERN</c>, <c>^[A-Z0-9]{2}$</c>. A regular expression in .NET lets a final newline pass, and JavaScript's does not, so the check is written out.</para>

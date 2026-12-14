@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -149,8 +150,9 @@ internal sealed class SideAgreementsTable : IMatchTable
                 return [.. parsed.Select(HexCell.Parse)];
             }
         }
-        catch (JsonException)
+        catch (JsonException exception)
         {
+            GameLog.Error(exception, "A stored zone is not valid JSON, so the agreement loads without one");
             return [];
         }
 

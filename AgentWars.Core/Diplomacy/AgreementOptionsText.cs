@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AgentWars.Core.Logging;
 using AgentWars.Core.Text;
 
 namespace AgentWars.Core.Diplomacy;
@@ -60,8 +61,9 @@ public static class AgreementOptionsText
             using JsonDocument document = JsonDocument.Parse(raw);
             return Read(document.RootElement.Clone(), AgreementAllowance.Unlimited);
         }
-        catch (JsonException)
+        catch (JsonException exception)
         {
+            GameLog.Error(exception, "The stored options for agreements are not valid JSON, so nothing is limited");
             return UnlimitedOptions;
         }
     }

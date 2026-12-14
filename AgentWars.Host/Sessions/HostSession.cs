@@ -5,7 +5,6 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Movement;
-using AgentWars.Core.Orders;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -170,6 +169,15 @@ public sealed class HostSession
     /// </remarks>
     private readonly ObserverRequests _observerRequests;
 
+    /// <summary>Answers the edits and the Ready of players, and commits the plans of commanders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the checks of both out of the loop.</para>
+    /// <para>When to use: Only the loop calls it, with the commitments of the turn.</para>
+    /// <para>Expected outcome: A rejection or null for each request.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly SeatRequests _seatRequests;
+
     /// <summary>Answers the requests that write and cancel messages.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the checks of those requests out of the loop.</para>
@@ -231,6 +239,7 @@ public sealed class HostSession
         _optionRequests = new OptionRequests(match, options.HostSeat);
         _broadcast = new SessionBroadcast(match, _claims, _observers, _optionRequests);
         _observerRequests = new ObserverRequests(match, _observers, _broadcast);
+        _seatRequests = new SeatRequests(match);
         _messageRequests = new MessageRequests(match);
         _feed = new MessageFeed(match, _claims, _observers);
     }
@@ -441,7 +450,7 @@ public sealed class HostSession
                 await DropAsync(dropped.Client).ConfigureAwait(false);
                 break;
             case ConsultationSettled settled:
-                CommitCommanderPlan(settled);
+                _seatRequests.CommitPlan(settled, _commitments);
                 SendViews();
                 break;
             case TalkRoundSettled talked:
@@ -478,25 +487,6 @@ public sealed class HostSession
         await client.DisposeAsync().ConfigureAwait(false);
     }
 
-    /// <summary>Commits an AI seat's plan after checking it row by row.</summary>
-    /// <remarks>
-    /// <para>Purpose: Bad edits and bad moves are dropped one by one and logged, so a faulty commander cannot stop the match or spoil its good rows. A plan for an old turn, for a seat that is out or for a seat that has committed is ignored.</para>
-    /// <para>When to use: When a consultation settles, including one that failed and is already empty.</para>
-    /// <para>Expected outcome: The seat is Ready with its legal moves, and its legal edits are in the state.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="settled">The commander's answer.</param>
-    private void CommitCommanderPlan(ConsultationSettled settled)
-    {
-        if (settled.TurnNumber != _match.State.TurnNumber || !_match.IsActive(settled.Seat) || _commitments.HasCommitted(settled.Seat))
-        {
-            GameLog.Trace("Ignored a late plan of {0} for turn {1}", settled.Seat, settled.TurnNumber);
-            return;
-        }
-
-        _commitments.Commit(settled.Seat, settled.Model is { } model ? _match.ApplyAiPlan(settled.Seat, model) : _match.ApplyAiPlan(settled.Seat, settled.Plan.Edits, settled.Plan.Orders));
-    }
-
     /// <summary>Handles one request from a client.</summary>
     /// <remarks>
     /// <para>Purpose: Decides the seat from the connection, then claims, edits, commits or withdraws.</para>
@@ -511,18 +501,19 @@ public sealed class HostSession
         MatchState before = _match.State;
         RequestRejected? rejection = (request, _claims.SeatOf(client)) switch
         {
-            (ObserveRequest observe, _) => _observerRequests.Observe(client, observe, AnyHumanPlays(), Statuses()),
+            (ObserveRequest observe, _) => _observerRequests.Observe(client, observe, AnyHumanPlays(), _claims.Statuses(_commitments)),
             (EditRequest, _) when _observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer gives no orders."),
+            (StageMessageRequest or CancelMessageRequest, _) when _observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer writes no messages."),
             (ReadyRequest ready, _) when _observers.Contains(client) => _observerRequests.Ask(client, ready.TurnNumber, true),
             (UnreadyRequest unready, _) when _observers.Contains(client) => _observerRequests.Ask(client, unready.TurnNumber, false),
             (ChangeOptionsRequest change, var held) => _optionRequests.Change(held, change),
             (ClaimSeatRequest claim, _) => _claims.TryClaim(client, claim.Seat) is { } reason ? new RequestRejected(reason, $"{claim.Seat} cannot be claimed.") : null,
             (_, null) => new RequestRejected(RejectionReason.NoSeat, "Claim a seat first."),
-            (EditRequest edit, { } seat) => Edit(seat, edit),
-            (ReadyRequest ready, { } seat) => Commit(seat, ready),
-            (UnreadyRequest unready, { } seat) => Withdraw(seat, unready),
-            (StageMessageRequest stage, { } seat) => _messageRequests.Stage(seat, stage, IsReady(seat)),
-            (CancelMessageRequest cancel, { } seat) => _messageRequests.Cancel(seat, cancel, IsReady(seat)),
+            (EditRequest edit, { } seat) => _seatRequests.Edit(seat, edit, _commitments),
+            (ReadyRequest ready, { } seat) => _seatRequests.Commit(seat, ready, _commitments),
+            (UnreadyRequest unready, { } seat) => _seatRequests.Withdraw(seat, unready, _commitments),
+            (StageMessageRequest stage, { } seat) => _messageRequests.Stage(seat, stage, _seatRequests.IsReady(seat, _commitments)),
+            (CancelMessageRequest cancel, { } seat) => _messageRequests.Cancel(seat, cancel, _seatRequests.IsReady(seat, _commitments)),
             _ => throw new InvalidOperationException($"Unknown request {request.GetType().Name}."),
         };
         if (rejection is not null)
@@ -532,7 +523,7 @@ public sealed class HostSession
             if (!ReferenceEquals(before, _match.State) && _claims.SeatOf(client) is { } partlyApplied)
             {
                 // A queue edit keeps the entries that fit and refuses the rest, so the seat must see the queue it now has.
-                client.Send(_broadcast.SeatView(partlyApplied, Statuses()));
+                client.Send(_broadcast.SeatView(partlyApplied, _claims.Statuses(_commitments)));
             }
 
             return;
@@ -541,115 +532,12 @@ public sealed class HostSession
         if ((request is EditRequest { Edit: not DismissMercenaryEdit } || MessageRequests.IsMessageRequest(request)) && _claims.SeatOf(client) is { } editor)
         {
             // Only a dismissal changes what other seats may see, so any other edit answers its own seat alone.
-            client.Send(_broadcast.SeatView(editor, Statuses()));
+            client.Send(_broadcast.SeatView(editor, _claims.Statuses(_commitments)));
             return;
         }
 
         SendViews();
     }
-
-    /// <summary>Tells whether a seat that is in the match is Ready.</summary>
-    /// <remarks>
-    /// <para>Purpose: A seat that is out can commit empty orders, so its Ready does not count where a Ready player must not change anything.</para>
-    /// <para>When to use: Before a message request is answered.</para>
-    /// <para>Expected outcome: True for an active seat with committed orders.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="seat">The seat.</param>
-    private bool IsReady(SeatId seat) => _match.IsActive(seat) && _commitments.HasCommitted(seat);
-
-    /// <summary>Applies a ready request.</summary>
-    /// <remarks>
-    /// <para>Purpose: Checks the turn and the orders, then commits them in place of any earlier ones. A bad order or two orders of a kind for one unit refuse the whole Ready, so the player can fix it.</para>
-    /// <para>When to use: Called by <see cref="HandleRequest"/>.</para>
-    /// <para>Expected outcome: Null when the orders are committed, or the rejection to send. A rejection leaves earlier moves in place. A seat that is out commits nothing and is never waited for.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="seat">The seat of the connection.</param>
-    /// <param name="ready">The request.</param>
-    private RequestRejected? Commit(SeatId seat, ReadyRequest ready)
-    {
-        if (ready.TurnNumber != _match.State.TurnNumber)
-        {
-            return new RequestRejected(RejectionReason.StaleTurn, "That is not the current turn.");
-        }
-
-        if (ready.Orders is null)
-        {
-            return new RequestRejected(RejectionReason.InvalidOrders, "The orders are missing.");
-        }
-
-        OrderSet orders = ready.Orders.Normalized();
-        if (!_match.IsActive(seat))
-        {
-            _commitments.Commit(seat, OrderSet.Empty);
-            return null;
-        }
-
-        if (_match.FindOrderProblem(seat, orders) is { } problem)
-        {
-            return new RequestRejected(RejectionReason.InvalidOrders, problem);
-        }
-
-        _commitments.Commit(seat, orders);
-        return null;
-    }
-
-    /// <summary>Applies an edit request.</summary>
-    /// <remarks>
-    /// <para>Purpose: Checks the turn and that the seat is not Ready, then applies the edit to the state. Only the edit rules decide whether it is legal.</para>
-    /// <para>When to use: Called by <see cref="HandleRequest"/>.</para>
-    /// <para>Expected outcome: Null when the edit was applied in full, or the rejection to send with the reason text. A rejection changes nothing, except that a queue edit keeps the entries that fit.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="seat">The seat of the connection.</param>
-    /// <param name="edit">The request.</param>
-    private RequestRejected? Edit(SeatId seat, EditRequest edit)
-    {
-        if (edit.TurnNumber != _match.State.TurnNumber)
-        {
-            return new RequestRejected(RejectionReason.StaleTurn, "That is not the current turn.");
-        }
-
-        if (_commitments.HasCommitted(seat))
-        {
-            return new RequestRejected(RejectionReason.SeatReady, "Withdraw your Ready before you edit.");
-        }
-
-        string? refusal = _match.ApplyEdit(seat, edit.Edit);
-        return refusal is null ? null : new RequestRejected(RejectionReason.InvalidEdit, refusal);
-    }
-
-    /// <summary>Applies an unready request.</summary>
-    /// <remarks>
-    /// <para>Purpose: Checks the turn, then withdraws the seat's moves.</para>
-    /// <para>When to use: Called by <see cref="HandleRequest"/>.</para>
-    /// <para>Expected outcome: Null when the seat has no commitment any more, even if it had none before, or the rejection to send.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="seat">The seat of the connection.</param>
-    /// <param name="unready">The request.</param>
-    private RequestRejected? Withdraw(SeatId seat, UnreadyRequest unready)
-    {
-        if (unready.TurnNumber != _match.State.TurnNumber)
-        {
-            return new RequestRejected(RejectionReason.StaleTurn, "That is not the current turn.");
-        }
-
-        _commitments.Withdraw(seat);
-        return null;
-    }
-
-    /// <summary>Lists the public status of every seat.</summary>
-    /// <remarks>
-    /// <para>Purpose: Tells every client who is vacant, planning or Ready. A seat's kind comes from the seat list and never from the state.</para>
-    /// <para>When to use: When a view is sent.</para>
-    /// <para>Expected outcome: One status for each seat, in seat order.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private ImmutableArray<SeatStatus> Statuses() =>
-        [.. _seats.Seats.Select(seat => new SeatStatus(
-            seat.Id, seat.Kind, seat.Nickname, _claims.IsVacant(seat) ? SeatPhase.Vacant : _commitments.HasCommitted(seat.Id) ? SeatPhase.Ready : SeatPhase.Planning))];
 
     /// <summary>Sends each client its own view.</summary>
     /// <remarks>
@@ -660,7 +548,7 @@ public sealed class HostSession
     /// </remarks>
     private void SendViews()
     {
-        _broadcast.SendViews(Statuses());
+        _broadcast.SendViews(_claims.Statuses(_commitments));
         _feed.Flush();
     }
 

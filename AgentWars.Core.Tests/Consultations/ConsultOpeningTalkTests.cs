@@ -69,6 +69,26 @@ public sealed class ConsultOpeningTalkTests
         Assert.Equal(0, ConsultOpening.UnreadPromptMessages(told, new SeatId(1)));
     }
 
+    /// <summary>A commander that runs without messages is not consulted for one.</summary>
+    /// <remarks>
+    /// <para>Purpose: With the messages setting off the prompt shows no message, so a consultation for one would cost a call and leave the message unread for the next turn.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: No workspace, though a message is unread.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ACommanderWithoutMessagesIsNotConsultedForOne()
+    {
+        GameMap map = StoredStates.Map("western_europe");
+        MatchState quiet = DiplomacyMatches.Match(SeatKind.Ai, SeatKind.Ai, SeatKind.Ai);
+        MatchState told = quiet with { Diplomacy = MessageRules.AddSent(quiet.Diplomacy, new SeatId(2), new SeatId(1), "Hello.", 1).Diplomacy };
+
+        ConsultOpened opened = ConsultOpening.Begin(map, told, new SeatId(1), No(told), new ConsultSettings(Messages: false));
+
+        Assert.Null(opened.Workspace);
+        Assert.False(opened.Decision.Consult);
+    }
+
     /// <summary>The two halves give what the single opening gives.</summary>
     /// <remarks>
     /// <para>Purpose: Proves that splitting the opening changed nothing for a caller with no talk between the halves.</para>

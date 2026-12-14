@@ -217,6 +217,7 @@ public sealed class TalkReplyTests
             Entry(("intent", "\"maybe\"")),
             Entry(("terms", "\"   \"")),
             Entry(("endTurn", "8.5")),
+            Entry(("endTurn", "1e999")),
             Entry(("id", "1e21")),
             Entry(("kind", "\"joint_action\""), ("against", "\"a2\"")),
             Entry(("kind", "\"no_entry_zone\""), ("zone", "[\" \", 4]")),

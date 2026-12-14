@@ -26,7 +26,7 @@ public static class TalkPromptReader
     /// <remarks>
     /// <para>Purpose: Gathers the sides, the standings, the agreements with their limits, the held fire, the notes, the broadcasts and the threads, and names the seats the seat may write to.</para>
     /// <para>When to use: Once for each talk of a seat.</para>
-    /// <para>Expected outcome: The seats it may write to are the active ones that the message mode lets it exchange messages with. Public is never one of them. With one human partner in the human-only mode, that partner is named.</para>
+    /// <para>Expected outcome: The seats it may write to are the active ones that the message mode lets it exchange messages with. Public is never one of them. In the human-only mode those seats are also named as the partners.</para>
     /// <para>Exceptions: An argument null exception when an argument is missing.</para>
     /// </remarks>
     /// <param name="map">The map being played.</param>
@@ -42,34 +42,36 @@ public static class TalkPromptReader
         ImmutableArray<TalkSide> sides = TalkSides.Read(view, true);
         ImmutableArray<SeatId> addressable = [.. state.Seats.Where(other => other.IsActive && DiplomacyGates.MayExchange(state, true, seat, other.Id)).Select(other => other.Id)];
         ImmutableArray<string> codes = [.. addressable.Select(other => state.Seats.First(candidate => candidate.Id == other).Code.ToString())];
-        TalkPartner? partner = DiplomacyGates.Mode(state, true) == SideMessageMode.HumanOnly && addressable.Length == 1
-            ? PartnerOf(state.Seats.First(candidate => candidate.Id == addressable[0]))
-            : null;
+        ImmutableArray<TalkPartner> partners = DiplomacyGates.Mode(state, true) == SideMessageMode.HumanOnly
+            ? [.. addressable.Select(other => PartnerOf(state.Seats.First(candidate => candidate.Id == other)))]
+            : [];
         bool agreementsAllowed = DiplomacyGates.AiMessagesEnabled(state, true);
         ImmutableArray<AgreementKind> kinds = agreementsAllowed ? [.. AgreementAvailability.Read(state).Kinds] : [];
         bool hidden = !agreementsAllowed || kinds.Length == 0;
         ImmutableArray<TurnNote> notes = TurnNoteHistory.Recent(own.Memory.TurnNotes, state.TurnNumber);
         string? lastStrategy = notes.Length > 0 && !string.IsNullOrWhiteSpace(notes[^1].StrategyText) ? notes[^1].StrategyText : null;
-        var input = new TalkPromptInput(
-            own.Home.DisplayName,
-            state.TurnNumber,
-            sides,
-            lastStrategy,
-            RecentTurnNotesSection.Build(view, []),
-            TalkSides.Threads(state, seat, true),
-            hidden ? null : OrdersSideSections.Agreements(view),
-            kinds,
-            partner,
-            hidden ? null : LimitsText(state, seat, sides, addressable),
-            ScenarioProgressSection.StandingsBody(view),
-            SideRecordsSection.HoldText(view, SideRecordsSection.Records(view, [])),
-            BroadcastsSection.Build(state, seat, 2));
+        var input = new TalkPromptInput
+        {
+            OwnSideLabel = own.Home.DisplayName,
+            TurnNumber = state.TurnNumber,
+            Sides = sides,
+            LastStrategy = lastStrategy,
+            RecentTurnsSection = RecentTurnNotesSection.Build(view, []),
+            Threads = TalkSides.Threads(state, seat, true),
+            Agreements = hidden ? null : OrdersSideSections.Agreements(view),
+            AgreementKinds = kinds,
+            MessagePartners = partners,
+            AgreementLimitsText = hidden ? null : LimitsText(state, seat, sides, addressable),
+            StandingsText = ScenarioProgressSection.StandingsBody(view),
+            HoldFireText = SideRecordsSection.HoldText(view, SideRecordsSection.Records(view, [])),
+            Broadcasts = BroadcastsSection.Build(state, seat, 2),
+        };
         return new TalkPromptRead(seat, input, addressable, codes);
     }
 
-    /// <summary>Names a seat as the one partner.</summary>
+    /// <summary>Names a seat as a partner.</summary>
     /// <remarks>
-    /// <para>Purpose: The system text names the partner by home region and code.</para>
+    /// <para>Purpose: The system text names a partner by home region and code.</para>
     /// <para>When to use: By <see cref="Read"/>.</para>
     /// <para>Expected outcome: The label and code.</para>
     /// <para>Exceptions: None.</para>

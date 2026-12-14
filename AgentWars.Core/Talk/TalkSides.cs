@@ -55,7 +55,18 @@ public static class TalkSides
                 text = conflict is null ? recordText : $"{recordText} {conflict}";
             }
 
-            sides.Add(new TalkSide(code, seat.Home.DisplayName, own, seat.Knockout?.Turn, stance?.Stance, stance?.Reason, stance?.Trust, stance?.Threat, text));
+            sides.Add(new TalkSide
+            {
+                Code = code,
+                Label = seat.Home.DisplayName,
+                IsOwn = own,
+                OutTurn = seat.Knockout?.Turn,
+                Stance = stance?.Stance,
+                StanceReason = stance?.Reason,
+                Trust = stance?.Trust,
+                Threat = stance?.Threat,
+                Record = text,
+            });
         }
 
         return [.. sides];

@@ -229,7 +229,7 @@ public sealed class TalkRequestTests : IDisposable
     /// <remarks>
     /// <para>Purpose: A transport error can hold a piece of the reply, so the log may name only its type. One info line per talk holds no message and no key.</para>
     /// <para>When to use: Part of the suite.</para>
-    /// <para>Expected outcome: Failed, with no line that holds the secret text or the key, and one summary line.</para>
+    /// <para>Expected outcome: Failed, with an error that names the type, no line that holds the secret text or the key, and one summary line for each talk.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -241,6 +241,7 @@ public sealed class TalkRequestTests : IDisposable
         await RunAsync(prompt, Calls(() => ChatResult.Success(new ChatCompletion { Content = $"{{\"messages\":[{{\"to\":\"{code}\",\"text\":\"SECRET-MESSAGE-TEXT\"}}],\"stances\":[]}}", HasMessage = true })));
 
         Assert.Equal(TalkSilence.Failed, thrown.Silence);
+        Assert.Contains(_sink.Lines, line => line.Contains("failed", StringComparison.Ordinal) && line.Contains(nameof(InvalidOperationException), StringComparison.Ordinal));
         Assert.DoesNotContain(_sink.Lines, line => line.Contains("SECRET-MESSAGE-TEXT", StringComparison.Ordinal) || line.Contains(Key, StringComparison.Ordinal));
         Assert.Equal(2, _sink.Lines.Count(line => line.Contains("dollars in", StringComparison.Ordinal)));
     }

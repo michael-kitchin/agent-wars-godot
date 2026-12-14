@@ -23,8 +23,16 @@ public sealed class PactRuleTextTests
     /// </remarks>
     /// <param name="agreements">Whether agreements are in play.</param>
     /// <param name="pacts">The pact kinds that the match offers.</param>
-    private static TalkGates Gates(bool agreements, params AgreementKind[] pacts) =>
-        new(true, SideMessageMode.All, agreements, [.. AgreementNames.Kinds], [.. pacts], agreements, [new SeatId(2)]);
+    private static TalkGates Gates(bool agreements, params AgreementKind[] pacts) => new()
+    {
+        TalkEnabled = true,
+        Mode = SideMessageMode.All,
+        AgreementsEnabled = agreements,
+        Kinds = [.. AgreementNames.Kinds],
+        PactKinds = [.. pacts],
+        PromisesAllowed = agreements,
+        Partners = [new SeatId(2)],
+    };
 
     /// <summary>The campaign rule names the pact kinds that the match offers.</summary>
     /// <remarks>

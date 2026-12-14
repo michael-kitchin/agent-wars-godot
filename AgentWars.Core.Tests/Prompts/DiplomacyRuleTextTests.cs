@@ -25,8 +25,16 @@ public sealed class DiplomacyRuleTextTests
     /// </remarks>
     /// <param name="mode">The mode of messages.</param>
     /// <param name="agreements">Whether agreements are in play.</param>
-    private static TalkGates Gates(SideMessageMode mode, bool agreements) =>
-        new(true, mode, agreements, [.. AgreementNames.Kinds], [.. AgreementNames.PactKinds], agreements, []);
+    private static TalkGates Gates(SideMessageMode mode, bool agreements) => new()
+    {
+        TalkEnabled = true,
+        Mode = mode,
+        AgreementsEnabled = agreements,
+        Kinds = [.. AgreementNames.Kinds],
+        PactKinds = [.. AgreementNames.PactKinds],
+        PromisesAllowed = agreements,
+        Partners = [],
+    };
 
     /// <summary>No bullet names a turn by number.</summary>
     /// <remarks>

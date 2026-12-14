@@ -110,16 +110,16 @@ public sealed class ManySidesMessageTests
                 _ => throw new HttpRequestException("This seat never answers a talk."),
             };
         });
-        await using var harness = new ModelSessionHarness(
-            map,
-            "HHAAAA",
-            calls,
-            turnLimit: 6,
-            messages: true,
-            hostSeat: 1,
-            topology: socket ? new SocketTopology() : null,
-            ledSeats: new HashSet<int> { 3, 4 },
-            prepare: state => KnockoutConsequences.Apply(state.WithSeat(new SeatId(6), seat => seat with { Knockout = new SeatKnockout(1, null, []) }), new SeatId(6)));
+        var setup = new ModelSessionSetup
+        {
+            TurnLimit = 6,
+            Messages = true,
+            HostSeat = 1,
+            Topology = socket ? new SocketTopology() : null,
+            LedSeats = new HashSet<int> { 3, 4 },
+            Prepare = state => KnockoutConsequences.Apply(state.WithSeat(new SeatId(6), seat => seat with { Knockout = new SeatKnockout(1, null, []) }), new SeatId(6)),
+        };
+        await using var harness = new ModelSessionHarness(map, "HHAAAA", calls, setup);
         known = harness.Match.State;
         TestClient host = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);

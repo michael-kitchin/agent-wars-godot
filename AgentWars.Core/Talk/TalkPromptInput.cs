@@ -4,10 +4,10 @@ using AgentWars.Core.Seats;
 
 namespace AgentWars.Core.Talk;
 
-/// <summary>The one side that a seat may write to, when it may write to no other.</summary>
+/// <summary>One side that a seat may write to, when it may not write to every side.</summary>
 /// <remarks>
-/// <para>Purpose: Ports the <c>messagePartner</c> field of the reference's talk prompt input.</para>
-/// <para>When to use: In a match where only humans talk with the AI seats and one human is left.</para>
+/// <para>Purpose: Ports the <c>messagePartner</c> field of the reference's talk prompt input, which is one side because the reference has one human.</para>
+/// <para>When to use: In a match where the AI seats may write only to humans.</para>
 /// <para>Expected outcome: The partner's label and code.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
@@ -22,33 +22,125 @@ public sealed record TalkPartner(string Label, string Code);
 /// <para>Expected outcome: An immutable value. A null agreement list means the agreements section is not shown, and a null text means that section is left out.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="OwnSideLabel">The seat's home region name.</param>
-/// <param name="TurnNumber">The turn of the talk.</param>
-/// <param name="Sides">Every side of the match, with the seat's stance toward it and the record of the war with it.</param>
-/// <param name="LastStrategy">The strategy text of the seat's newest note, or null.</param>
-/// <param name="RecentTurnsSection">The recent turn notes section, or an empty text.</param>
-/// <param name="Threads">The message threads with the sides the seat may write to.</param>
-/// <param name="Agreements">The seat's agreements, or null while agreements are not shown.</param>
-/// <param name="AgreementKinds">The kinds that may be recorded now, which is empty when agreements are off.</param>
-/// <param name="MessagePartner">The one side the seat may write to, or null.</param>
-/// <param name="AgreementLimitsText">The limits section, or null.</param>
-/// <param name="StandingsText">The standings body, or null.</param>
-/// <param name="HoldFireText">The holding automatic fire paragraph, or null.</param>
-/// <param name="Broadcasts">The broadcasts section, or null.</param>
-public sealed record TalkPromptInput(
-    string OwnSideLabel,
-    int TurnNumber,
-    ImmutableArray<TalkSide> Sides,
-    string? LastStrategy,
-    string RecentTurnsSection,
-    ImmutableArray<TalkThread> Threads,
-    ImmutableArray<AgreementView>? Agreements,
-    ImmutableArray<AgreementKind> AgreementKinds,
-    TalkPartner? MessagePartner,
-    string? AgreementLimitsText,
-    string? StandingsText,
-    string? HoldFireText,
-    string? Broadcasts);
+public sealed record TalkPromptInput
+{
+    /// <summary>The seat's home region name.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first sentence of the system text names the commander by it.</para>
+    /// <para>When to use: By <see cref="TalkSystemText"/>.</para>
+    /// <para>Expected outcome: The display name of the home.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string OwnSideLabel { get; init; }
+
+    /// <summary>The turn of the talk.</summary>
+    /// <remarks>
+    /// <para>Purpose: Dates the situation.</para>
+    /// <para>When to use: By the situation text and the log line of a talk.</para>
+    /// <para>Expected outcome: The turn that has not resolved yet.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int TurnNumber { get; init; }
+
+    /// <summary>Every side of the match, with the seat's stance toward it and the record of the war with it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fills the Sides table.</para>
+    /// <para>When to use: By the situation text.</para>
+    /// <para>Expected outcome: One row for each seat, the own side included.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<TalkSide> Sides { get; init; }
+
+    /// <summary>The strategy text of the seat's newest note.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reminds the commander of its own plan.</para>
+    /// <para>When to use: By the situation text.</para>
+    /// <para>Expected outcome: Null when there is no note or its text is blank.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? LastStrategy { get; init; }
+
+    /// <summary>The recent turn notes section.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows what happened, above all the losses.</para>
+    /// <para>When to use: By the situation text.</para>
+    /// <para>Expected outcome: An empty text when there are no notes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string RecentTurnsSection { get; init; }
+
+    /// <summary>The message threads with the sides the seat may write to.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows what was said.</para>
+    /// <para>When to use: By the situation text.</para>
+    /// <para>Expected outcome: One thread for each such side, also when nothing was said.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<TalkThread> Threads { get; init; }
+
+    /// <summary>The seat's agreements.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows what the seat has agreed to.</para>
+    /// <para>When to use: By the situation text.</para>
+    /// <para>Expected outcome: Null while agreements are not shown, which leaves the section out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<AgreementView>? Agreements { get; init; }
+
+    /// <summary>The kinds that may be recorded now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides the rules, the reply shape and the schema.</para>
+    /// <para>When to use: By both texts and by the talk request.</para>
+    /// <para>Expected outcome: Empty when agreements are off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<AgreementKind> AgreementKinds { get; init; }
+
+    /// <summary>The sides the seat may write to, while those are not all the other sides.</summary>
+    /// <remarks>
+    /// <para>Purpose: The system text names them, so that a commander does not write to a side that it cannot reach.</para>
+    /// <para>When to use: By <see cref="TalkSystemText"/>.</para>
+    /// <para>Expected outcome: The active humans in seat order while AI messages are off. Empty while the seat may write to every side.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<TalkPartner> MessagePartners { get; init; }
+
+    /// <summary>The limits section.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells how many agreements of each kind the seat may hold.</para>
+    /// <para>When to use: By both texts.</para>
+    /// <para>Expected outcome: Null when agreements are not shown or the limits cannot be read.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? AgreementLimitsText { get; init; }
+
+    /// <summary>The standings body.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows who leads.</para>
+    /// <para>When to use: By both texts.</para>
+    /// <para>Expected outcome: Null when there are no standings to show.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? StandingsText { get; init; }
+
+    /// <summary>The holding automatic fire paragraph.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reminds the seat toward whom it holds fire.</para>
+    /// <para>When to use: By the situation text.</para>
+    /// <para>Expected outcome: Null when it holds fire toward nobody.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? HoldFireText { get; init; }
+
+    /// <summary>The broadcasts section.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows the public propaganda of the last turns.</para>
+    /// <para>When to use: By the situation text.</para>
+    /// <para>Expected outcome: Null when there was none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string? Broadcasts { get; init; }
+}
 
 /// <summary>What the talk prompt reader returns for one seat.</summary>
 /// <remarks>

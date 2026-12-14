@@ -224,7 +224,7 @@ public sealed class ManySidesDiplomacyTests
 
     /// <summary>With one human the texts use the reference's wording, and with two they use the wording for several.</summary>
     /// <remarks>
-    /// <para>Purpose: With AI messages off a commander may write only to humans. One human is "the only side", and two are "the only sides". The talk step names a single partner only when there is one.</para>
+    /// <para>Purpose: With AI messages off a commander may write only to humans. One human is "the only side", and two are "the only sides". The talk step follows the same rule.</para>
     /// <para>When to use: Part of the suite.</para>
     /// <para>Expected outcome: The singular wording with one human, and the plural wording with two, in the orders prompt and the talk prompt.</para>
     /// <para>Exceptions: None.</para>
@@ -243,6 +243,7 @@ public sealed class ManySidesDiplomacyTests
         Assert.Contains("the only side you exchange messages with in this match", single, StringComparison.Ordinal);
         Assert.Contains("In this match, that is the only side you can exchange messages with", single, StringComparison.Ordinal);
         Assert.Contains("the only sides you exchange messages with in this match", several, StringComparison.Ordinal);
+        Assert.Contains("In this match, those are the only sides you can exchange messages with", several, StringComparison.Ordinal);
         Assert.DoesNotContain("that is the only side you can exchange messages with", several, StringComparison.Ordinal);
     }
 

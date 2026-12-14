@@ -1,10 +1,15 @@
 using System.Collections.Concurrent;
 using AgentWars.Core.Briefings;
+using AgentWars.Core.Campaigns;
+using AgentWars.Core.Consultations;
+using AgentWars.Core.Edits;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Support;
+using AgentWars.Core.Units;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Tests.Support;
 
@@ -95,7 +100,7 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
             ordersPrompts.Enqueue(Text(request, ^1));
             return Task.FromResult(FakeModelCalls.Text(Orders));
         });
-        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, messages: true);
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true });
         state = harness.Match.State;
 
         await harness.WaitUntilAsync(() => ordersPrompts.Count >= 2);
@@ -141,7 +146,7 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
                 _ => Task.FromResult(FakeModelCalls.Text("I have nothing to say { today")),
             };
         });
-        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, messages: true);
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true });
         state = harness.Match.State;
         TestClient human = await harness.ConnectSeatedClientAsync(1);
 
@@ -184,7 +189,7 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
             await Task.Delay(Timeout.Infinite, token);
             return FakeModelCalls.Text("never");
         });
-        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, messages: true, time: clock);
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true, Time = clock });
         state = harness.Match.State;
         await harness.WaitUntilAsync(() => Volatile.Read(ref hanging) == 1 && calls.Calls >= 2);
 
@@ -219,7 +224,7 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
             await gate.Task.WaitAsync(token);
             return FakeModelCalls.Text("""{"messages":[],"stances":[]}""");
         });
-        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, messages: true);
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true });
         TestClient human = await harness.ConnectSeatedClientAsync(1);
         await human.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await harness.WaitUntilAsync(() => calls.Calls >= 2);
@@ -255,7 +260,7 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
             int seat = SeatOf(state!, request);
             return Says(state!, seat, seat == 2 ? 3 : 2);
         });
-        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, messages: true);
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true });
         state = harness.Match.State;
         TestClient human = await harness.ConnectSeatedClientAsync(1);
         AgentWars.Core.Views.MatchView opening = (await human.WaitForViewAsync(_ => true)).View;
@@ -285,7 +290,7 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
         var calls = new FakeModelCalls((_, request, _) => Task.FromResult(IsTalk(request)
             ? FakeModelCalls.Text($$"""{"messages":[{"to":"{{state!.Seats[0].Code}}","text":"A word for the player."}],"stances":[]}""")
             : FakeModelCalls.Text(Orders)));
-        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, messages: true);
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true });
         state = harness.Match.State;
         TestClient human = await harness.ConnectSeatedClientAsync(1);
 
@@ -306,7 +311,7 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
     public async Task AMatchOfHumansMakesNoModelCall()
     {
         var calls = new FakeModelCalls((_, _, _) => Task.FromResult(FakeModelCalls.Text(Orders)));
-        await using var harness = new ModelSessionHarness(maps.Map, "HH", calls, messages: true);
+        await using var harness = new ModelSessionHarness(maps.Map, "HH", calls, new ModelSessionSetup { Messages = true });
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
 
@@ -332,7 +337,7 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
             await Task.Delay(Timeout.Infinite, token);
             return FakeModelCalls.Text("never");
         });
-        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, messages: true);
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true });
         await harness.WaitUntilAsync(() => calls.Calls >= 2);
 
         await harness.StopAsync();
@@ -340,5 +345,146 @@ public sealed class HostSessionTalkTests(MapFixture maps) : IClassFixture<MapFix
 
         Assert.Same(harness.Running, finished);
         Assert.False(harness.Running.IsFaulted && harness.Running.Exception!.InnerExceptions.Any(exception => exception is not OperationCanceledException));
+    }
+
+    /// <summary>A message from a player consults a seat that its policy leaves alone, and that seat gives orders without a talk.</summary>
+    /// <remarks>
+    /// <para>Purpose: In the events mode most turns call no model. A message must still be read on the next turn.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: At least one turn with an orders call and no talk call, and the prompt of each such call shows the message of the turn before.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AMessageConsultsASeatThatItsPolicyLeavesAlone()
+    {
+        const int Turns = 12;
+        ModelSessionHarness? running = null;
+        ConcurrentQueue<(int Turn, bool Talk, string Prompt)> asked = [];
+        var calls = new FakeModelCalls((_, request, _) =>
+        {
+            asked.Enqueue((running!.Match.State.TurnNumber, IsTalk(request), Text(request, ^1)));
+            return Task.FromResult(FakeModelCalls.Text(IsTalk(request) ? """{"messages":[],"stances":[]}""" : Orders));
+        });
+        await using var harness = new ModelSessionHarness(maps.Map, "HA", calls, new ModelSessionSetup { Messages = true, Mode = ConsultMode.Events, TurnLimit = Turns, Prepare = MarchesAlone });
+        running = harness;
+        TestClient human = await harness.ConnectSeatedClientAsync(1);
+        for (int turn = 1; turn < Turns; turn++)
+        {
+            await human.WaitForViewAsync(update => update.View.TurnNumber == turn);
+            await human.SendAsync(new StageMessageRequest(turn, new SeatId(2), $"Sent on turn {turn}."));
+            await human.SendAsync(new ReadyRequest(turn, OrderSet.Empty));
+        }
+
+        await human.WaitForViewAsync(update => update.View.TurnNumber == Turns);
+        (int Turn, bool Talk, string Prompt)[] ordersOnly = [.. asked.GroupBy(call => call.Turn).Where(group => !group.Any(call => call.Talk)).SelectMany(group => group)];
+
+        Assert.NotEmpty(ordersOnly);
+        Assert.All(ordersOnly, call => Assert.Contains($"Sent on turn {call.Turn - 1}.", call.Prompt, StringComparison.Ordinal));
+    }
+
+    /// <summary>Leaves the second seat with one unit that is on a long march.</summary>
+    /// <remarks>
+    /// <para>Purpose: The policy asks for a consultation when a unit has no order or the seat stands still, so a seat with one marching unit is left alone.</para>
+    /// <para>When to use: In the case about a seat that its policy leaves alone.</para>
+    /// <para>Expected outcome: One infantry unit of that seat with a march to the farthest hex within reach.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The opening state.</param>
+    private MatchState MarchesAlone(MatchState state)
+    {
+        var seat = new SeatId(2);
+        MatchUnit unit = state.Units.First(candidate => candidate.Owner == Owner.Of(seat) && candidate.Type == UnitType.Infantry);
+        HexCell target = CampaignLand.Steps(maps.Map, [unit.Cell], 40).OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key).First().Key;
+        EditResult assigned = SeatEdits.Apply(maps.Map, state with { Units = [.. state.Units.Where(candidate => candidate.Owner != unit.Owner), unit] }, seat, new AssignOrderEdit(unit.Id, StandingOrderType.March, target, null, null, [], null));
+        Assert.Null(assigned.Refusal);
+        return assigned.State;
+    }
+
+    /// <summary>A player who drops and comes back during a round of talks finds the turn as it was and plays on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The round runs beside the loop, so a lost connection must not end it or cost its results.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: The same turn and its own line after the return, and the next turn once the round is over and the player is Ready.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task APlayerWhoDropsAndReturnsDuringARoundPlaysOn()
+    {
+        MatchState? state = null;
+        var gate = new TaskCompletionSource();
+        var calls = new FakeModelCalls(async (_, request, token) =>
+        {
+            if (!IsTalk(request))
+            {
+                return FakeModelCalls.Text(Orders);
+            }
+
+            await gate.Task.WaitAsync(token);
+            return Says(state!, SeatOf(state!, request), 1);
+        });
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true });
+        state = harness.Match.State;
+        TestClient gone = await harness.ConnectSeatedClientAsync(1);
+        await gone.WaitForViewAsync(_ => true);
+        await harness.WaitUntilAsync(() => calls.Calls >= 2);
+
+        await gone.DisposeAsync();
+        TestClient back = await ReclaimAsync(harness);
+        gate.SetResult();
+        await back.WaitForAsync<MessagesUpdate>(update => update.Messages.Any(line => line.Text.StartsWith("Greetings from", StringComparison.Ordinal)));
+        await back.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await back.WaitForViewAsync(update => update.View.TurnNumber == 2);
+
+        Assert.Equal(2, harness.Match.State.Diplomacy.Messages.Length);
+    }
+
+    /// <summary>A scripted seat beside a seat led by a model takes no part in the talks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only a model talks. A scripted seat has no key, so a call for it would be a fault.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: One talk call and one orders call, both of the seat that the model leads.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AScriptedSeatMakesNoModelCall()
+    {
+        MatchState? state = null;
+        ConcurrentQueue<string> systems = [];
+        var calls = new FakeModelCalls((_, request, _) =>
+        {
+            systems.Enqueue(Text(request, 0));
+            return Task.FromResult(FakeModelCalls.Text(IsTalk(request) ? """{"messages":[],"stances":[]}""" : Orders));
+        });
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true, LedSeats = new HashSet<int> { 2 } });
+        state = harness.Match.State;
+        TestClient human = await harness.ConnectSeatedClientAsync(1);
+        await harness.WaitUntilAsync(() => harness.Match.State.Seats[1].Memory.LastConsultationTurn == 1);
+
+        Assert.Equal(2, systems.Count);
+        Assert.DoesNotContain(systems, text => text.Contains($"commander of {state.Seats[2].Home.DisplayName} in", StringComparison.Ordinal));
+        await human.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await human.WaitForViewAsync(update => update.View.TurnNumber == 2);
+    }
+
+    /// <summary>Claims the first seat again after its client left.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host frees the seat only when it has noticed that the connection ended, so the first claims may be refused.</para>
+    /// <para>When to use: After a client was disposed.</para>
+    /// <para>Expected outcome: A client that holds the seat. The limit of the harness ends a wait that goes on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="harness">The session.</param>
+    private static async Task<TestClient> ReclaimAsync(ModelSessionHarness harness)
+    {
+        while (true)
+        {
+            TestClient client = await harness.ConnectSeatedClientAsync(1);
+            if (await client.WaitForAsync<HostMessage>(message => message is SeatViewUpdate or RequestRejected) is SeatViewUpdate)
+            {
+                return client;
+            }
+
+            await client.DisposeAsync();
+        }
     }
 }

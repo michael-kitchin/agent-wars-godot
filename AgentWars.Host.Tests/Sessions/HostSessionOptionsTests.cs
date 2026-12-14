@@ -284,7 +284,7 @@ public sealed class HostSessionOptionsTests(MapFixture maps) : IClassFixture<Map
             string toOne = state.Seats[0].Code.ToString();
             return FakeModelCalls.Text($$"""{"messages":[{"to":"{{toThree}}","text":"Between AIs."},{"to":"{{toOne}}","text":"To the human."}],"stances":[]}""");
         });
-        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, messages: true, hostSeat: 1);
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true, HostSeat = 1 });
         state = harness.Match.State;
         TestClient host = await harness.ConnectSeatedClientAsync(1);
         await harness.WaitUntilAsync(() => Volatile.Read(ref held) == 1);
@@ -325,7 +325,7 @@ public sealed class HostSessionOptionsTests(MapFixture maps) : IClassFixture<Map
             await gate.Task.WaitAsync(token);
             return FakeModelCalls.Text(BreakingOrders);
         });
-        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, messages: true, hostSeat: 1, prepare: WithAgreements(AgreementKind.NonAggression));
+        await using var harness = new ModelSessionHarness(maps.Map, "HAA", calls, new ModelSessionSetup { Messages = true, HostSeat = 1, Prepare = WithAgreements(AgreementKind.NonAggression) });
         TestClient host = await harness.ConnectSeatedClientAsync(1);
         await harness.WaitUntilAsync(() => Volatile.Read(ref held) == 2);
 

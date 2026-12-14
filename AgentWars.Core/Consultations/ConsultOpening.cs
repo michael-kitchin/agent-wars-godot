@@ -62,7 +62,7 @@ public static class ConsultOpening
 
     /// <summary>Prepares the seat's workspace from the live state.</summary>
     /// <remarks>
-    /// <para>Purpose: A seat whose policy said no is still consulted when a message is unread, as in the reference. Preparing the workspace updates the seat's campaign, which spares pact partners, so it must come after the talks.</para>
+    /// <para>Purpose: A seat whose policy said no is still consulted when a message is unread, as in the reference. With messages off its prompt would not show the message, so nothing is consulted for it. Preparing the workspace updates the seat's campaign, which spares pact partners, so it must come after the talks.</para>
     /// <para>When to use: After the talks, once for each model-led seat, with the live state that already holds the evaluation and the talks.</para>
     /// <para>Expected outcome: A workspace when the policy or an unread message calls for a consultation, and null with the seat's own planning when not.</para>
     /// <para>Exceptions: An argument null exception when an argument is missing.</para>
@@ -78,7 +78,7 @@ public static class ConsultOpening
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(decision);
         ArgumentNullException.ThrowIfNull(settings);
-        bool unread = !decision.Consult && UnreadPromptMessages(state, seat) > 0;
+        bool unread = !decision.Consult && settings.Messages && UnreadPromptMessages(state, seat) > 0;
         if (unread)
         {
             GameLog.Info("{0} on turn {1}: consulted because a message is unread", seat, state.TurnNumber);

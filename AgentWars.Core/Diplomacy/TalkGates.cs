@@ -11,15 +11,71 @@ namespace AgentWars.Core.Diplomacy;
 /// <para>Expected outcome: The mode, whether agreements are in play, the offered kinds and pact kinds, whether a promise to hold fire is allowed, the sides the seat may exchange messages with, and the wording of the hold fire paragraph.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="TalkEnabled">Whether the talk stage is on, which is the consultation's messages setting.</param>
-/// <param name="Mode">Who may write to whom.</param>
-/// <param name="AgreementsEnabled">Whether agreements are in play: AI messages are on and a kind is offered.</param>
-/// <param name="Kinds">The kinds of agreement that the match offers, in the reference's order.</param>
-/// <param name="PactKinds">The offered kinds that stop fighting, which are empty while agreements are not in play.</param>
-/// <param name="PromisesAllowed">Whether a promise to hold fire is allowed.</param>
-/// <param name="Partners">The other active seats that the seat may exchange messages with, in seat order.</param>
-public sealed record TalkGates(bool TalkEnabled, SideMessageMode Mode, bool AgreementsEnabled, ImmutableArray<AgreementKind> Kinds, ImmutableArray<AgreementKind> PactKinds, bool PromisesAllowed, ImmutableArray<SeatId> Partners)
+public sealed record TalkGates
 {
+    /// <summary>Whether the talk stage is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Is the consultation's messages setting.</para>
+    /// <para>When to use: By the texts that name the talk step.</para>
+    /// <para>Expected outcome: False when the runner turned messages off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool TalkEnabled { get; init; }
+
+    /// <summary>Who may write to whom.</summary>
+    /// <remarks>
+    /// <para>Purpose: Picks the variant of the messages rule.</para>
+    /// <para>When to use: By the texts about messages.</para>
+    /// <para>Expected outcome: Off when the talk stage is off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required SideMessageMode Mode { get; init; }
+
+    /// <summary>Whether agreements are in play.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows or hides the agreement rules.</para>
+    /// <para>When to use: By the texts about agreements.</para>
+    /// <para>Expected outcome: True when AI messages are on and a kind is offered.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool AgreementsEnabled { get; init; }
+
+    /// <summary>The kinds of agreement that the match offers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lists them in the rules.</para>
+    /// <para>When to use: By the texts about agreements.</para>
+    /// <para>Expected outcome: In the reference's order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<AgreementKind> Kinds { get; init; }
+
+    /// <summary>The offered kinds that stop fighting.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the pacts that the engine keeps to.</para>
+    /// <para>When to use: By the texts about targets and pacts.</para>
+    /// <para>Expected outcome: Empty while agreements are not in play.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<AgreementKind> PactKinds { get; init; }
+
+    /// <summary>Whether a promise to hold fire is allowed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Picks the wording of the hold fire paragraph.</para>
+    /// <para>When to use: By <see cref="HoldFire"/>.</para>
+    /// <para>Expected outcome: False when no pact kind is offered.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool PromisesAllowed { get; init; }
+
+    /// <summary>The other active seats that the seat may exchange messages with.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names them, and tells one from several.</para>
+    /// <para>When to use: By the messages rule.</para>
+    /// <para>Expected outcome: In seat order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<SeatId> Partners { get; init; }
+
     /// <summary>The wording of the hold fire paragraph.</summary>
     /// <remarks>
     /// <para>Purpose: The paragraph names the Messages section only while that section is shown, and speaks of promises only while they are allowed.</para>
@@ -53,13 +109,15 @@ public sealed record TalkGates(bool TalkEnabled, SideMessageMode Mode, bool Agre
         ArgumentNullException.ThrowIfNull(state);
         SideMessageMode mode = DiplomacyGates.Mode(state, talkEnabled);
         ImmutableArray<AgreementKind> kinds = [.. AgreementAvailability.Read(state).Kinds];
-        return new TalkGates(
-            talkEnabled,
-            mode,
-            DiplomacyGates.AgreementsEnabled(state, talkEnabled),
-            kinds,
-            [.. DiplomacyGates.OfferedPactKinds(state, talkEnabled)],
-            DiplomacyGates.HoldFireWording(state, talkEnabled).PromisesAllowed,
-            [.. state.Seats.Where(other => other.Id != seat && other.IsActive && DiplomacyGates.MayExchange(state, talkEnabled, seat, other.Id)).Select(other => other.Id)]);
+        return new TalkGates
+        {
+            TalkEnabled = talkEnabled,
+            Mode = mode,
+            AgreementsEnabled = DiplomacyGates.AgreementsEnabled(state, talkEnabled),
+            Kinds = kinds,
+            PactKinds = [.. DiplomacyGates.OfferedPactKinds(state, talkEnabled)],
+            PromisesAllowed = DiplomacyGates.HoldFireWording(state, talkEnabled).PromisesAllowed,
+            Partners = [.. state.Seats.Where(other => other.Id != seat && other.IsActive && DiplomacyGates.MayExchange(state, talkEnabled, seat, other.Id)).Select(other => other.Id)],
+        };
     }
 }

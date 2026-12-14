@@ -28,27 +28,31 @@ public sealed class TalkPromptTests
     /// <para>Expected outcome: An input with all five kinds, no standings, no limits and no broadcasts.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static TalkPromptInput Input() => new(
-        "Southern France",
-        4,
+    private static TalkPromptInput Input() => new()
+    {
+        OwnSideLabel = "Southern France",
+        TurnNumber = 4,
+        Sides =
         [
-            new TalkSide("a1", "Southern France", true, null, null, null, null, null, null),
-            new TalkSide("a2", "Northern France", false, null, Stance.Wary, "They broke a deal.", 1, null, null),
-            new TalkSide("a3", "Iberia", false, 3, null, null, null, null, null),
+            new TalkSide { Code = "a1", Label = "Southern France", IsOwn = true },
+            new TalkSide { Code = "a2", Label = "Northern France", IsOwn = false, Stance = Stance.Wary, StanceReason = "They broke a deal.", Trust = 1 },
+            new TalkSide { Code = "a3", Label = "Iberia", IsOwn = false, OutTurn = 3 },
         ],
-        "Hold the river.",
-        string.Empty,
+        LastStrategy = "Hold the river.",
+        RecentTurnsSection = string.Empty,
+        Threads =
         [
             new TalkThread("a2", [new TalkLine(3, true, "Peace?", false, 1), new TalkLine(3, false, "Say \"no\" to him.", true, 2)]),
             new TalkThread("a3", []),
         ],
-        null,
-        AllKinds,
-        null,
-        null,
-        null,
-        null,
-        null);
+        Agreements = null,
+        AgreementKinds = AllKinds,
+        MessagePartners = [],
+        AgreementLimitsText = null,
+        StandingsText = null,
+        HoldFireText = null,
+        Broadcasts = null,
+    };
 
     /// <summary>The system text names the side, the limit, the trust rules and the stance basis.</summary>
     /// <remarks>
@@ -247,19 +251,22 @@ public sealed class TalkPromptTests
 
     /// <summary>The system text names the one partner, and keeps the bullet for every side without one.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports both cases of the reference's test of the system text.</para>
+    /// <para>Purpose: Ports both cases of the reference's test of the system text, and adds one for several partners, which the reference cannot have.</para>
     /// <para>When to use: Part of the suite.</para>
-    /// <para>Expected outcome: With a partner, one message to that side and the words that it is the only side. Without, one message to each other side.</para>
+    /// <para>Expected outcome: With one partner, one message to that side and the words that it is the only side. With two, both are named as the only sides. Without, one message to each other side.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void TheSystemTextNamesTheOnePartner()
+    public void TheSystemTextNamesThePartners()
     {
-        string with = TalkSystemText.Build(Input() with { MessagePartner = new TalkPartner("Iberia", "a3") });
+        string with = TalkSystemText.Build(Input() with { MessagePartners = [new TalkPartner("Iberia", "a3")] });
+        string several = TalkSystemText.Build(Input() with { MessagePartners = [new TalkPartner("Northern France", "h1"), new TalkPartner("Iberia", "h2")] });
         string without = TalkSystemText.Build(Input());
 
         Assert.Contains("- Send one short message to Iberia (a3). In this match, that is the only side you can exchange messages with.", with, StringComparison.Ordinal);
         Assert.DoesNotContain("each other side. A message", with, StringComparison.Ordinal);
+        Assert.Contains("- Send one short message to each of these sides: Northern France (h1), Iberia (h2). In this match, those are the only sides you can exchange messages with. A message is one or two sentences, at most 280 characters.", several, StringComparison.Ordinal);
+        Assert.DoesNotContain("each other side. A message", several, StringComparison.Ordinal);
         Assert.Contains("- Send one short message to each other side. A message is one or two sentences", without, StringComparison.Ordinal);
     }
 
@@ -289,12 +296,12 @@ public sealed class TalkPromptTests
 
         Assert.Equal([human], read.Addressable);
         Assert.Equal([state.Seats[0].Code.ToString()], read.SideCodes);
-        Assert.NotNull(read.Input.MessagePartner);
+        Assert.Equal([new TalkPartner(state.Seats[0].Home.DisplayName, state.Seats[0].Code.ToString())], read.Input.MessagePartners);
         Assert.Single(read.Input.Threads);
         Assert.Equal(state.Seats[0].Code.ToString(), read.Input.Threads[0].SideCode);
         Assert.Null(read.Input.Sides.First(side => side.Code == state.Seats[2].Code.ToString()).Stance);
         Assert.Equal(3, all.Addressable.Length);
-        Assert.Null(all.Input.MessagePartner);
+        Assert.Empty(all.Input.MessagePartners);
     }
 
     /// <summary>The standings body names the places, and a seat that is out has none.</summary>

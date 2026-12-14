@@ -10,16 +10,89 @@ namespace AgentWars.Core.Talk;
 /// <para>Expected outcome: The side's code and name, whether it is the reader's own, the turn it went out, the reader's stance toward it with its scores, and the record of the war with it.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Code">The side's code.</param>
-/// <param name="Label">The side's name.</param>
-/// <param name="IsOwn">Whether it is the reader's own side.</param>
-/// <param name="OutTurn">The turn on which it left the match, or null.</param>
-/// <param name="Stance">The reader's stance toward it, or null.</param>
-/// <param name="StanceReason">The reason that the reader gave for the stance.</param>
-/// <param name="Trust">The trust score, or null when none was reported.</param>
-/// <param name="Threat">The threat score, or null when none was reported.</param>
-/// <param name="Record">The text of the combat record with that side, or null.</param>
-public sealed record TalkSide(string Code, string Label, bool IsOwn, int? OutTurn, Stance? Stance, string? StanceReason, int? Trust, int? Threat, string? Record);
+public sealed record TalkSide
+{
+    /// <summary>The side's code.</summary>
+    /// <remarks>
+    /// <para>Purpose: A reply names a side by it.</para>
+    /// <para>When to use: In every text that names a side.</para>
+    /// <para>Expected outcome: A code such as h1 or a2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Code { get; init; }
+
+    /// <summary>The side's name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the commander who the code is.</para>
+    /// <para>When to use: Beside the code.</para>
+    /// <para>Expected outcome: The display name of the home region.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Label { get; init; }
+
+    /// <summary>Whether it is the reader's own side.</summary>
+    /// <remarks>
+    /// <para>Purpose: The own side comes first in the table and has no stance.</para>
+    /// <para>When to use: By the Sides table.</para>
+    /// <para>Expected outcome: True for exactly one side.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool IsOwn { get; init; }
+
+    /// <summary>The turn on which the side left the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Marks a side that nobody can write to any more.</para>
+    /// <para>When to use: By the Sides table.</para>
+    /// <para>Expected outcome: Null while the side plays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? OutTurn { get; init; }
+
+    /// <summary>The reader's stance toward the side.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reminds the commander of its own view.</para>
+    /// <para>When to use: By the Sides table and the stance lines.</para>
+    /// <para>Expected outcome: Null when there is none, and for a side that the reader may not write to.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Stance? Stance { get; init; }
+
+    /// <summary>The reason that the reader gave for the stance.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reminds the commander why.</para>
+    /// <para>When to use: Beside the stance.</para>
+    /// <para>Expected outcome: Null without a stance.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? StanceReason { get; init; }
+
+    /// <summary>The trust score.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells how far the reader believes the side.</para>
+    /// <para>When to use: Beside the stance.</para>
+    /// <para>Expected outcome: Null when none was reported.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? Trust { get; init; }
+
+    /// <summary>The threat score.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells how dangerous the side is to the reader.</para>
+    /// <para>When to use: Beside the stance.</para>
+    /// <para>Expected outcome: Null when none was reported.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? Threat { get; init; }
+
+    /// <summary>The text of the combat record with the side.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows what the side did, next to what it says.</para>
+    /// <para>When to use: By the Sides table.</para>
+    /// <para>Expected outcome: Null for the own side and when nothing is recorded.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Record { get; init; }
+}
 
 /// <summary>One message line of a thread.</summary>
 /// <remarks>

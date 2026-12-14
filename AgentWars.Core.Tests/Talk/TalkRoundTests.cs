@@ -55,7 +55,7 @@ public sealed class TalkRoundTests
     /// <remarks>
     /// <para>Purpose: Ports the case of the round closing at its limit with a seat that is pending, under a clock moved by hand.</para>
     /// <para>When to use: Part of the suite.</para>
-    /// <para>Expected outcome: The seat that answered keeps its result, the slow seat is timed out, its token is cancelled, and the round does not wait for a call that ignores the cancel.</para>
+    /// <para>Expected outcome: The slow seat is timed out, its token is cancelled, and the round does not wait for a call that ignores the cancel. A seat that answered keeps its result in the case above, which has no clock to race.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -71,17 +71,8 @@ public sealed class TalkRoundTests
             slowStarted.SetResult();
             return release.Task;
         });
-        TalkResult quick = TalkResult.Silent(TalkSilence.Abstained);
-        var quickDone = new TaskCompletionSource();
-        var quickJob = new TalkJob(new SeatId(2), _ =>
-        {
-            quickDone.SetResult();
-            return Task.FromResult(quick);
-        });
-        Task<ImmutableSortedDictionary<int, TalkResult>> round = TalkRound.RunAsync([quickJob, slow], TimeSpan.FromSeconds(75), clock, TestContext.Current.CancellationToken);
+        Task<ImmutableSortedDictionary<int, TalkResult>> round = TalkRound.RunAsync([slow], TimeSpan.FromSeconds(75), clock, TestContext.Current.CancellationToken);
         await slowStarted.Task;
-        await quickDone.Task;
-        await Task.Delay(50, TestContext.Current.CancellationToken);
 
         clock.Advance(TimeSpan.FromSeconds(74));
         Assert.False(round.IsCompleted);
@@ -89,9 +80,36 @@ public sealed class TalkRoundTests
         ImmutableSortedDictionary<int, TalkResult> results = await round;
         release.SetResult(TalkResult.Spoke(new ParsedTalkReply([], [], [], 0), 1));
 
-        Assert.Same(quick, results[2]);
         Assert.Equal(TalkSilence.TimedOut, results[3].Silence);
         Assert.True(seen.IsCancellationRequested);
+    }
+
+    /// <summary>A stop ends the round at once even when a call ignores its token.</summary>
+    /// <remarks>
+    /// <para>Purpose: A shutdown must not wait for the limit of the round because one call does not look at its token.</para>
+    /// <para>When to use: Part of the suite. The clock never moves, so only the stop can end the round.</para>
+    /// <para>Expected outcome: The round throws a cancellation, and the call that ignored its token is still pending.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AStopEndsTheRoundEvenWhenACallIgnoresItsToken()
+    {
+        var clock = new ManualTimeProvider();
+        var never = new TaskCompletionSource<TalkResult>();
+        var started = new TaskCompletionSource();
+        var stubborn = new TalkJob(new SeatId(2), _ =>
+        {
+            started.SetResult();
+            return never.Task;
+        });
+        using var stop = new CancellationTokenSource();
+        Task<ImmutableSortedDictionary<int, TalkResult>> round = TalkRound.RunAsync([stubborn], TalkRound.Limit, clock, stop.Token);
+        await started.Task;
+
+        await stop.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => round.WaitAsync(TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken));
+        Assert.False(never.Task.IsCompleted);
     }
 
     /// <summary>A seat that throws is failed and does not stop the others.</summary>

@@ -26,27 +26,6 @@ public sealed record ZoneCodeTranslator(Func<string, HexCell?> CodeToCell, Func<
     public static ZoneCodeTranslator For(MapCodes codes)
     {
         ArgumentNullException.ThrowIfNull(codes);
-        return new ZoneCodeTranslator(code => codes.TryCell(code.Trim().ToUpperInvariant()), cell => TryCode(codes, cell));
-    }
-
-    /// <summary>Writes the code of a cell without throwing.</summary>
-    /// <remarks>
-    /// <para>Purpose: Maps the exception of an unknown cell to null.</para>
-    /// <para>When to use: By <see cref="For"/>.</para>
-    /// <para>Expected outcome: The code, or null.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="codes">The codes.</param>
-    /// <param name="cell">The cell.</param>
-    private static string? TryCode(MapCodes codes, HexCell cell)
-    {
-        try
-        {
-            return codes.Code(cell);
-        }
-        catch (InvalidOperationException)
-        {
-            return null;
-        }
+        return new ZoneCodeTranslator(code => codes.TryCell(code.Trim().ToUpperInvariant()), codes.TryCode);
     }
 }

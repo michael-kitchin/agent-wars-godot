@@ -122,15 +122,17 @@ public sealed class ExportedTalkRoundTests
     /// </remarks>
     /// <param name="deal">The exported entry.</param>
     /// <param name="seat">Finds the seat of a name.</param>
-    private static OfferedAgreement Offered(JsonElement deal, Func<JsonElement, SeatId> seat) => new(
-        deal.GetProperty("agreementId").GetInt32(),
-        seat(deal.GetProperty("withSeatId")),
-        AgreementNames.TryParseKind(deal.GetProperty("kind").GetString())!.Value,
-        deal.GetProperty("terms").GetString() ?? string.Empty,
-        [.. deal.GetProperty("zoneCodes").EnumerateArray().Select(code => code.GetString() ?? string.Empty)],
-        deal.GetProperty("againstSeatId").ValueKind == JsonValueKind.String ? seat(deal.GetProperty("againstSeatId")) : null,
-        deal.GetProperty("endTurn").GetInt32(),
-        AgreementNames.TryParseStatus(deal.GetProperty("status").GetString())!.Value,
-        AgreementNames.TryParseIntent(deal.GetProperty("intent").GetString())!.Value,
-        deal.GetProperty("reason").GetString() ?? string.Empty);
+    private static OfferedAgreement Offered(JsonElement deal, Func<JsonElement, SeatId> seat) => new()
+    {
+        Id = deal.GetProperty("agreementId").GetInt32(),
+        With = seat(deal.GetProperty("withSeatId")),
+        Kind = AgreementNames.TryParseKind(deal.GetProperty("kind").GetString())!.Value,
+        Terms = deal.GetProperty("terms").GetString() ?? string.Empty,
+        ZoneCodes = [.. deal.GetProperty("zoneCodes").EnumerateArray().Select(code => code.GetString() ?? string.Empty)],
+        Against = deal.GetProperty("againstSeatId").ValueKind == JsonValueKind.String ? seat(deal.GetProperty("againstSeatId")) : null,
+        EndTurn = deal.GetProperty("endTurn").GetInt32(),
+        Status = AgreementNames.TryParseStatus(deal.GetProperty("status").GetString())!.Value,
+        Intent = AgreementNames.TryParseIntent(deal.GetProperty("intent").GetString())!.Value,
+        Reason = deal.GetProperty("reason").GetString() ?? string.Empty,
+    };
 }
