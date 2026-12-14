@@ -1,0 +1,107 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Briefings.Campaign;
+using AgentWars.Core.Briefings.Mercenaries;
+using AgentWars.Core.Briefings.Operations;
+using AgentWars.Core.Briefings.Orders;
+using AgentWars.Core.Briefings.Production;
+using AgentWars.Core.Briefings.Units;
+using AgentWars.Core.Campaigns;
+using AgentWars.Core.CommanderTools;
+using AgentWars.Core.Consultations;
+using AgentWars.Core.Memories;
+using AgentWars.Core.Operations;
+using AgentWars.Core.State;
+
+namespace AgentWars.Core.Briefings;
+
+/// <summary>The texts that a briefing takes from what the seat has stored.</summary>
+/// <remarks>
+/// <para>Purpose: Ports <c>StatusInjectionTexts</c> and <c>buildStatusInjectionTexts</c> of <c>requestOrdersInjection.ts</c> for a strategic consultation: the memory, standing orders, production, campaign, posture and operation texts, and the attention bullets that follow the unit flags.</para>
+/// <para>When to use: Built once for each consultation, after the unit parts, because the standing order text reads which units an operation holds and which have a suggestion.</para>
+/// <para>Expected outcome: Empty texts for the parts whose tool group is off.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="MemoryText">The strategic memory section, or an empty text.</param>
+/// <param name="StandingOrderText">The standing order status section, or an empty text.</param>
+/// <param name="Production">The production section and the hexes behind its attention bullets.</param>
+/// <param name="CampaignText">The campaign objective section, or an empty text.</param>
+/// <param name="OperationsText">The posture and operations sections joined, or an empty text.</param>
+/// <param name="HasOperationOptions">Whether any operation is offered.</param>
+/// <param name="CampaignAttention">The campaign attention bullet, or null.</param>
+/// <param name="AdditionalAttention">The bullets that sit outside the cap of five flags.</param>
+public sealed record StatusInjection(
+    string MemoryText,
+    string StandingOrderText,
+    ProductionBriefing Production,
+    string CampaignText,
+    string OperationsText,
+    bool HasOperationOptions,
+    string? CampaignAttention,
+    ImmutableArray<string> AdditionalAttention)
+{
+    /// <summary>Builds the texts.</summary>
+    /// <remarks>
+    /// <para>Purpose: Follows <c>buildStatusInjectionTexts</c> step by step, so each text appears only when its tool group is on.</para>
+    /// <para>When to use: By the briefing, once for each consultation.</para>
+    /// <para>Expected outcome: The injection.</para>
+    /// <para>Exceptions: An argument null exception when the workspace or the units are missing.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="flags">The tool groups of the consultation.</param>
+    /// <param name="plan">The campaign plan, or null when orders are off.</param>
+    /// <param name="units">The unit parts of the briefing.</param>
+    public static StatusInjection For(ConsultWorkspace workspace, ToolFlags flags, CampaignPlan? plan, UnitBriefing units)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(units);
+        CommanderView view = workspace.View;
+        MatchSeat own = view.State.Seats.First(seat => seat.Id == view.Seat);
+        int turn = view.State.TurnNumber;
+        string memoryText = flags.MemoryEnabled ? StrategicMemorySection.Build(own.Memory, turn) : string.Empty;
+        string standingOrderText = flags.OrdersEnabled ? StandingOrderStatusSection.Build(workspace, plan, units.Held, units.Suggestions) : string.Empty;
+        string campaignText = flags.OrdersEnabled && plan is not null ? CampaignObjectiveSection.Build(view, plan) : string.Empty;
+        ImmutableArray<OperationCandidate> offered = flags.OrdersEnabled
+            ? OperationCandidates.ForSeat(new OperationCandidateRequest { View = view, Active = own.Memory.Operations, IncludeLand = true })
+            : [];
+        string options = offered.IsEmpty ? string.Empty : OperationsSection.OptionsSection(view, offered);
+        string note = flags.OrdersEnabled && own.Memory.OperationNote is { } stored && stored.Turn == turn - 1 ? stored.Text : string.Empty;
+        string operationsBody = flags.OrdersEnabled ? OperationsSection.Build(view, own.Memory.Operations, options, note, plan) : string.Empty;
+        PostureFitReport? report = flags.OrdersEnabled ? PostureFit.Report(view) : null;
+        StoredPosture? posture = flags.OrdersEnabled ? own.Memory.Posture : null;
+        string postureText = flags.OrdersEnabled ? PostureSection.Build(posture, turn, true, PostureFit.Lines(report)) : string.Empty;
+        string? postureAttention = PostureFit.AttentionBullet(
+            report,
+            plan is null ? null : CampaignObjectiveSection.HolderOf(view, plan.Objective.Target),
+            posture?.Posture ?? Postures.Default,
+            posture is not null,
+            PostureSection.HoldUntilTurn(posture, turn));
+        string operationsText = postureText.Length == 0 ? operationsBody : operationsBody.Length == 0 ? postureText : $"{postureText}\n\n{operationsBody}";
+        int campaignRows = flags.OrdersEnabled && plan is not null ? CampaignOrderRows.Build(workspace, plan).Count : 0;
+        ProductionBriefing production = flags.ProductionEnabled ? ProductionBriefing.For(workspace) : new ProductionBriefing(string.Empty, [], []);
+        TreasuryForecast forecast = TreasuryForecast.For(workspace.Map, view.State, view.Seat);
+        string? runOut = flags.ProductionEnabled ? forecast.RunOutAttention() : null;
+        string? hoard = flags.ProductionEnabled ? forecast.HoardAttention(view.State, view.Seat) : null;
+        string? raise = flags.ProductionEnabled && runOut is null ? MercenaryRaiseAttention.Build(workspace, plan?.Objective.Target).Text : null;
+        return new StatusInjection(
+            memoryText,
+            standingOrderText,
+            production,
+            campaignText,
+            operationsText,
+            !offered.IsEmpty,
+            CampaignBullet(campaignRows),
+            [.. new[] { postureAttention, MissileForcesSection.LaunchAttention(view), raise, runOut, hoard }.OfType<string>()]);
+    }
+
+    /// <summary>Writes the campaign attention bullet.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's formatCampaignAttentionBullet.</para>
+    /// <para>When to use: By For.</para>
+    /// <para>Expected outcome: The bullet without its marker, or null when no unit needs a new order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="count">The number of campaign order rows.</param>
+    public static string? CampaignBullet(int count) => count <= 0
+        ? null
+        : $"Campaign: {(count == 1 ? "1 unit needs" : $"{count} units need")} a new standing order. Copy each Campaign Orders row into an assign_order entry.";
+}

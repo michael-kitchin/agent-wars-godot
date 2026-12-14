@@ -14,7 +14,7 @@ public sealed class NotesSectionsTests
 {
     [Fact]
     public void RecentTurnNotesAreEqual() =>
-        SituationSections.AssertNone(SituationSections.Differences(SectionHeadings.RecentTurnNotes, situation => RecentTurnNotesSection.Build(situation.Workspace.View, []), out _));
+        SituationSections.AssertNone(SituationSections.Differences(SectionHeadings.RecentTurnNotes, situation => HeadingText.WrapLongProseLines(RecentTurnNotesSection.Build(situation.Workspace.View, [])), out _));
 
     [Fact]
     public void SideRecordsAreEqual() =>
