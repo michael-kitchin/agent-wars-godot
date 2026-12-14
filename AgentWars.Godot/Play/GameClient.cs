@@ -135,6 +135,7 @@ public sealed partial class GameClient : Node
         root.AddChild(_loading);
         layer.AddChild(root);
         AddChild(layer);
+        AddChild(new TooltipLayer { Name = "Tips" });
         string[] starts = [ProjectSettings.GlobalizePath("res://"), System.IO.Path.GetDirectoryName(OS.GetExecutablePath()) ?? string.Empty];
         try
         {

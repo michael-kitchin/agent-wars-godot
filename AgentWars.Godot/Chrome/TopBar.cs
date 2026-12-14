@@ -1,6 +1,7 @@
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -142,7 +143,8 @@ internal sealed partial class TopBar : PanelContainer
     /// <param name="disabled">Whether the cell starts disabled.</param>
     private static Button IconCell(Texture2D icon, string name, bool disabled = false)
     {
-        var button = new Button { Icon = icon, Name = name, FocusMode = FocusModeEnum.None, Disabled = disabled, CustomMinimumSize = new Vector2(BarHeight, 0f), IconAlignment = HorizontalAlignment.Center, ExpandIcon = false, TooltipText = name };
+        var button = new Button { Icon = icon, Name = name, FocusMode = FocusModeEnum.None, Disabled = disabled, CustomMinimumSize = new Vector2(BarHeight, 0f), IconAlignment = HorizontalAlignment.Center, ExpandIcon = false };
+        button.SetTip(disabled ? ControlTips.Unavailable(name) : ControlTips.Text(ControlTipKind.SettingsButton));
         foreach (string state in new[] { "normal", "pressed", "disabled", "focus" })
         {
             button.AddThemeStyleboxOverride(state, CellBox(ChromeColors.Bar));

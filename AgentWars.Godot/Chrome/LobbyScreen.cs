@@ -5,6 +5,7 @@ using AgentWars.Godot.Replay;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
 using Godot;
 using static AgentWars.Godot.Chrome.LobbyParts;
 
@@ -212,6 +213,7 @@ internal sealed partial class LobbyScreen : Control
         if (_collapsed && _model is { Map: not null } folded)
         {
             foldedStart = Action("Start game", folded.CanStart, () => StartRequested?.Invoke(folded));
+            foldedStart.SetTip(folded.StartBlockedReason ?? ControlTips.Text(ControlTipKind.StartGame));
             foldedStart.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             foldedStart.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         }
@@ -240,6 +242,7 @@ internal sealed partial class LobbyScreen : Control
         sides.AddChild(Muted(_model.SidesCaption));
         var observe = new CheckBox { Text = "Observe only: an AI commander plays every side", ButtonPressed = _model.ObserveOnly };
         observe.Toggled += pressed => Use(_model.WithObserveOnly(pressed));
+        observe.SetTip(ControlTipKind.ObserveOnly);
         sides.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 8f) });
         sides.AddChild(observe);
         foreach ((LobbyRow row, int index) in _model.Rows.Select((row, index) => (row, index)))
@@ -252,6 +255,7 @@ internal sealed partial class LobbyScreen : Control
         Button add = Action(string.Empty, _model.Rows.Length < _model.Map.MaxSides, () => Use(_model.AddSide()));
         add.CustomMinimumSize = new Vector2(0f, 28f);
         add.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        add.SetTip(ControlTips.AddOpponent(_model.AddBlockedReason));
         add.AddChild(IconAndText(ChromeIcons.Plus, _model.AddSideText, _model.Rows.Length < _model.Map.MaxSides));
         sides.AddChild(add);
         scrolled.AddChild(Padded(sides));
@@ -261,6 +265,7 @@ internal sealed partial class LobbyScreen : Control
         Button start = Action("Start game", _model.CanStart, () => StartRequested?.Invoke(_model));
         start.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         start.CustomMinimumSize = new Vector2(0f, 42f);
+        start.SetTip(_model.StartBlockedReason ?? ControlTips.Text(ControlTipKind.StartGame));
         start.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         footer.AddChild(start);
         _content.AddChild(Padded(footer));
@@ -287,9 +292,13 @@ internal sealed partial class LobbyScreen : Control
         var tabs = new HBoxContainer();
         tabs.AddThemeConstantOverride("separation", 0);
         MapSummary? globalMap = model.Maps.FirstOrDefault(map => string.Equals(map.Id, MapCatalog.GlobalId, StringComparison.Ordinal));
-        tabs.AddChild(Tab("Global", global, globalMap is not null, () => Use(model.ChooseMap(MapCatalog.GlobalId))));
+        Button globalTab = Tab("Global", global, globalMap is not null, () => Use(model.ChooseMap(MapCatalog.GlobalId)));
+        globalTab.SetTip(ControlTipKind.GlobalTab);
+        tabs.AddChild(globalTab);
         string? target = regions.FirstOrDefault(map => string.Equals(map.Id, _regionId, StringComparison.Ordinal))?.Id ?? regions.FirstOrDefault()?.Id;
-        tabs.AddChild(Tab("Regional", !global, target is not null, () => Use(model.ChooseMap(target!))));
+        Button regionalTab = Tab("Regional", !global, target is not null, () => Use(model.ChooseMap(target!)));
+        regionalTab.SetTip(ControlTipKind.RegionalTab);
+        tabs.AddChild(regionalTab);
         body.AddChild(tabs);
         body.AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Border) });
         body.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 12f) });
@@ -312,10 +321,11 @@ internal sealed partial class LobbyScreen : Control
         }
 
         picker.ItemSelected += index => Use(model.ChooseMap(regions[(int)index].Id));
+        picker.SetTip(ControlTipKind.RegionSelect);
         row.AddChild(picker);
         Button randomRegion = Action("\u21bb", true, () => Use(model.RandomRegion(count => System.Security.Cryptography.RandomNumberGenerator.GetInt32(count))));
         randomRegion.CustomMinimumSize = new Vector2(30f, 30f);
-        randomRegion.TooltipText = "Pick one of the listed regions at random, including the region already shown.";
+        randomRegion.SetTip(ControlTipKind.RandomizeRegion);
         randomRegion.Name = "RandomRegion";
         row.AddChild(randomRegion);
         body.AddChild(row);

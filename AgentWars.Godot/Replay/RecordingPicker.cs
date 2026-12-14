@@ -41,7 +41,7 @@ internal sealed partial class RecordingPicker : Button
     {
         Name = "WatchRecording";
         Text = "Watch a recording…";
-        TooltipText = "Replay a match that the Electron game recorded.";
+        AgentWars.Godot.Chrome.ControlTip.SetTip(this, "Replay a match that the Electron game recorded.");
         FocusMode = FocusModeEnum.None;
         _dialog.AddFilter("*.agentwars", "Agent Wars recording");
         _dialog.FileSelected += path => Chosen?.Invoke(path);

@@ -4,6 +4,7 @@ using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
+using AgentWars.Presentation.Tooltips;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -107,6 +108,7 @@ internal sealed partial class MinimapPanel : Control
             _collapsed = !_collapsed;
             _toggle.Icon = _collapsed ? ChromeIcons.ChevronDown : ChromeIcons.ChevronUp;
         };
+        _toggle.SetTip(() => ControlTips.Text(_collapsed ? ControlTipKind.MinimapExpand : ControlTipKind.MinimapCollapse));
         AddChild(_toggle);
     }
 

@@ -3,6 +3,7 @@ using AgentWars.Core.Units;
 using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Selection;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -131,7 +132,7 @@ internal sealed partial class OrdersTab : VBoxContainer
     /// <param name="isSelected">Whether the row's unit is selected.</param>
     private PanelContainer RowOf(OrderRow row, FlagAtlas atlas, bool isSelected)
     {
-        var panel = new PanelContainer { Name = "Order", MouseFilter = MouseFilterEnum.Stop, TooltipText = $"{row.UnitName} {row.Detail}" };
+        var panel = new PanelContainer { Name = "Order", MouseFilter = MouseFilterEnum.Stop };
         var box = new StyleBoxFlat { BgColor = isSelected ? SelectionGold with { A = 0.12f } : Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthBottom = 1, ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 6f, ContentMarginBottom = 6f };
         box.SetCornerRadiusAll(isSelected ? 3 : 0);
         panel.AddThemeStyleboxOverride("panel", box);
@@ -167,7 +168,7 @@ internal sealed partial class OrdersTab : VBoxContainer
             line.AddChild(new GoldDot());
         }
 
-        var cancel = new Button { Text = "\u00d7", FocusMode = FocusModeEnum.None, TooltipText = "Cancel this order", Name = "Cancel", CustomMinimumSize = new Vector2(24f, 24f), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var cancel = new Button { Text = "\u00d7", FocusMode = FocusModeEnum.None, Name = "Cancel", CustomMinimumSize = new Vector2(24f, 24f), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         var outline = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Border) };
         outline.SetBorderWidthAll(1);
         outline.SetCornerRadiusAll(3);

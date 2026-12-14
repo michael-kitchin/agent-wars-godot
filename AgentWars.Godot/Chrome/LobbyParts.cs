@@ -5,6 +5,7 @@ using AgentWars.Godot.Replay;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -64,7 +65,7 @@ internal static class LobbyParts
         bar.AddThemeConstantOverride("separation", 0);
         if (foldable)
         {
-            var chevron = new Button { Icon = collapsed ? ChromeIcons.ChevronDown : ChromeIcons.ChevronUp, CustomMinimumSize = new Vector2(32f, 0f), FocusMode = Control.FocusModeEnum.None, TooltipText = collapsed ? "Show the choices" : "Hide the choices", IconAlignment = HorizontalAlignment.Center, ExpandIcon = false, Name = "FoldButton" };
+            var chevron = new Button { Icon = collapsed ? ChromeIcons.ChevronDown : ChromeIcons.ChevronUp, CustomMinimumSize = new Vector2(32f, 0f), FocusMode = Control.FocusModeEnum.None, IconAlignment = HorizontalAlignment.Center, ExpandIcon = false, Name = "FoldButton" };
             foreach (string state in new[] { "normal", "pressed", "disabled", "focus" })
             {
                 chevron.AddThemeStyleboxOverride(state, new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthRight = 1 });
@@ -75,6 +76,7 @@ internal static class LobbyParts
                 chevron.AddThemeStyleboxOverride(state, new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Raised), BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthRight = 1 });
             }
 
+            chevron.SetTip(ControlTips.NewGameFold(!collapsed));
             chevron.Pressed += toggle;
             bar.AddChild(chevron);
         }

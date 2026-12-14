@@ -4,6 +4,7 @@ using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Selection;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -24,7 +25,7 @@ internal sealed partial class SelectionPanel : PanelContainer
     private const double SlideSeconds = 0.15;
 
     /// <summary>The expand control.</summary>
-    private readonly Button _expand = new() { Name = "Expand", Icon = ChromeIcons.ChevronUp, TooltipText = "Show the details" };
+    private readonly Button _expand = new() { Name = "Expand", Icon = ChromeIcons.ChevronUp };
 
     /// <summary>The line with the hex code and the count or the one unit.</summary>
     private readonly HBoxContainer _first = new();
@@ -39,10 +40,10 @@ internal sealed partial class SelectionPanel : PanelContainer
     private readonly Button _support = new() { Name = "Aim", ToggleMode = true, FocusMode = FocusModeEnum.None };
 
     /// <summary>The aim button of an air drop.</summary>
-    private readonly Button _drop = new() { Name = "Drop", ToggleMode = true, FocusMode = FocusModeEnum.None, Icon = ChromeIcons.AirDrop, TooltipText = "Air drop" };
+    private readonly Button _drop = new() { Name = "Drop", ToggleMode = true, FocusMode = FocusModeEnum.None, Icon = ChromeIcons.AirDrop };
 
     /// <summary>The close control.</summary>
-    private readonly Button _close = new() { Name = "Close", Icon = ChromeIcons.Cross, FocusMode = FocusModeEnum.None, TooltipText = "Deselect" };
+    private readonly Button _close = new() { Name = "Close", Icon = ChromeIcons.Cross, FocusMode = FocusModeEnum.None };
 
     /// <summary>The strip with the resize grip, shown only while expanded.</summary>
     private readonly Control _gripStrip = new() { CustomMinimumSize = new Vector2(0f, 14f), Visible = false };
@@ -109,6 +110,9 @@ internal sealed partial class SelectionPanel : PanelContainer
         stack.AddChild(_details);
         AddChild(stack);
         _expand.Pressed += Toggle;
+        _expand.SetTip(() => ControlTips.Text(_expanded ? ControlTipKind.SelectionCollapse : ControlTipKind.SelectionExpand));
+        _close.SetTip(ControlTipKind.SelectionClose);
+        _strikeTargets.SetTip(ControlTipKind.AirStrikeTarget);
         _close.Pressed += () => CloseRequested?.Invoke();
         _support.Pressed += () => AimPressed?.Invoke(_model?.Support.Kind ?? AimMode.None);
         _drop.Pressed += () => AimPressed?.Invoke(AimMode.Drop);
@@ -183,7 +187,6 @@ internal sealed partial class SelectionPanel : PanelContainer
         Visible = true;
         FillFirstLine(model, atlas);
         _hint.Text = model.Hint;
-        _hint.TooltipText = model.Hint;
         FillAim(model, activeAim);
         SelectionDetails.Fill(_body, model, atlas, dismissBusy, unit => OrderCancelRequested?.Invoke(unit), (unit, step) => DismissPressed?.Invoke(unit, step));
         AddThemeStyleboxOverride("panel", PanelBox(model.AimOn ? ChromeTheme.ToColor(ChromeColors.Attack) : null));
@@ -353,22 +356,39 @@ internal sealed partial class SelectionPanel : PanelContainer
         }
     }
 
+    /// <summary>Maps an aim to the kind of its tip.</summary>
+    /// <remarks>
+    /// <para>Purpose: The presentation's tips name four kinds of aim.</para>
+    /// <para>When to use: By <see cref="StyleAim"/>.</para>
+    /// <para>Expected outcome: The kind, ranged for anything else.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The aim.</param>
+    private static AimTipKind TipKindOf(AimMode kind) => kind switch
+    {
+        AimMode.Strike => AimTipKind.Strike,
+        AimMode.Launch => AimTipKind.Launch,
+        AimMode.Drop => AimTipKind.AirDrop,
+        _ => AimTipKind.Ranged,
+    };
+
     /// <summary>Sets one aim button from its model.</summary>
     /// <remarks>
-    /// <para>Purpose: Visible, enabled, pressed and its reason, without raising a signal.</para>
-    /// <para>When to use: By <see cref="FillAim"/>.</para>
-    /// <para>Expected outcome: The button shows the model.</para>
+    /// <para>Purpose: Copies the model's visibility, enabled flag, pressed state and tip.</para>
+    /// <para>When to use: Each time the panel is filled.</para>
+    /// <para>Expected outcome: The button matches the model.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="button">The button.</param>
-    /// <param name="model">The button's model.</param>
+    /// <param name="model">Its model.</param>
     /// <param name="activeAim">The aim that is on.</param>
     private static void StyleAim(Button button, AimButton model, AimMode activeAim)
     {
         button.Visible = model.IsVisible;
         button.Disabled = !model.IsEnabled;
         button.SetPressedNoSignal(model.IsEnabled && activeAim == model.Kind);
-        button.TooltipText = model.Reason ?? (string)button.GetMeta("label", string.Empty);
+        string? tip = model.IsEnabled ? ControlTips.Aim(TipKindOf(model.Kind), activeAim == model.Kind) : model.Reason;
+        button.SetTip(() => tip);
         foreach (string state in new[] { "pressed", "hover_pressed" })
         {
             button.AddThemeStyleboxOverride(state, CrimsonBox());
@@ -386,7 +406,6 @@ internal sealed partial class SelectionPanel : PanelContainer
     {
         _expanded = !_expanded;
         _expand.Icon = _expanded ? ChromeIcons.ChevronDown : ChromeIcons.ChevronUp;
-        _expand.TooltipText = _expanded ? "Hide the details" : "Show the details";
         _gripStrip.Visible = _expanded;
         _details.Visible = true;
         _slide?.Kill();

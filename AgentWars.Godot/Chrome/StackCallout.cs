@@ -1,5 +1,6 @@
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -50,12 +51,14 @@ internal sealed partial class StackCallout : PanelContainer
         var header = new HBoxContainer();
         header.AddThemeConstantOverride("separation", 6);
         var close = SquareButton("\u00d7", "Close");
-        close.TooltipText = "Close";
+        close.SetTip(ControlTipKind.StackClose);
         close.Pressed += () => CloseRequested?.Invoke();
         header.AddChild(close);
         header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         if (model.HasAll)
         {
+            _all.SetTip(() => ControlTips.Text(_shift ? ControlTipKind.StackAddAll : ControlTipKind.StackSelectAll));
+            _removeAll.SetTip(ControlTipKind.StackRemoveAll);
             _all.Pressed += () => AllPressed?.Invoke(Input.IsKeyPressed(Key.Shift));
             _removeAll.Pressed += () => RemoveAllPressed?.Invoke();
             foreach (Button all in new[] { _removeAll, _all })
@@ -212,6 +215,7 @@ internal sealed partial class StackCallout : PanelContainer
         {
             Button toggle = SquareButton(row.IsSelected ? "-" : "+", "Toggle");
             toggle.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            toggle.SetTip(ControlTips.StackUnit(row.IsSelected));
             toggle.Pressed += () => RowPressed?.Invoke(row, Input.IsKeyPressed(Key.Shift));
             box.AddChild(toggle);
         }

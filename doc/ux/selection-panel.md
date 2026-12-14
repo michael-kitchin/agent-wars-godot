@@ -77,7 +77,7 @@ Only this seat's units are listed. An enemy hex shows its code and chips and no 
 
 - **The type's symbol** is a plain 20 px picture. The round mark with its 1 px `#7dcec8` edge is not built yet.
 - **The resize grip** has a strip of its own above the rows, so it never covers one.
-- **Later.** The line that names the place, the weather, tech and production chips, and control tips for the buttons come with the hex tooltips of the console and panels work (G4.2).
+- **Later.** The line that names the place, the weather, tech and production chips, The buttons show their control tips ([control-tooltips.md](control-tooltips.md)). The rest comes with the hex tooltips of the console and panels work (G4.2).
 
 ## Open Questions
 

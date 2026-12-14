@@ -78,6 +78,28 @@ public sealed record LobbyModel
     /// </remarks>
     public bool CanStart => Map is not null && Rows.Length >= MinSides && Rows.All(row => row.HomeId is not null);
 
+    /// <summary>Why Start cannot be pressed, or null when it can.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's <c>startBlockedReason</c>, which the disabled button's tip shows.</para>
+    /// <para>When to use: When drawing Start.</para>
+    /// <para>Expected outcome: "At least 2 sides", "Each side needs a home", "Two sides share a home", or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? StartBlockedReason =>
+        Map is null || Rows.Length < MinSides ? "At least 2 sides"
+        : Rows.Any(row => row.HomeId is null) ? "Each side needs a home"
+        : Rows.Select(row => row.HomeId).Distinct(StringComparer.Ordinal).Count() != Rows.Length ? "Two sides share a home"
+        : null;
+
+    /// <summary>Why no side can be added, or null when one can.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's <c>addRowBlockedReason</c>, which the disabled button's tip shows. The limit is the map's own.</para>
+    /// <para>When to use: When drawing Add another opponent.</para>
+    /// <para>Expected outcome: "Up to N sides", or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? AddBlockedReason => Map is not null && Rows.Length >= Map.MaxSides ? string.Create(CultureInfo.InvariantCulture, $"Up to {Map.MaxSides} sides") : null;
+
     /// <summary>The sentence that says what Start will do.</summary>
     /// <remarks>
     /// <para>Purpose: One caption under the choices.</para>

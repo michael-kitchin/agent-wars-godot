@@ -2,6 +2,7 @@ using AgentWars.Core.Units;
 using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -112,7 +113,7 @@ internal static class SelectionDetails
         UnitId unit = row.Unit.Id;
         if (row.HasOrder)
         {
-            var cancel = new Button { Icon = ChromeIcons.Cross, FocusMode = Control.FocusModeEnum.None, TooltipText = "Cancel this order", Name = "CancelOrder" };
+            var cancel = new Button { Icon = ChromeIcons.Cross, FocusMode = Control.FocusModeEnum.None, Name = "CancelOrder" };
             cancel.Pressed += () => cancelOrder(unit);
             box.AddChild(cancel);
         }
@@ -121,13 +122,16 @@ internal static class SelectionDetails
         {
             case DismissStep.Available:
                 var start = new Button { Text = "Dismiss", FocusMode = Control.FocusModeEnum.None, Name = "Dismiss" };
+                start.SetTip(ControlTipKind.DismissMercenary);
                 start.Pressed += () => dismiss(unit, DismissStep.Confirming);
                 box.AddChild(start);
                 break;
             case DismissStep.Confirming:
                 var back = new Button { Text = "Cancel", FocusMode = Control.FocusModeEnum.None, Disabled = busy, Name = "DismissCancel" };
+                back.SetTip(ControlTipKind.DismissCancel);
                 back.Pressed += () => dismiss(unit, DismissStep.None);
                 var confirm = new Button { Text = "Confirm", FocusMode = Control.FocusModeEnum.None, Disabled = busy, Name = "DismissConfirm" };
+                confirm.SetTip(ControlTipKind.DismissConfirm);
                 confirm.Pressed += () => dismiss(unit, DismissStep.Available);
                 box.AddChild(back);
                 box.AddChild(confirm);

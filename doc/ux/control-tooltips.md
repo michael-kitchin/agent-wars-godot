@@ -1,0 +1,63 @@
+# Control Tooltips
+
+The short tip on a button, box, list or readout that has no tooltip of its own on the map.
+
+## Purpose
+
+Say why the player would use the control, and state a limit only when the player can hit it. It follows Electron's [control-tooltips.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/control-tooltips.md).
+
+## Availability
+
+A tip shows whenever the pointer rests on the control, or keyboard focus arrives on it. A **disabled** control shows its tip too, because the layer finds the hovered control by its rectangle. That covers Ready while the label reads "AI:", the disabled console tabs and Help, and Add another opponent and Start game while they give their reason. A control that another one covers, such as a button under a dialog, shows nothing.
+
+## Information Displayed
+
+- One panel above everything, made once and reused, in Electron's style: the bar color, a one pixel border, a two pixel corner, 12 pixel type, padding of 6 by 8, and at most 320 pixels wide. It never takes the mouse.
+- The text is one sentence, letter for letter from Electron. A tip is lines of runs (plain, bold, muted, with an optional flag), which the hex tooltips use too.
+- Disabled placeholders say "{name} is not available in this version.": Help, and the Build, Players and Forces tabs.
+- Add another opponent shows "Up to N sides" while it is disabled, where N is the map's own limit, and Start game shows "At least 2 sides", "Each side needs a home" or "Two sides share a home".
+- The aim buttons give Aim while off and Stop while on. A greyed reticle gives its reason, and none when it has no reason.
+- The replay panel keeps the tips of its model.
+
+## Inputs and Responses
+
+- **Control tip:** it shows 1 s after the pointer arrives on the control. Moving on the same control does not start the wait again, and the open tip follows the pointer.
+- **Hex tip:** it shows after 1 s at rest. Moving more than 6 px before it opens starts the wait again, and another hex starts it again.
+- Both hide on a press, a key, the wheel, a loss of window focus, and when the control goes away. After a press, or opening or choosing in a dropdown, the control's tip stays away until the pointer leaves it.
+- The tip sits 12 px right of and below the pointer, or at the control's corner for keyboard focus. At the right or bottom edge it flips to the other side.
+- A control tip hides a hex tip, and it stays away while a tip about a blocked or risky order shows.
+
+## States
+
+Waiting, showing, suppressed (after a press) and blocked (by an order tip).
+
+## Invariants
+
+- No control uses Godot's own tooltip.
+- A tip has no effect on a match and holds no private data.
+
+## Strategic and Tactical Differences
+
+None. The same layer serves both.
+
+## Several Humans
+
+Each client shows its own tips.
+
+## Related Documents
+
+[console.md](console.md), [selection-panel.md](selection-panel.md), [stack-callout.md](stack-callout.md), [replay-panel.md](replay-panel.md), [new-game-dialog.md](new-game-dialog.md).
+
+## Known Deviations
+
+- The tips of controls that this version does not build yet come with those controls.
+- The side-row buttons Pick a home at random and Remove this opponent keep tips of their own, which Electron does not have.
+- Keyboard focus shows a tip only on controls that can take focus, and most buttons here do not.
+
+## Open Questions
+
+None.
+
+## Code Entry Points
+
+`TipTiming`, `TipPlacement`, `TipText`, `ControlTips` and `ControlTipKind` in `AgentWars.Presentation/Tooltips`; `TooltipLayer` and the `SetTip` extension of `ControlTip` in `AgentWars.Godot/Chrome`.

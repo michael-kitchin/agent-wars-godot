@@ -60,7 +60,7 @@ The Players tab and the host-only controls come with the multiplayer milestone. 
 - **The Players icon** is drawn in the style of the others, which are the reference's own.
 - **The Orders tab stays enabled while observing.** The reference disables it and moves to its Commanders tab, which is not built yet.
 - **The status line** has no dot, model name or cost until model commanders play.
-- **Disabled tabs.** Reports and Command come with the console and panels work (G4.2), Build and Forces with G4.4, and Players with the multiplayer milestone (G6). Control tips for the tabs come with the tooltips.
+- **Disabled tabs.** Reports and Command come with the console and panels work (G4.2), Build and Forces with G4.4, and Players with the multiplayer milestone (G6). Each tab shows its tip ([control-tooltips.md](control-tooltips.md)): the three that exist give Electron's sentences, and Build, Players and Forces give "{name} is not available in this version." while disabled.
 
 ## Open Questions
 

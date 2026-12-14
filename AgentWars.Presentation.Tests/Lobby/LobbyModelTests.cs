@@ -71,6 +71,28 @@ public sealed class LobbyModelTests
         Assert.Equal(2, model.Rows.Length);
     }
 
+    /// <summary>The reasons that Start and Add are blocked read as Electron's.</summary>
+    /// <remarks>
+    /// <para>Purpose: The disabled buttons show these as their tips.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No reason on a new screen, the add limit at the maximum, and Electron's start reasons.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void BlockedReasonsReadAsElectronsDo()
+    {
+        LobbyModel model = LobbyModel.Create(Maps);
+        Assert.Null(model.StartBlockedReason);
+        Assert.Null(model.AddBlockedReason);
+        for (int i = 0; i < 10; i++)
+        {
+            model = model.AddSide();
+        }
+
+        Assert.Equal("Up to 6 sides", model.AddBlockedReason);
+        Assert.Equal("At least 2 sides", LobbyModel.Create([]).StartBlockedReason);
+    }
+
     /// <summary>Choosing a smaller map drops the last rows and keeps the choices that fit.</summary>
     /// <remarks>
     /// <para>Purpose: The map chooser reloads the rows.</para>

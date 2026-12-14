@@ -3,6 +3,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -51,7 +52,7 @@ internal static class LobbySideRow
         line.AddChild(homes);
         Button random = LobbyParts.Action("\u21bb", true, () => use(model.Randomize(index, count => System.Security.Cryptography.RandomNumberGenerator.GetInt32(count))));
         random.CustomMinimumSize = new Vector2(30f, 30f);
-        random.TooltipText = "Pick a home at random";
+        random.SetTip("Pick a home at random");
         line.AddChild(random);
         if (row.Kind != SeatKind.Human && index == model.Rows.Length - 1)
         {
@@ -66,7 +67,7 @@ internal static class LobbySideRow
 
             remove.CustomMinimumSize = new Vector2(18f, 18f);
             remove.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-            remove.TooltipText = model.ObserveOnly ? "Remove this side" : "Remove this opponent";
+            remove.SetTip(model.ObserveOnly ? "Remove this side" : "Remove this opponent");
             line.AddChild(remove);
         }
         else

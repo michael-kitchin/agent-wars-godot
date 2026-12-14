@@ -1,6 +1,7 @@
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -151,6 +152,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         railColumn.AddChild(_railFoot);
         rail.AddChild(railColumn);
         AddChild(rail);
+        ReadyControl.SetTip(ControlTipKind.Ready);
         foreach (ConsoleTab tab in Enum.GetValues<ConsoleTab>())
         {
             var button = new Button
@@ -189,6 +191,13 @@ internal sealed partial class ConsoleFrame : HBoxContainer
                 _state = _state.Click(tab);
                 Refresh();
             };
+            button.SetTip(tab switch
+            {
+                ConsoleTab.Orders => ControlTips.Text(ControlTipKind.OrdersTab),
+                ConsoleTab.Reports => ControlTips.Text(ControlTipKind.ReportsTab),
+                ConsoleTab.Command => ControlTips.Text(ControlTipKind.CommandersTab),
+                _ => ControlTips.Unavailable(tab.ToString()),
+            });
             _rail.AddChild(button);
             _rail.AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore });
             if (tab == ConsoleTab.Orders)
