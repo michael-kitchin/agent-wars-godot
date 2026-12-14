@@ -148,4 +148,23 @@ public sealed class LobbyModelTests
         Assert.Equal(LobbyModel.NoMapsText, model.Caption);
         Assert.Same(model, model.AddSide());
     }
+
+    /// <summary>A home with no urban cells is never handed out by default.</summary>
+    /// <remarks>
+    /// <para>Purpose: A side that starts on Antarctica is knocked out at the end of the first turn, so the first homes, added sides and the randomize button skip it.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Antarctica stays in the list and can be chosen, but only when nothing else is free.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void CitylessHomesAreNotHandedOutByDefault()
+    {
+        ImmutableArray<MapSummary> maps = [new("global", "Global", 6, [new("Antarctica", "Antarctica"), new("Brazil", "Brazil"), new("Chile", "Chile"), new("Peru", "Peru")])];
+        LobbyModel model = LobbyModel.Create(maps);
+        Assert.Equal(["Brazil", "Chile"], model.Rows.Select(row => row.HomeId));
+        Assert.Equal(["Brazil", "Chile", "Peru", "Antarctica"], model.AddSide().AddSide().Rows.Select(row => row.HomeId));
+        Assert.Contains(model.FreeHomes(1), home => string.Equals(home.Id, "Antarctica", StringComparison.Ordinal));
+        Assert.Equal("Peru", model.Randomize(1, count => count - 1).Rows[1].HomeId);
+        Assert.Equal("Antarctica", model.SetHome(1, "Antarctica").Rows[1].HomeId);
+    }
 }

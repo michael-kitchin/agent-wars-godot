@@ -157,7 +157,7 @@ The reference assumes one human everywhere: `HUMAN_SEAT_ID` appears in 103 of it
 - **Seats keep the order the host gives.** The reference moves its one human to the front. A match that lists its one human first, as the reference always does, gives the same seats in both, and only such a match can be compared with a recording.
 - **Codes follow the kinds.** Humans are `h1` to `h6` and AIs are `a1` to `a6`, each numbered in seat order, so a match with several humans has `h1`, `a1`, `h2`.
 - **An unknown home is refused on every map.** The reference quietly picks another home on the global map, and refuses on a regional map. A home that another seat has taken is refused on both.
-- **A seat with no home named takes the first home that no earlier seat holds.** Antarctica comes last, because it has no cities and its seat would be knocked out on turn 1. The reference leaves it out too when a match starts without chosen homes. A seat may still name it.
+- **A seat with no home named takes the first home that no earlier seat holds.** Antarctica, Micronesia and Polynesia come last, because their hexes hold no urban cell and a seat there would be knocked out on turn 1. The reference leaves Antarctica out too when a match starts without chosen homes, and its new-game screen draws random homes. The port's new-game screen skips the three for its first homes, for Add another opponent and for the randomize button, and lists them in every home dropdown. A seat may still name any of them. No regional map has such a home.
 
 ### Fog of War and Views
 

@@ -105,7 +105,7 @@ internal static class MapLoader
     private static ImmutableArray<CellLook> TerrainLooks(GameMap map, ImmutableArray<HexCell> cells, HexCell? selected) =>
     [
         .. cells.Select(cell => new CellLook(
-            map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.ColorOf(hex.Terrain) : TerrainPalette.OffMap,
+            map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.GroundOf(cell, hex.Terrain) : TerrainPalette.OffMap,
             default,
             0.0,
             true,

@@ -322,7 +322,21 @@ internal sealed class UnitLayer : IGroundLayer
         return LookOfOwner(board, group.Units[0].Owner, symbol, alpha, 1, group.Units.Length, false);
     }
 
-    private static float FadeStep(double opacity) => opacity >= 1.0 ? 1f : Math.Clamp((float)(Math.Round(opacity * 4.0) / 4.0), 0.25f, 0.75f);
+    /// <summary>Rounds a fade to one of the steps that the coin materials are made for.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the number of materials small. The steps are the reference's 0.3 and 0.5 for a last-seen coin, 0.75 and solid.</para>
+    /// <para>When to use: For a coin that fades in or out during a playback.</para>
+    /// <para>Expected outcome: 0.3, 0.5, 0.75 or 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="opacity">The opacity from 0 to 1.</param>
+    private static float FadeStep(double opacity) => opacity switch
+    {
+        >= 0.9 => 1f,
+        >= 0.625 => 0.75f,
+        >= 0.4 => 0.5f,
+        _ => 0.3f,
+    };
 
     /// <summary>Finds the coin under a ray.</summary>
     /// <remarks>

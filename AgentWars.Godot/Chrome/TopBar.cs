@@ -32,6 +32,12 @@ internal sealed partial class TopBar : PanelContainer
     /// <summary>The width of the window from which a readout shows its caption, as the reference's 1,360 px. The bar's own width is not used, because it grows with its content and would keep the captions on once they overflowed.</summary>
     private const float CaptionWidth = 1360f;
 
+    /// <summary>The side name labels with the width each would need in full.</summary>
+    private readonly List<(Label Label, float Natural)> _names = [];
+
+    /// <summary>The width of the parent when the names were last fitted.</summary>
+    private float _fittedFor;
+
     /// <summary>The last model shown, redrawn when the window crosses <see cref="CaptionWidth"/>.</summary>
     private TopBarModel? _model;
 
@@ -107,6 +113,10 @@ internal sealed partial class TopBar : PanelContainer
             if (_model is not null && (GetParentAreaSize().X >= CaptionWidth) != _captions)
             {
                 Show(_model);
+            }
+            else if (_model is not null && !Mathf.IsEqualApprox(GetParentAreaSize().X, _fittedFor))
+            {
+                FitNames();
             }
         };
     }
@@ -248,6 +258,8 @@ internal sealed partial class TopBar : PanelContainer
             child.QueueFree();
         }
 
+        _names.Clear();
+
         if (!model.ViewAs.IsDefaultOrEmpty)
         {
             var observing = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
@@ -282,6 +294,11 @@ internal sealed partial class TopBar : PanelContainer
             var label = new Label { Text = chip.KnockoutTurn is { } turn ? $"{name} (T{turn})" : name };
             label.AddThemeFontSizeOverride("font_size", 14);
             label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+            label.ClipText = true;
+            label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            float natural = ChromeTheme.SemiBold.GetStringSize(label.Text, HorizontalAlignment.Left, -1, 14).X + 2f;
+            label.CustomMinimumSize = new Vector2(natural, 0f);
+            _names.Add((label, natural));
             if (chip.IsMuted)
             {
                 label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.DisabledText));
@@ -295,6 +312,41 @@ internal sealed partial class TopBar : PanelContainer
             }
 
             _chips.AddChild(box);
+        }
+
+        CallDeferred(nameof(FitNames));
+    }
+
+    /// <summary>Shortens the side names when the bar is wider than the window.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's names shrink with an ellipsis before the date or the Settings and Help cells leave the bar.</para>
+    /// <para>When to use: After the chips are built and when the window's width changes.</para>
+    /// <para>Expected outcome: The bar's content is no wider than its parent, as far as the names can give.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void FitNames()
+    {
+        if (_names.Count == 0)
+        {
+            return;
+        }
+
+        _fittedFor = GetParentAreaSize().X;
+        foreach ((Label label, float natural) in _names)
+        {
+            label.CustomMinimumSize = new Vector2(natural, 0f);
+        }
+
+        float overflow = GetCombinedMinimumSize().X - _fittedFor;
+        if (overflow <= 0f)
+        {
+            return;
+        }
+
+        float[] widths = TopBarFit.Shrink([.. _names.Select(name => name.Natural)], overflow);
+        for (int index = 0; index < widths.Length; index++)
+        {
+            _names[index].Label.CustomMinimumSize = new Vector2(widths[index], 0f);
         }
     }
 }

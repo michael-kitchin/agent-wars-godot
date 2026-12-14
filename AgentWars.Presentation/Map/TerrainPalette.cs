@@ -1,3 +1,4 @@
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Terrain;
 
 namespace AgentWars.Presentation.Map;
@@ -47,9 +48,30 @@ public static class TerrainPalette
     /// </remarks>
     public static RgbColor Unexplored { get; } = RgbColor.FromHex("E8E4D8");
 
+    /// <summary>The latitude, north or south, from which land in a Water hex counts as polar ice.</summary>
+    /// <remarks>
+    /// <para>Purpose: Land inside a Water-class hex is a coast in the tropics and ice at the poles, and the class alone cannot tell them apart.</para>
+    /// <para>When to use: By <see cref="GroundOf"/>.</para>
+    /// <para>Expected outcome: 58 degrees, which keeps Antarctica, southern Greenland's sea ice and Svalbard pale and every coast below it green.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const double PolarLatitude = 58.0;
+
+    /// <summary>Gives the ground color of one hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The sea is drawn from the coastline data, so the Water class's own color shows only on land inside a Water hex. That land takes the Coastal color in the tropics and temperate zones and the pale ice color poleward of <see cref="PolarLatitude"/>.</para>
+    /// <para>When to use: For each hex of the map, instead of <see cref="ColorOf"/> alone.</para>
+    /// <para>Expected outcome: The color of the terrain kind, except for Water hexes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    /// <param name="kind">The hex's terrain kind.</param>
+    public static RgbColor GroundOf(HexCell cell, TerrainKind kind) =>
+        kind == TerrainKind.Water && Math.Abs(HexGrid.Center(cell).Latitude) < PolarLatitude ? ColorOf(TerrainKind.Coastal) : ColorOf(kind);
+
     /// <summary>Gives the ground color of a terrain kind.</summary>
     /// <remarks>
-    /// <para>Purpose: The palette lookup. The map draws sea from the coastline data and not from this color, so the color of Water shows only on land that lies inside a Water hex, such as the coast and ice of Antarctica or a small island. That land is a pale gray-blue, the reference's pale land with its 28 percent blue wash, and not a blue that would read as sea.</para>
+    /// <para>Purpose: The palette lookup. The map draws sea from the coastline data and not from this color, so the color of Water shows only on land that lies inside a Water hex, such as the coast and ice of Antarctica or a small island. That land is a pale gray-blue, a little darker than the reference's pale land so that the relief shows, and not a blue that would read as sea. Use <see cref="GroundOf"/> for a hex.</para>
     /// <para>When to use: For each hex.</para>
     /// <para>Expected outcome: The color.</para>
     /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for an unknown kind.</para>
@@ -63,7 +85,7 @@ public static class TerrainPalette
         TerrainKind.Forest => RgbColor.FromHex("4C8A43"),
         TerrainKind.Mountain => RgbColor.FromHex("8A7B6A"),
         TerrainKind.Plains => RgbColor.FromHex("86B05A"),
-        TerrainKind.Water => RgbColor.FromHex("B6C6D5"),
+        TerrainKind.Water => RgbColor.FromHex("A9BCCD"),
         TerrainKind.Wetlands => RgbColor.FromHex("62A383"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };

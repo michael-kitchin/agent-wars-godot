@@ -82,9 +82,9 @@ internal sealed class UnitCoinKit
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="color">The rim color.</param>
-    /// <param name="alpha">How solid the coin is: 1 for a solid coin, 0.5 for a last-seen marker, and steps between for a coin that fades.</param>
+    /// <param name="alpha">How solid the coin is: 1 for a solid coin, 0.5 or 0.3 for a last-seen marker. The rim and the symbol are drawn more solid than the body, so that they read over dark sea and pale ice.</param>
     public StandardMaterial3D RimOf(RgbColor color, float alpha) =>
-        Cached(_rims, (TokenLayer.ToColor(color), alpha), key => Make(key.Item1, key.Item2));
+        Cached(_rims, (TokenLayer.ToColor(color), alpha), key => Make(key.Item1, key.Item2 < 1f ? Math.Min(1f, key.Item2 + 0.4f) : 1f));
 
     /// <summary>Gives the material of a type's symbol.</summary>
     /// <remarks>
@@ -102,7 +102,7 @@ internal sealed class UnitCoinKit
             var material = new StandardMaterial3D
             {
                 AlbedoTexture = GD.Load<Texture2D>($"res://Assets/Units/{key.Item1}.svg"),
-                AlbedoColor = new Color(key.Item2, key.Item3 < 1f ? key.Item3 * 1.2f : 1f),
+                AlbedoColor = new Color(key.Item2, key.Item3 < 1f ? Math.Min(1f, key.Item3 * 2f) : 1f),
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 CullMode = BaseMaterial3D.CullModeEnum.Disabled,

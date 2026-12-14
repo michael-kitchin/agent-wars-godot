@@ -226,7 +226,7 @@ public sealed class MapBoard
     public CellLook LookOf(HexCell cell, bool selected)
     {
         bool explored = IsExplored(cell) && _map.Hexes.ContainsKey(cell);
-        RgbColor ground = !_map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.OffMap : explored ? TerrainPalette.ColorOf(hex.Terrain) : TerrainPalette.Unexplored;
+        RgbColor ground = !_map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.OffMap : explored ? TerrainPalette.GroundOf(cell, hex.Terrain) : TerrainPalette.Unexplored;
         bool known = _controllers.TryGetValue(cell, out Owner controller);
         ImmutableArray<SeatId> homes = _homeSeats.GetValueOrDefault(cell, []);
         if (!known && homes.IsEmpty)

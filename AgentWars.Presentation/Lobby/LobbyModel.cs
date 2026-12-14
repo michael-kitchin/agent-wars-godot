@@ -163,7 +163,14 @@ public sealed record LobbyModel
     {
         ArgumentNullException.ThrowIfNull(pick);
         ImmutableArray<HomeSummary> free = FreeHomes(row);
-        return free.IsEmpty || row < 0 || row >= Rows.Length ? this : SetHome(row, free[Math.Clamp(pick(free.Length), 0, free.Length - 1)].Id);
+        if (free.IsEmpty || row < 0 || row >= Rows.Length)
+        {
+            return this;
+        }
+
+        ImmutableArray<HomeSummary> withCities = [.. free.Where(home => !SeatResolution.CitylessHomeIds.Contains(home.Id))];
+        ImmutableArray<HomeSummary> from = withCities.IsEmpty ? free : withCities;
+        return SetHome(row, from[Math.Clamp(pick(from.Length), 0, from.Length - 1)].Id);
     }
 
     /// <summary>Adds a side.</summary>
@@ -205,6 +212,26 @@ public sealed record LobbyModel
     /// </remarks>
     public ImmutableArray<SeatRequest> ToSeatRequests() => [.. Rows.Select(row => new SeatRequest(row.Kind, row.HomeId))];
 
+    /// <summary>Takes the first home that no row holds yet.</summary>
+    /// <remarks>
+    /// <para>Purpose: A row with no wish gets a home where its side survives the first turn, so the homes without urban cells come last.</para>
+    /// <para>When to use: By <see cref="WithRows"/>.</para>
+    /// <para>Expected outcome: The ID, now added to <paramref name="used"/>, or null when every home is taken.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="used">The homes that rows hold.</param>
+    private string? FirstUnused(HashSet<string> used)
+    {
+        string? home = Map!.Homes.Select(candidate => candidate.Id).FirstOrDefault(id => !used.Contains(id) && !SeatResolution.CitylessHomeIds.Contains(id))
+            ?? Map.Homes.Select(candidate => candidate.Id).FirstOrDefault(id => !used.Contains(id));
+        if (home is not null)
+        {
+            used.Add(home);
+        }
+
+        return home;
+    }
+
     /// <summary>Rebuilds the rows.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the homes that still fit and gives the first free home to a row that has none, so the rules always hold.</para>
@@ -232,7 +259,7 @@ public sealed record LobbyModel
         ImmutableArray<LobbyRow>.Builder rows = ImmutableArray.CreateBuilder<LobbyRow>();
         foreach ((int number, string? homeId) in kept)
         {
-            string? home = homeId ?? Map.Homes.Select(candidate => candidate.Id).FirstOrDefault(id => used.Add(id));
+            string? home = homeId ?? FirstUnused(used);
             rows.Add(new LobbyRow(number, number == 1 && !ObserveOnly ? SeatKind.Human : SeatKind.Ai, home));
         }
 

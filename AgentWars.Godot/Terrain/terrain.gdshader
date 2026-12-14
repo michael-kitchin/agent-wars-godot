@@ -227,13 +227,13 @@ void fragment() {
 	// The distance to the border comes from the filtered distance texture while it reaches far enough from the border (it
 	// stops at 8 texels), and otherwise from looking along four to twelve screen directions, which costs more, so only a home hex pays for it.
 	// The dashes are spaced by the angle of the pixel around the middle of the hex: the outline is cut into a whole
-	// number of periods of 4.4 line widths, 2.6 on and 1.8 off. They do not move when the camera does, and the
+	// number of periods of 7 line widths, 4.8 on and 2.2 off. They do not move when the camera does, and the
 	// direction of the edge is not needed, so they stay even where the distance texture is rough.
 	float dash_core = 0.0;
 	float dash_case = 0.0;
 	if (texelFetch(cell_colors, ivec2(number, 2), 0).a > 0.5) {
-		float line_width = border_px * 0.5;
-		float centre = border_px * 1.5;
+		float line_width = border_px * 0.66;
+		float centre = border_px * 1.7;
 		vec4 geometry = texelFetch(cell_geometry, ivec2(number, 0), 0);
 		float units_per_px = pixel_world > 0.0 ? pixel_world : pixel_size;
 		float depth = 8.0 / max(texels_per_pixel, 0.0001) > centre + 1.6 ? edge_px : border_distance_px(map_uv, across, down, number, centre - 1.6, centre + 1.6, geometry.z / units_per_px > 600.0 ? 6 : 4);
@@ -242,14 +242,14 @@ void fragment() {
 			from_middle.x -= round(from_middle.x);
 		}
 		from_middle *= world_size;
-		float dashes = max(1.0, round(geometry.z / units_per_px / (4.4 * line_width)));
+		float dashes = max(1.0, round(geometry.z / units_per_px / (5.5 * line_width)));
 		float period = geometry.z / units_per_px / dashes;
 		float phase = fract(atan(from_middle.y, from_middle.x) / 6.2831853 + 0.5) * dashes;
 		phase = fract(phase) * period;
-		float on_length = period * 2.6 / 4.4;
-		float casing = 0.3;
+		float on_length = period * 3.8 / 5.5;
+		float casing = 0.0;
 		float across_core = 1.0 - smoothstep(line_width * 0.5 - 0.35, line_width * 0.5 + 0.35, abs(depth - centre));
-		float across_case = 1.0 - smoothstep(line_width * 0.5 + 0.55 - 0.3, line_width * 0.5 + 0.55 + 0.3, abs(depth - centre));
+		float across_case = 1.0 - smoothstep(line_width * 0.5 + 0.4 - 0.3, line_width * 0.5 + 0.4 + 0.3, abs(depth - centre));
 		float shifted = mod(phase + casing, period) - casing;
 		float along_core = smoothstep(-0.35, 0.35, shifted) * (1.0 - smoothstep(on_length - 0.35, on_length + 0.35, shifted));
 		float along_case = smoothstep(-casing - 0.35, -casing + 0.35, shifted) * (1.0 - smoothstep(on_length + casing - 0.35, on_length + casing + 0.35, shifted));
@@ -279,7 +279,7 @@ void fragment() {
 	mark_alpha = border_alpha;
 	// The dash is the seat's own color inside a white casing, so it shows over green and brown ground, over pale ground,
 	// over both seas and over its own border.
-	float case_alpha = home.a * dash_case * side.a * 0.85;
+	float case_alpha = home.a * dash_case * side.a * 0.25;
 	mark = vec3(1.0) * case_alpha + mark * (1.0 - case_alpha);
 	mark_alpha = case_alpha + mark_alpha * (1.0 - case_alpha);
 	float core_alpha = home.a * dash_core * side.a;
