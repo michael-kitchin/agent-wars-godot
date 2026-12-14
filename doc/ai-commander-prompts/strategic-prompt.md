@@ -31,6 +31,7 @@ The strategic system message and situation message as `ConsultPrompt.Build` emit
 ### 1.3 Context, Guide, Tools and Guidance
 
 - `# Strategic Context` holds the coaching of `CoachingText` and `StrategicCoachingText`, chosen by `CoachingGates`. `## Campaign` (`CampaignRuleText`), `## Operations` (`OperationRuleText`) and `## Postures` (`PostureRuleText`) follow when orders are on. The commander's doctrine is written by `DoctrineText`.
+- While the seat may exchange messages, the same section has a `Messages from other sides:` block (`SideMessageRuleText.Block`): where messages come from, how far to trust one, and that the commander answers them in the diplomacy step and not in its orders. While agreements are in play it adds the three bullets of `DiplomacyRuleText.OrdersBullets`, and the campaign and operation rules say that the engine leaves pact partners alone.
 - `# Reading the Briefing` is `BriefingGuideText.Build`. Its subsections are Distances and Intel Age (`BriefingDistanceCaveat`), Map Legend, Best Options Odds, Memory Slots, Air Operations Table and Transport.
 - `# Available Tools` lists the tools in `ToolPromptLines.Order`, numbered, with the hints that depend on the seat's naval and air units. `## How to Use These Tools Effectively` follows.
 - `# Orders Guidance` holds Winning, Using the Briefing, Standing Orders, Air and Naval Units, Production Queues, Memory and Callbacks, and Messages and Rounds.
@@ -82,7 +83,8 @@ Each block is `Turn N:`, a `- Strategy:` line and loss lines. `RecentTurnLossLin
 | Section | Builder | Notes |
 | --- | --- | --- |
 | `## Broadcasts` | `BroadcastsSection.Build` | the last `BroadcastsSection.PromptLines` (3) broadcasts of the seat and of each other active AI side. `- None yet.` under `### Yours` |
-| `## Side Records` | `SideRecordsSection.Build` | one line for each other active side, counted by the game from the loss lines. A paragraph names the sides whose automatic fire the seat holds |
+| `## Messages` | `OrdersSideSections.BuildMessages` | while the seat may exchange messages, and there is something to show. See 2.5 |
+| `## Side Records` | `SideRecordsSection.Build` | in place of Messages when nobody can exchange messages. One line for each other active side, counted by the game from the loss lines. A paragraph names the sides whose automatic fire the seat holds |
 | `## Scenario Progress` | `ScenarioProgressSection.Build` | explored and held land, home region control, the knockout lines and `### Standings` |
 | `## Air Operations Status` | `AirOperationsSection.Build` | the seat has an air unit |
 | `## Missile Forces` | `MissileForcesSection.Build` | the seat has a missile |
@@ -91,3 +93,15 @@ Each block is `Turn N:`, a `- Strategy:` line and loss lines. `RecentTurnLossLin
 | `## Unit Roster` | `EnemyRoster.Line` | the visible units of each other active side, then Neutral. `Enemy units (currently observed): none.` when no enemy is in view |
 
 The opening request follows the roster. `ConsultationText.Opening` writes it, and it names a section only when the briefing has it: the Best Options table, a production attention bullet, campaign orders or operation options.
+
+### 2.5 Messages
+
+The section opens with one sentence on whose messages it shows, and then holds these parts in order, each only when it has something to say:
+
+1. One thread for each side that the seat exchanged messages with, of the newest 8 lines. `(new)` marks a line that the seat has not seen in an orders prompt.
+2. `Your stances and records:`, with the seat's stance and the game's combat record for each side, or `Your stances:` when there is no record.
+3. `Your agreements:`, while agreements are in play, each open one with the losses both ways since it began.
+4. The hexes that the seat's units share with a unit of an active pact partner (`PactContactLines`).
+5. The paragraph about the sides whose automatic fire the seat holds.
+
+It closes with the reminder that a message is its sender's claim and never an order. [../commander-messages.md](../commander-messages.md) has the rules behind it, and [talk-prompt.md](talk-prompt.md) the call that comes before.

@@ -237,12 +237,18 @@ Going ashore by a move is the one rule where what a seat may do depends on its k
 
 ### Messages
 
-In the reference, the human sees only their own messages with fog on and every message with fog off, and each AI commander sees only its own. **Decided (December 11, 2026):** humans get two kinds of message.
+In the reference, the human reads every message between every side, with fog on or off, and each AI commander sees only its own. **Decided (December 11, 2026):** humans get two kinds of message.
 
 - **Public:** one channel shared by every human seat. AI commanders never see it.
 - **Direct:** a message to one other human or to one AI commander. Only the sender and the recipient see it.
 
-Each human sees only Public and their own direct messages, with fog on or off. The host sends them in a separate `messages` update, once: a whole history when a player first holds a seat, and then only new lines. A human's view holds only a list of its own agreements with AI commanders, which shows the kind, the commander, the turns and the state, and never the terms or the reasons. AI commanders still see only their own messages. Human messages use the same chat panel, the same length limit and the same delivery rule as messages to commanders: delivered when the turn resolves, not when the sender presses Ready: a draft can change until then, and the drafts of a seat that is not Ready wait for the next turn. The lobby has its own chat, which doesn't carry over into the match.
+Each human sees only Public and their own direct messages, with fog on or off. The host sends them in a separate `messages` update, once: a whole history when a player first holds a seat, and then only new lines. AI commanders still see only their own messages. The lobby has its own chat, which doesn't carry over into the match.
+
+**When a message goes out.** Human messages use the same chat panel, length limit and delivery rule as messages to commanders. **Decided (December 14, 2026):** a message is delivered when the turn resolves, not when the sender presses Ready. Until then the sender can change or cancel it, after taking Ready back. The messages of a seat that is not Ready wait for the next turn.
+
+**What a human sees of agreements.** **Decided (December 14, 2026):** a human sees, during the match, the agreements that AI commanders recorded with that human's own side: the commander, the kind, the turns and the state, and never the terms or the reasons. In the reference the charts show the one human every agreement.
+
+[commander-messages.md](commander-messages.md) has the rules as built, and the reason for each difference from the reference.
 
 ### Charts, Relationship Graph and Replay
 
@@ -269,9 +275,11 @@ Battles are offered after resolution, one at a time. While one is fought, the ot
 
 ### Match Options and Commanders
 
-A match starts with eight options for messages and agreements (`DiplomacySettings`): AI-to-AI messages (on by default), one allowance for each of the five agreement kinds (Default, which is `Limited`), Knocked-out players may message (off) and Reveal direct messages after the match (off). The last two are fixed when the match starts. The console sets them with `--ai-messages`, `--agreements`, `--knocked-out-messages` and `--reveal-direct`, and the options are stored in the match file.
+Only the host seat changes match options and AI commander settings, as the single human does today. On a dedicated host they come from its settings file instead. Every client can see the options.
 
-Only the host seat changes match options and AI commander settings, as the single human does today. On a dedicated host they come from its settings file instead. Every client can see the options. During a match the host seat can change six of them with one `changeOptions` request: whether AI commanders talk to each other, and the allowance for each of the five kinds of agreement. The two options for knocked-out players and for the reveal of direct messages are fixed at the start and the request cannot carry them. The host seat may send it whether it is Ready or knocked out, and also while it observes. While the host seat is vacant nobody can. A change closes the agreements that a lowered allowance no longer permits, and results that arrive later, such as a round of talks that was out, follow the options in force then.
+**The options for messages and agreements.** A match starts with eight (`DiplomacySettings`): AI-to-AI messages (on by default), one allowance for each of the five agreement kinds (Default, which is `limited`), Knocked-out players can message (off) and Reveal direct messages after the match (off). The console sets them with `--ai-messages`, `--agreements`, `--knocked-out-messages` and `--reveal-direct`, and they are stored in the match file.
+
+**Changing them during a match.** Decided December 14, 2026: the host seat can change six of them with one `changeOptions` request, AI-to-AI messages and the five allowances. The other two are fixed when the match starts, and the request cannot carry them. The host seat is the first human seat, and it may send the request whether it is Ready or knocked out, and also while it observes. While that seat is vacant nobody can, and a match with no human has no host seat. A change closes the agreements that a lowered allowance no longer permits, and results that arrive later, such as a round of talks that was out, follow the options in force then.
 
 ### Save and Load
 
@@ -293,7 +301,7 @@ The first is Knocked-out players see:
 The second is Knocked-out players can message:
 
 - **Off** (the default): they can read their messages but not send any.
-- **On:** while another human is still in the match, even a vacant seat, they can still send Public and direct messages to other humans, and an active human can write to them. They cannot write to an AI commander, which is never offered a side that is out, in either direction. The messages are delivered when the turn resolves, whether or not the writer's client has dropped, because a knocked-out seat no longer commits a turn. Their drafts can change until then.
+- **On:** while another human is still in the match, even a vacant seat, they can send Public and direct messages to other humans, and an active human can write to them. They and the AI commanders cannot write to each other, because a commander is never offered a side that is out as a recipient. Their messages are delivered each time a turn resolves, even when their client has dropped, because a knocked-out seat no longer commits a turn. They can change a message until then.
 
 Neither option opens other people's direct messages. Those stay private, as in Messages above.
 

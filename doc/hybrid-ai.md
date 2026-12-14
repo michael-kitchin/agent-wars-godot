@@ -45,7 +45,7 @@ In **every turn** mode, the seat is always consulted. In **events** mode, it is 
 - **The seat was idle.** None of its units marched or fought in the last turn.
 - **Another seat did something.** It marched, ferried, struck, dropped, launched a missile at a hex that this seat held, or destroyed a unit. The reference asks this of its one human, and the port asks it of every other seat.
 
-- **A message is waiting.** A line to this seat that it has not read, and that the prompt would show, calls for a consultation when the policy would otherwise skip it (`MessageRules.UnreadCount`). That holds only while the seat may exchange messages. A successful consultation marks the lines it showed as read.
+**An unread message also calls for one.** When the policy would skip the seat, the host still consults it if its prompt would show a message that it has not seen (`ConsultOpening.UnreadPromptMessages`). That holds only for a commander that runs with messages (`ConsultSettings.Messages`) and may exchange them. Such a seat does not talk first. A consultation that finishes or runs out of its rounds marks the messages it showed as seen.
 
 Some cases need a word more:
 
@@ -56,9 +56,11 @@ The evaluation and the preparation run on the session's loop. The consultation i
 
 ## The Round of Talks
 
-When a turn opens, the host decides for every led seat whether it is consulted, and then the seats that will be consulted, and whose messages setting is on, talk together before any of them is asked for orders. A talk is a separate call with no tools ([ai-commander-prompts/talk-prompt.md](ai-commander-prompts/talk-prompt.md)). The round waits for every talk to finish, fail or run out the 75 seconds, stores each seat's messages, stances and agreements one seat at a time, and sends every client a new view. Only then does each led seat get its workspace and its orders call, so its prompt shows what the others just said. A turn that opens with no seat that may talk has no round. A seat that fails or times out in its talk is silent, and is still consulted for orders. [commander-messages.md](commander-messages.md) has the rules for who may write to whom.
+When a turn opens, the host decides for every led seat whether it is consulted, and then the seats that will be consulted, and whose messages setting is on, talk together before any of them is asked for orders. A talk is a separate call with no tools ([ai-commander-prompts/talk-prompt.md](ai-commander-prompts/talk-prompt.md)). The round waits for every talk to finish, fail or run out the 75 seconds, stores each seat's messages, stances and agreements one seat at a time, and sends every client a new view. Only then does each led seat get its workspace and its orders call, so its prompt shows what the others just said.
 
-In the orders reply, `agreementDecisions` keeps or breaks an agreement of the seat. Nothing else in the orders reply is sent to another side, except the propaganda, which every AI commander reads.
+A turn that opens with no seat that may talk has no round. A seat that fails or times out in its talk is silent, and is still consulted for orders. [commander-messages.md](commander-messages.md) has the rules for who may write to whom.
+
+In the orders reply, `agreementDecisions` records whether the seat keeps or breaks an agreement of its own. No other side is told. Nothing in the orders reply is sent to another side, except the propaganda, which every AI commander reads.
 
 ## What Comes Back
 
@@ -77,6 +79,7 @@ The host puts the seat's own part into the live state field by field, so an edit
 - Paused queues, and the production of hexes it still controls.
 - Standing orders of units it still owns, and the cargo of its units.
 - Its dismissals, which are repeated through the dismissal rule on the live state.
+- The messages it has now seen, and its decisions on agreements that are still active. Messages and agreements stored meanwhile are kept.
 
 ### When Something Goes Wrong
 
@@ -131,7 +134,7 @@ See [consultation-flow.md](ai-commander-prompts/consultation-flow.md) for the ro
 | Path | Used for |
 |---|---|
 | Tools | `plan_route`, `check_distance`, `get_map`, `rules`, `assess_unit`, `assess_hex`, `estimate_combat`, `memory_read`, `query_orders`, `query_production`, `set_build_queue`, `query_mercenaries`, `hire_mercenaries` |
-| The reply | `strategy`, `propaganda`, `orders`, `callbacks` and `holdAutomaticFireAgainst` always. `airStrikes`, `ferryOrders` and `airDrops` with an air unit, `missileLaunches` with a missile, `memoryUpdates` and `productionOrders` with their tool groups, and `campaignTarget`, `operations` and `posture` with standing orders on (`EnvelopeContract`). There is no `message` field, and a stray `message` key is ignored |
+| The reply | `strategy`, `propaganda`, `orders`, `callbacks` and `holdAutomaticFireAgainst` always. `airStrikes`, `ferryOrders` and `airDrops` with an air unit, `missileLaunches` with a missile, `memoryUpdates` and `productionOrders` with their tool groups, `campaignTarget`, `operations` and `posture` with standing orders on, and `agreementDecisions` while agreements are in play (`EnvelopeContract`). There is no `message` field, and a stray `message` key is ignored |
 
 An explicit move onto the unit's own hex is held. With standing orders on, a move past this turn's budget becomes a standing march when a route of two turns or more exists and its first step is legal.
 
@@ -144,6 +147,8 @@ The two-character briefing codes of the loaded map are the contract, in the prom
 The briefing and every tool answer are built from the seat's own view. A unit that the seat cannot see is "not found" for a tool, exactly as a unit that does not exist, and no prompt names it.
 
 Three things still depend on more than the seat sees, as in the reference, and none of them names a hidden unit: the Fortifications rule and the planning of campaign lifts, which are both kept bugs ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port), and the airport chain that `plan_route` finds for an air unit.
+
+A commander reads only the messages it sent or received. The humans' Public channel, messages between two other sides, and other commanders' stances and agreements are in no prompt ([commander-messages.md](commander-messages.md)).
 
 A seat's memory, strategy, prompt and key reach no client and no other seat ([multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views).
 

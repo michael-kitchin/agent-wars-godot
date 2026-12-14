@@ -1,6 +1,6 @@
 # The Consultation Flow
 
-What happens between a consultation's opening and its plan. This is the order of the requests, and not the text of the prompts, which are in the other documents of this folder. The code is `Consultation` and `ConsultRun` in `AgentWars.Core/Consultations`. Where the code and this file disagree, the code wins, and the file is fixed.
+What happens between a consultation's opening and its plan. The diplomacy call that may come before it is in [talk-prompt.md](talk-prompt.md). This is the order of the requests, and not the text of the prompts, which are in the other documents of this folder. The code is `Consultation` and `ConsultRun` in `AgentWars.Core/Consultations`. Where the code and this file disagree, the code wins, and the file is fixed.
 
 ## The Messages
 
@@ -18,7 +18,7 @@ What happens between a consultation's opening and its plan. This is the order of
 
 ## The Reply
 
-Each reply is read by `ReplyReader` and its rows applied by `ReplyApplication` in the order of the reference. Only the last reply's choices apply (strategy, propaganda, memory, callbacks, posture, campaign target, operations, spared sides), and then the orders are built (`ReplyOrders`) and stored as the seat's plan. A reply counts in full or not at all: a fault in the middle takes all of it back ([hybrid-ai.md](../hybrid-ai.md), When Something Goes Wrong).
+Each reply is read by `ReplyReader` and its rows applied by `ReplyApplication` in the order of the reference. Only the last reply's choices apply (strategy, propaganda, memory, callbacks, posture, agreement decisions, campaign target, operations, spared sides), and then the orders are built (`ReplyOrders`) and stored as the seat's plan. A reply counts in full or not at all: a fault in the middle takes all of it back ([hybrid-ai.md](../hybrid-ai.md), When Something Goes Wrong).
 
 ## The Outcome
 
@@ -30,7 +30,7 @@ Each reply is read by `ReplyReader` and its rows applied by `ReplyApplication` i
 | Cancelled | The caller stopped it | None |
 | Wall clock | The clock passed before a round | None |
 
-A consultation that finishes, or that runs out of rounds, marks the seat as consulted on the turn (`LastConsultationTurn`), and clears its losses and combat since the last consultation. A finished one also stores its strategy and its broadcast. A failure marks nothing.
+A consultation that finishes, or that runs out of rounds, marks the seat as consulted on the turn (`LastConsultationTurn`), clears its losses and combat since the last consultation, and marks the messages it showed as seen. A finished one also stores its strategy and its broadcast. A failure marks nothing.
 
 ## Telemetry
 

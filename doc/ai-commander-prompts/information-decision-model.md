@@ -13,7 +13,8 @@ Each consultation asks the commander for one reply that does the following jobs.
 | Move between places by sea and air | `ferryOrders`, `airDrops`, embark and disembark orders | Naval Transport Status, Air Operations Status |
 | Spend the treasury | `productionOrders` | Production Status, Mercenaries, the treasury bullets |
 | Aim the campaign | `campaignTarget`, `posture`, `operations` | Campaign Objective, Posture, Active Operations |
-| Decide whom to spare | `holdAutomaticFireAgainst` | Side Records, the held-fire paragraph |
+| Decide whom to spare | `holdAutomaticFireAgainst` | Messages or Side Records, the held-fire paragraph |
+| Keep or break an agreement | `agreementDecisions` | Messages: the agreements, the losses since each began and the hexes shared with a pact partner |
 | Keep a plan across turns | `strategy`, `memoryUpdates`, `callbacks` | Your Strategic Memory, Active Callbacks, Recent Turn Notes |
 | Talk to its own people | `propaganda` | Broadcasts |
 
@@ -24,7 +25,8 @@ Each consultation asks the commander for one reply that does the following jobs.
 - **Own side:** every fact, including queues, memory, orders and treasury.
 - **Other sides:** only what the view shows. A unit that is not visible is named nowhere, in the roster, in a count, in a table or in a tool answer.
 - **Public by design:** each commander's broadcasts, the Standings table, the knockout lines of Scenario Progress and the loss lines that the game counts. Loss lines name units that were destroyed, and a destroyed unit is no longer a hidden one.
-- **Never shown:** another commander's memory, reasoning, orders or stored plan.
+- **Addressed to the seat:** the messages it sent or received, with fog on or off.
+- **Never shown:** another commander's memory, reasoning, orders or stored plan, its stances and agreements, the messages between two other sides, and the humans' Public channel.
 
 Sections that count enemies use `view.Units`, which is the visible set, and never the full state.
 
@@ -40,7 +42,8 @@ Each item that the prompt carries, with its section and builder. An item that tw
 | The map around the action | Operational Map | `OperationalMapSection` |
 | What needs attention now | Attention Flags | `AttentionFlags`, `StatusInjection` |
 | Terrain and passability of enemy hexes | Supplemental Hex Intelligence | `SupplementalHexSection` |
-| Losses and who caused them | Recent Turn Notes, Side Records | `RecentTurnLossLines`, `SideRecordsSection` |
+| Losses and who caused them | Recent Turn Notes, Messages or Side Records | `RecentTurnLossLines`, `SideRecordsSection` |
+| Messages, stances and agreements | Messages | `OrdersSideSections`, `AgreementLines` |
 | Campaign target and who holds it | Campaign Objective | `CampaignObjectiveSection` |
 | Posture and which postures fit | Posture | `PostureSection`, `PostureFit` |
 | Running operations and offers | Active Operations | `OperationsSection` |
@@ -57,6 +60,6 @@ Each item that the prompt carries, with its section and builder. An item that tw
 ## 4. Decision Support Rules
 
 - **Choices come as rows.** A table row that the model may copy into an envelope field is better than a rule it has to apply. Best Options, Campaign Orders, Operation Options and the raise and rehire tables are all copyable.
-- **Counts that the game can compute are computed by the game.** The model is not asked to count losses, distances or odds, and the Side Records section says that its numbers are not a claim by any side.
-- **Claims are marked.** A rival's broadcast is a claim, and the section says so.
+- **Counts that the game can compute are computed by the game.** The model is not asked to count losses, distances or odds, and the text under the combat records says that its numbers are not a claim by any side.
+- **Claims are marked.** A rival's broadcast and another side's message are claims, and each section says so.
 - **A cap protects the reader.** The attention flags show five unit bullets, the loss groups of an old turn are capped, and the firing risk table has a row limit, so a large match does not bury the facts that matter.

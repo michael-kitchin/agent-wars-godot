@@ -21,11 +21,12 @@ The reference copy at tag `v3.10.3` also describes the battle form of this promp
 
 It says that this step is for diplomacy only, that orders come in a separate step, and that the orders step shows the same messages, and while the match offers an agreement kind, your agreements. It states the character limit (`HumanDrafts.MaxChars`, 280) and the stance words of `Stance`. The stance instruction asks for trust and threat with each stance, each from 0 to `RelationshipScores.Max` (4).
 
-- **Why diplomacy matters.** A block of four bullets follows the first paragraph: only one side can win, diplomacy is one of the commander's ways to be that side, it serves the war plan, and other commanders judge a commander by what it does as well as by what it says. A fifth bullet points to Standings when the situation has that section.
-- **Agreements.** While the match offers a kind, an Agreements block follows the list of what the commander may do. It has ten bullets, or thirteen when the situation has the limits table. When the match offers fewer than five kinds, the list ends with a bullet that names the deals the match does not allow, and tells the commander not to propose them.
+- **Why diplomacy matters.** A block of three bullets follows the first paragraph: only one side can win and diplomacy is one of the commander's ways to be that side, diplomacy serves the war plan, and other commanders judge a commander by what it does as well as by what it says. A fourth bullet points to Standings when the situation has that section.
+- **Agreements.** While the match offers a kind, an Agreements block follows the list of what the commander may do. It has ten bullets, or thirteen when the situation has the limits table, and then the automatic-fire bullet.
+- **Kinds that are not offered.** When the match offers fewer than five kinds, the list of what the commander may do ends with a bullet that names the deals the match does not allow, and tells the commander not to propose them.
 - **No kind offered.** A Holding automatic fire block with the one automatic-fire bullet takes the place of Agreements, and the reply has no `agreements` list.
 - **Where messages come from, and how far to trust them.** Two blocks shared with the orders prompt. Every message was written by a commander, each other commander is a human player or another AI model, and a message is a claim, not a fact the game reported.
-- **The one partner.** With AI messages off and exactly one active human, the first bullet names that human: `In this match, that is the only side you can exchange messages with.` With two or more active humans no partner is named, and the commander may write to each of them.
+- **The partners.** With AI messages on, the first bullet of what the commander may do says `Send one short message to each other side.` With AI messages off and exactly one active human, the first bullet names that human: `In this match, that is the only side you can exchange messages with.` With two or more active humans it names each of them in seat order: `Send one short message to each of these sides: ... In this match, those are the only sides you can exchange messages with.`
 
 The reply shape is one JSON object with `messages` and `stances`. A stance entry is `{"toward","stance","trust","threat","reason"}`. While the match offers a kind there is also an `agreements` list whose entry has `id`, `with`, `kind`, `terms`, `zone`, `against`, `endTurn`, `status`, `intent` and `reason`, and the system text tells the model to use the side codes of the Sides table and the hex codes of the orders briefing. Without `NoEntryZone` it asks for no hex codes, and without `JointAction` it sets `against` to `none`.
 
@@ -49,10 +50,11 @@ A commander reads only the lines it sent or received. Public is not in a prompt,
 
 ## Reply
 
-`TalkReplyParser` reads the JSON object in the reply text, including one wrapped in a markdown fence. It drops an entry and counts it when:
+`TalkReplyParser` reads the JSON object in the reply text, including one wrapped in a markdown fence. It drops an entry and counts it, without naming the rule, when:
 
 - the side does not resolve, or is the commander's own, or is a side the mode does not let it address;
 - a message is empty after cleaning, or repeats a recipient (the first message to a recipient is kept);
+- a stance is not one of the five words, or repeats a side (the first is kept);
 - an agreement entry has a bad id, a kind, status or intent outside its list, empty terms, an `endTurn` that is not an integer, a repeated positive id, a `JointAction` without a valid third side, or a `NoEntryZone` with no hex code.
 
 A stance with an empty reason is kept, and a trust or threat that is missing or outside 0 to 4 is stored as null. Text that is not an object is ignored, and there is no second call. `TalkResults.Store` applies the limits per kind, which are in [../commander-messages.md](../commander-messages.md).

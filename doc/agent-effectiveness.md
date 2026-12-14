@@ -216,6 +216,11 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Agreements in the state and the match file | 1 | 0 | 0 | 0 | |
 | Limits, and recording what a reply offers | 4 | 0 | 0 | 0 | |
 | Knockouts and changed options | 3 | 0 | 0 | 0 | |
+| Pact rules of campaigns, operations and postures, and the exported turns replayed | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The messages and agreements parts of the strategic prompt, and what an orders reply decides | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The talk prompt, the talk call, and the round of talks | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Messages between humans, and what each client receives | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Knocked-out players, the host seat's options and the console options | Not recorded | Not recorded | Not recorded | Not recorded | |
 
 ## G4.1 Playable Map
 
