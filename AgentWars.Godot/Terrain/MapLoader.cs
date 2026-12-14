@@ -4,6 +4,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Terrain;
+using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
@@ -103,9 +104,22 @@ internal static class MapLoader
     /// <param name="cells">The cells of the surface.</param>
     /// <param name="selected">The selected cell, or null.</param>
     private static ImmutableArray<CellLook> TerrainLooks(GameMap map, ImmutableArray<HexCell> cells, HexCell? selected) =>
+        TerrainLooks(GroundColors.Of(map), cells, selected);
+
+    /// <summary>Gives every cell the color from a table of ground colors.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same looks as above, with the table made once.</para>
+    /// <para>When to use: By the method above.</para>
+    /// <para>Expected outcome: One look for each cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="grounds">The color of each hex.</param>
+    /// <param name="cells">The cells of the surface.</param>
+    /// <param name="selected">The selected cell, or null.</param>
+    private static ImmutableArray<CellLook> TerrainLooks(System.Collections.Frozen.FrozenDictionary<HexCell, RgbColor> grounds, ImmutableArray<HexCell> cells, HexCell? selected) =>
     [
         .. cells.Select(cell => new CellLook(
-            map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.GroundOf(cell, hex.Terrain) : TerrainPalette.OffMap,
+            grounds.TryGetValue(cell, out RgbColor ground) ? ground : TerrainPalette.OffMap,
             default,
             0.0,
             true,

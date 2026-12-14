@@ -80,7 +80,9 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 
 ## Known Deviations
 
-The map toast has the reference's place, size and dismiss control. Its text uses the normal text color with an error-colored border, as the reference does.
+The map toast has the reference's place, size and dismiss control. Its text uses the normal text color. An error toast has an error-colored border, and an information toast has the plain border, as the reference does. No client code raises an information toast yet; the reference files those on the Reports tab, which is not built.
+
+Dialogs (the knocked-out dialog and the match-over dialog) use the reference's modal measures: 300 px minimum width, 32 px and 24 px margins, 16 px between blocks, an 18 px semibold title, 14 px centered text and buttons with 16 px by 8 px padding. The knocked-out dialog says "End game" where the port once said "Leave". The reference has no separate match-over dialog: it opens the new-game panel with a standings section. The port keeps a modal dialog with a New game button, and a later milestone may bring the standings.
 
 Banners and the chimes are new in the port. Banners are for several humans, and the user chose the chimes.
 

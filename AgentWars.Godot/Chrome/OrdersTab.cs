@@ -17,7 +17,7 @@ namespace AgentWars.Godot.Chrome;
 internal sealed partial class OrdersTab : VBoxContainer
 {
     /// <summary>A text that identifies what the list shows, so equal content is not built again.</summary>
-    private string _key = string.Empty;
+    private string? _key;
 
     /// <summary>Raised when a row is pressed.</summary>
     /// <remarks>
@@ -68,7 +68,7 @@ internal sealed partial class OrdersTab : VBoxContainer
             child.QueueFree();
         }
 
-        AddThemeConstantOverride("separation", 14);
+        AddThemeConstantOverride("separation", 15);
         for (int index = 0; index < groups.Length; index++)
         {
             var group = new VBoxContainer();
@@ -114,7 +114,7 @@ internal sealed partial class OrdersTab : VBoxContainer
         line.AddChild(name);
         line.AddChild(number);
         var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_bottom", 6);
+        margin.AddThemeConstantOverride("margin_bottom", 7);
         margin.AddChild(line);
         return margin;
     }
@@ -133,7 +133,7 @@ internal sealed partial class OrdersTab : VBoxContainer
     {
         var panel = new PanelContainer { Name = "Order", MouseFilter = MouseFilterEnum.Stop, TooltipText = $"{row.UnitName} {row.Detail}" };
         var box = new StyleBoxFlat { BgColor = isSelected ? SelectionGold with { A = 0.12f } : Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthBottom = 1, ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 6f, ContentMarginBottom = 6f };
-        box.SetCornerRadiusAll(3);
+        box.SetCornerRadiusAll(isSelected ? 3 : 0);
         panel.AddThemeStyleboxOverride("panel", box);
         panel.GuiInput += @event =>
         {
@@ -145,16 +145,19 @@ internal sealed partial class OrdersTab : VBoxContainer
         var line = new HBoxContainer();
         line.AddThemeConstantOverride("separation", 8);
         var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
-        text.AddThemeConstantOverride("separation", 2);
+        text.AddThemeConstantOverride("separation", -3);
         var first = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         first.AddThemeConstantOverride("separation", 6);
         var flag = new OriginFlag();
         flag.Show(atlas, row.OriginCode);
         first.AddChild(flag);
-        first.AddChild(new Label { Text = row.UnitName, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+        var unitName = new Label { Text = row.UnitName, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+        unitName.AddThemeConstantOverride("line_spacing", 0);
+        first.AddChild(unitName);
         text.AddChild(first);
         var detail = new Label { Text = row.Detail, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = MouseFilterEnum.Ignore };
         detail.AddThemeFontSizeOverride("font_size", 12);
+        detail.AddThemeConstantOverride("line_spacing", 0);
         detail.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         text.AddChild(detail);
         line.AddChild(text);
@@ -163,11 +166,12 @@ internal sealed partial class OrdersTab : VBoxContainer
             line.AddChild(new GoldDot());
         }
 
-        var cancel = new Button { Icon = ChromeIcons.Cross, FocusMode = FocusModeEnum.None, TooltipText = "Cancel this order", Name = "Cancel", CustomMinimumSize = new Vector2(24f, 24f), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var cancel = new Button { Text = "\u00d7", FocusMode = FocusModeEnum.None, TooltipText = "Cancel this order", Name = "Cancel", CustomMinimumSize = new Vector2(24f, 24f), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         var outline = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Border) };
         outline.SetBorderWidthAll(1);
         outline.SetCornerRadiusAll(3);
         cancel.AddThemeStyleboxOverride("normal", outline);
+        cancel.AddThemeFontSizeOverride("font_size", 14);
         cancel.Pressed += () => CancelPressed?.Invoke(row);
         line.AddChild(cancel);
         panel.AddChild(line);

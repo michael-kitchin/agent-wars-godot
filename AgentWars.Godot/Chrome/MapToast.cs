@@ -24,6 +24,9 @@ internal sealed partial class MapToast : PanelContainer
     /// <summary>Seconds left.</summary>
     private double _left;
 
+    /// <summary>The frame, whose border is the error color for an error and the panel border for information.</summary>
+    private StyleBoxFlat _frame = new();
+
     /// <summary>Adds the label and hides the panel.</summary>
     /// <remarks>
     /// <para>Purpose: The toast is invisible until a message arrives.</para>
@@ -36,6 +39,7 @@ internal sealed partial class MapToast : PanelContainer
         var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.ErrorText), ContentMarginLeft = 12f, ContentMarginRight = 6f, ContentMarginTop = 8f, ContentMarginBottom = 8f };
         box.SetBorderWidthAll(1);
         box.SetCornerRadiusAll(2);
+        _frame = box;
         AddThemeStyleboxOverride("panel", box);
         CustomMinimumSize = new Vector2(0f, 62f);
         var row = new HBoxContainer();
@@ -54,8 +58,10 @@ internal sealed partial class MapToast : PanelContainer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="message">The sentence.</param>
-    public void Show(string message)
+    /// <param name="error">True for an error, with the error color on the border, and false for information, with the panel border.</param>
+    public void Show(string message, bool error = true)
     {
+        _frame.BorderColor = ChromeTheme.ToColor(error ? ChromeColors.ErrorText : ChromeColors.Border);
         _text.Text = message;
         _left = LifetimeSeconds;
         Visible = true;

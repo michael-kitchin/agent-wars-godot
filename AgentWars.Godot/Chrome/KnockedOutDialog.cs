@@ -5,7 +5,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The dialog that tells a seat that it is out of the match.</summary>
 /// <remarks>
-/// <para>Purpose: Opens after the turn's playback with who knocked the seat out and its place. Watch the rest observes every side, and Leave ends the match.</para>
+/// <para>Purpose: Opens after the turn's playback with who knocked the seat out and its place. Watch the rest observes every side, and End game ends the match.</para>
 /// <para>When to use: The match chrome owns one and opens it with <see cref="Show"/>.</para>
 /// <para>Expected outcome: Closes only by one of its two buttons.</para>
 /// <para>Exceptions: None.</para>
@@ -13,13 +13,13 @@ namespace AgentWars.Godot.Chrome;
 internal sealed partial class KnockedOutDialog : ModalDialog
 {
     /// <summary>The lead sentence.</summary>
-    private readonly Label _lead = new() { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+    private readonly Label _lead = Copy();
 
     /// <summary>The place sentence.</summary>
-    private readonly Label _place = new() { HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly Label _place = Copy();
 
     /// <summary>The title.</summary>
-    private readonly Label _title = new() { HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly Label _title = Heading();
 
     /// <summary>Raised by Watch the rest.</summary>
     /// <remarks>
@@ -30,7 +30,7 @@ internal sealed partial class KnockedOutDialog : ModalDialog
     /// </remarks>
     public event Action? WatchRequested;
 
-    /// <summary>Raised by Leave.</summary>
+    /// <summary>Raised by End game.</summary>
     /// <remarks>
     /// <para>Purpose: The client ends the match and returns to the new-game screen.</para>
     /// <para>When to use: Listen to it once.</para>
@@ -51,15 +51,15 @@ internal sealed partial class KnockedOutDialog : ModalDialog
         Body.AddChild(_title);
         Body.AddChild(_lead);
         Body.AddChild(_place);
-        var buttons = new HBoxContainer();
-        buttons.AddThemeConstantOverride("separation", 12);
-        var watch = new Button { Text = "Watch the rest", Name = "Watch", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        buttons.AddThemeConstantOverride("separation", 8);
+        var watch = DialogButton("Watch the rest", "Watch");
         watch.Pressed += () =>
         {
             Close();
             WatchRequested?.Invoke();
         };
-        var leave = new Button { Text = "Leave", Name = "Leave", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var leave = DialogButton("End game", "Leave");
         leave.Pressed += () =>
         {
             Close();

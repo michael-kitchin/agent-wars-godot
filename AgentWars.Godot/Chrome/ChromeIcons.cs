@@ -140,7 +140,7 @@ internal static class ChromeIcons
     /// <remarks>
     /// <para>Purpose: A light teal rounded square with a teal border, the reference's field look.</para>
     /// <para>When to use: As the unchecked icon of the theme's check box.</para>
-    /// <para>Expected outcome: A texture of 22 by 22 pixels.</para>
+    /// <para>Expected outcome: A texture of 14 by 14 pixels, the reference's 0.85 rem.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static ImageTexture CheckBoxOff => BoxOf(false);
@@ -149,7 +149,7 @@ internal static class ChromeIcons
     /// <remarks>
     /// <para>Purpose: A light teal rounded square with a dark tick, so the checked state shows at a glance.</para>
     /// <para>When to use: As the checked icon of the theme's check box.</para>
-    /// <para>Expected outcome: A texture of 22 by 22 pixels.</para>
+    /// <para>Expected outcome: A texture of 14 by 14 pixels, the reference's 0.85 rem.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static ImageTexture CheckBoxOn => BoxOf(true);
@@ -170,24 +170,24 @@ internal static class ChromeIcons
             return known;
         }
 
-        const int side = 22;
+        const int side = 14;
         const float half = side / 2f;
         Color border = ChromeTheme.ToColor(ChromeColors.FieldBorder);
         Color fill = ChromeTheme.ToColor(ChromeColors.Field);
-        (float, float, float, float)[] tick = [(5f, 11.5f, 9.5f, 16f), (9.5f, 16f, 17f, 6.5f)];
+        (float, float, float, float)[] tick = [(3f, 7.4f, 6f, 10.5f), (6f, 10.5f, 11f, 4f)];
         Image image = Image.CreateEmpty(side, side, false, Image.Format.Rgba8);
         for (int y = 0; y < side; y++)
         {
             for (int x = 0; x < side; x++)
             {
-                float qx = Math.Abs(x + 0.5f - half) - (half - 5f);
-                float qy = Math.Abs(y + 0.5f - half) - (half - 5f);
-                float distance = MathF.Sqrt((Math.Max(qx, 0f) * Math.Max(qx, 0f)) + (Math.Max(qy, 0f) * Math.Max(qy, 0f))) + Math.Min(Math.Max(qx, qy), 0f) - 4f;
+                float qx = Math.Abs(x + 0.5f - half) - (half - 2f);
+                float qy = Math.Abs(y + 0.5f - half) - (half - 2f);
+                float distance = MathF.Sqrt((Math.Max(qx, 0f) * Math.Max(qx, 0f)) + (Math.Max(qy, 0f) * Math.Max(qy, 0f))) + Math.Min(Math.Max(qx, qy), 0f) - 2f;
                 float inside = Math.Clamp(0.5f - distance, 0f, 1f);
-                Color color = distance < -2f ? fill : border;
+                Color color = distance < -1f ? fill : border;
                 if (on)
                 {
-                    float mark = Math.Clamp(1.9f - tick.Min(segment => DistanceToSegment(x + 0.5f, y + 0.5f, segment)), 0f, 1f);
+                    float mark = Math.Clamp(1.3f - tick.Min(segment => DistanceToSegment(x + 0.5f, y + 0.5f, segment)), 0f, 1f);
                     color = color.Lerp(ChromeTheme.ToColor(ChromeColors.FieldText), mark);
                 }
 

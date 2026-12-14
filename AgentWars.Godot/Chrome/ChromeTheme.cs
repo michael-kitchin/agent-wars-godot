@@ -97,6 +97,26 @@ internal static class ChromeTheme
     /// <param name="color">The presentation color.</param>
     public static Color ToColor(RgbColor color) => new(color.R / 255f, color.G / 255f, color.B / 255f);
 
+    /// <summary>Makes a flat button box with the room that a dialog's buttons have.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's dialog buttons have 1 rem at the sides and 0.5 rem above and below, where the theme's buttons have less.</para>
+    /// <para>When to use: For the buttons of a dialog.</para>
+    /// <para>Expected outcome: A box in the button face color with the given room.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fill">The fill.</param>
+    /// <param name="horizontal">The room at the sides.</param>
+    /// <param name="vertical">The room above and below.</param>
+    public static StyleBoxFlat PaddedButtonBox(RgbColor fill, int horizontal, int vertical)
+    {
+        StyleBoxFlat box = Box(fill, ChromeColors.ButtonBorder, 2, 1);
+        box.ContentMarginLeft = horizontal;
+        box.ContentMarginRight = horizontal;
+        box.ContentMarginTop = vertical;
+        box.ContentMarginBottom = vertical;
+        return box;
+    }
+
     /// <summary>Makes a flat box with a border.</summary>
     /// <remarks>
     /// <para>Purpose: The one stylebox shape of the theme.</para>

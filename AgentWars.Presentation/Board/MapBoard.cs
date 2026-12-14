@@ -30,6 +30,9 @@ public sealed class MapBoard
     /// <summary>The map the board lies on.</summary>
     private readonly GameMap _map;
 
+    /// <summary>The ground color of each hex of the map.</summary>
+    private readonly FrozenDictionary<HexCell, RgbColor> _grounds;
+
     /// <summary>The controller of each known hex.</summary>
     private readonly FrozenDictionary<HexCell, Owner> _controllers;
 
@@ -66,6 +69,7 @@ public sealed class MapBoard
     private MapBoard(GameMap map, SeatId? viewer, MatchView view, ImmutableArray<UnitPile> piles, bool observing)
     {
         _map = map;
+        _grounds = GroundColors.Of(map);
         Viewer = viewer;
         IsObserving = observing;
         _fog = viewer is not null && view.Settings.FogOfWar;
@@ -226,7 +230,7 @@ public sealed class MapBoard
     public CellLook LookOf(HexCell cell, bool selected)
     {
         bool explored = IsExplored(cell) && _map.Hexes.ContainsKey(cell);
-        RgbColor ground = !_map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.OffMap : explored ? TerrainPalette.GroundOf(cell, hex.Terrain) : TerrainPalette.Unexplored;
+        RgbColor ground = !_map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.OffMap : explored ? _grounds[cell] : TerrainPalette.Unexplored;
         bool known = _controllers.TryGetValue(cell, out Owner controller);
         ImmutableArray<SeatId> homes = _homeSeats.GetValueOrDefault(cell, []);
         if (!known && homes.IsEmpty)

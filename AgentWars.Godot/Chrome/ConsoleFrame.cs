@@ -116,7 +116,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 0);
         var headerMargin = new PanelContainer();
-        headerMargin.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Colors.Transparent, ContentMarginLeft = 16f, ContentMarginRight = 16f, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthBottom = 1 });
+        headerMargin.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Colors.Transparent, ContentMarginLeft = 16f, ContentMarginRight = 16f, BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1 });
         headerMargin.AddChild(header);
         content.AddChild(headerMargin);
         var body = new MarginContainer { SizeFlagsVertical = SizeFlags.ExpandFill };

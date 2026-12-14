@@ -232,8 +232,8 @@ void fragment() {
 	float dash_core = 0.0;
 	float dash_case = 0.0;
 	if (texelFetch(cell_colors, ivec2(number, 2), 0).a > 0.5) {
-		float line_width = border_px * 0.66;
-		float centre = border_px * 1.7;
+		float line_width = border_px * 0.6;
+		float centre = border_px * 1.5;
 		vec4 geometry = texelFetch(cell_geometry, ivec2(number, 0), 0);
 		float units_per_px = pixel_world > 0.0 ? pixel_world : pixel_size;
 		float depth = 8.0 / max(texels_per_pixel, 0.0001) > centre + 1.6 ? edge_px : border_distance_px(map_uv, across, down, number, centre - 1.6, centre + 1.6, geometry.z / units_per_px > 600.0 ? 6 : 4);

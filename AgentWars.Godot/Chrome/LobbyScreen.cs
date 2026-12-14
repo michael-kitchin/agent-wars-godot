@@ -27,6 +27,9 @@ internal sealed partial class LobbyScreen : Control
     /// <summary>The panel.</summary>
     private PanelContainer _panel = null!;
 
+    /// <summary>Whether the panel is folded to its header, which then holds Start in place of the sentence.</summary>
+    private bool _collapsed;
+
     /// <summary>The regional map last chosen, so that the Regional tab returns to it.</summary>
     private string? _regionId;
 
@@ -136,8 +139,20 @@ internal sealed partial class LobbyScreen : Control
             child.QueueFree();
         }
 
-        _content.AddChild(Header(_model is null ? "Looking for maps." : _model.Map is null ? LobbyModel.NoMapsText : _model.Caption));
-        if (_model?.Map is null)
+        Button? foldedStart = null;
+        if (_collapsed && _model is { Map: not null } folded)
+        {
+            foldedStart = Action("Start game", folded.CanStart, () => StartRequested?.Invoke(folded));
+            foldedStart.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            foldedStart.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        }
+
+        _content.AddChild(Header(_model is null ? "Looking for maps." : _model.Map is null ? LobbyModel.NoMapsText : _model.Caption, _model?.Map is not null, _collapsed, () =>
+        {
+            _collapsed = !_collapsed;
+            Render();
+        }, foldedStart));
+        if (_model?.Map is null || _collapsed)
         {
             return;
         }
@@ -150,15 +165,22 @@ internal sealed partial class LobbyScreen : Control
         sides.AddChild(Muted($"{_model.Rows.Length} of {_model.Map.MaxSides} sides in play"));
         var observe = new CheckBox { Text = "Observe only: an AI commander plays every side", ButtonPressed = _model.ObserveOnly };
         observe.Toggled += pressed => Use(_model.WithObserveOnly(pressed));
+        sides.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 8f) });
         sides.AddChild(observe);
         foreach ((LobbyRow row, int index) in _model.Rows.Select((row, index) => (row, index)))
         {
+            sides.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 8f) });
             sides.AddChild(SideRow(_model, row, index));
         }
 
+        sides.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 10f) });
+
+
         Button add = Action("Add another opponent", _model.Rows.Length < _model.Map.MaxSides, () => Use(_model.AddSide()));
-        add.Icon = ChromeIcons.Plus;
+        add.CustomMinimumSize = new Vector2(0f, 28f);
         add.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        add.Text = string.Empty;
+        add.AddChild(IconAndText(ChromeIcons.Plus, "Add another opponent", _model.Rows.Length < _model.Map.MaxSides));
         sides.AddChild(add);
         _content.AddChild(Padded(sides));
         _content.AddChild(Rule());
@@ -171,25 +193,96 @@ internal sealed partial class LobbyScreen : Control
         _content.AddChild(Padded(footer));
     }
 
+    /// <summary>Makes a plus sign and words that sit side by side in the middle of a button.</summary>
+    /// <remarks>
+    /// <para>Purpose: A Godot button puts its icon at the left edge when its text is centered, but the reference's "Add another opponent" has the plus sign right beside its words, 6 px apart.</para>
+    /// <para>When to use: As a child of a button with no text of its own.</para>
+    /// <para>Expected outcome: A centered row that takes no clicks.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="icon">The icon.</param>
+    /// <param name="text">The words, 12.5 px.</param>
+    /// <param name="enabled">Whether the button works, which sets the color.</param>
+    private static CenterContainer IconAndText(Texture2D icon, string text, bool enabled)
+    {
+        var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
+        center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", 6);
+        Color color = ChromeTheme.ToColor(enabled ? AgentWars.Presentation.Style.ChromeColors.Text : AgentWars.Presentation.Style.ChromeColors.DisabledText);
+        row.AddChild(new TextureRect { Texture = icon, CustomMinimumSize = new Vector2(14f, 14f), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, SizeFlagsVertical = SizeFlags.ShrinkCenter, Modulate = color, MouseFilter = MouseFilterEnum.Ignore });
+        var label = new Label { Text = text, MouseFilter = MouseFilterEnum.Ignore };
+        label.AddThemeFontSizeOverride("font_size", 13);
+        label.AddThemeColorOverride("font_color", color);
+        row.AddChild(label);
+        center.AddChild(row);
+        return center;
+    }
+
     /// <summary>Makes the header.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's 50 px header with the sentence that says what Start does and a line under it.</para>
+    /// <para>Purpose: The reference's 50 px bar with a 32 px column at its left that folds the panel, the sentence that says what Start does, and a line under it. Folded, Start takes the place of the sentence.</para>
     /// <para>When to use: By <see cref="Render"/>.</para>
     /// <para>Expected outcome: A box 50 px high.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="text">The sentence.</param>
-    private static VBoxContainer Header(string text)
+    /// <param name="foldable">Whether the chevron shows.</param>
+    /// <param name="collapsed">Whether the panel is folded.</param>
+    /// <param name="toggle">What the chevron does.</param>
+    /// <param name="start">The Start button that shows instead of the sentence while folded, or null.</param>
+    private static VBoxContainer Header(string text, bool foldable, bool collapsed, Action toggle, Button? start)
     {
         var box = new VBoxContainer();
-        var label = new Label { Text = text, CustomMinimumSize = new Vector2(0f, 49f), VerticalAlignment = VerticalAlignment.Center };
-        label.AddThemeFontSizeOverride("font_size", 15);
-        label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", 16);
-        margin.AddChild(label);
-        box.AddChild(margin);
-        box.AddChild(Rule());
+        box.AddThemeConstantOverride("separation", 0);
+        var bar = new HBoxContainer { CustomMinimumSize = new Vector2(0f, 49f) };
+        bar.AddThemeConstantOverride("separation", 0);
+        if (foldable)
+        {
+            var chevron = new Button { Icon = collapsed ? ChromeIcons.ChevronDown : ChromeIcons.ChevronUp, CustomMinimumSize = new Vector2(32f, 0f), FocusMode = Control.FocusModeEnum.None, TooltipText = collapsed ? "Show the choices" : "Hide the choices", IconAlignment = HorizontalAlignment.Center, ExpandIcon = false, Name = "FoldButton" };
+            foreach (string state in new[] { "normal", "pressed", "disabled", "focus" })
+            {
+                chevron.AddThemeStyleboxOverride(state, new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.Divider), BorderWidthRight = 1 });
+            }
+
+            foreach (string state in new[] { "hover", "hover_pressed" })
+            {
+                chevron.AddThemeStyleboxOverride(state, new StyleBoxFlat { BgColor = ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.Raised), BorderColor = ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.Divider), BorderWidthRight = 1 });
+            }
+
+            chevron.Pressed += toggle;
+            bar.AddChild(chevron);
+        }
+
+        if (start is not null)
+        {
+            var margin = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            foreach (string side in new[] { "left", "right", "top", "bottom" })
+            {
+                margin.AddThemeConstantOverride($"margin_{side}", 6);
+            }
+
+            margin.AddChild(start);
+            bar.AddChild(margin);
+        }
+        else
+        {
+            var label = new Label { Text = text, VerticalAlignment = VerticalAlignment.Center, SizeFlagsHorizontal = SizeFlags.ExpandFill, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+            label.AddThemeFontSizeOverride("font_size", 15);
+            label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+            var margin = new MarginContainer();
+            margin.AddThemeConstantOverride("margin_left", foldable ? 10 : 16);
+            margin.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            margin.AddChild(label);
+            bar.AddChild(margin);
+        }
+
+        box.AddChild(bar);
+        if (!collapsed)
+        {
+            box.AddChild(Rule());
+        }
+
         return box;
     }
 
@@ -201,21 +294,23 @@ internal sealed partial class LobbyScreen : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="title">The title.</param>
-    private static VBoxContainer Section(string title)
+    /// <param name="separation">The space between the section's lines, which the title's own space makes up to 10 px.</param>
+    private static VBoxContainer Section(string title, int separation = 0)
     {
         var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", 8);
+        box.AddThemeConstantOverride("separation", separation);
         var label = new Label { Text = title };
         label.AddThemeFontSizeOverride("font_size", 11);
         label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.MutedText));
         box.AddChild(label);
+        box.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 10f - separation) });
         return box;
     }
 
     /// <summary>Puts 16 px of space around a section.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's panel sections have 16 px padding.</para>
+    /// <para>Purpose: The reference's panel sections have 14 px above, 16 px below and 18 px at the sides.</para>
     /// <para>When to use: By <see cref="Render"/>.</para>
     /// <para>Expected outcome: A margin around the box.</para>
     /// <para>Exceptions: None.</para>
@@ -224,11 +319,10 @@ internal sealed partial class LobbyScreen : Control
     private static MarginContainer Padded(Control inner)
     {
         var margin = new MarginContainer();
-        foreach (string side in new[] { "left", "right", "top", "bottom" })
-        {
-            margin.AddThemeConstantOverride($"margin_{side}", 16);
-        }
-
+        margin.AddThemeConstantOverride("margin_left", 18);
+        margin.AddThemeConstantOverride("margin_right", 18);
+        margin.AddThemeConstantOverride("margin_top", 14);
+        margin.AddThemeConstantOverride("margin_bottom", 16);
         margin.AddChild(inner);
         return margin;
     }
@@ -284,6 +378,7 @@ internal sealed partial class LobbyScreen : Control
         tabs.AddChild(Tab("Regional", !global, target is not null, () => Use(model.ChooseMap(target!))));
         body.AddChild(tabs);
         body.AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(AgentWars.Presentation.Style.ChromeColors.Border) });
+        body.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 12f) });
         if (global)
         {
             return;
@@ -321,6 +416,7 @@ internal sealed partial class LobbyScreen : Control
     private static Button Tab(string text, bool on, bool enabled, Action action)
     {
         var button = new Button { Text = text, Disabled = !enabled, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(110f, 30f) };
+        button.AddThemeFontSizeOverride("font_size", 13);
         var colors = AgentWars.Presentation.Style.ChromeColors.ButtonFace;
         foreach (string state in new[] { "normal", "hover", "pressed", "disabled", "focus" })
         {
@@ -334,7 +430,6 @@ internal sealed partial class LobbyScreen : Control
             button.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         }
 
-        button.AddThemeFontSizeOverride("font_size", 12);
         button.Pressed += action;
         return button;
     }
@@ -351,8 +446,8 @@ internal sealed partial class LobbyScreen : Control
     /// <param name="index">The row's index.</param>
     private HBoxContainer SideRow(LobbyModel model, LobbyRow row, int index)
     {
-        var line = new HBoxContainer();
-        line.AddThemeConstantOverride("separation", 8);
+        var line = new HBoxContainer { CustomMinimumSize = new Vector2(0f, 30f) };
+        line.AddThemeConstantOverride("separation", 6);
         var badge = new SeatBadge();
         badge.Show(row.Number);
         line.AddChild(badge);
@@ -371,16 +466,23 @@ internal sealed partial class LobbyScreen : Control
         homes.ItemSelected += item => Use(model.SetHome(index, free[(int)item].Id));
         line.AddChild(homes);
         Button random = Action("\u21bb", true, () => Use(model.Randomize(index, count => System.Security.Cryptography.RandomNumberGenerator.GetInt32(count))));
-        random.CustomMinimumSize = new Vector2(32f, 32f);
+        random.CustomMinimumSize = new Vector2(30f, 30f);
         random.TooltipText = "Pick a home at random";
         line.AddChild(random);
-        if (index == model.Rows.Length - 1 && model.Rows.Length > LobbyModel.MinSides)
+        if (row.Kind != SeatKind.Human && index == model.Rows.Length - 1)
         {
-            Button remove = Action(string.Empty, true, () => Use(model.RemoveSide()));
+            Button remove = Action(string.Empty, model.Rows.Length > LobbyModel.MinSides, () => Use(model.RemoveSide()));
             remove.Icon = ChromeIcons.Cross;
-            remove.CustomMinimumSize = new Vector2(26f, 26f);
+            remove.IconAlignment = HorizontalAlignment.Center;
+            remove.ExpandIcon = true;
+            remove.CustomMinimumSize = new Vector2(18f, 18f);
+            remove.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             remove.TooltipText = "Remove this opponent";
             line.AddChild(remove);
+        }
+        else
+        {
+            line.AddChild(new Control { CustomMinimumSize = new Vector2(18f, 0f) });
         }
 
         return line;

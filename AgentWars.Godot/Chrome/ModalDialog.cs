@@ -38,22 +38,77 @@ internal abstract partial class ModalDialog : Control
         AddChild(backdrop);
         var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(380f, 0f) };
+        var panel = new PanelContainer { CustomMinimumSize = new Vector2(300f, 0f) };
         var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border) };
         box.SetBorderWidthAll(1);
         box.SetCornerRadiusAll(4);
         panel.AddThemeStyleboxOverride("panel", box);
         var margin = new MarginContainer();
-        foreach (string side in new[] { "left", "right", "top", "bottom" })
-        {
-            margin.AddThemeConstantOverride($"margin_{side}", 18);
-        }
-
-        Body.AddThemeConstantOverride("separation", 12);
+        margin.AddThemeConstantOverride("margin_left", 32);
+        margin.AddThemeConstantOverride("margin_right", 32);
+        margin.AddThemeConstantOverride("margin_top", 24);
+        margin.AddThemeConstantOverride("margin_bottom", 24);
+        Body.AddThemeConstantOverride("separation", 16);
         margin.AddChild(Body);
         panel.AddChild(margin);
         center.AddChild(panel);
         AddChild(center);
+    }
+
+    /// <summary>Makes the heading of a dialog.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>.game-over-box p</c>: 1.1 rem, semibold and centered.</para>
+    /// <para>When to use: For the first line of a dialog.</para>
+    /// <para>Expected outcome: A label of 18 px.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text, or null for a label that is filled later.</param>
+    protected static Label Heading(string? text = null)
+    {
+        var label = new Label { Text = text ?? string.Empty, HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        label.AddThemeFontSizeOverride("font_size", 18);
+        label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        return label;
+    }
+
+    /// <summary>Makes a line of body text of a dialog.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's 14 px regular copy under a heading, centered.</para>
+    /// <para>When to use: For the sentences of a dialog.</para>
+    /// <para>Expected outcome: A wrapping label of 14 px.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    protected static Label Copy()
+    {
+        var label = new Label { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(300f, 0f) };
+        label.AddThemeFontSizeOverride("font_size", 14);
+        return label;
+    }
+
+    /// <summary>Makes a dialog button.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's dialog buttons have 0.5 rem and 1 rem of padding and 14 px text.</para>
+    /// <para>When to use: For the buttons of a dialog.</para>
+    /// <para>Expected outcome: A button with room around its text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The label.</param>
+    /// <param name="name">The control's name.</param>
+    protected static Button DialogButton(string text, string name)
+    {
+        var button = new Button { Text = text, Name = name, CustomMinimumSize = new Vector2(0f, 34f) };
+        button.AddThemeFontSizeOverride("font_size", 14);
+        foreach (string state in new[] { "normal", "focus" })
+        {
+            button.AddThemeStyleboxOverride(state, ChromeTheme.PaddedButtonBox(ChromeColors.ButtonFace, 16, 8));
+        }
+
+        foreach (string state in new[] { "hover", "pressed" })
+        {
+            button.AddThemeStyleboxOverride(state, ChromeTheme.PaddedButtonBox(ChromeColors.ButtonHover, 16, 8));
+        }
+
+        return button;
     }
 
     /// <summary>Shows the dialog.</summary>

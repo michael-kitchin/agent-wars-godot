@@ -64,6 +64,7 @@ Toggles exist only on this seat's units. Another human's units read like any ene
 - The Transport tab, with boarding and landing, is not built yet. The rules and the cargo slot edit behind it are in the host, and G4.2 adds the tab.
 - The Bonuses tooltip on a flag or a single coin, with its birth lines, waits for the tooltips of the console and panels work.
 - The build popup does not exist yet, so the callout never closes it.
+- The port's callout has a close button, a Select all control (Add all and Remove all with Shift) and a plus toggle on each row of the viewer's own units, where the reference puts those on its Select tab. The port was not compared with the reference's Select tab at the same hex, so its exact widths are still to be checked.
 
 ## Open Questions
 

@@ -57,6 +57,8 @@ The lobby for several humans, with invitations, ports, seats for other players a
 ## Known Deviations
 
 - The panel has the reference's place, 432 px width, 50 px header, MAP and SIDES sections with the Global and Regional tabs, wording and 42 px Start game. The new-game bar holds only the title: Load game and Settings are not built for this screen, and the game menu button is left out. The empty area behind the panel has no map preview. Randomize is a square button, and the remove control shows only on the last opponent, because the model removes the last side.
+- The header has a chevron that folds the panel to its header, with Start game beside it while folded, as in the reference. Section padding, tab height, 30 px rows, the 18 px remove control, the 14 px check box and the 28 px Add another opponent button follow the reference's measures at 1280 by 720.
+- The reference's footer reads "Commanders off", the model and the cost. The port's reads "Commanders ready", because scripted commanders play every AI seat and no model is chosen. Select Model per row, the Load game button and the map preview are not built.
 - The Forces section, Game Options, the commander button with its settings and keys, the map preview with the T key, and the title screen are not built. They come with the console and panels work (G4.2).
 - The numbered seat flags, and more than four sides, are the user's decisions.
 - Enter starts the match. The reference has no such key, and the user has not decided on it yet. It goes on the list of differences that the G4.1 comparison gives the user.
