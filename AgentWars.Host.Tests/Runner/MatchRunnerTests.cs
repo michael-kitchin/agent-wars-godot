@@ -50,6 +50,39 @@ public sealed class MatchRunnerTests
         Assert.Equal(10, turns);
     }
 
+    /// <summary>A ten-turn match of two scripted players and an AI holds their lines, and the console options reach it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The scripted players write a Public line and a direct message on every third turn, so the whole path of messages runs in every match. The options of the console are saved in the match's settings.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: The match ends after ten turns. The file holds the lines of both players for turns 3, 6 and 9, and its settings hold the options that were given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ScriptedPlayersWriteLinesAndTheOptionsAreKept()
+    {
+        using var folder = new TemporaryFolder();
+        var options = new RunnerOptions
+        {
+            Mode = RunnerMode.Local,
+            Seats = [SeatKind.Human, SeatKind.Human, SeatKind.Ai],
+            Turns = 10,
+            Seed = 1,
+            MapId = "western_europe",
+            MatchesFolder = folder.Path,
+            LogLevel = LogLevel.Info,
+            Diplomacy = new AgentWars.Core.Diplomacy.DiplomacySettings { RevealDirectMessages = true, Agreements = AgentWars.Core.Diplomacy.AgreementOptions.Default with { JointAction = AgentWars.Core.Diplomacy.AgreementAllowance.Off } },
+        };
+
+        int turns = await MatchRunner.RunAsync(options, TestContext.Current.CancellationToken);
+
+        Assert.Equal(10, turns);
+        string file = Assert.Single(Directory.GetFiles(folder.Path, "*.sqlite"));
+        MatchState state = MatchStateReader.Read(file, GameMapLoader.Load(PackFolder.Root(), "western_europe"));
+        Assert.Equal(options.Diplomacy, state.Settings.Diplomacy);
+        Assert.Equal([3, 3, 3, 3, 6, 6, 6, 6, 9, 9, 9, 9], state.Diplomacy.Messages.Where(message => message.From.Number <= 2).Select(message => message.TurnNumber).Order());
+        Assert.Equal(6, state.Diplomacy.Messages.Count(message => message.To is null));
+    }
+
     /// <summary>Host mode and join mode finish one match together over a socket.</summary>
     /// <remarks>
     /// <para>Purpose: Proves both modes without starting a process. The joiner retries, so the order in which they start does not matter.</para>

@@ -130,6 +130,50 @@ public sealed class ModelMatchTests : IDisposable
         Assert.DoesNotContain(FakeKey, System.Text.Encoding.Latin1.GetString(bytes), StringComparison.Ordinal);
     }
 
+    /// <summary>Two model-led seats talk, and the file of the match holds messages, stances and agreements.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the whole path with the real runner and a server on this machine: the talk call, the storing of what was said, and the file. Each reply holds the fields of a talk and of an orders reply, so it fits whichever call takes it. Nothing said is logged.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: The match ends, the file holds lines from both AI seats to the human, a stance and a proposed agreement from each, and no log line holds a text of the replies.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TwoModelLedSeatsTalkAndTheFileHoldsMessagesStancesAndAgreements()
+    {
+        using var folder = new TemporaryFolder();
+        AgentWars.Core.Maps.GameMap map = AgentWars.Core.Maps.GameMapLoader.Load(PackFolder.Root(), "western_europe");
+        string human = new AgentWars.Host.Sessions.HostedMatch(map, SeatList.Create(SeatKind.Human, SeatKind.Ai, SeatKind.Ai), 1, new AgentWars.Core.Randomness.SeededRandomSources()).State.Seats[0].Code.ToString();
+        string reply = "{\"provider\":\"Scripted\",\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"" +
+            "{\\\"messages\\\":[{\\\"to\\\":\\\"" + human + "\\\",\\\"text\\\":\\\"Secret greeting of the model.\\\"}]," +
+            "\\\"stances\\\":[{\\\"toward\\\":\\\"" + human + "\\\",\\\"stance\\\":\\\"cordial\\\",\\\"trust\\\":3,\\\"threat\\\":1,\\\"reason\\\":\\\"Secret reason.\\\"}]," +
+            "\\\"agreements\\\":[{\\\"id\\\":0,\\\"with\\\":\\\"" + human + "\\\",\\\"kind\\\":\\\"non_aggression\\\",\\\"terms\\\":\\\"Secret terms.\\\",\\\"zone\\\":[],\\\"against\\\":\\\"none\\\",\\\"endTurn\\\":6,\\\"status\\\":\\\"proposed\\\",\\\"intent\\\":\\\"keep\\\",\\\"reason\\\":\\\"Secret pact reason.\\\"}]," +
+            "\\\"strategy\\\":\\\"Hold quietly.\\\",\\\"propaganda\\\":\\\"\\\",\\\"orders\\\":[]}\"}}],\"usage\":{\"cost\":0.002,\"prompt_tokens\":150,\"completion_tokens\":20}}";
+        await using var server = new ScriptedModelServer();
+        server.Enqueue(ScriptedReply.Text(200, ModelList));
+        for (int index = 0; index < 40; index++)
+        {
+            server.Enqueue(ScriptedReply.Text(200, reply));
+        }
+
+        RunnerOptions options = Options("haa", folder.Path, server, null) with
+        {
+            Ai = ModelOptions.Parse(new Dictionary<string, string> { ["--ai-models"] = "scripted/one,scripted/two", ["--consult"] = "every-turn" }, 2),
+            AiKey = new AgentWars.Core.ModelCalls.ApiKey(FakeKey),
+        };
+
+        int turns = await MatchRunner.RunAsync(options, TestContext.Current.CancellationToken);
+
+        Assert.Equal(3, turns);
+        string file = Assert.Single(Directory.GetFiles(folder.Path, "*.sqlite"));
+        AgentWars.Core.Diplomacy.MatchDiplomacy held = AgentWars.Core.Storage.MatchStateReader.Read(file, map).Diplomacy;
+        Assert.Contains(held.Messages, message => message.From.Number == 2 && message.Text == "Secret greeting of the model.");
+        Assert.Contains(held.Messages, message => message.From.Number == 3 && message.Text == "Secret greeting of the model.");
+        Assert.NotEmpty(held.Stances);
+        Assert.NotEmpty(held.Agreements);
+        Assert.All(_sink.Lines, line => Assert.DoesNotContain("Secret", line, StringComparison.Ordinal));
+        Assert.Contains(_sink.Lines, line => line.Contains("Messages: AI messages on", StringComparison.Ordinal));
+    }
+
     /// <summary>A service that answers with an error does not stop the match.</summary>
     /// <remarks>
     /// <para>Purpose: Guards that a failed consultation falls back to standing orders.</para>

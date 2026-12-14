@@ -286,6 +286,7 @@ public sealed class HostSession
         try
         {
             _store.Store(_match.State);
+            DiplomacyLog.Options(_match.State);
             _consultations.Start(_seats, stop.Token);
             while (!_match.IsEnded)
             {
@@ -368,6 +369,7 @@ public sealed class HostSession
         }
 
         _store.Store(_match.State);
+        DiplomacyLog.Counts(_match.State);
         GameLog.Debug("Resolved to turn {0}", _match.State.TurnNumber);
         if (_match.IsEnded)
         {

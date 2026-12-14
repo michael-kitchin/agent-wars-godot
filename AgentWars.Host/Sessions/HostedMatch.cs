@@ -70,11 +70,24 @@ internal sealed class HostedMatch
     /// <param name="seed">The seed of the match.</param>
     /// <param name="random">The random sources.</param>
     /// <param name="doctrines">The doctrine choice of each seat in seat order, or none for balanced seats.</param>
+    /// <param name="diplomacy">The options for messages and agreements, or null for the defaults.</param>
     /// <exception cref="ArgumentException">The map does not take that many seats.</exception>
-    public HostedMatch(GameMap map, SeatList seats, uint seed, IRandomSources random, ImmutableArray<DoctrineChoice> doctrines = default)
-        : this(map, OpeningState(map, seats, seed, random, doctrines), random)
+    public HostedMatch(GameMap map, SeatList seats, uint seed, IRandomSources random, ImmutableArray<DoctrineChoice> doctrines = default, DiplomacySettings? diplomacy = null)
+        : this(map, WithDiplomacy(OpeningState(map, seats, seed, random, doctrines), diplomacy), random)
     {
     }
+
+    /// <summary>Puts the options for messages and agreements into an opening state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every match used the default options until the console could name others.</para>
+    /// <para>When to use: By the constructor above.</para>
+    /// <para>Expected outcome: The same state when no options are given, and otherwise the state with them in its settings.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The opening state.</param>
+    /// <param name="diplomacy">The options, or null for the defaults.</param>
+    private static MatchState WithDiplomacy(MatchState state, DiplomacySettings? diplomacy) =>
+        diplomacy is null ? state : state with { Settings = state.Settings with { Diplomacy = diplomacy } };
 
     /// <summary>Creates a match whose seats ask for homes, doctrines and nicknames.</summary>
     /// <remarks>
