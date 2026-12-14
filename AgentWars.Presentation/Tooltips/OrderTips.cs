@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
@@ -104,6 +105,12 @@ public static class OrderTips
         }
 
         OrderEffectsInput input = Input(map, state, seat, request);
+        if (request.Mode == AimMode.Ranged)
+        {
+            (RangedTargetOdds? odds, ImmutableArray<ImmutableArray<TipRun>> roster) = RangedOddsPreview.Of(map, state, seat, plan.Drafts?.RangedAttacks.Select(order => order.Unit) ?? [], request.Target);
+            input = input with { Odds = odds, Roster = roster };
+        }
+
         TipText? text = request.Mode switch
         {
             AimMode.Ranged => OrderEffectsTip.Ranged(input),

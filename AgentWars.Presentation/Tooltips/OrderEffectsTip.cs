@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Terrain;
 using AgentWars.Core.Units;
 
@@ -62,9 +64,9 @@ public static class OrderEffectsTip
 
     /// <summary>Names what weakens a ranged attack and what covers its target.</summary>
     /// <remarks>
-    /// <para>Purpose: The attacker's weather is the only effect, and a surface shooter faces the target's cover.</para>
+    /// <para>Purpose: Opponents come first, then the attacker's weather and the target's cover for a surface shooter, then the odds.</para>
     /// <para>When to use: For a legal ranged attack.</para>
-    /// <para>Expected outcome: An Effects line and a Cover line, or null.</para>
+    /// <para>Expected outcome: Opponent, Effects, Cover and odds lines, or null when none exists.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="input">The order.</param>
@@ -81,7 +83,40 @@ public static class OrderEffectsTip
         }
 
         bool surfaceShooter = input.Units.Any(unit => unit.Type != UnitType.Air);
-        return Sections(EffectsLine(labels), surfaceShooter ? CoverLine(input.TargetCover, TerrainCoverShooter.Surface) : null);
+        ImmutableArray<TipRun>?[] sections =
+        [
+            .. input.Roster.Select(line => (ImmutableArray<TipRun>?)line),
+            EffectsLine(labels),
+            surfaceShooter ? CoverLine(input.TargetCover, TerrainCoverShooter.Surface) : null,
+            OddsLine(input.Odds),
+        ];
+        return Sections(sections);
+    }
+
+    /// <summary>Builds the Kill, Hurt and Loss line.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the odds line of <c>composeRangedTargetTooltipHtml</c>: all three numbers or none.</para>
+    /// <para>When to use: For a legal ranged attack.</para>
+    /// <para>Expected outcome: The line, or null when a chance is missing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="odds">The odds, or null.</param>
+    private static ImmutableArray<TipRun>? OddsLine(RangedTargetOdds? odds)
+    {
+        if (odds is not { KillPercent: { } kill, HurtPercent: { } hurt, LossPercent: { } loss })
+        {
+            return null;
+        }
+
+        return
+        [
+            new TipRun("Kill:", TipRunStyle.Bold),
+            new TipRun(string.Create(CultureInfo.InvariantCulture, $" {kill}%, ")),
+            new TipRun("Hurt:", TipRunStyle.Bold),
+            new TipRun(string.Create(CultureInfo.InvariantCulture, $" {hurt}%, ")),
+            new TipRun("Loss:", TipRunStyle.Bold),
+            new TipRun(string.Create(CultureInfo.InvariantCulture, $" {loss}%")),
+        ];
     }
 
     /// <summary>Names what weakens an air strike and what covers its target.</summary>

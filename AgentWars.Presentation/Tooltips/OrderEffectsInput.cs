@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Terrain;
 
 namespace AgentWars.Presentation.Tooltips;
@@ -27,4 +28,10 @@ public sealed record OrderEffectsInput
 
     /// <summary>The target hex's cover place, set only when an enemy unit that the viewer sees stands there.</summary>
     public TerrainCoverPlace? TargetCover { get; init; }
+
+    /// <summary>The opponent lines of a ranged aim, from <see cref="RangedRoster"/>. Empty when the odds counted no defender.</summary>
+    public ImmutableArray<ImmutableArray<TipRun>> Roster { get; init; } = [];
+
+    /// <summary>The odds of a ranged aim, or null when none apply.</summary>
+    public RangedTargetOdds? Odds { get; init; }
 }

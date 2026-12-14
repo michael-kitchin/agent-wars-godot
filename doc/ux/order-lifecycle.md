@@ -57,7 +57,7 @@ With the launch aim on, a double-click checks the target hex for every selected 
 
 While units are selected and no aim is on, the pointer over a hex shows the route that a double-click would order. It is worked out when the pointer enters another hex. The preview drops when the selection changes, when an aim turns on or off, and when Ready is pressed.
 
-While units are selected, the pointer at rest on a hex for one second also shows a tip about the order, as [hex-tooltips.md](hex-tooltips.md) describes: `Blocked: ...` when the order cannot be given (a hint that follows the pointer and hides 1.5 seconds after it stops), otherwise what slows or weakens it. The reasons come from the same checks as the double-click.
+While units are selected, the pointer at rest on a hex for one second also shows a tip about the order, as [hex-tooltips.md](hex-tooltips.md) describes: `Blocked: ...` when the order cannot be given (a hint that follows the pointer and hides 1.5 seconds after it stops), otherwise what slows or weakens it. A legal ranged aim also lists the opponents on the target and the odds of the shot (`Kill`, `Hurt`, `Loss`), worked out by the same estimate that the commanders' tools use on the units the seat sees. A missile launch and an air strike show no odds. The reasons come from the same checks as the double-click.
 
 ### Rejected Orders
 
