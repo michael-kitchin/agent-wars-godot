@@ -134,4 +134,4 @@ None.
 
 ## Code Entry Points
 
-`GameClient` and `MatchSession` in `AgentWars.Godot/Play`, `EndDialogLayer`, `KnockedOutDialog` and `MatchOverDialog` in `AgentWars.Godot/Chrome`, `EndDialogs` and `AutoAdvance` in `AgentWars.Presentation/Panels`, `ReadyState` and `ConsoleState` in `AgentWars.Presentation/Panels`.
+`GameClient`, `PlayedMatch`, `MatchStarter` and `MatchSession` in `AgentWars.Godot/Play`, `EndDialogLayer`, `KnockedOutDialog` and `MatchOverDialog` in `AgentWars.Godot/Chrome`, `EndDialogs` and `AutoAdvance` in `AgentWars.Presentation/Panels`, `ReadyState` and `ConsoleState` in `AgentWars.Presentation/Panels`.

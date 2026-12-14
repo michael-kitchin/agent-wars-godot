@@ -2,20 +2,13 @@ using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
-using AgentWars.Core.Seats;
-using AgentWars.Core.Views;
 using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Replay;
 using AgentWars.Godot.Terrain;
-using AgentWars.Host.Clients;
-using AgentWars.Host.Protocol;
 using AgentWars.Host.Runner;
-using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
-using AgentWars.Presentation.Orders;
-using AgentWars.Presentation.Panels;
 using Godot;
 
 namespace AgentWars.Godot.Play;
@@ -29,11 +22,6 @@ namespace AgentWars.Godot.Play;
 /// </remarks>
 public sealed partial class GameClient : Node
 {
-    /// <summary>What a finished start hands to the main thread.</summary>
-    /// <param name="Loaded">The loaded map, which owns the open elevation pack.</param>
-    /// <param name="Session">The running match.</param>
-    private sealed record Started(LoadedMap Loaded, MatchSession Session);
-
     /// <summary>The launch options.</summary>
     private MapLaunchOptions _options = new();
 
@@ -72,37 +60,10 @@ public sealed partial class GameClient : Node
     });
 
     /// <summary>The match on screen, or null.</summary>
-    private MatchMap? _map;
-
-    /// <summary>The map of the match on screen, which owns the open elevation pack.</summary>
-    private LoadedMap? _loaded;
-
-    /// <summary>The match on screen, or null.</summary>
-    private MatchSession? _session;
-
-    /// <summary>The interface over the match.</summary>
-    private MatchChrome? _chrome;
-
-    /// <summary>The input that turns double-clicks and buttons into orders.</summary>
-    private OrderInput? _orders;
-
-    /// <summary>The seats of the newest view that has arrived, whether or not it is shown yet.</summary>
-    private ImmutableArray<SeatStatus> _queuedSeats = [];
-
-    /// <summary>The queue that plays each turn on the map before its view shows.</summary>
-    private PlaybackRunner? _runner;
+    private PlayedMatch? _match;
 
     /// <summary>The player's saved display choices.</summary>
     private ClientSettings _settings = null!;
-
-    /// <summary>The turn on which the camera was last framed on the units.</summary>
-    private int _framedTurn;
-
-    /// <summary>Whether the match has reached its end, after which its connection may close without an error.</summary>
-    private bool _matchEnded;
-
-    /// <summary>The first-view target of the <c>look</c> option.</summary>
-    private HexCell? _look;
 
     /// <summary>Whether a launch option could not be carried out.</summary>
     private bool _failed;
@@ -114,7 +75,7 @@ public sealed partial class GameClient : Node
     /// <para>Expected outcome: True once the map has drawn a board.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool IsDrawn => _map?.IsDrawn == true || _recordings?.IsDrawn == true;
+    public bool IsDrawn => _match?.IsDrawn == true || _recordings?.IsDrawn == true;
 
     /// <summary>Tells whether the match of the launch options could not be started.</summary>
     /// <remarks>
@@ -213,11 +174,6 @@ public sealed partial class GameClient : Node
             }
         }
 
-        if (_session is not null)
-        {
-            ReadUpdates();
-            _runner?.Process(delta);
-        }
     }
 
     /// <summary>Stops the work and frees the match when the node leaves the tree.</summary>
@@ -231,7 +187,8 @@ public sealed partial class GameClient : Node
     {
         _gate.Close();
         _start.Cancel();
-        LeaveMatch();
+        _match?.QueueFree();
+        _match = null;
     }
 
     /// <summary>Shows the maps, or starts the match of the launch options.</summary>
@@ -325,28 +282,10 @@ public sealed partial class GameClient : Node
         _loading.Visible = true;
         _loading.Begin(summary.DisplayName);
         MapLaunchOptions options = _options with { MapId = summary.Id, Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) };
-        string packs = _packs;
         var request = new LocalMatchRequest(model.ToSeatRequests(), _options.Seed ?? (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue), _options.Matches);
-        bool observe = model.ObserveOnly;
-        _look = _options.Look is string look ? HexCell.TryParse(look) : null;
-        _start.Begin(
-            "Reading the map data",
-            async (token, step) =>
-            {
-                LoadedMap loaded = MapLoader.Load(packs, options, _gate, token, proof: false, step: step)
-                    ?? throw new OperationCanceledException(token);
-                try
-                {
-                    step("Starting the match");
-                    MatchSession session = await MatchSession.StartAsync(request, loaded.Map, observe, token).ConfigureAwait(false);
-                    return new Started(loaded, session);
-                }
-                catch
-                {
-                    loaded.Pack.Dispose();
-                    throw;
-                }
-            });
+        var plan = new StartPlan(_packs, options, request, model.ObserveOnly);
+        EngineGate gate = _gate;
+        _start.Begin("Reading the map data", (token, step) => MatchStarter.RunAsync(plan, gate, step, token));
     }
 
     /// <summary>Makes what the recording host needs from this client.</summary>
@@ -419,117 +358,26 @@ public sealed partial class GameClient : Node
         }
 
         Started started = start.Result;
-        _loaded = started.Loaded;
-        _session = started.Session;
-        _map = new MatchMap { Name = "Match" };
-        AddChild(_map);
-        _map.Build(started.Loaded.Content, _options.View, _options.Turn);
-        _chrome = new MatchChrome { Name = "MatchChrome" };
-        _chrome.ReadyChosen += OnReadyChosen;
-        _lobbyRoot.AddChild(_chrome);
-        _chrome.Attach(_map.Input);
-        _chrome.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
-        _orders = new OrderInput(started.Loaded.Map, _map.Input, _map.Orders, (edit, turn) => _session?.Edit(turn, edit), _chrome.Toast, () => _chrome.StrikeTarget);
-        _orders.DraftsChanged += () =>
+        var played = new PlayedMatch
         {
-            _chrome.Drafts = _orders.Drafts;
-            _chrome.RefreshPanel();
+            Name = "PlayedMatch",
+            Start = started,
+            Options = _options,
+            Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief),
+            Settings = _settings,
+            InterfaceRoot = _lobbyRoot,
+            Look = _options.Look is string look ? HexCell.TryParse(look) : null,
         };
-        _chrome.OrderCancelled += (unit, isDraft) => _orders.Cancel(unit, isDraft);
-        _chrome.ShowRelief(MapLoader.ParseRelief(_options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief)));
-        _chrome.ReliefChosen += relief =>
-        {
-            _map.SetRelief(relief);
-            if (!_options.ReliefGiven)
-            {
-                _settings.Save(relief);
-            }
-        };
-        _map.ViewShift = () => (_chrome.Size.X - _chrome.ConsoleLeft()) / 2f;
-        _chrome.Minimap.Attach(_map.Surface, _map.Footprint);
-        _chrome.ScaleBar.Attach(() => _map.MetersPerPixel(_chrome.Size.Y), _chrome.ConsoleLeft);
+        played.LeaveChosen += ReturnToLobby;
+        _match = played;
+        AddChild(played);
         if (_options.Measure is string file)
         {
-            _chrome.SetAutoAdvance(true);
-            AddChild(new MapMeasurement { View = new MeasuredMatch(this, _map, started.Loaded.Map), Options = _options with { MapId = started.Loaded.Map.Profile.Id }, File = file });
+            played.AutoAdvance();
+            AddChild(new MapMeasurement { View = new MeasuredMatch(this, played.Map, started.Loaded.Map), Options = _options with { MapId = started.Loaded.Map.Profile.Id }, File = file });
         }
 
-        _chrome.ViewAsChosen += seat => _session?.Observe(seat);
-        _chrome.Ends.WatchRequested += () =>
-        {
-            _session?.Observe(null);
-            _chrome.SetAutoAdvance(true);
-        };
-        _chrome.Ends.LeaveRequested += ReturnToLobby;
-        _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn));
         _loading.Visible = false;
-        GameLog.Info("Match on {0} started", started.Loaded.Map.Profile.Id);
-    }
-
-    /// <summary>Queues every view and finished match that waits.</summary>
-    /// <remarks>
-    /// <para>Purpose: Takes every update that waits and builds a board for each view, in order. The playback runner shows them.</para>
-    /// <para>When to use: From <see cref="_Process"/> while a match is on screen.</para>
-    /// <para>Expected outcome: Each view is queued behind the ones before it.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void ReadUpdates()
-    {
-        while (_session!.TryRead(out ClientUpdate? update))
-        {
-            switch (update)
-            {
-                case ViewArrived arrived:
-                    _queuedSeats = arrived.Seats;
-                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(_loaded!.Map, arrived.View, arrived.Viewer, arrived.IsObserving), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback));
-                    break;
-                case MatchFinished finished:
-                    _matchEnded = true;
-                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(_loaded!.Map, finished.View, finished.Viewer, finished.IsObserving), finished.View, _queuedSeats, finished.Viewer, finished.Playback));
-                    break;
-                case RequestRefused refused:
-                    GameLog.Info("A request was refused: {0}", refused.Detail);
-                    _chrome?.Toast(refused.Detail);
-                    break;
-                case ConnectionClosed:
-                    GameLog.Info("The match connection closed");
-                    if (!_matchEnded)
-                    {
-                        _chrome?.Ends.ShowStopped();
-                    }
-
-                    break;
-                default:
-                    break;
-            }
-        }
-    }
-
-    /// <summary>Shows a view for good, after its playback.</summary>
-    /// <remarks>
-    /// <para>Purpose: Draws the board, hands the view to the order input and updates the chrome. When the player has just been knocked out, it also asks to watch every side, so the map behind the dialog is not blank.</para>
-    /// <para>When to use: By the playback runner, when a view's turn is over or has nothing to show.</para>
-    /// <para>Expected outcome: The map and chrome show the view.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="view">The view to show.</param>
-    private void ShowView(PlaybackRunner.PendingView view)
-    {
-        SeatId? player = view.Board.IsObserving ? null : view.Viewer;
-        _map!.Show(view.Board, _look);
-        _orders?.SetView(view.View, view.Board, player);
-        _chrome?.Update(_loaded!.Map, view.View, view.Board, view.Seats, view.Viewer);
-        var gate = new AutoFrameGate(view.Board.IsObserving, _chrome?.AutoAdvanceTicked == true, view.View.Phase, false, view.View.TurnNumber, _framedTurn);
-        if (MapFraming.ShouldAutoFrame(gate))
-        {
-            _framedTurn = view.View.TurnNumber;
-            _map.FrameUnits(view.Board);
-        }
-
-        if (_chrome?.Ends.Show(_loaded!.Map, view.View, player) == true && EndDialogs.ShowsEverySide(view.View, player))
-        {
-            _session?.Observe(null);
-        }
     }
 
     /// <summary>Ends the match and returns to the new-game screen.</summary>
@@ -541,59 +389,12 @@ public sealed partial class GameClient : Node
     /// </remarks>
     private void ReturnToLobby()
     {
-        _runner = null;
-        _orders = null;
-        _queuedSeats = [];
-        _framedTurn = 0;
-        _matchEnded = false;
-        _chrome?.QueueFree();
-        _chrome = null;
-        _map?.QueueFree();
-        _map = null;
-        LeaveMatch();
+        _match?.QueueFree();
+        _match = null;
         _lobby.Visible = true;
         if (_chosen is not null)
         {
             _lobby.Use(_chosen);
         }
-    }
-
-    /// <summary>Sends what the Ready button asks for.</summary>
-    /// <remarks>
-    /// <para>Purpose: Ready sends the drafts, Un-ready takes it back, and an observer's Next turn is a Ready too.</para>
-    /// <para>When to use: When the button is clicked.</para>
-    /// <para>Expected outcome: The request is on its way. The host answers with a view or a refusal.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="press">What the click means.</param>
-    /// <param name="turn">The turn that the view shows.</param>
-    private void OnReadyChosen(ReadyPress press, int turn)
-    {
-        switch (press)
-        {
-            case ReadyPress.SendReady or ReadyPress.NextTurn:
-                _session?.Ready(turn, (_orders?.Drafts ?? OrderDrafts.Empty).ToOrderSet());
-                break;
-            case ReadyPress.TakeBack:
-                _session?.Unready(turn);
-                break;
-            default:
-                break;
-        }
-    }
-
-    /// <summary>Closes the match and frees the map's pack.</summary>
-    /// <remarks>
-    /// <para>Purpose: Leaving a match or closing the window must not freeze the window.</para>
-    /// <para>When to use: On exit, and on every way back to the new-game screen.</para>
-    /// <para>Expected outcome: The match closes on the thread pool and the pack is disposed.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void LeaveMatch()
-    {
-        _session?.Close();
-        _session = null;
-        _loaded?.Pack.Dispose();
-        _loaded = null;
     }
 }
