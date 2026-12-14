@@ -85,6 +85,8 @@ dotnet test learning/HexToy/HexToy.Logic.Tests
 & $env:GODOT_PATH --headless --path AgentWars.Godot --import
 python tools/check_scene.py
 python -m tools.export_client --clean --maps global,western_europe
+python -m tools.chimes.build --check
+python -m unittest tools.tests.test_chimes
 python -m tools.measure_busy_map
 python -m tools.measure_busy_map --program dist/windows/AgentWars.exe
 python -m unittest tools.tests.test_measure_busy_map

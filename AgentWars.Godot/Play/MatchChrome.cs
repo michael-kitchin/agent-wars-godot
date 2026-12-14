@@ -33,6 +33,7 @@ internal sealed partial class MatchChrome : Control
 
     /// <summary>The toast.</summary>
     private readonly MapToast _toast = new() { Name = "Toast" };
+    private ChimePlayer _chimes = null!;
 
     /// <summary>The selection panel.</summary>
     private readonly SelectionPanel _panel = new();
@@ -204,6 +205,8 @@ internal sealed partial class MatchChrome : Control
     public override void _Ready()
     {
         _settings = new SettingsDialog { Name = "Settings", Preferences = Preferences };
+        _chimes = new ChimePlayer(Preferences, IsReplay) { Name = "Chimes" };
+        AddChild(_chimes);
         _callouts = new CalloutHost(_popups);
         _panels = new PanelHost(_panel, _console, Context);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -435,6 +438,7 @@ internal sealed partial class MatchChrome : Control
         int wait = _shown;
         ReadyState ready = MatchReadiness.StateOf(readiness, _viewer, wait, _playing, _playingTurn);
         _ready = ready;
+        _chimes.Feed(ready);
         TopBarModel bar = TopBarModel.Create(_map, _view, readiness, _viewer, wait, _viewAs);
         _bar.Show(Mercenaries is null ? bar : bar.WithMercenaries(_map, _view, Mercenaries));
         _console.ReadyControl.Show(ready);
@@ -470,7 +474,18 @@ internal sealed partial class MatchChrome : Control
 
         _ready = MatchReadiness.StateOf(MatchReadiness.Of(_seats, _view), _viewer, _shown, _playing, _playingTurn);
         _console.ReadyControl.Show(_ready);
+        _chimes.Feed(_ready);
     }
+
+    /// <summary>Tells the chimes that a view is shown for good.</summary>
+    /// <remarks>
+    /// <para>Purpose: The double chime plays once when the view holds the match's result.</para>
+    /// <para>When to use: When a view is shown after its playback.</para>
+    /// <para>Expected outcome: A sound or nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hasResult">Whether the view holds the result.</param>
+    public void ViewShown(bool hasResult) => _chimes.ViewShown(hasResult);
 
     /// <summary>Shows the selection panel for the current selection, or hides it.</summary>
     /// <remarks>

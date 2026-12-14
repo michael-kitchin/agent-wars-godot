@@ -90,6 +90,7 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 - **The knocked-out dialog says "Leave"** where the reference says "End game", by the user's decision, because the match may go on for others.
 - **The match-over dialog is a dialog of its own.** The reference opens its new-game panel with a Result section. G4.6 makes this a simple results screen, and G4.3 the full one ([../ux-specification.md](../ux-specification.md), Match Over).
 - **How these were checked.** The toast and the two dialogs were compared with the reference's style sheets, and not side by side with the running Electron game.
+- **Chimes.** `ReadyChime` in `AgentWars.Presentation` decides, `ChimePlayer` plays at the saved volume. A player who takes Ready back hears nothing when Ready is usable again. An agent cannot hear them, so the sound itself was never judged by ear.
 - **Banners and the chimes are new.** Banners are for several humans, and the user chose the chimes.
 - **Other channels.** Informational toasts have no source yet, because the Reports tab that keeps them comes with the console and panels work (G4.2). The other channels come then or later.
 

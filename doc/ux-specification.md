@@ -104,6 +104,8 @@ Every wait names what it's waiting on: the seat chips in the top bar, the Ready 
 
 Two sounds, and no others for now. A single chime plays when this seat's Ready button becomes enabled, so a player who looked away knows it's their move. A double chime plays when the match is over.
 
+Both are built by `tools/chimes/build.py` and play at the Volume of Settings, each with its own switch. `ReadyChime` decides when: the single chime plays only when Ready goes from not usable to usable for this seat, and stays quiet for the first view after connecting, for an observer, while a playback runs (it plays when the playback ends), when the player takes Ready back, and in a replay. The double chime plays once, also for an observer, when the match's result is first shown.
+
 ---
 
 ## Screen Inventory

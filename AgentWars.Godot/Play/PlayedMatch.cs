@@ -259,6 +259,7 @@ internal sealed partial class PlayedMatch : Node
         _map!.Show(view.Board, Look);
         _orders?.SetView(view.View, view.Board, player);
         _chrome?.Update(Start.Loaded.Map, view.View, view.Board, view.Seats, view.Viewer);
+        _chrome?.ViewShown(view.View.Result is not null);
         var gate = new AutoFrameGate(view.Board.IsObserving, _chrome?.AutoAdvanceTicked == true, view.View.Phase, false, view.View.TurnNumber, _framedTurn);
         if (MapFraming.ShouldAutoFrame(gate))
         {
