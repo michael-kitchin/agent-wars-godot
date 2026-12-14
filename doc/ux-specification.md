@@ -206,7 +206,7 @@ The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as i
 
 The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once. It does end visibly at the north and south. A regional map can be seen whole.
 
-Turning the camera never changes the zoom. The zoom limits follow the window's shape, and so does the view that Home returns to. The camera's tilt is fixed at 55 degrees, and whether a player can change it is under Open Questions.
+Turning the camera never changes the zoom. The zoom limits follow the window's shape, and so does the view that Home returns to. The camera's tilt is fixed at 55 degrees, and no setting changes it (the user's decision of December 14, 2026).
 
 The user accepted this camera on December 12, 2026, in the map proof ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2).
 
@@ -215,13 +215,13 @@ The user accepted this camera on December 12, 2026, in the map proof ([devleopme
 The top bar's Settings button opens one dialog, centered over a dimmed map, with two tabs:
 
 - **Match** holds the options of the match in play. They are the reference's Game Options, with the same controls, wording and limits on what can change and when (`new-game-dialog.md`, During a Match). In a match with several humans only the host changes them, and the others can read them. The dialog opens on this tab in a match, because the button leads there in the reference.
-- **This computer** holds the player's own settings: relief exaggeration, the camera's rotation, speed and tilt, the two chimes and their volume, and the window. They are kept on this computer, never change the match, and apply to every match.
+- **This computer** holds the player's own settings: relief exaggeration, the camera's rotation and its speed, the two chimes and their volume, and the window. They are kept on this computer, never change the match, and apply to every match.
 
 With no match in play, only This computer can be used. The options of a match that is being set up are behind the Game Options button of the new-game panel.
 
 The key and model of an AI commander are in that commander's own settings, as in the reference, and not in this dialog. Board 13 shows four other tabs, and this section wins over it.
 
-**Built so far:** the dialog with both tabs, and Relief exaggeration on This computer. The Match tab holds one sentence that says that its options are not built, so for now the dialog opens on This computer at first and then on the tab last chosen. The match's options and the rest of This computer come with the console and panels work (G4.2).
+**Built so far:** the dialog with both tabs, and on This computer the rows of board 13 except tilt and hex codes: Rotation, Rotation speed, the two chimes and Volume, Window and Relief exaggeration ([ux/settings.md](ux/settings.md)). Each control saves when it changes. The Match tab holds one sentence that says that its options are not built, so for now the dialog opens on This computer at first and then on the tab last chosen. The match's options come with the console and panels work (G4.2).
 
 ### Build Tab
 
@@ -351,7 +351,5 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 ---
 
 ## Open Questions
-
-- **Does the player tilt the camera?** The This computer tab in Settings above lists a camera tilt. The client fixes it at 55 degrees, which the user accepted on December 12, 2026, and the tests that relief hides no token hold for that angle only. Decide whether the setting stays, and its range, before Settings is built.
 
 Add one here when the spec is silent or ambiguous.

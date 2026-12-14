@@ -1,14 +1,15 @@
 using AgentWars.Core.Logging;
+using AgentWars.Presentation.Settings;
 using AgentWars.Presentation.Surface;
 using Godot;
 
 namespace AgentWars.Godot.Play;
 
-/// <summary>The player's own display choices, kept between runs.</summary>
+/// <summary>The player's own choices for this computer, kept between runs.</summary>
 /// <remarks>
-/// <para>Purpose: Keeps the Relief exaggeration choice in <c>user://settings.cfg</c>. It is a display setting of the client and never a match option.</para>
-/// <para>When to use: Load once at start, and save when the player changes the choice.</para>
-/// <para>Expected outcome: A missing or damaged file gives Default, and one line in the log.</para>
+/// <para>Purpose: Keeps the display, camera and sound choices in <c>user://settings.cfg</c>. They are settings of the client and never match options.</para>
+/// <para>When to use: Load once at start, and save when the player changes a choice.</para>
+/// <para>Expected outcome: A missing or damaged file gives the defaults and one line in the log. A save reads the file first, so keys of other sections and of later versions stay.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class ClientSettings
@@ -16,11 +17,14 @@ internal sealed class ClientSettings
     /// <summary>The file's place.</summary>
     private const string Path = "user://settings.cfg";
 
-    /// <summary>The section of the display choices.</summary>
-    private const string Section = "display";
-
-    /// <summary>The name of the relief key.</summary>
-    private const string ReliefKey = "relief";
+    /// <summary>The choices now in force.</summary>
+    /// <remarks>
+    /// <para>Purpose: The camera, the chimes and the window read them.</para>
+    /// <para>When to use: Read at any time.</para>
+    /// <para>Expected outcome: The defaults unless the file says otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ClientPreferences Current { get; private set; } = new();
 
     /// <summary>The saved relief choice.</summary>
     /// <remarks>
@@ -29,7 +33,16 @@ internal sealed class ClientSettings
     /// <para>Expected outcome: Default unless the file says otherwise.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ReliefExaggeration Relief { get; private set; } = ReliefExaggeration.Default;
+    public ReliefExaggeration Relief => Current.Relief;
+
+    /// <summary>Raised after a choice is saved.</summary>
+    /// <remarks>
+    /// <para>Purpose: The camera and the window apply the new choice at once.</para>
+    /// <para>When to use: Subscribe while the match or the replay is on screen, and unsubscribe after.</para>
+    /// <para>Expected outcome: Raised with the new choices.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<ClientPreferences>? Changed;
 
     /// <summary>Gives the lower-case name of a relief choice.</summary>
     /// <remarks>
@@ -39,18 +52,13 @@ internal sealed class ClientSettings
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="relief">The choice.</param>
-    public static string NameOf(ReliefExaggeration relief) => relief switch
-    {
-        ReliefExaggeration.Off => "off",
-        ReliefExaggeration.High => "high",
-        _ => "default",
-    };
+    public static string NameOf(ReliefExaggeration relief) => PreferenceTexts.Text(relief);
 
     /// <summary>Reads the file.</summary>
     /// <remarks>
-    /// <para>Purpose: Brings back the last choice.</para>
+    /// <para>Purpose: Brings back the last choices.</para>
     /// <para>When to use: Once, when the client starts.</para>
-    /// <para>Expected outcome: The settings. A missing or damaged file gives Default and logs one line.</para>
+    /// <para>Expected outcome: The settings. A missing file gives the defaults and logs one line, and an unknown word logs one line and gives that choice's default.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static ClientSettings Load()
@@ -64,22 +72,27 @@ internal sealed class ClientSettings
             return settings;
         }
 
-        string text = file.GetValue(Section, ReliefKey, "default").AsString();
-        switch (text)
+        bool known = true;
+        bool one;
+        ReliefExaggeration relief = PreferenceTexts.ParseRelief(file.GetValue("display", "relief", "default").AsString(), out one);
+        known &= one;
+        WindowChoice window = PreferenceTexts.ParseWindow(file.GetValue("display", "window", "windowed").AsString(), out one);
+        known &= one;
+        RotationSpeed speed = PreferenceTexts.ParseSpeed(file.GetValue("camera", "rotation_speed", "normal").AsString(), out one);
+        known &= one;
+        if (!known)
         {
-            case "off":
-                settings.Relief = ReliefExaggeration.Off;
-                break;
-            case "high":
-                settings.Relief = ReliefExaggeration.High;
-                break;
-            case "default":
-                break;
-            default:
-                GameLog.Info("Settings file holds an unknown relief value; using the default");
-                break;
+            GameLog.Info("Settings file holds an unknown value; using the default for it");
         }
 
+        settings.Current = new ClientPreferences(
+            relief,
+            file.GetValue("camera", "rotation", true).AsBool(),
+            speed,
+            file.GetValue("sound", "ready_chime", true).AsBool(),
+            file.GetValue("sound", "end_chime", true).AsBool(),
+            Math.Clamp(file.GetValue("sound", "volume", ClientPreferences.DefaultVolume).AsInt32(), 0, 100),
+            window);
         return settings;
     }
 
@@ -91,15 +104,39 @@ internal sealed class ClientSettings
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="relief">The choice.</param>
-    public void Save(ReliefExaggeration relief)
+    public void Save(ReliefExaggeration relief) => Save(Current with { Relief = relief });
+
+    /// <summary>Keeps every choice.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each control saves when it changes. The file is read first and only this class's keys are set, so other sections stay.</para>
+    /// <para>When to use: When the player changes a control.</para>
+    /// <para>Expected outcome: The file holds the choices and <see cref="Changed"/> is raised. A failure is logged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="preferences">The choices.</param>
+    public void Save(ClientPreferences preferences)
     {
-        Relief = relief;
+        Current = preferences with { Volume = preferences.ClampedVolume };
         var file = new ConfigFile();
-        file.SetValue(Section, ReliefKey, NameOf(relief));
+        Error read = file.Load(Path);
+        if (read != Error.Ok && read != Error.FileNotFound)
+        {
+            GameLog.Info("Settings file not read before saving ({0}); other keys may be lost", read);
+        }
+
+        file.SetValue("display", "relief", PreferenceTexts.Text(Current.Relief));
+        file.SetValue("display", "window", PreferenceTexts.Text(Current.Window));
+        file.SetValue("camera", "rotation", Current.RotationOn);
+        file.SetValue("camera", "rotation_speed", PreferenceTexts.Text(Current.RotationSpeed));
+        file.SetValue("sound", "ready_chime", Current.ReadyChime);
+        file.SetValue("sound", "end_chime", Current.EndChime);
+        file.SetValue("sound", "volume", Current.Volume);
         Error error = file.Save(Path);
         if (error != Error.Ok)
         {
             GameLog.Info("Settings file not saved ({0})", error);
         }
+
+        Changed?.Invoke(Current);
     }
 }

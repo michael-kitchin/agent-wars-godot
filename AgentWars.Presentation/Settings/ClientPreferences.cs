@@ -1,0 +1,77 @@
+using AgentWars.Presentation.Surface;
+
+namespace AgentWars.Presentation.Settings;
+
+/// <summary>How fast Q and E turn the camera.</summary>
+/// <remarks>
+/// <para>Purpose: The three values of the Rotation speed setting.</para>
+/// <para>When to use: In <see cref="ClientPreferences"/>.</para>
+/// <para>Expected outcome: <see cref="RotationSteps"/> gives the degrees per second of each.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public enum RotationSpeed
+{
+    /// <summary>Half of Normal.</summary>
+    Slow,
+
+    /// <summary>The speed that the camera always had.</summary>
+    Normal,
+
+    /// <summary>Twice Normal.</summary>
+    Fast,
+}
+
+/// <summary>How the window is shown.</summary>
+/// <remarks>
+/// <para>Purpose: The three values of the Window setting.</para>
+/// <para>When to use: In <see cref="ClientPreferences"/>.</para>
+/// <para>Expected outcome: The client maps each to an engine window mode.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public enum WindowChoice
+{
+    /// <summary>An ordinary window.</summary>
+    Windowed,
+
+    /// <summary>A window with no border that covers the screen.</summary>
+    Borderless,
+
+    /// <summary>Exclusive full screen.</summary>
+    FullScreen,
+}
+
+/// <summary>The player's own choices for this computer.</summary>
+/// <remarks>
+/// <para>Purpose: Holds the display, camera and sound settings that last between runs and never change a match.</para>
+/// <para>When to use: The client loads one at start and saves a changed copy.</para>
+/// <para>Expected outcome: Defaults are rotation on at Normal, both chimes on, volume 70, a window, and default relief.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Relief">The height scale of the terrain.</param>
+/// <param name="RotationOn">Whether Q and E turn the camera.</param>
+/// <param name="RotationSpeed">How fast they turn it.</param>
+/// <param name="ReadyChime">Whether a chime plays when Ready becomes usable.</param>
+/// <param name="EndChime">Whether a double chime plays when the match ends.</param>
+/// <param name="Volume">The chime volume, 0 to 100.</param>
+/// <param name="Window">How the window is shown.</param>
+public sealed record ClientPreferences(
+    ReliefExaggeration Relief = ReliefExaggeration.Default,
+    bool RotationOn = true,
+    RotationSpeed RotationSpeed = RotationSpeed.Normal,
+    bool ReadyChime = true,
+    bool EndChime = true,
+    int Volume = 70,
+    WindowChoice Window = WindowChoice.Windowed)
+{
+    /// <summary>The volume of a new file.</summary>
+    public const int DefaultVolume = 70;
+
+    /// <summary>The volume kept inside 0 to 100.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hand-edited file cannot give a volume outside the slider.</para>
+    /// <para>When to use: Read the volume through it when it plays.</para>
+    /// <para>Expected outcome: 0 to 100.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int ClampedVolume => Math.Clamp(Volume, 0, 100);
+}

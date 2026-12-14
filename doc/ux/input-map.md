@@ -38,7 +38,7 @@ A press on a panel never starts a pan. A drag that began on the map keeps pannin
 | Key | Result | Details in |
 |---|---|---|
 | W, A, S, D, arrows | Pan. Opposite keys cancel | [map-surface.md](map-surface.md) |
-| Q, E | Turn the camera. Turning never changes the zoom | [map-surface.md](map-surface.md) |
+| Q, E | Turn the camera at the Rotation speed of Settings, unless Rotation is off. Turning never changes the zoom | [map-surface.md](map-surface.md) |
 | Home | Returns the camera to the view that the match opened with | [map-surface.md](map-surface.md) |
 | `=`, `+`, `-`, numpad plus and minus | Zoom one step | [map-surface.md](map-surface.md) |
 | Escape | Closes one thing per press, in the order below | below |

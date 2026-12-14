@@ -28,6 +28,9 @@ internal sealed partial class ReplayScreen : Node
     /// <summary>The map on screen.</summary>
     private MatchMap _map = null!;
 
+    /// <summary>Applies a changed choice to the camera.</summary>
+    private Action<AgentWars.Presentation.Settings.ClientPreferences>? _applyPreferences;
+
     /// <summary>The interface over the map.</summary>
     private MatchChrome _chrome = null!;
 
@@ -82,6 +85,22 @@ internal sealed partial class ReplayScreen : Node
     /// </remarks>
     public bool IsDrawn => _map?.IsDrawn == true;
 
+    /// <summary>Stops listening to the settings.</summary>
+    /// <remarks>
+    /// <para>Purpose: A freed screen must not receive a changed choice.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: No handler stays on the settings.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _ExitTree()
+    {
+        if (_applyPreferences is not null)
+        {
+            Settings.Changed -= _applyPreferences;
+            _applyPreferences = null;
+        }
+    }
+
     /// <summary>Builds the map and the interface and shows the first frame.</summary>
     /// <remarks>
     /// <para>Purpose: Wires the chrome as a watched match's is, in replay mode, and applies the options.</para>
@@ -95,7 +114,7 @@ internal sealed partial class ReplayScreen : Node
         _map = new MatchMap { Name = "Replay" };
         AddChild(_map);
         _map.Build(loaded.Content, Options.View, Options.Turn);
-        _chrome = new MatchChrome { Name = "ReplayChrome", IsReplay = true };
+        _chrome = new MatchChrome { Name = "ReplayChrome", IsReplay = true, Preferences = Settings };
         InterfaceRoot.AddChild(_chrome);
         _chrome.Attach(_map.Input);
         string relief = Options.ReliefGiven ? Options.Relief : ClientSettings.NameOf(Settings.Relief);
@@ -108,6 +127,9 @@ internal sealed partial class ReplayScreen : Node
                 Settings.Save(choice);
             }
         };
+        PreferenceEffects.Apply(_map.Rig, Settings.Current);
+        _applyPreferences = preferences => PreferenceEffects.Apply(_map.Rig, preferences);
+        Settings.Changed += _applyPreferences;
         _map.ViewShift = () => (_chrome.Size.X - _chrome.ConsoleLeft()) / 2f;
         _chrome.Minimap.Attach(_map.Surface, _map.Footprint);
         _chrome.ScaleBar.Attach(() => _map.MetersPerPixel(_chrome.Size.Y), _chrome.ConsoleLeft);

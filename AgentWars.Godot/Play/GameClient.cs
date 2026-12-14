@@ -97,6 +97,12 @@ public sealed partial class GameClient : Node
     {
         _options = MapLaunchOptions.Parse(OS.GetCmdlineUserArgs());
         _settings = ClientSettings.Load();
+        if (_options.Screenshot is null && _options.Measure is null)
+        {
+            WindowModes.Apply(GetWindow(), _settings.Current.Window);
+        }
+
+        _settings.Changed += preferences => WindowModes.Apply(GetWindow(), preferences.Window);
         foreach (string problem in _options.Problems)
         {
             GameLog.Error(new ArgumentException(problem), "Launch option problem");

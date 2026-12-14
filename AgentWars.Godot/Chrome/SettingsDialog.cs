@@ -1,3 +1,4 @@
+using AgentWars.Godot.Play;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
 using Godot;
@@ -13,8 +14,17 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class SettingsDialog : Control
 {
-    /// <summary>The choice list.</summary>
-    private readonly OptionButton _relief = new() { Name = "Relief" };
+    /// <summary>The This computer tab's controls, once built.</summary>
+    private ThisComputerPage? _page;
+
+    /// <summary>The saved choices that the This computer tab changes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each control of the tab saves through it.</para>
+    /// <para>When to use: Set before the dialog enters the tree.</para>
+    /// <para>Expected outcome: Required for the tab to build.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ClientSettings Preferences { get; init; }
 
     /// <summary>Raised when the player picks a relief value.</summary>
     /// <remarks>
@@ -92,18 +102,9 @@ internal sealed partial class SettingsDialog : Control
         content.AddChild(matchPage);
         content.AddChild(computerPage);
         Choose(false);
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 16);
-        row.AddChild(new Label { Text = "Relief exaggeration" });
-        foreach (string name in new[] { "Off", "Default", "High" })
-        {
-            _relief.AddItem(name);
-        }
-
-        _relief.Select(1);
-        _relief.ItemSelected += index => ReliefChosen?.Invoke((ReliefExaggeration)(int)index);
-        row.AddChild(_relief);
-        computerPage.AddChild(row);
+        _page = new ThisComputerPage(Preferences);
+        _page.ReliefChosen += relief => ReliefChosen?.Invoke(relief);
+        computerPage.AddChild(_page);
         panel.AddChild(content);
     }
 
@@ -128,7 +129,7 @@ internal sealed partial class SettingsDialog : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="relief">The value in use.</param>
-    public void Show(ReliefExaggeration relief) => _relief.Select((int)relief);
+    public void Show(ReliefExaggeration relief) => _page?.ShowRelief(relief);
 
     /// <summary>Opens the dialog when closed, and closes it when open.</summary>
     /// <remarks>

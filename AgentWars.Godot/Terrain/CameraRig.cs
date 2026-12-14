@@ -59,14 +59,23 @@ public sealed partial class CameraRig : Node3D
     /// </remarks>
     private const float ClickPixels = 5f;
 
-    /// <summary>The rotation speed while Q or E is held, in degrees a second.</summary>
+    /// <summary>Whether Q and E turn the camera.</summary>
     /// <remarks>
-    /// <para>Purpose: A steady turn.</para>
-    /// <para>When to use: By <see cref="_Process"/>.</para>
-    /// <para>Expected outcome: 60.</para>
+    /// <para>Purpose: The player's Rotation setting. Home still resets when it is off.</para>
+    /// <para>When to use: Set by the client from the settings.</para>
+    /// <para>Expected outcome: True by default.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private const double TurnSpeed = 60.0;
+    public bool RotationOn { get; set; } = true;
+
+    /// <summary>The rotation speed while Q or E is held, in degrees a second.</summary>
+    /// <remarks>
+    /// <para>Purpose: The player's Rotation speed setting.</para>
+    /// <para>When to use: Set by the client from the settings.</para>
+    /// <para>Expected outcome: 60 by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double DegreesPerSecond { get; set; } = AgentWars.Presentation.Settings.RotationSteps.NormalDegreesPerSecond;
 
     /// <summary>The camera node.</summary>
     /// <remarks>
@@ -339,10 +348,10 @@ public sealed partial class CameraRig : Node3D
 
         Control? focus = GetViewport().GuiGetFocusOwner();
         bool typing = focus is LineEdit or TextEdit;
-        double turn = typing ? 0.0 : (Input.IsKeyPressed(Key.E) ? 1.0 : 0.0) - (Input.IsKeyPressed(Key.Q) ? 1.0 : 0.0);
+        double turn = typing || !RotationOn ? 0.0 : (Input.IsKeyPressed(Key.E) ? 1.0 : 0.0) - (Input.IsKeyPressed(Key.Q) ? 1.0 : 0.0);
         if (turn != 0.0)
         {
-            pose = pose.Rotated(turn * TurnSpeed * delta);
+            pose = pose.Rotated(turn * DegreesPerSecond * delta);
         }
 
         pose = typing ? pose : KeyPan.Step(pose, _limits, delta, focus is not global::Godot.Range);

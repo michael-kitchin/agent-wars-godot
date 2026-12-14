@@ -47,7 +47,7 @@ internal sealed partial class MatchChrome : Control
     private readonly DiceChipLayer _chips = new() { Name = "DiceChips" };
 
     /// <summary>The Settings dialog.</summary>
-    private readonly SettingsDialog _settings = new() { Name = "Settings" };
+    private SettingsDialog _settings = null!;
 
     /// <summary>The minimap.</summary>
     private readonly MinimapPanel _minimap = new() { Name = "Minimap" };
@@ -111,6 +111,15 @@ internal sealed partial class MatchChrome : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool IsReplay { get; init; }
+
+    /// <summary>The player's saved choices for this computer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Settings dialog's This computer tab changes and saves them.</para>
+    /// <para>When to use: Set before the chrome enters the tree.</para>
+    /// <para>Expected outcome: Required.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ClientSettings Preferences { get; init; }
 
     /// <summary>The hired units of every side, where a replay knows them.</summary>
     /// <remarks>
@@ -194,6 +203,7 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     public override void _Ready()
     {
+        _settings = new SettingsDialog { Name = "Settings", Preferences = Preferences };
         _callouts = new CalloutHost(_popups);
         _panels = new PanelHost(_panel, _console, Context);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);

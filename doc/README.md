@@ -41,6 +41,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/console-command-bar.md](ux/console-command-bar.md) | Ready and its states, the aim buttons | **Current.** Built, except what its Known Deviations list |
 | [ux/orders-tab.md](ux/orders-tab.md) | The four groups of queued orders | **Current.** Built, except what its Known Deviations list |
 | [ux/top-bar.md](ux/top-bar.md) | Seat chips, View as, the date and Settings | **Current.** Built, except what its Known Deviations list |
+| [ux/settings.md](ux/settings.md) | The This computer tab of Settings: camera, sound and display choices | **Current.** Built, except what its Known Deviations list |
 | [ux/new-game-dialog.md](ux/new-game-dialog.md) | Map, sides, homes, Observe and Start | **Current.** Built, except what its Known Deviations list |
 | [combat-rules-v4.md](combat-rules-v4.md) | Combat, movement, production, fog, lift, missiles, economy, win rules and tactical battles | **Current rules,** carried over from the reference with port notes. Reference symbols until parity |
 | [hybrid-ai.md](hybrid-ai.md) | How a model leads an AI seat: when it is consulted, what comes back to the host, what it can never see, and the writes and reads | **Current,** without battles, messages and agreements |

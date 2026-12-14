@@ -11,6 +11,7 @@ using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Settings;
 using Godot;
 
 namespace AgentWars.Godot.Play;
@@ -69,6 +70,9 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>Whether the match has reached its end, after which its connection may close without an error.</summary>
     private bool _matchEnded;
 
+    /// <summary>Applies a changed choice to the camera.</summary>
+    private Action<ClientPreferences>? _applyPreferences;
+
     /// <summary>Whether the pack and session are already released.</summary>
     private bool _closed;
 
@@ -103,7 +107,7 @@ internal sealed partial class PlayedMatch : Node
         _map = new MatchMap { Name = "Match" };
         AddChild(_map);
         _map.Build(Start.Loaded.Content, Options.View, Options.Turn);
-        _chrome = new MatchChrome { Name = "MatchChrome" };
+        _chrome = new MatchChrome { Name = "MatchChrome", Preferences = Settings };
         _chrome.ReadyChosen += OnReadyChosen;
         InterfaceRoot.AddChild(_chrome);
         _chrome.Attach(_map.Input);
@@ -124,6 +128,9 @@ internal sealed partial class PlayedMatch : Node
                 Settings.Save(relief);
             }
         };
+        PreferenceEffects.Apply(_map.Rig, Settings.Current);
+        _applyPreferences = preferences => PreferenceEffects.Apply(_map.Rig, preferences);
+        Settings.Changed += _applyPreferences;
         _map.ViewShift = () => (_chrome.Size.X - _chrome.ConsoleLeft()) / 2f;
         _chrome.Minimap.Attach(_map.Surface, _map.Footprint);
         _chrome.ScaleBar.Attach(() => _map.MetersPerPixel(_chrome.Size.Y), _chrome.ConsoleLeft);
@@ -181,6 +188,11 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _closed = true;
+        if (_applyPreferences is not null)
+        {
+            Settings.Changed -= _applyPreferences;
+        }
+
         _runner = null;
         _orders = null;
         if (_chrome is not null && IsInstanceValid(_chrome))
