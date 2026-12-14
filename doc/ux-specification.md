@@ -303,7 +303,7 @@ Whether they can still write is a separate match option, Knocked-out players can
 
 ### Match Over
 
-The reference's results screen, for every seat: its setup panel with a Result section, its heading and its result line. Board 6 decides only what is new for several humans. It shows the winner, how and when, and a table of side, who played it, result, cities, forces and the turn each side went out. Charts and Replay now show every side, with fog lifted. Public messages and every message to or from an AI are revealed; direct messages between humans stay private forever. The host also gets New match, which reopens the lobby with the same people.
+The reference's results screen, for every seat: its setup panel with a Result section, its heading and its result line. Board 6 decides only what is new for several humans. It shows the winner, how and when, and a table of side, who played it, result, cities, forces and the turn each side went out. Charts and Replay now show every side, with fog lifted. Public messages and every message to or from an AI are revealed; direct messages between humans stay private unless the match option to reveal them is on. The host also gets New match, which reopens the lobby with the same people.
 
 ---
 
@@ -326,7 +326,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **Six sides.** Added December 12, 2026: the global map and two regional maps allow six, so seats 5 and 6 need a color each that stays distinct from the other four and from Neutral. The colors are in [ui-style-guide.md](ui-style-guide.md) (seat 5 purple, seat 6 gold), and the top bar, charts and lobby must fit six.
 - **Duplicate names.** Added December 12, 2026: allowed, because the numbered flag tells seats apart (see Status and Authority above).
 - **Everyone disconnects.** Added December 12, 2026: the Pause on disconnect match option pauses any match by default, or only all-human ones.
-- **Messages after the match.** The recording opens fog-lifted to everyone. Public messages and messages to and from AIs are revealed. Direct messages between humans stay private forever.
+- **Messages after the match.** The recording opens fog-lifted to everyone. Public messages and messages to and from AIs are revealed. Direct messages between humans stay private unless the match option to reveal them is on.
 - **Beat timer.** Live battles get a beat timer whenever the turn timer is on. When it runs out, unready beat orders commit. There's no separate option.
 - **The visual pass.** Decided December 13, 2026: the short visual pass (G7.4) is required before the preview and can't be dropped. It covers a first version of the light, water and unit tokens, and place and city names, coastlines, national and state borders, roads and railways. If the polish after the preview (G7.1 and G7.2) is cut short, it stops at a plainer 3D look, not 2D.
 - **Loading screen.** Added December 13, 2026: loading a map shows its name, the current step, a progress indicator and Cancel.

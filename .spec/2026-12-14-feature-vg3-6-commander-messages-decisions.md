@@ -92,3 +92,6 @@
 | Implement the plan | Agent (sonnet) | The side an observer watches as is not part of the feed key | An observer reads the same lines whatever side it watches, so changing it must not resend the history. |
 | Implement the plan | Agent (sonnet) | A human's view lists only the agreement kind, commander, turns and state | Terms, reasons, decisions, stances, zones and third sides are the commander's own and are never sent. |
 | Implement the plan | Agent (sonnet) | Two existing session tests now skip the messages update when they check the order of what was sent | The new update is intended, and those tests are about views and playback. |
+| Implement the plan | Agent (sonnet) | A knocked-out human's drafts are delivered at the resolution for every such seat, ready or not, dropped or not | It has nothing to confirm, so waiting for a Ready that never comes would lose its words. |
+| Implement the plan | Agent (sonnet) | A knocked-out human may write only while another active human is in the match, and never to an AI | As the reference does: an AI is never offered a side that is out, and the last human has no reader. |
+| Implement the plan | Agent (sonnet) | Nobody writes once the match has ended | The history is final and the end of the match must be the last thing a client gets. |

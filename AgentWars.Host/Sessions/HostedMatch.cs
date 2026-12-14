@@ -431,13 +431,14 @@ internal sealed class HostedMatch
     /// <remarks>
     /// <para>Purpose: A player's messages go out with their orders, before anything else reads the state. This differs from the reference, which sends them after the resolution. Nothing in the resolution reads messages, so only a message to a side that falls in the same turn differs: here it is delivered.</para>
     /// <para>When to use: At the start of <see cref="Resolve"/>, with the seats that committed orders.</para>
-    /// <para>Expected outcome: Each Ready human's drafts are messages of this turn, in seat order and then in the order of writing. The drafts of a seat that is not Ready stay.</para>
+    /// <para>Expected outcome: Each Ready human's drafts, and those of every knocked-out human, are messages of this turn, in seat order and then in the order of writing. A knocked-out human has nothing to confirm, so its drafts go whether or not its client sent ready, and also when it has dropped. The drafts of an active seat that is not Ready stay.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="ready">The seats whose orders are committed.</param>
     private void DeliverDrafts(IEnumerable<SeatId> ready)
     {
-        foreach (SeatId seat in ready.OrderBy(candidate => candidate.Number))
+        IEnumerable<SeatId> fallen = State.Seats.Where(candidate => candidate.Kind == SeatKind.Human && !candidate.IsActive).Select(candidate => candidate.Id);
+        foreach (SeatId seat in ready.Union(fallen).OrderBy(candidate => candidate.Number))
         {
             (State, ImmutableArray<SideMessage> sent) = HumanDrafts.Send(State, true, seat);
             if (!sent.IsEmpty)

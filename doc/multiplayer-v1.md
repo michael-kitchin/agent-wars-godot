@@ -291,11 +291,11 @@ The first is Knocked-out players see:
 The second is Knocked-out players can message:
 
 - **Off** (the default): they can read their messages but not send any.
-- **On:** they can still send Public and direct messages. The messages are delivered when the turn resolves, because a knocked-out seat no longer commits a turn.
+- **On:** while another human is still in the match, even a vacant seat, they can still send Public and direct messages to other humans, and an active human can write to them. They cannot write to an AI commander, which is never offered a side that is out, in either direction. The messages are delivered when the turn resolves, whether or not the writer's client has dropped, because a knocked-out seat no longer commits a turn. Their drafts can change until then.
 
 Neither option opens other people's direct messages. Those stay private, as in Messages above.
 
-Once no other human is playing, a knocked-out human observes every side and can't send messages, as in the reference.
+Once no other human is playing, a knocked-out human observes every side and can't send messages, as in the reference. Any draft that is left is deleted when that turn resolves, and the client gets the watcher's history when it starts to observe.
 
 **Observing, as built.** An observer is a client that watches and gives no orders. It sends an `observe` request, which names one seat to watch as, or none for every side. The host refuses it while any human seat is still playing, vacant seats included. It is also refused for a seat that does not exist or is out. The client of a knocked-out human may observe, and then gets observer views instead of its seat's view. A second request changes the view at once and keeps what the observer already asked for this turn.
 
@@ -307,7 +307,7 @@ An observer gets the playback of every side, or that of the seat it watches as. 
 
 Unchanged: the reference's win rules, knockout and standings apply to every seat. Each human sees the results screen.
 
-Once the match ends, the recording opens with fog lifted to everyone. Public messages and every message to or from an AI commander are revealed. Direct messages between humans stay private forever.
+Once the match ends, the recording opens with fog lifted to everyone. Public messages and every message to or from an AI commander are revealed. Direct messages between humans stay private unless the match option to reveal them is on, and then they are revealed too. The host sends every client its history, restarted for this row of the table, before it sends the end of the match.
 
 ---
 
@@ -329,8 +329,8 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 | A disconnected human's seat | Decided December 11, 2026 | Standing orders with no pause by default. A match option pauses and asks the host: wait, standing orders, or hand the seat to the stand-in commander until the player rejoins |
 | Turn timer | Decided December 11, 2026 | Optional, off by default. Unready human seats commit what they have; it never cuts off an AI consultation. Live battles get a beat timer whenever it's on |
 | What a knocked-out human sees | Decided December 11, 2026 | A match option while another human is still playing: own view by default, or every side |
-| Whether a knocked-out human can send messages | Decided December 11, 2026 | A second match option beside it, off by default |
-| Messages after the match | Decided December 11, 2026 | The recording opens fog-lifted to everyone; direct messages between humans stay private forever |
+| Whether a knocked-out human can send messages | Decided December 11, 2026 | A second match option beside it, off by default. On, a knocked-out human can write to Public and to other humans, but not to an AI commander |
+| Messages after the match | Decided December 11, 2026 | The recording opens fog-lifted to everyone; direct messages between humans stay private unless the match option to reveal them is on |
 | What happens when every human seat is vacant | Decided December 12, 2026 | The Pause on disconnect match option: any match pauses by default, or only all-human ones. Not built yet. The host still plays the remaining turns without them |
 | Who may connect and claim a seat | Decided December 12, 2026 | An optional password and a rejoin token for each player, with no encryption in the first release |
 | Who controls a match on a dedicated host | Decided December 12, 2026 | A settings file for setup, and the first connected human seat for in-match choices |

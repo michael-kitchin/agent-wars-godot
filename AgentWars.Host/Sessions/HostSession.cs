@@ -288,8 +288,8 @@ public sealed class HostSession
                 await HandleAsync(await _events.Reader.ReadAsync(stop.Token).ConfigureAwait(false)).ConfigureAwait(false);
             }
 
-            _broadcast.SendEnd();
             _feed.Flush();
+            _broadcast.SendEnd();
             GameLog.Info("Match ended on turn {0}", _match.State.TurnNumber);
             flushLimit = FlushLimit;
             return _match.State;
