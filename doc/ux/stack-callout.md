@@ -63,10 +63,12 @@ Toggles exist only on this seat's units. Another human's units read like any ene
 
 ## Known Deviations
 
-- **Select controls without a tab.** "+ All", "- All" and the row toggles are the reference's Select tab. The port shows them without a tab row, because the Transport tab beside it is not built.
+- **Tabs only where there is something to load.** A callout shows the Select and Transport tabs when the seat has a ship or an air unit there with something to load, or cargo aboard, as in the reference. Elsewhere it shows the list alone. The callout is 240 px wide with tabs, and a hex remembers its chosen tab until another hex is chosen.
+- **Why a list is off.** A ship's lists that the host would refuse (at sea, or in a hex with no port) are off, and a tip on them gives the host's own sentence. The reference only greys them.
+- **Landing button.** A slot's landing button is a small "-" that shows only while the slot holds a unit. The reference's "x" glyph reads as close on the lit map. An accepted change reaches the host at once, outside the drafts, and the callout is drawn again when the new view arrives.
 - **The order of sides.** Rows sort by seat number with Neutral last, then type and unit name. The reference sorts the text of its side id.
 - **The numbered seat flag** before a side's name is the user's decision.
-- **Not built yet.** The Transport tab, with boarding and landing, comes with G4.2. The rules and the cargo slot edit behind it are in the host. The build popup that closes the callout comes with the console and panels work too. The Bonuses tooltip shows for the viewer's own units only: the view does not tell where another side's unit was born, and a later change makes the host send it.
+- **Not built yet.** The build popup that closes the callout comes with the console and panels work too. The Bonuses tooltip shows for the viewer's own units only: the view does not tell where another side's unit was born, and a later change makes the host send it.
 
 ## Open Questions
 

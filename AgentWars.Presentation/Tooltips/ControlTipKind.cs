@@ -324,6 +324,42 @@ public enum ControlTipKind
     /// </remarks>
     StackAddAll,
 
+    /// <summary>The tip of the stack callout select tab control.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's own sentence.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    StackSelectTab,
+
+    /// <summary>The tip of the stack callout transport tab control.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's own sentence.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    StackTransportTab,
+
+    /// <summary>The tip of the cargo slot choice control.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's own sentence.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    SealiftSlot,
+
+    /// <summary>The tip of the cargo slot landing button control.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's own sentence.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    SealiftDebark,
+
     /// <summary>The tip of the stack remove all control.</summary>
     /// <remarks>
     /// <para>Purpose: Electron's own sentence.</para>

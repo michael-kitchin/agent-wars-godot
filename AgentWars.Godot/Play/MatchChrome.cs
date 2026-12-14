@@ -232,6 +232,7 @@ internal sealed partial class MatchChrome : Control
         _bar.SettingsButton.Pressed += _settings.Toggle;
         _settings.ReliefChosen += relief => ReliefChosen?.Invoke(relief);
         _panels.EditChosen += (edit, turn) => EditChosen?.Invoke(edit, turn);
+        _callouts.EditChosen += (edit, turn) => EditChosen?.Invoke(edit, turn);
         _panels.OrderCancelled += (unit, isDraft) => OrderCancelled?.Invoke(unit, isDraft);
         _console.Orders.CancelPressed += row => OrderCancelled?.Invoke(row.Unit, row.IsDraft);
         _console.Orders.RowPressed += (unit, shift) => _input?.Select(_input.Selection.PressRow(unit, shift));

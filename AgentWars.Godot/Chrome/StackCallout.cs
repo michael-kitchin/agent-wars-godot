@@ -1,3 +1,4 @@
+using AgentWars.Core.Units;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
@@ -35,7 +36,9 @@ internal sealed partial class StackCallout : PanelContainer
     /// </remarks>
     /// <param name="model">The model of the hex's units.</param>
     /// <param name="atlas">The flag index for the match's map.</param>
-    public StackCallout(StackCalloutModel model, UnitFlags atlas)
+    /// <param name="transport">The Transport tab's model, or null where the hex has none.</param>
+    /// <param name="tab">The tab to open on.</param>
+    public StackCallout(StackCalloutModel model, UnitFlags atlas, TransportTabModel? transport = null, StackCalloutTab tab = StackCalloutTab.Select)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(atlas);
@@ -48,6 +51,8 @@ internal sealed partial class StackCallout : PanelContainer
         AddThemeStyleboxOverride("panel", frame);
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 4);
+        var listPart = new VBoxContainer { Name = "Select" };
+        listPart.AddThemeConstantOverride("separation", 4);
         var header = new HBoxContainer();
         header.AddThemeConstantOverride("separation", 6);
         var close = SquareButton("\u00d7", "Close");
@@ -71,10 +76,19 @@ internal sealed partial class StackCallout : PanelContainer
         var headerMargin = new MarginContainer();
         headerMargin.AddThemeConstantOverride("margin_bottom", 2);
         headerMargin.AddChild(header);
-        content.AddChild(headerMargin);
+        listPart.AddChild(headerMargin);
         foreach (CalloutRow row in model.Rows)
         {
-            content.AddChild(BuildRow(row, atlas));
+            listPart.AddChild(BuildRow(row, atlas));
+        }
+
+        if (transport is not null)
+        {
+            AddTabs(content, listPart, transport, tab);
+        }
+        else
+        {
+            content.AddChild(listPart);
         }
 
         AddChild(content);
@@ -108,6 +122,24 @@ internal sealed partial class StackCallout : PanelContainer
     /// </remarks>
     public event Action<CalloutRow, bool>? RowPressed;
 
+    /// <summary>Raised when a slot of the Transport tab is changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chrome sends the host the edit.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the carrier's row, the slot from 1 and the unit or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<TransportRow, int, UnitId?>? SlotChosen;
+
+    /// <summary>Raised when a tab is pressed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chrome remembers the tab for the hex and builds the callout again on it.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the tab pressed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<StackCalloutTab>? TabChosen;
+
     /// <summary>Raised when the close control is pressed.</summary>
     /// <remarks>
     /// <para>Purpose: The chrome closes the popup.</para>
@@ -116,6 +148,34 @@ internal sealed partial class StackCallout : PanelContainer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public event Action? CloseRequested;
+
+    /// <summary>Adds the tab bar and the two tabs' contents.</summary>
+    /// <remarks>
+    /// <para>Purpose: Select and Transport, with the unchosen one hidden. The callout is a little wider with tabs.</para>
+    /// <para>When to use: By the constructor, when the hex has a Transport tab.</para>
+    /// <para>Expected outcome: The content holds the bar, the list and the Transport tab.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="content">The column that holds the callout's parts.</param>
+    /// <param name="listPart">The Select tab's content.</param>
+    /// <param name="transport">The Transport tab's model.</param>
+    /// <param name="tab">The tab to open on.</param>
+    private void AddTabs(VBoxContainer content, VBoxContainer listPart, TransportTabModel transport, StackCalloutTab tab)
+    {
+        CustomMinimumSize = new Vector2(240f, 0f);
+        var bar = new PopupTabBar();
+        bar.Add("Select", ControlTips.Text(ControlTipKind.StackSelectTab));
+        bar.Add("Transport", ControlTips.Text(ControlTipKind.StackTransportTab));
+        bar.Choose((int)tab);
+        bar.Chosen += index => TabChosen?.Invoke((StackCalloutTab)index);
+        var cargo = new TransportTab(transport);
+        cargo.SlotChosen += (row, slot, unit) => SlotChosen?.Invoke(row, slot, unit);
+        listPart.Visible = tab == StackCalloutTab.Select;
+        cargo.Visible = tab == StackCalloutTab.Transport;
+        content.AddChild(bar);
+        content.AddChild(listPart);
+        content.AddChild(cargo);
+    }
 
     /// <summary>Follows the Shift key for the "- All" control.</summary>
     /// <remarks>
@@ -155,7 +215,7 @@ internal sealed partial class StackCallout : PanelContainer
     /// </remarks>
     /// <param name="text">The glyph.</param>
     /// <param name="name">The control's name.</param>
-    private static Button SquareButton(string text, string name)
+    internal static Button SquareButton(string text, string name)
     {
         var button = new Button { Name = name, Text = text, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(18f, 18f) };
         StyleSmall(button, 0, 0);
@@ -173,7 +233,7 @@ internal sealed partial class StackCallout : PanelContainer
     /// <param name="button">The button.</param>
     /// <param name="horizontal">The room at the sides.</param>
     /// <param name="vertical">The room above and below.</param>
-    private static void StyleSmall(Button button, int horizontal, int vertical)
+    internal static void StyleSmall(Button button, int horizontal, int vertical)
     {
         button.AddThemeFontSizeOverride("font_size", 11);
         foreach (string state in new[] { "normal", "focus" })
