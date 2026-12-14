@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Text.Json.Nodes;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Memories;
 using AgentWars.Core.Text;
@@ -17,7 +18,7 @@ namespace AgentWars.Core.Prompts;
 /// <param name="MovementOrderInstruction">How to choose a move destination</param>
 /// <param name="SubmitMemoryClause">How to write memory</param>
 /// <param name="ProductionSubmitClause">How to queue production</param>
-public sealed record AnswerFormatClauses(string MovementOrderInstruction, string SubmitMemoryClause, string ProductionSubmitClause);
+public sealed record AnswerFormatClauses(string MovementOrderInstruction, string SubmitMemoryClause, string ProductionSubmitClause, HoldFireWording? HoldFire = null);
 
 /// <summary>The Response Format section of the system prompt.</summary>
 /// <remarks>
@@ -152,7 +153,8 @@ public static class AnswerFormatText
         paragraphs.Add(campaign);
         paragraphs.Add(operations);
         paragraphs.Add(posture);
-        paragraphs.Add(HoldAutomaticFireAgainstRuleText.Paragraph());
+        paragraphs.Add(gates.IncludeAgreementDecisions ? DiplomacyRuleText.DecisionsParagraph : string.Empty);
+        paragraphs.Add(HoldAutomaticFireAgainstRuleText.Paragraph(clauses.HoldFire));
         paragraphs.Add(memory);
         paragraphs.AddRange(clauses.ProductionSubmitClause.Split("\n\n"));
         return string.Join("\n\n", paragraphs.Select(part => part.Trim()).Where(part => part.Length > 0));

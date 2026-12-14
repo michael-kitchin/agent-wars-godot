@@ -49,7 +49,7 @@ public static class ConsultPrompt
         ToolFlags flags = ToolGroups.FlagsFor(tools);
         CampaignPlan? plan = flags.OrdersEnabled ? CampaignObjectiveFlow.PlanFor(view) : null;
         BriefingText briefing = BriefingFormatter.Format(workspace, flags, plan, tools.Contains("get_map"));
-        string system = SystemPrompt.Build(new SystemPromptInput(view, tools, settings.StructuredOutputs, true));
+        string system = SystemPrompt.Build(new SystemPromptInput(view, tools, settings.StructuredOutputs, true, settings.Messages));
         string situation = HeadingText.WrapLongProseLines(Situation(workspace, flags, plan, briefing));
         ImmutableArray<string> users = settings.JoinSituation ? [$"{SituationLeadIn}\n{situation}"] : [SituationLeadIn, situation];
         return new ConsultMessages(system, users, tools, flags);

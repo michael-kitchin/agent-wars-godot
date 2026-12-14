@@ -73,6 +73,15 @@ public sealed record EnvelopeGates(bool IncludeAirActions, bool IncludeMemoryUpd
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool IncludePosture { get; init; }
+
+    /// <summary>Whether the answer may record decisions about agreements.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns on the agreement decisions field.</para>
+    /// <para>When to use: Read by the field list and by the paragraph that teaches the field.</para>
+    /// <para>Expected outcome: True while agreements are in play.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IncludeAgreementDecisions { get; init; }
 }
 
 /// <summary>The shape of an answer and the clauses that teach it.</summary>
@@ -119,6 +128,7 @@ public static class EnvelopeContract
             "campaignTarget" => gates.IncludeCampaignTarget,
             "operations" => gates.IncludeOperations,
             "posture" => gates.IncludePosture,
+            "agreementDecisions" => gates.IncludeAgreementDecisions,
             _ => false,
         })];
     }
@@ -134,7 +144,7 @@ public static class EnvelopeContract
     /// <param name="hasAir">Whether the seat owns an air unit</param>
     /// <param name="hasNaval">Whether the seat owns a ship</param>
     /// <param name="hasMissile">Whether the seat owns a missile</param>
-    public static EnvelopeGates GatesFor(ToolFlags flags, bool hasAir, bool hasNaval, bool hasMissile)
+    public static EnvelopeGates GatesFor(ToolFlags flags, bool hasAir, bool hasNaval, bool hasMissile, bool agreementDecisions = false)
     {
         ArgumentNullException.ThrowIfNull(flags);
         return new EnvelopeGates(hasAir, flags.MemoryEnabled, flags.ProductionEnabled)
@@ -145,6 +155,7 @@ public static class EnvelopeContract
             IncludeCampaignTarget = flags.OrdersEnabled,
             IncludeOperations = flags.OrdersEnabled,
             IncludePosture = flags.OrdersEnabled,
+            IncludeAgreementDecisions = agreementDecisions,
         };
     }
 
