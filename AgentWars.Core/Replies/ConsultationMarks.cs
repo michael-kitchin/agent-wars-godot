@@ -15,15 +15,15 @@ internal static class ConsultationMarks
 {
     /// <summary>Writes the marks.</summary>
     /// <remarks>
-    /// <para>Purpose: Sets the last consultation turn, clears the loss events since the consultation, keeps the strategy text of the turn and stores the cleaned broadcast. An empty broadcast stores nothing, and a second one for the same turn replaces the first.</para>
+    /// <para>Purpose: Sets the last consultation turn, clears the loss events and the combat marks since the consultation, keeps the strategy text of the turn and stores the cleaned broadcast. An empty broadcast stores nothing, and a second one for the same turn replaces the first.</para>
     /// <para>When to use: Once for each final reply.</para>
     /// <para>Expected outcome: True when the workspace took the change.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="workspace">The consultation's workspace.</param>
-    /// <param name="strategy">The strategy text of the reply.</param>
+    /// <param name="strategy">The strategy text of the reply, or null to leave the turn's note as it is.</param>
     /// <param name="propaganda">The broadcast of the reply.</param>
-    public static bool Mark(ConsultWorkspace workspace, string strategy, string propaganda)
+    public static bool Mark(ConsultWorkspace workspace, string? strategy, string propaganda)
     {
         int turn = workspace.View.State.TurnNumber;
         string body = ReplyReader.CleanPropaganda(propaganda);
@@ -33,7 +33,8 @@ internal static class ConsultationMarks
             {
                 LastConsultationTurn = turn,
                 LossEvents = [],
-                TurnNotes = WithStrategy(seat.Memory.TurnNotes, turn, strategy),
+                CombatSinceConsultation = [],
+                TurnNotes = strategy is null ? seat.Memory.TurnNotes : WithStrategy(seat.Memory.TurnNotes, turn, strategy),
                 Broadcasts = body.Length == 0 ? seat.Memory.Broadcasts : WithBroadcast(seat.Memory.Broadcasts, turn, body),
             },
         }));
