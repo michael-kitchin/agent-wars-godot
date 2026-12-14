@@ -183,7 +183,7 @@ public static class OptionRows
                     id,
                     action,
                     cell,
-                    HexRange.Distance(origin, cell) ?? Unmeasurable,
+                    HexLines.Distance(origin, cell) ?? Unmeasurable,
                     enemyOverride ?? index.EnemyText(cell),
                     strike ? index.StrikeFeatures(cell) : index.Features(cell),
                     index.EnemyUnitsByHex.TryGetValue(cell, out List<IndexedUnit>? enemies) ? enemies.Count : 0,
