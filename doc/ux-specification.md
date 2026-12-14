@@ -182,7 +182,9 @@ The This computer tab of Settings has a Relief exaggeration choice with three va
 | Coast | None |
 | Mountain | None: the relief shows it |
 
-**Tokens and stacks.** Each unit is a coin in its seat's color, with a raised rim and its type symbol in raised relief. Coins lie parallel to the map and hover just above the relief and the hints, with a shadow on the ground below. The gap keeps them visible and gives a sense of height. A stack is a slightly offset pile of coins that shows the top unit's symbol and a count badge. The selected hex's ring lies on the ground, under the token.
+**Tokens and stacks.** Each unit is a coin in its seat's color, with a raised rim and its type symbol. Coins stand upright and face the camera, so the symbol, the color and the count read at every camera angle. They hover just above the relief and the hints, with a shadow on the ground below. The gap keeps them visible and gives a sense of height. The face is flat and clean: no texture, shine or engraving competes with the symbol. A stack is a slightly offset pile of coins that shows the top unit's symbol and a count badge. The selected hex's ring lies on the ground, under the token.
+
+The short visual pass (G7.4) makes the coins solid pieces: a visible edge with shading, and a short stem from the coin down to the ground of its hex, so that a hovering coin can't be taken for one on the hex behind it. A pile has one stem. Neither is built yet. The coins don't lean back: the user decided against it.
 
 Nothing on the map relies on relief or hints alone. The terrain legend and the hex tooltip still name the terrain.
 
@@ -302,7 +304,7 @@ The reference's results screen, for every seat: its setup panel with a Result se
 Decided on December 11, 2026, unless an entry gives another date, and recorded in [multiplayer-v1.md](multiplayer-v1.md) and the [development plan](devleopment-plan-godot-v2.md):
 
 - **Map presentation.** A tilted 3D camera (see Camera above). The minimap stays top-down. The map proof built in G2.4 uses the Miller projection, which the user chose on December 12, 2026, and met its frame time target.
-- **Map look.** Exaggerated relief from the elevation data behind the hillshade, subtle 3D terrain hints on top of it, and coin-like tokens and stacks that hover just above both (see Map Look above). The coins replace the upright tokens chosen earlier the same day.
+- **Map look.** Exaggerated relief from the elevation data behind the hillshade, subtle 3D terrain hints on top of it, and coin-like tokens and stacks that hover just above both (see Map Look above). The coins replace the upright tokens chosen earlier the same day. Changed December 13, 2026: the coins face the camera instead of lying parallel to the map, and the short visual pass gives them a solid edge and a stem down to their hex.
 - **Relief exaggeration setting.** Three values in Settings, on the This computer tab: Off, Default and High. Default is about what the boards show, and High is twice that.
 - **Wetland and coastal hints.** Sparse reeds for wetlands, and nothing for coast.
 - **Charts, the relationship graph and replay.** Each human sees only what their seat could know until the match ends, then everything.
