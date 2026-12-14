@@ -214,6 +214,8 @@ internal sealed partial class MatchChrome : Control
         _chips.RightEdge = ConsoleLeft;
         AddChild(_chips);
         AddChild(_minimap);
+        _minimap.Modes = Preferences.MapModes;
+        _minimap.MapRight = ConsoleLeft;
         AddChild(ScaleBar);
         AddChild(_bar);
         AddChild(_console);

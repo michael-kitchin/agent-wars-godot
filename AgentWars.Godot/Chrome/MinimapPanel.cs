@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Logging;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
 using AgentWars.Presentation.Tooltips;
@@ -110,6 +111,90 @@ internal sealed partial class MinimapPanel : Control
         };
         _toggle.SetTip(() => ControlTips.Text(_collapsed ? ControlTipKind.MinimapExpand : ControlTipKind.MinimapCollapse));
         AddChild(_toggle);
+        _tabsToggle.CustomMinimumSize = new Vector2(ButtonSize, ButtonSize);
+        _tabsToggle.Size = new Vector2(ButtonSize, ButtonSize);
+        _tabsToggle.Pressed += () => _modes?.SetRowShown(_modes?.RowShown != true);
+        _tabsToggle.SetTip(() => ControlTips.Text(_modes?.RowShown == true ? ControlTipKind.MapModeTabsHide : ControlTipKind.MapModeTabsShow));
+        AddChild(_tabsToggle);
+        AddChild(_legend);
+        Sync();
+    }
+
+    /// <summary>Joins the panel to the tabs' model.</summary>
+    /// <remarks>
+    /// <para>Purpose: The row, the toggle and the legend show what the model says, and the model outlasts the panel.</para>
+    /// <para>When to use: Once, before the panel is shown.</para>
+    /// <para>Expected outcome: The panel follows the model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MinimapTabs Modes
+    {
+        set
+        {
+            _modes = value;
+            _row = new MinimapTabRow(value) { Position = new Vector2(0f, PanelHeight) };
+            AddChild(_row);
+            value.Changed += Sync;
+            Sync();
+        }
+    }
+
+    /// <summary>Stops listening to the model.</summary>
+    /// <remarks>
+    /// <para>Purpose: The model outlives the panel, so a panel that has left the tree must not keep a handler on it.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: No handler stays on the model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _ExitTree()
+    {
+        if (_modes is not null)
+        {
+            _modes.Changed -= Sync;
+        }
+    }
+
+    /// <summary>Shows the row, the toggle and the legend as the model says.</summary>
+    /// <remarks>
+    /// <para>Purpose: The row adds 59 px under the overview, the toggle's chevron follows the row, and the legend shows beside the panel only while it is open, the row shows and the panel is not folded.</para>
+    /// <para>When to use: When the model changes and when the panel is laid out.</para>
+    /// <para>Expected outcome: The panel's height, the row and the legend are current.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void Sync()
+    {
+        bool shown = _modes?.RowShown == true;
+        _tabsToggle.Icon = shown ? ChromeIcons.ChevronUp : ChromeIcons.ChevronDown;
+        if (_row is not null)
+        {
+            _row.Refresh();
+            _row.Visible = shown && _slide < 1f;
+        }
+
+        Layout();
+        PlaceLegend();
+        QueueRedraw();
+    }
+
+    /// <summary>Places the legend and shows it while it is open.</summary>
+    /// <remarks>
+    /// <para>Purpose: It opens 8 px to the right of the panel, level with the panel's top, or under the panel on a narrow map.</para>
+    /// <para>When to use: When the model changes, the panel slides or the window changes size.</para>
+    /// <para>Expected outcome: The legend is where the reference puts it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void PlaceLegend()
+    {
+        bool open = _modes is { RowShown: true, LegendOpen: true } && _slide <= 0f;
+        _legend.Visible = open;
+        if (!open)
+        {
+            return;
+        }
+
+        float mapRight = MapRight?.Invoke() ?? GetViewportRect().Size.X;
+        (double left, double top, _) = LegendPlacement.Of(mapRight, Position.X + Size.X, Position.Y + Size.Y - TopInset, _legend.GetCombinedMinimumSize().X);
+        _legend.Position = new Vector2((float)left, TopInset + (float)top);
     }
 
     /// <summary>Paints the neutral base-map picture once.</summary>
@@ -161,7 +246,7 @@ internal sealed partial class MinimapPanel : Control
         {
             _slide = Mathf.MoveToward(_slide, target, (float)delta / SlideSeconds);
             Layout();
-            QueueRedraw();
+            Sync();
         }
 
         if (_footprint is not null && _slide < 1f)
@@ -207,6 +292,27 @@ internal sealed partial class MinimapPanel : Control
 
         DrawFootprint(origin);
     }
+
+    /// <summary>The tabs' model, or null before the panel is joined to a match.</summary>
+    private MinimapTabs? _modes;
+
+    /// <summary>The row of tabs.</summary>
+    private MinimapTabRow? _row;
+
+    /// <summary>The terrain legend.</summary>
+    private readonly LegendPanel _legend = new();
+
+    /// <summary>The button on the overview's lower-left corner that shows and hides the row.</summary>
+    private readonly Button _tabsToggle = new() { Name = "ShowModes", FocusMode = FocusModeEnum.None, Flat = false };
+
+    /// <summary>Gives the right edge of the map, which is the left edge of the console.</summary>
+    /// <remarks>
+    /// <para>Purpose: The legend opens beside the panel only when it fits on the map.</para>
+    /// <para>When to use: Set once by the chrome.</para>
+    /// <para>Expected outcome: Read when the legend is placed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<float>? MapRight { get; set; }
 
     /// <summary>The scale that fits the picture inside the panel.</summary>
     private float _fit = 1f;
@@ -285,9 +391,12 @@ internal sealed partial class MinimapPanel : Control
     {
         float eased = 1f - ((1f - _slide) * (1f - _slide));
         float width = PanelWidth + ((CollapsedWidth - PanelWidth) * eased);
-        float height = PanelHeight + ((ButtonSize + 2f - PanelHeight) * eased);
+        float full = PanelHeight + (_modes?.RowShown == true ? MinimapTabRow.RowHeight : 0f);
+        float height = full + ((ButtonSize + 2f - full) * eased);
         Size = new Vector2(width, height);
         Position = new Vector2(Gap, TopInset + Gap);
         _toggle.Position = new Vector2(1f, 1f);
+        _tabsToggle.Position = new Vector2(1f, PanelHeight - ButtonSize - 1f);
+        _tabsToggle.Visible = _slide < 1f;
     }
 }

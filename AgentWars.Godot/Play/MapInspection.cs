@@ -8,6 +8,8 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Surface;
 using AgentWars.Presentation.Tooltips;
@@ -30,8 +32,8 @@ internal sealed class MapInspection
     /// <summary>The overlays made for the board and view, by the layers that made them.</summary>
     private readonly Dictionary<InspectionLayers, ImmutableArray<HexOverlay>> _overlays = [];
 
-    /// <summary>The layers that the tabs chose.</summary>
-    private InspectionLayers _tabs = InspectionLayers.Default;
+    /// <summary>The tabs' model.</summary>
+    private MinimapTabs _modes = new();
 
     /// <summary>The map of the last view.</summary>
     private GameMap? _map;
@@ -73,17 +75,30 @@ internal sealed class MapInspection
     /// </remarks>
     public InspectionLayers Layers { get; private set; } = InspectionLayers.Default;
 
-    /// <summary>The layers that the minimap's tabs chose.</summary>
+    /// <summary>The model of the minimap's tabs.</summary>
     /// <remarks>
-    /// <para>Purpose: The tabs outlast a match, so the chrome sets them.</para>
-    /// <para>When to use: When a tab changes.</para>
-    /// <para>Expected outcome: The map follows within a frame.</para>
+    /// <para>Purpose: The tabs outlast a match, so the client gives the one model of its life to each map.</para>
+    /// <para>When to use: Once, when a match or a replay is built.</para>
+    /// <para>Expected outcome: The map follows the tabs within a frame.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public InspectionLayers Tabs
+    public MinimapTabs Modes
     {
-        get => _tabs;
-        set => _tabs = value with { Held = false };
+        set => _modes = value;
+    }
+
+    /// <summary>Applies the layers to the look of one cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: With the Control tab off no border and no home line show, as in the reference. While T is held the land's fill is hidden.</para>
+    /// <para>When to use: When the looks of the cells are made.</para>
+    /// <para>Expected outcome: The look, changed as the layers say.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="look">The look that the board gives.</param>
+    public CellLook Look(CellLook look)
+    {
+        CellLook shown = Layers.Control ? look : look with { HasBorder = false, HasHome = false };
+        return Layers.FillHidden ? shown with { Ground = TerrainPalette.Unexplored } : shown;
     }
 
     /// <summary>Gives the inspection the view that the labels read.</summary>
@@ -119,8 +134,8 @@ internal sealed class MapInspection
     /// <returns>True when the terrain's fill was hidden or shown again, so the ground must be redrawn.</returns>
     public bool Follow(Viewport viewport, MapBoard? board, CameraPose pose, double aspect)
     {
-        InspectionLayers layers = _tabs with { Held = InspectionKey.IsHeld(viewport) };
-        bool fill = layers.FillHidden != Layers.FillHidden;
+        InspectionLayers layers = _modes.Layers with { Held = InspectionKey.IsHeld(viewport) };
+        bool fill = layers.FillHidden != Layers.FillHidden || layers.Control != Layers.Control;
         bool changed = layers != Layers || !ReferenceEquals(_board, board);
         Layers = layers;
         if (changed && board is not null && _view is not null)

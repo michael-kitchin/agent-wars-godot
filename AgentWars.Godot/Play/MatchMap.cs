@@ -477,8 +477,7 @@ internal sealed partial class MatchMap : Node3D
         for (int index = 0; index < looks.Length; index++)
         {
             HexCell cell = _scene.Cells[index];
-            CellLook look = _board.LookOf(cell, _input.SelectedHex == cell);
-            looks[index] = Inspection.Layers.FillHidden ? look with { Ground = TerrainPalette.Unexplored } : look;
+            looks[index] = Inspection.Look(_board.LookOf(cell, _input.SelectedHex == cell));
         }
 
         _scene.ApplyLooks(looks);

@@ -234,6 +234,51 @@ public enum ControlTipKind
     /// </remarks>
     MapModeTabsHide,
 
+    /// <summary>The tip of the weather map mode control.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's own sentence, with the port's difference for the legend.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    MapModeWeather,
+
+    /// <summary>The tip of the tech map mode control.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's own sentence, with the port's difference for the legend.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    MapModeTech,
+
+    /// <summary>The tip of the control map mode control.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's own sentence, with the port's difference for the legend.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    MapModeControl,
+
+    /// <summary>The tip of the production map mode control.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's own sentence, with the port's difference for the legend.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    MapModeProduction,
+
+    /// <summary>The tip of the terrain legend control.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's own sentence, with the port's difference for the legend.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    MapLegend,
+
     /// <summary>The tip of the settings button control.</summary>
     /// <remarks>
     /// <para>Purpose: Electron's own sentence.</para>

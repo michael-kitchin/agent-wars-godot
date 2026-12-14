@@ -151,6 +151,7 @@ internal sealed partial class PlayedMatch : Node
         Settings.Changed += _applyPreferences;
         _map.ViewShift = () => (_chrome.Size.X - _chrome.ConsoleLeft()) / 2f;
         _chrome.Minimap.Attach(_map.Surface, _map.Footprint);
+        _map.Inspection.Modes = Settings.MapModes;
         _chrome.ScaleBar.Attach(() => _map.MetersPerPixel(_chrome.Size.Y), _chrome.ConsoleLeft);
         _chrome.ViewAsChosen += seat => _session?.Observe(seat);
         _chrome.Ends.WatchRequested += () =>

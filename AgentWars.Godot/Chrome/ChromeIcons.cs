@@ -91,6 +91,23 @@ internal static class ChromeIcons
         _ => Of("tab-forces", "<path d=\"M8 1.8l5.2 2v4.1c0 3-2.2 5.3-5.2 6.3-3-1-5.2-3.3-5.2-6.3V3.8z\"/>", 18),
     };
 
+    /// <summary>The icon of a minimap tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: A white line drawing above the tab's label, from the reference's own icon paths.</para>
+    /// <para>When to use: On a tab of the minimap's row.</para>
+    /// <para>Expected outcome: A texture of 18 by 18 pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tab">The tab.</param>
+    public static ImageTexture ForMapMode(MinimapTab tab) => tab switch
+    {
+        MinimapTab.Weather => Of("mode-weather", "<path d=\"M4.5 12.5h7a2.6 2.6 0 0 0 .3-5.2 4 4 0 0 0-7.6.9 2.2 2.2 0 0 0 .3 4.3z\"/>", 18),
+        MinimapTab.Tech => Of("mode-tech", "<path d=\"M5 5h6v6H5zM7 2.5V5M9 2.5V5M7 11v2.5M9 11v2.5M2.5 7H5M2.5 9H5M11 7h2.5M11 9h2.5\"/>", 18),
+        MinimapTab.Control => Of("mode-control", "<path d=\"M4 14V2.5M4 3h7.5L9.7 5.8l1.8 2.7H4\"/>", 18),
+        MinimapTab.Production => Of("mode-production", "<path d=\"M8 2v12M10.8 4.6c-.5-.8-1.5-1.3-2.8-1.3-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.6 5.8 4.6 0 1.3-1.2 2.2-3 2.2-1.4 0-2.5-.6-3-1.5\"/>", 18),
+        _ => Of("mode-legend", "<path d=\"M2.5 4h2M2.5 8h2M2.5 12h2M6.5 4h7M6.5 8h7M6.5 12h7\"/>", 18),
+    };
+
     /// <summary>A plus.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's Add another opponent button, its own path.</para>

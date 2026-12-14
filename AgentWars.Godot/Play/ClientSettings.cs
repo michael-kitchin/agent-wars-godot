@@ -1,4 +1,5 @@
 using AgentWars.Core.Logging;
+using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Settings;
 using AgentWars.Presentation.Surface;
 using Godot;
@@ -24,6 +25,15 @@ internal sealed class ClientSettings
     /// <para>Expected outcome: The defaults unless the file says otherwise.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <summary>What the minimap's tabs have chosen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tabs, the row and the legend last until the client closes, from one match to the next, and are never saved.</para>
+    /// <para>When to use: By the match and replay chrome, and by the map.</para>
+    /// <para>Expected outcome: One model for the whole client.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MinimapTabs MapModes { get; } = new();
+
     public ClientPreferences Current { get; private set; } = new();
 
     /// <summary>The saved relief choice.</summary>

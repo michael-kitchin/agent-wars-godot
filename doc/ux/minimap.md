@@ -4,7 +4,7 @@ A small top-down picture of the whole map, with the outline of what the camera s
 
 ## Purpose
 
-Let the player see where the camera is on the whole map, and turn the map modes and the legend on and off once their tabs exist.
+Let the player see where the camera is on the whole map, and turn the map modes and the legend on and off.
 
 ## Availability
 
@@ -15,17 +15,20 @@ Shown in a match, at the map's top left, 12 px in from the edges, as in the refe
 - An overview of the whole map from straight above, 280 by 200 px: a neutral base map in the unexplored colors of the main map (pale land, blue sea) with simple shading from the heights. As in the reference, it shows no terrain class, territory, fog or units, so it tells nothing that the seat has not explored. It is painted once for each match.
 - The outline of the camera's footprint, 2 px wide in `#5a7090`. Where it crosses the edge of the global map, it is cut and drawn in both parts. It is hidden while the camera shows the whole map.
 - A collapse button on the overview's upper-left corner, 32 px square, with a chevron that points up while the minimap shows and down while it is collapsed.
-- A button on the overview's lower-left corner, the same size, that shows or hides a row of five tabs under the overview: Weather, Tech, Control, Production and Legend. Each tab is 56 by 58 px, with an 18 px icon above a 9 px label. The row is hidden at first.
+- A button on the overview's lower-left corner, the same size, that shows or hides a row of five tabs under the overview: Weather, Tech, Control, Production and Legend. Each tab is 56 by 58 px, with an 18 px icon above a 9 px label, in the console rail's tab colors. A tab that is on reads lighter, with a 3 px teal line on its top edge. The row is hidden at first, and when it shows the panel grows by its height. Weather, Tech and Production are off at first and Control is on.
 
 ## Inputs and Responses
 
 - Click, drag and wheel on the overview do nothing. The minimap only shows the camera.
 - The collapse button slides the panel into its corner over 150 ms, until only the button is left, and back.
-- The tabs button shows and hides the tabs. Hiding them also closes the legend.
+- The tabs button shows and hides the tabs. Hiding them also closes the legend, and leaves the layers as they were. Its chevron points up while the row shows.
+- Weather and Tech show each hex's weather or tech tier icon while the bonus is on. Production shows production on every hex, as holding T does. Control shows the territory borders and the home outlines, and off hides them. Each is a flip of its own layer. What the icons and labels look like is in [map-surface.md](map-surface.md), Hex Codes, Production Labels and Status Icons.
+- Legend opens and closes the terrain legend ([terrain-legend.md](terrain-legend.md)).
+- Each tab has a tip of its own.
 
 ## States
 
-Open and collapsed. The state lasts until the client closes.
+Open and collapsed. The state lasts until the client closes. The row, the legend and the four layers last the same time, across matches and replays, and are never saved, as in the reference. Collapsing the panel hides the row and the legend, and opening it brings them back as they were.
 
 ## Invariants
 
@@ -52,7 +55,8 @@ None. The picture is the same for every seat.
 - **Colors.** The sea is the main map's darker blue ([map-surface.md](map-surface.md), The User's Decisions).
 - **Shading.** A simple shade from the slope replaces the reference's hillshade picture.
 - **The outline's shape.** It is the footprint of a tilted camera that turns, so it is not a rectangle.
-- **Tabs and legend.** The five tabs, the button that shows them and the terrain legend come with the console and panels work (G4.2).
+- **Legend tip.** The Legend tab's tip leaves out the reference's "and its map theme", because the port has one palette and no theme list.
+- **Control off.** It also hides the home outlines, which the reference draws with the control layer too, and keeps the map's ground colors, which are not territory tints here.
 
 ## Open Questions
 
@@ -60,4 +64,4 @@ None.
 
 ## Code Entry Points
 
-`MinimapPanel` in `AgentWars.Godot/Chrome`, `MinimapPainter` in `AgentWars.Presentation/Board`.
+`MinimapPanel`, `MinimapTabRow` and `LegendPanel` in `AgentWars.Godot/Chrome`, `MinimapTabs` in `AgentWars.Presentation/Panels`, `MinimapPainter` in `AgentWars.Presentation/Board`. The client keeps one `MinimapTabs` in `ClientSettings.MapModes`.

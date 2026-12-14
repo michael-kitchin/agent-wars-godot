@@ -124,7 +124,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 | Multi-hex build popup (`multi-hex-build-popup.md`) | Popup layer | None |
 | Tactical entry markers (`tactical-entry-markers.md`) | Map viewport | Shown only on hexes holding this seat and exactly one other owner. Whether a human-against-human hex gets one follows the battle option |
 | Minimap ([minimap.md](ux/minimap.md)) | Top-left of the map, as in the reference. A top-down render of the same relief, while the main map is tilted; it outlines the camera's footprint | None |
-| Terrain legend (`terrain-legend.md`) | Popup beside the minimap | None |
+| Terrain legend ([terrain-legend.md](ux/terrain-legend.md)) | Popup beside the minimap | None |
 
 ### Chrome
 
