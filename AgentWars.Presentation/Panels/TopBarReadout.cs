@@ -10,4 +10,5 @@ namespace AgentWars.Presentation.Panels;
 /// <param name="Caption">The word above the number on a wide window.</param>
 /// <param name="Value">The number, with its symbol.</param>
 /// <param name="Suffix">The dimmer text after the number, such as "/turn" or "/72".</param>
-public sealed record TopBarReadout(string Caption, string Value, string Suffix = "");
+/// <param name="Tip">What the readout counts, shown when the pointer rests on it.</param>
+public sealed record TopBarReadout(string Caption, string Value, string Suffix = "", string Tip = "");

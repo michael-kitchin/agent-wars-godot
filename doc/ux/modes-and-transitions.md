@@ -43,7 +43,7 @@ Map gestures that change orders or the selection are ignored. Pan, zoom and righ
 When a turn knocks this seat out and the match goes on, a dialog titled "You're out" opens after that turn's playback. It says who knocked this seat out ("{OutBy} knocked you out on turn {N}.") or, when no side is credited, why, and then "You placed {ordinal} of {n}."
 
 - **Watch the rest** closes the dialog and observes every side, with the checkbox "Start the next turn when every commander is ready" ticked.
-- **Leave** ends the match and returns to the lobby.
+- **Leave** ends the match and returns to the lobby. So do the game menu's New game… and Leave match, after a question while the match runs ([game-menu.md](game-menu.md)).
 
 The map, bar and console take no input while the dialog is open. A seat that is out loses its knowledge of the map, so when no other human still plays the client starts to observe as the dialog opens, and the map behind it shows every side. A match that ends in the same turn shows only the match-over dialog.
 
@@ -126,7 +126,7 @@ The client plays one seat. A seat that is not Ready shows as Planning in every o
 - **Waiting and Un-ready** are new, because several humans can be in one match.
 - **Leave** takes the place of the reference's "End game", by the user's decision. The dialogs' other differences are in [notifications-and-feedback.md](notifications-and-feedback.md).
 - **The map behind the match-over dialog** stays this seat's last view, because the host stops serving requests when a match ends. For a seat that went out on the last turn that view is unexplored, where the reference shows every side.
-- **Not built yet.** The title screen and the game menu come with G4.2, the replay of the port's own matches and the charts overlay with G4.3, Battle offer, Battle and Annihilation with G5, and Join with G6.
+- **Not built yet.** The title screen comes with G4.2, the replay of the port's own matches and the charts overlay with G4.3, Battle offer, Battle and Annihilation with G5, and Join with G6.
 
 ## Open Questions
 

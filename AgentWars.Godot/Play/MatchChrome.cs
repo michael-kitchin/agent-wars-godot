@@ -397,6 +397,15 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     public float ConsoleLeft() => _console.Position.X;
 
+    /// <summary>The top bar, so the game menu can hang under its button.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="GameMenuHost"/> reads the menu button's place.</para>
+    /// <para>When to use: After the chrome is in the tree.</para>
+    /// <para>Expected outcome: The chrome's one top bar.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TopBar Bar => _bar;
+
     /// <summary>The console, so the reports can fill its Reports tab.</summary>
     /// <remarks>
     /// <para>Purpose: <see cref="MatchReports"/> draws into the console and listens to its tab.</para>

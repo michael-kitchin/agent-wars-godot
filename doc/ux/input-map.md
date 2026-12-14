@@ -51,9 +51,11 @@ Keys not listed here do nothing. A text field that has focus keeps its own keys,
 
 One thing closes per press:
 
-1. Settings, when it is open.
-2. The stack callout, including one that is scheduled but not open yet.
-3. Nothing else.
+1. The question of the game menu, when it is open, which it cancels.
+2. The game menu, when it is open.
+3. Settings, when it is open.
+4. The stack callout, including one that is scheduled but not open yet.
+5. Nothing else.
 
 In a replay of a recording, Escape leaves it when nothing above is open. The replay's other keys, P among them, are in [replay-panel.md](replay-panel.md).
 

@@ -1,0 +1,104 @@
+using AgentWars.Godot.Chrome;
+using AgentWars.Presentation.Panels;
+using Godot;
+
+namespace AgentWars.Godot.Play;
+
+/// <summary>Joins the game menu to what a match can do.</summary>
+/// <remarks>
+/// <para>Purpose: New game and Leave match both end the match and lead to the new-game screen, and Quit closes the program. While a match runs, each asks first, because a match cannot be opened again in this version. A match that is over leaves without a question.</para>
+/// <para>When to use: Once for a played match.</para>
+/// <para>Expected outcome: The menu works under the top bar's button.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed partial class GameMenuHost : Node
+{
+    /// <summary>The question for a match that is left.</summary>
+    public const string LeaveHeading = "Leave this match?";
+
+    /// <summary>The sentence under the question.</summary>
+    public const string LeaveCopy = "The match ends and cannot be opened again in this version.";
+
+    /// <summary>The dialog that asks.</summary>
+    private readonly ConfirmDialog _confirm = new();
+
+    /// <summary>The menu.</summary>
+    private readonly GameMenu _menu;
+
+    /// <summary>What the open question does when it is confirmed.</summary>
+    private Action? _pending;
+
+    /// <summary>Tells whether the match still runs.</summary>
+    private readonly Func<bool> _runs;
+
+    /// <summary>Called to end the match and show the new-game screen.</summary>
+    private readonly Action _leave;
+
+    /// <summary>Called to close the program.</summary>
+    private readonly Action _quit;
+
+    /// <summary>Puts the menu and its dialog into the chrome.</summary>
+    /// <remarks>
+    /// <para>Purpose: The menu and the dialog are children of the chrome, so they go when it goes.</para>
+    /// <para>When to use: When the match's chrome is made.</para>
+    /// <para>Expected outcome: A working menu.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="chrome">The match's chrome.</param>
+    /// <param name="runs">Tells whether the match still runs, and has no result.</param>
+    /// <param name="leave">Ends the match and shows the new-game screen.</param>
+    /// <param name="quit">Closes the program.</param>
+    public GameMenuHost(MatchChrome chrome, Func<bool> runs, Action leave, Action quit)
+    {
+        _runs = runs;
+        _leave = leave;
+        _quit = quit;
+        _menu = new GameMenu(chrome.Bar.MenuButton) { StateOf = () => new GameMenuState(false, chrome.Playing) };
+        Name = "GameMenuHost";
+        chrome.AddChild(_menu);
+        chrome.AddChild(_confirm);
+        _confirm.Confirmed += () =>
+        {
+            Action? act = _pending;
+            _pending = null;
+            act?.Invoke();
+        };
+        _menu.Chosen += action =>
+        {
+            switch (action)
+            {
+                case GameMenuAction.NewGame or GameMenuAction.LeaveMatch:
+                    Ask(LeaveHeading, LeaveCopy, "Leave match", _leave);
+                    break;
+                case GameMenuAction.Quit:
+                    Ask("Quit Agent Wars?", LeaveCopy, "Quit", _quit);
+                    break;
+                default:
+                    break;
+            }
+        };
+    }
+
+    /// <summary>Asks first while the match runs, and acts at once when it is over.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron asks nothing, because its matches can be loaded again. These cannot.</para>
+    /// <para>When to use: By the menu's choices.</para>
+    /// <para>Expected outcome: The dialog opens, or the action runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="heading">The question.</param>
+    /// <param name="copy">What happens.</param>
+    /// <param name="confirm">The confirming button's label.</param>
+    /// <param name="act">What to do on confirm.</param>
+    private void Ask(string heading, string copy, string confirm, Action act)
+    {
+        if (!_runs())
+        {
+            act();
+            return;
+        }
+
+        _pending = act;
+        _confirm.Ask(heading, copy, confirm);
+    }
+}

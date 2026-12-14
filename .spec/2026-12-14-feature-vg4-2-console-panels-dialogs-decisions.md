@@ -107,3 +107,8 @@
 | Complete the plan | Agent (sonnet) | A turn summary and a knockout notice share one informational toast, and their entries stay separate | The reference replaces the summary with the notice at once, which hides the summary |
 | Complete the plan | Agent (sonnet) | Side names in a report are plain text with no number flag | A line of rich text cannot hold a control and the title already names the side |
 | Complete the plan | Agent (sonnet) | The turn is reported from the view shown after the playback, tagged with the turn before the view's turn | The view that follows a resolved turn carries the turn number of the next one |
+| Complete the plan | Agent (sonnet) | New game and Leave match in the game menu do the same thing, ending the match | A match cannot wait under the new-game screen as the reference's does |
+| Complete the plan | Agent (sonnet) | Quit asks its own question, Quit Agent Wars, while a match runs | A match cannot be opened again in this version |
+| Complete the plan | Agent (sonnet) | Offer tactical battles shows unchecked and disabled | No tactical battle is offered |
+| Complete the plan | Agent (sonnet) | The credits readout now shows the upkeep suffix and tip | A unit's birth cell is in the view, so the upkeep can be worked out there |
+| Complete the plan | Agent (sonnet) | The chip tip lists lines without unit tokens | A tip holds text runs only |

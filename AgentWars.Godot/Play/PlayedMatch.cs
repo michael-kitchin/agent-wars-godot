@@ -84,6 +84,8 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>Whether the match has reached its end, after which its connection may close without an error.</summary>
     private bool _matchEnded;
 
+    private bool _resultShown;
+
     /// <summary>Applies a changed choice to the camera.</summary>
     private Action<ClientPreferences>? _applyPreferences;
 
@@ -125,6 +127,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.ReadyChosen += OnReadyChosen;
         InterfaceRoot.AddChild(_chrome);
         _reports = new MatchReports(_chrome);
+        _chrome.AddChild(new GameMenuHost(_chrome, () => !_matchEnded && !_resultShown, () => LeaveChosen?.Invoke(), () => GetTree().Quit()));
         _chrome.Attach(_map.Input);
         _chrome.Builds.Attach(_map.ScreenOf, () => (_map.Rig.Pose.Distance, _map.Rig.OpeningDistance));
         _tips = new HexTips(() => _map.Input.PointerHex, () => new OrderAiming(_map.Input.Selection.Units, _map.Input.Aim, _chrome.StrikeTarget), () => (_chrome.PopupOpen, _chrome.Playing), () => _map.Input.LoneCoin);
@@ -298,6 +301,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome?.Update(Start.Loaded.Map, view.View, view.Board, view.Seats, view.Viewer);
         _reports?.OnView(Start.Loaded.Map, view.View, player);
         _chrome?.ViewShown(view.View.Result is not null);
+        _resultShown = view.View.Result is not null;
         var gate = new AutoFrameGate(view.Board.IsObserving, _chrome?.AutoAdvanceTicked == true, view.View.Phase, false, view.View.TurnNumber, _framedTurn);
         if (MapFraming.ShouldAutoFrame(gate))
         {

@@ -14,14 +14,14 @@ Shown in a match, 44 px high, on the deeper bar color of [../ui-style-guide.md](
 
 From left to right:
 
-- **The game menu button.**
+- **The game menu button,** which opens [the game menu](game-menu.md).
 - **This seat's chip,** with the numbered seat flag, its name as "{name} (You)", and then the word "vs". While observing, an eye and the word "Observing" take their place.
 - **One chip per other seat,** in seat order, each with its numbered seat flag, its name and a status:
   - Planning is an arc in the seat's text color.
   - Ready is a check in `#86EFAC`.
   - A knocked-out seat has a dimmed flag, its name struck through, and "(T{N})" for the turn it went out. Knocked out comes from the view, not from the seat's phase.
 - **View as,** only while observing: the label "View as" and a dropdown of "All sides, no fog" and then each seat. A knocked-out seat is disabled.
-- **The readouts:** Production, Credits, Forces, Your home, and Enemy homes. Cities takes the place of Enemy homes in a match with a turn limit. An observer of every side sees only Production and Forces, summed over the sides still in.
+- **The readouts:** Production, Credits, Forces, Your home, and Enemy homes. Credits adds " + ¤N/turn" while the seat has mercenaries that cost upkeep. Each shows a tip while the pointer rests on it: what it counts. The Credits tip names the balance, the upkeep, the hire amount already taken and what a credits item is worth. The Forces tip lists each unit type against its cap, with mercenaries left out, and an observer's lists every side still playing against the caps added together. The Cities tip lists every active side's city hexes, highest first. Cities takes the place of Enemy homes in a match with a turn limit. An observer of every side sees only Production and Forces, summed over the sides still in.
 - **The date block,** to the right of the free space, on two right-aligned lines: the match date ("March, Year 1" on the global map, "March 8th, Year 1" on a regional map) and "Turn N · Planning", or "Turn N · Observing". The date comes from the game calendar.
 - **Settings,** which opens the dialog with the tabs Match and This computer ([../ux-specification.md](../ux-specification.md), Settings), and **Help,** which is disabled.
 
@@ -33,7 +33,7 @@ Below a 1,360 px window the readouts lose their captions. A name is at most 220 
 
 - Choosing a side in View as asks the host to change the observer's view. The board changes when the host's view arrives.
 - Settings opens the dialog. A second click closes it.
-- A chip takes no click.
+- A chip takes no click. The player's own chip, and each AI chip while observing, shows a tip with that side's units by type, cheapest first, and a bold total. Another side's chip shows a player no counts, not even of the units in sight.
 
 ## States
 
@@ -67,8 +67,9 @@ Every human seat has a chip with its own status. The first chip is always this s
 - **Forces counts other sides' mercenaries while observing a live match.** The reference leaves every mercenary out of the count. A seat's own count and a replay do the same here, but a live view does not say which units of another side are mercenaries, so an observer's number can be higher than the reference's.
 - **Numbered seat flags** take the place of the reference's colored dots, by the user's decision. This seat's chip says "You", because several seats can be human.
 - **Settings has a second tab.** The reference's dialog holds only the match's options. The This computer tab is the user's decision.
-- **Credits has no upkeep suffix,** because a view does not say where a unit was raised.
-- **With the console and panels work (G4.2):** the game menu button, Load game, the Match tab of Settings, Help, the tooltips of the readouts, and the seat's unit counts when the pointer rests on a chip.
+- **The chip tip has no unit tokens.** The reference draws a small token before each count. Here the lines are plain, with the word Total in bold.
+- **The game menu button** is missing on the new-game bar.
+- **With the console and panels work (G4.2):** Load game, the Match tab of Settings and Help.
 - **With the multiplayer milestone (G6):** the statuses of seats that people left, and the turn-timer pill.
 
 ## Open Questions
@@ -77,4 +78,4 @@ None.
 
 ## Code Entry Points
 
-`TopBarModel` in `AgentWars.Presentation/Panels`, `TopBar`, `ViewAsPicker` and `SeatBadge` in `AgentWars.Godot/Chrome`.
+`TopBarModel`, `TopBarReadouts`, `ReadoutTips` and `SideUnitCounts` in `AgentWars.Presentation/Panels`, `TopBar`, `ViewAsPicker` and `SeatBadge` in `AgentWars.Godot/Chrome`.

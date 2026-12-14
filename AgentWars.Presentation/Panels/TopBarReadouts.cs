@@ -2,11 +2,14 @@ using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
+using AgentWars.Presentation.Board;
 
 namespace AgentWars.Presentation.Panels;
 
@@ -52,24 +55,24 @@ public static class TopBarReadouts
         UnitCaps caps = UnitCaps.ForSize(view.Settings.Size);
         int cap = (caps.Infantry + caps.Armor + caps.Naval + caps.Air + caps.Missile) * (viewer is null ? Math.Max(1, sideIds.Count) : 1);
         int fielded = FieldedBy(view, sideIds, mercenaries);
-        List<TopBarReadout> readouts = [new("Production", ProductionSign + Count(production), "/turn")];
+        List<TopBarReadout> readouts = [new("Production", ProductionSign + Count(production), "/turn", viewer is null ? ReadoutTips.AllSidesProduction : ReadoutTips.Production)];
         if (viewer is not null)
         {
-            readouts.Add(new("Credits", CreditsSign + Count(view.Own.Credits)));
+            readouts.Add(Credits(map, view));
         }
 
-        readouts.Add(new("Forces", Count(fielded), "/" + Count(cap)));
+        readouts.Add(new("Forces", Count(fielded), "/" + Count(cap), ReadoutTips.Forces(ForcesBreakdown(view, sideIds, mercenaries, caps, viewer is null ? Math.Max(1, sideIds.Count) : 1), viewer is null)));
         if (viewer is { } seat)
         {
-            readouts.Add(Hold("Your home", controllers, HomeHexes(map, view, [seat]), seat));
+            readouts.Add(Hold("Your home", controllers, HomeHexes(map, view, [seat]), seat, ReadoutTips.YourHome));
             if (view.CityCounts is { } counts)
             {
-                readouts.Add(Cities(view, counts, seat));
+                readouts.Add(Cities(map, view, counts, seat));
             }
             else
             {
                 SeatId[] enemies = [.. view.Seats.Where(summary => summary.Id != seat && summary.Knockout is null).Select(summary => summary.Id)];
-                readouts.Add(Hold("Enemy homes", controllers, HomeHexes(map, view, enemies), seat));
+                readouts.Add(Hold("Enemy homes", controllers, HomeHexes(map, view, enemies), seat, ReadoutTips.EnemyHomes));
             }
         }
 
@@ -117,37 +120,50 @@ public static class TopBarReadouts
     /// <param name="controllers">Who holds each hex.</param>
     /// <param name="hexes">The region's hexes.</param>
     /// <param name="seat">The seat that holds.</param>
-    private static TopBarReadout Hold(string caption, Dictionary<HexCell, Owner> controllers, HashSet<HexCell> hexes, SeatId seat)
+    private static TopBarReadout Hold(string caption, Dictionary<HexCell, Owner> controllers, HashSet<HexCell> hexes, SeatId seat, string tip)
     {
         int held = hexes.Count(cell => controllers.TryGetValue(cell, out Owner owner) && owner.Seat == seat);
-        return new TopBarReadout(caption, Count(held), "/" + Count(hexes.Count));
+        return new TopBarReadout(caption, Count(held), "/" + Count(hexes.Count), tip);
     }
 
-    /// <summary>Builds the Cities readout of a match with a turn limit.</summary>
-    /// <remarks>
-    /// <para>Purpose: "held · N of M", where N is the seat's place by city hexes among the sides still in.</para>
-    /// <para>When to use: By <see cref="Create"/>.</para>
-    /// <para>Expected outcome: Tied seats share a place.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="view">The view.</param>
-    /// <param name="counts">The city counts.</param>
-    /// <param name="seat">The seat.</param>
-    private static TopBarReadout Cities(MatchView view, ImmutableArray<SeatCityCount> counts, SeatId seat)
+    private static TopBarReadout Cities(GameMap map, MatchView view, ImmutableArray<SeatCityCount> counts, SeatId seat)
     {
-        SeatId[] active = [.. view.Seats.Where(summary => summary.Knockout is null).Select(summary => summary.Id)];
+        SeatSummary[] active = [.. view.Seats.Where(summary => summary.Knockout is null)];
         int Of(SeatId id) => counts.FirstOrDefault(row => row.Seat == id)?.CityHexes ?? 0;
-        int place = 1 + active.Count(other => Of(other) > Of(seat));
-        return new TopBarReadout("Cities", string.Create(CultureInfo.InvariantCulture, $"{Count(Of(seat))} · {place} of {active.Length}"));
+        int place = 1 + active.Count(other => Of(other.Id) > Of(seat));
+        string lines = string.Join("; ", active.OrderByDescending(summary => Of(summary.Id)).ThenBy(summary => summary.Id.Number).Select(summary => string.Create(CultureInfo.InvariantCulture, $"{SideNames.Of(map, summary)}{(summary.Id == seat ? " (you)" : string.Empty)} {Of(summary.Id)}")));
+        string tip = string.Create(CultureInfo.InvariantCulture, $"City hexes held. Most at the end of turn {view.Settings.Victory.TurnLimit} wins. A tie leaves no single winner. {lines}");
+        return new TopBarReadout("Cities", string.Create(CultureInfo.InvariantCulture, $"{Count(Of(seat))} · {place} of {active.Length}"), string.Empty, tip);
     }
 
-    /// <summary>Spells a number with thousands separators.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference writes <c>toLocaleString('en-US')</c>.</para>
-    /// <para>When to use: For every number in a readout.</para>
-    /// <para>Expected outcome: "1,029".</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="value">The number.</param>
+    private static TopBarReadout Credits(GameMap map, MatchView view)
+    {
+        bool tech = view.Settings.Bonuses.Tech != BonusLevel.Off;
+        OwnUnit[] mercenaries = [.. view.Own.Units.Where(unit => unit.IsMercenary)];
+        int upkeep = mercenaries
+            .Where(unit => MercenaryPrices.IsHireable(unit.Id.Type))
+            .Sum(unit => MercenaryPrices.Upkeep(unit.Id.Type, tech && unit.BirthCell is { } cell && TechRules.IsAdvanced(map, cell)));
+        int pending = view.Own.HireOrders.Sum(order => order.ReservedCredits);
+        return new TopBarReadout("Credits", CreditsSign + Count(view.Own.Credits), upkeep == 0 ? string.Empty : $" + {ReadoutTips.Amount(upkeep)}/turn", ReadoutTips.Credits(view.Own.Credits, upkeep, pending, mercenaries.Length));
+    }
+
+    private static string ForcesBreakdown(MatchView view, FrozenSet<SeatId> sideIds, IReadOnlySet<UnitId>? mercenaries, UnitCaps caps, int sides)
+    {
+        UnitType[] fielded =
+        [
+            .. (sideIds.Contains(view.Seat) ? view.Own.Units.Where(unit => !unit.IsMercenary).Select(unit => unit.Id.Type) : []),
+            .. view.OtherUnits.Where(unit => unit.Owner.Seat is { } owner && sideIds.Contains(owner) && mercenaries?.Contains(unit.Id) != true).Select(unit => unit.Id.Type),
+        ];
+        (UnitType Type, string Name, int Cap)[] rows =
+        [
+            (UnitType.Infantry, "infantry", caps.Infantry),
+            (UnitType.Armor, "armor", caps.Armor),
+            (UnitType.Naval, "naval", caps.Naval),
+            (UnitType.Air, "air", caps.Air),
+            (UnitType.Missile, "missile", caps.Missile),
+        ];
+        return string.Join(", ", rows.Select(row => string.Create(CultureInfo.InvariantCulture, $"{row.Name} {Count(fielded.Count(type => type == row.Type))} of {Count(row.Cap * sides)}")));
+    }
+
     private static string Count(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
 }

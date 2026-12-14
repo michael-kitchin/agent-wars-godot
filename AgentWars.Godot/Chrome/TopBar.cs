@@ -63,6 +63,15 @@ internal sealed partial class TopBar : PanelContainer
     /// </remarks>
     public ViewAsPicker ViewAs { get; } = new() { Name = "ViewAsPicker" };
 
+    /// <summary>The button that opens the game menu.</summary>
+    /// <remarks>
+    /// <para>Purpose: The menu hangs under it.</para>
+    /// <para>When to use: By the game menu.</para>
+    /// <para>Expected outcome: The bar's first button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Button MenuButton { get; } = IconCell(ChromeIcons.Menu, "GameMenuButton", tip: GameMenuModel.ButtonTip);
+
     /// <summary>The button that opens the Settings dialog.</summary>
     /// <remarks>
     /// <para>Purpose: Settings opens from the top bar.</para>
@@ -92,6 +101,7 @@ internal sealed partial class TopBar : PanelContainer
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 0);
         _chips.AddThemeConstantOverride("separation", 8);
+        row.AddChild(MenuButton);
         var sides = new MarginContainer();
         sides.AddThemeConstantOverride("margin_left", 14);
         sides.AddThemeConstantOverride("margin_right", 14);
@@ -141,10 +151,10 @@ internal sealed partial class TopBar : PanelContainer
     /// <param name="icon">The icon.</param>
     /// <param name="name">The control's name.</param>
     /// <param name="disabled">Whether the cell starts disabled.</param>
-    private static Button IconCell(Texture2D icon, string name, bool disabled = false)
+    private static Button IconCell(Texture2D icon, string name, bool disabled = false, string? tip = null)
     {
         var button = new Button { Icon = icon, Name = name, FocusMode = FocusModeEnum.None, Disabled = disabled, CustomMinimumSize = new Vector2(BarHeight, 0f), IconAlignment = HorizontalAlignment.Center, ExpandIcon = false };
-        button.SetTip(disabled ? ControlTips.Unavailable(name) : ControlTips.Text(ControlTipKind.SettingsButton));
+        button.SetTip(tip ?? (disabled ? ControlTips.Unavailable(name) : ControlTips.Text(ControlTipKind.SettingsButton)));
         foreach (string state in new[] { "normal", "pressed", "disabled", "focus" })
         {
             button.AddThemeStyleboxOverride(state, CellBox(ChromeColors.Bar));
@@ -227,7 +237,13 @@ internal sealed partial class TopBar : PanelContainer
         }
 
         row.AddChild(value);
-        return Cell(row, 12, 12);
+        PanelContainer cell = Cell(row, 12, 12);
+        if (readout.Tip.Length > 0)
+        {
+            cell.SetTip(readout.Tip);
+        }
+
+        return cell;
     }
 
     /// <summary>Draws a model.</summary>
@@ -329,6 +345,11 @@ internal sealed partial class TopBar : PanelContainer
             if (chip.Status != SeatStatusKind.KnockedOut)
             {
                 box.AddChild(new SeatStatusMark { Status = chip.Status, Tint = ChromeTheme.ToColor(SeatPalettes.Of(chip.Seat).Text) });
+            }
+
+            if (chip.Counts is { } counts)
+            {
+                box.SetTip(() => counts.Tip);
             }
 
             _chips.AddChild(box);

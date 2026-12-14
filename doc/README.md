@@ -40,6 +40,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/resolution-playback.md](ux/resolution-playback.md) | The stages and dice of a resolved turn, and what an unseen part shows | **Current.** Built, except what its Known Deviations list |
 | [ux/stack-callout.md](ux/stack-callout.md) | The list of units in a hex, with origin flags | **Current.** Built, except what its Known Deviations list |
 | [ux/selection-panel.md](ux/selection-panel.md) | The panel for the selected units, their orders and the aim buttons | **Current.** Built, except what its Known Deviations list |
+| [ux/game-menu.md](ux/game-menu.md) | The menu under the top bar's button and the questions that guard leaving | **Current.** Built, except what its Known Deviations list |
 | [ux/console.md](ux/console.md) | The docked console, its rail and footer | **Current.** Built, except what its Known Deviations list |
 | [ux/console-command-bar.md](ux/console-command-bar.md) | Ready and its states, the aim buttons | **Current.** Built, except what its Known Deviations list |
 | [ux/reports-tab.md](ux/reports-tab.md) | The turn reports and notices of a match, and the toasts they come from | **Current.** Built, except what its Known Deviations list |

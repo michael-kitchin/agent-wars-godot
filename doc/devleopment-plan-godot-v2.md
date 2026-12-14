@@ -826,7 +826,7 @@ Players should not have to work around a warning to start the game. Both games a
 - Check its whole history for keys, personal data and private match recordings. The commits carry the author's email address, so the user decides how the history is published.
 - Decide what else is public, such as the agents' plans and decision logs in `.spec`.
 - Keep the code under the MIT license, and list every third-party license and data term as they are. The README says that the terrain data allows non-commercial use only. The preview does not wait for replacement data.
-- Write a short README: what works, what is coming soon, known bugs, how to build it, and links to the Electron build's documents.
+- Write a short README: what works, what is coming soon, known bugs, how to build it, and links to the Electron build's documents. Its notes say that a match that the player leaves, or that is open when the client closes, cannot be opened again until saving and loading exist (G3.8 and G4.3).
 
 **The downloads,** in order of priority. A later platform never holds up an earlier one:
 
