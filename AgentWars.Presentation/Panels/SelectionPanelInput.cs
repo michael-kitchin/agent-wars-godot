@@ -97,4 +97,13 @@ public sealed record SelectionPanelInput
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public HexCell? ObservedHex { get; init; }
+
+    /// <summary>The facts that hex tooltips read.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the place and fills the weather, tech and production chips from the same sources as the hex tooltip.</para>
+    /// <para>When to use: Give it whenever a panel is drawn.</para>
+    /// <para>Expected outcome: Without it the panel shows the code, terrain and home chips only.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Tooltips.HexTooltipContext? Context { get; init; }
 }

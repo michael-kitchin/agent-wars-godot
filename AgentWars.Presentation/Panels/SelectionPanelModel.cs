@@ -8,6 +8,7 @@ using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Orders;
+using AgentWars.Presentation.Tooltips;
 
 namespace AgentWars.Presentation.Panels;
 
@@ -103,6 +104,15 @@ public sealed class SelectionPanelModel
     /// </remarks>
     public string Hint { get; private init; } = "";
 
+    /// <summary>The line that names the panel's hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hex's caption from the naming packs, with its flags, at the top of the details.</para>
+    /// <para>When to use: When drawing the details.</para>
+    /// <para>Expected outcome: The runs, or empty when the hex has no caption or the input had no tooltip context.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<TipRun> Place { get; private init; } = [];
+
     /// <summary>The chips of the panel's hex.</summary>
     /// <remarks>
     /// <para>Purpose: Terrain, and Home, "{side} home" or Neutral where they apply.</para>
@@ -190,7 +200,7 @@ public sealed class SelectionPanelModel
         if (input.Board.IsObserving)
         {
             return input.ObservedHex is { } observed
-                ? new SelectionPanelModel { HexCode = HexCodes.For(input.Map).GetValueOrDefault(observed, "?"), Cell = observed, Chips = ChipsOf(input, observed), IsHexOnly = true }
+                ? new SelectionPanelModel { HexCode = HexCodes.For(input.Map).GetValueOrDefault(observed, "?"), Cell = observed, Place = PlaceOf(input, observed), Chips = ChipsOf(input, observed), IsHexOnly = true }
                 : null;
         }
 
@@ -221,6 +231,7 @@ public sealed class SelectionPanelModel
             OnlyUnit = selected.Length == 1 ? selected[0] : null,
             ElsewhereText = selected.Count(unit => unit.Cell != cell) is var elsewhere and > 0 ? string.Create(CultureInfo.InvariantCulture, $"+{elsewhere} elsewhere") : null,
             Hint = HintFor(input.PlaybackRunning, input.Aim != AimMode.None, types),
+            Place = PlaceOf(input, cell),
             Chips = ChipsOf(input, cell),
             Rows = [.. selected.Select(unit => RowOf(input, unit, cell, codes, orders))],
             Support = Selection.AimButton.Support(types),
@@ -287,15 +298,27 @@ public sealed class SelectionPanelModel
         return new SelectionPanelRow(unit, unit.Cell == panelCell ? null : codes.GetValueOrDefault(unit.Cell, "?"), hasOrder ? text! : "No orders", hasOrder, step);
     }
 
-    /// <summary>Builds the chips of the panel's hex.</summary>
+    /// <summary>Names the panel's hex.</summary>
     /// <remarks>
-    /// <para>Purpose: Terrain (only on an explored hex, as the reference tells no terrain of an unexplored one), then Home, "{side} home" or Neutral, each only when it applies.</para>
+    /// <para>Purpose: The caption of the hex, or nothing when the input has no tooltip context.</para>
     /// <para>When to use: By <see cref="Create"/>.</para>
-    /// <para>Expected outcome: The chips.</para>
+    /// <para>Expected outcome: The runs.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="input">The facts.</param>
     /// <param name="cell">The panel's hex.</param>
+    private static ImmutableArray<TipRun> PlaceOf(SelectionPanelInput input, HexCell cell) =>
+        input.Context is { } context ? SelectionPlace.Caption(context, cell) : [];
+
+    /// <summary>Gives the chips of a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Terrain, weather, tech, production, and Home, "{side} home" or Neutral, each only where it applies.</para>
+    /// <para>When to use: By <see cref="Create"/>.</para>
+    /// <para>Expected outcome: Zero or more chips.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="input">The facts.</param>
+    /// <param name="cell">The hex.</param>
     private static ImmutableArray<PanelChip> ChipsOf(SelectionPanelInput input, HexCell cell)
     {
         ImmutableArray<PanelChip>.Builder chips = ImmutableArray.CreateBuilder<PanelChip>();
@@ -303,7 +326,12 @@ public sealed class SelectionPanelModel
         {
             if (input.Board.IsExplored(cell))
             {
-                chips.Add(new PanelChip("terrain", hex.Terrain.ToString()));
+                chips.Add(new PanelChip("terrain", hex.Terrain.ToString(), HexTooltipTerrain.Swatch(hex.Terrain)));
+            }
+
+            if (input.Context is { } context)
+            {
+                chips.AddRange(SelectionPlace.Facts(context, cell));
             }
 
             if (hex.Role == HexRole.NeutralBorder)

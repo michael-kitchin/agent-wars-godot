@@ -81,7 +81,7 @@ Only the strategic map is built. Tactical battles reuse these rules in a later m
 ## Known Deviations
 
 - **The selection ring** lies on the ground under the stack, for the reason in [map-surface.md](map-surface.md).
-- **Not built yet.** The Hire and build markers, build selection and the Bonuses tooltip come with the console and panels work (G4.2), and selection in a battle with the battle milestone (G5).
+- **Not built yet.** The Hire and build markers and build selection come with the console and panels work (G4.2), and selection in a battle with the battle milestone (G5).
 
 ## Open Questions
 

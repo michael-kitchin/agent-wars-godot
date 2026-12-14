@@ -40,6 +40,12 @@ internal sealed class HexTips : IHexTipSource
     /// <summary>Tells whether a popup, the stack callout or a turn's playback takes the pointer.</summary>
     private readonly Func<(bool Popup, bool Playing)> _busy;
 
+    /// <summary>Gives the hex and the unit of the coin under the pointer when the hex holds that one unit.</summary>
+    private readonly Func<(HexCell Cell, UnitId Unit)?> _loneCoin;
+
+    /// <summary>The Bonuses tips of the view's own units.</summary>
+    private UnitBonusTips? _bonusTips;
+
     /// <summary>The map that the current view is on.</summary>
     private GameMap? _map;
 
@@ -71,8 +77,9 @@ internal sealed class HexTips : IHexTipSource
     /// <param name="pointer">Gives the hex under the pointer.</param>
     /// <param name="aiming">Gives the selection and the aim.</param>
     /// <param name="busy">Tells whether a popup is open and whether a turn plays back.</param>
-    public HexTips(Func<HexCell?> pointer, Func<OrderAiming> aiming, Func<(bool Popup, bool Playing)> busy)
+    public HexTips(Func<HexCell?> pointer, Func<OrderAiming> aiming, Func<(bool Popup, bool Playing)> busy, Func<(HexCell Cell, UnitId Unit)?> loneCoin)
     {
+        _loneCoin = loneCoin;
         _pointer = pointer;
         _aiming = aiming;
         _busy = busy;
@@ -123,6 +130,7 @@ internal sealed class HexTips : IHexTipSource
         _view = view;
         _viewer = viewer;
         _context = null;
+        _bonusTips = new UnitBonusTips(map, view);
         _version++;
     }
 
@@ -138,6 +146,11 @@ internal sealed class HexTips : IHexTipSource
         if (popup)
         {
             return null;
+        }
+
+        if (!playing && _loneCoin() is { } lone && _bonusTips?.For(lone.Unit) is not null)
+        {
+            return new HexTipTarget(lone.Cell, false, lone.Unit);
         }
 
         return new HexTipTarget(hex, !playing && Ordering());
@@ -173,6 +186,11 @@ internal sealed class HexTips : IHexTipSource
         if (_map is null || _view is null)
         {
             return null;
+        }
+
+        if (target.Unit is { } lone)
+        {
+            return _bonusTips?.For(lone);
         }
 
         if (_context is null)

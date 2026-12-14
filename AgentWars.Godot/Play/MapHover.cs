@@ -1,5 +1,6 @@
 using AgentWars.Core.Geometry;
 using AgentWars.Godot.Terrain;
+using AgentWars.Presentation.Surface;
 using Godot;
 
 namespace AgentWars.Godot.Play;
@@ -19,6 +20,9 @@ internal sealed class MapHover
     /// <summary>The terrain scene, for picking the ground.</summary>
     private readonly MapScene _scene;
 
+    /// <summary>Picks the coin under a ray, or null.</summary>
+    private readonly Func<GroundRayStart, HexCell?>? _coin;
+
     /// <summary>The mouse position that was last tested.</summary>
     private Vector2 _lastMouse = new(-1f, -1f);
 
@@ -31,10 +35,12 @@ internal sealed class MapHover
     /// </remarks>
     /// <param name="rig">The camera rig.</param>
     /// <param name="scene">The terrain scene.</param>
-    public MapHover(CameraRig rig, MapScene scene)
+    /// <param name="coin">Picks the coin under a ray, or null when the hover has no use for coins.</param>
+    public MapHover(CameraRig rig, MapScene scene, Func<GroundRayStart, HexCell?>? coin = null)
     {
         _rig = rig;
         _scene = scene;
+        _coin = coin;
     }
 
     /// <summary>Raised when the hex under the pointer changes.</summary>
@@ -55,6 +61,15 @@ internal sealed class MapHover
     /// </remarks>
     public HexCell? Hex { get; private set; }
 
+    /// <summary>The hex whose coin is under the pointer, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A coin floats above the ground, so the hex under it may be another hex than the coin's.</para>
+    /// <para>When to use: Read at any time.</para>
+    /// <para>Expected outcome: Null while the pointer is off every coin or over a panel.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HexCell? Coin { get; private set; }
+
     /// <summary>Follows the pointer for one frame.</summary>
     /// <remarks>
     /// <para>Purpose: With the hover active, the hex under the pointer is reported once per new hex. A pointer over a panel counts as no hex.</para>
@@ -71,11 +86,14 @@ internal sealed class MapHover
         if (!active)
         {
             hex = null;
+            Coin = null;
         }
         else if (mouse != _lastMouse)
         {
             _lastMouse = mouse;
-            hex = viewport.GuiGetHoveredControl() is null ? _scene.PickAt(_rig.RayAt(mouse)) : null;
+            bool free = viewport.GuiGetHoveredControl() is null;
+            hex = free ? _scene.PickAt(_rig.RayAt(mouse)) : null;
+            Coin = free && _coin is not null ? _coin(_rig.RayAt(mouse)) : null;
         }
 
         if (hex != Hex)

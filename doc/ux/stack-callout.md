@@ -23,6 +23,8 @@ It stays closed for a click on a hex with exactly one stationary selectable unit
 
 The origin flag of an enemy unit comes from the code that the host sent with the sighting. The birth hex and area name are never sent.
 
+The Bonuses tip shows after the usual dwell when the pointer rests on a unit's origin flag, here and in the selection panel, and on the coin of a hex that holds one unit. It names the unit ("Unit:" with its flag), its date of birth ("DOB:") and, for the owner's hired unit, "Mercenary:" with its upkeep, then "Bonuses:" with an Origin, Terrain, Weather and Tech row for each bonus option that is on and that the birth has a fact for, or "None". A unit whose birthplace the viewer does not know has no tip. The tip on a coin takes the place of the hex tip, and is off during playback. A marker of a unit that was last seen earlier has no Bonuses tip, and the hex tip shows there.
+
 ## Inputs and Responses
 
 - A plain click on an unselected row's toggle replaces the selection with that unit and closes the callout. A plain click on a selected row removes it and closes the callout. Shift toggles the unit and leaves the callout open.
@@ -64,7 +66,7 @@ Toggles exist only on this seat's units. Another human's units read like any ene
 - **Select controls without a tab.** "+ All", "- All" and the row toggles are the reference's Select tab. The port shows them without a tab row, because the Transport tab beside it is not built.
 - **The order of sides.** Rows sort by seat number with Neutral last, then type and unit name. The reference sorts the text of its side id.
 - **The numbered seat flag** before a side's name is the user's decision.
-- **Not built yet.** The Transport tab, with boarding and landing, comes with G4.2. The rules and the cargo slot edit behind it are in the host. The Bonuses tooltip on a flag or a single coin, and the build popup that closes the callout, come with the console and panels work too.
+- **Not built yet.** The Transport tab, with boarding and landing, comes with G4.2. The rules and the cargo slot edit behind it are in the host. The build popup that closes the callout comes with the console and panels work too. The Bonuses tooltip shows for the viewer's own units only: the view does not tell where another side's unit was born, and a later change makes the host send it.
 
 ## Open Questions
 
@@ -72,4 +74,4 @@ None.
 
 ## Code Entry Points
 
-`StackCalloutModel` in `AgentWars.Presentation/Panels`, `StackCallout` and `OriginFlag` in `AgentWars.Godot/Chrome`.
+`StackCalloutModel` in `AgentWars.Presentation/Panels`, `BonusesTip` and `UnitBonusTips` in `AgentWars.Presentation/Tooltips`, `StackCallout`, `UnitFlags` and `OriginFlag` in `AgentWars.Godot/Chrome`.

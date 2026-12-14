@@ -31,9 +31,9 @@ Shown in Strategic planning, Waiting and Playback while at least one of this sea
   | Anything else | "Double-click a hex to move · right-click to deselect" |
 - **Aim buttons.** One button aims a ranged attack, a strike or a launch, as [selection-model.md](selection-model.md) says, and reads pressed while aiming, in attack crimson. The air-drop button sits left of it and shows when every selected unit is air and at least one carries infantry. It is on only when every selected air unit does. The buttons show icons only, as in the reference.
 - **Details,** while expanded, from top to bottom:
-  - A line that names the place.
-  - The hex's chips, each only when it applies: terrain, and "Home", "{side} home" or "Neutral". An unexplored hex has no terrain chip.
-  - One row per selected unit, in selection order: the type's symbol in a 22 px round mark, the origin flag and name, the hex code in parentheses for a unit in another hex, and its queued order in the words of the Orders tab with a cancel control, or "No orders". A mercenary has Dismiss, which switches that row to Cancel and Confirm.
+  - A line that names the place, from the naming packs, with its country flags and bold headings. A hex with no caption has no line, and a name is never invented.
+  - The hex's chips, each with its picture and only when it applies: terrain, weather (while the weather bonus is on and the hex is explored), tech tier (while the tech bonus is on and the printed map has a city there), production as `⚒N/turn` (above 0, never on the neutral border), and "Home", "{side} home" or "Neutral". An unexplored hex has no terrain chip. Home has a teal edge and another side's home a pink one. They read the same sources as the hex tooltip.
+  - One row per selected unit, in selection order: the type's symbol in a 22 px round mark with a 1 px `#7dcec8` edge on the human seat's teal, the origin flag and name, the hex code in parentheses for a unit in another hex, and its queued order in the words of the Orders tab with a cancel control, or "No orders". A mercenary has Dismiss, which switches that row to Cancel and Confirm.
   - The reason for a greyed-out aim button.
 - **Size.** 440 px wide, 12 px in from the map's left and bottom edges, never wider than the map minus 24 px. Compact it is the bar's height. Expanded it fits its content up to half the map's height, and the rows scroll past that. A resize grip on the top right, only while expanded, sets a width from 400 to 640 px and a height from 140 px to the map's height minus 24 px.
 - While an aim is on, the panel's border and the pressed button take the attack crimson.
@@ -75,9 +75,9 @@ Only this seat's units are listed. An enemy hex shows its code and chips and no 
 
 ## Known Deviations
 
-- **The type's symbol** is a plain 20 px picture. The round mark with its 1 px `#7dcec8` edge is not built yet.
 - **The resize grip** has a strip of its own above the rows, so it never covers one.
-- **Later.** The line that names the place and the weather, tech and production chips come with the console and panels work (G4.2). The buttons already show their control tips ([control-tooltips.md](control-tooltips.md)).
+- **Bonuses tip.** The origin flag in the first line and in a unit row shows the Bonuses tip ([stack-callout.md](stack-callout.md)). It shows for the viewer's own units only until the host sends the birthplace of other sides' units.
+- The buttons show their control tips ([control-tooltips.md](control-tooltips.md)).
 
 ## Open Questions
 
@@ -85,4 +85,4 @@ None.
 
 ## Code Entry Points
 
-`SelectionPanelModel` and `AimButton` in `AgentWars.Presentation`, `SelectionPanel` in `AgentWars.Godot/Chrome`.
+`SelectionPanelModel`, `SelectionPlace` and `AimButton` in `AgentWars.Presentation`, `SelectionPanel`, `SelectionHeader` and `SelectionDetails` in `AgentWars.Godot/Chrome`.

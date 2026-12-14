@@ -35,7 +35,7 @@ internal sealed partial class StackCallout : PanelContainer
     /// </remarks>
     /// <param name="model">The model of the hex's units.</param>
     /// <param name="atlas">The flag index for the match's map.</param>
-    public StackCallout(StackCalloutModel model, FlagAtlas atlas)
+    public StackCallout(StackCalloutModel model, UnitFlags atlas)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(atlas);
@@ -196,13 +196,11 @@ internal sealed partial class StackCallout : PanelContainer
     /// </remarks>
     /// <param name="row">The row.</param>
     /// <param name="atlas">The flag index.</param>
-    private HBoxContainer BuildRow(CalloutRow row, FlagAtlas atlas)
+    private HBoxContainer BuildRow(CalloutRow row, UnitFlags atlas)
     {
         var box = new HBoxContainer();
         box.AddThemeConstantOverride("separation", 6);
-        var flag = new OriginFlag();
-        flag.Show(atlas, row.Unit.OriginCode);
-        box.AddChild(flag);
+        box.AddChild(atlas.Make(row.Unit.Id, row.Unit.OriginCode));
         if (row.SeatFlag is { } seat)
         {
             var badge = new SeatBadge();

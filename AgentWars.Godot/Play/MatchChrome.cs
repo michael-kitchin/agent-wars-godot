@@ -12,6 +12,7 @@ using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Selection;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
 using Godot;
 
 namespace AgentWars.Godot.Play;
@@ -67,6 +68,9 @@ internal sealed partial class MatchChrome : Control
 
     /// <summary>The index of the flag picture for the map.</summary>
     private FlagAtlas? _atlas;
+
+    /// <summary>Makes the origin flags of the view on screen, with their tips.</summary>
+    private UnitFlags? _flags;
 
     /// <summary>The board on screen.</summary>
     private MapBoard? _board;
@@ -328,7 +332,8 @@ internal sealed partial class MatchChrome : Control
         _seats = seats;
         _viewer = board.IsObserving ? null : viewer;
         _viewAs = board.IsObserving ? viewer : null;
-        _callouts.Use(map, view, board, _atlas, _viewer);
+        _flags = new UnitFlags(_atlas, new UnitBonusTips(map, view));
+        _callouts.Use(map, view, board, _flags, _viewer);
         if (IsReplay)
         {
             _playing = true;
@@ -524,7 +529,7 @@ internal sealed partial class MatchChrome : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private PanelContext? Context() =>
-        _map is null || _view is null || _board is null || _atlas is null || _input is null
+        _map is null || _view is null || _board is null || _flags is null || _input is null
             ? null
-            : new PanelContext { Map = _map, View = _view, Board = _board, Atlas = _atlas, Input = _input, Playing = _playing };
+            : new PanelContext { Map = _map, View = _view, Board = _board, Atlas = _flags, Input = _input, Playing = _playing };
 }

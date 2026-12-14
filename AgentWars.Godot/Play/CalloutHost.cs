@@ -41,7 +41,7 @@ internal sealed class CalloutHost
     private MapBoard? _board;
 
     /// <summary>The index of the flag picture.</summary>
-    private FlagAtlas? _atlas;
+    private UnitFlags? _atlas;
 
     /// <summary>The viewer, or null when every side is watched.</summary>
     private SeatId? _viewer;
@@ -89,7 +89,7 @@ internal sealed class CalloutHost
     /// <param name="board">The board.</param>
     /// <param name="atlas">The flag index.</param>
     /// <param name="viewer">The viewer, or null.</param>
-    public void Use(GameMap map, MatchView view, MapBoard board, FlagAtlas atlas, SeatId? viewer)
+    public void Use(GameMap map, MatchView view, MapBoard board, UnitFlags atlas, SeatId? viewer)
     {
         _map = map;
         _view = view;

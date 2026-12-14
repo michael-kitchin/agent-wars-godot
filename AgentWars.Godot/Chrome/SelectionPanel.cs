@@ -179,7 +179,7 @@ internal sealed partial class SelectionPanel : PanelContainer
     /// <param name="atlas">The flag index.</param>
     /// <param name="activeAim">The aim that is on.</param>
     /// <param name="dismissBusy">Whether a dismiss is waiting for the host's answer.</param>
-    public void Show(SelectionPanelModel model, FlagAtlas atlas, AimMode activeAim, bool dismissBusy)
+    public void Show(SelectionPanelModel model, UnitFlags atlas, AimMode activeAim, bool dismissBusy)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(atlas);
@@ -282,7 +282,7 @@ internal sealed partial class SelectionPanel : PanelContainer
     /// </remarks>
     /// <param name="model">The model.</param>
     /// <param name="atlas">The flag index.</param>
-    private void FillFirstLine(SelectionPanelModel model, FlagAtlas atlas)
+    private void FillFirstLine(SelectionPanelModel model, UnitFlags atlas)
     {
         foreach (Node child in _first.GetChildren())
         {
@@ -294,9 +294,7 @@ internal sealed partial class SelectionPanel : PanelContainer
         _first.AddChild(SemiBoldLabel(model.IsHexOnly ? $"({model.HexCode})" : $"({model.HexCode}) ·"));
         if (model.OnlyUnit is { } only)
         {
-            var flag = new OriginFlag();
-            flag.Show(atlas, only.OriginCode);
-            _first.AddChild(flag);
+            _first.AddChild(atlas.Make(only.Id, only.OriginCode));
             _first.AddChild(SemiBoldLabel(only.Name));
         }
         else if (model.CountText is { } count)

@@ -29,7 +29,7 @@ internal static class SelectionDetails
     /// <param name="dismissBusy">Whether a dismiss waits for the host.</param>
     /// <param name="cancelOrder">Called with the unit when a row's cancel control is pressed.</param>
     /// <param name="dismiss">Called with the unit and the step that a Dismiss control asks for.</param>
-    public static void Fill(VBoxContainer body, SelectionPanelModel model, FlagAtlas atlas, bool dismissBusy, Action<UnitId> cancelOrder, Action<UnitId, DismissStep> dismiss)
+    public static void Fill(VBoxContainer body, SelectionPanelModel model, UnitFlags atlas, bool dismissBusy, Action<UnitId> cancelOrder, Action<UnitId, DismissStep> dismiss)
     {
         foreach (Node child in body.GetChildren())
         {
@@ -37,14 +37,7 @@ internal static class SelectionDetails
             child.QueueFree();
         }
 
-        var chips = new HFlowContainer();
-        chips.AddThemeConstantOverride("h_separation", 6);
-        foreach (PanelChip chip in model.Chips)
-        {
-            chips.AddChild(ChipOf(chip));
-        }
-
-        body.AddChild(chips);
+        SelectionHeader.Fill(body, model, atlas);
         foreach (SelectionPanelRow row in model.Rows)
         {
             body.AddChild(RowOf(row, atlas, dismissBusy, cancelOrder, dismiss));
@@ -59,23 +52,28 @@ internal static class SelectionDetails
         }
     }
 
-    /// <summary>Builds one chip.</summary>
+    /// <summary>Builds the round mark of a unit type.</summary>
     /// <remarks>
-    /// <para>Purpose: A small rounded label for terrain, home or neutral.</para>
-    /// <para>When to use: By <see cref="Fill"/>.</para>
-    /// <para>Expected outcome: A chip with the text.</para>
+    /// <para>Purpose: The reference draws the type's picture in a 22 px circle of the human seat's teal with a 1 px edge of the accent color.</para>
+    /// <para>When to use: At the start of each unit row.</para>
+    /// <para>Expected outcome: A circle with the type's symbol inside.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="chip">The chip.</param>
-    private static PanelContainer ChipOf(PanelChip chip)
+    /// <param name="type">The unit type.</param>
+    private static PanelContainer TypeMark(UnitType type)
     {
-        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 2f, ContentMarginBottom = 2f };
-        box.SetCornerRadiusAll(9);
+        var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.ButtonFace), BorderColor = ChromeTheme.ToColor(ChromeColors.ButtonBorder), ContentMarginLeft = 3f, ContentMarginRight = 3f, ContentMarginTop = 3f, ContentMarginBottom = 3f };
+        box.SetCornerRadiusAll(11);
         box.SetBorderWidthAll(1);
-        var panel = new PanelContainer { Name = chip.Kind };
-        panel.AddThemeStyleboxOverride("panel", box);
-        panel.AddChild(new Label { Text = chip.Text });
-        return panel;
+        var mark = new PanelContainer { Name = "TypeMark", CustomMinimumSize = new Vector2(22f, 22f), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        mark.AddThemeStyleboxOverride("panel", box);
+        mark.AddChild(new TextureRect
+        {
+            Texture = GD.Load<Texture2D>($"res://Assets/Units/{UnitCoinKit.NameOf(type)}.svg"),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+        });
+        return mark;
     }
 
     /// <summary>Builds the row of one selected unit.</summary>
@@ -90,21 +88,12 @@ internal static class SelectionDetails
     /// <param name="busy">Whether a dismiss waits for the host.</param>
     /// <param name="cancelOrder">Called when the cancel control is pressed.</param>
     /// <param name="dismiss">Called when a Dismiss control is pressed.</param>
-    private static HBoxContainer RowOf(SelectionPanelRow row, FlagAtlas atlas, bool busy, Action<UnitId> cancelOrder, Action<UnitId, DismissStep> dismiss)
+    private static HBoxContainer RowOf(SelectionPanelRow row, UnitFlags atlas, bool busy, Action<UnitId> cancelOrder, Action<UnitId, DismissStep> dismiss)
     {
         var box = new HBoxContainer { Name = "Row" };
         box.AddThemeConstantOverride("separation", 8);
-        box.AddChild(new TextureRect
-        {
-            Texture = GD.Load<Texture2D>($"res://Assets/Units/{UnitCoinKit.NameOf(row.Unit.Type)}.svg"),
-            CustomMinimumSize = new Vector2(20f, 20f),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-        });
-        var flag = new OriginFlag();
-        flag.Show(atlas, row.Unit.OriginCode);
-        box.AddChild(flag);
+        box.AddChild(TypeMark(row.Unit.Type));
+        box.AddChild(atlas.Make(row.Unit.Id, row.Unit.OriginCode));
         string name = row.ElsewhereCode is { } code ? $"{row.Unit.Name} ({code})" : row.Unit.Name;
         box.AddChild(new Label { Text = name, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true });
         var order = new Label { Text = row.OrderText, ClipText = true, CustomMinimumSize = new Vector2(120f, 0f) };

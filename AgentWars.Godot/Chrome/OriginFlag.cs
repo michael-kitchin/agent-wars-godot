@@ -31,6 +31,7 @@ internal sealed partial class OriginFlag : TextureRect
     public OriginFlag()
     {
         CustomMinimumSize = new Vector2(15f, 10f);
+        MouseFilter = MouseFilterEnum.Pass;
         ExpandMode = ExpandModeEnum.IgnoreSize;
         StretchMode = StretchModeEnum.Scale;
         TextureFilter = TextureFilterEnum.Linear;

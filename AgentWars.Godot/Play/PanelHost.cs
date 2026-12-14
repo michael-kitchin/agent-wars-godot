@@ -10,6 +10,7 @@ using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Selection;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
 
 namespace AgentWars.Godot.Play;
 
@@ -32,7 +33,7 @@ internal sealed record PanelContext
     public required MapBoard Board { get; init; }
 
     /// <summary>The index of the flag picture.</summary>
-    public required FlagAtlas Atlas { get; init; }
+    public required UnitFlags Atlas { get; init; }
 
     /// <summary>The map input that holds the selection.</summary>
     public required MapInput Input { get; init; }
@@ -58,6 +59,12 @@ internal sealed class PanelHost
 
     /// <summary>Gives the facts to draw, or null before the first view.</summary>
     private readonly Func<PanelContext?> _context;
+
+    /// <summary>The view that <see cref="_tipContext"/> was made from.</summary>
+    private MatchView? _tipView;
+
+    /// <summary>The facts that hex tooltips read, for <see cref="_tipView"/>.</summary>
+    private HexTooltipContext? _tipContext;
 
     /// <summary>The mercenary whose Dismiss waits for a confirmation, or null.</summary>
     private UnitId? _dismissPending;
@@ -213,7 +220,7 @@ internal sealed class PanelHost
     {
         if (_context() is { } context && !_groups.IsDefault)
         {
-            _console.Orders.Show(_groups, context.Atlas, context.Input.Selection);
+            _console.Orders.Show(_groups, context.Atlas.Atlas, context.Input.Selection);
         }
     }
 
@@ -242,6 +249,7 @@ internal sealed class PanelHost
             DismissPending = _dismissPending,
             PlaybackRunning = context.Playing,
             ObservedHex = context.Input.SelectedHex,
+            Context = TipContext(context),
         });
         if (model is null)
         {
@@ -250,6 +258,25 @@ internal sealed class PanelHost
         }
 
         _panel.Show(model, context.Atlas, context.Input.Aim, _dismissSent);
+    }
+
+    /// <summary>Gives the facts that hex tooltips read, for the view on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The panel names the place and writes the weather, tech and production chips from the same sources as the hex tooltip. Building the planning state is not free, so it is kept for as long as the view stays the same.</para>
+    /// <para>When to use: By <see cref="RefreshPanel"/>.</para>
+    /// <para>Expected outcome: A context for the context's view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="context">The panel's facts.</param>
+    private HexTooltipContext TipContext(PanelContext context)
+    {
+        if (_tipView is null || !ReferenceEquals(_tipView, context.View))
+        {
+            _tipContext = new HexTooltipContext(context.Map, PlanningState.From(context.Map, context.View), context.Board.Viewer, HexCodes.For(context.Map));
+            _tipView = context.View;
+        }
+
+        return _tipContext!;
     }
 
     /// <summary>Steps a mercenary's Dismiss.</summary>

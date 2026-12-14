@@ -91,7 +91,7 @@ internal sealed partial class MapInput : Node
         _scene = scene;
         _units = units;
         _hover = new MapHover(rig, scene);
-        _pointer = new MapHover(rig, scene);
+        _pointer = new MapHover(rig, scene, units.PickCoin);
         _hover.Changed += (hex, _) => HoverChanged?.Invoke(hex);
         _rig.Pressed += OnPressed;
         _rig.ClickedWith += OnClicked;
@@ -160,6 +160,16 @@ internal sealed partial class MapInput : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public HexCell? PointerHex => _pointer.Hex;
+
+    /// <summary>The hex and the unit of the coin under the pointer, when that hex holds only that unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference shows a unit's Bonuses tip instead of the hex tip on the token of a lone unit.</para>
+    /// <para>When to use: Read by the hex tips.</para>
+    /// <para>Expected outcome: Null when the pointer is off coins or the hex holds more than one unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public (HexCell Cell, UnitId Unit)? LoneCoin =>
+        _pointer.Coin is { } cell && _board?.PileAt(cell) is { Units.Length: 1 } pile ? (cell, pile.Units[0].Id) : null;
 
     /// <summary>This seat's selected units.</summary>
     /// <remarks>
