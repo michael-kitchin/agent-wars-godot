@@ -170,7 +170,7 @@ internal static class AiMemoryStates
         Callbacks = [.. tables.Of("ai_callback_subscriptions").Where(row => AiStates.Text(row, "player_id") == name).Select(row => new CallbackSubscription(AiStates.Text(row, "event_type"), AiStates.Text(row, "params"), AiStates.Number(row, "subscribed_turn")))],
         CombatSinceConsultation = [.. tables.Of("ai_combat_since_consultation").Where(row => AiStates.Text(row, "player_id") == name).Select(row => AiStates.Unit(row, "unit_id"))],
         LossEvents = [.. tables.Of("ai_loss_events_since_consultation").Where(row => AiStates.Text(row, "player_id") == name).Select(row => LossOf(state, names, row))],
-        TurnNotes = [.. tables.Of("turn_notes_history").Where(row => AiStates.Text(row, "seat_id") == name && AiStates.Text(row, "scope") == "strategic").Select(NoteOf)],
+        TurnNotes = [.. tables.Of("turn_notes_history").Where(row => AiStates.Text(row, "seat_id") == name && AiStates.Text(row, "scope") == "strategic").Select(row => NoteOf(state, names, row))],
         Broadcasts = [.. tables.Of("commander_propaganda").Where(row => AiStates.Text(row, "seat_id") == name).Select(row => new Broadcast(AiStates.Number(row, "turn_number"), AiStates.Text(row, "body")))],
     };
 
@@ -210,18 +210,35 @@ internal static class AiMemoryStates
 
     /// <summary>Builds one turn note from its row.</summary>
     /// <remarks>
-    /// <para>Purpose: Maps the columns of <c>turn_notes_history</c>.</para>
+    /// <para>Purpose: Maps the columns of <c>turn_notes_history</c>. The loss texts name sides by the export's seat names, and the port reads them by its own, so each quoted name is swapped for the port's.</para>
     /// <para>When to use: By <see cref="MemoryOf"/>.</para>
-    /// <para>Expected outcome: The note, with its loss texts exactly as exported.</para>
+    /// <para>Expected outcome: The note, with its loss texts in the port's seat names.</para>
     /// <para>Exceptions: <see cref="InvalidDataException"/> for a row that cannot be read.</para>
     /// </remarks>
+    /// <param name="state">The state, for its seats.</param>
+    /// <param name="names">The seat names of the export.</param>
     /// <param name="row">The row.</param>
-    private static TurnNote NoteOf(JsonElement row) => new(AiStates.Number(row, "turn_number"), AiStates.OptionalText(row, "strategy_text"))
+    private static TurnNote NoteOf(MatchState state, string[] names, JsonElement row) => new(AiStates.Number(row, "turn_number"), AiStates.OptionalText(row, "strategy_text"))
     {
         MessageText = AiStates.OptionalText(row, "message_text"),
-        OwnLossJson = AiStates.OptionalText(row, "own_loss_json"),
-        EnemyLossJson = AiStates.OptionalText(row, "enemy_loss_json"),
+        OwnLossJson = PortNames(state, names, AiStates.OptionalText(row, "own_loss_json")),
+        EnemyLossJson = PortNames(state, names, AiStates.OptionalText(row, "enemy_loss_json")),
     };
+
+    /// <summary>Swaps the exported seat names in a stored text for the port's.</summary>
+    /// <remarks>
+    /// <para>Purpose: Replaces each quoted seat name in one pass, so a port name that equals another exported name is not replaced twice.</para>
+    /// <para>When to use: By <see cref="NoteOf"/>.</para>
+    /// <para>Expected outcome: The text with the port's names, or null for null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state, for its seats.</param>
+    /// <param name="names">The seat names of the export.</param>
+    /// <param name="json">The stored text, or null.</param>
+    private static string? PortNames(MatchState state, string[] names, string? json) =>
+        json is null
+            ? null
+            : System.Text.RegularExpressions.Regex.Replace(json, "\"(" + string.Join('|', names.Select(System.Text.RegularExpressions.Regex.Escape)) + ")\"", match => $"\"{StoredText.Of(Owner.Of(state.Seats[Array.IndexOf(names, match.Groups[1].Value)].Id))}\"");
 
     /// <summary>Reads a number column that may be null.</summary>
     /// <remarks>

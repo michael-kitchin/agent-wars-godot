@@ -31,7 +31,7 @@ public sealed record Situation(string Where, ConsultWorkspace Workspace, Campaig
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="heading">The heading text without the marks.</param>
-    public string Wanted(string heading) => ExportedConsultations.Section(Prompt, "## " + heading) is { } body ? $"## {heading}\n\n{body.Trim('\n')}" : string.Empty;
+    public string Wanted(string heading) => ExportedConsultations.Section(Prompt, "## " + heading) is { } body ? $"## {heading}\n{body.TrimEnd('\n')}" : string.Empty;
 }
 
 /// <summary>Runs a section writer over every exported consultation.</summary>
