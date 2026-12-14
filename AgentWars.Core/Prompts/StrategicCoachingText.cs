@@ -194,9 +194,10 @@ public static class StrategicCoachingText
         string tools = ToolsBlock(gates);
         string toolsLine = tools.Length > 0 ? $"\n{tools}" : string.Empty;
         string doctrineLine = doctrine.Length > 0 ? $"\n{doctrine}" : string.Empty;
-        string message = string.Join('\n', new[] { GoalsBlock(gates), $"{StrategyBlock()}{toolsLine}{doctrineLine}" }.Where(part => part.Length > 0));
-        string withCampaign = gates.CampaignEnabled ? $"{message}\n\n{CampaignRuleText.Build(gates.OperationsEnabled)}" : message;
-        string withOperations = gates.OperationsEnabled ? $"{withCampaign}\n\n{OperationRuleText.Build(gates.OperationsEnabled, gates.CampaignEnabled)}" : withCampaign;
+        string messages = gates.Talk is { } talk ? SideMessageRuleText.Block(talk) : string.Empty;
+        string message = string.Join('\n', new[] { GoalsBlock(gates), $"{StrategyBlock()}{toolsLine}{doctrineLine}", messages }.Where(part => part.Length > 0));
+        string withCampaign = gates.CampaignEnabled ? $"{message}\n\n{CampaignRuleText.Build(gates.OperationsEnabled, gates.Talk)}" : message;
+        string withOperations = gates.OperationsEnabled ? $"{withCampaign}\n\n{OperationRuleText.Build(gates.OperationsEnabled, gates.CampaignEnabled, gates.Talk)}" : withCampaign;
         return gates.PostureEnabled ? $"{withOperations}\n\n{PostureRuleText.Build(gates.CampaignEnabled)}" : withOperations;
     }
 

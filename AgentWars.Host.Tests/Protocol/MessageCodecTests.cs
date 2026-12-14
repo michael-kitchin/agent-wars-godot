@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Mercenaries;
@@ -126,6 +127,92 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
 
         Assert.Equal(new SeatId(2), seat.ViewAs);
         Assert.Null(every.ViewAs);
+    }
+
+    /// <summary>The two message requests round trip, with a recipient, with Public and with text that JSON must escape.</summary>
+    /// <remarks>
+    /// <para>Purpose: A missing derived-type entry, a null recipient or an escape would fail only on the wire.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The documented JSON, and the same request after a round trip. A text of 280 characters with quotes, a backslash, a new line and a letter outside the first plane is kept whole.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void MessageRequestsRoundTrip()
+    {
+        string hard = string.Concat(Enumerable.Repeat("a\"b\\c\nde\U0001F600", 28));
+        var stage = new StageMessageRequest(3, new SeatId(2), hard);
+        var publicStage = new StageMessageRequest(3, null, "To everyone.");
+        var cancel = new CancelMessageRequest(3, new SeatId(2));
+        var publicCancel = new CancelMessageRequest(3, null);
+
+        Assert.Equal(280, hard.Length);
+        Assert.Equal(stage, MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(stage)));
+        Assert.Equal(publicStage, MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(publicStage)));
+        Assert.Equal(cancel, MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(cancel)));
+        Assert.Equal(publicCancel, MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(publicCancel)));
+        Assert.Equal("""{"kind":"stageMessage","turnNumber":3,"to":null,"text":"To everyone."}""", Encoding.UTF8.GetString(MessageCodec.Encode<ClientMessage>(publicStage)));
+    }
+
+    /// <summary>A message request without its recipient is unreadable.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client that forgets the field must never write to Public by accident.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: A format exception for a stage and for a cancel without the field, and a null recipient when the field is null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AMessageRequestWithoutARecipientIsUnreadable()
+    {
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"stageMessage","turnNumber":1,"text":"Hello."}""")));
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"cancelMessage","turnNumber":1}""")));
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"stageMessage","turnNumber":1,"to":2}""")));
+        Assert.Null(Assert.IsType<StageMessageRequest>(MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"stageMessage","turnNumber":1,"to":null,"text":"Hello."}"""))).To);
+    }
+
+    /// <summary>A part of messages survives a round trip, with its restart mark and a missing recipient.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the wire form of the messages update, with hard characters and a Public line.</para>
+    /// <para>When to use: Run it after a change to the update or to the codec.</para>
+    /// <para>Expected outcome: The decoded update equals the lines, and the Public recipient is written as null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void MessagesUpdateRoundTrips()
+    {
+        string hard = "a\"b\\c\nd\U0001F600";
+        var update = new MessagesUpdate(true, [new MessageLine(new SeatId(2), new SeatId(1), hard, 4), new MessageLine(new SeatId(3), null, "To everyone.", 5)]);
+
+        var decoded = Assert.IsType<MessagesUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(update)));
+
+        Assert.True(decoded.IsRestart);
+        Assert.Equal(update.Messages, decoded.Messages);
+        Assert.Contains("\"kind\":\"messages\"", Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(update)), StringComparison.Ordinal);
+        Assert.Contains("\"to\":null", Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(update)), StringComparison.Ordinal);
+    }
+
+    /// <summary>A request to change the options survives a round trip, and the options fixed at the start cannot ride on it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the wire form of the request, that a field the request does not have is ignored, and that a missing or unknown value makes the line unreadable, so a socket never carries invalid options.</para>
+    /// <para>When to use: Run it after a change to the request or to the codec.</para>
+    /// <para>Expected outcome: The decoded request equals the original, extra fields change nothing, and bad lines raise a format exception.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ChangeOptionsRequestRoundTripsAndRefusesBadValues()
+    {
+        var request = new ChangeOptionsRequest(false, AgreementOptions.Default with { NoEntryZone = AgreementAllowance.Off, JointAction = AgreementAllowance.Exclusive });
+        string text = Encoding.UTF8.GetString(MessageCodec.Encode<ClientMessage>(request));
+        string withExtras = text.Replace("{\"kind\":\"changeOptions\",", "{\"kind\":\"changeOptions\",\"knockedOutMayMessage\":true,\"revealDirectMessages\":true,", StringComparison.Ordinal);
+
+        Assert.Equal(request, MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(text)));
+        Assert.Equal(request, MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(withExtras)));
+        Assert.Contains("\"noEntryZone\":\"off\"", text, StringComparison.Ordinal);
+        Assert.Equal(["AiMessages", "Agreements"], typeof(ChangeOptionsRequest).GetProperties().Where(property => property.DeclaringType == typeof(ChangeOptionsRequest) && property.Name != "EqualityContract").Select(property => property.Name));
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"changeOptions","aiMessages":true}""")));
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"changeOptions","aiMessages":true,"agreements":null}""")));
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(text.Replace("\"off\"", "\"sometimes\"", StringComparison.Ordinal))));
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(text.Replace("\"off\"", "0", StringComparison.Ordinal))));
+        Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"changeOptions","aiMessages":true,"agreements":{"nonAggression":"off"}}""")));
     }
 
     /// <summary>A real view and its seat statuses survive a round trip.</summary>

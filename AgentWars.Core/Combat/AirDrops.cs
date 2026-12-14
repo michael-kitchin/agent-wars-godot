@@ -70,6 +70,7 @@ internal static class AirDrops
             foreach (MatchUnit unit in aboard)
             {
                 ledger.Losses.Add(new UnitLoss(unit.Id, unit.Owner, unit.Cell, LossCause.DropLost, shooter.Owner));
+                ledger.CarrierOfCargo[unit.Id] = carrier.Id;
             }
 
             ledger.Drops.Add(new AirDropRecord(carrier.Id, carrier.Owner, carrier.Cell, target, false, []));

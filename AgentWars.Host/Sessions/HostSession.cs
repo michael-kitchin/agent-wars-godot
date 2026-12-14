@@ -5,7 +5,6 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Movement;
-using AgentWars.Core.Orders;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -35,14 +34,14 @@ public sealed class HostSession
     /// </remarks>
     private const int MaxQueuedEvents = 1024;
 
-    /// <summary>The longest the host waits for each client to close at the end.</summary>
+    /// <summary>The clock of the limits at the end of the match.</summary>
     /// <remarks>
-    /// <para>Purpose: Gives clients time to read their final view, because closing a socket with unread data can discard it.</para>
-    /// <para>When to use: After a match that ended normally. A cancelled match does not wait.</para>
-    /// <para>Expected outcome: Two seconds, shared by all clients, because they are flushed at the same time.</para>
+    /// <para>Purpose: Lets a test reach a limit without waiting for it.</para>
+    /// <para>When to use: When the clients are flushed.</para>
+    /// <para>Expected outcome: The clock from the session's options.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly TimeSpan FlushLimit = TimeSpan.FromSeconds(2);
+    private readonly TimeProvider _time;
 
     /// <summary>The one queue of session events.</summary>
     /// <remarks>
@@ -170,6 +169,42 @@ public sealed class HostSession
     /// </remarks>
     private readonly ObserverRequests _observerRequests;
 
+    /// <summary>Answers the edits and the Ready of players, and commits the plans of commanders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the checks of both out of the loop.</para>
+    /// <para>When to use: Only the loop calls it, with the commitments of the turn.</para>
+    /// <para>Expected outcome: A rejection or null for each request.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly SeatRequests _seatRequests;
+
+    /// <summary>Answers the requests that write and cancel messages.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the checks of those requests out of the loop.</para>
+    /// <para>When to use: Only the loop calls it.</para>
+    /// <para>Expected outcome: A rejection or null for each request.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly MessageRequests _messageRequests;
+
+    /// <summary>Answers the requests to change the options.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the rule that only the holder of the host seat changes them.</para>
+    /// <para>When to use: Only the loop calls it.</para>
+    /// <para>Expected outcome: A rejection, or null when the options changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly OptionRequests _optionRequests;
+
+    /// <summary>Sends each client the messages it may read.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps what each client has had, so it gets its history once and then only what is new.</para>
+    /// <para>When to use: Only the loop calls it, after every send of views.</para>
+    /// <para>Expected outcome: Every client with a role has its messages up to date.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly MessageFeed _feed;
+
     /// <summary>Creates a session for a match that is already set up.</summary>
     /// <remarks>
     /// <para>Purpose: Builds the claim rules for the seat list around a match and the store that keeps its turns. A test may start from a prepared state, such as one with a seat already knocked out.</para>
@@ -195,14 +230,19 @@ public sealed class HostSession
         GameLog.Debug("Creating a session of {0} turns for {1} seats", options.TurnLimit, seats.Seats.Length);
         _seats = seats;
         _turnLimit = options.TurnLimit;
+        _time = options.Time;
         _claims = new SeatClaims(seats);
         _match = match;
         IReadOnlyDictionary<SeatId, ModelSeat> led = options.ModelSeats ?? new Dictionary<SeatId, ModelSeat>();
         match.SetLedSeats(led.Keys);
-        _consultations = new AiConsultations(commanders, match, PostAsync, led);
+        _consultations = new AiConsultations(commanders, match, PostAsync, led, options.Time);
         _waitsForObserver = options.WaitsForObserver;
-        _broadcast = new SessionBroadcast(match, _claims, _observers);
+        _optionRequests = new OptionRequests(match, options.HostSeat);
+        _broadcast = new SessionBroadcast(match, _claims, _observers, _optionRequests);
         _observerRequests = new ObserverRequests(match, _observers, _broadcast);
+        _seatRequests = new SeatRequests(match);
+        _messageRequests = new MessageRequests(match);
+        _feed = new MessageFeed(match, _claims, _observers);
     }
 
     /// <summary>Hands a client's transport to the session.</summary>
@@ -252,10 +292,11 @@ public sealed class HostSession
         }
 
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        TimeSpan flushLimit = TimeSpan.Zero;
+        bool endedNormally = false;
         try
         {
             _store.Store(_match.State);
+            DiplomacyLog.Options(_match.State);
             _consultations.Start(_seats, stop.Token);
             while (!_match.IsEnded)
             {
@@ -268,9 +309,10 @@ public sealed class HostSession
                 await HandleAsync(await _events.Reader.ReadAsync(stop.Token).ConfigureAwait(false)).ConfigureAwait(false);
             }
 
+            _feed.Flush();
             _broadcast.SendEnd();
             GameLog.Info("Match ended on turn {0}", _match.State.TurnNumber);
-            flushLimit = FlushLimit;
+            endedNormally = true;
             return _match.State;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -282,7 +324,7 @@ public sealed class HostSession
         finally
         {
             await stop.CancelAsync().ConfigureAwait(false);
-            await CloseAsync(flushLimit).ConfigureAwait(false);
+            await CloseAsync(endedNormally).ConfigureAwait(false);
         }
     }
 
@@ -337,6 +379,7 @@ public sealed class HostSession
         }
 
         _store.Store(_match.State);
+        DiplomacyLog.Counts(_match.State);
         GameLog.Debug("Resolved to turn {0}", _match.State.TurnNumber);
         if (_match.IsEnded)
         {
@@ -408,8 +451,15 @@ public sealed class HostSession
                 await DropAsync(dropped.Client).ConfigureAwait(false);
                 break;
             case ConsultationSettled settled:
-                CommitCommanderPlan(settled);
+                _seatRequests.CommitPlan(settled, _commitments);
                 SendViews();
+                break;
+            case TalkRoundSettled talked:
+                if (_consultations.Settle(talked))
+                {
+                    SendViews();
+                }
+
                 break;
             default:
                 throw new InvalidOperationException($"Unknown event {sessionEvent.GetType().Name}.");
@@ -428,6 +478,7 @@ public sealed class HostSession
     {
         _clients.Remove(client);
         _observers.Remove(client);
+        _feed.Forget(client);
         if (_claims.Release(client) is { } seat)
         {
             GameLog.Info("{0} is vacant", seat);
@@ -435,25 +486,6 @@ public sealed class HostSession
         }
 
         await client.DisposeAsync().ConfigureAwait(false);
-    }
-
-    /// <summary>Commits an AI seat's plan after checking it row by row.</summary>
-    /// <remarks>
-    /// <para>Purpose: Bad edits and bad moves are dropped one by one and logged, so a faulty commander cannot stop the match or spoil its good rows. A plan for an old turn, for a seat that is out or for a seat that has committed is ignored.</para>
-    /// <para>When to use: When a consultation settles, including one that failed and is already empty.</para>
-    /// <para>Expected outcome: The seat is Ready with its legal moves, and its legal edits are in the state.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="settled">The commander's answer.</param>
-    private void CommitCommanderPlan(ConsultationSettled settled)
-    {
-        if (settled.TurnNumber != _match.State.TurnNumber || !_match.IsActive(settled.Seat) || _commitments.HasCommitted(settled.Seat))
-        {
-            GameLog.Trace("Ignored a late plan of {0} for turn {1}", settled.Seat, settled.TurnNumber);
-            return;
-        }
-
-        _commitments.Commit(settled.Seat, settled.Model is { } model ? _match.ApplyAiPlan(settled.Seat, model) : _match.ApplyAiPlan(settled.Seat, settled.Plan.Edits, settled.Plan.Orders));
     }
 
     /// <summary>Handles one request from a client.</summary>
@@ -470,15 +502,19 @@ public sealed class HostSession
         MatchState before = _match.State;
         RequestRejected? rejection = (request, _claims.SeatOf(client)) switch
         {
-            (ObserveRequest observe, _) => _observerRequests.Observe(client, observe, AnyHumanPlays(), Statuses()),
+            (ObserveRequest observe, _) => _observerRequests.Observe(client, observe, AnyHumanPlays(), _claims.Statuses(_commitments)),
             (EditRequest, _) when _observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer gives no orders."),
+            (StageMessageRequest or CancelMessageRequest, _) when _observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer writes no messages."),
             (ReadyRequest ready, _) when _observers.Contains(client) => _observerRequests.Ask(client, ready.TurnNumber, true),
             (UnreadyRequest unready, _) when _observers.Contains(client) => _observerRequests.Ask(client, unready.TurnNumber, false),
+            (ChangeOptionsRequest change, var held) => _optionRequests.Change(held, change),
             (ClaimSeatRequest claim, _) => _claims.TryClaim(client, claim.Seat) is { } reason ? new RequestRejected(reason, $"{claim.Seat} cannot be claimed.") : null,
             (_, null) => new RequestRejected(RejectionReason.NoSeat, "Claim a seat first."),
-            (EditRequest edit, { } seat) => Edit(seat, edit),
-            (ReadyRequest ready, { } seat) => Commit(seat, ready),
-            (UnreadyRequest unready, { } seat) => Withdraw(seat, unready),
+            (EditRequest edit, { } seat) => _seatRequests.Edit(seat, edit, _commitments),
+            (ReadyRequest ready, { } seat) => _seatRequests.Commit(seat, ready, _commitments),
+            (UnreadyRequest unready, { } seat) => _seatRequests.Withdraw(seat, unready, _commitments),
+            (StageMessageRequest stage, { } seat) => _messageRequests.Stage(seat, stage, _seatRequests.IsReady(seat, _commitments)),
+            (CancelMessageRequest cancel, { } seat) => _messageRequests.Cancel(seat, cancel, _seatRequests.IsReady(seat, _commitments)),
             _ => throw new InvalidOperationException($"Unknown request {request.GetType().Name}."),
         };
         if (rejection is not null)
@@ -488,114 +524,21 @@ public sealed class HostSession
             if (!ReferenceEquals(before, _match.State) && _claims.SeatOf(client) is { } partlyApplied)
             {
                 // A queue edit keeps the entries that fit and refuses the rest, so the seat must see the queue it now has.
-                client.Send(new SeatViewUpdate(_match.ViewFor(partlyApplied), Statuses()));
+                client.Send(_broadcast.SeatView(partlyApplied, _claims.Statuses(_commitments)));
             }
 
             return;
         }
 
-        if (request is EditRequest { Edit: not DismissMercenaryEdit } && _claims.SeatOf(client) is { } editor)
+        if ((request is EditRequest { Edit: not DismissMercenaryEdit } || MessageRequests.IsMessageRequest(request)) && _claims.SeatOf(client) is { } editor)
         {
             // Only a dismissal changes what other seats may see, so any other edit answers its own seat alone.
-            client.Send(new SeatViewUpdate(_match.ViewFor(editor), Statuses()));
+            client.Send(_broadcast.SeatView(editor, _claims.Statuses(_commitments)));
             return;
         }
 
         SendViews();
     }
-
-    /// <summary>Applies a ready request.</summary>
-    /// <remarks>
-    /// <para>Purpose: Checks the turn and the orders, then commits them in place of any earlier ones. A bad order or two orders of a kind for one unit refuse the whole Ready, so the player can fix it.</para>
-    /// <para>When to use: Called by <see cref="HandleRequest"/>.</para>
-    /// <para>Expected outcome: Null when the orders are committed, or the rejection to send. A rejection leaves earlier moves in place. A seat that is out commits nothing and is never waited for.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="seat">The seat of the connection.</param>
-    /// <param name="ready">The request.</param>
-    private RequestRejected? Commit(SeatId seat, ReadyRequest ready)
-    {
-        if (ready.TurnNumber != _match.State.TurnNumber)
-        {
-            return new RequestRejected(RejectionReason.StaleTurn, "That is not the current turn.");
-        }
-
-        if (ready.Orders is null)
-        {
-            return new RequestRejected(RejectionReason.InvalidOrders, "The orders are missing.");
-        }
-
-        OrderSet orders = ready.Orders.Normalized();
-        if (!_match.IsActive(seat))
-        {
-            _commitments.Commit(seat, OrderSet.Empty);
-            return null;
-        }
-
-        if (_match.FindOrderProblem(seat, orders) is { } problem)
-        {
-            return new RequestRejected(RejectionReason.InvalidOrders, problem);
-        }
-
-        _commitments.Commit(seat, orders);
-        return null;
-    }
-
-    /// <summary>Applies an edit request.</summary>
-    /// <remarks>
-    /// <para>Purpose: Checks the turn and that the seat is not Ready, then applies the edit to the state. Only the edit rules decide whether it is legal.</para>
-    /// <para>When to use: Called by <see cref="HandleRequest"/>.</para>
-    /// <para>Expected outcome: Null when the edit was applied in full, or the rejection to send with the reason text. A rejection changes nothing, except that a queue edit keeps the entries that fit.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="seat">The seat of the connection.</param>
-    /// <param name="edit">The request.</param>
-    private RequestRejected? Edit(SeatId seat, EditRequest edit)
-    {
-        if (edit.TurnNumber != _match.State.TurnNumber)
-        {
-            return new RequestRejected(RejectionReason.StaleTurn, "That is not the current turn.");
-        }
-
-        if (_commitments.HasCommitted(seat))
-        {
-            return new RequestRejected(RejectionReason.SeatReady, "Withdraw your Ready before you edit.");
-        }
-
-        string? refusal = _match.ApplyEdit(seat, edit.Edit);
-        return refusal is null ? null : new RequestRejected(RejectionReason.InvalidEdit, refusal);
-    }
-
-    /// <summary>Applies an unready request.</summary>
-    /// <remarks>
-    /// <para>Purpose: Checks the turn, then withdraws the seat's moves.</para>
-    /// <para>When to use: Called by <see cref="HandleRequest"/>.</para>
-    /// <para>Expected outcome: Null when the seat has no commitment any more, even if it had none before, or the rejection to send.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="seat">The seat of the connection.</param>
-    /// <param name="unready">The request.</param>
-    private RequestRejected? Withdraw(SeatId seat, UnreadyRequest unready)
-    {
-        if (unready.TurnNumber != _match.State.TurnNumber)
-        {
-            return new RequestRejected(RejectionReason.StaleTurn, "That is not the current turn.");
-        }
-
-        _commitments.Withdraw(seat);
-        return null;
-    }
-
-    /// <summary>Lists the public status of every seat.</summary>
-    /// <remarks>
-    /// <para>Purpose: Tells every client who is vacant, planning or Ready. A seat's kind comes from the seat list and never from the state.</para>
-    /// <para>When to use: When a view is sent.</para>
-    /// <para>Expected outcome: One status for each seat, in seat order.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private ImmutableArray<SeatStatus> Statuses() =>
-        [.. _seats.Seats.Select(seat => new SeatStatus(
-            seat.Id, seat.Kind, seat.Nickname, _claims.IsVacant(seat) ? SeatPhase.Vacant : _commitments.HasCommitted(seat.Id) ? SeatPhase.Ready : SeatPhase.Planning))];
 
     /// <summary>Sends each client its own view.</summary>
     /// <remarks>
@@ -604,17 +547,21 @@ public sealed class HostSession
     /// <para>Expected outcome: Every client with a role gets its own view and the public status of all seats. A client that reads slowly may get only the newest of several seat views. Clients with no role get nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private void SendViews() => _broadcast.SendViews(Statuses());
+    private void SendViews()
+    {
+        _broadcast.SendViews(_claims.Statuses(_commitments));
+        _feed.Flush();
+    }
 
     /// <summary>Ends the session.</summary>
     /// <remarks>
-    /// <para>Purpose: Closes the queue, adopts clients that attached too late to be started, then flushes and disposes every client and waits for the consultations.</para>
+    /// <para>Purpose: Closes the queue, adopts clients that attached too late to be started, then flushes every client after a normal end, disposes them all and waits for the consultations.</para>
     /// <para>When to use: Once, when the loop ends for any reason.</para>
     /// <para>Expected outcome: No client task or consultation of this session is left running.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="flushLimit">How long to wait for each client to close, or zero.</param>
-    private async Task CloseAsync(TimeSpan flushLimit)
+    /// <param name="endedNormally">Whether the match ended. A cancelled or failed one does not wait for its clients.</param>
+    private async Task CloseAsync(bool endedNormally)
     {
         _events.Writer.TryComplete();
         while (_events.Reader.TryRead(out SessionEvent? pending))
@@ -627,7 +574,11 @@ public sealed class HostSession
 
         await Task.WhenAll(_clients.Select(async client =>
         {
-            await client.FlushAsync(flushLimit).ConfigureAwait(false);
+            if (endedNormally)
+            {
+                await client.FlushAsync(_time).ConfigureAwait(false);
+            }
+
             await client.DisposeAsync().ConfigureAwait(false);
         })).ConfigureAwait(false);
         await _consultations.WhenAllAsync().ConfigureAwait(false);

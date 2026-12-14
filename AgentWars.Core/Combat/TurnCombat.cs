@@ -66,8 +66,8 @@ internal static class TurnCombat
         ledger.EndStage(PlaybackStage.Movement);
         IReadOnlySet<HexCell> battles = hexesLeftToBattle ?? new HashSet<HexCell>();
         (HashSet<HexCell> fought, HashSet<UnitId> fighters) = Melee.Resolve(ledger, battles);
-        ledger.FoughtHexes = fought;
-        Sieges.Resolve(ledger, fought, battles, fighters);
+        List<HexCell> besieged = Sieges.Resolve(ledger, fought, battles, fighters);
+        ledger.FoughtHexes = new HashSet<HexCell>([.. fought, .. besieged]);
         CombatLosses.RemoveStrandedCargo(ledger);
         ledger.EndStage(PlaybackStage.Melee);
         return ledger;

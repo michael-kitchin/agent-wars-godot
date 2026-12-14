@@ -20,7 +20,7 @@ public static class MatchViewProjection
 {
     /// <summary>Projects the match for a seat.</summary>
     /// <remarks>
-    /// <para>Purpose: Copies each allowed value into the view and nothing else.</para>
+    /// <para>Purpose: Copies each allowed value into the view and nothing else. Only the view of a human seat gets its diplomacy, so the view of an AI seat, which a scripted commander and an observer read, shows no agreement between two AIs.</para>
     /// <para>When to use: Once per seat and update.</para>
     /// <para>Expected outcome: The seat's view.</para>
     /// <para>Exceptions: <see cref="InvalidOperationException"/> when the match has no such seat.</para>
@@ -54,6 +54,7 @@ public static class MatchViewProjection
             fog ? [.. own.Intel.Units.Values] : [])
         {
             Damage = [.. state.Infrastructure.Where(pair => perspective.KnowsFortifications(pair.Key) && map.Hexes.TryGetValue(pair.Key, out StrategicHex? hex) && hex.Infrastructure != pair.Value).Select(pair => new HexDamage(pair.Key, pair.Value))],
+            Diplomacy = own.Kind == SeatKind.Human ? SeatDiplomacyProjection.For(state, seat) : SeatDiplomacy.None,
         };
     }
 

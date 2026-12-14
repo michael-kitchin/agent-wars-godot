@@ -153,6 +153,35 @@ The files hold no key, user name or machine path, and `ExportedAiFileTests` sear
 
 To write the files again, make the compiled copy as described under `scenarios/`, set `TEMP` and `TMP` to a new folder, and run `node export-ai.cjs <output folder>` there with Node 24. It takes about four minutes. The reference logs refused tool arguments on the error stream, which is expected. Two runs give the same manifest.
 
+## `talk-rules/`
+
+What the reference's AI commanders say to each other, what they agree on, and how that changes their orders, exported by `export-talk.cjs` from the running reference. It is the sibling of `ai-rules/`, which plays with messages off. The script plays four scripted matches in a compiled copy of the reference at `v3.10.3` with Node 24, with a scripted model in place of OpenRouter, so no key, network or model is used:
+
+- **`concert`** (western Europe, four AI sides, fog on): the default options, then messages between commanders switched off on turn 7 and on again on turn 9.
+- **`player`** (global, one human and three AI sides): each kind of agreement has its own allowance, and the options change twice. The human stages, cancels and sends drafts.
+- **`fall`** (the Caribbean, three AI sides): every side may agree with every other, until the options are tightened and a side falls.
+- **`duel`** (northern America, one human and one AI): two sides and the default options, which offer no agreement, and messages between commanders off from turn 3.
+
+The four matches hold 36 talk steps with 98 talks and 106 consultations. The format is that of `ai-rules/`: a first line with `match` and `opening`, then one line for each step with its `changes`, and a `lines` table of text. The steps are:
+
+- **`options`** has `change`, the options that change before a turn.
+- **`talk`** has `mode` (`all`, `human_only` or `off`), `spoken` (for each seat `parameters`, `addressable`, `prompt`, `request`, `result`, and `refused` when the call failed), `limitDraws` and `evaluations` (the `overrides` and `subscriptions` of each seat). A `result` is `spoke` with the parsed `reply` and a `droppedCount`, or `silent` with a `reason`.
+- **`consult`**, **`gather`** and **`turn`** are as in `ai-rules/`.
+- **`drafts`** has the `seat` and its `actions`, each a `stage` or `cancel` with its result, and **`send`** has the drafts that became messages.
+- **`losses`** and **`coup`** take units or hexes from a side, so that it falls.
+
+The tables also include `side_messages`, `side_stances` and `side_agreements`, and `game_config` holds `ai_messages`, `side_agreement_options` and `side_agreement_limit_note_<seat>`.
+
+The exporter replaces the reference's `Math.random` with a seeded one, and runs the talks of a round one after another, where the reference starts them together. Neither changes a prompt, because nothing is stored before the round closes. What the files do not cover: the time limit of a round, talks in every-turn mode, and battle talk.
+
+The files hold no key, user name or machine path, and `ExportedTalkFileTests` searches them for one. To write the files again, make the compiled copy as described under `scenarios/`, set `TEMP` and `TMP` to a new folder, and run `node export-talk.cjs <output folder>` there with Node 24. It takes about two minutes. The reference logs refused arguments and failed calls on the error stream, which is expected. Two runs give the same manifest.
+
+## `recordings/agreements/`
+
+The agreements that the AI commanders held in the two full-detail recordings, written by `extract-recorded-agreements.cjs` the same way as `recordings/operations/`: copy the two `.agentwars` files into a scratch folder and run `node extract-recorded-agreements.cjs <output folder> fog-off=<copy> fog-on=<copy>` with Node 24. The extractor reads no prompt, reply or message. The files hold only the turn of each recorded state, and the kind, two sides, first and last turn and status of each agreement. They hold no number, term, reason, intent or zone.
+
+Each file is gzip-compressed JSON lines, one for each recorded state (24 for `fog-off`, 23 for `fog-on`), in order. Most turns have two states: one at the start and one after the talks. `args` is `{"turn": n}`, and `result` is a list of `{kind, seat, counterpart, startTurn, endTurn, status}`. The orders prompts of a turn were written after its talks, so they match the last state of the turn. `RecordedAgreementsFileTests` checks the totals.
+
 ## `recordings/operations/`
 
 The operations that the AI commanders stored in the two full-detail recordings, written by `extract-recorded-operations.cjs` the same way as `recordings/`: copy the two `.agentwars` files into a scratch folder and run `node extract-recorded-operations.cjs <output folder> fog-off=<copy> fog-on=<copy>` in a compiled copy of the reference, which holds `h3-js`. The files hold only units, ships, hexes, turns and stages. They hold no prompt, reply, message, posture, agreement or campaign target.

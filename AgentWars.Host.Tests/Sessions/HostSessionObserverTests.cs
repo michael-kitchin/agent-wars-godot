@@ -139,6 +139,32 @@ public sealed class HostSessionObserverTests(MapFixture maps) : IClassFixture<Ma
         Assert.DoesNotContain(client.Received.OfType<SeatViewUpdate>(), update => update.View.TurnNumber > 1);
     }
 
+    /// <summary>A player who is out and observes cannot write or take back a message.</summary>
+    /// <remarks>
+    /// <para>Purpose: An observer gets observer views only. An accepted request would be answered with the view of the seat.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: Both requests are refused as from an observer, and no seat view follows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AKnockedOutHumanWhoObservesWritesNoMessages()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HAA", turnLimit: 3, waitsForObserver: true, prepare: state => KnockOutSeat(state, 1));
+        TestClient client = await harness.ConnectSeatedClientAsync(1);
+        await client.WaitForViewAsync(_ => true);
+        await client.SendAsync(new ObserveRequest(null));
+        await client.WaitForAsync<ObserverViewUpdate>(_ => true);
+        int views = client.Received.OfType<SeatViewUpdate>().Count();
+
+        await client.SendAsync(new CancelMessageRequest(1, new SeatId(2)));
+        RequestRejected cancel = await client.WaitForAsync<RequestRejected>(_ => true);
+        await client.SendAsync(new StageMessageRequest(1, new SeatId(2), "Hello."));
+        RequestRejected stage = await client.WaitForAsync<RequestRejected>(rejected => !ReferenceEquals(rejected, cancel));
+
+        Assert.Equal((RejectionReason.ObserveRefused, RejectionReason.ObserveRefused), (cancel.Reason, stage.Reason));
+        Assert.Equal(views, client.Received.OfType<SeatViewUpdate>().Count());
+    }
+
     /// <summary>A knocked-out human is refused while another human plays.</summary>
     /// <remarks>
     /// <para>Purpose: Observing needs no human to be playing.</para>

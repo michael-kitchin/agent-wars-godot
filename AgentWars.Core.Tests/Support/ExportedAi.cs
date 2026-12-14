@@ -14,12 +14,12 @@ internal static class ExportedAi
 {
     /// <summary>The shared reader for the <c>ExportedAi</c> folder.</summary>
     /// <remarks>
-    /// <para>Purpose: Keeps the folder name in one place and checks each file against the manifest.</para>
+    /// <para>Purpose: Keeps the folder name and the match names in one place.</para>
     /// <para>When to use: By the methods below.</para>
-    /// <para>Expected outcome: A reader for the folder beside the test assembly.</para>
+    /// <para>Expected outcome: A reader that parses each match once.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly GoldenFile Files = new("ExportedAi");
+    private static readonly ExportedStepReader Reader = new("ExportedAi", ["europe", "world", "islands", "with-human"]);
 
     /// <summary>The names of the four exported matches.</summary>
     /// <remarks>
@@ -28,28 +28,7 @@ internal static class ExportedAi
     /// <para>Expected outcome: <c>europe</c>, <c>world</c>, <c>islands</c> and <c>with-human</c>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static IReadOnlyList<string> MatchNames { get; } = ["europe", "world", "islands", "with-human"];
-
-    /// <summary>The parsed matches by name.</summary>
-    /// <remarks>
-    /// <para>Purpose: Parses each match once, because each holds thousands of rows.</para>
-    /// <para>When to use: By <see cref="Match"/>.</para>
-    /// <para>Expected outcome: One lazy value for each of the <see cref="MatchNames"/>.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static readonly ImmutableDictionary<string, Lazy<ExportedAiMatch>> Matches = MatchNames
-        .ToImmutableDictionary(name => name, name => new Lazy<ExportedAiMatch>(() => Parse(name), LazyThreadSafetyMode.ExecutionAndPublication), StringComparer.Ordinal);
-
-    /// <summary>The text lines of every prompt and reply, parsed once.</summary>
-    /// <remarks>
-    /// <para>Purpose: Holds each distinct line once, because the prompts of one match repeat most of their lines.</para>
-    /// <para>When to use: By <see cref="Text"/>.</para>
-    /// <para>Expected outcome: 13,816 lines, in file order.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static readonly Lazy<ImmutableArray<string>> Lines = new(
-        () => [.. Files.Read("lines").Select(entry => entry.Args.GetString() ?? string.Empty)],
-        LazyThreadSafetyMode.ExecutionAndPublication);
+    public static IReadOnlyList<string> MatchNames => Reader.MatchNames;
 
     /// <summary>Returns one parsed match.</summary>
     /// <remarks>
@@ -59,7 +38,7 @@ internal static class ExportedAi
     /// </remarks>
     /// <param name="name">One of the <see cref="MatchNames"/>.</param>
     /// <exception cref="KeyNotFoundException">The name is not an exported match.</exception>
-    public static ExportedAiMatch Match(string name) => Matches[name].Value;
+    public static ExportedAiMatch Match(string name) => Reader.Match(name);
 
     /// <summary>Joins a list of places in the line table into one text.</summary>
     /// <remarks>
@@ -69,35 +48,7 @@ internal static class ExportedAi
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="places">An array of places, or one place.</param>
-    public static string Text(JsonElement places) => places.ValueKind == JsonValueKind.Number
-        ? Lines.Value[places.GetInt32()]
-        : string.Join('\n', places.EnumerateArray().Select(place => Lines.Value[place.GetInt32()]));
-
-    /// <summary>Reads one match file and applies the changes of its steps.</summary>
-    /// <remarks>
-    /// <para>Purpose: Builds the tables before and after every step.</para>
-    /// <para>When to use: Once for each match, from <see cref="Matches"/>.</para>
-    /// <para>Expected outcome: The match with its steps in file order.</para>
-    /// <para>Exceptions: <see cref="InvalidDataException"/> when a change names a row that the table does not have.</para>
-    /// </remarks>
-    /// <param name="name">The match file name.</param>
-    private static ExportedAiMatch Parse(string name)
-    {
-        IReadOnlyList<GoldenCase> cases = Files.Read(name);
-        JsonElement first = cases[0].Args;
-        JsonElement setup = first.GetProperty("match");
-        AiTables tables = new(first.GetProperty("opening").EnumerateObject()
-            .ToImmutableDictionary(table => table.Name, table => table.Value.EnumerateArray().Select(row => row).ToImmutableArray(), StringComparer.Ordinal));
-        ImmutableArray<ExportedAiStep>.Builder steps = ImmutableArray.CreateBuilder<ExportedAiStep>();
-        foreach (GoldenCase entry in cases.Skip(1))
-        {
-            AiTables after = entry.Args.TryGetProperty("changes", out JsonElement changes) ? tables.Apply(changes, name) : tables;
-            steps.Add(new ExportedAiStep(name, entry.Args.GetProperty("step").GetString() ?? string.Empty, entry.Args, tables, after));
-            tables = after;
-        }
-
-        return new ExportedAiMatch(name, setup, steps.ToImmutable());
-    }
+    public static string Text(JsonElement places) => Reader.Text(places);
 }
 
 /// <summary>One exported match.</summary>

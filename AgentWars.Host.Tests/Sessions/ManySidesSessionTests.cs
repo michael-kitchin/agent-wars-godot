@@ -35,7 +35,7 @@ public sealed class ManySidesSessionTests
     {
         GameMap map = GameMapLoader.Load(PackFolder.Root(), "global");
         var calls = new FakeModelCalls((_, _, _) => Task.FromResult(FakeModelCalls.Text(Orders)));
-        await using var harness = new ModelSessionHarness(map, "HAAAAA", calls, turnLimit: 2);
+        await using var harness = new ModelSessionHarness(map, "HAAAAA", calls, new ModelSessionSetup { TurnLimit = 2 });
         TestClient client = await harness.ConnectSeatedClientAsync(1);
         await harness.WaitUntilAsync(() => calls.Calls >= 5);
 

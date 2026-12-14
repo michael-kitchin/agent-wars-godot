@@ -128,7 +128,7 @@ public static class StrategicTurn
             return result;
         }
 
-        (TurnFacts facts, TurnLossFacts loss) = TurnAftermath.Gather(ledger, resolving, merged, changes, active);
+        (TurnFacts facts, TurnLossFacts loss) = TurnAftermath.Gather(ledger, resolving, merged, changes, active, [.. resolving.Seats.Where(seat => seat.IsActive && extras.LedSeats.Contains(seat.Id)).Select(seat => seat.Id)]);
         return result with { State = TurnMemoryWrites.Write(reported, resolving.TurnNumber, loss, contacts), Facts = facts };
     }
 

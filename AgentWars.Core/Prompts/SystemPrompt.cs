@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.Briefings;
 using AgentWars.Core.CommanderTools;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
@@ -24,7 +25,8 @@ namespace AgentWars.Core.Prompts;
 /// <param name="ToolNames">The tools listed to the commander</param>
 /// <param name="StructuredOutputs">Whether the model is held to a JSON schema</param>
 /// <param name="HasBriefing">Whether the host writes the commander's briefing</param>
-public sealed record SystemPromptInput(CommanderView View, ImmutableArray<string> ToolNames, bool StructuredOutputs, bool HasBriefing);
+/// <param name="Messages">Whether the talk stage is on, which brings the wording about messages and agreements. False writes the wording of a match without them.</param>
+public sealed record SystemPromptInput(CommanderView View, ImmutableArray<string> ToolNames, bool StructuredOutputs, bool HasBriefing, bool Messages = false);
 
 /// <summary>The system prompt of a consultation.</summary>
 /// <remarks>
@@ -59,6 +61,7 @@ public static class SystemPrompt
         SeatBuildCapabilities capabilities = flags.ProductionEnabled ? SeatBuildCapabilities.Of(view.Map, state, view.Seat) : new SeatBuildCapabilities(false, false);
         double? share = own.IsActive ? view.Map.Profile.HomeLossShare : null;
         (ImmutableArray<HexCell> shared, string homeLines) = HomeLines(view.Codes, own, others, share is not null);
+        TalkGates talk = TalkGates.For(state, view.Seat, input.Messages);
         CoachingGates gates = new(view.Map.Profile.Rules, flags.PlanningEnabled, flags.OrdersEnabled, flags.MemoryEnabled, flags.ProductionEnabled, hasAir, hasNaval, !shared.IsEmpty)
         {
             IncludeScenarioWinPaths = true,
@@ -73,6 +76,7 @@ public static class SystemPrompt
             CanBuildNaval = capabilities.CanBuildNaval,
             CanBuildMissile = capabilities.CanBuildMissile,
             MercenariesAvailable = flags.ProductionEnabled,
+            Talk = talk,
         };
         string scenarioSystem = string.Join('\n', new[]
         {
@@ -85,13 +89,13 @@ public static class SystemPrompt
             sidesSeats,
             view.Units.Any(unit => unit.Owner.Seat is null),
             view.Units.Any(unit => unit.IsMercenary));
-        EnvelopeGates envelope = EnvelopeContract.GatesFor(flags, hasAir, hasNaval, hasMissile);
+        EnvelopeGates envelope = EnvelopeContract.GatesFor(flags, hasAir, hasNaval, hasMissile, talk.AgreementsEnabled);
         string submitMemory = flags.MemoryEnabled
             ? " Use optional \"memoryUpdates\" for memory writes/deletes (applied from JSON only; there are no memory_write or memory_delete tools)."
             : " When Memory tools are not listed above, omit \"memoryUpdates\" or use []; any entries are ignored.";
         string contract = AnswerFormatText.Contract(
             envelope,
-            new AnswerFormatClauses(ToolsText.MovementInstruction(flags, input.HasBriefing), submitMemory, ProductionSubmitText.Clause(flags.ProductionEnabled)),
+            new AnswerFormatClauses(ToolsText.MovementInstruction(flags, input.HasBriefing), submitMemory, ProductionSubmitText.Clause(flags.ProductionEnabled), talk.HoldFire),
             input.StructuredOutputs);
         string example = AnswerFormatText.Example(envelope);
         string guide = BriefingGuideText.Build(new BriefingGuideGates(input.HasBriefing, BriefingDistanceCaveat.Lines(state.Settings.FogOfWar), input.HasBriefing, flags.MemoryEnabled, hasAir, hasNaval, hasMissile));

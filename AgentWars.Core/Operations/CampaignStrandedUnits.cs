@@ -30,8 +30,7 @@ public static class CampaignStrandedUnits
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(objective);
-        SeatId? holder = CampaignObjectiveFlow.KnownCitiesFor(view, CampaignPactPartners.PartnersOf(view.State, view.Seat)).FirstOrDefault(city => city.Cell == objective.Target)?.Owner;
-        if (objective.Source == CampaignSource.Engine && CampaignPactPartners.HeldByPartner(view.State, view.Seat, holder))
+        if (objective.Source == CampaignSource.Engine && CampaignPactPartners.HeldByPartner(view, objective.Target))
         {
             return "engine target held by a pact partner";
         }

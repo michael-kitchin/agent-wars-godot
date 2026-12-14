@@ -24,10 +24,10 @@ internal static class MatchFileSettings
     /// <remarks>
     /// <para>Purpose: A program refuses a file that it would misread.</para>
     /// <para>When to use: When a file is created and when it is read.</para>
-    /// <para>Expected outcome: 3. Nothing loads older files yet, so there is no migration.</para>
+    /// <para>Expected outcome: 4. Nothing loads older files yet, so there is no migration.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const int FormatVersion = 3;
+    public const int FormatVersion = 4;
 
     /// <summary>The extension of a match file.</summary>
     /// <remarks>

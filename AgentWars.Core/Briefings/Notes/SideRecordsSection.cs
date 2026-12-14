@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Losses;
 using AgentWars.Core.Prompts;
 using AgentWars.Core.State;
+using AgentWars.Core.Talk;
 using AgentWars.Core.Text;
 
 namespace AgentWars.Core.Briefings.Notes;
@@ -36,11 +37,9 @@ public static class SideRecordsSection
     public static string? Build(CommanderView view, IEnumerable<BattleLossRow> battleRows)
     {
         ArgumentNullException.ThrowIfNull(view);
-        ImmutableArray<CombatRecordTurn> turns = TurnNoteHistory.CombatRecordTurns(view.State.Seats.First(seat => seat.Id == view.Seat).Memory.TurnNotes, view.State.TurnNumber, battleRows);
-        MatchSeat[] others = [.. view.State.Seats.Where(seat => seat.IsActive && seat.Id != view.Seat)];
-        SideCombatRecordSet? set = SideCombatRecords.Build(Owner.Of(view.Seat), others.Select(seat => Owner.Of(seat.Id)), turns);
         MatchSeat reader = view.State.Seats.First(seat => seat.Id == view.Seat);
-        string? hold = HoldText(view, reader, set);
+        SideCombatRecordSet? set = Records(view, battleRows);
+        string? hold = HoldText(view, set);
         if (set is null)
         {
             return hold is null ? null : $"{HeadingText.TopLevel(SideSectionHeadings.SideRecords)}\n\n{hold}";
@@ -75,19 +74,37 @@ public static class SideRecordsSection
         return string.Join("\n\n", parts);
     }
 
-    /// <summary>Writes the paragraph about the sides whose automatic fire the reader holds.</summary>
+    /// <summary>Builds the combat records of the other active sides, counted from the seat's turn notes.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's buildHoldAutomaticFireAgainstText for a strategic consultation: the list, and a line for each listed side whose ranged, air or missile attacks destroyed units since it was listed.</para>
-    /// <para>When to use: By Build.</para>
-    /// <para>Expected outcome: The paragraph, or null when the reader holds fire against no side.</para>
+    /// <para>Purpose: Ports <c>buildSideCombatRecords</c> as the prompt reads it.</para>
+    /// <para>When to use: By this section and by the Messages section.</para>
+    /// <para>Expected outcome: The records of the other active sides, or null when no turn has resolved.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="view">The seat's view.</param>
-    /// <param name="reader">The seat that reads.</param>
-    /// <param name="set">The records, or null when there are no turns.</param>
-    private static string? HoldText(CommanderView view, MatchSeat reader, SideCombatRecordSet? set)
+    /// <param name="battleRows">The losses of the seat's battles, in turn order.</param>
+    public static SideCombatRecordSet? Records(CommanderView view, IEnumerable<BattleLossRow> battleRows)
     {
-        List<(MatchSeat Seat, int? Struck)> listed = [];
+        ArgumentNullException.ThrowIfNull(view);
+        ImmutableArray<CombatRecordTurn> turns = TurnNoteHistory.CombatRecordTurns(view.State.Seats.First(seat => seat.Id == view.Seat).Memory.TurnNotes, view.State.TurnNumber, battleRows);
+        MatchSeat[] others = [.. view.State.Seats.Where(seat => seat.IsActive && seat.Id != view.Seat)];
+        return SideCombatRecords.Build(Owner.Of(view.Seat), others.Select(seat => Owner.Of(seat.Id)), turns);
+    }
+
+    /// <summary>Writes the text of the sides that the seat holds automatic fire against.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>readHoldAutomaticFireAgainstText</c>, for a turn.</para>
+    /// <para>When to use: By this section and by the Messages section.</para>
+    /// <para>Expected outcome: The text, or null when the list is empty.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="set">The combat records, or null.</param>
+    public static string? HoldText(CommanderView view, SideCombatRecordSet? set)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        MatchSeat reader = view.State.Seats.First(seat => seat.Id == view.Seat);
+        List<HoldFireSide> listed = [];
         foreach (MatchSeat seat in view.State.Seats.Where(seat => seat.Id != view.Seat))
         {
             if (reader.Memory.SparedSides.IsDefaultOrEmpty || reader.Memory.SparedSides.FirstOrDefault(spared => spared.Side == seat.Id) is not { } spared)
@@ -96,20 +113,10 @@ public static class SideRecordsSection
             }
 
             int? struck = set?.Records.FirstOrDefault(record => record.Side == Owner.Of(seat.Id))?.LatestTurnStruckYou;
-            listed.Add((seat, struck is { } turn && turn >= spared.ListedTurn ? turn : null));
+            listed.Add(new HoldFireSide(seat.Home.DisplayName, seat.Code.ToString(), struck is { } turn && turn >= spared.ListedTurn ? turn : null));
         }
 
-        if (listed.Count == 0)
-        {
-            return null;
-        }
-
-        string Name(MatchSeat seat) => $"{seat.Home.DisplayName} ({seat.Code})";
-        return string.Join('\n',
-        [
-            $"Holding automatic fire: your units do not fire on their own at {string.Join(", ", listed.Select(row => Name(row.Seat)))}. They still return fire, and an attack you order against a listed side still fires. Change the list with \"holdAutomaticFireAgainst\" in your orders reply.",
-            .. listed.Where(row => row.Struck is not null).Select(row => $"{Name(row.Seat)} is on this list, and the game's record shows its ranged, air, or missile attacks destroyed units of yours since you listed it, last on turn {row.Struck}."),
-        ]);
+        return HoldFireText.Build(listed);
     }
 
     /// <summary>Writes the record of one side.</summary>

@@ -86,11 +86,10 @@ public static class OperationTurnFlow
         OperationOffer offer = own.Memory.OperationOffer;
         bool launchedThisTick = false;
         PostureSettings settings = PostureSettings.ForSeat(own);
-        ImmutableArray<CampaignCity> cities = CampaignObjectiveFlow.KnownCitiesFor(view, ImmutableHashSet<SeatId>.Empty);
         bool MayLaunch(OperationCandidate candidate) => OperationRules.EngineMayLaunch(
             candidate,
             settings.EngineLaunchMaxDefenders,
-            CampaignPactPartners.HeldByPartner(state, seat, cities.FirstOrDefault(city => city.Cell == candidate.Objective)?.Owner));
+            CampaignPactPartners.HeldByPartner(view, candidate.Objective));
         while (true)
         {
             ImmutableArray<OperationCandidate> candidates = OperationCandidates.ForSeat(new OperationCandidateRequest { View = view, Active = [.. kept], WithheldIds = withheld });

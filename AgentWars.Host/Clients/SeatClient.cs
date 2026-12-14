@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Orders;
@@ -129,6 +130,40 @@ public sealed class SeatClient : IAsyncDisposable
     /// </remarks>
     /// <param name="turnNumber">The turn.</param>
     public Task UnreadyAsync(int turnNumber) => SendAsync(new UnreadyRequest(turnNumber));
+
+    /// <summary>Writes a message that goes out when the turn resolves.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player's message to one side, or to Public.</para>
+    /// <para>When to use: While planning. A message to the same recipient replaces the earlier one.</para>
+    /// <para>Expected outcome: A view, or a refusal that names the reason.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn.</param>
+    /// <param name="to">The recipient, or null for Public.</param>
+    /// <param name="text">The text.</param>
+    public Task StageMessageAsync(int turnNumber, SeatId? to, string text) => SendAsync(new StageMessageRequest(turnNumber, to, text));
+
+    /// <summary>Takes back a message that has not gone out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the player change their mind.</para>
+    /// <para>When to use: While planning.</para>
+    /// <para>Expected outcome: A view. Nothing changes when there is no such message.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn.</param>
+    /// <param name="to">The recipient, or null for Public.</param>
+    public Task CancelMessageAsync(int turnNumber, SeatId? to) => SendAsync(new CancelMessageRequest(turnNumber, to));
+
+    /// <summary>Changes the options for messages and agreements.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host seat turn AI messages on or off and set each allowance for agreements, during the match.</para>
+    /// <para>When to use: Only from the client that holds the host seat, which a view says with its flag for changing options.</para>
+    /// <para>Expected outcome: Every client gets a new view, or the request is refused as not from the host seat or as invalid options.</para>
+    /// <para>Exceptions: An object disposed exception when the client has been disposed.</para>
+    /// </remarks>
+    /// <param name="aiMessages">Whether AI commanders talk to each other.</param>
+    /// <param name="agreements">The allowance for each kind of agreement.</param>
+    public Task ChangeOptionsAsync(bool aiMessages, AgreementOptions agreements) => SendAsync(new ChangeOptionsRequest(aiMessages, agreements));
 
     /// <summary>Stops reading and closes the connection.</summary>
     /// <remarks>

@@ -125,6 +125,27 @@ public sealed class SeatClientTests(MapFixture maps) : IClassFixture<MapFixture>
         Assert.False(finished.IsObserving);
     }
 
+    /// <summary>Messages are passed on at once, and a view that waits is not released by them.</summary>
+    /// <remarks>
+    /// <para>Purpose: The history of messages is apart from the views, so a screen must get it without waiting for a playback.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: An update with the restart mark and the lines, while a view still waits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void MessagesArePassedOnAtOnceAndDoNotReleaseAViewThatWaits()
+    {
+        var pairing = new UpdatePairing();
+        pairing.Accept(ViewOf(1));
+        Assert.Null(pairing.Accept(ViewOf(2)));
+
+        MessagesArrived arrived = Assert.IsType<MessagesArrived>(pairing.Accept(new MessagesUpdate(true, [new MessageLine(new SeatId(2), null, "Hello.", 1)])));
+
+        Assert.True(arrived.IsRestart);
+        Assert.Equal(["Hello."], arrived.Messages.Select(line => line.Text));
+        Assert.Equal(2, Assert.IsType<ViewArrived>(pairing.Accept(new TurnPlayed(new TurnPlayback(1)))).View.TurnNumber);
+    }
+
     /// <summary>The viewer comes from the message, not from the last request.</summary>
     /// <remarks>
     /// <para>Purpose: The host may put an observer back to every side.</para>
@@ -163,6 +184,28 @@ public sealed class SeatClientTests(MapFixture maps) : IClassFixture<MapFixture>
 
         Assert.Null(first.Playback);
         Assert.Equal(1, second.Playback?.TurnNumber);
+    }
+
+    /// <summary>The client of the host seat changes the options and sees the flag and the new settings in its views.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the client's request, the flag on its view and the refusal for a client that is not the host seat, over a real session.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The first view says the client may change the options, and the view after the change shows AI messages off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheClientOfTheHostSeatChangesTheOptions()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HA", turnLimit: 3, hostSeat: 1);
+        await using var client = new SeatClient(await harness.ConnectAsync());
+        await client.ClaimAsync(new SeatId(1));
+        ViewArrived first = await NextViewAsync(client, _ => true);
+
+        await client.ChangeOptionsAsync(false, AgentWars.Core.Diplomacy.AgreementOptions.Default);
+        ViewArrived changed = await NextViewAsync(client, view => !view.View.Settings.Diplomacy.AiMessages);
+
+        Assert.True(first.CanChangeOptions);
+        Assert.True(changed.CanChangeOptions);
     }
 
     /// <summary>Polls a client for the next view that satisfies a condition.</summary>

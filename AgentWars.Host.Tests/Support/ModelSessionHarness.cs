@@ -45,7 +45,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     /// <para>Expected outcome: The topology that the session listens on.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly InProcessTopology _topology = new();
+    private readonly ITestTopology _topology;
 
     /// <summary>Builds the match and the session, and starts running it.</summary>
     /// <remarks>
@@ -57,21 +57,21 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     /// <param name="map">The map to play on.</param>
     /// <param name="seatCode">One letter for each seat, as <see cref="SessionTestHarness"/> reads it. A match without a human seat waits for an observer, as the client's own matches do.</param>
     /// <param name="calls">The fake service that answers the model.</param>
-    /// <param name="turnLimit">The number of turns after which the match ends.</param>
-    /// <param name="prepare">Changes the opening state, or none to keep it.</param>
-    /// <param name="mode">When the model seats are consulted.</param>
-    public ModelSessionHarness(GameMap map, string seatCode, FakeModelCalls calls, int turnLimit = 3, Func<MatchState, MatchState>? prepare = null, ConsultMode mode = ConsultMode.EveryTurn)
+    /// <param name="setup">What differs from the usual session, or none to keep the defaults.</param>
+    public ModelSessionHarness(GameMap map, string seatCode, FakeModelCalls calls, ModelSessionSetup? setup = null)
     {
+        ModelSessionSetup chosen = setup ?? new ModelSessionSetup();
+        _topology = chosen.Topology ?? new InProcessTopology();
         Seats = SessionTestHarness.SeatsFor(seatCode);
         var random = new SeededRandomSources();
         MatchState opening = new HostedMatch(map, Seats, 1, random).State;
-        Match = new HostedMatch(map, prepare?.Invoke(opening) ?? opening, random);
-        var settings = new ConsultSettings();
+        Match = new HostedMatch(map, chosen.Prepare?.Invoke(opening) ?? opening, random);
+        var settings = new ConsultSettings(Messages: chosen.Messages);
         var model = new SeatModel(new ApiKey("test-key-not-real"), "test/model", null, ProviderSort.Throughput);
-        Dictionary<SeatId, ModelSeat> led = Seats.Seats.Where(seat => seat.Kind == SeatKind.Ai)
-            .ToDictionary(seat => seat.Id, _ => new ModelSeat(new ModelCommander(calls, model, settings), mode));
+        Dictionary<SeatId, ModelSeat> led = Seats.Seats.Where(seat => seat.Kind == SeatKind.Ai && (chosen.LedSeats is null || chosen.LedSeats.Contains(seat.Id.Number)))
+            .ToDictionary(seat => seat.Id, _ => new ModelSeat(new ModelCommander(calls, model, settings), chosen.Mode));
         var pool = new CommanderPool(new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromSeconds(20));
-        Session = new HostSession(Seats, new SessionOptions(turnLimit, led, Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)), pool, Match, Store);
+        Session = new HostSession(Seats, new SessionOptions(chosen.TurnLimit, led, Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)) { Time = chosen.Time ?? TimeProvider.System, HostSeat = chosen.HostSeat is { } host ? new SeatId(host) : null }, pool, Match, Store);
         _topology.Start(Session, Token);
         _stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_stop.Token));

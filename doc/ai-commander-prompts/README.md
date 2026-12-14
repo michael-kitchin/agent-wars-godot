@@ -17,7 +17,7 @@ They record two things:
 
 1. **The engine is first authority for facts.** A range, a cap, a phase order or a legality rule that can be read from a symbol in `AgentWars.Core` is taken from that symbol.
 2. **The prompt builders are first authority for wording.** `ConsultPrompt.Build` writes the three messages of a consultation. `SystemPrompt.Build` writes the system message. `BriefingFormatter.Format` writes the Commander's Briefing. The sections after the briefing are written by the section builders that `ConsultPrompt` calls.
-3. **The reference is the parity target.** Until the core passes its parity gate, the text must equal what the reference at tag `v3.10.3` writes. `ConsultPromptTests` compares all three messages of the 140 consultations in `reference/ai-rules/` character by character.
+3. **The reference is the parity target.** Until the core passes its parity gate, the text must equal what the reference at tag `v3.10.3` writes. `ConsultPromptTests` compares all three messages of the 140 consultations in `reference/ai-rules/` character by character. `ExportedTalkSystemPromptTests` and `ExportedTalkSituationTests` do the same for the 106 consultations in `reference/talk-rules/`, which have messages on.
 4. **These documents describe that emission.** A sentence here is evidence of what the model is told only as far as it matches the builders.
 5. The two example documents are reading copies. They are taken from the scripted matches of the reference's exporter, not from a recorded match, and neither is a contract.
 
@@ -30,10 +30,11 @@ They record two things:
 | See a section, a column or a coaching bullet | [strategic-prompt.md](strategic-prompt.md) |
 | See how a configuration, roster or scenario changes the prompt | [variants.md](variants.md) |
 | Follow the requests of a consultation: tool rounds, the repair, the retries and the outcome | [consultation-flow.md](consultation-flow.md) |
+| See the diplomacy call that comes before the orders: its two texts and its reply | [talk-prompt.md](talk-prompt.md) |
 | Read one full strategic situation message | [example-strategic-prompt.md](example-strategic-prompt.md) |
 | Read one strategic reply | [example-strategic-response.md](example-strategic-response.md) |
 
-Reading order for a first pass: this file, the information and decision model, the assembly contract, the strategic prompt, the variants, then the consultation flow. The examples show one full emission.
+Reading order for a first pass: this file, the information and decision model, the assembly contract, the strategic prompt, the variants, the consultation flow, then the talk prompt. The examples show one full emission.
 
 Two rules the builders enforce:
 
@@ -47,15 +48,13 @@ Two rules the builders enforce:
 - [strategic-prompt.md](strategic-prompt.md): the system message and the situation message section by section.
 - [variants.md](variants.md): fog, tool groups, tool calling, roster composition, scenario, game size and message form.
 - [consultation-flow.md](consultation-flow.md): the order of the requests, the limits, the repair, the retries and what each outcome leaves behind.
+- [talk-prompt.md](talk-prompt.md): the diplomacy call before the orders: system text, situation text and reply.
 - [example-strategic-prompt.md](example-strategic-prompt.md): one strategic consultation, formatted for reading.
 - [example-strategic-response.md](example-strategic-response.md): one strategic reply, formatted for reading.
 
 ## 5. Not Covered Yet
 
-The reference package also has documents for two kinds of prompt that the port does not have yet:
-
-- **Battle prompts** come with the tactical battles, in G3.7.
-- **Message and diplomacy prompts** come with side messages and agreements, in G3.6. Until then a match runs with messages off, so the situation message holds Broadcasts and Side Records and no Messages section.
+The reference package also has documents for battle prompts. They come with the tactical battles, in G3.7, and the talk call has no battle form until then either.
 
 Read the reference copies at tag `v3.10.3` in `doc/ai-commander-prompts/` of the reference repository for those parts.
 

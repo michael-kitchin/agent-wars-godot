@@ -128,7 +128,7 @@ public sealed class ExportedAiTurnTests
     /// <param name="names">The seat names.</param>
     /// <param name="step">The turn step.</param>
     /// <param name="gather">The step that holds the orders.</param>
-    private static (List<string> Differences, TurnResult Result, MatchState Before) Play(GameMap map, MatchState start, string[] names, ExportedAiStep step, ExportedAiStep gather, bool ledSeats)
+    internal static (List<string> Differences, TurnResult Result, MatchState Before) Play(GameMap map, MatchState start, string[] names, ExportedAiStep step, ExportedAiStep gather, bool ledSeats)
     {
         string label = $"{step.Match} turn {step.Json.GetProperty("turn").GetInt32()}";
         MatchState state = AiStates.Build(map, start, names, step.Before);
@@ -183,17 +183,33 @@ public sealed class ExportedAiTurnTests
         foreach (JsonElement row in gather.Json.GetProperty("orders").EnumerateArray())
         {
             SeatId seat = CombatStates.OwnerOf(state, names, row[0].GetString()).Seat ?? throw new InvalidDataException("A gather names a seat.");
-            (state, OrderSet complete) = TurnOrders.Gather(map, state, seat, AiOrderSets.StoredPlan(ExportedAi.Match(step.Match), turn, row[0].GetString() ?? string.Empty));
+            (state, OrderSet complete) = TurnOrders.Gather(map, state, seat, AiOrderSets.StoredPlan(MatchOf(step.Match), turn, row[0].GetString() ?? string.Empty));
             orders[seat] = complete;
+        }
+
+        bool talk = ExportedTalk.MatchNames.Contains(step.Match);
+        if (talk)
+        {
+            state = AiDiplomacyStates.With(map, state, names, step.Before);
         }
 
         HashSet<SeatId> led = [.. state.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => seat.Id)];
         TurnResult result = StrategicTurn.Resolve(state, map, orders, random, led);
-        List<string> differences = AiComparison.Differences(label, map, result.State, names, step.After, AiComparison.LedTurnTables);
+        List<string> differences = AiComparison.Differences(label, map, result.State, names, step.After, talk ? [.. AiComparison.LedTurnTables, .. AiDiplomacyStates.Tables] : AiComparison.LedTurnTables);
         differences.AddRange(FactDifferences(label, state, names, result.Facts, step.Json.GetProperty("facts")));
         differences.AddRange(DrawDifferences(label, random, step.Json.GetProperty("draws")));
         return (differences, result, state);
     }
+
+    /// <summary>Finds an exported match of either folder by its name.</summary>
+    /// <remarks>
+    /// <para>Purpose: The turn replay serves the matches of <c>ai-rules</c> and of <c>talk-rules</c>, whose names do not overlap.</para>
+    /// <para>When to use: When a step names its match.</para>
+    /// <para>Expected outcome: The match of the talk folder when it has the name, else the match of the commander folder.</para>
+    /// <para>Exceptions: <see cref="KeyNotFoundException"/> for a name that neither folder has.</para>
+    /// </remarks>
+    /// <param name="name">The match name.</param>
+    private static ExportedAiMatch MatchOf(string name) => ExportedTalk.MatchNames.Contains(name) ? ExportedTalk.Match(name) : ExportedAi.Match(name);
 
     /// <summary>Lists the hire orders in the order the reference stored them.</summary>
     /// <remarks>

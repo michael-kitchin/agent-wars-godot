@@ -53,7 +53,7 @@ public static class ReplyOrders
         run.CheckRanged(reasons);
         run.Ferries(reasons);
         reasons.AddRange(ReplyApplication.ApplyMemoryAndTarget(workspace, reply, gates));
-        ReplyApplication.MarkDone(workspace, reply);
+        ReplyApplication.MarkDone(workspace, reply, gates.SeenMessageIds);
         run.AirDrops(reasons);
         return run.Outcome(reasons, choices.StoredSubscriptions);
     }

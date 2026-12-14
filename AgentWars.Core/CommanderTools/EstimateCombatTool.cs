@@ -295,7 +295,7 @@ public static class EstimateCombatTool
     {
         CommanderView view = field.Workspace.View;
         Owner? controller = view.KnownController(field.Target) is { Seat: not null } known ? known : null;
-        Owner? defending = defender is { Seat: not null } own ? own : controller;
+        Owner? defending = defender ?? controller;
         if (defending is null || defending.Value.Seat == field.Workspace.Seat)
         {
             return 0;

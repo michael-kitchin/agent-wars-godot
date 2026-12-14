@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Consultations;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Memories;
+using AgentWars.Core.State;
 
 namespace AgentWars.Core.Replies;
 
@@ -23,11 +25,12 @@ internal static class ConsultationMarks
     /// <param name="workspace">The consultation's workspace.</param>
     /// <param name="strategy">The strategy text of the reply, or null to leave the turn's note as it is.</param>
     /// <param name="propaganda">The broadcast of the reply.</param>
-    public static bool Mark(ConsultWorkspace workspace, string? strategy, string propaganda)
+    /// <param name="seen">The numbers of the messages that the situation showed as new, or the default value for none.</param>
+    public static bool Mark(ConsultWorkspace workspace, string? strategy, string propaganda, ImmutableArray<int> seen = default)
     {
         int turn = workspace.View.State.TurnNumber;
         string body = ReplyReader.CleanPropaganda(propaganda);
-        return workspace.TryApply(state => state.WithSeat(workspace.Seat, seat => seat with
+        return workspace.TryApply(state => WithSeen(state.WithSeat(workspace.Seat, seat => seat with
         {
             Memory = seat.Memory with
             {
@@ -37,8 +40,20 @@ internal static class ConsultationMarks
                 TurnNotes = strategy is null ? seat.Memory.TurnNotes : WithStrategy(seat.Memory.TurnNotes, turn, strategy),
                 Broadcasts = body.Length == 0 ? seat.Memory.Broadcasts : WithBroadcast(seat.Memory.Broadcasts, turn, body),
             },
-        }));
+        }), seen));
     }
+
+    /// <summary>Marks the messages that the situation showed as seen.</summary>
+    /// <remarks>
+    /// <para>Purpose: A message that the commander was shown stops being new.</para>
+    /// <para>When to use: By <see cref="Mark"/>.</para>
+    /// <para>Expected outcome: The state with those messages seen. With none, the same state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
+    /// <param name="seen">The numbers of the messages, or the default value for none.</param>
+    private static MatchState WithSeen(MatchState state, ImmutableArray<int> seen) =>
+        seen.IsDefaultOrEmpty ? state : state with { Diplomacy = MessageRules.MarkSeen(state.Diplomacy, seen) };
 
     /// <summary>Stores the strategy text in the note of one turn.</summary>
     /// <remarks>

@@ -108,7 +108,7 @@ Each client plays only its own seat's playback, and nobody waits for another cli
 
 ## Known Deviations
 
-- **Sight lines** are left out of live matches. The reference draws them for observers of matches with that option, and the host has no match options yet. How a replay draws them differently is in [replay-panel.md](replay-panel.md).
+- **Sight lines** are left out of live matches. The reference draws them for observers of matches with that option, and the host has no such option yet. How a replay draws them differently is in [replay-panel.md](replay-panel.md).
 - **Hexes lost without a fight** are not marked in live matches, because the host does not name them. The reference marks them in the melee combat stage (`controlLossLightningHexes`), and so does a replay.
 - **The turn-update toast,** the Reports tab entry and the sentence about unseen combat come with the console and panels work (G4.2).
 - **A unit that leaves sight** during playback is covered by tests of the timeline. Nobody has watched one on the screen yet.

@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Briefings;
 using AgentWars.Core.Campaigns;
+using AgentWars.Core.Diplomacy;
+using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Operations;
@@ -90,6 +92,29 @@ internal sealed record LiftArrangement(GameMap Map, MatchState State, SeatId Sea
                 },
             }),
         };
+
+    /// <summary>Gives the seat a pact with the enemy whose city only counts as theirs because it lies in their home.</summary>
+    /// <remarks>
+    /// <para>Purpose: The engine must spare the home of a pact partner, also when the seat has never seen who holds the city.</para>
+    /// <para>When to use: In the cases about pact partners.</para>
+    /// <para>Expected outcome: An active non-aggression agreement from turn 1 to 20, fog of war, and a city that nobody controls and that is the one hex the seat has not explored.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LiftArrangement WithPactOverUnseenCity()
+    {
+        var pact = new SideAgreement(1, Seat, Enemy, AgreementKind.NonAggression, 1, 20) { Status = AgreementStatus.Active, Intent = AgreementIntent.Keep };
+        ImmutableSortedDictionary<HexCell, HexIntel> explored = Map.Hexes.Keys.Where(cell => cell != City).ToImmutableSortedDictionary(cell => cell, _ => new HexIntel(false, 1));
+        MatchState unseen = State with
+        {
+            Settings = State.Settings with { FogOfWar = true },
+            Control = State.Control.Remove(City),
+            Diplomacy = State.Diplomacy with { Agreements = [pact] },
+        };
+
+        // A seat knows the printed counts of a hex that it has not explored, so the city must be on the map too.
+        GameMap printed = Map with { Hexes = Map.Hexes.SetItem(City, Map.Hexes[City] with { Infrastructure = State.Infrastructure[City] }) };
+        return this with { Map = printed, State = unseen.WithSeat(Seat, seat => seat with { Intel = seat.Intel with { Hexes = explored } }) };
+    }
 
     /// <summary>Puts infantry of the other seat on a hex.</summary>
     /// <remarks>

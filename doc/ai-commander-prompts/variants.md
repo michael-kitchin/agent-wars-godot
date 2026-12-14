@@ -1,6 +1,6 @@
 # Prompt Variants
 
-How the prompt of a strategic consultation changes with the match and the commander. Every variant below is a gate that the assembler already computes, and every one is covered by the 140 exported consultations unless noted. [assembly-contract.md](assembly-contract.md) gives the fixed skeleton.
+How the prompt of a strategic consultation changes with the match and the commander. Every variant below is a gate that the assembler already computes, and every one is covered by the 140 exported consultations with messages off, or the 106 with messages on, unless noted. [assembly-contract.md](assembly-contract.md) gives the fixed skeleton.
 
 ## 1. Tool Groups and Tool Calling
 
@@ -43,6 +43,12 @@ The game size sets the unit caps that the production rules quote (`UnitCaps`). T
 - **Structured output.** `ConsultSettings.StructuredOutputs` is true when the model's reply is held to the JSON schema. Without it the system message tells the model `Submit your final JSON only`.
 - **Tool-limit warning.** One consultation after a commander ran out of tool rounds, the situation carries a warning, and then the mark is cleared.
 
-## 7. Messages Off
+## 7. Messages Off, One Human and Several
 
-A match with no side messages has no `# Messages` section. `## Side Records` takes its place, and it holds the held-fire paragraph when the seat holds fire against a side. Side messages and agreements come with G3.6, and battle prompts with G3.7. Until then the prompt of a commander in a battle is not written.
+The match options and the humans still playing decide whom a commander may exchange messages with (`DiplomacyGates.Mode`):
+
+- **AI messages on.** The `## Messages` section covers every other side.
+- **AI messages off, with an active human.** The section holds only the threads with the humans, offers no agreement, and its intro names them: "the only side you exchange messages with" for exactly one, "the only sides" for several. [talk-prompt.md](talk-prompt.md) has the same difference in the talk call. The wording for several is the port's own, and no exported prompt covers it.
+- **AI messages off, with no active human.** There is no `## Messages` section and no rule about messages. `## Side Records` takes its place, with the held-fire paragraph when the seat holds fire against a side. `ConsultSettings.Messages` set to false gives the same prompt, and only tests set it.
+
+Battle prompts come with G3.7. Until then the prompt of a commander in a battle is not written.

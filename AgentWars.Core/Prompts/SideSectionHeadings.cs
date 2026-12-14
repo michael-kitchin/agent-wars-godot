@@ -18,6 +18,15 @@ public static class SideSectionHeadings
     /// </remarks>
     public const string SideRecords = "Side Records";
 
+    /// <summary>The title of the section that shows the messages, stances and agreements of a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the section for the rule texts that point to it.</para>
+    /// <para>When to use: By the hold fire paragraph while messages are on.</para>
+    /// <para>Expected outcome: The reference's title.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string Messages = "Messages";
+
     /// <summary>The title <c>Broadcasts</c>.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the heading text in one place, because prompts and tests name it.</para>

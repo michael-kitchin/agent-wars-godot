@@ -1,6 +1,6 @@
 # Multiplayer
 
-*Version 1.0, December 2026. Design intent for the Godot port. The host plays the real match for human and AI seats, with Ready that can be taken back, reclaimed seats, edits, views that hold only what a seat may know, and seats that are knocked out, for two to six seats on any map, in one process or across several. Movement, standing orders, fog, control, production, fortifications, credits, mercenaries, combat, air power and weather are built, with every kind of order in one order set, and units fight. Cargo slot edits and boarding orders for every seat, and Neutral's transports, are built, and a model can lead an AI seat. Messages, agreements and tactical battles are not. Everything else here is design intent.*
+*Version 1.0, December 2026. Design intent for the Godot port. The host plays the real match for human and AI seats, with Ready that can be taken back, reclaimed seats, edits, views that hold only what a seat may know, and seats that are knocked out, for two to six seats on any map, in one process or across several. Movement, standing orders, fog, control, production, fortifications, credits, mercenaries, combat, air power and weather are built, with every kind of order in one order set, and units fight. Cargo slot edits and boarding orders for every seat, and Neutral's transports, are built, and a model can lead an AI seat. Messages, stances and agreements are built, with Public and direct messages between any seats. Tactical battles are not. Everything else here is design intent.*
 
 Multiplayer is designed in from the start of the port, not added later. This document says what a match with more than one human looks like, which reference rules change, and which questions must be answered before the code that depends on them. The host, seat and protocol design it rests on is in [architecture-v1.md](architecture-v1.md).
 
@@ -204,7 +204,7 @@ A seat that is knocked out this turn still gets this turn's report.
 - **A model thinks while the humans plan, and only its own seat's part comes back.** Humans edit and Ready meanwhile, and the turn waits for the consultation to settle or time out (675 seconds). The result never overwrites an edit that a human made. A bad row of a model's reply is dropped when the reply is read. What a failed, timed-out or skipped consultation leaves behind is in [hybrid-ai.md](hybrid-ai.md), What Comes Back. No view or message holds a commander's memory, strategy, prompt or key.
 - **Edits change the state at once and are refused while the seat is Ready.** Ready commits a plan, and the player takes it back first. An edit is answered to its own seat. A queue edit may apply in part: the entries that can't be built are skipped, and the seat gets the reason for the first one and then its new view. Only a dismissal can change what other seats may see, so only it sends them a new view. An edit for another turn is refused as a stale turn.
 - **A seat that is out is not waited for.** The turn does not wait for it, its commander is not consulted, its edits are refused, and a Ready from it commits nothing. It still gets its view and the final view.
-- **Every hosted match has the same starting settings.** It is small, has fog on, has all four bonuses low (the reference's Default level), starts in January, and ends when one side is left or the turn limit passes. The host takes no match options yet. Choosing them comes with the client.
+- **Every hosted match has the same starting settings.** It has the Default size (medium, which doubles the unit caps of Small), has fog on, has all four bonuses low (the reference's Default level), starts in January, and ends when one side is left or the turn limit passes. The only match options so far are those for messages and agreements, which Match Options and Commanders describes. Choosing the rest comes with the client.
 
 ### Boarding and Going Ashore
 
@@ -237,12 +237,18 @@ Going ashore by a move is the one rule where what a seat may do depends on its k
 
 ### Messages
 
-In the reference, the human sees only their own messages with fog on and every message with fog off, and each AI commander sees only its own. **Decided (December 11, 2026):** humans get two kinds of message.
+In the reference, the human reads every message between every side, with fog on or off, and each AI commander sees only its own. **Decided (December 11, 2026):** humans get two kinds of message.
 
 - **Public:** one channel shared by every human seat. AI commanders never see it.
 - **Direct:** a message to one other human or to one AI commander. Only the sender and the recipient see it.
 
-Each human sees only Public and their own direct messages, with fog on or off. AI commanders still see only their own messages. Human messages use the same chat panel, the same length limit and the same delivery rule as messages to commanders: delivered when the sender's turn commits. The lobby has its own chat, which doesn't carry over into the match.
+Each human sees only Public and their own direct messages, with fog on or off. The host sends them in a separate `messages` update, once: a whole history when a player first holds a seat, and then only new lines. AI commanders still see only their own messages. The lobby has its own chat, which doesn't carry over into the match.
+
+**When a message goes out.** Human messages use the same chat panel, length limit and delivery rule as messages to commanders. **Decided (December 14, 2026):** a message is delivered when the turn resolves, not when the sender presses Ready. Until then the sender can change or cancel it, after taking Ready back. The messages of a seat that is not Ready wait for the next turn.
+
+**What a human sees of agreements.** **Decided (December 14, 2026):** a human sees, during the match, the agreements that AI commanders recorded with that human's own side: the commander, the kind, the turns and the state, and never the terms or the reasons. In the reference the charts show the one human every agreement.
+
+[commander-messages.md](commander-messages.md) has the rules as built, and the reason for each difference from the reference.
 
 ### Charts, Relationship Graph and Replay
 
@@ -271,6 +277,10 @@ Battles are offered after resolution, one at a time. While one is fought, the ot
 
 Only the host seat changes match options and AI commander settings, as the single human does today. On a dedicated host they come from its settings file instead. Every client can see the options.
 
+**The options for messages and agreements.** A match starts with eight (`DiplomacySettings`): AI-to-AI messages (on by default), one allowance for each of the five agreement kinds (Default, which is `limited`), Knocked-out players can message (off) and Reveal direct messages after the match (off). The console sets them with `--ai-messages`, `--agreements`, `--knocked-out-messages` and `--reveal-direct`, and they are stored in the match file.
+
+**Changing them during a match.** Decided December 14, 2026: the host seat can change six of them with one `changeOptions` request, AI-to-AI messages and the five allowances. The other two are fixed when the match starts, and the request cannot carry them. The host seat is the first human seat, and it may send the request whether it is Ready or knocked out, and also while it observes. While that seat is vacant nobody can, and a match with no human has no host seat. A change closes the agreements that a lowered allowance no longer permits, and results that arrive later, such as a round of talks that was out, follow the options in force then.
+
 ### Save and Load
 
 Only the host saves. In a match hosted from a player's game, the host seat saves. A dedicated host saves by itself, and no client can ask it to. A save holds every seat's units, orders and messages, so it is never sent to a client. Decided December 12, 2026: this holds for the first release, and letting other players ask the host to save waits until playtesters want it.
@@ -291,11 +301,11 @@ The first is Knocked-out players see:
 The second is Knocked-out players can message:
 
 - **Off** (the default): they can read their messages but not send any.
-- **On:** they can still send Public and direct messages. The messages are delivered when the turn resolves, because a knocked-out seat no longer commits a turn.
+- **On:** while another human is still in the match, even a vacant seat, they can send Public and direct messages to other humans, and an active human can write to them. They and the AI commanders cannot write to each other, because a commander is never offered a side that is out as a recipient. Their messages are delivered each time a turn resolves, even when their client has dropped, because a knocked-out seat no longer commits a turn. They can change a message until then.
 
 Neither option opens other people's direct messages. Those stay private, as in Messages above.
 
-Once no other human is playing, a knocked-out human observes every side and can't send messages, as in the reference.
+Once no other human is playing, a knocked-out human observes every side and can't send messages, as in the reference. Any draft that is left is deleted when that turn resolves, and the client gets the watcher's history when it starts to observe.
 
 **Observing, as built.** An observer is a client that watches and gives no orders. It sends an `observe` request, which names one seat to watch as, or none for every side. The host refuses it while any human seat is still playing, vacant seats included. It is also refused for a seat that does not exist or is out. The client of a knocked-out human may observe, and then gets observer views instead of its seat's view. A second request changes the view at once and keeps what the observer already asked for this turn.
 
@@ -307,7 +317,7 @@ An observer gets the playback of every side, or that of the seat it watches as. 
 
 Unchanged: the reference's win rules, knockout and standings apply to every seat. Each human sees the results screen.
 
-Once the match ends, the recording opens with fog lifted to everyone. Public messages and every message to or from an AI commander are revealed. Direct messages between humans stay private forever.
+Once the match ends, the recording opens with fog lifted to everyone. Public messages and every message to or from an AI commander are revealed. Direct messages between humans stay private unless the match option to reveal them is on, and then they are revealed too. The host sends every client its history, restarted for this row of the table, before it sends the end of the match.
 
 ---
 
@@ -329,8 +339,8 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 | A disconnected human's seat | Decided December 11, 2026 | Standing orders with no pause by default. A match option pauses and asks the host: wait, standing orders, or hand the seat to the stand-in commander until the player rejoins |
 | Turn timer | Decided December 11, 2026 | Optional, off by default. Unready human seats commit what they have; it never cuts off an AI consultation. Live battles get a beat timer whenever it's on |
 | What a knocked-out human sees | Decided December 11, 2026 | A match option while another human is still playing: own view by default, or every side |
-| Whether a knocked-out human can send messages | Decided December 11, 2026 | A second match option beside it, off by default |
-| Messages after the match | Decided December 11, 2026 | The recording opens fog-lifted to everyone; direct messages between humans stay private forever |
+| Whether a knocked-out human can send messages | Decided December 11, 2026 | A second match option beside it, off by default. On, a knocked-out human can write to Public and to other humans, but not to an AI commander |
+| Messages after the match | Decided December 11, 2026 | The recording opens fog-lifted to everyone; direct messages between humans stay private unless the match option to reveal them is on |
 | What happens when every human seat is vacant | Decided December 12, 2026 | The Pause on disconnect match option: any match pauses by default, or only all-human ones. Not built yet. The host still plays the remaining turns without them |
 | Who may connect and claim a seat | Decided December 12, 2026 | An optional password and a rejoin token for each player, with no encryption in the first release |
 | Who controls a match on a dedicated host | Decided December 12, 2026 | A settings file for setup, and the first connected human seat for in-match choices |

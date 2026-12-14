@@ -192,4 +192,26 @@ public sealed class OperationTurnFlowTests
         Assert.Equal(OperationMethod.Sea, launched.Method);
         Assert.Equal(arranged.City, launched.Objective);
     }
+
+    /// <summary>The engine does not raid a city that it knows only as the home of a pact partner, until messages are off.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the case of the same name. With messages off no agreement counts.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: No offer and no operation on turns 5 and 6, and an operation against the city by turn 8 once AI messages are off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheEngineDoesNotRaidThePactPartnersHomeUntilMessagesAreOff()
+    {
+        LiftArrangement arranged = Arranged().WithPactOverUnseenCity();
+        Assert.DoesNotContain(arranged.View.Perspective.Explored, cell => cell == arranged.City);
+
+        MatchState state = Tick(arranged, Tick(arranged, arranged.State, 5), 6);
+        Assert.Empty(Memory(arranged, state).Operations);
+        Assert.Null(Memory(arranged, state).OperationOffer.ClearOfferTurn);
+
+        MatchState off = state with { Settings = state.Settings with { Diplomacy = state.Settings.Diplomacy with { AiMessages = false } } };
+        MatchState later = Tick(arranged, Tick(arranged, off, 7), 8);
+        Assert.Equal(arranged.City, Assert.Single(Memory(arranged, later).Operations).Objective);
+    }
 }

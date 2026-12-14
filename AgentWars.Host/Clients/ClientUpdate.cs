@@ -10,7 +10,7 @@ namespace AgentWars.Host.Clients;
 /// <remarks>
 /// <para>Purpose: The host's messages arrive in an order the screen should not have to handle: a view may come before the playback of the turn that led to it. The client turns them into updates that a screen takes one at a time.</para>
 /// <para>When to use: Read with <see cref="SeatClient.TryRead"/> and switch on the derived type.</para>
-/// <para>Expected outcome: One of the four derived records.</para>
+/// <para>Expected outcome: One of the derived records.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public abstract record ClientUpdate;
@@ -27,7 +27,17 @@ public abstract record ClientUpdate;
 /// <param name="IsObserving">Whether the view is an observer's.</param>
 /// <param name="Seats">The public status of every seat.</param>
 /// <param name="Playback">What happened in the turn before, or null.</param>
-public sealed record ViewArrived(MatchView View, SeatId? Viewer, bool IsObserving, ImmutableArray<SeatStatus> Seats, TurnPlayback? Playback) : ClientUpdate;
+public sealed record ViewArrived(MatchView View, SeatId? Viewer, bool IsObserving, ImmutableArray<SeatStatus> Seats, TurnPlayback? Playback) : ClientUpdate
+{
+    /// <summary>Whether this client may change the options for messages and agreements.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the screen whether to offer the controls.</para>
+    /// <para>When to use: Read it with each view.</para>
+    /// <para>Expected outcome: True only for the client that holds the host seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CanChangeOptions { get; init; }
+}
 
 /// <summary>The match has ended.</summary>
 /// <remarks>
@@ -41,6 +51,17 @@ public sealed record ViewArrived(MatchView View, SeatId? Viewer, bool IsObservin
 /// <param name="IsObserving">Whether the view is an observer's.</param>
 /// <param name="Playback">What happened in the last turn, or null.</param>
 public sealed record MatchFinished(MatchView View, SeatId? Viewer, bool IsObserving, TurnPlayback? Playback) : ClientUpdate;
+
+/// <summary>Messages that the client may read.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps the history of messages apart from the view, which is sent again after every edit.</para>
+/// <para>When to use: Handle it when it is read. A restart replaces the history that the screen has, and every other update adds lines after it.</para>
+/// <para>Expected outcome: At most 200 lines in one update, oldest first. Nothing in a line tells a reader what it may not know.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="IsRestart">True on the first part of a whole history.</param>
+/// <param name="Messages">The lines.</param>
+public sealed record MessagesArrived(bool IsRestart, ImmutableArray<MessageLine> Messages) : ClientUpdate;
 
 /// <summary>The host refused a request.</summary>
 /// <remarks>

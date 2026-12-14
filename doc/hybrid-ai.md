@@ -1,6 +1,6 @@
 # Hybrid AI
 
-How a model leads an AI seat in the port. The reference copy at tag `v3.10.3` is [hybrid-ai.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/hybrid-ai.md). This copy leaves out tactical battles, messages, stances and agreements, none of which are ported, and it speaks of seats where the reference speaks of "the player" and "the opponent".
+How a model leads an AI seat in the port. The reference copy at tag `v3.10.3` is [hybrid-ai.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/hybrid-ai.md). This copy leaves out tactical battles, which are not ported, and it speaks of seats where the reference speaks of "the player" and "the opponent".
 
 Where the code and this file disagree, the code wins, and the file is fixed. What the model is told is catalogued in [ai-commander-prompts](ai-commander-prompts/README.md), and the tools are in [ai-tools.md](ai-tools.md).
 
@@ -23,7 +23,7 @@ A seat's doctrine (balanced, aggressive, cautious or random) adds its own block 
 | `SeatPlanning` | `AgentWars.Core/Consultations` | The part of the workspace that belongs to the seat, put back into the live state |
 | `ModelCommander`, `CommanderPool` | `AgentWars.Core/Commanders` | Runs the consultation against the pool's deadline and returns a `ModelPlan` |
 | `OpenRouterClient` | `AgentWars.Core/ModelCalls` | The model calls ([architecture-v1.md](architecture-v1.md), Model Calls as Built) |
-| `AiConsultations`, `HostedMatch` | `AgentWars.Host/Sessions` | Starts each consultation off the session's loop and applies its plan on it |
+| `AiConsultations`, `TalkRounds`, `HostedMatch` | `AgentWars.Host/Sessions` | Starts the round of talks and each consultation off the session's loop, and applies their results on it |
 | `ModelWiring` | `AgentWars.Host/Runner` | Makes the client and the model-led seats from the command line |
 
 ## Layers
@@ -45,12 +45,22 @@ In **every turn** mode, the seat is always consulted. In **events** mode, it is 
 - **The seat was idle.** None of its units marched or fought in the last turn.
 - **Another seat did something.** It marched, ferried, struck, dropped, launched a missile at a hex that this seat held, or destroyed a unit. The reference asks this of its one human, and the port asks it of every other seat.
 
+**An unread message also calls for one.** When the policy would skip the seat, the host still consults it if its prompt would show a message that it has not seen (`ConsultOpening.UnreadPromptMessages`). That holds only for a commander that runs with messages (`ConsultSettings.Messages`) and may exchange them. Such a seat does not talk first. A consultation that finishes or runs out of its rounds marks the messages it showed as seen.
+
 Some cases need a word more:
 
 - A seat with no units left is still consulted, so it can set production on its cities. A seat that is knocked out is not.
 - A seat that is not consulted still keeps what the evaluation changed in its memory.
 
-The evaluation and the preparation run on the session's loop. The consultation itself runs off it, while the humans plan, edit and press Ready. The turn waits for it, up to the pool's deadline of 675 seconds. That is the reference's 600 seconds for a consultation and 75 for the talk round, which the port does not have yet. At the deadline or on a failure the seat keeps what its tools changed and gives no orders.
+The evaluation and the preparation run on the session's loop. The consultation itself runs off it, while the humans plan, edit and press Ready. The turn waits for it, up to the pool's deadline of 675 seconds. That is the reference's 600 seconds for a consultation and 75 for the talk round before it. At the deadline or on a failure the seat keeps what its tools changed and gives no orders.
+
+## The Round of Talks
+
+When a turn opens, the host decides for every led seat whether it is consulted, and then the seats that will be consulted, and whose messages setting is on, talk together before any of them is asked for orders. A talk is a separate call with no tools ([ai-commander-prompts/talk-prompt.md](ai-commander-prompts/talk-prompt.md)). The round waits for every talk to finish, fail or run out the 75 seconds, stores each seat's messages, stances and agreements one seat at a time, and sends every client a new view. Only then does each led seat get its workspace and its orders call, so its prompt shows what the others just said.
+
+A turn that opens with no seat that may talk has no round. A seat that fails or times out in its talk is silent, and is still consulted for orders. [commander-messages.md](commander-messages.md) has the rules for who may write to whom.
+
+In the orders reply, `agreementDecisions` records whether the seat keeps or breaks an agreement of its own. No other side is told. Nothing in the orders reply is sent to another side, except the propaganda, which every AI commander reads.
 
 ## What Comes Back
 
@@ -69,6 +79,7 @@ The host puts the seat's own part into the live state field by field, so an edit
 - Paused queues, and the production of hexes it still controls.
 - Standing orders of units it still owns, and the cargo of its units.
 - Its dismissals, which are repeated through the dismissal rule on the live state.
+- The messages it has now seen, and its decisions on agreements that are still active. Messages and agreements stored meanwhile are kept.
 
 ### When Something Goes Wrong
 
@@ -104,8 +115,9 @@ Each known difference is described in one place. These are described here:
 
 - **No second try in every-turn mode.** When a seat has no stored plan at Ready, for example because its consultation failed, the reference consults once more before it resolves the turn. In the port every human seat may already be Ready by then, so the turn goes on and the seat plays its standing orders and the sweep.
 - **No half of a reply.** When applying a reply fails or the deadline cuts it off, the port takes the whole reply back, and the reference keeps the rows it had applied (When Something Goes Wrong, above).
+- **A player's messages go out at the start of the resolution.** The reference sends them right after the resolution, so a message to a side that falls in the same turn is dropped there. The port delivers them first, before anything reads the state, so such a message arrives. Nothing in the resolution reads messages, so nothing else differs.
+- **A talk round keeps what each seat said, one seat at a time.** The reference stores a whole round in one transaction, so one failed write drops every seat's talk. The port stores each seat in its own step, and a fault drops only that seat's talk. Every seat of a round starts together and a seat that is not done after 75 seconds counts as timed out, as in the reference.
 - **No counts for each seat in the match file.** The reference adds up each seat's consultations, cost and thinking time. The port's `seats` table has the columns, and they stay at 0.
-- **Pact rules do nothing yet.** The campaign, the operations and the postures ask who holds a pact with the seat, and leave such a side's cities alone. `CampaignPactPartners.PartnersOf` names nobody until agreements exist (G3.6), so every other side counts as an enemy.
 - **No new aim for a stored plan.** The reference picks new targets for the automatic attacks of a stored plan when the list of spared sides changes (`repickStoredPlanAttacks`). That can only happen while an earlier plan is stored, which needs battles, so the port leaves it for them (G3.7).
 
 These are described elsewhere:
@@ -122,7 +134,7 @@ See [consultation-flow.md](ai-commander-prompts/consultation-flow.md) for the ro
 | Path | Used for |
 |---|---|
 | Tools | `plan_route`, `check_distance`, `get_map`, `rules`, `assess_unit`, `assess_hex`, `estimate_combat`, `memory_read`, `query_orders`, `query_production`, `set_build_queue`, `query_mercenaries`, `hire_mercenaries` |
-| The reply | `strategy`, `propaganda`, `orders`, `callbacks` and `holdAutomaticFireAgainst` always. `airStrikes`, `ferryOrders` and `airDrops` with an air unit, `missileLaunches` with a missile, `memoryUpdates` and `productionOrders` with their tool groups, and `campaignTarget`, `operations` and `posture` with standing orders on (`EnvelopeContract`). There is no `message` field, and a stray `message` key is ignored |
+| The reply | `strategy`, `propaganda`, `orders`, `callbacks` and `holdAutomaticFireAgainst` always. `airStrikes`, `ferryOrders` and `airDrops` with an air unit, `missileLaunches` with a missile, `memoryUpdates` and `productionOrders` with their tool groups, `campaignTarget`, `operations` and `posture` with standing orders on, and `agreementDecisions` while agreements are in play (`EnvelopeContract`). There is no `message` field, and a stray `message` key is ignored |
 
 An explicit move onto the unit's own hex is held. With standing orders on, a move past this turn's budget becomes a standing march when a route of two turns or more exists and its first step is legal.
 
@@ -136,12 +148,15 @@ The briefing and every tool answer are built from the seat's own view. A unit th
 
 Three things still depend on more than the seat sees, as in the reference, and none of them names a hidden unit: the Fortifications rule and the planning of campaign lifts, which are both kept bugs ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port), and the airport chain that `plan_route` finds for an air unit.
 
+A commander reads only the messages it sent or received. The humans' Public channel, messages between two other sides, and other commanders' stances and agreements are in no prompt ([commander-messages.md](commander-messages.md)).
+
 A seat's memory, strategy, prompt and key reach no client and no other seat ([multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views).
 
 ## Related
 
 - [ai-tools.md](ai-tools.md)
 - [ai-commander-prompts](ai-commander-prompts/README.md)
+- [commander-messages.md](commander-messages.md)
 - [multiplayer-v1.md](multiplayer-v1.md)
 - [architecture-v1.md](architecture-v1.md)
 - [combat-rules-v4.md](combat-rules-v4.md)

@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Commanders;
 using AgentWars.Core.Consultations;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
@@ -12,6 +13,7 @@ using AgentWars.Core.Randomness;
 using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Talk;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
@@ -68,11 +70,24 @@ internal sealed class HostedMatch
     /// <param name="seed">The seed of the match.</param>
     /// <param name="random">The random sources.</param>
     /// <param name="doctrines">The doctrine choice of each seat in seat order, or none for balanced seats.</param>
+    /// <param name="diplomacy">The options for messages and agreements, or null for the defaults.</param>
     /// <exception cref="ArgumentException">The map does not take that many seats.</exception>
-    public HostedMatch(GameMap map, SeatList seats, uint seed, IRandomSources random, ImmutableArray<DoctrineChoice> doctrines = default)
-        : this(map, OpeningState(map, seats, seed, random, doctrines), random)
+    public HostedMatch(GameMap map, SeatList seats, uint seed, IRandomSources random, ImmutableArray<DoctrineChoice> doctrines = default, DiplomacySettings? diplomacy = null)
+        : this(map, WithDiplomacy(OpeningState(map, seats, seed, random, doctrines), diplomacy), random)
     {
     }
+
+    /// <summary>Puts the options for messages and agreements into an opening state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every match used the default options until the console could name others.</para>
+    /// <para>When to use: By the constructor above.</para>
+    /// <para>Expected outcome: The same state when no options are given, and otherwise the state with them in its settings.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The opening state.</param>
+    /// <param name="diplomacy">The options, or null for the defaults.</param>
+    private static MatchState WithDiplomacy(MatchState state, DiplomacySettings? diplomacy) =>
+        diplomacy is null ? state : state with { Settings = state.Settings with { Diplomacy = diplomacy } };
 
     /// <summary>Creates a match whose seats ask for homes, doctrines and nicknames.</summary>
     /// <remarks>
@@ -192,19 +207,96 @@ internal sealed class HostedMatch
     /// <param name="seats">The led seats.</param>
     public void SetLedSeats(IEnumerable<SeatId> seats) => _ledSeats = [.. seats];
 
-    /// <summary>Decides whether a led seat is consulted this turn and makes its workspace.</summary>
+    /// <summary>Decides by policy whether a led seat is consulted, and stores what the decision changed.</summary>
     /// <remarks>
-    /// <para>Purpose: Runs the decision on the live state, on the loop's thread, before the model thinks.</para>
+    /// <para>Purpose: Runs the evaluation on the live state, on the loop's thread, before the talks. It changes the seat's memory whether or not a consultation follows, so the state is stored here and the workspace is made later from the live state.</para>
     /// <para>When to use: At the start of each turn for each led seat that is still in the match.</para>
-    /// <para>Expected outcome: A workspace when the seat is consulted. Otherwise only the seat's own changes from the evaluation.</para>
+    /// <para>Expected outcome: The decision. The seat's changed memory is in the live state.</para>
     /// <para>Exceptions: An argument null exception when the seat's entry is missing.</para>
     /// </remarks>
     /// <param name="seat">The seat.</param>
     /// <param name="led">The seat's commander and rule.</param>
-    internal ConsultOpened OpenConsultation(SeatId seat, ModelSeat led)
+    internal ConsultDecision EvaluateConsultation(SeatId seat, ModelSeat led)
     {
         ArgumentNullException.ThrowIfNull(led);
-        return ConsultOpening.Open(_map, State, seat, LastFacts, led.Mode, led.Commander.Settings);
+        ConsultDecision decision = ConsultOpening.Evaluate(_map, State, seat, LastFacts, led.Mode, led.Commander.Settings);
+        MatchSeat evaluated = decision.State.Seats.First(candidate => candidate.Id == seat);
+        State = State.WithSeat(seat, _ => evaluated);
+        return decision;
+    }
+
+    /// <summary>Makes the workspace of a led seat from the live state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs on the live state after the talks, so the prompt shows what the talks stored and the campaign spares the pact partners that they made.</para>
+    /// <para>When to use: Once for each led seat, after its evaluation and after the round of talks, if there was one.</para>
+    /// <para>Expected outcome: A workspace when the policy or an unread message calls for a consultation. Otherwise only the seat's own planning.</para>
+    /// <para>Exceptions: An argument null exception when an argument is missing.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="led">The seat's commander and rule.</param>
+    /// <param name="decision">What <see cref="EvaluateConsultation"/> decided.</param>
+    internal ConsultOpened BeginConsultation(SeatId seat, ModelSeat led, ConsultDecision decision)
+    {
+        ArgumentNullException.ThrowIfNull(led);
+        return ConsultOpening.Begin(_map, State, seat, decision, led.Commander.Settings);
+    }
+
+    /// <summary>Writes a draft for a human seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs the message rules and keeps the draft. Human messages do not depend on the option for AI messages.</para>
+    /// <para>When to use: On a stage request that passed the session's checks.</para>
+    /// <para>Expected outcome: Null when the draft was kept, or the refusal's text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat that writes.</param>
+    /// <param name="to">The recipient, or null for Public.</param>
+    /// <param name="text">The text as typed.</param>
+    internal string? StageMessage(SeatId seat, SeatId? to, string? text)
+    {
+        DraftResult result = HumanDrafts.Stage(State, true, seat, to, text);
+        if (result.Refusal is null)
+        {
+            State = result.State;
+        }
+
+        return result.Refusal;
+    }
+
+    /// <summary>Changes the options for messages and agreements.</summary>
+    /// <remarks>
+    /// <para>Purpose: Applies the host's new choice to the live match, closing the agreements that a lowered allowance no longer permits. Results that are stored later follow the options in force then.</para>
+    /// <para>When to use: On a change request that passed the session's checks.</para>
+    /// <para>Expected outcome: The settings and the agreements follow the choice.</para>
+    /// <para>Exceptions: An argument null exception when the choice is missing.</para>
+    /// </remarks>
+    /// <param name="choice">The new options.</param>
+    internal void ChangeOptions(DiplomacyChoice choice) => State = DiplomacyOptionChange.Apply(State, choice);
+
+    /// <summary>Takes back a human seat's draft.</summary>
+    /// <remarks>
+    /// <para>Purpose: Deletes the draft from the seat to the recipient, if there is one.</para>
+    /// <para>When to use: On a cancel request that passed the session's checks.</para>
+    /// <para>Expected outcome: The draft is gone. Nothing changes when there was none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat that wrote it.</param>
+    /// <param name="to">The recipient, or null for Public.</param>
+    internal void CancelMessage(SeatId seat, SeatId? to) => State = HumanDrafts.Cancel(State, seat, to);
+
+    /// <summary>Stores the results of a round of talks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only this class changes the state, so the loop hands the results here. The options in force now decide what is stored.</para>
+    /// <para>When to use: On the loop, when a round of talks settles.</para>
+    /// <para>Expected outcome: The live state holds the messages, stances and agreements. The result names what each seat stored.</para>
+    /// <para>Exceptions: An argument null exception when the results are missing.</para>
+    /// </remarks>
+    /// <param name="turn">The turn of the talks.</param>
+    /// <param name="results">The results by seat number.</param>
+    internal TalkStored StoreTalkRound(int turn, ImmutableSortedDictionary<int, TalkResult> results)
+    {
+        TalkStored stored = TalkResults.Store(_map, State, turn, results, _random);
+        State = stored.State;
+        return stored;
     }
 
     /// <summary>The whole truth of the match, which no client may see in full.</summary>
@@ -358,6 +450,27 @@ internal sealed class HostedMatch
         return OrderSet.Empty;
     }
 
+    /// <summary>Sends the drafts of the seats that are Ready.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player's messages go out with their orders, before anything else reads the state. This differs from the reference, which sends them after the resolution. Nothing in the resolution reads messages, so only a message to a side that falls in the same turn differs: here it is delivered.</para>
+    /// <para>When to use: At the start of <see cref="Resolve"/>, with the seats that committed orders.</para>
+    /// <para>Expected outcome: Each Ready human's drafts, and those of every knocked-out human, are messages of this turn, in seat order and then in the order of writing. A knocked-out human has nothing to confirm, so its drafts go whether or not its client sent ready, and also when it has dropped. The drafts of an active seat that is not Ready stay.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ready">The seats whose orders are committed.</param>
+    private void DeliverDrafts(IEnumerable<SeatId> ready)
+    {
+        IEnumerable<SeatId> fallen = State.Seats.Where(candidate => candidate.Kind == SeatKind.Human && !candidate.IsActive).Select(candidate => candidate.Id);
+        foreach (SeatId seat in ready.Union(fallen).OrderBy(candidate => candidate.Number))
+        {
+            (State, ImmutableArray<SideMessage> sent) = HumanDrafts.Send(State, true, seat);
+            if (!sent.IsEmpty)
+            {
+                GameLog.Debug("Delivered {0} messages of {1}", sent.Length, seat);
+            }
+        }
+    }
+
     /// <summary>Resolves the turn with the committed orders.</summary>
     /// <remarks>
     /// <para>Purpose: Plays the strategic turn: orders, combat, control, production, hires and the end-of-turn rules.</para>
@@ -369,6 +482,7 @@ internal sealed class HostedMatch
     {
         GameLog.Debug("Resolving turn {0}", State.TurnNumber);
         Dictionary<SeatId, OrderSet> complete = new(orders);
+        DeliverDrafts(orders.Keys);
         MatchState gathered = State;
         foreach (SeatId seat in State.Seats.Where(candidate => candidate.IsActive && _ledSeats.Contains(candidate.Id)).Select(candidate => candidate.Id))
         {
@@ -377,7 +491,7 @@ internal sealed class HostedMatch
 
         TurnResult result = StrategicTurn.Resolve(gathered, _map, complete, _random, _ledSeats);
         LastResult = result;
-        State = result.State;
+        State = HumanDrafts.Prune(result.State);
         LastFacts = result.Facts;
         _modelPlans.Clear();
     }

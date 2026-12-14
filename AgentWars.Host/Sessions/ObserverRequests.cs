@@ -41,7 +41,7 @@ internal sealed class ObserverRequests(HostedMatch match, Observers observers, S
         }
 
         observers.Observe(client, request.ViewAs);
-        client.Send(new ObserverViewUpdate(broadcast.ObserverView(request.ViewAs), request.ViewAs, statuses));
+        client.Send(broadcast.ObserverViewFor(client, request.ViewAs, statuses));
         return null;
     }
 

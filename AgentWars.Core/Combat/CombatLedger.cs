@@ -251,7 +251,7 @@ internal sealed class CombatLedger(GameMap map, MatchState state, IRandomSource 
     /// </remarks>
     public ImmutableArray<MatchUnit> UnitsAfterMovement { get; set; } = [];
 
-    /// <summary>The hexes where sides fought a melee.</summary>
+    /// <summary>The hexes where sides fought a melee or a besieger rolled against a fortification.</summary>
     /// <remarks>
     /// <para>Purpose: Whoever stood on these hexes took part in combat.</para>
     /// <para>When to use: Set after the melee, read by the loss notes.</para>

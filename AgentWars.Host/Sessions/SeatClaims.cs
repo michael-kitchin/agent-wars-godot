@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Protocol;
@@ -138,5 +139,20 @@ internal sealed class SeatClaims(SeatList seats)
     {
         GameLog.Trace("Checking whether {0} is vacant", seat.Id);
         return seat.Kind == SeatKind.Human && !_holders.ContainsKey(seat.Id);
+    }
+
+    /// <summary>Lists the public status of every seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells every client who is vacant, planning or Ready. A seat's kind comes from the seat list and never from the state.</para>
+    /// <para>When to use: When a view is sent.</para>
+    /// <para>Expected outcome: One status for each seat, in seat order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="commitments">The orders committed this turn.</param>
+    public ImmutableArray<SeatStatus> Statuses(TurnCommitments commitments)
+    {
+        GameLog.Trace("Listing the status of every seat");
+        return [.. seats.Seats.Select(seat => new SeatStatus(
+            seat.Id, seat.Kind, seat.Nickname, IsVacant(seat) ? SeatPhase.Vacant : commitments.HasCommitted(seat.Id) ? SeatPhase.Ready : SeatPhase.Planning))];
     }
 }

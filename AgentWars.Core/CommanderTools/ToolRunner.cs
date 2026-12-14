@@ -64,6 +64,25 @@ public static class ToolRunner
 
         // Logged only here, because a name that is not enabled is the model's own text.
         GameLog.Debug("Running the tool {0}", toolName);
+        Func<JsonNode?, ConsultWorkspace, JsonObject> tool = Tools.TryGetValue(toolName, out Func<JsonNode?, ConsultWorkspace, JsonObject>? found)
+            ? found
+            : (_, _) => ToolArguments.Error($"Unknown tool: {toolName}");
+        return Execute(workspace, toolName, argumentsText, tool);
+    }
+
+    /// <summary>Runs one tool function behind the fault guard.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the checks and the guard that wrap every tool, apart from the lookup, so that a test can hand in a tool that throws.</para>
+    /// <para>When to use: By <see cref="Run"/> once the tool is known to be enabled, and by tests of the guard.</para>
+    /// <para>Expected outcome: The answer as JSON text, the refusal for an unknown hex code, or the internal-error answer when the tool throws. The exception goes to the log and never into the answer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="toolName">The tool the model called.</param>
+    /// <param name="argumentsText">The arguments as the model wrote them.</param>
+    /// <param name="tool">The function to call with the parsed arguments.</param>
+    internal static string Execute(ConsultWorkspace workspace, string toolName, string? argumentsText, Func<JsonNode?, ConsultWorkspace, JsonObject> tool)
+    {
         try
         {
             JsonNode? arguments = Parse(argumentsText);
@@ -73,8 +92,7 @@ public static class ToolRunner
                 return ReferenceJson.Write(refused);
             }
 
-            JsonObject answer = Tools.TryGetValue(toolName, out Func<JsonNode?, ConsultWorkspace, JsonObject>? tool) ? tool(arguments, workspace) : ToolArguments.Error($"Unknown tool: {toolName}");
-            return ReferenceJson.Write(answer);
+            return ReferenceJson.Write(tool(arguments, workspace));
         }
 #pragma warning disable CA1031 // A fault in one tool must not cost the seat its whole consultation.
         catch (Exception exception)
@@ -88,7 +106,7 @@ public static class ToolRunner
     /// <summary>Reads the arguments of a call.</summary>
     /// <remarks>
     /// <para>Purpose: Ports <c>JSON.parse(arguments || '{}')</c> with its fallback to an empty object when the text is not JSON.</para>
-    /// <para>When to use: By <see cref="Run"/>.</para>
+    /// <para>When to use: By <see cref="Execute"/>.</para>
     /// <para>Expected outcome: The parsed value, which may be null for the text <c>null</c>, or an empty object.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
