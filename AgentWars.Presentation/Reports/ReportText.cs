@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using AgentWars.Core.Units;
 
 namespace AgentWars.Presentation.Reports;
 
@@ -15,6 +16,30 @@ public sealed record ReportText(ImmutableArray<ReportSection> Sections)
 {
     /// <summary>Whether the report has no line.</summary>
     public bool IsEmpty => Sections.All(section => section.Lines.IsEmpty);
+
+    /// <summary>Makes a report of one untitled line.</summary>
+    /// <remarks>
+    /// <para>Purpose: A notice is one block of text.</para>
+    /// <para>When to use: For a knockout notice.</para>
+    /// <para>Expected outcome: One section with an empty title and one line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text.</param>
+    public static ReportText Plain(string text) => new([new ReportSection(string.Empty, null, [ReportLine.Of(text)])]);
+
+    /// <summary>Gives the unit runs their origin codes.</summary>
+    /// <remarks>
+    /// <para>Purpose: A lost unit is gone from the view, so the caller looks its origin up from the view before the turn.</para>
+    /// <para>When to use: Once, when a report is filed.</para>
+    /// <para>Expected outcome: A report whose unit runs hold the origin that the lookup gives.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="originOf">Gives a unit's origin code, or null.</param>
+    public ReportText WithOrigins(Func<UnitId, string?> originOf)
+    {
+        ArgumentNullException.ThrowIfNull(originOf);
+        return new([.. Sections.Select(section => section with { Lines = [.. section.Lines.Select(line => new ReportLine([.. line.Runs.Select(run => run.Kind == ReportRunKind.Unit && run.Unit is { } unit ? run with { OriginCode = originOf(unit) } : run)]))] })]);
+    }
 
     /// <summary>Joins parts with the serial comma.</summary>
     /// <remarks>

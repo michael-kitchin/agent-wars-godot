@@ -1,5 +1,7 @@
+using AgentWars.Godot.Terrain;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Reports;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
 using Godot;
@@ -54,6 +56,16 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// <summary>The list of queued orders.</summary>
     private readonly OrdersTab _orders = new() { Name = "OrdersTab" };
 
+    private readonly ReportsTab _reports = new() { Name = "ReportsTab" };
+
+    private readonly ScrollContainer _reportsScroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill, Visible = false, Name = "ReportsScroll" };
+
+    private readonly Label _reportCount = new() { Name = "ReportsCount", Visible = false };
+
+    private string _ordersSubtitle = string.Empty;
+
+    private bool _reportsOpen;
+
     /// <summary>The sentence that stands in for the list while observing.</summary>
     private readonly Label _observeNote = new() { Name = "ObserveNote", Text = "Nothing to order while observing.", Visible = false };
 
@@ -80,6 +92,15 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// <para>Expected outcome: The one button.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <summary>Raised when the Reports tab is shown.</summary>
+    public event Action? ReportsOpened;
+
+    /// <summary>Raised when the Reports tab stops being shown.</summary>
+    public event Action? ReportsLeft;
+
+    /// <summary>Raised when the player picks whose messages to show.</summary>
+    public event Action<AgentWars.Core.Seats.SeatId?>? ReportFilterChosen;
+
     public ReadyButton ReadyControl { get; } = new() { Name = "Ready" };
 
     /// <summary>Docks the console and builds the panel.</summary>
@@ -132,6 +153,10 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         bodyColumn.AddChild(_observeNote);
         scroll.SizeFlagsVertical = SizeFlags.ExpandFill;
         bodyColumn.AddChild(scroll);
+        _reportsScroll.AddChild(_reports);
+        _reports.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _reports.FilterChosen += seat => ReportFilterChosen?.Invoke(seat);
+        bodyColumn.AddChild(_reportsScroll);
         body.AddChild(bodyColumn);
         content.AddChild(body);
         content.AddChild(footerBox);
@@ -200,16 +225,20 @@ internal sealed partial class ConsoleFrame : HBoxContainer
             });
             _rail.AddChild(button);
             _rail.AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore });
-            if (tab == ConsoleTab.Orders)
+            if (tab is ConsoleTab.Orders or ConsoleTab.Reports)
             {
-                _count.CustomMinimumSize = new Vector2(16f, 16f);
-                _count.HorizontalAlignment = HorizontalAlignment.Center;
-                _count.AddThemeFontSizeOverride("font_size", 10);
-                _count.AddThemeStyleboxOverride("normal", RailBox(ChromeColors.Attack, false, 8));
-                _count.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
-                _count.Position = new Vector2(RailWidth - 22f, 4f);
-                _count.MouseFilter = MouseFilterEnum.Ignore;
-                button.AddChild(_count);
+                Label count = tab == ConsoleTab.Orders ? _count : _reportCount;
+                count.CustomMinimumSize = new Vector2(16f, 16f);
+                count.HorizontalAlignment = HorizontalAlignment.Center;
+                count.AddThemeFontSizeOverride("font_size", 10);
+                count.AddThemeStyleboxOverride("normal", RailBox(ChromeColors.Attack, false, 8));
+                count.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
+                count.OffsetLeft = -22f;
+                count.OffsetRight = -6f;
+                count.OffsetTop = 4f;
+                count.OffsetBottom = 20f;
+                count.MouseFilter = MouseFilterEnum.Ignore;
+                button.AddChild(count);
             }
         }
 
@@ -257,15 +286,29 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     public void Show(bool observing, int queued, int turn, int ready, int active)
     {
         _observing = observing;
-        _title.Text = "Orders";
-        _subtitle.Text = ConsoleState.OrdersSubtitle(queued, turn);
+        _ordersSubtitle = ConsoleState.OrdersSubtitle(queued, turn);
         _commanders.Text = ConsoleState.CommanderStatus(ready, active, observing);
         _count.Text = queued.ToString(System.Globalization.CultureInfo.InvariantCulture);
         _count.Visible = queued > 0;
         AutoAdvance.Visible = observing;
-        _observeNote.Visible = observing;
-        _orders.GetParent<Control>().Visible = !observing;
         Refresh();
+    }
+
+    /// <summary>Draws the reports and the count on the rail.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tab lists the log, and the rail shows how many reports came while the tab was closed, hiding the number at zero.</para>
+    /// <para>When to use: When a report is filed, the filter changes, or the tab is opened or left.</para>
+    /// <para>Expected outcome: The tab and the count follow the log.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="log">The log.</param>
+    /// <param name="sides">Every side with its name.</param>
+    /// <param name="atlas">The flag atlas.</param>
+    public void ShowReports(ReportLog log, System.Collections.Immutable.ImmutableArray<(AgentWars.Core.Seats.SeatId Id, string Name)> sides, FlagAtlas atlas)
+    {
+        _reports.Show(log, sides, atlas);
+        _reportCount.Text = log.Unread.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        _reportCount.Visible = log.Unread > 0;
     }
 
     /// <summary>Applies the state to the controls.</summary>
@@ -278,6 +321,18 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     private void Refresh()
     {
         _panel.Visible = !_state.IsFolded;
+        bool reports = !_state.IsFolded && _state.Selected == ConsoleTab.Reports;
+        _title.Text = reports ? "Reports" : "Orders";
+        _subtitle.Text = reports ? "this match" : _ordersSubtitle;
+        _orders.GetParent<Control>().Visible = !reports && !_observing;
+        _reportsScroll.Visible = reports;
+        _observeNote.Visible = _observing && !reports;
+        if (reports != _reportsOpen)
+        {
+            _reportsOpen = reports;
+            (reports ? ReportsOpened : ReportsLeft)?.Invoke();
+        }
+
         ReadyControl.SetFolded(_state.IsFolded);
         Node? holder = ReadyControl.GetParent();
         Node target = _state.IsFolded ? _railFoot : _footer;

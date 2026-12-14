@@ -103,3 +103,7 @@
 | Complete the plan | Agent (sonnet) | Hex sentences come from the viewer's own lost hexes and an optional list of further changes, and hexes the viewer gained are not listed | A seat's report names who took a lost hex but not who held a gained one, and the report is not widened |
 | Complete the plan | Agent (sonnet) | The destroyed-in-battle sentence is left out | Tactical battles are not ported |
 | Complete the plan | Agent (sonnet) | The notice counts a seat's remaining units through a function the caller gives | The view holds only the units the viewer sees, so the caller decides which units count |
+| Complete the plan | Agent (sonnet) | The Reports tab is enabled alongside Orders and the rail count badge is placed with offsets | The badge was positioned with a pixel position after a right anchor and drew off the rail |
+| Complete the plan | Agent (sonnet) | A turn summary and a knockout notice share one informational toast, and their entries stay separate | The reference replaces the summary with the notice at once, which hides the summary |
+| Complete the plan | Agent (sonnet) | Side names in a report are plain text with no number flag | A line of rich text cannot hold a control and the title already names the side |
+| Complete the plan | Agent (sonnet) | The turn is reported from the view shown after the playback, tagged with the turn before the view's turn | The view that follows a resolved turn carries the turn number of the next one |

@@ -397,6 +397,24 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     public float ConsoleLeft() => _console.Position.X;
 
+    /// <summary>The console, so the reports can fill its Reports tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="MatchReports"/> draws into the console and listens to its tab.</para>
+    /// <para>When to use: After the chrome is in the tree.</para>
+    /// <para>Expected outcome: The chrome's one console.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ConsoleFrame Console => _console;
+
+    /// <summary>The toast, so a turn's summary can be shown on it.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="MatchReports"/> shows a summary or a notice as an informational toast.</para>
+    /// <para>When to use: After the chrome is in the tree.</para>
+    /// <para>Expected outcome: The chrome's one toast.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapToast ReportToast => _toast;
+
     /// <summary>The layer that draws dice chips.</summary>
     /// <remarks>
     /// <para>Purpose: The playback runner shows chips through it.</para>

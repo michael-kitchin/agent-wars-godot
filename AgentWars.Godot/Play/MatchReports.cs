@@ -1,0 +1,168 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Turns;
+using AgentWars.Core.Units;
+using AgentWars.Core.Views;
+using AgentWars.Godot.Chrome;
+using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Reports;
+using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
+
+namespace AgentWars.Godot.Play;
+
+/// <summary>Files a report for each resolved turn and each side that goes out, and shows it.</summary>
+/// <remarks>
+/// <para>Purpose: Makes the entries of the Reports tab and the informational toast. It runs when a view is shown, which is after the turn's playback has ended, and it reports each turn once even when the host sends the same view again. An error toast is never filed here. A replay of a recording has no such object, so it files nothing.</para>
+/// <para>When to use: Once for a played match.</para>
+/// <para>Expected outcome: The log fills, the Reports tab and its count follow, and a toast shows what the turn did.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed class MatchReports
+{
+    /// <summary>The chrome that holds the console and the toast.</summary>
+    private readonly MatchChrome _chrome;
+
+    /// <summary>Where each unit came from, as far as any view has shown it, so a lost unit still has its flag.</summary>
+    private readonly Dictionary<UnitId, string?> _origins = [];
+
+    /// <summary>The log.</summary>
+    private ReportLog _log = ReportLog.Empty;
+
+    /// <summary>The last view that was reported.</summary>
+    private MatchView? _before;
+
+    /// <summary>The turn that was last reported, so a view that comes again adds nothing.</summary>
+    private int _reportedTurn;
+
+    /// <summary>The flags of the map.</summary>
+    private FlagAtlas? _atlas;
+
+    /// <summary>The map of the match.</summary>
+    private GameMap? _map;
+
+    /// <summary>Joins the reports to the console.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tab's opening, leaving and filter change the log.</para>
+    /// <para>When to use: When the match's chrome is made.</para>
+    /// <para>Expected outcome: A ready object.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="chrome">The match's chrome.</param>
+    public MatchReports(MatchChrome chrome)
+    {
+        _chrome = chrome;
+        chrome.Console.ReportsOpened += () => Change(_log.Open());
+        chrome.Console.ReportsLeft += () => Change(_log.Leave());
+        chrome.Console.ReportFilterChosen += seat => Change(_log.Filtered(seat));
+    }
+
+    /// <summary>Files what the shown view tells.</summary>
+    /// <remarks>
+    /// <para>Purpose: A turn summary from the viewing seat's last turn, and a notice for each side that is newly out. Both go on one toast.</para>
+    /// <para>When to use: When a view has been shown, after the playback of its turn.</para>
+    /// <para>Expected outcome: New entries and a toast, or nothing when the turn changed nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="view">The view that is shown now.</param>
+    /// <param name="viewer">The seat that plays, or null for an observer.</param>
+    public void OnView(GameMap map, MatchView view, SeatId? viewer)
+    {
+        _map = map;
+        _atlas ??= FlagAtlas.Load(map);
+        MatchView? before = _before;
+        _before = view;
+        Remember(before);
+        Remember(view);
+        List<ReportSection> shown = [];
+        if (view.Own.LastTurn is { } report && view.TurnNumber > _reportedTurn && before is not null)
+        {
+            _reportedTurn = view.TurnNumber;
+            ReportText? summary = TurnSummary.Build(report, Context(map, view, viewer))?.WithOrigins(unit => _origins.GetValueOrDefault(unit));
+            if (summary is not null)
+            {
+                _log = _log.File(ReportKind.Turn, ReportLog.Tag(view.TurnNumber - 1), summary);
+                shown.AddRange(summary.Sections);
+            }
+        }
+
+        foreach (string notice in KnockoutNotices.Between(map, before, view, seat => before is null ? 0 : seat == before.Seat ? before.Own.Units.Length : before.OtherUnits.Count(unit => unit.Owner == Owner.Of(seat))))
+        {
+            _log = _log.File(ReportKind.Notice, ReportLog.Tag(view.TurnNumber - 1), ReportText.Plain(notice));
+            shown.Add(new ReportSection(string.Empty, null, [ReportLine.Of(notice)]));
+        }
+
+        Change(_log);
+        if (shown.Count > 0)
+        {
+            _chrome.ReportToast.ShowReport(new ReportText([.. shown]), _atlas);
+        }
+    }
+
+    /// <summary>Redraws the tab and the count.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every change of the log shows in the console.</para>
+    /// <para>When to use: After the log changes.</para>
+    /// <para>Expected outcome: The tab and the rail follow the log.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="log">The new log.</param>
+    private void Change(ReportLog log)
+    {
+        _log = log;
+        ImmutableArray<(SeatId Id, string Name)> sides = _map is null || _before is null ? [] : [.. _before.Seats.Select(seat => (seat.Id, SideNames.Of(_map, seat)))];
+        _chrome.Console.ShowReports(_log, sides, _atlas ?? throw new InvalidOperationException("No view has been shown."));
+    }
+
+    /// <summary>Notes where each unit in a view came from.</summary>
+    /// <remarks>
+    /// <para>Purpose: A lost unit is gone from the view that reports it, so its flag comes from the views before.</para>
+    /// <para>When to use: For each view.</para>
+    /// <para>Expected outcome: The origins are kept.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The view, or null.</param>
+    private void Remember(MatchView? view)
+    {
+        if (view is null)
+        {
+            return;
+        }
+
+        foreach (OwnUnit unit in view.Own.Units)
+        {
+            _origins[unit.Id] = unit.OriginCode;
+        }
+
+        foreach (SeenUnit unit in view.OtherUnits)
+        {
+            _origins[unit.Id] = unit.OriginCode;
+        }
+    }
+
+    /// <summary>Makes the context of a summary.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names, codes and holders for the builders.</para>
+    /// <para>When to use: By <see cref="OnView"/>.</para>
+    /// <para>Expected outcome: The context.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="viewer">The viewing seat.</param>
+    private static TurnSummaryContext Context(GameMap map, MatchView view, SeatId? viewer)
+    {
+        Dictionary<HexCell, Owner> holders = view.Controllers.ToDictionary(control => control.Cell, control => control.Owner);
+        return new TurnSummaryContext(
+            viewer,
+            [.. view.Seats.Select(seat => seat.Id)],
+            owner => SideNames.Of(map, view, owner),
+            UnitLabels.Of,
+            HexCodes.For(map),
+            cell => holders.TryGetValue(cell, out Owner owner) ? owner : null);
+    }
+}

@@ -61,6 +61,8 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>The interface over the match.</summary>
     private MatchChrome? _chrome;
 
+    private MatchReports? _reports;
+
     /// <summary>The input that turns double-clicks and buttons into orders.</summary>
     private OrderInput? _orders;
 
@@ -122,6 +124,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome = new MatchChrome { Name = "MatchChrome", Preferences = Settings };
         _chrome.ReadyChosen += OnReadyChosen;
         InterfaceRoot.AddChild(_chrome);
+        _reports = new MatchReports(_chrome);
         _chrome.Attach(_map.Input);
         _chrome.Builds.Attach(_map.ScreenOf, () => (_map.Rig.Pose.Distance, _map.Rig.OpeningDistance));
         _tips = new HexTips(() => _map.Input.PointerHex, () => new OrderAiming(_map.Input.Selection.Units, _map.Input.Aim, _chrome.StrikeTarget), () => (_chrome.PopupOpen, _chrome.Playing), () => _map.Input.LoneCoin);
@@ -232,6 +235,7 @@ internal sealed partial class PlayedMatch : Node
         }
 
         _chrome = null;
+        _reports = null;
         _session?.Close();
         _session = null;
         Start.Loaded.Pack.Dispose();
@@ -292,6 +296,7 @@ internal sealed partial class PlayedMatch : Node
         _orders?.SetView(view.View, view.Board, player);
         _tips?.SetView(Start.Loaded.Map, view.View, player);
         _chrome?.Update(Start.Loaded.Map, view.View, view.Board, view.Seats, view.Viewer);
+        _reports?.OnView(Start.Loaded.Map, view.View, player);
         _chrome?.ViewShown(view.View.Result is not null);
         var gate = new AutoFrameGate(view.Board.IsObserving, _chrome?.AutoAdvanceTicked == true, view.View.Phase, false, view.View.TurnNumber, _framedTurn);
         if (MapFraming.ShouldAutoFrame(gate))

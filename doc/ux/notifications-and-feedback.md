@@ -8,7 +8,7 @@ List the feedback channels, say which exist, and say what each is used for, so a
 
 ## Availability
 
-The map toast and the stack callout are built. The replay of a recording uses the map toast for "That turn could not be loaded." ([replay-panel.md](replay-panel.md)). The other channels come later.
+The map toast, the Reports tab and the stack callout are built. A turn's summary and a knockout notice are informational toasts, and each is also filed in the Reports tab ([reports-tab.md](reports-tab.md)). The replay of a recording uses the map toast for "That turn could not be loaded." ([replay-panel.md](replay-panel.md)). The other channels come later.
 
 ## Information Displayed
 
@@ -16,8 +16,8 @@ The map toast and the stack callout are built. The replay of a recording uses th
 
 | Channel | Used for | Lifetime | Built |
 |---|---|---|---|
-| Map toast | Refused orders and errors. Later, turn-loss summaries | Until dismissed, or 24 seconds (the reference's `TOAST_DURATION_MS`). A new toast replaces the old one and restarts the time | Yes, for errors |
-| Reports tab | A copy of every informational toast and one entry per commander dispatch | The match | No. The Reports tab comes with the console and panels work |
+| Map toast | Refused orders and errors, and the informational toasts: a turn's summary and a knockout notice | Until dismissed, or 24 seconds (the reference's `TOAST_DURATION_MS`). A new toast replaces the old one and restarts the time | Yes |
+| Reports tab | A copy of every informational toast and one entry per commander dispatch | The match | Yes, for the toasts. Messages wait for the chat panel |
 | Commander message toast | A commander's messages and strategy, one tab per seat | Until dismissed | No |
 | Banner | Connection and waiting events of a match with several humans | While the condition lasts | No |
 | Hex tooltip | The hex readout | While the pointer rests | No |
@@ -92,7 +92,8 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 - **How these were checked.** The toast and the two dialogs were compared with the reference's style sheets, and not side by side with the running Electron game.
 - **Chimes.** `ReadyChime` in `AgentWars.Presentation` decides, `ChimePlayer` plays at the saved volume. A player who takes Ready back hears nothing when Ready is usable again. An agent cannot hear them, so the sound itself was never judged by ear.
 - **Banners and the chimes are new.** Banners are for several humans, and the user chose the chimes.
-- **Other channels.** Informational toasts have no source yet, because the Reports tab that keeps them comes with the console and panels work (G4.2). The other channels come then or later.
+- **Informational toasts.** A turn's summary shows on the toast after its playback ends, with a steel border, and is filed once for each turn. It is built from the viewing seat's own report, so it has the lines that report holds ([reports-tab.md](reports-tab.md), Known Deviations). A turn that changed nothing shows nothing. A knockout notice and a summary share one toast.
+- **Other channels.** The others come later.
 
 ## Open Questions
 
@@ -100,4 +101,4 @@ None.
 
 ## Code Entry Points
 
-`MapToast` in `AgentWars.Godot/Chrome`.
+`MapToast` and `ReportBody` in `AgentWars.Godot/Chrome`, and `MatchReports` in `AgentWars.Godot/Play`.

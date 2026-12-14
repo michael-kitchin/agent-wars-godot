@@ -195,10 +195,11 @@ public sealed class ReadyStateTests
         state = state.Click(ConsoleTab.Orders);
         Assert.False(state.IsFolded);
         Assert.True(state.Click(ConsoleTab.Orders).IsFolded);
-        Assert.Same(state, state.Click(ConsoleTab.Reports));
+        Assert.Same(state, state.Click(ConsoleTab.Command));
         Assert.False(ConsoleState.Start.Click(ConsoleTab.Orders).IsFolded);
         Assert.True(ConsoleState.IsEnabled(ConsoleTab.Orders));
-        Assert.False(ConsoleState.IsEnabled(ConsoleTab.Reports));
+        Assert.True(ConsoleState.IsEnabled(ConsoleTab.Reports));
+        Assert.False(ConsoleState.IsEnabled(ConsoleTab.Command));
         Assert.Equal("3 queued for turn 7", ConsoleState.OrdersSubtitle(3, 7));
         Assert.Equal("Commanders ready", ConsoleState.CommanderStatus(2, 2, false));
         Assert.Equal("Commanders planning · 1 of 2 ready", ConsoleState.CommanderStatus(1, 2, false));

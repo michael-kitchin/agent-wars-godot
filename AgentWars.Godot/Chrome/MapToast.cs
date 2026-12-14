@@ -1,3 +1,4 @@
+using AgentWars.Presentation.Reports;
 using AgentWars.Presentation.Style;
 using Godot;
 
@@ -16,7 +17,7 @@ internal sealed partial class MapToast : PanelContainer
     private const double LifetimeSeconds = 24.0;
 
     /// <summary>The text.</summary>
-    private readonly Label _text = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(220f, 0f), SizeFlagsHorizontal = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center };
+    private readonly ReportBody _text = new() { CustomMinimumSize = new Vector2(220f, 0f) };
 
     /// <summary>The control that dismisses the toast.</summary>
     private readonly Button _close = new() { Text = "\u00d7", Name = "ToastClose", Flat = true, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkBegin };
@@ -68,7 +69,24 @@ internal sealed partial class MapToast : PanelContainer
     public void Show(string message, bool error = true)
     {
         _frame.BorderColor = ChromeTheme.ToColor(error ? ChromeColors.ErrorText : ChromeColors.Border);
-        _text.Text = message;
+        _text.ShowPlain(message);
+        _left = LifetimeSeconds;
+        Visible = true;
+    }
+
+    /// <summary>Shows a report with the steel border of an informational toast.</summary>
+    /// <remarks>
+    /// <para>Purpose: A turn summary or a knockout notice replaces the toast on the screen and starts its 24 seconds again.</para>
+    /// <para>When to use: When a turn's playback has ended, or a side goes out.</para>
+    /// <para>Expected outcome: The toast shows the report.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="report">The report.</param>
+    /// <param name="atlas">The flag atlas.</param>
+    public void ShowReport(ReportText report, FlagAtlas atlas)
+    {
+        _frame.BorderColor = ChromeTheme.ToColor(ChromeColors.Border);
+        _text.ShowReport(report, atlas);
         _left = LifetimeSeconds;
         Visible = true;
     }
