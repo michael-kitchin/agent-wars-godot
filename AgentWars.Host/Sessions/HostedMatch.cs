@@ -12,6 +12,7 @@ using AgentWars.Core.Randomness;
 using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Talk;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
@@ -192,19 +193,54 @@ internal sealed class HostedMatch
     /// <param name="seats">The led seats.</param>
     public void SetLedSeats(IEnumerable<SeatId> seats) => _ledSeats = [.. seats];
 
-    /// <summary>Decides whether a led seat is consulted this turn and makes its workspace.</summary>
+    /// <summary>Decides by policy whether a led seat is consulted, and stores what the decision changed.</summary>
     /// <remarks>
-    /// <para>Purpose: Runs the decision on the live state, on the loop's thread, before the model thinks.</para>
+    /// <para>Purpose: Runs the evaluation on the live state, on the loop's thread, before the talks. It changes the seat's memory whether or not a consultation follows, so the state is stored here and the workspace is made later from the live state.</para>
     /// <para>When to use: At the start of each turn for each led seat that is still in the match.</para>
-    /// <para>Expected outcome: A workspace when the seat is consulted. Otherwise only the seat's own changes from the evaluation.</para>
+    /// <para>Expected outcome: The decision. The seat's changed memory is in the live state.</para>
     /// <para>Exceptions: An argument null exception when the seat's entry is missing.</para>
     /// </remarks>
     /// <param name="seat">The seat.</param>
     /// <param name="led">The seat's commander and rule.</param>
-    internal ConsultOpened OpenConsultation(SeatId seat, ModelSeat led)
+    internal ConsultDecision EvaluateConsultation(SeatId seat, ModelSeat led)
     {
         ArgumentNullException.ThrowIfNull(led);
-        return ConsultOpening.Open(_map, State, seat, LastFacts, led.Mode, led.Commander.Settings);
+        ConsultDecision decision = ConsultOpening.Evaluate(_map, State, seat, LastFacts, led.Mode, led.Commander.Settings);
+        MatchSeat evaluated = decision.State.Seats.First(candidate => candidate.Id == seat);
+        State = State.WithSeat(seat, _ => evaluated);
+        return decision;
+    }
+
+    /// <summary>Makes the workspace of a led seat from the live state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs on the live state after the talks, so the prompt shows what the talks stored and the campaign spares the pact partners that they made.</para>
+    /// <para>When to use: Once for each led seat, after its evaluation and after the round of talks, if there was one.</para>
+    /// <para>Expected outcome: A workspace when the policy or an unread message calls for a consultation. Otherwise only the seat's own planning.</para>
+    /// <para>Exceptions: An argument null exception when an argument is missing.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="led">The seat's commander and rule.</param>
+    /// <param name="decision">What <see cref="EvaluateConsultation"/> decided.</param>
+    internal ConsultOpened BeginConsultation(SeatId seat, ModelSeat led, ConsultDecision decision)
+    {
+        ArgumentNullException.ThrowIfNull(led);
+        return ConsultOpening.Begin(_map, State, seat, decision, led.Commander.Settings);
+    }
+
+    /// <summary>Stores the results of a round of talks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only this class changes the state, so the loop hands the results here. The options in force now decide what is stored.</para>
+    /// <para>When to use: On the loop, when a round of talks settles.</para>
+    /// <para>Expected outcome: The live state holds the messages, stances and agreements. The result names what each seat stored.</para>
+    /// <para>Exceptions: An argument null exception when the results are missing.</para>
+    /// </remarks>
+    /// <param name="turn">The turn of the talks.</param>
+    /// <param name="results">The results by seat number.</param>
+    internal TalkStored StoreTalkRound(int turn, ImmutableSortedDictionary<int, TalkResult> results)
+    {
+        TalkStored stored = TalkResults.Store(_map, State, turn, results, _random);
+        State = stored.State;
+        return stored;
     }
 
     /// <summary>The whole truth of the match, which no client may see in full.</summary>

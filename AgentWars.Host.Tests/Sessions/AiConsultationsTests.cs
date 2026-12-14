@@ -38,7 +38,7 @@ public sealed class AiConsultationsTests(MapFixture maps) : IClassFixture<MapFix
         {
             // Missing settings stand in for any fault while a consultation is opened.
             [new SeatId(2)] = new ModelSeat(new ModelCommander(calls, model, null!), ConsultMode.EveryTurn),
-            [new SeatId(3)] = new ModelSeat(new ModelCommander(calls, model, new ConsultSettings()), ConsultMode.EveryTurn),
+            [new SeatId(3)] = new ModelSeat(new ModelCommander(calls, model, new ConsultSettings(Messages: false)), ConsultMode.EveryTurn),
         };
         ConcurrentQueue<SessionEvent> posted = new();
         var consultations = new AiConsultations(
@@ -49,7 +49,8 @@ public sealed class AiConsultationsTests(MapFixture maps) : IClassFixture<MapFix
                 posted.Enqueue(posting);
                 return Task.CompletedTask;
             },
-            led);
+            led,
+            TimeProvider.System);
 
         consultations.Start(seats, TestContext.Current.CancellationToken);
         await consultations.WhenAllAsync();

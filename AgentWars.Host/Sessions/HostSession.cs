@@ -199,7 +199,7 @@ public sealed class HostSession
         _match = match;
         IReadOnlyDictionary<SeatId, ModelSeat> led = options.ModelSeats ?? new Dictionary<SeatId, ModelSeat>();
         match.SetLedSeats(led.Keys);
-        _consultations = new AiConsultations(commanders, match, PostAsync, led);
+        _consultations = new AiConsultations(commanders, match, PostAsync, led, options.Time);
         _waitsForObserver = options.WaitsForObserver;
         _broadcast = new SessionBroadcast(match, _claims, _observers);
         _observerRequests = new ObserverRequests(match, _observers, _broadcast);
@@ -410,6 +410,13 @@ public sealed class HostSession
             case ConsultationSettled settled:
                 CommitCommanderPlan(settled);
                 SendViews();
+                break;
+            case TalkRoundSettled talked:
+                if (_consultations.Settle(talked))
+                {
+                    SendViews();
+                }
+
                 break;
             default:
                 throw new InvalidOperationException($"Unknown event {sessionEvent.GetType().Name}.");

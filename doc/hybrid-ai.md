@@ -23,7 +23,7 @@ A seat's doctrine (balanced, aggressive, cautious or random) adds its own block 
 | `SeatPlanning` | `AgentWars.Core/Consultations` | The part of the workspace that belongs to the seat, put back into the live state |
 | `ModelCommander`, `CommanderPool` | `AgentWars.Core/Commanders` | Runs the consultation against the pool's deadline and returns a `ModelPlan` |
 | `OpenRouterClient` | `AgentWars.Core/ModelCalls` | The model calls ([architecture-v1.md](architecture-v1.md), Model Calls as Built) |
-| `AiConsultations`, `HostedMatch` | `AgentWars.Host/Sessions` | Starts each consultation off the session's loop and applies its plan on it |
+| `AiConsultations`, `TalkRounds`, `HostedMatch` | `AgentWars.Host/Sessions` | Starts the round of talks and each consultation off the session's loop, and applies their results on it |
 | `ModelWiring` | `AgentWars.Host/Runner` | Makes the client and the model-led seats from the command line |
 
 ## Layers

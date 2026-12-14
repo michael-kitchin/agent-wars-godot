@@ -60,18 +60,20 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
     /// <param name="turnLimit">The number of turns after which the match ends.</param>
     /// <param name="prepare">Changes the opening state, or none to keep it.</param>
     /// <param name="mode">When the model seats are consulted.</param>
-    public ModelSessionHarness(GameMap map, string seatCode, FakeModelCalls calls, int turnLimit = 3, Func<MatchState, MatchState>? prepare = null, ConsultMode mode = ConsultMode.EveryTurn)
+    /// <param name="messages">Whether the model seats make a talk call before their orders call. Off by default, so a test that counts or orders the calls sees only the orders calls.</param>
+    /// <param name="time">The clock of the round of talks, or none for the system clock.</param>
+    public ModelSessionHarness(GameMap map, string seatCode, FakeModelCalls calls, int turnLimit = 3, Func<MatchState, MatchState>? prepare = null, ConsultMode mode = ConsultMode.EveryTurn, bool messages = false, TimeProvider? time = null)
     {
         Seats = SessionTestHarness.SeatsFor(seatCode);
         var random = new SeededRandomSources();
         MatchState opening = new HostedMatch(map, Seats, 1, random).State;
         Match = new HostedMatch(map, prepare?.Invoke(opening) ?? opening, random);
-        var settings = new ConsultSettings();
+        var settings = new ConsultSettings(Messages: messages);
         var model = new SeatModel(new ApiKey("test-key-not-real"), "test/model", null, ProviderSort.Throughput);
         Dictionary<SeatId, ModelSeat> led = Seats.Seats.Where(seat => seat.Kind == SeatKind.Ai)
             .ToDictionary(seat => seat.Id, _ => new ModelSeat(new ModelCommander(calls, model, settings), mode));
         var pool = new CommanderPool(new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromSeconds(20));
-        Session = new HostSession(Seats, new SessionOptions(turnLimit, led, Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)), pool, Match, Store);
+        Session = new HostSession(Seats, new SessionOptions(turnLimit, led, Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)) { Time = time ?? TimeProvider.System }, pool, Match, Store);
         _topology.Start(Session, Token);
         _stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_stop.Token));
