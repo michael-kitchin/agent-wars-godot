@@ -67,7 +67,7 @@ A fortified hex shows inward ticks on every edge, in the controller's map color,
 - **Hex edges.** A thin line of about 1.6 px, equally wide everywhere on the screen and at every zoom but the closest, where it grows with the hexes.
 - **Selection.** A gold ring lies on the ground under every selected stack. The selected hex has an outline in this seat's map color, 2 px wide on each side of the border, and wider close to the ground.
 - **Scale.** A scale in metric and imperial units sits at the middle of the map's bottom edge, 12 px in.
-- **Names and lines.** Place and city names, the coastline, national and state borders, roads and railways, as in the reference's `map-surface.md`.
+- **Names and lines.** Place and city names, the coastline, national and state borders, roads and railways, as in the reference's `map-surface.md`. The coastline is built: a pale blue core of 1.5 px over a dark blue outline of 3.4 px, drawn by the terrain shader where land meets sea at every zoom, under every hex mark. The other lines have the styles of `GroundLineStyles` and are not drawn yet. A battle's map has no coastline.
 - **Orders and playback.** Lines, reach outlines, flights, shots, marks and dice chips are described in [map-overlays.md](map-overlays.md) and [resolution-playback.md](resolution-playback.md).
 
 ### Camera
@@ -142,6 +142,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **Land inside a hex of the Water class** has its own color. The sea is drawn from the elevation data, which has land in some of those hexes, and the Water class's blue made Antarctica look like sea. Equatorward of 58 degrees that land takes the Coastal color (`#A3BB86`), and poleward of it a pale gray-blue (`#A9BCCD`).
 - **Coins are solid and have a stem.** The reference's marker is a flat circle. Here the coin has a shaded edge and a stem to the ground, because a coin that hovers over a tilted map would otherwise look like it stands on the hex behind it. This is a decision of the visual pass.
 - **Coins face the camera.** They are tipped by the camera's tilt, so they read as round disks. A coin is 0.6 of a hex wide and grows with the zoom, with its rim, count and `¤`, where the reference's marker is 36 px at every zoom.
+- **The coastline has its own colors and a dark outline.** The reference draws `6D8EA6` at 1.5 px, which has a contrast of 1.17 with the sea and the pale land here. The line follows the sea as the map draws it, so it can't disagree with it, where the reference draws its own coast data. Its colors and widths are tested to read on all eleven ground colors (`GroundLineStylesTests`).
 - **The gold ring lies on the ground,** because a coin hovers above it and has a rim of its own.
 - **The selected hex's outline** follows the border on both sides of it and is wider than the reference's.
 - **The scale** measures the ground at the middle of the view, because the map is tilted.
@@ -154,7 +155,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 ### Not Built Yet
 
-- With the short visual pass (G7.4), which the preview requires: place and city names, the coastline, national and state borders, roads and railways.
+- With the short visual pass (G7.4), which the preview requires: place and city names, national and state borders, roads and railways.
 - With the console and panels work (G4.2): the map preview behind the new-game panel, production labels, weather and tech icons, the T inspection key, the legend, the build markers and the hex tooltips.
 - With the battle milestone (G5): tactical entry markers and the battle map of a match.
 - The terrain hints other than trees.
@@ -166,5 +167,5 @@ None.
 ## Code Entry Points
 
 - `AgentWars.Godot/Play`: `MatchMap` and `MapInput`.
-- `AgentWars.Godot/Terrain`: `CameraRig`, `TerrainView` with `terrain.gdshader` and the shared `hex_marks.gdshaderinc`, `CellLookLayer`, `UnitLayer`, `CoinStack`, `MarkLayer` and `InfraLayer`.
+- `AgentWars.Godot/Terrain`: `CameraRig`, `TerrainView` with `terrain.gdshader` (which draws the coastline) and the shared `hex_marks.gdshaderinc`, `CellLookLayer`, `UnitLayer`, `CoinStack`, `MarkLayer` and `InfraLayer`.
 - `AgentWars.Presentation`: `MapBoard`, `MapFraming`, `InfraMarks` and `InfraGlyphs` in `Board`, `TerrainPalette` in `Map`, `DetailView`, `CloseViewGate` and `CameraPose` in `Surface`, and `MapZoom`, `MapDetailLevel` and `MapDrawOrder` in `Map`.

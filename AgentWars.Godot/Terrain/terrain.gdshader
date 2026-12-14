@@ -16,6 +16,12 @@ uniform vec3 unexplored_sea : source_color = vec3(0.1, 0.28, 0.5);
 // The strength is 0 at the widest views, where the ripples would cost drawing time and show nothing.
 uniform sampler2D ripple_noise : filter_linear_mipmap, repeat_enable;
 uniform float ripple_strength = 0.0;
+// The coastline, drawn where the filtered water share crosses one half. The colors hold the opacity in alpha, the widths
+// are in pixels (the core's and the whole line's), and the line is off when coast_on is 0. They come from GroundLineStyles.
+uniform float coast_on = 0.0;
+uniform vec4 coast_core : source_color = vec4(0.66, 0.83, 0.92, 1.0);
+uniform vec4 coast_outline : source_color = vec4(0.05, 0.15, 0.25, 0.95);
+uniform vec2 coast_widths = vec2(1.5, 3.4);
 varying vec2 map_uv;
 
 void vertex() {
@@ -49,6 +55,18 @@ void fragment() {
 		sea *= 1.0 + (broad + fine - 1.0) * 0.14 * ripple_strength;
 	}
 	vec3 color = mix(ground, sea, water);
+	// The coastline lies over ground and water and under every hex mark. Where the share of water is near 0 or 1 the
+	// contour is far away or a speck, so the line fades out there and small waters do not turn into blots.
+	if (coast_on > 0.0) {
+		float share = surface.r;
+		float coast_gate = smoothstep(0.02, 0.15, share) * (1.0 - smoothstep(0.85, 0.98, share));
+		if (coast_gate > 0.0) {
+			float off_px = abs(share - 0.5) / max(length(vec2(dFdx(share), dFdy(share))), 1e-4);
+			float outline_cover = (1.0 - smoothstep(coast_widths.y * 0.5 - 0.5, coast_widths.y * 0.5 + 0.5, off_px)) * coast_gate * coast_outline.a;
+			float core_cover = (1.0 - smoothstep(coast_widths.x * 0.5 - 0.5, coast_widths.x * 0.5 + 0.5, off_px)) * coast_gate * coast_core.a;
+			color = mix(mix(color, coast_outline.rgb, outline_cover), coast_core.rgb, core_cover);
+		}
+	}
 	// The reference draws a thin light-gray edge on its base map and the dark edge only over terrain.
 	vec3 edge_color = mix(vec3(0.04, 0.05, 0.07), vec3(0.4, 0.43, 0.48), neutral);
 	color = mix(color, edge_color, marks.grid * mix(GRID_OPACITY, GRID_OPACITY_UNEXPLORED, neutral));

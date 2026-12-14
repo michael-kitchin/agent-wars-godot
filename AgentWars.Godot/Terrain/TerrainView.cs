@@ -1,3 +1,4 @@
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 using Godot;
 using GodotArray = Godot.Collections.Array;
@@ -104,6 +105,39 @@ public sealed partial class TerrainView : Node3D
     /// </remarks>
     /// <param name="strength">The strength from 0 to 1.</param>
     public void SetRippleStrength(double strength) => _material?.SetShaderParameter("ripple_strength", (float)strength);
+
+    /// <summary>Turns the coastline on or off.</summary>
+    /// <remarks>
+    /// <para>Purpose: The strategic map draws a line where land meets sea, in the style of <see cref="GroundLineStyles"/>. A battle's map has none.</para>
+    /// <para>When to use: Once, after the terrain is built.</para>
+    /// <para>Expected outcome: The shader draws the coastline under the hex marks, or none when off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="shown">True to draw the coastline.</param>
+    public void ShowCoastline(bool shown)
+    {
+        if (_material is null)
+        {
+            return;
+        }
+
+        GroundLineStyle style = GroundLineStyles.Of(GroundLineKind.Coastline);
+        _material.SetShaderParameter("coast_on", shown ? 1.0f : 0.0f);
+        _material.SetShaderParameter("coast_core", ShaderColor(style.Core, style.CoreOpacity));
+        _material.SetShaderParameter("coast_outline", ShaderColor(style.Outline, style.OutlineOpacity));
+        _material.SetShaderParameter("coast_widths", new Vector2((float)style.CoreWidth, (float)style.FullWidth));
+    }
+
+    /// <summary>Makes a color with an opacity for the shader.</summary>
+    /// <remarks>
+    /// <para>Purpose: The shader reads the color's bytes as sRGB and the opacity in alpha.</para>
+    /// <para>When to use: By <see cref="ShowCoastline"/>.</para>
+    /// <para>Expected outcome: A color with each channel from 0 to 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="color">The color.</param>
+    /// <param name="opacity">The opacity.</param>
+    private static Color ShaderColor(RgbColor color, double opacity) => new(color.R / 255f, color.G / 255f, color.B / 255f, (float)opacity);
 
     /// <summary>Makes the texture of the sea's ripples.</summary>
     /// <remarks>
