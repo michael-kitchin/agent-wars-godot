@@ -42,7 +42,7 @@ When a turn knocks this seat out and the match goes on, a dialog titled "You're 
 
 ### Observe
 
-A match with no human seat in play: a match started as Observe only, or after Watch the rest. The top bar says "Observing" and lists every seat. View as offers "All sides, no fog" and then each seat. A knocked-out seat is disabled. The Orders tab is disabled, and selection and orders are off. A click selects the hex only.
+A match with no human seat in play: a match started as Observe only, or after Watch the rest. The top bar says "Observing" and lists every seat. View as offers "All sides, no fog" and then each seat. A knocked-out seat is disabled. The Orders tab holds only a note that there is nothing to order, and selection and orders are off. A click selects the hex only.
 
 The button reads "Ready", as in the reference. It is enabled when every commander still in the match is ready and playback is over. The footer holds the checkbox "Start the next turn when every commander is ready", unticked at first. While it is ticked, the next turn starts by itself, and the camera frames the visible units once per turn.
 

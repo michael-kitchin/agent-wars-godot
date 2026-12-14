@@ -11,7 +11,7 @@ namespace AgentWars.Godot.Chrome;
 /// <para>Expected outcome: A choice is applied at once through <see cref="ReliefChosen"/>.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed partial class SettingsDialog : PanelContainer
+internal sealed partial class SettingsDialog : Control
 {
     /// <summary>The choice list.</summary>
     private readonly OptionButton _relief = new() { Name = "Relief" };
@@ -29,20 +29,36 @@ internal sealed partial class SettingsDialog : PanelContainer
     /// <remarks>
     /// <para>Purpose: Lays out the title, the choice and the close control.</para>
     /// <para>When to use: Called by the engine.</para>
-    /// <para>Expected outcome: A hidden dialog in the middle of the window.</para>
+    /// <para>Expected outcome: A hidden dialog in the middle of the window, over a 55% backdrop. A click on the backdrop closes it, as in the reference.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public override void _Ready()
     {
-        SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
-        GrowHorizontal = GrowDirection.Both;
-        GrowVertical = GrowDirection.Both;
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        MouseFilter = MouseFilterEnum.Stop;
         Visible = false;
+        var backdrop = new ColorRect { Color = new Color(0f, 0f, 0f, 0.55f), MouseFilter = MouseFilterEnum.Stop };
+        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        backdrop.GuiInput += @event =>
+        {
+            if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            {
+                Visible = false;
+            }
+        };
+        AddChild(backdrop);
+        var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
+        center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(center);
+        var panel = new PanelContainer { CustomMinimumSize = new Vector2(380f, 0f) };
         var frame = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 18f, ContentMarginRight = 18f, ContentMarginTop = 14f, ContentMarginBottom = 18f };
         frame.SetBorderWidthAll(1);
-        frame.SetCornerRadiusAll(4);
-        AddThemeStyleboxOverride("panel", frame);
-        CustomMinimumSize = new Vector2(380f, 0f);
+        frame.SetCornerRadiusAll(6);
+        frame.ShadowColor = new Color(0f, 0f, 0f, 0.35f);
+        frame.ShadowSize = 12;
+        frame.ShadowOffset = new Vector2(0f, 8f);
+        panel.AddThemeStyleboxOverride("panel", frame);
+        center.AddChild(panel);
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 12);
         var head = new HBoxContainer();
@@ -88,17 +104,9 @@ internal sealed partial class SettingsDialog : PanelContainer
         _relief.ItemSelected += index => ReliefChosen?.Invoke((ReliefExaggeration)(int)index);
         row.AddChild(_relief);
         computerPage.AddChild(row);
-        AddChild(content);
+        panel.AddChild(content);
     }
 
-    /// <summary>Shows the current choice without raising the event.</summary>
-    /// <remarks>
-    /// <para>Purpose: The list must match what the map draws.</para>
-    /// <para>When to use: When a match starts.</para>
-    /// <para>Expected outcome: The list shows the value.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="relief">The value in use.</param>
     private static Button TabButton(string text) => new() { Text = text, ToggleMode = true, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0f, 30f) };
 
     private static void StyleTab(Button tab, bool on)
@@ -112,6 +120,14 @@ internal sealed partial class SettingsDialog : PanelContainer
         }
     }
 
+    /// <summary>Shows the current choice without raising the event.</summary>
+    /// <remarks>
+    /// <para>Purpose: The list must match what the map draws.</para>
+    /// <para>When to use: When a match starts.</para>
+    /// <para>Expected outcome: The list shows the value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="relief">The value in use.</param>
     public void Show(ReliefExaggeration relief) => _relief.Select((int)relief);
 
     /// <summary>Opens the dialog when closed, and closes it when open.</summary>

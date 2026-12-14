@@ -53,6 +53,9 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// <summary>The list of queued orders.</summary>
     private readonly OrdersTab _orders = new() { Name = "OrdersTab" };
 
+    /// <summary>The sentence that stands in for the list while observing.</summary>
+    private readonly Label _observeNote = new() { Name = "ObserveNote", Text = "Nothing to order while observing.", Visible = false };
+
     /// <summary>The checkbox that starts each turn by itself, shown only while observing.</summary>
     /// <remarks>
     /// <para>Purpose: With it ticked, the next turn starts once every commander is ready and playback is over.</para>
@@ -105,6 +108,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _orders.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         scroll.AddChild(_orders);
+        _observeNote.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         _footer.AddThemeConstantOverride("separation", 6);
         _footer.AddChild(_commanders);
         _footer.AddChild(AutoAdvance);
@@ -123,7 +127,11 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         body.AddThemeConstantOverride("margin_left", 16);
         body.AddThemeConstantOverride("margin_right", 16);
         body.AddThemeConstantOverride("margin_top", 16);
-        body.AddChild(scroll);
+        var bodyColumn = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        bodyColumn.AddChild(_observeNote);
+        scroll.SizeFlagsVertical = SizeFlags.ExpandFill;
+        bodyColumn.AddChild(scroll);
+        body.AddChild(bodyColumn);
         content.AddChild(body);
         content.AddChild(footerBox);
         var flat = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthLeft = 1 };
@@ -178,7 +186,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
             button.AddThemeColorOverride("icon_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));
             button.Pressed += () =>
             {
-                _state = _state.Click(tab, _observing);
+                _state = _state.Click(tab);
                 Refresh();
             };
             _rail.AddChild(button);
@@ -246,6 +254,8 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         _count.Text = queued.ToString(System.Globalization.CultureInfo.InvariantCulture);
         _count.Visible = queued > 0;
         AutoAdvance.Visible = observing;
+        _observeNote.Visible = observing;
+        _orders.GetParent<Control>().Visible = !observing;
         Refresh();
     }
 
@@ -272,7 +282,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         {
             if (child is Button button && Enum.TryParse(button.Name.ToString(), out ConsoleTab tab))
             {
-                button.Disabled = !ConsoleState.IsEnabled(tab, _observing);
+                button.Disabled = !ConsoleState.IsEnabled(tab);
                 button.ButtonPressed = !_state.IsFolded && _state.Selected == tab;
                 button.ToggleMode = true;
                 button.Modulate = button.Disabled ? new Color(1f, 1f, 1f, 0.6f) : Colors.White;

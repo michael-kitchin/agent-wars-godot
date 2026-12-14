@@ -299,7 +299,8 @@ internal sealed partial class DiceChipLayer : Control
             var picture = GD.Load<Texture2D>($"res://Assets/Units/{PictureOf(piece.Unit!.Value)}.svg");
             float half = GlyphSize / 2f;
             bool flip = _mirrored(owner);
-            DrawTextureRect(picture, new Rect2(center.X + (flip ? half : -half), center.Y - half, flip ? -GlyphSize : GlyphSize, GlyphSize), false, Colors.White);
+            // A negative width mirrors the picture but keeps the rectangle's left edge, so the edge stays at the token's left.
+            DrawTextureRect(picture, new Rect2(center.X - half, center.Y - half, flip ? -GlyphSize : GlyphSize, GlyphSize), false, Colors.White);
         }
     }
 }

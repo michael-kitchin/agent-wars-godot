@@ -18,7 +18,7 @@ Shown in a match, docked on the right, with 320 px of content and a 56 px tab ra
 - **Tab content.** The Orders tab is in [orders-tab.md](orders-tab.md).
 - **Footer** under the content. It holds the commander status line, then, while observing, the checkbox "Start the next turn when every commander is ready", then the Ready button (see [console-command-bar.md](console-command-bar.md)). The status line shows a dot, a label, the model's name and the cost of the match. In G4.1 the label reads "Commanders ready" or "Commanders planning · {ready} of {active} ready", and while observing "Planning · {ready} of {active} ready".
 - **Folded.** Only the tab rail and a smaller Ready remain, and the status line is hidden. Ready then shows only its check mark while it reads "Ready", and wraps the "AI:" label onto two lines.
-- While observing, the Orders tab is disabled, and a console that shows it moves to the Commanders tab.
+- While observing, the Orders tab stays enabled and shows "Nothing to order while observing.", because the observer's checkbox and Ready sit in the footer and the console starts folded. The reference disables its Orders tab and moves to its Commanders tab, which is not built yet.
 
 ## Inputs and Responses
 

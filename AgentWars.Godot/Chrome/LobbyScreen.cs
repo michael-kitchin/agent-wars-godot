@@ -2,6 +2,8 @@ using System.Collections.Immutable;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Presentation.Lobby;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Style;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -475,6 +477,11 @@ internal sealed partial class LobbyScreen : Control
             remove.Icon = ChromeIcons.Cross;
             remove.IconAlignment = HorizontalAlignment.Center;
             remove.ExpandIcon = true;
+            foreach ((string state, RgbColor fill) in new[] { ("normal", ChromeColors.ButtonFace), ("focus", ChromeColors.ButtonFace), ("hover", ChromeColors.ButtonHover), ("pressed", ChromeColors.ButtonHover), ("disabled", ChromeColors.ButtonDisabled) })
+            {
+                remove.AddThemeStyleboxOverride(state, ChromeTheme.PaddedButtonBox(fill, 0, 0));
+            }
+
             remove.CustomMinimumSize = new Vector2(18f, 18f);
             remove.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             remove.TooltipText = "Remove this opponent";

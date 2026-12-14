@@ -40,14 +40,13 @@ public sealed record ConsoleState
 
     /// <summary>Tells whether a tab can be clicked.</summary>
     /// <remarks>
-    /// <para>Purpose: Only Orders works, and it is off while observing.</para>
+    /// <para>Purpose: Only Orders works. It stays on while observing, because the observer's checkbox and Ready sit in the console's footer and a console that starts folded could not be opened otherwise.</para>
     /// <para>When to use: When drawing the rail and handling a click.</para>
-    /// <para>Expected outcome: True for Orders when not observing, else false.</para>
+    /// <para>Expected outcome: True for Orders, else false.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="tab">The tab.</param>
-    /// <param name="observing">Whether this client observes.</param>
-    public static bool IsEnabled(ConsoleTab tab, bool observing) => tab == ConsoleTab.Orders && !observing;
+    public static bool IsEnabled(ConsoleTab tab) => tab == ConsoleTab.Orders;
 
     /// <summary>Applies a click on a tab.</summary>
     /// <remarks>
@@ -57,10 +56,9 @@ public sealed record ConsoleState
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="tab">The tab clicked.</param>
-    /// <param name="observing">Whether this client observes.</param>
-    public ConsoleState Click(ConsoleTab tab, bool observing)
+    public ConsoleState Click(ConsoleTab tab)
     {
-        if (!IsEnabled(tab, observing))
+        if (!IsEnabled(tab))
         {
             return this;
         }
