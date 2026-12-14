@@ -49,7 +49,7 @@ public static class TerrainPalette
 
     /// <summary>Gives the ground color of a terrain kind.</summary>
     /// <remarks>
-    /// <para>Purpose: The palette lookup.</para>
+    /// <para>Purpose: The palette lookup. The map draws sea from the coastline data and not from this color, so the color of Water shows only on land that lies inside a Water hex, such as the coast and ice of Antarctica or a small island. That land is a pale gray-blue, the reference's pale land with its 28 percent blue wash, and not a blue that would read as sea.</para>
     /// <para>When to use: For each hex.</para>
     /// <para>Expected outcome: The color.</para>
     /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for an unknown kind.</para>
@@ -63,7 +63,7 @@ public static class TerrainPalette
         TerrainKind.Forest => RgbColor.FromHex("4C8A43"),
         TerrainKind.Mountain => RgbColor.FromHex("8A7B6A"),
         TerrainKind.Plains => RgbColor.FromHex("86B05A"),
-        TerrainKind.Water => RgbColor.FromHex("2F73B3"),
+        TerrainKind.Water => RgbColor.FromHex("B6C6D5"),
         TerrainKind.Wetlands => RgbColor.FromHex("62A383"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };

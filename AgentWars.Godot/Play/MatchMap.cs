@@ -155,6 +155,7 @@ internal sealed partial class MatchMap : Node3D
         FollowConsole();
         _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
         _sun.DirectionalShadowMaxDistance = (float)(_rig.Pose.Distance * 1.5);
+        _scene.Terrain.SetPixelWorld(2.0 * _rig.Pose.Distance * Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0) / Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y));
         _units.Face(_rig.Pose.RotationDegrees);
         _closeGate ??= new CloseViewGate(CloseViewGate.Fill(_hexSpan, CameraPose.MinDistance, _rig.Aspect));
         _infra.SetClose(_closeGate.Update(CloseViewGate.Fill(_hexSpan, _rig.Pose.Distance, _rig.Aspect)));

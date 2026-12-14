@@ -29,7 +29,7 @@ internal sealed partial class TopBar : PanelContainer
     /// <summary>The box that holds the readouts.</summary>
     private readonly HBoxContainer _readouts = new();
 
-    /// <summary>The width from which a readout shows its caption, as the reference's 1,360 px.</summary>
+    /// <summary>The width of the window from which a readout shows its caption, as the reference's 1,360 px. The bar's own width is not used, because it grows with its content and would keep the captions on once they overflowed.</summary>
     private const float CaptionWidth = 1360f;
 
     /// <summary>The last model shown, redrawn when the window crosses <see cref="CaptionWidth"/>.</summary>
@@ -104,7 +104,7 @@ internal sealed partial class TopBar : PanelContainer
         AddChild(row);
         ItemRectChanged += () =>
         {
-            if (_model is not null && (Size.X >= CaptionWidth) != _captions)
+            if (_model is not null && (GetParentAreaSize().X >= CaptionWidth) != _captions)
             {
                 Show(_model);
             }
@@ -219,7 +219,7 @@ internal sealed partial class TopBar : PanelContainer
     /// <param name="model">The bar's model.</param>
     public void Show(TopBarModel model)
     {
-        bool captions = Size.X >= CaptionWidth;
+        bool captions = GetParentAreaSize().X >= CaptionWidth;
         if (captions == _captions && model.HasSameLook(_model))
         {
             _model = model;

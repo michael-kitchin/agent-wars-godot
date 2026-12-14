@@ -117,7 +117,7 @@ Origin flags come from one generated picture (built by `tools/flag_atlas`). A co
 
 ## Map Colors
 
-The map's terrain palette, edges and relief belong to the map proof and are described in [ux-specification.md](ux-specification.md), Map Look, and in the map surface element document. Territory is a thick border in the controlling seat's map color, with a dashed inner line in the home seat's color on home hexes, and no tint ([ux/map-surface.md](ux/map-surface.md)). An unexplored hex has a neutral land and sea and no terrain color; an explored hex keeps its color out of sight, so there is no gray fog.
+The map's terrain palette, edges and relief belong to the map proof and are described in [ux-specification.md](ux-specification.md), Map Look, and in the map surface element document. Territory is a thick border in the controlling seat's map color, with a dashed inner line in the home seat's color (inside a thin white casing) on home hexes, and no tint ([ux/map-surface.md](ux/map-surface.md)). Borders, dashes, the selection ring and coins are not lit by the sun, so a seat's map color is the color that shows on the screen. An unexplored hex has a neutral land and sea and no terrain color; an explored hex keeps its color out of sight, so there is no gray fog.
 
 ---
 

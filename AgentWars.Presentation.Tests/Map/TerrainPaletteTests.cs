@@ -37,6 +37,21 @@ public sealed class TerrainPaletteTests
         Assert.True(RgbColor.Contrast(TerrainPalette.UnexploredSea, TerrainPalette.ExploredSea) >= 1.3);
     }
 
+    /// <summary>The land inside a Water hex is far lighter than the explored sea.</summary>
+    /// <remarks>
+    /// <para>Purpose: Antarctica's coast and ice lie in hexes of the Water class. Their color shows only on land, so it must not read as sea.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: A contrast of at least 3 to 1 with the explored sea, and a color that is not the old blue.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void LandInsideAWaterHexIsNotSeaBlue()
+    {
+        RgbColor land = TerrainPalette.ColorOf(AgentWars.Core.Terrain.TerrainKind.Water);
+        Assert.True(RgbColor.Contrast(land, TerrainPalette.ExploredSea) >= 3.0);
+        Assert.NotEqual(RgbColor.FromHex("2F73B3"), land);
+    }
+
     /// <summary>The ground off the map is the neutral land.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's base map goes on beyond the hexes.</para>

@@ -22,6 +22,10 @@ uniform float border_px = 3.0;
 // The sea of explored hexes, and the sea of unexplored hexes and of the ground off the map. Both come from TerrainPalette.
 uniform vec3 explored_sea : source_color = vec3(0.025, 0.13, 0.36);
 uniform vec3 unexplored_sea : source_color = vec3(0.1, 0.28, 0.5);
+// One column for each cell number: the middle of the cell in map coordinates and the length of its outline in world units.
+uniform sampler2D cell_geometry : filter_nearest;
+// The world units that one pixel covers at the middle of the view, or 0 to use the ones at each pixel.
+uniform float pixel_world = 0.0;
 uniform vec2 world_size;
 uniform bool wraps;
 varying vec2 map_uv;
@@ -68,6 +72,57 @@ float border_at_texel(ivec2 texel, ivec2 size, int number) {
 	texel.x = wraps ? ((texel.x % size.x) + size.x) % size.x : clamp(texel.x, 0, size.x - 1);
 	texel.y = clamp(texel.y, 0, size.y - 1);
 	return number == 0 ? 0.5 : texelFetch(cover, texel, 0).g * 8.0;
+}
+
+// Finds how far the nearest pixel of another cell is, in pixels, when it lies between near_px and far_px, by looking
+// along some screen directions. Where a border is straight the nearest hit lies straight across it, so this is the
+// pixel distance to the border. It gives 0 when the border is nearer than near_px and far_px + 1 when it is farther
+// than far_px, which is all the home line needs to know. Every look is a read of a different row of the cell texture,
+// which is the cost, so most pixels leave after four looks, and the fewer directions of a far view (where hexes are
+// small and a line this thin has no room to show a small error) take fewer.
+float border_distance_px(vec2 uv, vec2 across, vec2 down, int number, float near_px, float far_px, int directions) {
+	// A pixel that is more than far_px from the border has nothing of another cell within far_px / cos(45 degrees)
+	// along the four axes.
+	float gate_px = far_px * 1.415 + 0.1;
+	if (cell_number_at(uv + across * gate_px) == number && cell_number_at(uv - across * gate_px) == number && cell_number_at(uv + down * gate_px) == number && cell_number_at(uv - down * gate_px) == number) {
+		return far_px + 1.0;
+	}
+	float step_angle = 3.14159265 / float(directions);
+	int reaching = 0;
+	for (int i = 0; i < directions * 2; i++) {
+		float angle = float(i) * step_angle;
+		vec2 per_px = across * cos(angle) + down * sin(angle);
+		if (cell_number_at(uv + per_px * near_px) != number) {
+			return 0.0;
+		}
+		if (cell_number_at(uv + per_px * far_px) != number) {
+			reaching |= 1 << i;
+		}
+	}
+	if (reaching == 0) {
+		return far_px + 1.0;
+	}
+	float nearest = far_px;
+	for (int i = 0; i < directions * 2; i++) {
+		if ((reaching & (1 << i)) == 0) {
+			continue;
+		}
+		float angle = float(i) * step_angle;
+		vec2 per_px = across * cos(angle) + down * sin(angle);
+		float low = near_px;
+		float high = far_px;
+		for (int k = 0; k < 4; k++) {
+			float mid = 0.5 * (low + high);
+			if (cell_number_at(uv + per_px * mid) != number) {
+				high = mid;
+			} else {
+				low = mid;
+			}
+		}
+		nearest = min(nearest, high);
+	}
+	// The nearest hit is on average a little beyond the border, more with fewer directions.
+	return nearest * (directions >= 6 ? 0.985 : 0.95);
 }
 
 void fragment() {
@@ -167,29 +222,39 @@ void fragment() {
 		selected_near = 1.0;
 	}
 
-	// The dashed home line lies 1.5 border widths inside the border and is half as wide.
-	// The cells at the four screen directions tell whether the pixel is in that band, which works at every zoom.
-	// The dashes run along the edge: the distance to the border changes fastest across the edge, so the
-	// screen direction of that change gives the way across, and the way along is its turn by a quarter.
-	// Each period is 4.4 line widths of the screen, 2.6 on and 1.8 off.
-	vec2 across_edge = vec2(dFdx(surface.g), dFdy(surface.g));
-	float across_length = length(across_edge);
-	vec2 along_edge = across_length > 1e-5 ? vec2(-across_edge.y, across_edge.x) / across_length : vec2(0.7071);
-	float dash = 0.0;
+	// The dashed home line lies 1.5 border widths inside the border and is half as wide, with a white
+	// casing on its two long sides so that a dark seat color shows on the sea and on dark ground.
+	// The distance to the border comes from the filtered distance texture while it reaches far enough from the border (it
+	// stops at 8 texels), and otherwise from looking along four to twelve screen directions, which costs more, so only a home hex pays for it.
+	// The dashes are spaced by the angle of the pixel around the middle of the hex: the outline is cut into a whole
+	// number of periods of 4.4 line widths, 2.6 on and 1.8 off. They do not move when the camera does, and the
+	// direction of the edge is not needed, so they stay even where the distance texture is rough.
+	float dash_core = 0.0;
+	float dash_case = 0.0;
 	if (texelFetch(cell_colors, ivec2(number, 2), 0).a > 0.5) {
-		float outer = 0.0;
-		float inner = 0.0;
-		float reach_outer = border_px * 1.75;
-		float reach_inner = border_px * 1.25;
-		for (int i = 0; i < 4; i++) {
-			vec2 axis = (i < 2 ? across : down) * (i % 2 == 0 ? 1.0 : -1.0);
-			outer += cell_number_at(map_uv + axis * reach_outer) != number ? 1.0 : 0.0;
-			inner += cell_number_at(map_uv + axis * reach_inner) != number ? 1.0 : 0.0;
-		}
 		float line_width = border_px * 0.5;
-		float period = 4.4 * line_width;
-		float stripe = step(fract(dot(FRAGCOORD.xy, along_edge) / period), 2.6 / 4.4);
-		dash = (outer > 0.5 && inner < 0.5) ? stripe : 0.0;
+		float centre = border_px * 1.5;
+		vec4 geometry = texelFetch(cell_geometry, ivec2(number, 0), 0);
+		float units_per_px = pixel_world > 0.0 ? pixel_world : pixel_size;
+		float depth = 8.0 / max(texels_per_pixel, 0.0001) > centre + 1.6 ? edge_px : border_distance_px(map_uv, across, down, number, centre - 1.6, centre + 1.6, geometry.z / units_per_px > 600.0 ? 6 : 4);
+		vec2 from_middle = map_uv - geometry.xy;
+		if (wraps) {
+			from_middle.x -= round(from_middle.x);
+		}
+		from_middle *= world_size;
+		float dashes = max(1.0, round(geometry.z / units_per_px / (4.4 * line_width)));
+		float period = geometry.z / units_per_px / dashes;
+		float phase = fract(atan(from_middle.y, from_middle.x) / 6.2831853 + 0.5) * dashes;
+		phase = fract(phase) * period;
+		float on_length = period * 2.6 / 4.4;
+		float casing = 0.3;
+		float across_core = 1.0 - smoothstep(line_width * 0.5 - 0.35, line_width * 0.5 + 0.35, abs(depth - centre));
+		float across_case = 1.0 - smoothstep(line_width * 0.5 + 0.55 - 0.3, line_width * 0.5 + 0.55 + 0.3, abs(depth - centre));
+		float shifted = mod(phase + casing, period) - casing;
+		float along_core = smoothstep(-0.35, 0.35, shifted) * (1.0 - smoothstep(on_length - 0.35, on_length + 0.35, shifted));
+		float along_case = smoothstep(-casing - 0.35, -casing + 0.35, shifted) * (1.0 - smoothstep(on_length + casing - 0.35, on_length + casing + 0.35, shifted));
+		dash_core = across_core * along_core;
+		dash_case = across_case * along_case;
 	}
 
 	vec3 ground = texelFetch(cell_colors, ivec2(number, 0), 0).rgb;
@@ -205,11 +270,26 @@ void fragment() {
 	// The reference draws a thin light-gray edge on its base map and the dark edge only over terrain.
 	vec3 edge_color = mix(vec3(0.04, 0.05, 0.07), vec3(0.4, 0.43, 0.48), neutral);
 	color = mix(color, edge_color, line * mix(0.85, 0.7, neutral));
-	color = mix(color, side.rgb, side.a * border_band * 0.75);
-	// The dash is the seat color lightened, so it shows over the green and brown ground and over its own border.
-	color = mix(color, mix(home.rgb, vec3(1.0), 0.6), home.a * dash * side.a);
-	color = mix(color, selection_color, ring * selected_near * 0.95);
-	ALBEDO = color;
+	// The marks that tell a seat's color are drawn by emission, over the lit ground, so the sun and the sky do not wash
+	// them out: each layer is composited over the one before it, and the lit ground shows through what is left.
+	vec3 mark = vec3(0.0);
+	float mark_alpha = 0.0;
+	float border_alpha = side.a * border_band * 0.85;
+	mark = side.rgb * border_alpha;
+	mark_alpha = border_alpha;
+	// The dash is the seat's own color inside a white casing, so it shows over green and brown ground, over pale ground,
+	// over both seas and over its own border.
+	float case_alpha = home.a * dash_case * side.a * 0.85;
+	mark = vec3(1.0) * case_alpha + mark * (1.0 - case_alpha);
+	mark_alpha = case_alpha + mark_alpha * (1.0 - case_alpha);
+	float core_alpha = home.a * dash_core * side.a;
+	mark = home.rgb * core_alpha + mark * (1.0 - core_alpha);
+	mark_alpha = core_alpha + mark_alpha * (1.0 - core_alpha);
+	float ring_alpha = ring * selected_near * 0.95;
+	mark = selection_color * ring_alpha + mark * (1.0 - ring_alpha);
+	mark_alpha = ring_alpha + mark_alpha * (1.0 - ring_alpha);
+	ALBEDO = color * (1.0 - mark_alpha);
+	EMISSION = mark;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

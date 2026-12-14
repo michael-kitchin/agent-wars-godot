@@ -72,7 +72,7 @@ internal sealed class UnitCoinKit
     /// <param name="color">The seat's map color.</param>
     /// <param name="alpha">How solid the coin is: 1 for a solid coin, 0.5 or 0.3 for a last-seen marker, and steps between for a coin that fades.</param>
     public StandardMaterial3D BodyOf(RgbColor color, float alpha) =>
-        Cached(_bodies, (TokenLayer.ToColor(color), alpha), key => Make(key.Item1, key.Item2, 0.7f));
+        Cached(_bodies, (TokenLayer.ToColor(color), alpha), key => Make(key.Item1, key.Item2));
 
     /// <summary>Gives the rim material of a seat color.</summary>
     /// <remarks>
@@ -84,7 +84,7 @@ internal sealed class UnitCoinKit
     /// <param name="color">The rim color.</param>
     /// <param name="alpha">How solid the coin is: 1 for a solid coin, 0.5 for a last-seen marker, and steps between for a coin that fades.</param>
     public StandardMaterial3D RimOf(RgbColor color, float alpha) =>
-        Cached(_rims, (TokenLayer.ToColor(color), alpha), key => Make(key.Item1, key.Item2, 0.5f));
+        Cached(_rims, (TokenLayer.ToColor(color), alpha), key => Make(key.Item1, key.Item2));
 
     /// <summary>Gives the material of a type's symbol.</summary>
     /// <remarks>
@@ -152,21 +152,17 @@ internal sealed class UnitCoinKit
 
     /// <summary>Makes a coin material.</summary>
     /// <remarks>
-    /// <para>Purpose: A solid or see-through material in one color.</para>
+    /// <para>Purpose: A solid or see-through material in one color. It is unshaded, so the sun and the sky do not wash a seat's color out and the coin shows the map color of its seat on the screen.</para>
     /// <para>When to use: By the body and rim methods.</para>
     /// <para>Expected outcome: A material.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="color">The color.</param>
     /// <param name="alpha">How solid it is.</param>
-    /// <param name="roughness">The roughness.</param>
-    private static StandardMaterial3D Make(Color color, float alpha, float roughness) => new()
+    private static StandardMaterial3D Make(Color color, float alpha) => new()
     {
         AlbedoColor = alpha < 1f ? new Color(color, alpha) : color,
-        Roughness = roughness,
-        EmissionEnabled = true,
-        Emission = color,
-        EmissionEnergyMultiplier = 0.35f,
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
         Transparency = alpha < 1f ? BaseMaterial3D.TransparencyEnum.Alpha : BaseMaterial3D.TransparencyEnum.Disabled,
     };
 }

@@ -85,6 +85,16 @@ public sealed partial class TerrainView : Node3D
     /// </remarks>
     public ShaderMaterial? Material => _material;
 
+    /// <summary>Tells the shader how many world units a pixel covers at the middle of the view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The dashes of a home line are cut into a whole number of periods of the outline in pixels, so the count must not change from pixel to pixel.</para>
+    /// <para>When to use: Each frame that the camera or the window changes.</para>
+    /// <para>Expected outcome: The terrain material reads it. Without a call, the shader uses the size at each pixel.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unitsPerPixel">World units per pixel at the camera's target.</param>
+    public void SetPixelWorld(double unitsPerPixel) => _material?.SetShaderParameter("pixel_world", (float)unitsPerPixel);
+
     /// <summary>Builds the columns, chunks and textures.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the textures on the main thread from the worker's images, and the 256 chunk meshes.</para>
@@ -104,6 +114,10 @@ public sealed partial class TerrainView : Node3D
         _material.SetShaderParameter("cell_numbers", ImageTexture.CreateFromImage(images.CellNumbers));
         _material.SetShaderParameter("world_size", new Vector2((float)frame.WorldWidth, (float)frame.WorldDepth));
         _material.SetShaderParameter("wraps", frame.Wraps);
+        float[] geometry = CellGeometryTable.Encode(frame, ground.Surface.Cells);
+        byte[] geometryBytes = new byte[geometry.Length * sizeof(float)];
+        Buffer.BlockCopy(geometry, 0, geometryBytes, 0, geometryBytes.Length);
+        _material.SetShaderParameter("cell_geometry", ImageTexture.CreateFromImage(Image.CreateFromData(geometry.Length / 4, 1, false, Image.Format.Rgbaf, geometryBytes)));
         _material.SetShaderParameter("height_scale", (float)(frame.UnitsPerMeter * ground.Exaggeration));
         SurfaceMesh mesh = ground.Mesh;
         int cellsAcross = mesh.Columns / Split;
