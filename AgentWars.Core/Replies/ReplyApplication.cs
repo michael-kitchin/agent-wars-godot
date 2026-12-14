@@ -1,13 +1,15 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Campaigns;
 using AgentWars.Core.Consultations;
+using AgentWars.Core.Operations;
 
 namespace AgentWars.Core.Replies;
 
 /// <summary>Applies what a model's reply says to the consultation's workspace.</summary>
 /// <remarks>
 /// <para>Purpose: Ports <c>applyParsedRequestOrders</c> and the parts of reading that change the match. The order of the steps is part of the behavior, because a row can be refused for what an earlier step changed.</para>
-/// <para>The steps, in order:</para>
-/// <list type="number">
+/// <para>The steps, in the order they run:</para>
+/// <list type="bullet">
 /// <item><description>While a reply is read, one method applies standing orders, cargo, queues, hires and dismissals, in the order of the rows. It runs on each reply, so what a first reply applied stays when a repair follows or fails.</description></item>
 /// <item><description>Callbacks.</description></item>
 /// <item><description>The sides to spare.</description></item>
@@ -58,5 +60,118 @@ public static class ReplyApplication
             ProductionAppliedCount = produced,
             EveryActorRowDropped = reply.ExpandedActorRowCount > 0 && nothingKept,
         };
+    }
+
+    /// <summary>Applies the callbacks, the sides to spare, the operation commands and the posture of a final reply.</summary>
+    /// <remarks>
+    /// <para>Purpose: These parts come after the rows were applied and before any move is checked. The reasons of the operations that were refused are also kept as the note the next consultation shows.</para>
+    /// <para>When to use: Once, on the final reply of a consultation.</para>
+    /// <para>Expected outcome: The reasons so far, and the number of subscriptions stored.</para>
+    /// <para>Exceptions: An argument null exception when an argument is missing.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="reply">The final reply as read.</param>
+    /// <param name="effects">What applying its rows gave.</param>
+    /// <param name="gates">Which parts the consultation may apply.</param>
+    /// <param name="offered">The rows of the operations table that the prompt offered, or null to list them again from the consultation's view.</param>
+    public static ReplyChoices ApplyChoices(ConsultWorkspace workspace, ParsedReply reply, ReplyRowEffects effects, ReplyGates gates, ImmutableArray<OperationCandidate>? offered = null)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(reply);
+        ArgumentNullException.ThrowIfNull(effects);
+        ArgumentNullException.ThrowIfNull(gates);
+        int stored = ReplyStorage.ApplyCallbacks(workspace, reply.Callbacks);
+        ImmutableArray<string>.Builder reasons = ImmutableArray.CreateBuilder<string>();
+        reasons.AddRange(effects.DropReasons);
+        reasons.AddRange(HoldFireApplication.Apply(workspace, reply.HoldChoice));
+        if (gates.StrategicChoices)
+        {
+            if (!reply.Operations.IsDefaultOrEmpty)
+            {
+                ImmutableArray<OperationCandidate> table = offered ?? Offered(workspace);
+                reasons.AddRange(OperationCommandApplication.Apply(workspace, reply.Operations, table, effects.StandingOrderUnits.ToHashSet(StringComparer.Ordinal)).Reasons);
+            }
+
+            ReplyChoiceResult posture = PostureChoice.ApplyReply(workspace.State, workspace.Seat, reply.Posture);
+            workspace.TryApply(_ => posture.State);
+            reasons.AddRange(posture.DropReasons);
+            NoteRefusals(workspace, reasons);
+        }
+
+        return new ReplyChoices(reasons.ToImmutable(), stored);
+    }
+
+    /// <summary>Takes units out of their sea operation when the reply gave them orders of their own.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs after the moves are checked and before the ranged attacks are.</para>
+    /// <para>When to use: Once, on the final reply, after <see cref="ApplyChoices"/>.</para>
+    /// <para>Expected outcome: The number of units released. Nothing happens in a battle or with the orders group off.</para>
+    /// <para>Exceptions: An argument null exception when an argument is missing.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="gates">Which parts the consultation may apply.</param>
+    public static int ReleaseTakenUnits(ConsultWorkspace workspace, ReplyGates gates)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(gates);
+        return gates.StrategicChoices ? OperationRelease.Apply(workspace) : 0;
+    }
+
+    /// <summary>Applies the memory updates and the campaign target of a final reply.</summary>
+    /// <remarks>
+    /// <para>Purpose: Both come after the orders are checked, and before the consultation is marked as done.</para>
+    /// <para>When to use: Once, on the final reply.</para>
+    /// <para>Expected outcome: The reasons for the updates and the target that were refused, memory first.</para>
+    /// <para>Exceptions: An argument null exception when an argument is missing.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="reply">The final reply as read.</param>
+    /// <param name="gates">Which parts the consultation may apply.</param>
+    public static ImmutableArray<string> ApplyMemoryAndTarget(ConsultWorkspace workspace, ParsedReply reply, ReplyGates gates)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(reply);
+        ArgumentNullException.ThrowIfNull(gates);
+        ImmutableArray<string>.Builder reasons = ImmutableArray.CreateBuilder<string>();
+        reasons.AddRange(ReplyStorage.ApplyMemory(workspace, reply.MemoryUpdates, gates.Tactical, gates.MemoryEnabled).Drops);
+        if (gates.StrategicChoices && reply.CampaignTarget is { } code)
+        {
+            ReplyChoiceResult result = CampaignTargetOverride.Apply(workspace.Map, workspace.State, workspace.Seat, code);
+            workspace.TryApply(_ => result.State);
+            reasons.AddRange(result.DropReasons);
+        }
+
+        return reasons.ToImmutable();
+    }
+
+    /// <summary>Marks the consultation as done, with its strategy and broadcast.</summary>
+    /// <remarks>
+    /// <para>Purpose: The last turn it was consulted, the strategy note of the turn and the broadcast are stored.</para>
+    /// <para>When to use: Once, on the final reply, after the memory and the campaign target.</para>
+    /// <para>Expected outcome: True when the workspace took the marks.</para>
+    /// <para>Exceptions: An argument null exception when an argument is missing.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="reply">The final reply as read.</param>
+    public static bool MarkDone(ConsultWorkspace workspace, ParsedReply reply)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(reply);
+        return ConsultationMarks.Mark(workspace, reply.Strategy, reply.Propaganda);
+    }
+
+    private static ImmutableArray<OperationCandidate> Offered(ConsultWorkspace workspace) =>
+        OperationCandidates.ForSeat(new OperationCandidateRequest
+        {
+            View = workspace.View,
+            Active = workspace.View.State.Seats.First(seat => seat.Id == workspace.Seat).Memory.Operations,
+            IncludeLand = true,
+        });
+
+    private static void NoteRefusals(ConsultWorkspace workspace, ImmutableArray<string>.Builder reasons)
+    {
+        string[] kept = [.. reasons.Where(reason => reason.StartsWith("operations ", StringComparison.Ordinal))];
+        OperationNote? note = kept.Length == 0 ? null : new OperationNote(workspace.View.State.TurnNumber, string.Join(' ', kept));
+        workspace.TryApply(state => state.WithSeat(workspace.Seat, seat => seat with { Memory = seat.Memory with { OperationNote = note } }));
     }
 }
