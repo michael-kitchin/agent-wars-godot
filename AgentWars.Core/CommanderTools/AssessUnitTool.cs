@@ -247,7 +247,7 @@ public static class AssessUnitTool
     /// </remarks>
     /// <param name="origin">The first hex.</param>
     /// <param name="targets">The hexes to reach.</param>
-    private static Dictionary<HexCell, int> HopsFrom(HexCell origin, IEnumerable<HexCell> targets)
+    internal static Dictionary<HexCell, int> HopsFrom(HexCell origin, IEnumerable<HexCell> targets)
     {
         var distance = new Dictionary<HexCell, int> { [origin] = 0 };
         HashSet<HexCell> remaining = [.. targets.Where(target => target != origin)];
