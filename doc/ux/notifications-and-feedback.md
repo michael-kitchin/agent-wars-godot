@@ -8,13 +8,13 @@ List the feedback channels, say which exist, and say what each is used for, so a
 
 ## Availability
 
-The map toast exists from G4.1. The other channels come later.
+The map toast and the stack callout are built. The other channels come later.
 
 ## Information Displayed
 
 ### Channels
 
-| Channel | Used for | Lifetime | Exists after G4.1 |
+| Channel | Used for | Lifetime | Built |
 |---|---|---|---|
 | Map toast | Refused orders and errors. Later, turn-loss summaries | Until dismissed, or 24 seconds (the reference's `TOAST_DURATION_MS`). A new toast replaces the old one and restarts the time | Yes, for errors |
 | Reports tab | A copy of every informational toast and one entry per commander dispatch | The match | No. The Reports tab comes with the console and panels work |
@@ -28,11 +28,17 @@ The map toast exists from G4.1. The other channels come later.
 
 ### The Map Toast
 
-It sits at the lower right of the map beside the console, 12 px in from the right and bottom edges, as in the reference. It is as wide as its text up to a third of that map, at least 62 px high, and at most 40% of the window's height, past which it scrolls. It uses the panel color and the normal text color of [../ui-style-guide.md](../ui-style-guide.md), at 12 px. An error has a light-red border (`#f0a8a8`), and any other message the normal one. The body is the message text and has a dismiss control. The chat panel, which uses the same corner, hides while the toast shows.
+It sits at the lower right of the map beside the console, 12 px in from the right and bottom edges, as in the reference. It is a third of that map wide, at least 62 px high and at most 40% of the window's height, past which it scrolls. It uses the panel color and the normal text color of [../ui-style-guide.md](../ui-style-guide.md), at 12 px. An error has a light-red border (`#f0a8a8`), and any other message the normal one. The body is the message text with a dismiss control (×).
+
+The chat panel, which uses the same corner, hides while the toast shows.
 
 The band at the top of the map is the place of the commander message toast, not of this one.
 
 The text of a refused order is the reason that the core's rules or the host gave, in one sentence. A refusal from the host reads the same as a refusal from the client's own check.
+
+### Dialogs
+
+The knocked-out dialog and the match-over dialog ([modes-and-transitions.md](modes-and-transitions.md)) have the reference's modal measures, which [../ui-style-guide.md](../ui-style-guide.md) lists under Dialogs.
 
 ## Inputs and Responses
 
@@ -49,7 +55,7 @@ None.
 
 - A new toast replaces the previous one.
 - A `RequestRefused` update from the host shows its text as an error toast.
-- The host's closing of the connection shows one error sentence and returns to the lobby.
+- When the connection to the host ends by an error, one sentence says so.
 
 ## States
 
@@ -80,13 +86,13 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 
 ## Known Deviations
 
-The map toast has the reference's place, size and dismiss control. Its text uses the normal text color. An error toast has an error-colored border, and an information toast has the plain border, as the reference does. No client code raises an information toast yet; the reference files those on the Reports tab, which is not built.
-
-Dialogs (the knocked-out dialog and the match-over dialog) use the reference's modal measures: 300 px minimum width, 32 px and 24 px margins, 16 px between blocks, an 18 px semibold title, 14 px centered text and buttons with 16 px by 8 px padding. The knocked-out dialog says "End game" where the port once said "Leave". The reference has no separate match-over dialog: it opens the new-game panel with a standings section. The port keeps a modal dialog with a New game button, because the standings sit in the new-game panel's Result section, which comes with the Forces, Game Options and map preview parts of that panel. The development plan builds a plain end-of-match screen in G4.6 and replaces it with the full results screen of [Match Over](../ux-specification.md) in G4.3, and the dialog stays until then.
-
-Banners and the chimes are new in the port. Banners are for several humans, and the user chose the chimes.
-
-Every channel except the map toast for errors and the stack callout waits for the console and panels work (G4.2) or later. The reference files informational toasts on the Reports tab, and the port will do the same when the tab exists.
+- **A long toast does not scroll yet.** Its text is cut at 40% of the window's height.
+- **After an error ends the match,** the client shows "The match stopped because of an error." and stays on the map. The player returns to the new-game screen by restarting the client, because the game menu is not built.
+- **The knocked-out dialog says "Leave"** where the reference says "End game", by the user's decision, because the match may go on for others.
+- **The match-over dialog is a dialog of its own.** The reference opens its new-game panel with a Result section. G4.6 makes this a simple results screen, and G4.3 the full one ([../ux-specification.md](../ux-specification.md), Match Over).
+- **How these were checked.** The toast and the two dialogs were compared with the reference's style sheets, and not side by side with the running Electron game.
+- **Banners and the chimes are new.** Banners are for several humans, and the user chose the chimes.
+- **Other channels.** Informational toasts have no source yet, because the Reports tab that keeps them comes with the console and panels work (G4.2). The other channels come then or later.
 
 ## Open Questions
 

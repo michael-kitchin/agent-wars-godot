@@ -1,10 +1,10 @@
 # UI Style Guide
 
-*Version 0.2, December 2026. Written for G4.1. Its values are those of the reference at tag `v3.10.3`: the `:root` variables of `static/shellChrome.css`, the other style sheets in `static/`, and `src/renderer/core/constants.ts`. Only what six seats, the 3D map and Godot need is different.*
+*Version 0.3, December 2026. Its values are those of the reference at tag `v3.10.3`: the `:root` variables of `static/shellChrome.css`, the other style sheets in `static/`, and `src/renderer/core/constants.ts`. Only what six seats, the 3D map and Godot need is different.*
 
 This guide holds the colors, type and control rules that every screen of the Godot client shares. The element documents in `ux/` say what each screen shows. This one says what it looks like. When the two disagree about behavior, the element document wins. When they disagree about a color, this guide wins.
 
-The interface matches the reference's, and [ux-specification.md](ux-specification.md) (The Interface Matches the Reference) holds that rule and the order of the sources. When a value here differs from the reference without a reason under Known Deviations, the reference is right. The client does not use all of these values yet (see Known Deviations).
+The interface matches the reference's, and [ux-specification.md](ux-specification.md) (The Interface Matches the Reference) holds that rule and the order of the sources. When a value here differs from the reference without a reason under Known Deviations, the reference is right.
 
 ---
 
@@ -15,14 +15,14 @@ The client reads as a professional operations view, not a toy.
 - **Map first.** The map is the workspace. Panels, bars and popups serve it and never cover more of it than they need.
 - **Dense but organized.** Strategy players read a lot of numbers. Group them in panels with a clear hierarchy.
 - **Restraint.** Muted chrome, one sans-serif family, and bold color only where it carries a meaning: a seat, a selection, an attack.
-- **Colour never carries a meaning alone.** Every color has a second cue: a number, a shape, a dash pattern or a ring. The seat colors below are close to other colors in two places, and the rules for those places are written down under Seat Colors.
+- **Color never carries a meaning alone.** Every color has a second cue: a number, a shape, a dash pattern or a ring. The seat colors below are close to other colors in two places, and the rules for those places are written down under Seat Colors.
 
 ---
 
 ## Building the Chrome in Godot
 
 - One `Theme` resource, built in code by `ChromeTheme` from the values in this guide. No control sets its own colors, fonts or margins, except a seat badge, which takes its seat's color.
-- Panels are `PanelContainer` nodes with a `StyleBoxFlat`. Borders are 1 px, in the steel blue below. Corners are 2 px on buttons, fields, popups, toasts and the minimap, 4 px on dialogs and on Ready, 6 px on the selection panel, the new-game panel and the commander popover, and 10 px on chips.
+- Panels are `PanelContainer` nodes with a `StyleBoxFlat`. Borders are 1 px, in the steel blue below. Corners are 2 px on buttons, fields, popups, toasts and the minimap, 4 px on dialogs and on Ready, 6 px on the selection panel, the new-game panel, Settings and the commander popover, and 10 px on chips.
 - All interface sits on `CanvasLayer` nodes above the map. Popups share one popup layer. The map is its own viewport and draws nothing of the interface.
 - A panel stops mouse input (`MouseFilter.Stop`), so a click on it never reaches the map. A label or an icon that only shows something ignores the mouse.
 - Type is the operating system's own interface font, as `system-ui` is in the reference: Segoe UI on Windows, and Godot's `SystemFont` finds it. Nothing is bundled for it. Monospace is only for technical text, such as the AI activity log. Map names use the Noto fonts in [licensing-and-data-v1.md](licensing-and-data-v1.md).
@@ -32,12 +32,11 @@ The client reads as a professional operations view, not a toy.
 | Text | Size |
 |---|---|
 | Body, buttons, fields | 13 px |
-| Side names in the top bar and the battle title (semibold) | 13.5 px |
 | Second lines of rows, toasts, popups, chips, the console's subtitle | 12 px |
 | The top bar's second line, the selection panel's hint, and small uppercase group headings | 11 px |
 | Uppercase section titles of the new-game panel, and the readouts' captions | 10.5 px and 10 px |
 | Tab labels on the rail and under the minimap | 9 px |
-| The date and the readouts' numbers, and Start game (semibold) | 14 px |
+| Side names in the top bar, the date, the readouts' numbers, and Start game (semibold) | 14 px |
 | The console's title and the new-game panel's message (semibold) | 15 px |
 | Ready (semibold) | 16 px |
 
@@ -117,7 +116,9 @@ Origin flags come from one generated picture (built by `tools/flag_atlas`). A co
 
 ## Map Colors
 
-The map's terrain palette, edges and relief belong to the map proof and are described in [ux-specification.md](ux-specification.md), Map Look, and in the map surface element document. Territory is a thick border in the controlling seat's map color, with a dashed inner line in the home seat's color (inside a thin white casing) on home hexes, and no tint ([ux/map-surface.md](ux/map-surface.md)). Borders, dashes, the selection ring and coins are not lit by the sun, so a seat's map color is the color that shows on the screen. An unexplored hex has a neutral land and sea and no terrain color; an explored hex keeps its color out of sight, so there is no gray fog.
+The terrain palette, hex edges and relief are described in [ux-specification.md](ux-specification.md), Map Look. Territory, exploration, coins, marks and the colors of the sea are in [ux/map-surface.md](ux/map-surface.md), and order lines in [ux/map-overlays.md](ux/map-overlays.md).
+
+A color that tells something about a seat or a selection is never lit by the sun, so it shows on the screen as it is in this guide.
 
 ---
 
@@ -126,6 +127,7 @@ The map's terrain palette, edges and relief belong to the map proof and are desc
 - **Buttons** have 13 px text with 6.4 px of padding above and below and 12 px at the sides, and are one size per row. Focus shows as a 1 px outline in the accent edge color. A button that opens a popup shows no arrow unless a menu follows.
 - **Checkboxes** are small light teal boxes, 0.85 times the base size, with a dark check. A toggle button shows its state by its face and by a mark or a sign, never by color alone.
 - **Dropdowns** are light fields with a chevron.
+- **Dialogs** are centered over a 50% black backdrop, at least 300 px wide, with 32 px of margin above and below, 24 px at the sides and 16 px between blocks. The title is 18 px semibold, the text 14 px and centered, and the buttons have 8 px by 16 px of padding. Settings is 380 px wide over a 55% backdrop, and a click on the backdrop closes it.
 - **Panels** can fold. A folded panel leaves a handle so that it can come back, and a fold never loses what was typed or chosen in it.
 - **Tips** appear one second after the pointer rests on a control. They arrive with the control tooltips of a later milestone.
 
@@ -153,15 +155,13 @@ The map's terrain palette, edges and relief belong to the map proof and are desc
 
 Differences from the reference that stay, with their reasons:
 
-- **Water.** Unexplored sea is #4478AA and explored sea #24528A, darker than the reference's #A3C8E0 and its deep blue, by the user's decision that land and sea must differ at a glance on the lit 3D map. The ground outside the hexes and the minimap's sea use the same blue.
-
 - **Six seats.** The reference has four. The user chose the colors of seats 5 and 6.
 - **The numbered flag** stands beside every seat name, human or AI, where the reference uses a dot or numbers only the AI opponents. The user chose this, because names may repeat.
-- **The map** has the terrain colors, dark hex edges, relief and coins that the user accepted, and not the reference's paler fills and flat markers.
+- **Side names** in the top bar are 14 px, where the reference has 13.5 px.
+- **The map's** own differences, the darker water among them, are listed in [ux/map-surface.md](ux/map-surface.md).
 
 Not built yet:
 
-- The client still uses Godot's own font at 16 px, a darker blue border, dark dropdowns, gold checkboxes, 4 px corners everywhere, and other sizes and positions than this guide gives. A comparison with the reference, screen by screen, fixes this as part of G4.1.
 - The map themes other than Standard, the battle header, the replay panel, the chat, charts and stance colors come with their screens, and take the reference's values.
 
 ---

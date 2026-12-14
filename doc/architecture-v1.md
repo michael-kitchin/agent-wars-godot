@@ -62,12 +62,23 @@ Anything in the table above that is not listed here is target design.
   - `ModelCalls`, with the OpenRouter client, and `Storage`, with the match file and its background writer (see Model Calls as Built and Storage as Built).
 
   Units fight: a whole turn runs boardings, missiles, strikes, drops, ranged fire, head-on contact, moves, ferries, melee and sieges before control.
-- **`AgentWars.Host`:** the session, the protocol, both transports and the console program. A hosted match writes its file through `MatchDatabase`. Two public types are the client's door into it. `LocalMatch` (in `Runner`) starts a match inside the client's own process on the map the client already loaded, with one human seat at the most, scripted commanders for the AI seats, a match file, no turn limit, and a session that waits for an observer once no human plays. `SeatClient` (in `Clients`) reads the host's messages on the thread pool and turns them into `ViewArrived`, `MatchFinished`, `RequestRefused` and `ConnectionClosed` updates that a screen polls with `TryRead`. It pairs each view of a later turn with the playback of the turn before it, because a view can arrive before that playback. `GameMapLoader.ReadSummary` in the core reads the maps' homes and seat limits for the new-game screen without loading a map.
-- **`AgentWars.Presentation`:** three folders of display logic that no rule reads.
-  - `Map` aligns longitudes for a flat map, finds the longitude interval and bounding box of a set of hexes across the 180° meridian, and builds the extent key that tells the camera when to refit. The reference keeps the longitude it draws around in module variables. Here it is a `DrawReference` object that its owner holds, because several clients can share one process. It also holds the sample board, the territory looks, the battle area and the launch options of the map proof.
+- **`AgentWars.Host`:** the session, the protocol, both transports and the console program. A hosted match writes its file through `MatchDatabase`. Two public types are the client's door into it:
+  - `LocalMatch` (in `Runner`) starts a match inside the client's own process, on the map that the client already loaded. It has one human seat at the most, scripted commanders for the AI seats, a match file, no turn limit, and a session that waits for an observer once no human plays.
+  - `SeatClient` (in `Clients`) reads the host's messages on the thread pool and turns them into `ViewArrived`, `MatchFinished`, `RequestRefused` and `ConnectionClosed` updates that a screen polls with `TryRead`. It pairs each view of a later turn with the playback of the turn before it, because a view can arrive before that playback.
+
+  The new-game screen reads the maps' homes and seat limits with `GameMapLoader.ReadSummary` in the core, without loading a map.
+- **`AgentWars.Presentation`:** display logic that no rule reads, with no Godot types.
+  - `Map` aligns longitudes for a flat map, finds the longitude interval and bounding box of a set of hexes across the 180° meridian, and builds the extent key that tells the camera when to refit. The reference keeps the longitude it draws around in module variables. Here it is a `DrawReference` object that its owner holds, because several clients can share one process. It also holds the terrain colors, the look of each hex, the launch options, and the sample board and battle area of the map proof.
   - `Elevation` reads the elevation packs and samples heights.
   - `Surface` holds the display frame, the laid-out surface, the mesh layout, the drawn ground, picking, the camera's limits and footprint, and the placement of coins, trees and routes (see Map Rendering).
-- **`AgentWars.Godot`:** the client. `Play/GameClient` is its root: it reads the installed maps, shows the new-game screen and the loading screen, loads a map once, starts a host in the same process through `MatchSession`, and polls every worker result in `_Process` (nothing posts to the main thread from a worker). `MatchMap` draws a board with the layers in `Terrain/`, `MatchChrome` holds the top bar, console, panels, minimap, dice chips and dialogs in `Chrome/`, and `PlaybackRunner` plays each resolved turn before its view shows. The minimap is painted on the thread pool from plain bytes. The map proof is the other screen, a screen that draws the global map or a region as raised terrain. `Main` sets up the log and writes the ready line that the load check reads. `MapView` is the root of the map screen, `Terrain/` holds the terrain, the shader, the camera, the layers for cell looks, coins, trees and routes, and a loader that builds a map or a battle on a worker thread. `MapMeasurement` measures the frame times of the proof and of a match through `IMeasuredScreen`. `MapBusyLoad` runs model calls and saves during a measurement (see Measured Frame Times). The proof uses made-up units and territory and no host.
+  - `Board` turns a seat's view into what the map shows: units and piles, marks, last-seen markers, names and the minimap's picture.
+  - `Orders`, `Selection` and `Playback` hold the client's order checks and drafts, the gesture and selection rules, and the timeline of a resolved turn with its dice chips.
+  - `Panels`, `Lobby` and `Style` hold the models of the bars, panels, dialogs and the new-game screen, and the shared colors and sizes.
+- **`AgentWars.Godot`:** the client. `Main` sets up the log, writes the ready line that the load check reads, and opens one of two screens:
+  - **The match,** with `Play/GameClient` as its root. It reads the installed maps, shows the new-game and loading screens, loads a map once, starts a host in the same process through `MatchSession`, and polls every worker result in `_Process`. Nothing posts to the main thread from a worker. `MatchMap` draws a board. `MatchChrome` holds the bars, panels and dialogs of `Chrome/`. `PlaybackRunner` plays each resolved turn before its view shows.
+  - **The map proof,** with `MapView` as its root. It draws any map as raised terrain with made-up units and territory, and needs no host.
+
+  Both use `Terrain/`, which holds the terrain, the shader, the camera, the layers for cell looks, coins, marks, lines and trees, and the loader that builds a map or a battle on a worker thread. `MapMeasurement` measures the frame times of either screen through `IMeasuredScreen`, and `MapBusyLoad` runs model calls and saves during a measurement (see Measured Frame Times).
 - **`tools/`:** `generated_packs.py` checks, unpacks and zips the map packs. The five pipelines are `terrain_pipeline`, `weather_pipeline`, `regional_pipeline`, `basemap_pipeline` and `naming_pipeline`, each with its own tests and README, and [terrain-pipeline.md](terrain-pipeline.md) describes what they build. `check_scene.py` is the load check of the Godot client: it runs the client headless and fails on an error line, a nonzero exit code or a missing ready line. `export_client.py` exports the client for Windows, copies the packs of the maps you name next to the program, starts it without a window, and then has it draw the first of those maps. `measure_busy_map.py` measures the map while the client makes model calls and saves.
 
 ### Project Boundaries
@@ -318,7 +329,7 @@ The raw data behind the packs is kept on the owner's machine in `F:\Data`, outsi
 
 ## Map Rendering
 
-*Built in G2.4 and accepted by the user on December 12, 2026. What the user accepted is listed in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2. The look is in [ux-specification.md](ux-specification.md), Map Look and Camera.*
+*The terrain was built in G2.4 and accepted by the user on December 12, 2026. A match draws on it since G4.1. What the user accepted is listed in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2. The look is in [ux-specification.md](ux-specification.md), Map Look and Camera.*
 
 Relief needs geometry. A shaded picture under a tilted camera has no silhouettes, and nothing for a token to hover over. The port ships heights, not meshes, and raises a plain grid when it draws. The code is in `AgentWars.Presentation/Surface` and `Elevation`, which hold the math and no Godot types, and `AgentWars.Godot/Terrain`, which holds the nodes, the shader and the camera.
 
@@ -357,7 +368,7 @@ The client lays everything out on one display frame, a grid of texels in a proje
 - **The mesh.** A grid of at most 2,048 columns, always a multiple of 16, in 16 by 16 chunks, each square split along its north-east to south-west diagonal. A vertex shader raises each vertex from the height image and derives the normals from the same heights, so the shader and `DrawnGround` agree on the surface.
 - **Culling.** Godot culls by the flat mesh's bounds, because it doesn't know what the shader does. Each chunk sets `custom_aabb` to its raised height, from the heights' range on the CPU.
 - **Detail.** One grid and no levels of detail. It met the frame time target (see Measured Frame Times), so there is no terrain plugin either.
-- **Lighting.** The engine lights the surface over plain terrain colors, with one sun that casts orthogonal shadows and a soft ambient light. Shadows reach 1.5 times the camera's distance, because a longer reach missed the frame time target. The hillshade is not the 3D map's texture, because its shadows are painted in and the surface would be shaded twice.
+- **Lighting.** The engine lights the surface over plain terrain colors, with one sun that casts orthogonal shadows and a soft ambient light. Borders, home lines, coins and marks are not lit, so a seat's color shows on the screen as it is. Shadows reach 1.5 times the camera's distance, because a longer reach missed the frame time target. The hillshade is not the 3D map's texture, because its shadows are painted in and the surface would be shaded twice.
 
 ### Exaggeration
 
@@ -378,7 +389,7 @@ The player's Relief exaggeration setting ([ux-specification.md](ux-specification
 The client keeps the drawn level's heights in memory as well as on the graphics card, as meters plus 12,000 in 16 bits, and `DrawnGround` multiplies them by the exaggeration. One set of functions, height at a point, the highest height within a radius and the range of heights in a box, serves everything that isn't terrain:
 
 - **Picking.** A ray walks the squares of the mesh, tests both triangles of each square it crosses and takes the first hit. The client converts the hit to latitude and longitude and asks H3 for the cell. Intersecting a flat plane picks the wrong hex on any slope.
-- **Tokens and stacks** hover 1.7 units above the highest ground within the 1.6 unit radius of the coin, so a ridge never cuts through one. A visibility test, from 12 rotations at the camera's 55 degree tilt, found the coin of every hex in view on both maps at Default and High.
+- **Tokens and stacks** hover 1.7 units above the highest ground within 1.6 units of the hex's center (`TokenPlacement`). The coin is drawn with a radius of 3 units and tipped to face the camera (`CoinStack`). A visibility test, from 12 rotations at the camera's 55 degree tilt, found the placement point of every hex in view on both maps at Default and High.
 - **Terrain hints** stand on the surface.
 - **Routes** are ribbons lifted 0.4 units above the surface.
 
@@ -389,15 +400,18 @@ The picking test compares the picked cells with the golden `latLngToCell` values
 
 ### Cells, Territory and Fog
 
-Hex borders, territory, fog and selection are drawn by the terrain shader, from the baked cell-number texture, the border distance and a per-cell texture of colors and flags, so they lie on the relief without geometry of their own. A change of selection or fog updates only the flags texture. In a match the territory and fog come from the seat's view; the map proof still uses made-up sample content.
+Hex edges, territory, exploration and selection are drawn by the terrain shader, so they lie on the relief without geometry of their own. What they look like is in [ux/map-surface.md](ux/map-surface.md). The shader reads the baked cell-number texture, the border distance and two small textures with one column for each cell:
 
-Territory is to be drawn as the reference draws it: a thick border in the controller's map color around each held hex, a dashed inner line for home hexes, and no tint ([ux/map-surface.md](ux/map-surface.md)). The shader does not do that yet. It still tints the whole hex in the side's color, which is how the map proof was built.
+- **`cell_colors`** holds the ground color, the territory border's color and the home line's color.
+- **`cell_flags`** says whether the cell is unexplored, selected, and on the map. A change of selection updates only this texture.
 
-Today the shader draws in this order: ground or water, the side tint, the border, the fog (30% toward gray, then darker) and the selection ring, which follows the border on both sides of it. The border line is at least a pixel and a half wide and 85% opaque.
+In a match they come from the seat's view, and in the map proof from made-up sample content.
+
+The shader draws in this order: ground or water, the thin hex edge, the territory border, the dashed home line and the selection outline. It tints no hex and draws no fog. An unexplored hex takes the neutral land or sea color instead of its terrain's.
 
 The shader finds the border in one of two ways, so that it has no stairs at any distance:
 
-- **Close to the ground,** it reads the four texels around a pixel and gives the stored border distance a sign, positive in the pixel's own cell and negative in the next one. The border is where that value is zero, so the line, the tint's edge and the ring are straight and the same width everywhere.
+- **Close to the ground,** it reads the four texels around a pixel and gives the stored border distance a sign, positive in the pixel's own cell and negative in the next one. The border is where that value is zero, so the edge, the territory border and the selection outline are straight and the same width everywhere.
 - **Farther away,** where a texel is smaller than a pixel, it compares the cells of five points one pixel apart.
 
 Both ways cap the screen derivatives by the pixel's distance from the camera, because the derivatives jump at ridges.
@@ -412,16 +426,18 @@ The global map wraps east and west. The terrain is 16 columns, each a sixteenth 
 
 - **Zoom limit of the global map.** The zoom stops when the longest line across the camera's footprint reaches 0.9 of the world's width, so the east and west ends never show and the whole world is never on screen at once. That line has the same length at every rotation, so turning the camera never changes the zoom.
 - **Zoom limit of a regional map or a battle.** It does not wrap, and the limit lets the whole map fit.
-- **Window shape.** The limit is worked out again when the window changes shape. Home remembers the view, not its distance, so it shows a whole region again in a window of any shape.
+- **Window shape.** The limit is worked out again when the window changes shape. Home remembers the opening view as a share of the largest distance, so it shows the same ground in a window of any shape.
 - **Far plane.** It sits 10% beyond the farthest ground in view and follows the distance and the window's shape. A fixed number would cut off the widest view of a large region in a tall window, which reaches more than 2,000 units.
 
 ### Battles
 
-When a battle opens, the client builds a surface for the battle hex and its margin from the battle level: every tactical child of the hex and every cell within three rings whose parent is on the map, as in the pipeline's `battle_footprint`. It draws it with the same shader, picking, coins and trees at the battle's own exaggeration. The strategic scene is hidden, not freed, so Back to map returns at once with the old camera. A battle takes about one second to build on a worker.
+When a battle opens, the client builds a surface for the battle hex and its margin from the battle level: every tactical child of the hex and every cell within three rings whose parent is on the map, as in the pipeline's `battle_footprint`. It draws it with the same shader, picking, coins and trees at the battle's own exaggeration. The strategic scene is hidden, not freed, so closing the battle returns at once with the old camera. A battle takes about one second to build on a worker.
 
 ### The Loading Thread
 
-A worker builds the map data, the surface and the images, and the main thread builds the nodes. The only engine calls the worker makes are for creating images, and `EngineGate` serializes them: closing the gate when the node leaves the tree stops a worker that is late. Nothing on the worker touches the scene tree, and no static field holds a map, a pack or a surface. The core and presentation projects build optimized even in Debug, because the same code ran about three and a half times faster: on the development machine the global surface took about 20 seconds before and 7 to 9 seconds after, Eastern Europe about 6 seconds and 2 seconds, and Western Europe about 1 second and 0.3 seconds. The three arrays of every surface (heights, cover and cell numbers) hold the same bytes as before. Splitting the height step by column and row, which saved under 10 percent in a noisy measurement, was not kept. A developer who wants to step through the code builds with `-p:Optimize=false`. The program shows its message and a camera while it waits.
+A worker builds the map data, the surface and the images, and the main thread builds the nodes. The only engine calls the worker makes are for creating images, and `EngineGate` serializes them: closing the gate when the node leaves the tree stops a worker that is late. Nothing on the worker touches the scene tree, and no static field holds a map, a pack or a surface. A match shows its loading screen meanwhile. The minimap's picture is painted on the thread pool from plain bytes.
+
+The core and presentation projects build optimized even in Debug, because the surface build runs about three and a half times faster that way. To step through the code, build with `-p:Optimize=false`.
 
 When a map or battle cannot be loaded, the client logs the error and shows one sentence. It looks for `data/generated` in the project folder and then next to the program, and each time also in every folder above.
 
@@ -445,27 +461,32 @@ Measured on December 12, 2026 on the development machine (NVIDIA GeForce GTX 106
 
 The target is a 99th percentile of at most 16.7 ms. Every value meets it on this machine, and the highest is 13.2 ms. Single frames were slower: one took 45 ms in the global map's wide view, and one 32 ms in Western Europe's close view.
 
+This table was measured before territory, coins and marks got the look of a match. One run of each map at Default on December 13, 2026 stayed within 1.3 ms of it, and the highest 99th percentile was 12.8 ms.
+
 Earlier measurements explain three choices:
 
-- **The border code** costs about 1.5 to 2 ms at the close view, because it reads the four texels around each pixel. Before it, the highest 99th percentile was 13.2 ms, the same as now.
+- **The border code** costs about 1.5 to 2 ms at the close view, because it reads the four texels around each pixel.
 - **The shadow distance** was 2.5 times the camera distance at first, which missed the target. Western Europe, then in Web Mercator, had a 99th percentile of 44 and 50 ms at its wide view, and a distance of 1.5 times fixed that. One run of the global map in Miller at High had 55 ms at its middle view, which three more runs at 1.5 times did not repeat.
 - **The far plane** was a fixed 1,500 units before it followed the view. The frame times did not change with it. One battle run had 16.6 ms at its close view then, with one frame at 33 ms, and no run since has repeated that.
 
-The same program exported to a folder outside the repository drew both maps and measured Western Europe at 7.3, 9.1 and 7.0 ms before the border and color changes.
-
-Start time and memory have no target and are only reported:
+Start time and memory have no target and are only reported, for December 13, 2026:
 
 | Map | Start to first drawn map | Memory in use (working set) |
 |---|---|---|
-| Global | 26 to 27 seconds | 2.2 to 2.3 GB |
-| Western Europe | 8 to 9 seconds | 0.65 to 0.7 GB |
-| Eastern Europe | 12 to 14 seconds | 1.2 GB |
+| Global | 14 to 15 seconds | About 1.85 GB |
+| Western Europe | 7 to 8 seconds | About 0.8 GB |
+| Eastern Europe | 9 to 10 seconds | About 1.2 GB |
 
-These are from the measured runs, where uncapped frames compete with the load for the processor. With V-Sync on, the global map loaded in about 20 seconds.
+For the global map, about 4 seconds are map data and 5 to 6 seconds are the surface build. A match on it uses the same memory and starts in about the same time.
 
-For the global map, about 5 seconds are map data and 15 to 18 seconds are the surface build, and none of it was optimized. A faster surface build is the first place to look if the wait matters.
+**A real match.** `measure=<file>` with `match=` times the match on screen at the same three views while its turns advance by themselves. On the same machine:
 
-**A real match.** `measure=<file>` with `match=` times the match on screen at the same three views while its turns advance by themselves. On the GTX 1060 at 1,920 by 1,080, the global map with six AI sides had a 99th percentile of 19.2 ms wide, 17.3 ms middle and 12.8 ms close, and a worst frame of 84 ms, so no frame passed 100 ms and the 16.7 ms target is missed in two views. Western Europe with two sides was between 10 and 17 ms at the 99th percentile in the wide and close views, with the proof itself near 13 ms in the middle, so the runs there are noisy on this machine. Measuring found that rebuilding the marks on every view stalled a frame for one to two seconds, which is fixed. No layer was hidden to find what costs the rest.
+| Match | Wide, 99th percentile | Middle | Close |
+|---|---|---|---|
+| Global, six AI sides | 15.6 ms | 15.4 ms | 12.5 ms |
+| Western Europe, two AI sides | 11.7 ms | 16.2 ms | 10.0 ms |
+
+Every view meets the 16.7 ms target. Single frames on the global map still reach 40 to 100 ms, and the cause is not known. Western Europe's numbers vary by several milliseconds between runs.
 
 **Under load.** `python -m tools.measure_busy_map` measures the same three views while the client sends model calls to a server on a loopback port and saves a copy of a six-seat match file twice a second, both on the thread pool. On the GTX 1060 at 1,920 by 1,080 the worst frame of any view on the global map and Western Europe was 15.3 ms when run from the project and 12.3 ms in the exported client. The limit is 100 ms. The calls and saves do not touch Godot's main thread, which only reads their counters.
 

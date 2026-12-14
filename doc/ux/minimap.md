@@ -12,7 +12,7 @@ Shown in a match, at the map's top left, 12 px in from the edges, as in the refe
 
 ## Information Displayed
 
-- An overview of the whole map from straight above, 280 by 200 px: the terrain in the colors of the main map, with simple shading from the heights, and the neutral land of the main map on a hex that this seat has not explored. It shows no territory, fog or units, as in the reference, and does not follow the relief setting beyond the heights' shading.
+- An overview of the whole map from straight above, 280 by 200 px: a neutral base map in the unexplored colors of the main map (pale land, blue sea) with simple shading from the heights. As in the reference, it shows no terrain class, territory, fog or units, so it tells nothing that the seat has not explored. It is painted once for each match.
 - The outline of the camera's footprint, 2 px wide in `#5a7090`. Where it crosses the edge of the global map, it is cut and drawn in both parts. It is hidden while the camera shows the whole map.
 - A collapse button on the overview's upper-left corner, 32 px square, with a chevron that points up while the minimap shows and down while it is collapsed.
 - A button on the overview's lower-left corner, the same size, that shows or hides a row of five tabs under the overview: Weather, Tech, Control, Production and Legend. Each tab is 56 by 58 px, with an 18 px icon above a 9 px label. The row is hidden at first.
@@ -49,10 +49,11 @@ None. The picture is the same for every seat.
 
 ## Known Deviations
 
-- The overview is a neutral base map, as the reference's is: pale land with relief, and a darker blue sea than the reference's (the user asked for darker water so that land and sea differ at a glance). It paints once and shows no terrain class, so it never reveals terrain that the seat has not explored. The reference's hillshade differs from it only in look.
-- The five tabs, their button and the terrain legend come with the console and panels work (G4.2).
-- The overview shows the terrain colors of the 3D map instead of the reference's hillshade, so that both maps read alike.
-- The outline is the footprint of a tilted camera that turns, so it is not a rectangle as in the reference.
+- **Colors.** The sea is the main map's darker blue ([map-surface.md](map-surface.md), The User's Decisions).
+- **Shading.** A simple shade from the slope replaces the reference's hillshade picture.
+- **The outline's shape.** It is the footprint of a tilted camera that turns, so it is not a rectangle.
+- **The outline while the whole map shows.** The client still draws it then. The reference removes it.
+- **Tabs and legend.** The five tabs, the button that shows them and the terrain legend come with the console and panels work (G4.2).
 
 ## Open Questions
 

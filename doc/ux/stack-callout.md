@@ -8,7 +8,9 @@ Let the player see the units in a hex, with where each was born, and change whic
 
 ## Availability
 
-Opens in Strategic planning, Waiting and Observe after a plain click on a coin once the double-click delay passes, except a hex with exactly one stationary selectable unit of this seat. A click on an enemy-only coin, an embarked-only coin or a pile of two or more units opens it. A Shift-click on a coin whose hex has one selectable unit does not. While Ready, selection toggles are off and the list is read-only.
+Opens in Strategic planning, after a plain click on a coin once the double-click delay passes. A click on an enemy-only coin, an embarked-only coin or a pile of two or more units opens it.
+
+It stays closed for a click on a hex with exactly one stationary selectable unit of this seat, which selects that unit, and for a Shift-click on a coin whose hex has one selectable unit. While this seat is Ready, during playback and while observing, no click opens it.
 
 ## Information Displayed
 
@@ -59,12 +61,10 @@ Toggles exist only on this seat's units. Another human's units read like any ene
 
 ## Known Deviations
 
-- The rows sort by side number (Neutral last), type name and unit name, where the reference sorts the text of its side id, type and name, so the order of sides can differ.
-- The numbered seat flag before a side's name is the user's decision.
-- The Transport tab, with boarding and landing, is not built yet. The rules and the cargo slot edit behind it are in the host, and G4.2 adds the tab.
-- The Bonuses tooltip on a flag or a single coin, with its birth lines, waits for the tooltips of the console and panels work.
-- The build popup does not exist yet, so the callout never closes it.
-- The port's callout has a close button, a Select all control (Add all and Remove all with Shift) and a plus toggle on each row of the viewer's own units, where the reference puts those on its Select tab. The port was not compared with the reference's Select tab at the same hex, so its exact widths are still to be checked.
+- **Select controls without a tab.** "+ All", "- All" and the row toggles are the reference's Select tab. The port shows them without a tab row, because the Transport tab beside it is not built.
+- **The order of sides.** Rows sort by seat number with Neutral last, then type and unit name. The reference sorts the text of its side id.
+- **The numbered seat flag** before a side's name is the user's decision.
+- **Not built yet.** The Transport tab, with boarding and landing, comes with G4.2. The rules and the cargo slot edit behind it are in the host. The Bonuses tooltip on a flag or a single coin, and the build popup that closes the callout, come with the console and panels work too.
 
 ## Open Questions
 

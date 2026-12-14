@@ -8,7 +8,7 @@ Say which input does what, and which binding wins when two surfaces could handle
 
 ## Availability
 
-These bindings apply while the client shows a match. The new-game screen has the bindings of its own controls only, with Enter to start and the usual focus keys.
+These bindings apply while the client shows a match. The new-game screen has the bindings of its own controls only, and no key starts the match.
 
 ## Information Displayed
 
@@ -21,7 +21,7 @@ None. This document lists bindings.
 | Input | Context | Result | Details in |
 |---|---|---|---|
 | Drag | Map | Pans the camera | [map-surface.md](map-surface.md) |
-| Wheel | Map | Zooms toward the pointer | [map-surface.md](map-surface.md) |
+| Wheel | Map | Zooms on the middle of the view | [map-surface.md](map-surface.md) |
 | Click | Map | Selects a hex or a stack, or opens the stack callout | [selection-model.md](selection-model.md) |
 | Shift-click | Map | Toggles one unit, or opens the callout when a plain click would | [selection-model.md](selection-model.md) |
 | Double-click | Map | With no aim: plans a march or a ferry, or clears the selection. With an aim on: places that order | [order-lifecycle.md](order-lifecycle.md) |
@@ -38,10 +38,9 @@ A press on a panel never starts a pan. A drag that began on the map keeps pannin
 |---|---|---|
 | W, A, S, D, arrows | Pan. Opposite keys cancel | [map-surface.md](map-surface.md) |
 | Q, E | Turn the camera. Turning never changes the zoom | [map-surface.md](map-surface.md) |
-| Home | Resets the camera to the view that fits the map in the window | [map-surface.md](map-surface.md) |
+| Home | Returns the camera to the view that the match opened with | [map-surface.md](map-surface.md) |
 | `=`, `+`, `-`, numpad plus and minus | Zoom one step | [map-surface.md](map-surface.md) |
 | Escape | Closes one thing per press, in the order below | below |
-| Enter | Starts the match on the new-game screen when Start is enabled | [new-game-dialog.md](new-game-dialog.md) |
 
 Keys not listed here do nothing. A text field that has focus keeps its own keys, and the pan keys do not act while it has focus.
 
@@ -54,8 +53,6 @@ One thing closes per press:
 3. Nothing else.
 
 Escape never closes the new-game screen, the knocked-out dialog or the match-over dialog, which need an explicit choice. It also leaves an aim, a selection and a loading screen alone. Right-click clears an aim and a selection, and the loading screen has a Cancel button.
-
-In the reference, too, Escape leaves an aim and a selection alone. It also chooses Ignore on the battles list, which comes with the battle milestone.
 
 ## States
 
@@ -91,9 +88,12 @@ Keys and clicks act on this client's seat only. No input is ever sent to another
 
 ## Known Deviations
 
-- The reference's Shift-drag zoom box, the T key (hex codes and production labels), the C, P, N and next-idle keys, and the chat keys wait for the console and panels work or later milestones.
-- Q, E and Home are new in the port, for the camera that the user chose, and the camera keys are built. Enter on the new-game screen is new too. Escape closes a battle of the map proof.
-- The reference's keyboard zoom step is the map's zoom delta. The port's step is the camera's wheel step.
+- **Q, E and Home** are new, for the camera that the user chose.
+- **The wheel zooms on the middle of the view,** as in the map proof that the user accepted, and not toward the pointer.
+- **One zoom step** is 1.15 times, for the keys and the wheel. The reference uses its map's zoom delta.
+- **A click while observing** does nothing yet ([modes-and-transitions.md](modes-and-transitions.md)).
+- **Not built yet.** The T key (hex codes and production labels), the C, P, N and next-idle keys and the chat keys come with the panels that they act on, in G4.2 or later. Escape for Ignore on the battles list comes with G5. The Shift-drag zoom box has no milestone yet.
+- **In the map proof,** Escape closes a battle.
 
 ## Open Questions
 

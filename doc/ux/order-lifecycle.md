@@ -80,7 +80,7 @@ A refused order shows its reason in the map toast, marked as an error. The reaso
 
 ## Strategic and Tactical Differences
 
-Only strategic orders exist in G4.1. Loading and unloading cargo are not drafts: a cargo slot edit applies at once, and the stack callout's Transport tab that sends it comes with G4.2. The client sends no boarding orders, which the host also accepts.
+Only strategic orders are built. Loading and unloading cargo are not drafts: a cargo slot edit applies at once.
 
 ## Several Humans
 
@@ -95,9 +95,10 @@ Another human's orders and drafts are never drawn. Un-ready is the only way to c
 
 ## Known Deviations
 
-- Build and hire orders, and Dismiss as an order, are not drafts here. They come with the console and panels work.
-- Tactical battle orders and beats wait for the battle milestone.
-- The host takes cargo slot edits and boarding orders from every seat, but the client has no control for them yet. The Transport tab that loads and unloads units comes with G4.2, so until then a player can give no air drop either.
+- **No loading or boarding yet.** The host takes cargo slot edits and boarding orders from every seat, but the client has no control for them. The stack callout's Transport tab comes with G4.2. Until then no air unit of a player carries infantry, so a player can give no air drop.
+- **Build and hire** orders come with the console and panels work (G4.2).
+- **The hover preview** works out the route of the first selected unit, and not of each unit in a group.
+- **Tactical orders and beats** come with the battle milestone (G5).
 
 ## Open Questions
 

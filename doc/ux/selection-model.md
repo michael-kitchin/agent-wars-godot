@@ -66,7 +66,7 @@ The gesture rules are decided by `MapGesture` in `AgentWars.Presentation`, with 
 
 ## Strategic and Tactical Differences
 
-Only the strategic map exists in G4.1. Tactical battles reuse these rules in a later milestone, with one change: a click outside the battle area shows an error toast.
+Only the strategic map is built. Tactical battles reuse these rules in a later milestone, with one change: a click outside the battle area shows an error toast.
 
 ## Several Humans
 
@@ -80,9 +80,9 @@ Only the strategic map exists in G4.1. Tactical battles reuse these rules in a l
 
 ## Known Deviations
 
-- The Hire and build markers, build selection and the Bonuses tooltip arrive with the console and panels work of G4.2.
-- The reference's hover order preview becomes a route line under the pointer. It is described in the map overlays document.
-- Tactical battle selection comes with the battle milestone.
+- **A click while observing** selects no hex yet ([modes-and-transitions.md](modes-and-transitions.md)).
+- **The selection ring** lies on the ground under the stack, for the reason in [map-surface.md](map-surface.md).
+- **Not built yet.** The Hire and build markers, build selection and the Bonuses tooltip come with the console and panels work (G4.2), and selection in a battle with the battle milestone (G5).
 
 ## Open Questions
 

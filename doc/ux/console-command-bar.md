@@ -25,11 +25,15 @@ One button across the width of the footer, 46 px high, under the commander statu
 
 Counts leave out seats that the view lists as knocked out. The seconds count once a second, not each frame.
 
-While observing, the button reads "Ready" as well, or "AI: {m:ss} (x{n})" while a commander is planning. It is enabled when every commander still in the match is ready and playback is over. Pressing it asks the host to resolve the turn. The checkbox "Start the next turn when every commander is ready", above the button, does the same by itself when it is ticked.
+While observing, the button reads "Ready" as well, or "AI: {m:ss} (x{n})" while a commander is planning. It is enabled when every commander still in the match is ready and playback is over. Pressing it asks the host to resolve the turn.
+
+The checkbox "Start the next turn when every commander is ready", above the button, does the same by itself when it is ticked.
 
 ### Aim Buttons
 
-The aim button, the target-type list of a strike and the air-drop button are in the selection panel. Their states and reasons are in [selection-model.md](selection-model.md). The target types are Enemy Units, Production, Airports and Seaports. The aim button shows a target reticle and no text, and the air-drop button shows its own icon. Their names are "Ranged attack", "Air strike", "Missile launch" and "Air drop". The pressed button takes the attack crimson.
+The aim button, the target-type list of a strike and the air-drop button are in the selection panel. Their states and reasons are in [selection-model.md](selection-model.md).
+
+The target types are Enemy Units, Production, Airports and Seaports. The aim button shows a target reticle and no text, and the air-drop button shows its own icon. Their names are "Ranged attack", "Air strike", "Missile launch" and "Air drop". The pressed button takes the attack crimson.
 
 ## Inputs and Responses
 
@@ -65,10 +69,10 @@ Strategic only.
 
 ## Known Deviations
 
-- The aim buttons still show words, where the reference shows a reticle. The selection panel work brings them in line.
-- Un-ready and the two counts are not in the reference. They exist because several humans can be in one match, and each may take Ready back until the turn resolves.
-- The scripted commanders answer within milliseconds, so the Un-ready and AI wait states are rare until the model commanders arrive.
-- The Stop button and the deferred consultation after playback come with the hybrid AI.
+- **Un-ready and the two counts** are new. Several humans can be in one match, and each may take Ready back until the turn resolves.
+- **No wait label while observing.** The button reads "Ready" and is disabled while a commander plans, without "AI: {m:ss} (x{n})". Scripted commanders answer within milliseconds, so nothing shows the difference yet.
+- **No Resolving label.** The client does not tell Resolving apart from the states beside it. Between the last Ready and the turn's playback the button can still read "Un-ready" for a moment.
+- **Later.** The Stop button and the deferred consultation after playback come with the model commanders.
 
 ## Open Questions
 

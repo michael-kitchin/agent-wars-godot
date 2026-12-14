@@ -604,12 +604,24 @@ The phases below run in order, except for the parts that The Preview Release tak
 
 | Milestone | Scope |
 |---|---|
-| G4.1 Map, units, orders and turn flow | **Built, except that every finished screen is still to be compared with the reference side by side and its differences fixed. That belongs to this milestone and comes before its reviews. Left over: hex tooltips and the Transport tab (G4.2), place and city names, coastlines, national and state borders, roads and railways (the short visual pass, G7.4, required before the preview), a measured 99th percentile of 17 to 19 ms in the wide and middle views of the global map with six sides against a target of 16.7 ms, and the dialogs for a knocked-out seat and the end of a match, which only a call from a script could show because scripted commanders never end a match.** The map scene driven by seat views, the relief from G2.4 for every map, the Relief exaggeration setting, plain coin tokens and stacks that hover over it, every order mode, Ready, resolution playback, the minimap. Solo matches and Observe, where every seat is AI. Also moved here from G4.2: the selection panel and the stack callout (without its Transport tab, which G4.2 adds), the console frame with its Orders tab and Ready, the top bar's side chips, date, View as and Settings button, the Settings dialog with the relief setting only, the map toast for errors, the new-game screen with the map, sides, homes and Observe, the short knocked-out and end-of-match dialogs, and unit origin flags |
+| G4.1 Map, units, orders and turn flow | **Built.** The map scene driven by seat views, with the relief of every map, territory, unit coins, marks, the minimap and the relief setting. Every order mode but loading and boarding, Ready, and resolution playback. Solo matches and Observe, where every seat is AI. The top bar, the console with its Orders tab, the selection panel, the stack callout, Settings, the map toast for errors, origin flags, the new-game and loading screens, and the knocked-out and match-over dialogs. What was checked and what is left over is below |
 | G4.2 Console, panels and dialogs | What G4.1 leaves of each: the other console tabs, build popups, the Transport tab of the stack callout, the title screen, the new-game screen's commander settings, keys and map preview, the full Settings (its Match tab with the match's options, and the rest of its This computer tab), the game menu, tooltips, the rest of the notifications, turn summaries, production labels, weather and tech icons on the map, the minimap's tabs, the legend, and the two chimes |
 | G4.3 Charts, replay and results | After the preview: the charts dialog and relationship graph, replay, the full end-of-match screen, save and load screens |
 | G4.4 Build and Forces tabs | New work, not reference parity, started after G4.1 to G4.3, G4.5 and G4.6: the side-wide Build tab and the Forces order of battle ([ux-specification.md](ux-specification.md)) |
 | G4.5 Electron match replay | Built right after G4.1, for the video: open an Electron `.agentwars` recording and replay its turns on the 3D map, below |
 | G4.6 Chat panel and simple results | Built before the preview, once G3.6 is merged: the chat panel, and a plain end-of-match screen that G4.3 later replaces with the full one |
+
+**What was checked in G4.1:**
+
+- **Against the Electron game.** Every finished screen was compared with it, except the toast and the knocked-out and match-over dialogs, which were only checked against its style sheets. Each difference that stays is in the Known Deviations of its document.
+- **In real matches.** Both dialogs have been seen on the screen in matches that were played. Only tests cover Un-ready, which needs a second human, and a unit that leaves sight during playback, which nobody has watched yet.
+- **Frame times.** The 99th percentile of the global map with six sides is 15.6 ms wide, 15.4 ms middle and 12.5 ms close, against a target of 16.7 ms. Single frames reach 40 to 100 ms, and the cause is not known. The global map takes about 1.85 GB of memory ([architecture-v1.md](architecture-v1.md), Measured Frame Times).
+
+**What G4.1 leaves over, and where it went:**
+
+- **To G4.2:** hex tooltips, the stack callout's Transport tab, and the rest of the panels that G4.1 started.
+- **To the short visual pass (G7.4),** which the preview requires: the coins' edge and stem, place and city names, coastlines, national and state borders, roads and railways.
+- **With no milestone yet:** small gaps in the Known Deviations of the element documents, such as the hex panel while observing, Shift-click on an Orders row, and the Shift-drag zoom box.
 
 **Before G5 and G6.** In G4 there are no battle screens yet, so a battle that would be offered is settled by strategic dice, as when a player declines one in the reference. From G3.7 on, AI-only battles run in the engine without a screen. The title screen hides what does not work yet: Host and Join until G6, and Continue and Load game until the save screens exist. Watch a recording opens Electron recordings from G4.5 on.
 

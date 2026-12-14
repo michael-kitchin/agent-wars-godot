@@ -1,6 +1,6 @@
 # UX Specification
 
-*Version 0.3, December 2026. Milestone G1.1, with the G1.2 mockups and the decisions up to December 13, 2026. The client of G4.1 plays a match with a first version of the elements that have a document in `ux/`. That version was built before the rule in The Interface Matches the Reference, and much of its look does not follow the rule yet. The rest of this document is not built.*
+*Version 0.4, December 2026, with the G1.2 mockups and the decisions up to December 13, 2026. The client plays a match with the elements that have a document in `ux/`. The rest of this document is not built.*
 
 This document says what the Godot client shows and how it behaves. It starts from the reference build's UX suite at tag `v3.10.3` (`doc/ux-specification.md` and 33 documents in `doc/ux/`), keeps the look and the behavior, drops the DOM, and adds the surfaces a match with several humans needs. The host, seat and view design it rests on is in [architecture-v1.md](architecture-v1.md) and [multiplayer-v1.md](multiplayer-v1.md).
 
@@ -40,13 +40,17 @@ When sources disagree about a screen, the first of these that covers the point d
 
 A new element takes its look from the reference's visual language, as [ui-style-guide.md](ui-style-guide.md) describes it.
 
-**Every difference has a reason on record.** An element document lists each difference from the reference under Known Deviations, with its reason: a decision of the user, the 3D map or Godot, several humans, or a part that is not built yet, with its milestone. "The 3D map" includes readability on the tilted, lit map: when a detail of the reference does not read or play well there, an agent may adapt its contrast, color after lighting, size, thickness, outline, height or placement without asking, staying as close to the reference as it can. The user allowed this on December 13, 2026. It does not cover flat panels, features, wording or rules, nor a choice that the user has already made. The water is the first case: it is darker than the reference's, so that land and sea differ at a glance under the lighting. When none of those fits, ask the user instead of choosing. A document here that differs from the reference without such a reason is wrong, and so is code that follows it. Correct both.
+**Every difference has a reason on record.** An element document lists each difference from the reference under Known Deviations, with its reason: a decision of the user, the 3D map or Godot, several humans, or a part that is not built yet, with its milestone. When none of those fits, ask the user instead of choosing.
+
+**Readability on the 3D map is a reason.** When a detail of the reference does not read or play well on the tilted, lit map, an agent may adapt its contrast, color after lighting, size, thickness, outline, height or placement without asking, staying as close to the reference as it can. The user allowed this on December 13, 2026. It does not cover flat panels, features, wording or rules, nor a choice that the user has already made.
+
+**A difference with no reason is an error.** A document here that differs from the reference without such a reason is wrong, and so is code that follows it. Correct both.
 
 These documents describe the target. Where the client does not match it yet, Known Deviations says so.
 
 ### Element Documents
 
-Until the element documents exist in this repository's `doc/ux/`, the reference element document at tag `v3.10.3` is the requirement for each element, as changed by the tables below. When a port element document is written, it replaces the reference link in the routing table. Each one is written just before its screen is built, in G4 or G5 of the [development plan](devleopment-plan-godot-v2.md).
+Each element that is built has a document in `ux/`, linked in the Screen Inventory tables below. An element with no document there yet follows the reference's document at tag `v3.10.3`, as changed by those tables. Its port document is written just before its screen is built, in G4 or G5 of the [development plan](devleopment-plan-godot-v2.md).
 
 Each port element document uses the reference's fixed heading set: Purpose, Availability, Information Displayed, Inputs and Responses, States, Invariants, Strategic and Tactical Differences, Related Documents, Known Deviations, Open Questions, Code Entry Points. It adds one heading, **Several Humans**, after Strategic and Tactical Differences.
 
@@ -147,7 +151,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 
 ### Cross-Cutting
 
-The reference's five cross-cutting documents are port documents now, written for G4.1: [modes-and-transitions.md](ux/modes-and-transitions.md), [selection-model.md](ux/selection-model.md), [input-map.md](ux/input-map.md), [order-lifecycle.md](ux/order-lifecycle.md) and [notifications-and-feedback.md](ux/notifications-and-feedback.md). The colors and the chrome rules are in [ui-style-guide.md](ui-style-guide.md). The Interaction Model above lists every mode, and the modes document says which of them the client has built. The selection model, input map and order lifecycle carry over except that "human units" means this seat's units, and Q, E and Home are added.
+Five documents cover rules that every screen shares: [modes-and-transitions.md](ux/modes-and-transitions.md), [selection-model.md](ux/selection-model.md), [input-map.md](ux/input-map.md), [order-lifecycle.md](ux/order-lifecycle.md) and [notifications-and-feedback.md](ux/notifications-and-feedback.md). The colors and the chrome rules are in [ui-style-guide.md](ui-style-guide.md). The Interaction Model above lists every mode, and the modes document says which of them the client has built. The selection model, input map and order lifecycle carry over except that "human units" means this seat's units, and Q, E and Home are added.
 
 ### Map Look
 
@@ -155,13 +159,15 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 
 **Relief.** The ground is raised from real elevation and exaggerated, so mountains and valleys read at a glance. The amount differs by scale: strong on the global map, less on regional maps, and slight in battles. Hex borders and territory borders lie on the raised ground.
 
-**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are dark, nearly opaque lines with no jagged steps at any zoom. A seat's map color shows on the screen as it is on its borders, home dashes and coins, whatever the lighting. A hex has one of two looks, as in the reference: explored, with its full terrain color whether or not this seat sees it now, and unexplored, with a neutral pale land and pale sea like the reference's base map and nothing that tells its terrain class (no color, trees, urban or rubble marks, airport or seaport marks, fortification ticks or terrain name). The thin hex edge, the territory borders and home lines that this seat knows, and the selection outline show on both. There is no gray fog. Fog still decides which units show, and last-seen coins fade by age. With fog off, and while watching every side, every hex is explored.
+**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are thin lines with no jagged steps at any zoom: dark on explored hexes, and light gray on unexplored ones. A seat's map color shows on the screen as it is on its borders, home dashes and coins, whatever the lighting.
 
-**Territory.** Thick borders in the controlling seat's map color follow the raised ground, with a dashed inner line around home hexes, as in the reference. Whole hexes are not tinted, so the terrain keeps its own colors. The exact rule is in [ux/map-surface.md](ux/map-surface.md).
+**Explored and unexplored.** An explored hex has its full terrain color, whether or not this seat sees it now. An unexplored hex has a neutral pale land and a medium blue sea, and nothing that tells its terrain. There is no gray fog. Fog decides which units show, and last-seen coins fade by age. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration.
+
+**Territory.** Thick borders in the controlling seat's map color follow the raised ground, with a dashed inner line around home hexes, as in the reference. Hexes are not tinted, so the terrain keeps its own colors. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Territory.
 
 **Names and lines.** Place and city names, coastlines, national and state borders, roads and railways are drawn as in the reference. They come with the short visual pass (G7.4), which the preview requires.
 
-The This computer tab of Settings has a Relief exaggeration choice with three values. It's each player's own display setting, not a match option. It applies at once to the strategic map, battles and the minimap, and it changes nothing about the rules or what a seat can see. Tokens hover above the ground at every setting.
+**Relief exaggeration.** The This computer tab of Settings offers three values. It's each player's own display setting, not a match option. It applies at once to the strategic map and to battles, and it changes nothing about the rules or what a seat can see. Tokens hover above the ground at every setting.
 
 | Setting | What it shows |
 |---|---|
@@ -182,21 +188,23 @@ The This computer tab of Settings has a Relief exaggeration choice with three va
 | Coast | None |
 | Mountain | None: the relief shows it |
 
-**Tokens and stacks.** Each unit is a coin in its seat's color, with a raised rim and its type symbol. Coins stand upright and face the camera, so the symbol, the color and the count read at every camera angle. They hover just above the relief and the hints, with a shadow on the ground below. The gap keeps them visible and gives a sense of height. The face is flat and clean: no texture, shine or engraving competes with the symbol. A stack is a slightly offset pile of coins that shows the top unit's symbol and a count badge. The selected hex's ring lies on the ground, under the token.
+**Tokens and stacks.** Each unit is a coin in its seat's color, with a rim and its type symbol. Coins face the camera, so each reads as a round disk at every camera angle. They hover just above the relief and the hints, with a shadow on the ground below, which keeps them visible and gives a sense of height. The face is flat and clean: no texture, shine or engraving competes with the symbol.
 
-The short visual pass (G7.4) makes the coins solid pieces: a visible edge with shading, and a short stem from the coin down to the ground of its hex, so that a hovering coin can't be taken for one on the hex behind it. A pile has one stem. Neither is built yet. The coins don't lean back: the user decided against it.
+Two or more units in a hex show as two overlapping coins with the top unit's symbol and a count. A gold ring marks a selected stack on the ground below it. The details are in [ux/map-surface.md](ux/map-surface.md), Units.
+
+The short visual pass (G7.4) makes the coins solid pieces: a visible edge with shading, and a short stem from the coin down to the ground of its hex, so that a hovering coin can't be taken for one on the hex behind it. A pile has one stem. Neither is built yet.
 
 Nothing on the map relies on relief or hints alone. The terrain legend and the hex tooltip still name the terrain.
 
 ### Camera
 
-The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as in the reference, Q and E rotate the camera, a click selects a hex, and Home resets the view. The minimap stays top-down and outlines the camera's footprint. Tactical battles use the same tilted camera.
+The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as in the reference, Q and E rotate the camera, and Home returns to the view that the match opened with. The minimap stays top-down and outlines the camera's footprint. Tactical battles use the same tilted camera.
 
-The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once. It does end visibly at the north and south. A regional map can be seen whole. The minimap still shows the whole map.
+The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once. It does end visibly at the north and south. A regional map can be seen whole.
 
-Turning the camera never changes the zoom. The zoom limits follow the window's shape, and so does the view that Home returns to. The map proof fixes the camera's tilt at 55 degrees, and whether a player can change it is under Open Questions.
+Turning the camera never changes the zoom. The zoom limits follow the window's shape, and so does the view that Home returns to. The camera's tilt is fixed at 55 degrees, and whether a player can change it is under Open Questions.
 
-The user accepted this camera and the look of the map on December 12, 2026, in the map proof ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2). The proof's test panel in the top left corner is temporary and not part of this specification.
+The user accepted this camera on December 12, 2026, in the map proof ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2).
 
 ### Settings
 
@@ -209,7 +217,7 @@ With no match in play, only This computer can be used. The options of a match th
 
 The key and model of an AI commander are in that commander's own settings, as in the reference, and not in this dialog. Board 13 shows four other tabs, and this section wins over it.
 
-**Not built yet:** the dialog of G4.1 holds only Relief exaggeration. The Match tab and the rest of This computer come with the console and panels work (G4.2).
+**Built so far:** the dialog with both tabs, and Relief exaggeration on This computer. The Match tab holds one sentence that says that its options are not built, so for now the dialog opens on This computer at first and then on the tab last chosen. The match's options and the rest of This computer come with the console and panels work (G4.2).
 
 ### Build Tab
 
@@ -304,7 +312,10 @@ The reference's results screen, for every seat: its setup panel with a Result se
 Decided on December 11, 2026, unless an entry gives another date, and recorded in [multiplayer-v1.md](multiplayer-v1.md) and the [development plan](devleopment-plan-godot-v2.md):
 
 - **Map presentation.** A tilted 3D camera (see Camera above). The minimap stays top-down. The map proof built in G2.4 uses the Miller projection, which the user chose on December 12, 2026, and met its frame time target.
-- **Map look.** Exaggerated relief from the elevation data behind the hillshade, subtle 3D terrain hints on top of it, and coin-like tokens and stacks that hover just above both (see Map Look above). The coins replace the upright tokens chosen earlier the same day. Changed December 13, 2026: the coins face the camera instead of lying parallel to the map, and the short visual pass gives them a solid edge and a stem down to their hex.
+- **Map look.** Exaggerated relief from the elevation data behind the hillshade, subtle 3D terrain hints on top of it, and coin-like tokens and stacks that hover just above both (see Map Look above). Added December 13, 2026: the coins face the camera with no further lean, a hex with two or more units shows two of them, and the short visual pass gives them a solid edge and a stem down to their hex.
+- **Unit symbols.** Added December 13, 2026: human seats' symbols are unmirrored, and those of AI seats and Neutral are mirrored.
+- **Exploration and water.** Added December 13, 2026: only explored hexes have terrain colors, there is no gray fog, and the sea is darker than the reference's.
+- **New-game screen.** Added December 13, 2026: no key starts a match.
 - **Relief exaggeration setting.** Three values in Settings, on the This computer tab: Off, Default and High. Default is about what the boards show, and High is twice that.
 - **Wetland and coastal hints.** Sparse reeds for wetlands, and nothing for coast.
 - **Charts, the relationship graph and replay.** Each human sees only what their seat could know until the match ends, then everything.
@@ -317,7 +328,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **Everyone disconnects.** Added December 12, 2026: the Pause on disconnect match option pauses any match by default, or only all-human ones.
 - **Messages after the match.** The recording opens fog-lifted to everyone. Public messages and messages to and from AIs are revealed. Direct messages between humans stay private forever.
 - **Beat timer.** Live battles get a beat timer whenever the turn timer is on. When it runs out, unready beat orders commit. There's no separate option.
-- **The visual pass.** Changed December 13, 2026: the short visual pass (G7.4) is required before the preview and can't be dropped. It covers a first version of the light, water and unit tokens, and place and city names, coastlines, national and state borders, roads and railways. If the polish after the preview (G7.1 and G7.2) is cut short, it stops at a plainer 3D look, not 2D.
+- **The visual pass.** Decided December 13, 2026: the short visual pass (G7.4) is required before the preview and can't be dropped. It covers a first version of the light, water and unit tokens, and place and city names, coastlines, national and state borders, roads and railways. If the polish after the preview (G7.1 and G7.2) is cut short, it stops at a plainer 3D look, not 2D.
 - **Loading screen.** Added December 13, 2026: loading a map shows its name, the current step, a progress indicator and Cancel.
 - **Settings.** Added December 13, 2026: one dialog with two tabs, Match for the match's options and This computer for the player's own settings.
 - **The interface.** Added December 13, 2026: it matches the reference's (see The Interface Matches the Reference above).
@@ -337,6 +348,6 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 
 ## Open Questions
 
-- **Does the player tilt the camera?** The This computer tab in Settings above lists a camera tilt. The map proof fixes it at 55 degrees, which the user accepted on December 12, 2026, and the tests that relief hides no token hold for that angle only. Decide whether the setting stays, and its range, before Settings is built.
+- **Does the player tilt the camera?** The This computer tab in Settings above lists a camera tilt. The client fixes it at 55 degrees, which the user accepted on December 12, 2026, and the tests that relief hides no token hold for that angle only. Decide whether the setting stays, and its range, before Settings is built.
 
 Add one here when the spec is silent or ambiguous.

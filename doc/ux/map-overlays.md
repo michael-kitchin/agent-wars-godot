@@ -17,7 +17,7 @@ Drawn in Strategic planning, Waiting and Playback whenever their condition is tr
 | Reach outline | A ranged, strike or air-drop aim is on and the selection has a reach | The outline of the hexes in reach, in attack crimson `#B91C1C`, with moving dashes. Launch aiming draws none |
 | Hover route | Units are selected, no aim is on, and the pointer is over a hex | The route that a double-click would order. Solid for the part covered this turn, dashed beyond. An air route is solid all the way |
 | March | A standing order of this seat | This seat's map color. Solid to where this turn ends, dashed beyond (`StandingOrder.TurnEnds`) |
-| Ferry | A ferry draft | This seat's map color, joining the airports of the stored path. The arrowhead is on the last segment only |
+| Ferry | A ferry draft | This seat's map color, one straight line from the unit's hex to the target airport, with an arrowhead |
 | Ranged attack | A draft | Crimson, solid, with an arrowhead |
 | Air strike | A draft | Crimson, dashed, with an arrowhead |
 | Missile launch | A draft | Crimson, dotted, with an arrowhead |
@@ -27,9 +27,17 @@ Drawn in Strategic planning, Waiting and Playback whenever their condition is tr
 | Loss mark | Playback | An X, `#E53935` with an `#8E1C1A` outline and a little larger than the bolt, on each hex where a unit was lost |
 | Dice chips | Playback | See [resolution-playback.md](resolution-playback.md) |
 
-Every movement, ranged, strike and launch line has a casing, white at 80%, 1.5 px wider than the line on each side, so it reads on any terrain. Attack lines are 55% opaque and the reach outline 75%. Movement uses the moving seat's map color. A line never relies on color alone: attack lines differ by dash pattern and arrowhead, so seat 3's orange stays distinct from crimson.
+Every movement, ranged, strike and launch line has a white casing on both sides, 80% opaque, so it reads on any terrain. Attack drafts and the hover route are 55% opaque, the reach outline 75%, and every other line is solid color. Movement uses the moving seat's map color. A line never relies on color alone: attack lines differ by dash pattern and arrowhead, so seat 3's orange stays distinct from crimson.
 
-Line widths and the dash lengths are measured in hexes, not pixels, so they scale with the zoom. A shader draws the dashes from the length along the line, so a moving outline needs no new mesh. Lines lie on the ground and follow the relief.
+Lines lie on the ground and follow the relief. Their sizes are parts of a hex's width and not pixels, so they scale with the zoom (`OrderLineLook`):
+
+| Part | Share of a hex's width |
+|---|---|
+| Line | 0.09 |
+| Casing, on each side of the line | 0.035 |
+| Arrowhead | 0.22 long and 0.24 wide |
+| Dashed | 0.24 on, 0.18 off |
+| Dotted | 0.07 on, 0.13 off |
 
 Empty means not drawn. There are no placeholders.
 
@@ -55,7 +63,7 @@ None. The map surface receives the pointer. See [input-map.md](input-map.md).
 
 ## Strategic and Tactical Differences
 
-Only strategic overlays exist in G4.1.
+Only strategic overlays are built.
 
 ## Several Humans
 
@@ -69,15 +77,16 @@ Only this seat's drafts and orders are drawn. Enemy fire from a hidden hex draws
 
 ## Known Deviations
 
-- A ferry is drawn as a direct line between its airports.
-- City, transport and infrastructure place labels, sight cue lines and a draft battle march path come with later milestones.
-- The reference draws lines at a fixed width on the screen (2.5 px, `ORDER_LINE_WIDTH`). The port's lines lie on the ground as ribbons, so their width follows the zoom, and the casing is a wider ribbon under the colored one.
-- The client still draws movement lines in the brighter bar color, and the combat and loss marks as rings around the hex. The colors and pictures above replace them in G4.1, where the interface is compared with the reference.
+- **Widths follow the zoom,** because the lines lie on the ground as ribbons. The reference draws them at 2.5 px (`ORDER_LINE_WIDTH`) at every zoom, with 1.5 px of casing on each side.
+- **A ferry is one straight line** from its start to its target. The stops on the way are not drawn.
+- **The hover route is simpler.** It is worked out for the first selected unit, and not for each unit of a group. A hex that cannot be ordered shows nothing, where the reference draws an X on it. Both are not built yet.
+- **Marks.** The lightning bolt and the X are pictures that face the camera, 0.36 and 0.42 of a hex wide, where the reference's are 35.2 and 41.6 px at every zoom.
+- **Later milestones.** City, transport and infrastructure place labels come with the panels work (G4.2), and the march path of a battle with the battle milestone (G5). Sight cue lines wait for the match option that turns them on.
 
 ## Open Questions
 
-- The exact line widths in hexes are set when the lines are built and are measured on the proof's three zoom levels. The values go here then.
+None.
 
 ## Code Entry Points
 
-`OrderLayer` and `PlaybackLayer` in `AgentWars.Godot/Terrain`, `RangePerimeter` in `AgentWars.Presentation/Orders`.
+`OrderLayer`, `OrderLineLook` and `PlaybackLayer` in `AgentWars.Godot/Terrain`, `RangePerimeter` in `AgentWars.Presentation/Orders`.

@@ -8,13 +8,13 @@ Name the modes this client has, what starts and ends each one, and what planning
 
 ## Availability
 
-These are the modes after G4.1: Lobby (this client's own matches only), Strategic planning, Waiting, Resolving, Playback, Knocked out, Observe and Match over. Join, Battle offer, Battle and Annihilation arrive with later milestones.
+These modes are built: Lobby (this client's own matches only), Strategic planning, Waiting, Resolving, Playback, Knocked out, Observe and Match over. Join, Battle offer, Battle and Annihilation arrive with later milestones.
 
 ## Information Displayed
 
 ### Lobby
 
-The new-game screen, laid out as the reference's setup panel: the map, two to the map's maximum of sides, each side's home with a randomize button, an Observe only choice and Start. See [new-game-dialog.md](new-game-dialog.md). The title screen, game options and map preview come later. A map's packs must be installed to be listed.
+The new-game screen, laid out as the reference's setup panel: the map, two to the map's maximum of sides, each side's home with a randomize button, an Observe only choice and Start. See [new-game-dialog.md](new-game-dialog.md). A map's packs must be installed to be listed.
 
 Start leads to a loading screen with the map's name, the current step (map data, terrain, starting the match), a moving indicator, and Cancel. Cancel frees what was loaded and returns to the lobby with its choices kept. A load error shows one sentence and Back.
 
@@ -22,7 +22,7 @@ Start leads to a loading screen with the map's name, the current step (map data,
 
 The top bar, the map and the console. The top bar shows "Turn N · Planning" with the date. This seat can pan and zoom, select, give orders, and press Ready. The status line of the console footer names the commander state.
 
-While a commander is thinking, Ready is disabled and reads "AI: {m:ss} (x{n})", where m:ss is the longest current wait and n counts commanders still planning. In this build the scripted commanders answer in milliseconds, so the wait is rarely seen.
+While a commander is thinking, Ready is disabled and reads "AI: {m:ss} (x{n})", where m:ss is the longest current wait and n counts commanders still planning.
 
 ### Waiting
 
@@ -34,23 +34,30 @@ The host is resolving the turn. The button reads "Ready" and is disabled, as in 
 
 ### Playback
 
-The turn's resolution plays on the map, stage by stage, with dice chips. The date block already shows the next turn. The button still reads "Ready" and is disabled. Map gestures that change orders or the selection are ignored. Pan, zoom and right-click work, and the selection panel's close control clears the selection. Playback has no skip or pause. It ends when its last stage ends. A turn in which nothing happens goes straight to planning. See [resolution-playback.md](resolution-playback.md).
+The turn's resolution plays on the map, stage by stage, with dice chips. The date block already shows the next turn. The button still reads "Ready" and is disabled.
+
+Map gestures that change orders or the selection are ignored. Pan, zoom and right-click work, and the selection panel's close control clears the selection. Playback has no skip or pause. It ends when its last stage ends. A turn in which nothing happens goes straight to planning. See [resolution-playback.md](resolution-playback.md).
 
 ### Knocked Out
 
-When a turn knocks this seat out and the match goes on, a dialog titled "You're out" opens after that turn's playback. It says who knocked this seat out ("{OutBy} knocked you out on turn {N}.") or, when no side is credited, why, and then "You placed {ordinal} of {n}." Watch the rest closes the dialog and observes every side, with the checkbox "Start the next turn when every commander is ready" ticked. Leave ends the match and returns to the lobby. The map, bar and console take no input while the dialog is open. A match that ends in the same turn shows only the match-over dialog.
+When a turn knocks this seat out and the match goes on, a dialog titled "You're out" opens after that turn's playback. It says who knocked this seat out ("{OutBy} knocked you out on turn {N}.") or, when no side is credited, why, and then "You placed {ordinal} of {n}."
+
+- **Watch the rest** closes the dialog and observes every side, with the checkbox "Start the next turn when every commander is ready" ticked.
+- **Leave** ends the match and returns to the lobby.
+
+The map, bar and console take no input while the dialog is open. A seat that is out loses its knowledge of the map, so when no other human still plays the client starts to observe as the dialog opens, and the map behind it shows every side. A match that ends in the same turn shows only the match-over dialog.
 
 ### Observe
 
 A match with no human seat in play: a match started as Observe only, or after Watch the rest. The top bar says "Observing" and lists every seat. View as offers "All sides, no fog" and then each seat. A knocked-out seat is disabled. The Orders tab holds only a note that there is nothing to order, and selection and orders are off. A click selects the hex only.
 
-The button reads "Ready", as in the reference. It is enabled when every commander still in the match is ready and playback is over. The footer holds the checkbox "Start the next turn when every commander is ready", unticked at first. While it is ticked, the next turn starts by itself, and the camera frames the visible units once per turn.
+The button reads "Ready", as in the reference. It is enabled when every commander still in the match is ready and playback is over. The footer holds the checkbox "Start the next turn when every commander is ready", unticked at first. While it is ticked, the next turn starts by itself, and the camera follows the visible units ([map-surface.md](map-surface.md), Camera).
 
 The host allows observing only when no human seat is still playing. See [../multiplayer-v1.md](../multiplayer-v1.md).
 
 ### Match Over
 
-A dialog with the reference's heading and New game. The heading is "You placed {ordinal} of {n}." when this client played a seat, "{Winner} wins." with the winner's numbered seat flag when it only watched, or "No side won." It opens after the last turn's playback. New game returns to the lobby. The full results screen with its standings table comes later.
+A dialog with the reference's heading and New game. The heading is "You placed {ordinal} of {n}." when this client played a seat, "{Winner} wins." with the winner's numbered seat flag when it only watched, or "No side won." It opens after the last turn's playback. New game returns to the lobby.
 
 ## Inputs and Responses
 
@@ -96,7 +103,7 @@ Strategic only. Tactical battles, the battle offer, annihilation, replay and the
 
 ## Several Humans
 
-The client plays one seat in G4.1. A seat that is not Ready shows as Planning in every other seat's top bar, and the Ready button counts the humans that have pressed it. The host owns every wait, so another client's animation never holds this one.
+The client plays one seat. A seat that is not Ready shows as Planning in every other seat's top bar, and the Ready button counts the humans that have pressed it. The host owns every wait, so another client's animation never holds this one.
 
 ## Related Documents
 
@@ -108,13 +115,11 @@ The client plays one seat in G4.1. A seat that is not Ready shows as Planning in
 
 ## Known Deviations
 
-- Join, the title screen, the game menu, Battle offer, Battle, Annihilation, replay and the charts overlay are not built. They come with the milestones named in [../devleopment-plan-godot-v2.md](../devleopment-plan-godot-v2.md).
-- Scripted commanders never knock a side out or end a match, so the two dialogs have been seen only by opening them from a script.
-- The match-over dialog still reads "{Winner} won." for everyone, under a title of its own.
-- The knocked-out dialog offers Leave, where the reference offers "End game" and then shows the standings. The user chose Leave, because the match may go on for others.
-- Waiting and Un-ready are not in the reference. They exist because several humans can be in one match.
-- The knocked-out and match-over dialogs are short, by the user's decision. The reference's standings, placing text and model cost wait for the results screen.
-- Playback has no sight cue lines, because the host has no match option for them.
+- **Waiting and Un-ready** are new, because several humans can be in one match.
+- **Leave** takes the place of the reference's "End game", by the user's decision. The dialogs' other differences are in [notifications-and-feedback.md](notifications-and-feedback.md).
+- **A click while observing does nothing yet.** It should select the hex and show it in the selection panel, as in the reference.
+- **The map behind the match-over dialog** stays this seat's last view, because the host stops serving requests when a match ends. For a seat that went out on the last turn that view is unexplored, where the reference shows every side.
+- **Not built yet.** The title screen and the game menu come with G4.2, replay and the charts overlay with G4.3, Battle offer, Battle and Annihilation with G5, and Join with G6.
 
 ## Open Questions
 

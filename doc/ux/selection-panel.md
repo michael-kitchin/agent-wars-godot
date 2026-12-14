@@ -8,16 +8,32 @@ Show what the player has selected, where it stands and what it was told to do, a
 
 ## Availability
 
-Shown in Strategic planning, Waiting and Playback while at least one of this seat's units is selected. Hidden when nothing is selected, in the lobby, and while a knocked-out or match-over dialog is open. In Observe a clicked hex shows without units.
+Shown in Strategic planning, Waiting and Playback while at least one of this seat's units is selected. Hidden when nothing is selected, in the lobby, and while a knocked-out or match-over dialog is open. In Observe a clicked hex shows without units, as in the reference.
 
 ## Information Displayed
 
 - **Two states.** Compact shows the summary bar alone. Expanded shows the bar with the details under it. The client opens compact.
 - **Summary bar,** 50 px, from left to right: an expand control, 32 px wide and as high as the bar (a chevron up while compact, down while expanded); two lines of text; the air-strike target list while a strike is aimed; the aim buttons; and a close control of the same size as the expand control, with a divider on its left.
-- **First line:** the hex code of the first selected unit's hex in parentheses, or "?" when it cannot be found, then " · " and "N selected of M". With exactly one unit selected, its origin flag and name replace the count. When selected units also stand in other hexes, the line ends with " · +K elsewhere".
-- **Second line:** a hint for the next gesture, the first that applies: "Playback is running · right-click to deselect"; "Double-click a target in range" while an aim is on; "Missiles can't move · right-click to deselect" when every selected unit is a missile; "Missiles can't move with other units"; "Air units can't move with other units" for air mixed with other types; "Double-click a hex to ferry · right-click to deselect" for an all-air selection; otherwise "Double-click a hex to move · right-click to deselect".
-- **Aim buttons.** One button aims a ranged attack, a strike or a launch, as [selection-model.md](selection-model.md) says, and reads pressed while aiming, in attack crimson. The air-drop button sits left of it and shows when every selected unit is air and at least one carries infantry. It is on only when every selected air unit does. A greyed-out button shows its reason in the details, under the unit rows.
-- **Details,** while expanded: the hex's code in place of a naming line (the line that names the place comes with hex tooltips), then the hex's chips: terrain (not on an unexplored hex, as the reference tells no terrain there); "Home" or "{side} home" or "Neutral"; each only when it applies. Then one row per selected unit, in selection order: the type's symbol in white on a round 22 px mark in the seat's color, the origin flag and name, the hex code in parentheses for a unit in another hex, and its queued order in the words of the Orders tab, with a cancel control, or "No orders". A mercenary has Dismiss, which switches that row to Cancel and Confirm.
+- **First line:** the hex code of the first selected unit's hex in parentheses, or "?" when it cannot be found, then " · " and "N selected of M". With exactly one unit selected, its origin flag and name replace the count.
+
+  When selected units also stand in other hexes, the line ends with " · +K elsewhere".
+- **Second line:** a hint for the next gesture, the first that applies:
+
+  | When | Hint |
+  |---|---|
+  | Playback runs | "Playback is running · right-click to deselect" |
+  | An aim is on | "Double-click a target in range" |
+  | Only missiles are selected | "Missiles can't move · right-click to deselect" |
+  | Missiles and other types | "Missiles can't move with other units" |
+  | Air and other types | "Air units can't move with other units" |
+  | Only air units | "Double-click a hex to ferry · right-click to deselect" |
+  | Anything else | "Double-click a hex to move · right-click to deselect" |
+- **Aim buttons.** One button aims a ranged attack, a strike or a launch, as [selection-model.md](selection-model.md) says, and reads pressed while aiming, in attack crimson. The air-drop button sits left of it and shows when every selected unit is air and at least one carries infantry. It is on only when every selected air unit does. The buttons show icons only, as in the reference.
+- **Details,** while expanded, from top to bottom:
+  - A line that names the place.
+  - The hex's chips, each only when it applies: terrain, and "Home", "{side} home" or "Neutral". An unexplored hex has no terrain chip.
+  - One row per selected unit, in selection order: the type's symbol in a 22 px round mark, the origin flag and name, the hex code in parentheses for a unit in another hex, and its queued order in the words of the Orders tab with a cancel control, or "No orders". A mercenary has Dismiss, which switches that row to Cancel and Confirm.
+  - The reason for a greyed-out aim button.
 - **Size.** 440 px wide, 12 px in from the map's left and bottom edges, never wider than the map minus 24 px. Compact it is the bar's height. Expanded it fits its content up to half the map's height, and the rows scroll past that. A resize grip on the top right, only while expanded, sets a width from 400 to 640 px and a height from 140 px to the map's height minus 24 px.
 - While an aim is on, the panel's border and the pressed button take the attack crimson.
 
@@ -58,10 +74,10 @@ Only this seat's units are listed. An enemy hex shows its code and chips and no 
 
 ## Known Deviations
 
-- The aim buttons show icons only, as the reference's do, and end controls are 32 px wide and full height. The reason shows under the unit rows, as in the reference. The type's symbol has no round mark, and the grip has its own strip.
-- In Observe a clicked hex shows its code and chips. The reference shows the panel only for selected units. The user has not decided on this yet. It goes on the list of differences that the G4.1 comparison gives the user.
-- The caption that names the place, the weather and tech chips, and the production chip come with the hex tooltips and the panels work.
-- Control tips for the panel's buttons come with the tooltips.
+- **No hex while observing.** A click does nothing while observing, so the panel does not show there yet. The reference shows the hex's code, name and chips with no unit rows.
+- **The type's symbol** is a plain 20 px picture. The round mark with its 1 px `#7dcec8` edge is not built yet.
+- **The resize grip** has a strip of its own above the rows, so it never covers one.
+- **Later.** The line that names the place, the weather, tech and production chips, and control tips for the buttons come with the hex tooltips of the console and panels work (G4.2).
 
 ## Open Questions
 

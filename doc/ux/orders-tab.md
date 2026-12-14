@@ -51,7 +51,8 @@ Only this seat's orders are listed.
 
 ## Known Deviations
 
-Rows have two lines, the four groups always show with their count and "None", the selected row is marked, and the cancel control is a bordered 24 px cross, as in the reference. A group heading sits 7 px above its first row and groups are 15 px apart, which gives the reference's pitch. The cross is drawn as a text glyph at 14 px, as the reference does, and the selected-row dot is drawn by the row's tint alone. Only a unit with no code or distance that can be found loses that part of its line.
+- **Missing parts are left out.** When a code or a distance cannot be found, the row omits it. The reference shows "?".
+- **Shift-click on a row replaces the selection** as a plain click does. The toggle is not built yet.
 
 ## Open Questions
 

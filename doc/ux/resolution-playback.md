@@ -4,7 +4,7 @@ The animation of a turn after it resolves, from this seat's view.
 
 ## Purpose
 
-Show the movement and combat that just resolved, including what this seat could not see only as far as this seat may know it.
+Show the movement and combat that just resolved, as far as this seat may know them.
 
 ## Availability
 
@@ -24,9 +24,14 @@ In this order, skipping any stage with nothing to show:
 4. Movement: every resolved march and ferry of every side glides along its path, and so does a unit that goes ashore by its move. This seat's cargo travels inside its carrier, so only the carrier glides, also when the cargo boarded this turn. The same holds for every side's cargo when an observer watches every side. Another side's cargo glides on the same path as its carrier, because this seat is not told who is aboard.
 5. Melee combat, then melee casualties. A loss after the last combat step, such as an air unit that lost its base, is shown with melee.
 
-Each stage lasts 1,500 ms. A unit that moves stands on its start hex until the movement stage. A unit that is lost stays until the end of its stage's casualty time and is not drawn again, including on a flight home. A unit that was built or hired this turn appears after the last stage. An own unit that is gone without a loss, such as a deserter, goes then too. A unit whose owner changed keeps its old color until then.
+Each stage lasts 1,500 ms. Units appear, change and go at these times:
 
-Boarding has no stage of its own. A unit that boarded without traveling is listed as aboard from the end of the movement stage. Infantry that was dropped and then moved on lands first, and glides from the drop's target in the movement stage. A loaded Neutral ship that the rules remove, because it has no landing to sail to, is not a loss: it goes as a unit that went out of sight does, and for an observer of every side after the last stage.
+- A unit that moves stands on its start hex until the movement stage.
+- A unit that is lost stays until the end of its stage's casualty time and is not drawn again, including on a flight home.
+- A unit that was built or hired this turn appears after the last stage. An own unit that is gone without a loss, such as a deserter, goes then too. A unit whose owner changed keeps its old color until then.
+- Boarding has no stage of its own. A unit that boarded without traveling is listed as aboard from the end of the movement stage.
+- Infantry that was dropped and then moved on lands first, and glides from the drop's target in the movement stage.
+- A loaded Neutral ship that the rules remove, because it has no landing to sail to, is not a loss. It goes as a unit that went out of sight does, and for an observer of every side after the last stage.
 
 ### Dice Chips
 
@@ -34,7 +39,8 @@ A chip shows every die rolled in one combat phase of one hex. It appears with it
 
 A chip hangs just below the stack it belongs to: ranged and return fire under the stack that fired, air strikes, anti-air and infrastructure counter-fire under the struck hex, and melee under the contested hex. Its face is `#1b2838` at 92%, its border `#5a7090`, and its text 10 px and bold.
 
-- Each row shows a tag, then the roller's token, then the faces, then the hit number. The tags are ATK, DEF, RET (return fire) and AA (anti-air and infrastructure counter-fire). A face at or below the hit number is a hit, drawn in `#86efac`, and a miss is `#8aa0b8`. The token is a small disk in the roller's map color with a white type symbol and a ring in its text color. The symbol is mirrored by the same rule as a coin's (see [map-surface.md](map-surface.md)). Infrastructure reads City, Airport or Port instead. The hit number reads `≤N`.
+- Each row shows a tag, then the roller's token, then the faces, then the hit number. The tags are ATK, DEF, RET (return fire) and AA (anti-air and infrastructure counter-fire). The hit number reads `≤N`. A face at or below it is a hit, drawn in `#86efac`, and a miss is `#8aa0b8`.
+- The token is a small disk in the roller's map color with a white type symbol and a ring in its text color. The symbol is mirrored by the same rule as a coin's (see [map-surface.md](map-surface.md)). Infrastructure reads City, Airport or Port instead.
 - Attack rows come first, then return fire, melee defense and anti-air. Within a kind, rows follow seat order with this seat first and Neutral last. Within a side: infantry, armor, naval, air.
 - Rolls of the same kind, owner, unit type and hit number share a row. A row of more than three rolls shows a tally such as `2/5 ≤3`, hits first.
 - A chip shows at most four lines. With more rows it shows three and a line `+N more`.
@@ -95,10 +101,9 @@ Each client plays only its own seat's playback, and nobody waits for another cli
 
 ## Known Deviations
 
-- The dice chip has the reference's border, colors and 10 px text, but it still sits above its hex and names the roller in words where the reference puts it just below the stack with a 6 px token.
-- Sight cue lines are left out, because the reference draws them only for observers of matches with that option, and the host has no match options yet.
-- The turn-update toast, the Reports tab entry and the sentence about unseen combat come with the console and panels work.
-- Skip and pause are not built, as in the reference.
+- **Sight cue lines** are left out. The reference draws them only for observers of matches with that option, and the host has no match options yet.
+- **The turn-update toast,** the Reports tab entry and the sentence about unseen combat come with the console and panels work (G4.2).
+- **A unit that leaves sight** during playback is covered by tests of the timeline. Nobody has watched one on the screen yet.
 
 ## Open Questions
 
