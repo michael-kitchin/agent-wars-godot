@@ -25,6 +25,24 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     /// </remarks>
     private const int MaxQueuedMessages = 256;
 
+    /// <summary>The longest the host waits for the last messages to go out at the end.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client on a busy machine or a slow connection must still get its history and the end of the match. The limit only stops a client that no longer reads from holding the host.</para>
+    /// <para>When to use: By <see cref="FlushAsync"/>.</para>
+    /// <para>Expected outcome: 30 seconds, shared by all clients, because they are flushed at the same time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly TimeSpan SendLimit = TimeSpan.FromSeconds(30);
+
+    /// <summary>The longest the host waits for a client to close once it has been sent everything.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives clients time to read their final view, because closing a socket with unread data can discard it.</para>
+    /// <para>When to use: By <see cref="FlushAsync"/>, after the messages are out.</para>
+    /// <para>Expected outcome: Two seconds, shared by all clients, because they are flushed at the same time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal static readonly TimeSpan CloseLimit = TimeSpan.FromSeconds(2);
+
     /// <summary>The queue of messages for this client.</summary>
     /// <remarks>
     /// <para>Purpose: Holds messages until the writer sends them, so the loop never waits for a client. A null entry marks the place of the view in <see cref="_unsentView"/>.</para>
@@ -114,20 +132,21 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
         }
     }
 
-    /// <summary>Lets queued messages go out, then waits for the client to close, up to a limit.</summary>
+    /// <summary>Lets queued messages go out, then waits for the client to close, each up to a limit.</summary>
     /// <remarks>
-    /// <para>Purpose: Closing a socket that still has unread data can discard the last messages, so the host waits for the client to close first.</para>
+    /// <para>Purpose: Closing a socket that still has unread data can discard the last messages, so the host waits for the client to close first. The two limits are apart because a client on a busy machine can need longer to get its last messages than a client that has them needs to close.</para>
     /// <para>When to use: At the end of the match, before disposal.</para>
-    /// <para>Expected outcome: Returns when both tasks end or the limit passes.</para>
+    /// <para>Expected outcome: Returns when both tasks end or their limits pass.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="limit">The longest to wait.</param>
-    public async Task FlushAsync(TimeSpan limit)
+    /// <param name="time">The clock that the limits run on.</param>
+    public async Task FlushAsync(TimeProvider time)
     {
-        GameLog.Debug("Flushing a client for up to {0} ms", limit.TotalMilliseconds);
+        GameLog.Debug("Flushing a client for up to {0} ms", (SendLimit + CloseLimit).TotalMilliseconds);
         _outgoing.Writer.TryComplete();
-        // WaitAsync stops its timer when the tasks end first. Running out of time is expected, so it must not throw.
-        await Task.WhenAll(_writing, _reading).WaitAsync(limit).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        // WaitAsync stops its timer when the task ends first. Running out of time is expected, so it must not throw.
+        await _writing.WaitAsync(SendLimit, time).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await _reading.WaitAsync(CloseLimit, time).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
     /// <summary>Cuts the client off, waits for both tasks, and disposes the transport.</summary>

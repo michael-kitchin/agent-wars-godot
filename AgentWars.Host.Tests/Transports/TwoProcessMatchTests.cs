@@ -70,4 +70,43 @@ public sealed class TwoProcessMatchTests
             }
         }
     }
+
+    /// <summary>Each player of two processes receives the lines of the other.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves messages across sockets: the scripted players write a Public line and a direct message on every third turn, and each logs how many lines from other sides it received before it returns.</para>
+    /// <para>When to use: Runs with the two process tests, which the targeted runs leave out.</para>
+    /// <para>Expected outcome: Both programs log six lines from the other side, three turns of two lines, and exit with 0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task EachPlayerReceivesTheOthersLines()
+    {
+        using var folder = new TemporaryFolder();
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        limit.CancelAfter(MatchLimit);
+        List<ChildProcess> processes = [];
+        try
+        {
+            ChildProcess host = ChildProcess.Start("host", "--port", "0", "--seats", "human,human", "--map", "western_europe", "--matches", folder.Path);
+            processes.Add(host);
+            string port = (await host.WaitForLineAsync("Listening on port ", limit.Token))["Listening on port ".Length..].Trim();
+            ChildProcess joiner = ChildProcess.Start("join", "--seat", "2", "--port", port);
+            processes.Add(joiner);
+
+            int[] exitCodes = await Task.WhenAll(processes.Select(process => process.WaitForExitAsync(limit.Token)));
+
+            Assert.All(exitCodes, code => Assert.Equal(0, code));
+            Assert.Contains("seat1 received 6 lines from other sides", host.Output);
+            Assert.Contains("seat2 received 6 lines from other sides", joiner.Output);
+            Assert.DoesNotContain("A word for", host.Output);
+            Assert.DoesNotContain("Public word", joiner.Output);
+        }
+        finally
+        {
+            foreach (ChildProcess process in processes)
+            {
+                await process.DisposeAsync();
+            }
+        }
+    }
 }

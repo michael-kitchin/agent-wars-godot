@@ -60,7 +60,7 @@ public static class CampaignTargetOverride
         CampaignStateInputs inputs = CampaignObjectiveFlow.InputsFrom(view);
         if (stored is not null && stored.Target == target)
         {
-            return ReplyChoiceResult.Kept(stored.Source == CampaignSource.Engine && HeldByPartner(state, seat, inputs, target) ? WithCampaign(state, seat, stored with { Source = CampaignSource.Commander, NearestUnitReach = false }) : state);
+            return ReplyChoiceResult.Kept(stored.Source == CampaignSource.Engine && CampaignPactPartners.HeldByPartner(view, target) ? WithCampaign(state, seat, stored with { Source = CampaignSource.Commander, NearestUnitReach = false }) : state);
         }
 
         CampaignSkip? skip = CampaignSeaRules.ActiveSkip(stored, state.TurnNumber);
@@ -96,20 +96,6 @@ public static class CampaignTargetOverride
         HexCell? staging = CampaignTargetSelection.ChooseStagingHex(inputs.OwnControlledLandHexes, CampaignLand.Steps(map, [target], CampaignRules.ReachLimitSteps), fromForce);
         return ReplyChoiceResult.Kept(WithCampaign(state, seat, new Campaign { Target = target, Staging = staging, Phase = staging is null ? CampaignPhase.Assault : CampaignPhase.Assemble, Source = CampaignSource.Commander, ChosenTurn = state.TurnNumber, Skipped = keptSkip }));
     }
-
-    /// <summary>Tells whether the holder of a city has a pact with the commander.</summary>
-    /// <remarks>
-    /// <para>Purpose: Ports the pact check of the echo case.</para>
-    /// <para>When to use: By <see cref="ApplyTarget"/>.</para>
-    /// <para>Expected outcome: True when the holder is a pact partner.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="state">The match.</param>
-    /// <param name="seat">The commander.</param>
-    /// <param name="inputs">What the seat knows.</param>
-    /// <param name="target">The city.</param>
-    private static bool HeldByPartner(MatchState state, SeatId seat, CampaignStateInputs inputs, HexCell target) =>
-        CampaignPactPartners.HeldByPartner(state, seat, inputs.Cities.FirstOrDefault(city => city.Cell == target)?.Owner);
 
     /// <summary>Stores a campaign for a seat.</summary>
     /// <remarks>

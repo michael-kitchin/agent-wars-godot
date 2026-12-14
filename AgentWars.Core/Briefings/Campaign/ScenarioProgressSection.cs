@@ -136,6 +136,51 @@ public static class ScenarioProgressSection
         return ControlLine(label, unique.Count(cell => state.Control.GetValueOrDefault(cell) == owner && state.Control.ContainsKey(cell)), unique.Length, "hexes");
     }
 
+    /// <summary>Reads what one side holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Works out the city hexes a side holds and how much of its home the others hold.</para>
+    /// <para>When to use: By the knockout lines and the standings body.</para>
+    /// <para>Expected outcome: The side's status, with its city hexes by urban cells and then by hex code.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="seat">The side to read.</param>
+    private static SideStatus RowOf(CommanderView view, MatchSeat seat)
+    {
+        MatchState state = view.State;
+        double? share = view.Map.Profile.HomeLossShare;
+        Func<HexCell, int> original = cell => view.Map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? hex.Infrastructure.UrbanCells : 0;
+        ImmutableArray<CityHex> cityHexes = [.. state.Control
+            .Where(pair => pair.Value == Owner.Of(seat.Id) && state.Infrastructure.GetValueOrDefault(pair.Key).UrbanCells > 0)
+            .Select(pair => new CityHex(pair.Key, state.Infrastructure.GetValueOrDefault(pair.Key).UrbanCells))
+            .OrderByDescending(hex => hex.UrbanCells)
+            .ThenBy(hex => hex.Cell.ToString(), StringComparer.Ordinal)];
+        HomeLossProgress loss = HomeLoss.Loss(seat.Home.Hexes, seat.Id, state.Control, original, share);
+        int held = seat.Id == view.Seat ? 0 : HomeLoss.Control(seat.Home.Hexes, view.Seat, state.Control, original, share).HeldUrbanCells;
+        return new SideStatus(seat, seat.Home.DisplayName.Trim(), cityHexes, loss, held);
+    }
+
+    /// <summary>Writes the standings table and the paragraphs under it, for a talk prompt.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>buildCityHexStandingsBody</c>, which the talk prompt shows under its own heading.</para>
+    /// <para>When to use: By the talk prompt, for an active seat.</para>
+    /// <para>Expected outcome: The table, the seat's place and the ending sentence, or null when the seat is out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    public static string? StandingsBody(CommanderView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        MatchSeat ownSeat = view.State.Seats.First(seat => seat.Id == view.Seat);
+        if (!ownSeat.IsActive)
+        {
+            return null;
+        }
+
+        List<SideStatus> enemies = [.. view.State.Seats.Where(seat => seat.Id != view.Seat && seat.IsActive).Select(seat => RowOf(view, seat))];
+        return Standings(view, RowOf(view, ownSeat), enemies);
+    }
+
     /// <summary>Builds the knockout and standings lines for the seat and its enemies.</summary>
     /// <remarks>
     /// <para>Purpose: Works out for each side the city hexes it holds and how much of its home the others hold, then writes the lines and the standings table.</para>
@@ -148,23 +193,8 @@ public static class ScenarioProgressSection
     /// <param name="enemies">The other active seats.</param>
     private static List<string> KnockoutLines(CommanderView view, MatchSeat ownSeat, MatchSeat[] enemies)
     {
-        MatchState state = view.State;
-        double? share = view.Map.Profile.HomeLossShare;
-        Func<HexCell, int> original = cell => view.Map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? hex.Infrastructure.UrbanCells : 0;
-        SideStatus Row(MatchSeat seat)
-        {
-            ImmutableArray<CityHex> cityHexes = [.. state.Control
-                .Where(pair => pair.Value == Owner.Of(seat.Id) && state.Infrastructure.GetValueOrDefault(pair.Key).UrbanCells > 0)
-                .Select(pair => new CityHex(pair.Key, state.Infrastructure.GetValueOrDefault(pair.Key).UrbanCells))
-                .OrderByDescending(hex => hex.UrbanCells)
-                .ThenBy(hex => hex.Cell.ToString(), StringComparer.Ordinal)];
-            HomeLossProgress loss = HomeLoss.Loss(seat.Home.Hexes, seat.Id, state.Control, original, share);
-            int held = seat.Id == view.Seat ? 0 : HomeLoss.Control(seat.Home.Hexes, view.Seat, state.Control, original, share).HeldUrbanCells;
-            return new SideStatus(seat, seat.Home.DisplayName.Trim(), cityHexes, loss, held);
-        }
-
-        SideStatus own = Row(ownSeat);
-        List<SideStatus> enemyRows = [.. enemies.Select(Row)];
+        SideStatus own = RowOf(view, ownSeat);
+        List<SideStatus> enemyRows = [.. enemies.Select(enemy => RowOf(view, enemy))];
         List<string> lines = [.. OwnLines(view, own), .. enemyRows.SelectMany(row => EnemyLines(view, row))];
         lines.AddRange(["", HeadingText.Sub("Standings"), string.Empty, Standings(view, own, enemyRows)]);
         return lines;

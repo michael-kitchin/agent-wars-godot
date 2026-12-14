@@ -16,7 +16,7 @@ namespace AgentWars.Host.Sessions;
 /// <param name="match">The match.</param>
 /// <param name="claims">The seat claims.</param>
 /// <param name="observers">The observers.</param>
-internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Observers observers)
+internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Observers observers, OptionRequests options)
 {
     /// <summary>Sends each client its own view.</summary>
     /// <remarks>
@@ -32,13 +32,13 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
         {
             if (!observers.Contains(client))
             {
-                client.Send(new SeatViewUpdate(match.ViewFor(seat), statuses));
+                client.Send(SeatView(seat, statuses));
             }
         }
 
         foreach ((ClientConnection client, SeatId? viewAs) in observers.Watching)
         {
-            client.Send(new ObserverViewUpdate(ObserverView(viewAs), viewAs, statuses));
+            client.Send(ObserverViewFor(client, viewAs, statuses));
         }
     }
 
@@ -97,6 +97,31 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
         }
     }
 
+    /// <summary>Makes the view update for a seated client.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that makes a seat's update, so every one says whether the client may change the options.</para>
+    /// <para>When to use: Whenever a seat is sent its view.</para>
+    /// <para>Expected outcome: The seat's view, with the flag set for the host seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat the client holds.</param>
+    /// <param name="statuses">The public status of each seat.</param>
+    public SeatViewUpdate SeatView(SeatId seat, ImmutableArray<SeatStatus> statuses) =>
+        new(match.ViewFor(seat), statuses) { CanChangeOptions = options.MayChange(seat) };
+
+    /// <summary>Makes the view update for an observer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that makes an observer's update, so every one says whether the client may change the options. A knocked-out host seat that observes still holds its seat.</para>
+    /// <para>When to use: Whenever an observer is sent a view.</para>
+    /// <para>Expected outcome: The view of the side it watches as, or of every side, with the flag set for the holder of the host seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The observing client.</param>
+    /// <param name="viewAs">The side it watches as, or null for every side.</param>
+    /// <param name="statuses">The public status of each seat.</param>
+    public ObserverViewUpdate ObserverViewFor(ClientConnection client, SeatId? viewAs, ImmutableArray<SeatStatus> statuses) =>
+        new(ObserverView(viewAs), viewAs, statuses) { CanChangeOptions = options.MayChange(claims.SeatOf(client)) };
+
     /// <summary>Builds the view that an observer looks at.</summary>
     /// <remarks>
     /// <para>Purpose: The view of every side, or the view of one seat.</para>
@@ -105,5 +130,5 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="viewAs">The seat watched as, or null for every side.</param>
-    public MatchView ObserverView(SeatId? viewAs) => viewAs is { } seat ? match.ViewFor(seat) : AllSidesView.For(match.Map, match.State);
+    public MatchView ObserverView(SeatId? viewAs) => viewAs is { } seat ? match.ViewFor(seat) with { Diplomacy = SeatDiplomacy.None } : AllSidesView.For(match.Map, match.State);
 }

@@ -59,7 +59,7 @@ public sealed partial class MatchFileTests
         }
 
         Assert.Equal(0x41574744, Pragma(path, "application_id"));
-        Assert.Equal(3, Pragma(path, "user_version"));
+        Assert.Equal(4, Pragma(path, "user_version"));
     }
 
     /// <summary>Two files made in the same second are two files.</summary>
@@ -114,7 +114,7 @@ public sealed partial class MatchFileTests
             Assert.Throws<SqliteException>(() => Pragma(path, "user_version"));
         }
 
-        Assert.Equal(3, Pragma(path, "user_version"));
+        Assert.Equal(4, Pragma(path, "user_version"));
         Assert.Empty(Directory.GetFiles(folder.Path, "*-journal"));
     }
 

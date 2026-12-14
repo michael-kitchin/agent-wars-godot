@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Combat;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
@@ -110,7 +111,7 @@ public static class StoredStates
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static MatchState TwoSeats() => Start(
-        "caribbean", new MatchSettings(GameSize.Medium, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), false) { Bonuses = new MatchBonuses(BonusLevel.High, BonusLevel.Off, BonusLevel.Low, BonusLevel.Low, 12) }, uint.MaxValue - 5,
+        "caribbean", new MatchSettings(GameSize.Medium, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), false) { Bonuses = new MatchBonuses(BonusLevel.High, BonusLevel.Off, BonusLevel.Low, BonusLevel.Low, 12), Diplomacy = new DiplomacySettings { AiMessages = false, Agreements = new AgreementOptions(AgreementAllowance.Off, AgreementAllowance.Exclusive, AgreementAllowance.Unlimited, AgreementAllowance.Off, AgreementAllowance.Exclusive), KnockedOutMayMessage = true, RevealDirectMessages = true } }, uint.MaxValue - 5,
         new SeatRequest(SeatKind.Human), new SeatRequest(SeatKind.Ai));
 
     /// <summary>A state with a knocked-out seat, paused queues, a kept item and stored points.</summary>
@@ -136,6 +137,7 @@ public static class StoredStates
             Units = [.. units],
             TurnNumber = 12,
             Phase = MatchPhase.Resolving,
+            Diplomacy = MatchDiplomacy.Empty with { LimitNotes = [new AgreementLimitNote(new SeatId(3), 10, [new NotRecordedAgreement(NotRecordedCause.OverLimit, AgreementKind.CeasefireInPlace, new SeatId(5), 2)])] },
             Control = state.Control.SetItem(land[0], Owner.Neutral).SetItem(land[1], Owner.Of(new SeatId(2))).Remove(land[2]),
             Production = state.Production
                 .SetItem(land[0], new HexProduction([new QueueEntry(QueueItem.Infantry, 2), new QueueEntry(QueueItem.Fortification, 1), new QueueEntry(QueueItem.Credits, 4)], 5, QueueItem.Armor))
@@ -323,6 +325,70 @@ public static class StoredStates
         TurnNumber = 31,
         Phase = MatchPhase.Ended,
         Result = new MatchResult(GameEndReason.TurnLimit, new SeatId(4)),
+        Diplomacy = Talk(),
+    };
+
+    /// <summary>Messages, drafts and stances of every shape that the match file stores.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the coverage test a value for each member of the diplomacy records: a message to a seat and one to Public, seen and unseen, drafts to a seat and to Public, and stances with and without scores.</para>
+    /// <para>When to use: By the samples.</para>
+    /// <para>Expected outcome: Three messages, two drafts and three stances.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static MatchDiplomacy Talk() => new()
+    {
+        Messages =
+        [
+            new SideMessage(2, new SeatId(1), new SeatId(2), "We offer peace.", 3, true),
+            new SideMessage(5, new SeatId(2), null, "To everyone: hold your ships.", 4, false),
+            new SideMessage(9, new SeatId(4), new SeatId(1), "A line\nbreak and a quote \" and \u00e9.", 30, false),
+        ],
+        Drafts = [new MessageDraft(new SeatId(1), new SeatId(4), "Draft for a seat."), new MessageDraft(new SeatId(3), null, "Draft for Public.")],
+        Stances =
+        [
+            new SideStance(new SeatId(2), new SeatId(1), Stance.Wary, "They massed on the border.", 3) { Trust = 1, Threat = 3 },
+            new SideStance(new SeatId(2), new SeatId(4), Stance.Friendly, "A steady partner.", 12) { Trust = 4 },
+            new SideStance(new SeatId(6), new SeatId(3), Stance.Hostile, "They crossed the line.", 30),
+        ],
+        Agreements =
+        [
+            new SideAgreement(1, new SeatId(2), new SeatId(1), AgreementKind.NoEntryZone, 2, 7)
+            {
+                Terms = "Keep out of the pass.",
+                Zone = [HexCell.Parse("8140fffffffffff"), HexCell.Parse("813d7ffffffffff")],
+                Status = AgreementStatus.Active,
+                Intent = AgreementIntent.PlanToBreak,
+                Reason = "It suits us.",
+                UpdatedTurn = 4,
+                Decision = AgreementDecision.Break,
+                DecisionReason = string.Empty,
+                DecisionTurn = 4,
+            },
+            new SideAgreement(2, new SeatId(1), new SeatId(4), AgreementKind.JointAction, 3, 9)
+            {
+                Terms = "Strike together.",
+                Against = new SeatId(3),
+                Status = AgreementStatus.BrokenByThem,
+                Intent = AgreementIntent.Opportunistic,
+                Reason = "They left.",
+                UpdatedTurn = 8,
+                Decision = AgreementDecision.Keep,
+                DecisionReason = "Still useful.",
+                DecisionTurn = 5,
+            },
+            new SideAgreement(3, new SeatId(1), new SeatId(2), AgreementKind.NonAggression, 6, 6)
+            {
+                Terms = "No strikes.",
+                Status = AgreementStatus.Proposed,
+                Intent = AgreementIntent.Keep,
+                Reason = "Quiet.",
+                UpdatedTurn = 6,
+            },
+        ],
+        LimitNotes =
+        [
+            new AgreementLimitNote(new SeatId(2), 2, [new NotRecordedAgreement(NotRecordedCause.KindUnavailable, AgreementKind.InformationSharing, new SeatId(3), 0), new NotRecordedAgreement(NotRecordedCause.OverLimit, AgreementKind.NonAggression, new SeatId(1), 1)]),
+        ],
     };
 
     /// <summary>A state of a match that ended with no winner.</summary>

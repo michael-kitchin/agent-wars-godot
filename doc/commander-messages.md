@@ -1,0 +1,169 @@
+# Commander Messages
+
+What one side can say to another, what a commander keeps to itself, when those words are delivered, and what the match file keeps of them.
+
+This is the port's counterpart of the reference's `doc/commander-messages.md` at tag `v3.10.3`. The engine is the authority, and the symbols named below are the ones to check when this page and the code disagree. Nothing in these rules makes a message binding. A message is a claim. It does not change orders, alliances or the match.
+
+Battles are not ported (G3.7). Everything below is the world map only: a battle talk, a battle truce and the battle exit rule have no counterpart yet, and the reference copy describes them.
+
+## What Changes With Several Humans
+
+The reference has one human, and its messages name "the player". The port has any number of seats, human or AI, and every rule below names a seat.
+
+- A human may write to every other active seat, and to Public when another human is in the match. The table is `MessageAudience` in `AgentWars.Core/Diplomacy`.
+- An AI commander may write to every other active seat. With AI messages off it may write only to the active humans.
+- Only an AI seat that a model leads talks or makes agreements. A scripted commander does neither. A match with only humans has messages and calls no model.
+- Direct messages between humans are private. They stay so after the match, unless the reveal option is on.
+- Public is a channel that every human reads and only humans write to. A human can use it only while another human can read it. No AI commander sees it, and no prompt mentions it.
+- The reference's wording for one human is kept for exactly one active human. With two or more, the orders prompt and the talk prompt name each of them and say "the only sides" instead of "the only side".
+
+## What a Message Is
+
+A message is one short text from one seat to one other seat, or to Public. `SideMessageText.Clean` collapses whitespace, strips control characters and the invisible direction and zero-width characters, trims, and cuts the result to `HumanDrafts.MaxChars` (280) code points with no ellipsis. An empty result is not stored.
+
+`MatchDiplomacy` holds the lines. A `SideMessage` is a sent line with its number, sender, recipient (null for Public), text, turn and seen mark. A `MessageDraft` is text a human has staged and not yet sent. `HumanDrafts` stages, cancels and sends drafts, and keeps at most one draft for a sender and a recipient. Staging another replaces the first.
+
+A commander reads only the lines it sent or received. Fog does not widen that. `MessageVisibility` in `AgentWars.Core/Views` is the table for every client:
+
+| Reader | Reads |
+|---|---|
+| A player | Public and the lines it sent or received |
+| A watcher | Also every line that involves an AI seat |
+| Anyone, after the match | The same as a watcher, and every direct message between humans when the reveal option is on |
+
+A watcher is a client that observes, which the host allows only once no human is playing. A knocked-out human reads as a player until it asks to observe. A watcher never reads a direct message between two other humans.
+
+Lines are listed in the order they were delivered: within a delivery by the sender's seat, and then by the order of writing.
+
+## What a Stance Is
+
+A stance is a commander's private view of one other side. The values are `Stance`: `Hostile`, `Wary`, `Neutral`, `Cordial` and `Friendly`. A reason of up to 160 characters goes with it, and an empty reason is kept. No other commander is told a stance. A stance does not create an alliance.
+
+`StanceRules.Upsert` writes a row only when the stance, the reason, the trust or the threat changed. Trust and threat are whole numbers from 0 to `RelationshipScores.Max` (4). A score that is missing or out of range is stored as null and does not drop the stance. The prompts show `not reported` for a null score.
+
+## The Talk Round
+
+A model-led seat that is about to be asked for orders may first be asked to talk. `TalkPromptReader.Read` collects what the prompt needs, `TalkSystemText.Build` and `TalkPromptText.Situation` write the two texts, and `TalkReplyParser` reads the reply into a `ParsedTalkReply`. The call has no tools and no repair, and it does not retry. An unparseable reply leaves the commander silent.
+
+`TalkRounds` in `AgentWars.Host/Sessions` runs the round. Every talk of a wave starts together, and the orders calls start only after every talk has finished, failed or timed out. `TalkRequest.CallLimit` (60 seconds) bounds one call, and `TalkRound.Limit` (75 seconds) bounds the wave. A seat not done when the round closes is silent with `TimedOut`. A silence is `Abstained`, `Failed`, `TimedOut`, `Unparsed`, `Cancelled` or `NoRecipients`, and none of them writes a line. A seat that was silent is still asked for its orders. When the host stops, the round ends at once and stores nothing.
+
+`TalkResults.Store` stores one seat at a time, in seat order. A fault while one seat's result is stored drops only that seat's talk. A message to a recipient that is out is dropped, and so is a message to a seat that the mode does not allow.
+
+A commander talks only when the consult policy is about to ask it for orders. A message that the prompt would show unread (`ConsultOpening.UnreadPromptMessages`) causes an orders consult for a commander whose `ConsultSettings.Messages` is on, and a consult that finishes or runs out of its rounds marks the lines it showed as seen (`MessageRules.MarkSeen`). A failed, canceled or timed-out consult leaves them unread.
+
+Both prompts show the commander's own lines with each side it may exchange messages with, as threads of the newest `TalkSides.ThreadPromptLines` (8) lines each (`TalkSides.Threads`). A line marked `(new)` is unread. Both also show the commander's combat record with each other active side, counted from the loss lines of the turn notes. It is a count the game made, not a message. [ai-commander-prompts/talk-prompt.md](ai-commander-prompts/talk-prompt.md) describes the talk prompt.
+
+## Delivery
+
+A human's draft is delivered when the turn resolves, not when the sender presses Ready. Until then the sender can change or cancel it. While the sender is Ready the host refuses both, so the sender takes Ready back first, as for an order.
+
+`HostedMatch` sends the drafts of every seat that committed its orders at the very start of the resolution, in seat order and then in the order of writing:
+
+- **A seat that is not Ready** keeps its drafts for the next turn, for example one whose player dropped before pressing Ready.
+- **A player who was Ready and then dropped** has the drafts delivered with the orders.
+- **A knocked-out human who may still write** has the drafts sent at every resolution, Ready or not, because that seat commits no turn.
+- **A draft that can no longer be sent,** such as one to a side that just fell, is deleted when the turn has resolved (`HumanDrafts.Prune`).
+
+The host sends each client the lines it may read in a `messages` update, apart from its view (see [architecture-v1.md](architecture-v1.md), Messages). A line that a client has had is not sent again, unless what the client may read changes, for example when the match ends. It then gets its whole history anew.
+
+## Who May Write
+
+`MessageAudience.MayWrite` and `MessageAudience.Reaches` decide. In short:
+
+- A seat that is out may write only when **Knocked-out players can message** is on and another active human is in the match, and only to humans.
+- An active human reaches every active side, and also the knocked-out humans when that option is on.
+- Nobody writes once the match has ended.
+- A client that observes writes nothing.
+- With AI messages off, an AI commander may write only to humans (`SideMessageMode.HumanOnly`). With no human active and AI messages off, nobody exchanges messages (`SideMessageMode.Off`), no talk round opens, and the orders prompt has a Side Records section in place of Messages.
+
+A refused message changes nothing, and the sender gets one of these texts (`HumanDrafts`):
+
+| Case | Text |
+|---|---|
+| The seat may not write | `Only a player in the match can send messages.` |
+| The recipient cannot be written to, or nobody else can read Public | `That side is no longer in the match.` |
+| The cleaned text is empty | `Type a message first.` |
+
+## Propaganda
+
+Every orders reply carries a required `propaganda` field: one short broadcast to the commander's own people. It does not depend on the message options. It is stored with the strategy note, and every AI commander reads the last three broadcasts of each other AI seat in the Broadcasts section, and its own last three under `Yours`. Fog does not hide a broadcast.
+
+## Agreements
+
+An agreement is one AI commander's private record of what it believes it has agreed with one other side. The two sides' records may differ, and no commander sees another's. The game never enforces one: no order of a commander or a human is blocked or changed because of it. An agreement can be made with a human seat too, but the human keeps no record of it.
+
+- **Kinds.** `AgreementKind`: `NonAggression`, `CeasefireInPlace`, `NoEntryZone` (names hex codes, and the store keeps their H3 indexes), `JointAction` (names a third side) and `InformationSharing`.
+- **Statuses.** `AgreementStatus`: `Proposed`, `Active`, `Ended`, `BrokenByThem` and `BrokenByMe`. A new agreement may start only as `Proposed` or `Active`. The intents are `Keep`, `Opportunistic` and `PlanToBreak`.
+- **Standing.** `AgreementStanding` is worked out on read and never stored. A proposed or active agreement is `Lapsed` when the other side is out, `Expired` when its end turn has passed, and otherwise its stored status. An agreement is open while it is proposed or active. Only an open agreement counts toward a limit, can be changed and gets evidence, and only an active one accepts a decision.
+- **Limits.** `AgreementLimits` holds at most 10 turns, the turn it is recorded included, 5 open agreements with any one side, 160 characters of terms, 6 hexes in a zone and 15 decisions in a reply. A closed agreement stays in the ledger for 2 turns after it closes.
+- **Replies.** A talk reply creates and changes agreements through its `agreements` list, and an orders reply may carry `agreementDecisions`. An entry that breaks a rule is dropped and the rest of the reply counts. The next talk prompt lists the new agreements that were left out because of a limit per kind. A decision records keep or break and does not change the agreement. It is dropped when the agreement is no longer active, or agreements are off, at the moment it is applied.
+- **Evidence.** Each open agreement is shown with the game's count of losses both ways since it began (`AgreementEvidence`), or `No turn has resolved since this agreement began.`
+- **Pact partners.** The briefing tells a commander when its units share a hex with an active pact partner. The engine's own campaigns, operations and lifts avoid active pact partners (`CampaignPactPartners`).
+
+### What a Human Sees
+
+A human's view lists the agreements that AI commanders recorded with that human's own side (`SeatDiplomacy`). Each entry holds the commander, the kind, the first and last turn, and the state: proposed, active, ended, broken, expired or lapsed.
+
+- **Broken** does not say who broke it, because that is the commander's own judgment.
+- **Closed agreements** stay in the list for 2 turns.
+- **The list is empty** while AI messages are off, and for a human who is out.
+- **Never sent:** the terms, the zone, the third side, the intent, the reasons, the decisions, the commander's stances, and any agreement between two AI commanders. The view of an observer lists none.
+
+### Limits per Kind
+
+Each of the five kinds has an allowance, `AgreementAllowance`: `Off`, `Exclusive`, `Limited` (labeled Default) and `Unlimited`. With `n` the other sides in the match, `AgreementCapRules.PartnerCap` turns it into the most other sides one commander may hold that kind with:
+
+| Choice | Sides allowed |
+|---|---|
+| Off | 0 |
+| Exclusive | 1 when `n` is 2 or more, otherwise 0 |
+| Default (Limited) | `n - 1` when `n` is 2 or more, otherwise 0 |
+| Unlimited | `n` |
+
+A joint action needs a third side, so it allows 0 whenever `n` is below 2.
+
+Under Exclusive and Default a commander also keeps at most one open agreement of a kind with each side, and a newer one replaces the older. A reply that names more new sides than fit records the pick that records the most, and chooses at random, through the host's random numbers, only among equal picks.
+
+`AgreementEnforcement.Enforce` goes through each seat that is still in the match right after the options change and after each knockout. It ends joint actions whose third side has left. When a cap is exceeded, it keeps the agreements that began last and ends the older ones. The game ends an agreement with the reasons of `AgreementGameClose`: a newer one replaced it, or the match no longer allows it.
+
+## The Options
+
+A match has eight options, in `DiplomacySettings`: AI messages, one allowance for each of the five kinds of agreement, and two for matches with several humans.
+
+| Option | Console | Default | Meaning |
+|---|---|---|---|
+| `AiMessages` | `--ai-messages` | On | Messages between two AI commanders, and agreements. It never decides messages with a human |
+| `Agreements` | `--agreements` | `limited` for all five | Five allowances, one for each kind |
+| `KnockedOutMayMessage` | `--knocked-out-messages` | Off | A knocked-out human may keep writing to the humans |
+| `RevealDirectMessages` | `--reveal-direct` | Off | The direct messages between humans are readable by everyone after the match |
+
+AI messages and the five allowances can change during a match, by the host seat only (`changeOptions`, see [multiplayer-v1.md](multiplayer-v1.md), Match Options and Commanders). The other two are fixed when the match starts. `DiplomacyOptionChange.Apply` applies a change, and closes the agreements that the new allowances no longer allow.
+
+No option turns every message off. `ConsultSettings.Messages` does that for one commander, and only tests set it. It stands for the reference's environment flag, which the port does not read.
+
+Turning AI messages off keeps every stored message, stance and agreement untouched, and they come back when it is turned on again. Turning it back on marks every unread message between two AI seats as seen, so the first turn back is not consulted for them.
+
+## The Match File
+
+`AgentWars.Core/Storage` writes the diplomacy into the match file:
+
+- `side_messages` holds the sent lines with their seen marks and the drafts that are not yet delivered.
+- `side_stances` and `side_agreements` hold the stances and the agreements, with the reason and the intent.
+- `commander_propaganda` holds the broadcasts.
+- `game_config` holds the eight options, under `ai_messages`, `side_agreement_options`, `knocked_out_messages` and `reveal_direct_messages`. It also holds the notes of the agreements that a limit left out of a commander's latest talk, under `side_agreement_limit_note_` and the seat.
+
+The host writes the file at the start and after each resolved turn, so a draft or a changed option reaches it with the next resolution. The file holds no unfinished turn, so a later load starts that turn again, with its talks. It holds neither the host seat nor what each client has already received. The host cannot load a file yet (G3.8). `DiplomacyLog` writes the options at the start and the counts after each turn to the log, and never a message text.
+
+## Differences From the Reference
+
+- **Seats, not "the player".** See What Changes With Several Humans.
+- **What a human reads.** The reference's chat history lists every message between every side. Here a player reads only Public and its own lines until the match ends or it observes, because an open history would tell one human what the others arrange.
+- **What a human sees of agreements.** The reference shows its one human every commander's agreements in the charts, with their terms. Here a human sees only the state of those with its own side, because the terms and the reasons are the commander's own notes.
+- **Delivery at the start of the resolution.** The reference sends a player's messages right after the resolution, so a message to a side that falls in the same turn is dropped there. The port delivers them first, so such a message arrives. Decided December 14, 2026: a message goes out when the turn resolves, and its sender can change it until then. Nothing in the resolution reads messages, so nothing else differs.
+- **Public.** The channel is new. The reference has no second human to share it with.
+- **Knocked-out players can message.** In the reference a player who is out cannot write. With several humans the others play on, so a match can let them keep talking. They cannot write to an AI commander, because a commander is never offered a side that is out as a recipient.
+- **The reveal of direct messages.** The option is new, and off by default, so that what two humans wrote to each other stays private unless the match said otherwise from the start.
+- **Who changes the options.** The reference's one human does. Here it is the host seat alone, because the options hold for everyone in the match.
+- **A talk round stores one seat at a time.** The reference stores a round in one transaction, so one failed write costs every seat its talk. Here it costs only that seat.
+- **No battles.** The battle talk, the battle truce text and the battle exit rule wait for G3.7.
+- **No event table.** The reference records a `message_sent`, `stance_declared`, `agreement_recorded` and `agreement_decision` event. The port has no event table, and the match file holds the rows.

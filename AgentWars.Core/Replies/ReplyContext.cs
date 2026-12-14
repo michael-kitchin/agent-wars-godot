@@ -17,6 +17,15 @@ namespace AgentWars.Core.Replies;
 /// <param name="ProductionEnabled">True when the production tool group is on.</param>
 public sealed record ReplyContext(MapCodes Codes, ImmutableArray<MatchUnit> Units, bool Tactical, bool ProductionEnabled)
 {
+    /// <summary>Whether the reply may carry decisions about agreements.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>sideAgreementsEnabled</c> for the reply reader.</para>
+    /// <para>When to use: Read by the reply reader.</para>
+    /// <para>Expected outcome: True while agreements are in play for a strategic consultation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AgreementDecisions { get; init; }
+
     /// <summary>Finds a unit by the ID the model wrote.</summary>
     /// <remarks>
     /// <para>Purpose: <c>state.units.find((unit) =&gt; unit.id === id)</c>.</para>

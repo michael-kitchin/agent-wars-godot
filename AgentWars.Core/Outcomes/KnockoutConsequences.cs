@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
@@ -11,7 +12,7 @@ namespace AgentWars.Core.Outcomes;
 
 /// <summary>What a knockout does to the match.</summary>
 /// <remarks>
-/// <para>Purpose: Every hex the seat controls becomes Neutral and loses its production. Every unit it owns becomes Neutral through <see cref="UnitTransfer"/>, keeping its ID, origin and hex, and gets a defend or hold fire order dated with the turn that just ended. The seat's credits, hire orders, intel and standing orders are removed. A hex with no controller stays that way. The reference also clears AI memory and agreement limits, which the port keeps elsewhere or has not built.</para>
+/// <para>Purpose: Every hex the seat controls becomes Neutral and loses its production. Every unit it owns becomes Neutral through <see cref="UnitTransfer"/>, keeping its ID, origin and hex, and gets a defend or hold fire order dated with the turn that just ended. The seat's credits, hire orders, intel and standing orders are removed. A hex with no controller stays that way. Every commander's note about agreements that were not recorded is cleared, and then the limits on agreements are enforced once on the turn that is ending, so agreements the smaller match no longer allows end. The caller marks every knocked-out seat before it applies the first knockout, so each enforcement sees all of them gone. The reference also clears AI memory, which the port does through the commander's memory.</para>
 /// <para>When to use: By <c>TurnLifecycle.FinishTurn</c>.</para>
 /// <para>Expected outcome: A new state.</para>
 /// <para>Exceptions: None.</para>
@@ -20,7 +21,7 @@ public static class KnockoutConsequences
 {
     /// <summary>Applies the consequences of one knockout.</summary>
     /// <remarks>
-    /// <para>Purpose: Turns the seat's hexes and units Neutral.</para>
+    /// <para>Purpose: Turns the seat's hexes and units Neutral, clears the limit notes, and ends the agreements that the smaller match no longer allows.</para>
     /// <para>When to use: Once for each knocked-out seat.</para>
     /// <para>Expected outcome: The new state.</para>
     /// <para>Exceptions: None.</para>
@@ -41,7 +42,9 @@ public static class KnockoutConsequences
         };
         cleared = cleared.WithSeat(seat, own => own with { Credits = 0, HireOrders = [], Intel = SeatIntel.Empty });
         cleared = cleared with { Seats = [.. cleared.Seats.Select(candidate => candidate.Id == seat ? candidate with { Memory = Forgotten(candidate.Memory) } : candidate.Memory.Spares(seat) ? candidate with { Memory = candidate.Memory with { SparedSides = [.. candidate.Memory.SparedSides.Where(spared => spared.Side != seat)] } } : candidate)] };
-        return UnitTransfer.ToNeutral(cleared, state.Units.Where(unit => unit.Owner == owner).Select(unit => unit.Id));
+        cleared = cleared with { Diplomacy = AgreementLimitNotes.Clear(cleared.Diplomacy) };
+        cleared = UnitTransfer.ToNeutral(cleared, state.Units.Where(unit => unit.Owner == owner).Select(unit => unit.Id));
+        return AgreementEnforcement.Enforce(cleared, AgreementEnforcementCause.Knockout, state.TurnNumber).State;
     }
 
     /// <summary>Clears what a fallen seat's commander remembers.</summary>

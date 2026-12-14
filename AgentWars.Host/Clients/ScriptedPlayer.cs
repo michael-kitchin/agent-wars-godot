@@ -41,13 +41,22 @@ public static class ScriptedPlayer
         await using ConfiguredAsyncDisposable closing = transport.ConfigureAwait(false);
         await transport.SendAsync(new ClaimSeatRequest(seat), cancellationToken).ConfigureAwait(false);
         int lastPlannedTurn = 0;
+        int received = 0;
         GameMap? map = null;
         while (await transport.ReceiveAsync(cancellationToken).ConfigureAwait(false) is { } message)
         {
             switch (message)
             {
                 case MatchEnded ended:
+                    GameLog.Info("{0} received {1} lines from other sides", seat, received);
                     return ended.FinalView;
+                case MessagesUpdate lines:
+                    received = (lines.IsRestart ? 0 : received) + lines.Messages.Count(line => line.From != seat);
+                    break;
+                case RequestRejected { Reason: RejectionReason.MessageRefused } refused:
+                    // A line that the rules refuse, such as one to a side that has just fallen, is not worth stopping for.
+                    GameLog.Debug("{0} was refused a line: {1}", seat, refused.Detail);
+                    break;
                 case RequestRejected { Reason: RejectionReason.StaleTurn or RejectionReason.InvalidEdit }:
                     // The turn resolved first and the newer view has arrived, or an edit of the script did not fit the state.
                     break;
@@ -63,6 +72,11 @@ public static class ScriptedPlayer
                     foreach (SeatEdit edit in plan.Edits)
                     {
                         await transport.SendAsync(new EditRequest(lastPlannedTurn, edit), cancellationToken).ConfigureAwait(false);
+                    }
+
+                    foreach (StageMessageRequest line in ScriptedTalk.Requests(update.View))
+                    {
+                        await transport.SendAsync(line, cancellationToken).ConfigureAwait(false);
                     }
 
                     await transport.SendAsync(new ReadyRequest(lastPlannedTurn, plan.Orders), cancellationToken).ConfigureAwait(false);

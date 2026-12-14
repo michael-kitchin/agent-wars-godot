@@ -14,4 +14,23 @@ namespace AgentWars.Core.Consultations;
 /// <param name="Users">The user messages in order.</param>
 /// <param name="Tools">The tool names listed to the commander.</param>
 /// <param name="Flags">The tool flags of those tools.</param>
-public sealed record ConsultMessages(string System, ImmutableArray<string> Users, ImmutableArray<string> Tools, ToolFlags Flags);
+public sealed record ConsultMessages(string System, ImmutableArray<string> Users, ImmutableArray<string> Tools, ToolFlags Flags)
+{
+    /// <summary>The numbers of the messages that the situation shows as new.</summary>
+    /// <remarks>
+    /// <para>Purpose: A consultation that succeeds, or ends because its budget ran out, marks exactly these messages as seen.</para>
+    /// <para>When to use: Read by the consultation after the prompt is built.</para>
+    /// <para>Expected outcome: Empty while the Messages section is not shown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<int> ShownMessageIds { get; init; } = [];
+
+    /// <summary>Whether the answer may carry decisions about agreements.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns on the decisions field of the schema and the reader.</para>
+    /// <para>When to use: Read by the consultation after the prompt is built.</para>
+    /// <para>Expected outcome: True while agreements are in play.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AgreementDecisions { get; init; }
+}

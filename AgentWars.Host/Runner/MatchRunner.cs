@@ -85,7 +85,21 @@ public static class MatchRunner
     internal static HostSession CreateSession(RunnerOptions options, SeatList seats, GameMap map, IMatchStore store, ModelWiring? wiring = null)
     {
         var random = new SeededRandomSources();
-        return new HostSession(seats, new SessionOptions(options.Turns, wiring?.Led), CreateCommanderPool(), new HostedMatch(map, seats, options.Seed, random, wiring?.Doctrines ?? default), store);
+        return new HostSession(seats, new SessionOptions(options.Turns, wiring?.Led) { HostSeat = FirstHuman(seats) }, CreateCommanderPool(), new HostedMatch(map, seats, options.Seed, random, wiring?.Doctrines ?? default, options.Diplomacy), store);
+    }
+
+    /// <summary>Names the seat whose holder may change the options during the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: As the multiplayer document says for a dedicated host, the first human seat is the host seat.</para>
+    /// <para>When to use: When a session is made.</para>
+    /// <para>Expected outcome: The first human seat, or null for a match with no human.</para>
+    /// <para>Exceptions: An argument null exception when the seats are missing.</para>
+    /// </remarks>
+    /// <param name="seats">The seats of the match.</param>
+    internal static SeatId? FirstHuman(SeatList seats)
+    {
+        ArgumentNullException.ThrowIfNull(seats);
+        return seats.Seats.FirstOrDefault(seat => seat.Kind == SeatKind.Human)?.Id;
     }
 
     /// <summary>Makes the pool of scripted commanders that the host's AI seats use.</summary>

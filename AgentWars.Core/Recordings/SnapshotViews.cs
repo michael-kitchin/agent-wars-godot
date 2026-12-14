@@ -109,7 +109,7 @@ internal static class SnapshotViews
 
     /// <summary>Reads the match settings.</summary>
     /// <remarks>
-    /// <para>Purpose: Size, victory rule, fog and bonus levels. A missing size, rule or level takes the default, and a text that no value has makes the snapshot damaged.</para>
+    /// <para>Purpose: Size, victory rule, fog and bonus levels. A missing size, rule or level takes the default, and a text that no value has makes the snapshot damaged. The options for messages and agreements are not read and keep their defaults, so a replay must not show them as those of its match.</para>
     /// <para>When to use: By <see cref="Build"/>.</para>
     /// <para>Expected outcome: The settings with the start month.</para>
     /// </remarks>

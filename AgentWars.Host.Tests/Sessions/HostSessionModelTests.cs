@@ -185,7 +185,7 @@ public sealed class HostSessionModelTests(MapFixture maps) : IClassFixture<MapFi
     public async Task ASeatThatIsKnockedOutIsNotConsulted()
     {
         var calls = new FakeModelCalls((_, _, _) => AnswerAsync(FakeModelCalls.Text(Orders)));
-        await using var harness = new ModelSessionHarness(maps.Map, "HHA", calls, prepare: state => KnockoutConsequences.Apply(state.WithSeat(new SeatId(3), seat => seat with { Knockout = new SeatKnockout(1, null, []) }), new SeatId(3)));
+        await using var harness = new ModelSessionHarness(maps.Map, "HHA", calls, new ModelSessionSetup { Prepare = state => KnockoutConsequences.Apply(state.WithSeat(new SeatId(3), seat => seat with { Knockout = new SeatKnockout(1, null, []) }), new SeatId(3)) });
         TestClient first = await harness.ConnectSeatedClientAsync(1);
         TestClient second = await harness.ConnectSeatedClientAsync(2);
         await first.WaitForViewAsync(update => update.View.TurnNumber == 1 && update.Seats.Length == 3);

@@ -1,5 +1,6 @@
 using System.Globalization;
 using AgentWars.Core.Campaigns;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Operations;
 using AgentWars.Core.Text;
@@ -24,7 +25,8 @@ public static class OperationRuleText
     /// </remarks>
     /// <param name="commandsEnabled">Whether the seat may launch and cancel</param>
     /// <param name="campaignEnabled">Whether the seat has a campaign</param>
-    public static string Build(bool commandsEnabled, bool campaignEnabled)
+    /// <param name="talk">What the wording about pacts depends on, or null for the wording of a match without agreements</param>
+    public static string Build(bool commandsEnabled, bool campaignEnabled, TalkGates? talk = null)
     {
         GameLog.Trace("Writing the operation rules, commands {0}, campaign {1}", commandsEnabled, campaignEnabled);
         CultureInfo c = CultureInfo.InvariantCulture;
@@ -50,7 +52,7 @@ public static class OperationRuleText
             [
                 string.Create(c, $"Operation Options lists up to {OperationRules.MenuSize} operations you could launch, with what each would gain, what it would tie up, and what stands in its way. A sea or air row is listed only while you have room for another operation by that method."),
                 "Launch one with \"operations\": [{\"action\":\"launch\",\"option\":\"<letter>\"}]. You may also name a city that is not listed, with \"objective\" and \"method\" in place of \"option\".",
-                "On the turn after a sea or air row was offered, the engine launches the first one it counts as clear: an undefended row, or a lightly held one when your posture allows it. It never launches a land row.",
+                "On the turn after a sea or air row was offered, the engine launches the first one it counts as clear: an undefended row, or a lightly held one when your posture allows it. It never launches a land row." + (talk is { PactKinds.Length: > 0, AgreementsEnabled: true } ? $" It never launches a row against a city held by a side you have an active {string.Join(" or ", talk.PactKinds.Select(AgreementNames.Of))} agreement with; launch that row yourself to attack that side." : string.Empty),
                 "Call an operation off with {\"action\":\"cancel\",\"id\":\"<operation id>\"}: one that is still mustering frees its units, and one at sea turns back.",
             ];
             paragraphs.InsertRange(campaignEnabled ? 5 : 4, commands);

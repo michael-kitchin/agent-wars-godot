@@ -1,3 +1,4 @@
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 
@@ -135,4 +136,13 @@ public sealed record CoachingGates(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool MercenariesAvailable { get; init; }
+
+    /// <summary>What the wording about messages and agreements depends on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the coaching text, the campaign rules and the operation rules speak of messages and pacts.</para>
+    /// <para>When to use: Read by the strategic context. Null writes the wording of a match without messages.</para>
+    /// <para>Expected outcome: The gates of the seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TalkGates? Talk { get; init; }
 }

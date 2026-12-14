@@ -116,7 +116,7 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
             ToolCalling = facts.Profile.ToolCalling,
         };
         ConsultMessages prompt = ConsultPrompt.Build(workspace, used);
-        EnvelopeGates gates = GatesOf(workspace, prompt.Flags);
+        EnvelopeGates gates = GatesOf(workspace, prompt.Flags, prompt.AgreementDecisions);
         var setup = new ConsultSetup
         {
             Calls = calls,
@@ -140,11 +140,11 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
         if (rounds.Exhausted)
         {
             SetToolLimit(workspace);
-            ConsultationMarks.Mark(workspace, null, string.Empty);
+            ConsultationMarks.Mark(workspace, null, string.Empty, prompt.ShownMessageIds);
             return ended(ConsultOutcomeKind.BudgetExceeded, null, null, run.Counts);
         }
 
-        var context = new ReplyContext(workspace.View.Codes, workspace.View.Units, false, prompt.Flags.ProductionEnabled);
+        var context = new ReplyContext(workspace.View.Codes, workspace.View.Units, false, prompt.Flags.ProductionEnabled) { AgreementDecisions = prompt.AgreementDecisions };
         workspace.BeginReply();
         (ParsedReply, ReplyRowEffects)? parsed = Read(workspace, context, rounds.Content!);
         if (parsed is null)
@@ -178,7 +178,7 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
             return ended(ConsultOutcomeKind.Failed, "Invalid response: could not parse orders", null, run.Counts);
         }
 
-        var replyGates = new ReplyGates(prompt.Flags.OrdersEnabled, prompt.Flags.MemoryEnabled, false);
+        var replyGates = new ReplyGates(prompt.Flags.OrdersEnabled, prompt.Flags.MemoryEnabled, false) { SeenMessageIds = prompt.ShownMessageIds };
         ReplyChoices choices = ReplyApplication.ApplyChoices(workspace, parsed.Value.Item1, parsed.Value.Item2, replyGates);
         ReplyOutcome outcome = ReplyOrders.Build(workspace, parsed.Value.Item1, parsed.Value.Item2, choices, replyGates);
         ReplyOrders.StoreConsultedPlan(workspace, outcome);
@@ -269,9 +269,10 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
     /// </remarks>
     /// <param name="workspace">The consultation's workspace.</param>
     /// <param name="flags">Which tool groups are on.</param>
-    private static EnvelopeGates GatesOf(ConsultWorkspace workspace, ToolFlags flags)
+    /// <param name="agreementDecisions">Whether the answer may carry decisions about agreements.</param>
+    private static EnvelopeGates GatesOf(ConsultWorkspace workspace, ToolFlags flags, bool agreementDecisions)
     {
         ImmutableArray<MatchUnit> own = [.. workspace.View.Units.Where(unit => unit.Owner.Seat == workspace.Seat)];
-        return EnvelopeContract.GatesFor(flags, own.Any(unit => unit.Type == UnitType.Air), own.Any(unit => unit.Type == UnitType.Naval), own.Any(unit => unit.Type == UnitType.Missile));
+        return EnvelopeContract.GatesFor(flags, own.Any(unit => unit.Type == UnitType.Air), own.Any(unit => unit.Type == UnitType.Naval), own.Any(unit => unit.Type == UnitType.Missile), agreementDecisions);
     }
 }

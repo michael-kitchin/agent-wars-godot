@@ -204,6 +204,24 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | The decision to consult and the consultation loop | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Model-led seats in the host and the console options | Not recorded | Not recorded | Not recorded | Not recorded | |
 
+## G3.6 Commander Messages and Agreements
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Talks exported from the reference, and the shared reader of their tables | 1 | 0 | 0 | 0 | |
+| Agreements of the recorded matches | 0 | 0 | 0 | 0 | |
+| The tool runner's fault guard | 0 | 0 | 0 | 0 | |
+| Match options, who may write to whom, and the caps on agreements | 1 | 0 | 0 | 0 | |
+| Messages, drafts and stances in the state and the match file | 1 | 0 | 0 | 0 | |
+| Agreements in the state and the match file | 1 | 0 | 0 | 0 | |
+| Limits, and recording what a reply offers | 4 | 0 | 0 | 0 | |
+| Knockouts and changed options | 3 | 0 | 0 | 0 | |
+| Pact rules of campaigns, operations and postures, and the exported turns replayed | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The messages and agreements parts of the strategic prompt, and what an orders reply decides | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The talk prompt, the talk call, and the round of talks | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Messages between humans, and what each client receives | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Knocked-out players, the host seat's options and the console options | Not recorded | Not recorded | Not recorded | Not recorded | |
+
 ## G4.1 Playable Map
 
 | Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |

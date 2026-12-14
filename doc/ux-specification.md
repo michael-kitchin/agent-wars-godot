@@ -137,7 +137,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 | Commanders tab (`opponent-tab-commander.md`, `opponent-tab-tool-groups.md`) | Console tab (board 10, with a commander message toast and a hex tooltip) | Host seat edits keys, models and doctrine; other humans see each AI seat's status and model, read-only, and never a key. The host also sets up the stand-in commander here during a match. With no AI seat and no stand-in, the tab says the match has no AI commanders |
 | AI activity log (`ai-activity-log.md`) | Bottom of the Commanders tab | Host seat only. Other humans see status lines, not the log |
 | Selection panel ([selection-panel.md](ux/selection-panel.md)) | Bottom-left panel | None |
-| Chat panel (`chat-panel.md`) | Bottom-right panel | Tabs replace the recipient list: a Public tab first, then one direct-message tab per other seat, human or AI, each with an unread count. Staged lines read "sent when you mark Ready" |
+| Chat panel (`chat-panel.md`) | Bottom-right panel | Tabs replace the recipient list: a Public tab first, then one direct-message tab per other seat, human or AI, each with an unread count. Staged lines read "sent when the turn resolves", because a draft is delivered then and not when its writer marks Ready |
 | Notifications (`notifications-and-feedback.md`) | Toast layer | New **banner** channel for connection and waiting events (below). "Your Losses" means this seat's |
 | Control tooltips (`control-tooltips.md`) | Shared tooltip layer; one tip, 1 s delay | Host-only controls tip their reason when disabled ("Only the host changes match options") |
 
@@ -258,7 +258,7 @@ Solo New game and Observe reuse the lobby screen without the invite panel. Obser
 
 The reference's setup panel, grown into a lobby (board 2):
 
-- Map and options: Global or Regional, Forces (game size, starting month, unit caps and costs) and Game options, as in the reference. Six new match options sit with them: Turn timer, Battles offered (with several humans), Player drops, Pause on disconnect (Any match or All-human matches only), Knocked-out players see, and, right next to it, Knocked-out players can message. Board 2 was drawn before the last three. Battles offered starts at every battle when all seats are human, and at human against AI only otherwise, until the host picks a value.
+- Map and options: Global or Regional, Forces (game size, starting month, unit caps and costs) and Game options, as in the reference. AI-to-AI messages and the five agreement allowances are the reference's. Seven new match options sit with them: Turn timer, Battles offered (with several humans), Player drops, Pause on disconnect (Any match or All-human matches only), Knocked-out players see, right next to it Knocked-out players can message, and Reveal direct messages after the match. Until the lobby exists, the console sets the options for messages and agreements ([commander-messages.md](commander-messages.md), The Options). Board 2 was drawn before the last four. Battles offered starts at every battle when all seats are human, and at human against AI only otherwise, until the host picks a value.
 - Seats: up to the chosen map's maximum, which is six on the global map and three to six on a regional map. Changing to a map with a lower maximum closes the extra seats, and the lobby asks first if a player is in one. Each seat is Human (open to join), AI, or closed, with its player, home region, commander and status (ready, ping, or picking a region). On each seat the host can swap Human and AI, kick a player, or keep the seat for a player who drops. Two seats can't share a home.
 - AI commanders: one note says AI seats run on the host's OpenRouter key and machine, other players never need a key, and only the host sees costs, in the Commanders tab (labeled Command on the rail) and the Players tab.
 - Stand-in commander: an optional commander that can take over a dropped player's seat, with the same fields as an AI seat's commander. It is empty by default, and only the host sees it.
@@ -307,7 +307,7 @@ Whether they can still write is a separate match option, Knocked-out players can
 
 ### Match Over
 
-The reference's results screen, for every seat: its setup panel with a Result section, its heading and its result line. Board 6 decides only what is new for several humans. It shows the winner, how and when, and a table of side, who played it, result, cities, forces and the turn each side went out. Charts and Replay now show every side, with fog lifted. Public messages and every message to or from an AI are revealed; direct messages between humans stay private forever. The host also gets New match, which reopens the lobby with the same people.
+The reference's results screen, for every seat: its setup panel with a Result section, its heading and its result line. Board 6 decides only what is new for several humans. It shows the winner, how and when, and a table of side, who played it, result, cities, forces and the turn each side went out. Charts and Replay now show every side, with fog lifted. Public messages and every message to or from an AI are revealed; direct messages between humans stay private unless the match option to reveal them is on. The host also gets New match, which reopens the lobby with the same people.
 
 ---
 
@@ -330,7 +330,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **Six sides.** Added December 12, 2026: the global map and two regional maps allow six, so seats 5 and 6 need a color each that stays distinct from the other four and from Neutral. The colors are in [ui-style-guide.md](ui-style-guide.md) (seat 5 purple, seat 6 gold), and the top bar, charts and lobby must fit six.
 - **Duplicate names.** Added December 12, 2026: allowed, because the numbered flag tells seats apart (see Status and Authority above).
 - **Everyone disconnects.** Added December 12, 2026: the Pause on disconnect match option pauses any match by default, or only all-human ones.
-- **Messages after the match.** The recording opens fog-lifted to everyone. Public messages and messages to and from AIs are revealed. Direct messages between humans stay private forever.
+- **Messages after the match.** The recording opens fog-lifted to everyone. Public messages and messages to and from AIs are revealed. Direct messages between humans stay private unless the match option to reveal them is on.
 - **Beat timer.** Live battles get a beat timer whenever the turn timer is on. When it runs out, unready beat orders commit. There's no separate option.
 - **The visual pass.** Decided December 13, 2026: the short visual pass (G7.4) is required before the preview and can't be dropped. It covers a first version of the light, water and unit tokens, and place and city names, coastlines, national and state borders, roads and railways. If the polish after the preview (G7.1 and G7.2) is cut short, it stops at a plainer 3D look, not 2D.
 - **Loading screen.** Added December 13, 2026: loading a map shows its name, the current step, a progress indicator and Cancel.
@@ -343,7 +343,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **Camera rotation.** Allowed, with Q and E.
 - **Tactical battles in 3D.** Battles use the same tilted camera, as board 4 shows.
 - **Next idle unit key.** N.
-- **Messages.** A human can send a public message to every other human at once, or a direct message to any one human or AI. A direct message is seen only by its sender and recipient, with fog on or off. AI commanders never see Public. In the chat panel, Public is the first tab, then one direct-message tab per other seat, with unread counts.
+- **Messages.** A human can send a public message to every other human at once, or a direct message to any one human or AI. A direct message is seen only by its sender and recipient, with fog on or off, and is delivered when the turn resolves. AI commanders never see Public. A human's view of agreements is the state of those that AI commanders recorded with it (the kind, the commander, the turns and the state), never the terms or the reasons. After the match every player may read every message to or from an AI, and the direct messages between humans too when the reveal option is on. In the chat panel, Public is the first tab, then one direct-message tab per other seat, with unread counts.
 - **Knocked-out humans.** A match option, Knocked-out players see, applies while another human is still playing. The default is their own view only. The other value is every side. A second option beside it, Knocked-out players can message, is Off by default.
 - **Lobby chat.** It doesn't carry over into the match chat history.
 - **Audio.** A single chime when the Ready button becomes enabled, and a double chime when the match is over (see Audio above).

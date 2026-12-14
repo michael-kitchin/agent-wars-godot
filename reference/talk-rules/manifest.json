@@ -1,0 +1,25 @@
+{
+  "appVersion": "3.10.3",
+  "files": {
+    "concert": {
+      "cases": 80,
+      "sha256": "6ccf6ad687adc286796582cf463b93a6cd4d1326873c6026477c18dd96ac8db3"
+    },
+    "player": {
+      "cases": 83,
+      "sha256": "305591864dcb9c2e9cf0e8cb2d09286858e7fed9c273ec8d09c9525fb3d132ea"
+    },
+    "fall": {
+      "cases": 62,
+      "sha256": "07635ed5fa5dd3986f6349a6cf8c4ff12928dc284a1228a9935b541bfc2a2ff3"
+    },
+    "duel": {
+      "cases": 32,
+      "sha256": "c20c42ca3cd497cd81bae827583e8c696dadeb266ebe1e703d81bbfa4ad455f2"
+    },
+    "lines": {
+      "cases": 11570,
+      "sha256": "a6d943b6a2b10a004a06b8ab7fd730421fd2e16fc84325dcd8678651a400d1bb"
+    }
+  }
+}

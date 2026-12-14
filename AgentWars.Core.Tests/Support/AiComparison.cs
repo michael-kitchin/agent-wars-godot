@@ -58,6 +58,15 @@ internal static class AiComparison
     /// </remarks>
     public static ImmutableArray<string> AllTables { get; } = [.. TurnTables, "cargo", "hex_intel", "unit_intel", .. MemoryTables];
 
+    /// <summary>Every table of the talk exports, with the messages, stances and agreements.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names what the round trip of a talk state compares. The tables of the earlier exports are left out of <see cref="AllTables"/>, because their consultations change them in ways the replays do not compare.</para>
+    /// <para>When to use: By the tests of the talk exports.</para>
+    /// <para>Expected outcome: Every table of <see cref="AllTables"/> followed by the six tables of <see cref="AiDiplomacyStates.Tables"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImmutableArray<string> TalkTables { get; } = [.. AllTables, .. AiDiplomacyStates.Tables];
+
     /// <summary>Writes a JSON value with the keys of every object in ordinal order.</summary>
     /// <remarks>
     /// <para>Purpose: The reference writes the keys of one object in the order its code happened to build them, and the port in its own fixed order, so the comparison looks at the values and not at that order.</para>
@@ -268,6 +277,7 @@ internal static class AiComparison
                 [.. new Core.Storage.Tables.CommanderConfig().Write(map, state).OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={Canonical(JsonNode.Parse(pair.Value))}")],
                 [.. AiMemoryStates.Config(wanted, names, state).Select(pair => $"{pair.Key}={Canonical(JsonNode.Parse(pair.Value))}")],
                 true),
+            _ when AiDiplomacyStates.Tables.Contains(table) => AiDiplomacyStates.Rows(table, map, state, names, wanted),
             _ => throw new ArgumentException("Unknown table " + table, nameof(table)),
         };
     }

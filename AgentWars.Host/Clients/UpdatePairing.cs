@@ -54,10 +54,11 @@ internal sealed class UpdatePairing
         GameLog.Trace("Pairing a {0}", message.GetType().Name);
         return message switch
         {
-            SeatViewUpdate seat => OnView(new ViewArrived(seat.View, seat.View.Seat, false, seat.Seats, null)),
-            ObserverViewUpdate observer => OnView(new ViewArrived(observer.View, observer.ViewAs, true, observer.Seats, null)),
+            SeatViewUpdate seat => OnView(new ViewArrived(seat.View, seat.View.Seat, false, seat.Seats, null) { CanChangeOptions = seat.CanChangeOptions }),
+            ObserverViewUpdate observer => OnView(new ViewArrived(observer.View, observer.ViewAs, true, observer.Seats, null) { CanChangeOptions = observer.CanChangeOptions }),
             TurnPlayed played => OnPlayback(played.Playback),
             MatchEnded ended => OnEnd(ended),
+            MessagesUpdate messages => new MessagesArrived(messages.IsRestart, messages.Messages),
             RequestRejected rejected => new RequestRefused(rejected.Reason, rejected.Detail),
             _ => null,
         };

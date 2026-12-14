@@ -125,7 +125,7 @@ This only shows when the tick assigned an order to a unit of that seat, and the 
 
 #### What Is Not Ported Yet
 
-- **Agreements (G3.6).** No side holds a pact yet, so the rules that ask about pact partners do nothing ([hybrid-ai.md](hybrid-ai.md), Differences From the Reference), and a knockout has no agreements to end.
+- **Agreements in a battle (G3.7).** Agreements are ported for the world map ([commander-messages.md](commander-messages.md)): a seat's active pacts steer its campaigns, operations and postures away from a partner's cities, and the game enforces nothing else. A battle's truce text and the exit rule that agrees to stop fighting wait for battles.
 - **Tactical battles (G3.7).** A hex is never fought out in a tactical battle, so every melee and siege is rolled strategically.
 
 #### What a Model-Led Seat Adds to a Turn

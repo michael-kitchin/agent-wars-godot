@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
@@ -131,6 +132,15 @@ public sealed record MatchState(string MapId, uint Seed, MatchSettings Settings,
         ArgumentNullException.ThrowIfNull(change);
         return this with { Seats = [.. Seats.Select(candidate => candidate.Id == seat ? change(candidate) : candidate)] };
     }
+
+    /// <summary>What the sides said to each other, and their stances and agreements.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the messages, drafts and stances of the match. It is deliberately outside <see cref="MatchSeat.Memory"/>, because a consultation that ends puts back its whole copy of that memory and would undo what others stored meanwhile.</para>
+    /// <para>When to use: Change it only through the rules of <c>AgentWars.Core.Diplomacy</c>. A prompt reads it only through <see cref="CommanderDiplomacy"/>.</para>
+    /// <para>Expected outcome: <see cref="MatchDiplomacy.Empty"/> until someone speaks.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MatchDiplomacy Diplomacy { get; init; } = MatchDiplomacy.Empty;
 
     /// <summary>The result of an ended match.</summary>
     /// <remarks>

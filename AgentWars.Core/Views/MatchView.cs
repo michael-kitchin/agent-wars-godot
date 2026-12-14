@@ -56,6 +56,15 @@ public sealed record MatchView(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<HexDamage> Damage { get; init; } = [];
+
+    /// <summary>What a human seat may know of its diplomacy.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the player whom they may write to, what drafts they hold, and which agreements an AI has recorded with them. The messages are sent apart, because this view is sent again after every edit.</para>
+    /// <para>When to use: Read by the client of a human seat.</para>
+    /// <para>Expected outcome: <see cref="SeatDiplomacy.None"/> for the view of an AI seat, of an observer and of every side, and for a view that is built directly.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SeatDiplomacy Diplomacy { get; init; } = SeatDiplomacy.None;
 }
 
 /// <summary>The public facts about one seat.</summary>

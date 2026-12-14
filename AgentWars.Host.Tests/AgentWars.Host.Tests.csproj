@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Compile Include="..\AgentWars.Core.Tests\Support\ScriptedModelServer.cs" Link="Support\ScriptedModelServer.cs" />
+    <Compile Include="..\AgentWars.Core.Tests\Support\ManualTimeProvider.cs" Link="Support\ManualTimeProvider.cs" />
   </ItemGroup>
 
   <ItemGroup>

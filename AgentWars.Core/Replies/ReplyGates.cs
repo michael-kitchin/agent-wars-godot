@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace AgentWars.Core.Replies;
 
 /// <summary>Which parts of a reply the consultation may apply.</summary>
@@ -15,4 +17,13 @@ public sealed record ReplyGates(bool OrdersEnabled, bool MemoryEnabled, bool Tac
     /// <summary>Gets a value that says the strategic choices (operations, posture, campaign target) apply.</summary>
     /// <remarks>The reference applies them only outside a battle, and only with the orders group on.</remarks>
     public bool StrategicChoices => OrdersEnabled && !Tactical;
+
+    /// <summary>The numbers of the messages that the situation showed as new.</summary>
+    /// <remarks>
+    /// <para>Purpose: A reply that is applied marks exactly these messages as seen.</para>
+    /// <para>When to use: Read when the consultation is marked as done.</para>
+    /// <para>Expected outcome: Empty when the Messages section was not shown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<int> SeenMessageIds { get; init; } = [];
 }

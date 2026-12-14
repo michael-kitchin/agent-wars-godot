@@ -1,5 +1,6 @@
 using System.Globalization;
 using AgentWars.Core.Campaigns;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Operations;
 
@@ -22,7 +23,8 @@ public static class CampaignRuleText
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="operationsEnabled">Whether operations are on</param>
-    public static string Build(bool operationsEnabled)
+    /// <param name="talk">What the wording about pacts depends on, or null for the wording of a match without agreements</param>
+    public static string Build(bool operationsEnabled, TalkGates? talk = null)
     {
         GameLog.Trace("Writing the campaign rules, operations {0}", operationsEnabled);
         CultureInfo c = CultureInfo.InvariantCulture;
@@ -30,7 +32,8 @@ public static class CampaignRuleText
             ? string.Create(c, $" While at least {OperationRules.MinGroundUnits} of your ground units that could sail cannot walk to the campaign, a new sea operation may use only half of your posture's lift share, counting your ground units already in other operations, so the rest stays free for campaign lifts.")
             : string.Empty;
         string choose = "To choose a different target, set \"campaignTarget\" to the hex code of an enemy city in your final JSON. Omit it to keep the target. Sending the current target does not restart its phase. The engine keeps your target until you take it, it stops being an enemy city, or no ground unit can reach it by land or by a campaign lift. An unknown or unreachable city is dropped."
-            + (operationsEnabled ? " You may instead launch a land row of Operation Options; both do the same thing." : string.Empty);
+            + (operationsEnabled ? " You may instead launch a land row of Operation Options; both do the same thing." : string.Empty)
+            + PactSentences(talk);
         string[] paragraphs =
         [
             "The engine picks one enemy city for your ground units to take: the campaign target. The Campaign Objective section of the briefing names it, a staging hex near it, and the phase.",
@@ -43,4 +46,16 @@ public static class CampaignRuleText
         ];
         return $"{HeadingText.Sub(SectionHeadings.Campaign)}\n\n{string.Join("\n\n", paragraphs)}";
     }
+
+    /// <summary>Writes the sentences that say what the engine does about pact partners.</summary>
+    /// <remarks>
+    /// <para>Purpose: The engine never picks the city of a side with which the seat has a pact, and drops such a target once the seat records one.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The sentences, or an empty text while agreements are not in play or no pact kind is offered.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="talk">The gates of the seat, or null.</param>
+    private static string PactSentences(TalkGates? talk) => talk is { AgreementsEnabled: true, PactKinds.Length: > 0 }
+        ? $" The engine never picks a city held by a side you have an active {string.Join(" or ", talk.PactKinds.Select(AgreementNames.Of))} agreement with, and it drops a target it picked itself once you record one with that city's holder. To attack such a side, name its city in \"campaignTarget\"."
+        : string.Empty;
 }

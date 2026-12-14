@@ -32,7 +32,8 @@ internal static class TurnAftermath
     /// <param name="merged">The merged orders.</param>
     /// <param name="changes">The control changes.</param>
     /// <param name="active">The led seats that are still in the match.</param>
-    public static (TurnFacts Facts, TurnLossFacts Loss) Gather(CombatLedger ledger, MatchState resolving, IReadOnlyList<(Owner Owner, OrderSet Orders)> merged, ImmutableArray<ControlChange> changes, IReadOnlyList<SeatId> active)
+    /// <param name="marching">The led seats that were in the match while the turn was resolved, including a seat that this turn knocks out.</param>
+    public static (TurnFacts Facts, TurnLossFacts Loss) Gather(CombatLedger ledger, MatchState resolving, IReadOnlyList<(Owner Owner, OrderSet Orders)> merged, ImmutableArray<ControlChange> changes, IReadOnlyList<SeatId> active, IReadOnlyList<SeatId> marching)
     {
         ArgumentNullException.ThrowIfNull(ledger);
         ArgumentNullException.ThrowIfNull(resolving);
@@ -65,7 +66,8 @@ internal static class TurnAftermath
             CarrierByCargo = CarriersOf(ledger),
             Labels = Labels(ledger, resolving, normal),
         };
-        return (FactsOf(ledger, resolving, merged, loss, normal, active), loss);
+        TurnFacts facts = FactsOf(ledger, resolving, merged, loss, normal, active);
+        return (facts with { Marched = marching.ToImmutableDictionary(seat => seat, seat => MarchedBy(ledger, resolving, merged, Owner.Of(seat))) }, loss);
     }
 
     /// <summary>Sorts the losses into the groups the reference keeps.</summary>

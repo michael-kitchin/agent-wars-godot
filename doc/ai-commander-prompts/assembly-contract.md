@@ -50,7 +50,7 @@ Logical order. Quoted headings are exact. Rows without a quote are prose.
 | 2 | The tool-limit warning | the mark was set, and planning or orders tools are on |
 | 3 | `# Commander's Briefing` with its sections | always. See [strategic-prompt.md](strategic-prompt.md) |
 | 4 | `## Broadcasts` | when any commander has written a broadcast |
-| 5 | `## Side Records` | when a record or a held-fire list exists |
+| 5 | `## Messages`, or `## Side Records` when nobody can exchange messages | Messages when a thread, stance, record, agreement, pact contact or held-fire list exists. Side Records when a record or a held-fire list exists |
 | 6 | `## Scenario Progress` | always |
 | 7 | `## Air Operations Status`, `## Missile Forces`, `## Mercenaries`, `## Naval Transport Status` | each when its builder returns text |
 | 8 | `## Unit Roster`, the enemy line and the opening request | always |
@@ -68,7 +68,7 @@ The model answers with one JSON object. `EnvelopeContract.GatesFor` decides whic
 
 - **Required by the schema:** `strategy`, `propaganda` and `orders`, and `posture` when standing orders are on.
 - **Always allowed:** `callbacks` and `holdAutomaticFireAgainst`.
-- **Present by gate:** the standing order actions in `orders`, `airStrikes`, `ferryOrders`, `airDrops`, `missileLaunches`, `memoryUpdates`, `productionOrders`, `campaignTarget`, `operations` and `posture`.
+- **Present by gate:** the standing order actions in `orders`, `airStrikes`, `ferryOrders`, `airDrops`, `missileLaunches`, `memoryUpdates`, `productionOrders`, `campaignTarget`, `operations`, `posture`, and `agreementDecisions` while agreements are in play.
 
 The opening request names only the fields that the seat's tool flags and units allow, and it asks for each section that the briefing shows: production, campaign orders and operation options. The reference writes it from `OpeningMessageGates`, which `ConsultPrompt` fills from the tool flags and the briefing.
 

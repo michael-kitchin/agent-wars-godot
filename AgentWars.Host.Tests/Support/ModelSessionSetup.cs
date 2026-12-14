@@ -1,0 +1,86 @@
+using AgentWars.Core.Consultations;
+using AgentWars.Core.State;
+
+namespace AgentWars.Host.Tests.Support;
+
+/// <summary>What a test changes about a session that a model plays in.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps the constructor of <see cref="ModelSessionHarness"/> short.</para>
+/// <para>When to use: Pass it when a test needs something other than the defaults.</para>
+/// <para>Expected outcome: An immutable value whose defaults give a match of three turns with no talks.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed record ModelSessionSetup
+{
+    /// <summary>The number of turns after which the match ends.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a match short.</para>
+    /// <para>When to use: In a test that plays on after the third turn, or ends sooner.</para>
+    /// <para>Expected outcome: 3 unless set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int TurnLimit { get; init; } = 3;
+
+    /// <summary>Changes the opening state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test start from a prepared match.</para>
+    /// <para>When to use: For a seat that is out, or for options that differ.</para>
+    /// <para>Expected outcome: Null keeps the opening state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<MatchState, MatchState>? Prepare { get; init; }
+
+    /// <summary>When the model seats are consulted.</summary>
+    /// <remarks>
+    /// <para>Purpose: Chooses between a consultation on events and one each turn.</para>
+    /// <para>When to use: In a test about the policy.</para>
+    /// <para>Expected outcome: Every turn unless set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ConsultMode Mode { get; init; } = ConsultMode.EveryTurn;
+
+    /// <summary>Whether the model seats make a talk call before their orders call.</summary>
+    /// <remarks>
+    /// <para>Purpose: A test that counts or orders the calls sees only the orders calls.</para>
+    /// <para>When to use: In a test about talks.</para>
+    /// <para>Expected outcome: Off unless set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Messages { get; init; }
+
+    /// <summary>The clock of the round of talks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test pass the limit of a round without waiting.</para>
+    /// <para>When to use: In a test about that limit.</para>
+    /// <para>Expected outcome: Null uses the system clock.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TimeProvider? Time { get; init; }
+
+    /// <summary>The number of the seat whose holder may change the options.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the host seat.</para>
+    /// <para>When to use: In a test about the options.</para>
+    /// <para>Expected outcome: Null lets nobody change them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? HostSeat { get; init; }
+
+    /// <summary>How clients reach the host.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test use real sockets.</para>
+    /// <para>When to use: In a test about the connection.</para>
+    /// <para>Expected outcome: Null connects in this process.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ITestTopology? Topology { get; init; }
+
+    /// <summary>The numbers of the AI seats that a model leads.</summary>
+    /// <remarks>
+    /// <para>Purpose: Mixes seats led by a model and scripted ones.</para>
+    /// <para>When to use: In a test with both kinds.</para>
+    /// <para>Expected outcome: Null leads every AI seat. The others are scripted.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlySet<int>? LedSeats { get; init; }
+}

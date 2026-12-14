@@ -284,6 +284,8 @@ public static class AnswerSchema
                 return Arr(new JsonObject { ["anyOf"] = new JsonArray([.. ProductionActions.Select(action => (JsonNode)ProductionRow(action))]) });
             case "posture":
                 return Enum(Enum<Campaigns.Posture>());
+            case "agreementDecisions":
+                return Arr(Closed(Props(("id", new JsonObject { ["type"] = "integer" }), ("decision", Enum(["keep", "break"])), ("reason", Str())), "id", "decision"));
             case "operations":
                 return Arr(Closed(Props(("action", Str()), ("option", Str()), ("id", Str()), ("objective", Str()), ("method", Str()))));
             case "holdAutomaticFireAgainst":

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Combat;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -93,6 +94,56 @@ public sealed class MessageSizeTests
         int late = EncodedSize(map, LateMatch(map, opening, withReport: true), seats);
 
         Assert.True(late < SocketLimits.MaxLineBytes * 3 / 4, $"The late view with a full combat report takes {late} bytes.");
+    }
+
+    /// <summary>A part of 200 lines of 280 characters outside the basic plane stays under the line limit.</summary>
+    /// <remarks>
+    /// <para>Purpose: An emoji is one character to the limit on a message and 12 bytes in JSON, so a full part is the largest line that the feed can send.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The encoded part is under three quarters of <see cref="SocketLimits.MaxLineBytes"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AFullPartOfMessagesStaysUnderTheLineLimit()
+    {
+        string text = string.Concat(Enumerable.Repeat("\U0001F600", 280));
+        MessageLine[] lines = [.. Enumerable.Range(0, AgentWars.Host.Sessions.MessageFeed.PartSize).Select(_ => new MessageLine(new SeatId(1), new SeatId(2), text, 99))];
+
+        int size = MessageCodec.Encode<HostMessage>(new MessagesUpdate(true, [.. lines])).Length;
+
+        Assert.True(size > AgentWars.Host.Sessions.MessageFeed.PartSize * 280 * 12, $"The part takes {size} bytes.");
+        Assert.True(size < SocketLimits.MaxLineBytes * 3 / 4, $"The part takes {size} bytes.");
+    }
+
+    /// <summary>The largest view, with five agreements of each other side, stays under the line limit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The agreements are part of the view, which is sent again after every edit.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: Twenty-five agreements add little, and the view with a full combat report stays under three quarters of <see cref="SocketLimits.MaxLineBytes"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheLargestViewWithAgreementsOfEveryOtherSideStaysUnderTheLineLimit()
+    {
+        GameMap map = GameMapLoader.Load(PackFolder.Root(), MapCatalog.GlobalId);
+        var settings = new MatchSettings(GameSize.Large, new VictorySettings(VictoryRule.LastSideStanding, null), true);
+        SeatList seats = SeatList.Create(SeatKind.Human, SeatKind.Ai, SeatKind.Ai, SeatKind.Ai, SeatKind.Ai, SeatKind.Ai);
+        var request = new NewMatchRequest(settings, [.. seats.Seats.Select(seat => new SeatRequest(seat.Kind))], 1);
+        MatchState late = LateMatch(map, MatchSetup.Create(map, request, new SeededRandomSources()), withReport: true);
+        MatchDiplomacy diplomacy = late.Diplomacy;
+        foreach (Seat other in seats.Seats.Skip(1))
+        {
+            foreach (AgreementKind kind in Enum.GetValues<AgreementKind>())
+            {
+                diplomacy = AgreementRecords.Insert(diplomacy, new SideAgreement(0, other.Id, seats.Seats[0].Id, kind, 1, 12) { Status = AgreementStatus.Active }).Diplomacy;
+            }
+        }
+
+        int without = EncodedSize(map, late, seats);
+        int with = EncodedSize(map, late with { Diplomacy = diplomacy }, seats);
+
+        Assert.True(with - without < 8 * 1024, $"Twenty-five agreements add {with - without} bytes.");
+        Assert.True(with < SocketLimits.MaxLineBytes * 3 / 4, $"The view takes {with} bytes.");
     }
 
     /// <summary>A late view of every side and a full playback of a crowded turn stay under the limits of a seat's messages.</summary>

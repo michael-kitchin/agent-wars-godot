@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Campaigns;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Operations;
+using AgentWars.Core.State;
 
 namespace AgentWars.Core.Replies;
 
@@ -98,6 +99,13 @@ public static class ReplyApplication
             NoteRefusals(workspace, reasons);
         }
 
+        if (!gates.Tactical && !reply.AgreementDecisions.IsDefaultOrEmpty)
+        {
+            (MatchState decided, ImmutableArray<string> decisionDrops) = AgreementDecisionApplication.Apply(workspace.State, workspace.Seat, reply.AgreementDecisions);
+            workspace.TryApply(_ => decided);
+            reasons.AddRange(decisionDrops);
+        }
+
         return new ReplyChoices(reasons.ToImmutable(), stored);
     }
 
@@ -153,11 +161,11 @@ public static class ReplyApplication
     /// </remarks>
     /// <param name="workspace">The consultation's workspace.</param>
     /// <param name="reply">The final reply as read.</param>
-    public static bool MarkDone(ConsultWorkspace workspace, ParsedReply reply)
+    public static bool MarkDone(ConsultWorkspace workspace, ParsedReply reply, ImmutableArray<int> seen = default)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(reply);
-        return ConsultationMarks.Mark(workspace, reply.Strategy, reply.Propaganda);
+        return ConsultationMarks.Mark(workspace, reply.Strategy, reply.Propaganda, seen);
     }
 
     /// <summary>Rebuilds the table of operations the prompt would have offered.</summary>
