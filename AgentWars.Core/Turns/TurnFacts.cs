@@ -16,7 +16,7 @@ namespace AgentWars.Core.Turns;
 /// <param name="Removed">Every unit removed in the turn, except those lost on an air drop.</param>
 /// <param name="RemovedBySeat">The removed units of each led seat.</param>
 /// <param name="Destroyed">The infrastructure destroyed, missiles first and then air strikes.</param>
-/// <param name="Marched">Whether each led seat marched or crossed a hex.</param>
+/// <param name="Marched">Whether each led seat marched or crossed a hex. It includes a led seat that the turn itself knocks out, as the reference reads its roster before the knockouts.</param>
 /// <param name="Observed">Whether, for each led seat, another seat marched, ferried, struck, dropped, fired a missile at it or killed a unit.</param>
 public sealed record TurnFacts(
     ImmutableDictionary<SeatId, ImmutableArray<UnitId>> Combatants,

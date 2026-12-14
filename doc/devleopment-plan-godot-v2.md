@@ -477,15 +477,11 @@ Earlier milestones left these points for the AI commanders. All are settled:
 - **What a knockout clears.** A knockout deletes the seat's AI memory and takes the seat off the automatic-fire lists of the others. Ending the seat's agreements belongs to G3.6.
 - **What the prompts say about battles.** The strategic prompts are the reference's text for a match with Offer tactical battles unchecked and AI-only battles set to None, and all 140 exported messages match. A few rule lines still mention a battle's budget and beats, as the reference's do. Checked against the reference: `tacticalBattlePromptPreference` appears at v3.10.3 only in two files of `src/renderer`, so Offer tactical battles cannot reach a prompt. A copy of the exporter that set AI-only battles to Balanced on the western_europe match wrote the same first prompt and request for all 36 of its consultations as the committed export.
 
-### To Settle in G3.6
+### Settled in G3.6
 
-- **The campaign section of a seat with agreements.** Three consultations of the recorded match with fog on have a campaign section that differs from the port's:
-  - On turns 9 and 11, one seat had a non-aggression pact with two other seats. Its recorded briefing has no campaign section, and the port writes one.
-  - On turn 8, another seat's section has one more line, which names a pact.
-
-  **The likely cause** is that pact rules do nothing in the port yet ([hybrid-ai.md](hybrid-ai.md), Differences From the Reference). The reference's campaign skips the cities of pact partners, and drops the section when no other target is in reach. This follows from the code and the recorded pacts, and no run has confirmed it.
-
-  **When agreements are ported,** repeat the comparison with the recorded pacts in place, and expect all three to match. The other sections that differ on turns 9 and 11 list campaign orders and options, and should then match too.
+- **The campaign section of a seat with agreements.** Three consultations of the recorded match with fog on had a campaign section that differed from the port's: the seat with two non-aggression pacts (`opponent4`, with `opponent` and `opponent3`) has none on turns 9 and 11, and on turn 8 another seat's section (`opponent3`) has one more line, which names a pact. The cause was as expected: pact rules did nothing in the port. The reference's campaign skips the cities of pact partners and drops the section when no other target is in reach.
+- **What was compared.** `PartnersOf` now reads the seat's own active non-aggression and ceasefire agreements from the state, while agreements are in play. All 12 consultations of turns 8, 9 and 11 of the recording were rebuilt from the recorded tables, and the port's sections matched the recorded ones: Campaign Objective, Best Options This Turn, Posture, Active Operations, Operation Options, Campaign Orders and Standing Order Status. That includes the missing campaign section on turns 9 and 11 and the pact line on turn 8. The committed extracts hold no stored campaign target, so `RecordedPactTests` checks the part they can: the recorded partners, and no plan for the seat with two pacts.
+- **The recording's tactical battles** are not ported yet, so the comparison left their notes out of the turn notes. Nothing else about the sections differed.
 
 ### How the Core Is Checked
 
