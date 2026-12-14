@@ -21,28 +21,8 @@ public sealed class CloseViewGate
     /// <summary>The part of the reachable maximum at which the close view hides, when that is lower.</summary>
     public const double ReachableHide = 0.79;
 
-    /// <summary>The fill at which the view shows.</summary>
-    private readonly double _show;
-
-    /// <summary>The fill at which the view hides.</summary>
-    private readonly double _hide;
-
     /// <summary>Whether the close view is on.</summary>
     private bool _on;
-
-    /// <summary>Creates a gate for a map.</summary>
-    /// <remarks>
-    /// <para>Purpose: Sets the two thresholds from the largest fill that the camera reaches.</para>
-    /// <para>When to use: Once for each map.</para>
-    /// <para>Expected outcome: A gate that is off.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="maxFill">The fill of the view by one hex at the camera's closest distance.</param>
-    public CloseViewGate(double maxFill)
-    {
-        _show = Math.Min(ShowFraction, maxFill * ReachableShow);
-        _hide = Math.Min(HideFraction, maxFill * ReachableHide);
-    }
 
     /// <summary>Gives how much of the view one hex fills.</summary>
     /// <remarks>
@@ -63,21 +43,22 @@ public sealed class CloseViewGate
 
     /// <summary>Gives whether the close view is on for a fill.</summary>
     /// <remarks>
-    /// <para>Purpose: Turns on at the show threshold and off at the hide threshold.</para>
+    /// <para>Purpose: Turns on at the show threshold and off at the hide threshold, which come from the hex's largest reachable fill. The thresholds are worked out on each call, so the state survives a change of hex.</para>
     /// <para>When to use: Each frame.</para>
     /// <para>Expected outcome: The state after this fill.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="fill">The fill from <see cref="Fill"/>.</param>
-    public bool Update(double fill)
+    /// <param name="maxFill">The fill of the view by the same hex at the camera's closest distance, which sets the two thresholds.</param>
+    public bool Update(double fill, double maxFill)
     {
         if (_on)
         {
-            _on = fill > _hide;
+            _on = fill > Math.Min(HideFraction, maxFill * ReachableHide);
         }
         else
         {
-            _on = fill >= _show;
+            _on = fill >= Math.Min(ShowFraction, maxFill * ReachableShow);
         }
 
         return _on;

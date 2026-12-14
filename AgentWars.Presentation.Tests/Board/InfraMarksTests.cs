@@ -143,16 +143,16 @@ public sealed class InfraMarksTests
     [Fact]
     public void TheCloseViewSwitchesWithHysteresis()
     {
-        var global = new CloseViewGate(1.78);
-        var regional = new CloseViewGate(0.43);
+        var global = new CloseViewGate();
+        var regional = new CloseViewGate();
 
-        Assert.False(global.Update(0.79));
-        Assert.True(global.Update(0.8));
-        Assert.True(global.Update(0.71));
-        Assert.False(global.Update(0.7));
-        Assert.False(regional.Update(0.38));
-        Assert.True(regional.Update(0.39));
-        Assert.True(regional.Update(0.35));
-        Assert.False(regional.Update(0.33));
+        Assert.False(global.Update(0.79, 1.78));
+        Assert.True(global.Update(0.8, 1.78));
+        Assert.True(global.Update(0.71, 1.78));
+        Assert.False(global.Update(0.7, 1.78));
+        Assert.False(regional.Update(0.38, 0.43));
+        Assert.True(regional.Update(0.39, 0.43));
+        Assert.True(regional.Update(0.35, 0.43));
+        Assert.False(regional.Update(0.33, 0.43));
     }
 }

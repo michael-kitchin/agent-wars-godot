@@ -185,11 +185,11 @@ Everything after `--` is an option as `name=value`:
 |---|---|
 | `map` | Any map ID of the catalog, such as `global` (the default) or `western_europe` |
 | `relief` | `off`, `default` or `high` |
-| `view` | `wide` (the default), `middle` or `close`. With `match=`, `wide` gives the match's own opening view |
+| `view` | `wide` (the default), `middle`, `close` or `closest`, the camera's nearest distance, where the detail view shows. With `match=`, `wide` gives the match's own opening view |
 | `look`, `select`, `battle` | An H3 cell to look at, to select, or to open a battle on |
 | `turn` | The camera's rotation in degrees |
 | `screenshot` | A file. Saves a picture and quits. It needs a window, and exits with 1 when the map, battle or recording cannot be loaded |
-| `measure` | A file. Measures three views at 1,920 by 1,080, writes JSON and quits. It also works with `match=`: the match's turns advance by themselves while it is measured, and the JSON names the match, its sides and whether it observed. With `recording=` it times the replay as it plays, and the JSON says `recording: true`. When nothing could be measured it still exits with 0, so read `refusal` in the file |
+| `measure` | A file. Measures four views (wide, middle, close and closest) at 1,920 by 1,080, writes JSON and quits. It also works with `match=`: the match's turns advance by themselves while it is measured, and the JSON names the match, its sides and whether it observed. With `recording=` it times the replay as it plays, and the JSON says `recording: true`. When nothing could be measured it still exits with 0, so read `refusal` in the file |
 | `busy` | A loopback `http` address, with `measure`. Runs model calls against a model server on this machine and saves a match file while the views are measured, and adds the finished calls, saves and failures of each view to the JSON. Any other address, or no `measure`, is a problem and is ignored |
 
 Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex. Escape closes a battle opened with `battle=`. The global map takes about 15 seconds from start to first picture.

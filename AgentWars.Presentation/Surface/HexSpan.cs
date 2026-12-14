@@ -42,4 +42,20 @@ public static class HexSpan
 
         return (center, total / ring.Length * Math.Sqrt(3.0));
     }
+
+    /// <summary>Measures the median span of a map's hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The detail view uses it when the middle of the view holds no hex of the map, and so the stretched hexes near the poles do not set the limits.</para>
+    /// <para>When to use: Once when a map is built.</para>
+    /// <para>Expected outcome: The span of the middle hex when ordered by span, or 0 for no cells.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null frame.</para>
+    /// </remarks>
+    /// <param name="frame">The surface frame.</param>
+    /// <param name="cells">The hexes.</param>
+    public static double Median(SurfaceFrame frame, IEnumerable<HexCell> cells)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        double[] spans = [.. cells.Select(cell => Of(frame, cell).Span).Order()];
+        return spans.Length == 0 ? 0.0 : spans[spans.Length / 2];
+    }
 }

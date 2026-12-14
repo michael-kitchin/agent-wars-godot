@@ -49,11 +49,17 @@ internal sealed partial class MatchMap : Node3D
     /// <summary>The layer that draws airports, seaports and cities.</summary>
     private InfraLayer _infra = null!;
 
-    /// <summary>Decides when the close view shows, or null before the first frame.</summary>
-    private CloseViewGate? _closeGate;
+    /// <summary>Follows the camera and says what the map shows at its distance.</summary>
+    private DetailTracker _detail = null!;
 
-    /// <summary>The width of one strategic hex across its flats, in world units.</summary>
-    private double _hexSpan;
+    /// <summary>What the map shows at the camera's distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: The layers of lines, marks and names read it.</para>
+    /// <para>When to use: After <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The level of the last frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapDetailLevel Detail => _detail.Level;
 
     /// <summary>The layer that draws the lines and marks of a playback.</summary>
     private PlaybackLayer _playback = null!;
@@ -116,7 +122,7 @@ internal sealed partial class MatchMap : Node3D
         _scene.AddLayer(_marks);
         _infra = new InfraLayer(_scene.Terrain);
         _scene.AddLayer(_infra);
-        _hexSpan = HexSpan.Of(_scene.Ground.Surface.Frame, _scene.Cells[0]).Span;
+        _detail = new DetailTracker(_scene.Ground.Surface.Frame, _scene.Cells);
         _orders = new OrderLayer(_scene.Terrain);
         _scene.AddLayer(_orders);
         _playback = new PlaybackLayer(_scene.Terrain);
@@ -169,8 +175,8 @@ internal sealed partial class MatchMap : Node3D
         _sun.DirectionalShadowMaxDistance = (float)(_rig.Pose.Distance * 1.5);
         _scene.Terrain.SetPixelWorld(UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y)));
         _units.Face(_rig.Pose.RotationDegrees);
-        _closeGate ??= new CloseViewGate(CloseViewGate.Fill(_hexSpan, CameraPose.MinDistance, _rig.Aspect));
-        _infra.SetClose(_closeGate.Update(CloseViewGate.Fill(_hexSpan, _rig.Pose.Distance, _rig.Aspect)));
+        _detail.Update(_rig.Pose, _rig.Aspect);
+        _infra.SetClose(_detail.Level.IsDetail);
     }
 
     /// <summary>Draws a board.</summary>
@@ -378,7 +384,7 @@ internal sealed partial class MatchMap : Node3D
     /// <para>Expected outcome: The camera moves. An unknown name does nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="command">The place: steep, flat, meridian, middle or widest.</param>
+    /// <param name="command">The place: steep, steep-closest, flat, meridian, middle or widest.</param>
     /// <param name="map">The match's map.</param>
     public void Place(string command, GameMap map)
     {

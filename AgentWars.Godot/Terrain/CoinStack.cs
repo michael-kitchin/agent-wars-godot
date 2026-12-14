@@ -203,6 +203,8 @@ internal sealed class CoinStack
         FontSize = 96,
         PixelSize = pixelSize,
         NoDepthTest = true,
+        RenderPriority = MapDrawOrder.CoinBadges,
+        OutlineRenderPriority = MapDrawOrder.CoinBadgeHalos,
         Modulate = Colors.Black,
         OutlineModulate = Colors.White,
         OutlineSize = 18,

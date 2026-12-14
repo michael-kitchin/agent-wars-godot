@@ -41,7 +41,7 @@ internal sealed class UnitCoinKit
         AlbedoColor = TokenLayer.ToColor(ChromeColors.Selection),
         ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
         NoDepthTest = true,
-        RenderPriority = 3,
+        RenderPriority = MapDrawOrder.CoinSelection,
     };
 
     /// <summary>The flat quad that carries a symbol.</summary>
@@ -107,6 +107,7 @@ internal sealed class UnitCoinKit
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 CullMode = BaseMaterial3D.CullModeEnum.Disabled,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
+                RenderPriority = MapDrawOrder.CoinSymbols,
             };
             return material;
         });
@@ -164,5 +165,6 @@ internal sealed class UnitCoinKit
         AlbedoColor = alpha < 1f ? new Color(color, alpha) : color,
         ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
         Transparency = alpha < 1f ? BaseMaterial3D.TransparencyEnum.Alpha : BaseMaterial3D.TransparencyEnum.Disabled,
+        RenderPriority = MapDrawOrder.CoinBodies,
     };
 }

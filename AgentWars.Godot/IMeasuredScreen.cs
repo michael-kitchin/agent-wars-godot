@@ -4,7 +4,7 @@ namespace AgentWars.Godot;
 
 /// <summary>A screen whose frame times the measurement can take.</summary>
 /// <remarks>
-/// <para>Purpose: The measurement moves the camera to three views and times the frames, on the map proof and on a real match alike.</para>
+/// <para>Purpose: The measurement moves the camera to four views and times the frames, on the map proof and on a real match alike.</para>
 /// <para>When to use: <see cref="MapView"/> and <see cref="Play.GameClient"/> implement it, and <see cref="MapMeasurement"/> reads it.</para>
 /// <para>Expected outcome: The screen reports when it is drawn or has failed, and moves its camera on request.</para>
 /// <para>Exceptions: None.</para>

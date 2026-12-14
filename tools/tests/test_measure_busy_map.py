@@ -22,7 +22,7 @@ def view(worst: float = 20.0, calls: int = 2, saves: int = 8, failures: int = 0)
 
 
 def result(**changes: Any) -> dict[str, Any]:
-    """Makes a good result with the three views, then applies the changes."""
+    """Makes a good result with the four views, then applies the changes."""
     data: dict[str, Any] = {"refusal": None, "views": {name: view() for name in busy.VIEW_NAMES}}
     data.update(changes)
     return data
@@ -63,7 +63,7 @@ class VerdictTests(unittest.TestCase):
         plain = view()
         del plain["busy"]
         self.assertIn("No view named close was measured", busy.find_verdict_problems({"views": {"wide": view(), "middle": view()}}))
-        self.assertIn("The wide view has no counts of the load", busy.find_verdict_problems({"views": {"wide": plain, "middle": view(), "close": view()}}))
+        self.assertIn("The wide view has no counts of the load", busy.find_verdict_problems({"views": {"wide": plain, "middle": view(), "close": view(), "closest": view()}}))
 
 
 class ServerTests(unittest.TestCase):

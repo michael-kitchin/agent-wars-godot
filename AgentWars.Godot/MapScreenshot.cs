@@ -5,7 +5,7 @@ namespace AgentWars.Godot;
 
 /// <summary>Saves a picture of the map once it is drawn, then quits.</summary>
 /// <remarks>
-/// <para>Purpose: Lets a run with <c>screenshot=&lt;file&gt;</c> produce a picture for review. It waits until the map is loaded and 30 frames have been drawn, saves the viewport as a PNG, logs the path and quits. Without a window there is no picture, so it logs an error when the display server is headless.</para>
+/// <para>Purpose: Lets a run with <c>screenshot=&lt;file&gt;</c> produce a picture for review. It waits until the map is loaded, 30 frames have been drawn and no map detail is loading, saves the viewport as a PNG, logs the path and quits. Without a window there is no picture, so it logs an error when the display server is headless.</para>
 /// <para>When to use: The map view adds one when the launch option is given.</para>
 /// <para>Expected outcome: A PNG at the path, and the program ends.</para>
 /// <para>Exceptions: None.</para>
@@ -80,7 +80,7 @@ public sealed partial class MapScreenshot : Node
             return;
         }
 
-        if (++_frames < SettleFrames)
+        if (++_frames < SettleFrames || GetTree().GetFirstNodeInGroup(MapMeasurement.LoadingGroup) is not null)
         {
             return;
         }
