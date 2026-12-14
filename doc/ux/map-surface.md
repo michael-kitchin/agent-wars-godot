@@ -166,5 +166,5 @@ None.
 ## Code Entry Points
 
 - `AgentWars.Godot/Play`: `MatchMap` and `MapInput`.
-- `AgentWars.Godot/Terrain`: `CameraRig`, `TerrainView` with `terrain.gdshader`, `CellLookLayer`, `UnitLayer`, `CoinStack`, `MarkLayer` and `InfraLayer`.
+- `AgentWars.Godot/Terrain`: `CameraRig`, `TerrainView` with `terrain.gdshader` and the shared `hex_marks.gdshaderinc`, `CellLookLayer`, `UnitLayer`, `CoinStack`, `MarkLayer` and `InfraLayer`.
 - `AgentWars.Presentation`: `MapBoard`, `MapFraming`, `InfraMarks` and `InfraGlyphs` in `Board`, `TerrainPalette` in `Map`, `DetailView`, `CloseViewGate` and `CameraPose` in `Surface`, and `MapZoom`, `MapDetailLevel` and `MapDrawOrder` in `Map`.
