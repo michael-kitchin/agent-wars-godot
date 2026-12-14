@@ -36,7 +36,7 @@ public static class BuildMarkers
 
     /// <summary>Lists the markers.</summary>
     /// <remarks>
-    /// <para>Purpose: The seat's own explored hexes that produce, in cell order.</para>
+    /// <para>Purpose: The seat's own explored hexes that produce, in cell order, then the hexes where it can only hire.</para>
     /// <para>When to use: When a marker layer is refreshed.</para>
     /// <para>Expected outcome: One marker for each such hex. Empty while <paramref name="hidden"/> is true.</para>
     /// <para>Exceptions: None.</para>
@@ -45,11 +45,13 @@ public static class BuildMarkers
     /// <param name="board">The board, which says where units and glyphs are.</param>
     /// <param name="selected">The hexes in the build selection.</param>
     /// <param name="hidden">Whether markers are hidden now: playback shows dice chips, or the zoom is too far.</param>
-    public static ImmutableArray<BuildMarker> Of(HexTooltipContext context, MapBoard board, IReadOnlySet<HexCell> selected, bool hidden)
+    /// <param name="hireHexes">The hexes where the seat can hire, which get a Hire marker or a combined tip.</param>
+    public static ImmutableArray<BuildMarker> Of(HexTooltipContext context, MapBoard board, IReadOnlySet<HexCell> selected, bool hidden, IReadOnlySet<HexCell> hireHexes)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(board);
         ArgumentNullException.ThrowIfNull(selected);
+        ArgumentNullException.ThrowIfNull(hireHexes);
         if (hidden || context.Viewer is not { } seat || context.State.Seats.FirstOrDefault(candidate => candidate.Id == seat)?.Knockout is not null)
         {
             return [];
@@ -68,8 +70,14 @@ public static class BuildMarkers
             ProductionLabel? label = ProductionLabels.Of(context, cell, InspectionLayers.Default, crowded);
             if (label is not null)
             {
-                markers.Add(new BuildMarker(cell, label.Text, BuildTip, selected.Contains(cell), crowded));
+                markers.Add(new BuildMarker(cell, label.Text, hireHexes.Contains(cell) ? HireTexts.BuildAndHireTip : BuildTip, selected.Contains(cell), crowded));
             }
+        }
+
+        foreach (HexCell cell in hireHexes.Order().Where(cell => !IsBuildHex(context, cell)))
+        {
+            bool crowded = board.PileAt(cell) is not null || glyphs.Contains(cell);
+            markers.Add(new BuildMarker(cell, BuildPopupTexts.Production(context.State.Infrastructure.GetValueOrDefault(cell).UrbanCells), HireTexts.MarkerTip, false, crowded, true));
         }
 
         return markers.ToImmutable();

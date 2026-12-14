@@ -34,6 +34,9 @@ internal sealed class BuildHost
     /// <summary>The click rules.</summary>
     private readonly BuildSelection _selection = new();
 
+    /// <summary>What hiring adds: the hire hexes, the perspective and the tab.</summary>
+    private readonly HirePopups _hires = new();
+
     /// <summary>Whether the playback of a turn is running.</summary>
     private readonly Func<bool> _playing;
 
@@ -136,7 +139,8 @@ internal sealed class BuildHost
         _view = view;
         _board = board;
         _context = new HexTooltipContext(map, PlanningState.From(map, view), viewer, HexCodes.For(map));
-        BuildStep? pruned = _selection.Prune(cell => BuildMarkers.IsBuildHex(_context, cell));
+        _hires.Use(map, _context.State, viewer);
+        BuildStep? pruned = _selection.Prune(cell => BuildMarkers.IsBuildHex(_context, cell) || _hires.Hexes.Contains(cell));
         if (pruned is { Kind: BuildStepKind.OneHex or BuildStepKind.Close })
         {
             _template = [];
@@ -371,15 +375,30 @@ internal sealed class BuildHost
         }
 
         string? naming = SelectionPlaceName(cell);
-        BuildPopupModel? model = BuildPopupModel.Create(_map, _context.State, _context.Viewer, cell, _context.Codes.GetValueOrDefault(cell), naming);
+        string? code = _context.Codes.GetValueOrDefault(cell);
+        int turn = _view.TurnNumber;
+        HirePanelModel? hire = _hires.Panel(cell, code, naming);
+        if (!BuildMarkers.IsBuildHex(_context, cell))
+        {
+            ShowHireOnly(cell, hire, at, turn);
+            return;
+        }
+
+        BuildPopupModel? model = BuildPopupModel.Create(_map, _context.State, _context.Viewer, cell, code, naming);
         if (model is null)
         {
             CloseOwn();
             return;
         }
 
-        var popup = new BuildPopup(model);
-        int turn = _view.TurnNumber;
+        bool tabs = hire is { Available: true };
+        var popup = new BuildPopup(model, tabs ? hire : null, tabs ? _hires.Tabs.For(cell) : BuildPopupTab.Build);
+        popup.HireEdit += edit => Send(edit, turn);
+        popup.TabChosen += tab =>
+        {
+            _hires.Tabs.Remember(cell, tab);
+            ShowOne(cell, _at);
+        };
         popup.CloseRequested += CloseOwn;
         popup.AddPressed += () => Send(BuildQueueChange.Add(model), turn);
         popup.ItemChosen += (row, item) => Send(BuildQueueChange.SetItem(model, row, item), turn);
@@ -403,6 +422,29 @@ internal sealed class BuildHost
     /// <param name="cell">The hex.</param>
     private string? SelectionPlaceName(HexCell cell) =>
         _context is null ? null : string.Concat(AgentWars.Presentation.Panels.SelectionPlace.Caption(_context, cell).Select(run => run.Text)) is { Length: > 0 } text ? text : null;
+
+    /// <summary>Opens the popup of a hex that only hires.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hex that the seat cannot build on opens the hire panel alone, with no tabs.</para>
+    /// <para>When to use: When a Hire marker is pressed, and when a view arrives while its popup is open.</para>
+    /// <para>Expected outcome: The popup is open for the hex, or shows the failure note when there is no panel.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    /// <param name="hire">The panel's model, or null.</param>
+    /// <param name="at">Where to open it.</param>
+    /// <param name="turn">The turn of the view.</param>
+    private void ShowHireOnly(HexCell cell, HirePanelModel? hire, Vector2 at, int turn)
+    {
+        var popup = new HirePopup(hire);
+        popup.CloseRequested += CloseOwn;
+        popup.EditMade += edit => Send(edit, turn);
+        _replacing = true;
+        _popups.Open(popup, at, false);
+        _replacing = false;
+        _shown = cell;
+        _many = false;
+    }
 
     /// <summary>Sends an edit to the host.</summary>
     /// <remarks>
@@ -488,7 +530,7 @@ internal sealed class BuildHost
         }
 
         _hidden = hidden;
-        ImmutableArray<BuildMarker> markers = BuildMarkers.Of(_context, _board, _selection.Hexes.ToHashSet(), hidden);
+        ImmutableArray<BuildMarker> markers = BuildMarkers.Of(_context, _board, _selection.Hexes.ToHashSet(), hidden, _hires.Hexes);
         _markers.SetMarkers(markers);
         Covered = new HashSet<HexCell>(markers.Select(marker => marker.Cell));
     }

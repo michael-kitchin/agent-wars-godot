@@ -17,6 +17,9 @@ internal static class BuildPopupParts
     /// <summary>The width of every build popup, in pixels.</summary>
     public const float Width = 200f;
 
+    /// <summary>The width of a popup that has tabs or hires, in pixels.</summary>
+    public const float WideWidth = 280f;
+
     /// <summary>The width of the text inside the frame.</summary>
     public const float InnerWidth = Width - 16f;
 
@@ -28,9 +31,10 @@ internal static class BuildPopupParts
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="popup">The popup.</param>
-    public static void Frame(PanelContainer popup)
+    /// <param name="width">The popup's width.</param>
+    public static void Frame(PanelContainer popup, float width = Width)
     {
-        popup.CustomMinimumSize = new Vector2(Width, 0f);
+        popup.CustomMinimumSize = new Vector2(width, 0f);
         var frame = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 5.6f, ContentMarginBottom = 5.6f, ShadowColor = new Color(0f, 0f, 0f, 0.35f), ShadowSize = 4, ShadowOffset = new Vector2(0f, 2f) };
         frame.SetBorderWidthAll(1);
         frame.SetCornerRadiusAll(2);

@@ -85,7 +85,7 @@ internal sealed partial class BuildMarkerLayer : Control
             _cells[button] = marker.Cell;
             button.Text = marker.Text;
             button.SetTip(marker.Tip);
-            Look(button, marker.Selected);
+            Look(button, marker);
         }
 
         for (int index = markers.Length; index < _pool.Count; index++)
@@ -148,7 +148,7 @@ internal sealed partial class BuildMarkerLayer : Control
                 continue;
             }
 
-            if (marker.Crowded || Lowered)
+            if (marker.Crowded || (Lowered && !marker.IsHire))
             {
                 at += new Vector2(0f, BandShare * Span(marker.Cell, at));
             }
@@ -200,21 +200,25 @@ internal sealed partial class BuildMarkerLayer : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="button">The button.</param>
-    /// <param name="selected">Whether its popup is the open one.</param>
-    private static void Look(Button button, bool selected)
+    /// <param name="marker">The marker: selected ones are brighter and white-edged, and a Hire marker swaps its face and border.</param>
+    private static void Look(Button button, BuildMarker marker)
     {
-        Color face = selected ? new Color("1D8A82") : ChromeTheme.ToColor(ChromeColors.ButtonFace);
-        Color edge = selected ? Colors.White : ChromeTheme.ToColor(ChromeColors.ButtonBorder);
+        Color teal = ChromeTheme.ToColor(ChromeColors.ButtonFace);
+        Color rim = ChromeTheme.ToColor(ChromeColors.ButtonBorder);
+        Color face = marker.Selected ? new Color("1D8A82") : marker.IsHire ? rim : teal;
+        Color edge = marker.Selected ? Colors.White : marker.IsHire ? teal : rim;
         foreach (string state in new[] { "normal", "pressed", "focus", "hover" })
         {
-            Color shown = state == "hover" ? face.Lightened(0.15f) : face;
-            var box = new StyleBoxFlat { BgColor = shown, BorderColor = edge, ContentMarginLeft = 4.5f, ContentMarginRight = 4.5f, ContentMarginTop = 1f, ContentMarginBottom = 1f, ShadowColor = new Color(0f, 0f, 0f, 0.18f), ShadowSize = 2 };
+            bool swapped = marker.IsHire && state is "hover" or "pressed";
+            Color shown = swapped ? teal : state == "hover" ? face.Lightened(0.15f) : face;
+            var box = new StyleBoxFlat { BgColor = shown, BorderColor = swapped ? rim : edge, ContentMarginLeft = 4.5f, ContentMarginRight = 4.5f, ContentMarginTop = 1f, ContentMarginBottom = 1f, ShadowColor = new Color(0f, 0f, 0f, 0.18f), ShadowSize = 2 };
             box.SetBorderWidthAll(1);
             box.SetCornerRadiusAll(2);
             button.AddThemeStyleboxOverride(state, box);
         }
 
-        button.AddThemeColorOverride("font_color", Colors.White);
+        Color text = marker.IsHire ? teal : Colors.White;
+        button.AddThemeColorOverride("font_color", text);
         button.AddThemeColorOverride("font_hover_color", Colors.White);
         button.AddThemeColorOverride("font_pressed_color", Colors.White);
     }

@@ -27,27 +27,80 @@ internal sealed partial class BuildPopup : PanelContainer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="model">The popup's model.</param>
-    public BuildPopup(BuildPopupModel model)
+    /// <param name="hire">The hex's hiring, or null when the popup has no Hire tab.</param>
+    /// <param name="tab">The tab to show when there is a Hire tab.</param>
+    public BuildPopup(BuildPopupModel model, HirePanelModel? hire = null, BuildPopupTab tab = BuildPopupTab.Build)
     {
         ArgumentNullException.ThrowIfNull(model);
         _model = model;
         Name = "BuildPopup";
-        Frame(this);
+        Frame(this, hire is null ? Width : WideWidth);
         var content = new VBoxContainer { Name = "Content" };
         content.AddThemeConstantOverride("separation", 0);
         content.AddChild(CloseRow(() => CloseRequested?.Invoke()));
         content.AddChild(Gap(4f));
-        AddSummary(content);
-        if (model.ShowsQueue)
+        if (hire is not null)
         {
-            AddQueue(content);
+            content.AddChild(TabBar(tab));
+            content.AddChild(Gap(8f));
         }
-        else if (model.Controlled)
+
+        if (hire is not null && tab == BuildPopupTab.Hire)
         {
-            content.AddChild(Note(model.NoBuildReason ?? "This hex cannot build units."));
+            var panel = new HirePanel(hire);
+            panel.EditMade += edit => HireEdit?.Invoke(edit);
+            content.AddChild(panel);
+        }
+        else
+        {
+            AddSummary(content);
+            if (model.ShowsQueue)
+            {
+                AddQueue(content);
+            }
+            else if (model.Controlled)
+            {
+                content.AddChild(Note(model.NoBuildReason ?? "This hex cannot build units."));
+            }
         }
 
         AddChild(content);
+    }
+
+    /// <summary>Raised when a hire order is placed or removed in the Hire tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chrome sends the edit to the host.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised once for each edit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<AgentWars.Core.Edits.SeatEdit>? HireEdit;
+
+    /// <summary>Raised when the other tab is picked.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chrome remembers the tab and draws the popup again.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the tab that was picked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<BuildPopupTab>? TabChosen;
+
+    /// <summary>Makes the Build and Hire tabs.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hex that builds and hires shows one tab at a time.</para>
+    /// <para>When to use: By the constructor.</para>
+    /// <para>Expected outcome: A tab bar with the chosen tab marked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tab">The tab to mark.</param>
+    private PopupTabBar TabBar(BuildPopupTab tab)
+    {
+        var bar = new PopupTabBar();
+        bar.Add("Build", BuildPopupTexts.BuildTab);
+        bar.Add(HireTexts.Hire, BuildPopupTexts.HireTab);
+        bar.Choose((int)tab);
+        bar.Chosen += index => TabChosen?.Invoke((BuildPopupTab)index);
+        return bar;
     }
 
     /// <summary>Raised when the close control is pressed.</summary>

@@ -14,4 +14,5 @@ namespace AgentWars.Presentation.Build;
 /// <param name="Tip">The marker's tip sentence.</param>
 /// <param name="Selected">Whether the hex is in the build selection.</param>
 /// <param name="Crowded">Whether a unit or a port glyph shares the hex, so the marker sits lower.</param>
-public sealed record BuildMarker(HexCell Cell, string Text, string Tip, bool Selected, bool Crowded);
+/// <param name="IsHire">Whether this is the marker of a hex that only hires, drawn with the face and border swapped.</param>
+public sealed record BuildMarker(HexCell Cell, string Text, string Tip, bool Selected, bool Crowded, bool IsHire = false);

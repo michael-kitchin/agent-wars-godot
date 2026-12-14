@@ -93,3 +93,7 @@
 | Complete the plan | Agent (sonnet) | The build popup's hex name shows as text without country flags | The caption runs are joined as plain text in a Godot rich text label |
 | Complete the plan | Agent (sonnet) | The multi-hex popup is written to every hex as one edit each, with the template kept by the client | The host answers each edit on its own, so one refusal leaves the others, and the toast repeats the same sentence |
 | Complete the plan | Agent (sonnet) | A lost hex leaves the build selection and one hex left returns to the single popup | The reference keeps a lost hex's popup open with an error, which helps no one |
+| Complete the plan | Agent (sonnet) | A popup with both tabs remembers its tab for the last opened hex only | The reference resets to Build when another hex opens, and a per-hex memory would show a tab the player left long ago |
+| Complete the plan | Agent (sonnet) | Hire hexes are worked out once per view, from hexes with production, a Neutral unit in sight or an order | Only those can offer a raise or a rehire, so the list is the reference's without evaluating every explored hex |
+| Complete the plan | Agent (sonnet) | HireMessages and the shortage checks are public in Core, and the one-unit shortage moved there from the commander tools | The hire panel and the commander tools must give the same sentences from one place |
+| Complete the plan | Agent (sonnet) | A Hire marker is not lowered while T is held | The reference says holding T does not move an empty hire hex |

@@ -1,24 +1,29 @@
 # Build Popup
 
-The queue of one hex, and the markers that open it.
+The queue of one hex, the hiring of mercenaries on it, and the markers that open them.
 
 ## Purpose
 
-Let a player queue unit production on a hex that they control. Hiring on the same hex comes later, as the Hire tab of the reference's popup.
+Let a player queue unit production on a hex that they control, and raise or rehire mercenaries on any hex where hiring is open. A hex that can do both has one popup with the tabs Build and Hire.
 
 ## Availability
 
 Build markers show in planning on each hex that the seat controls, has explored and that has production. They appear once the camera is at least one zoom level closer than the opening view, which is half the opening distance (about five wheel steps), and they hide again when it moves away. They hide while a fight's dice chips show. During playback they stay, and clicks on them and edits in an open popup are ignored. An observer and a knocked-out seat have none. A marker replaces the production text of its hex.
 
+A Hire marker shows on each explored hex that the seat cannot build on but where hiring is open: nothing blocks it, and the hex can raise a unit or holds a Neutral unit in sight, or the seat already has an order there. A hex that the seat can build on and hire from keeps its Build marker, whose tip says so.
+
 The popup closes on its close control, on Escape, on a press outside it and outside a marker, when the stack callout opens, when the hex is lost and when the seat can no longer play. A second press on the open hex's marker closes it too.
 
 ## Information Displayed
 
-- A marker is a small teal button of 10 px bold text with the hex's production text, such as `⚒14 / 5t`. It sits at the hex's center, or lower on a hex with a unit or a port glyph or while T is held. The open popup's marker is brighter with a white edge. Its tip is "Build Units".
+- A marker is a small teal button of 10 px bold text with the hex's production text, such as `⚒14 / 5t`. It sits at the hex's center, or lower on a hex with a unit or a port glyph or while T is held. The open popup's marker is brighter with a white edge. Its tip is "Build Units", or "Build/Hire Units" on a hex that can also hire.
+- A Hire marker has the same shape with its face and border swapped (light face, teal text), so it reads apart from a Build marker, and its text is the production points of the hex. Its tip is "Hire Units". It sits lower on a hex with a unit or a glyph, and T does not move it. A press selects no hex, so it has no brighter state.
 - The popup is 200 px wide: a close control, the hex's code and name, the tech tier with its icon when the match awards one, `Production (Build):` with the hex's points and "/ turn" (or "(none)"), and `Queue:` with the cost of the whole queue and the turns to finish it ("(none)" when empty, "?" when it can never finish).
 - A paused queue says why in one muted line: `Queue paused: occupying units or fortifications required, every city cell fortified, and unit cap reached.`, with only the reasons that apply.
 - Under the title Build Queue, an add control, one row for each entry (a type list, a count of 1 to 99, a remove control) and Keep building. A row whose type the hex can no longer build keeps that type first in its list. A hex that cannot build shows its reason, and a hex that the seat does not control shows the summary only.
 - Every control has the reference's tip, and a type list adds the sentence of the chosen item.
+- A popup with the Hire tab, and the hire popup, are 280 px wide. The tabs are Build and Hire, and a hex starts on Build again when another hex was opened in between.
+- The hire panel shows the hex's code and name, the tech tier, `Production (Hire):` with the production not yet ordered (only while something can be raised), a muted red sentence when credits or capacity ran out (`All credits allocated.`, `All production capacity allocated.` or both), and the reason when hiring is shut here (another side's home, not explored). It lists the types that fit, each as `Infantry (⚒60 + ¤5/turn)`, with a count and a Hire button. A section Neutral Units lists the Neutral units in sight that can be rehired, each with its price and a Hire button. A section Hire Queue lists the seat's orders on this hex, such as `2 Infantry (⚒60 + ¤5/turn)`, each with a remove button. The credits are those left after the orders already placed.
 
 ## Inputs and Responses
 
@@ -26,6 +31,8 @@ The popup closes on its close control, on Escape, on a press outside it and outs
 - Add appends a row of the first item the hex can build, with a count of 1. A type or count change replaces that row, and remove drops it. The count is sent when Enter is pressed or the field loses focus, and it is corrected to 1 to 99 first.
 - Each change is a whole new queue sent to the host at once, outside the drafts. The host's answer draws the popup again in place, and a refusal shows as the toast of any other edit.
 - Keep building sends its own edit. It cannot be ticked while the queue is empty.
+- A press on a Hire button sends one order, a raise or a rehire, and a raise that does not fit the credits or the capacity shows its shortage under the type list without a request (`Not enough credits.`, `Not enough production capacity.` or both). A remove button on an order sends its removal, and the host gives the credits back. Shift on a Hire marker acts as a plain click, since several hexes do not hire together.
+- The hire orders are read through the seat's own view, so a unit or a fortification the seat cannot see changes nothing in the panel.
 
 ## States
 
@@ -55,7 +62,8 @@ Strategic only.
 - **The country flags** of the hex name show as text without flags.
 - **The marker is a Godot control** that follows its hex on the screen, so it reads at every camera angle. The reference's is a page button.
 - **No move up or move down.** The reference's popup has none either.
-- **Hiring** is not in the popup yet.
+- **The Hire marker** swaps the face and border as the reference's does. T does not lower it, as in the reference.
+- **The tab choice** is remembered for the last hex that was opened only, as in the reference.
 
 ## Open Questions
 
