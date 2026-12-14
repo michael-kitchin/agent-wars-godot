@@ -126,7 +126,7 @@ public sealed class SightMeshTests
     /// <remarks>
     /// <para>Purpose: The style numbers of an ongoing line and of a new contact.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The first vertex has the start opacity and the last the end opacity. The casing is white with 0.8 of it.</para>
+    /// <para>Expected outcome: The first vertex of the core has the start opacity and the last the end opacity, both lifted for the lit map. The casing is white with 0.8 of the reference's opacity.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -136,8 +136,8 @@ public sealed class SightMeshTests
         SightPart color = geometry.Parts.Single(part => !part.IsCasing);
         SightPart casing = geometry.Parts.Single(part => part.IsCasing);
         int last = (color.Colors.Length / 4) - 1;
-        Assert.Equal(SightLines.NewContact.StartOpacity, color.Colors[3], 3);
-        Assert.Equal(SightLines.NewContact.EndOpacity, color.Colors[(last * 4) + 3], 3);
+        Assert.Equal(SightLines.LitCoreOpacity(SightLines.NewContact.StartOpacity), color.Colors[3], 3);
+        Assert.Equal(SightLines.LitCoreOpacity(SightLines.NewContact.EndOpacity), color.Colors[(last * 4) + 3], 3);
         Assert.Equal(SightLines.CasingAlpha * SightLines.NewContact.StartOpacity, casing.Colors[3], 3);
         Assert.Equal([1f, 1f, 1f], casing.Colors.Take(3));
     }

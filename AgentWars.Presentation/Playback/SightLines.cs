@@ -89,6 +89,16 @@ public sealed class SightLines
     /// </remarks>
     public const double CasingAlpha = 0.8;
 
+    /// <summary>Lifts the opacity of a line's colored core for the lit map.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's core runs from 0.45 to 0.05 over a white casing on a pale flat map, and on the lit, colorful relief that leaves the lines gray. A floor keeps each seat's color readable all along the line, and a new contact still reads stronger than an ongoing line.</para>
+    /// <para>When to use: For the colored core only, never for the casing, which keeps the reference's numbers.</para>
+    /// <para>Expected outcome: 0.55 plus 0.45 of the reference's opacity, so 0 to 1 becomes 0.55 to 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="opacity">The reference's opacity at one point of the line.</param>
+    public static double LitCoreOpacity(double opacity) => 0.55 + (0.45 * opacity);
+
     /// <summary>Creates the lines of a turn.</summary>
     /// <remarks>
     /// <para>Purpose: Orders the lines and picks the rings once.</para>

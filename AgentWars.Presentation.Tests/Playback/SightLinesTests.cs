@@ -105,6 +105,21 @@ public sealed class SightLinesTests
         Assert.Equal(SeatPalettes.Of(new SeatId(3)).Map, SightLines.ColorOf(Beam(3, A, B, true)));
     }
 
+    /// <summary>The lit map lifts the core's opacity and keeps the order of the two kinds.</summary>
+    /// <remarks>
+    /// <para>Purpose: The core must stay readable along the whole line on the lit relief, and a new contact must still read stronger than an ongoing line.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: A floor of 0.55, a ceiling of 1, and every ongoing value under the matching new-contact value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheLitCoreKeepsAFloorAndTheOrderOfTheKinds()
+    {
+        Assert.Equal((0.55, 1.0), (SightLines.LitCoreOpacity(0), SightLines.LitCoreOpacity(1)));
+        Assert.True(SightLines.LitCoreOpacity(SightLines.Ongoing.EndOpacity) >= 0.55);
+        Assert.True(SightLines.LitCoreOpacity(SightLines.Ongoing.StartOpacity) < SightLines.LitCoreOpacity(SightLines.NewContact.StartOpacity));
+    }
+
     /// <summary>Extras with no lists are harmless.</summary>
     /// <remarks>
     /// <para>Purpose: A record built with unset lists must not break the timeline.</para>

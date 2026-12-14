@@ -70,6 +70,7 @@ None. A recording holds no human seat that plays. The view of every side is show
 - **Follow units' border.** The toggle has a top accent edge and its own box, because the lit 3D map needs the buttons to show their state against terrain.
 - **The grip.** The panel can be moved, which keeps it clear of the units that Follow units frames.
 - **Lit-map changes.** The sight lines are ribbons on the relief with a white casing, and the rings are flat discs on the ground, because the reference's flat overlay cannot lie on raised terrain.
+- **Stronger line cores.** The reference's colored core runs from 0.45 to 0.05 opacity over a white casing, which is clear on its pale flat map. On the lit, colorful relief that left every seat's line gray-pink, so the core's opacity is lifted to 0.55 plus 0.45 of the reference's value (a floor of 0.55, and a new contact still reads stronger than an ongoing line). The casing, the widths and the rings keep the reference's numbers.
 - **No zoom hides the sight lines.** The reference hides them with the units at far zoom. The port has no zoom that hides units, so they are drawn at every zoom.
 
 ## Open Questions

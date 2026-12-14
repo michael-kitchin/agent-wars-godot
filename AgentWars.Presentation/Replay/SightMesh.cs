@@ -287,6 +287,11 @@ public static class SightMesh
                 double length = Math.Sqrt((dx * dx) + (dz * dz));
                 (dx, dz) = length < 1e-9 ? (1.0, 0.0) : (dx / length, dz / length);
                 double opacity = (style.StartOpacity + ((style.EndOpacity - style.StartOpacity) * share)) * alphaScale;
+                if (!IsCasing)
+                {
+                    opacity = SightLines.LitCoreOpacity(opacity);
+                }
+
                 for (int side = 0; side < 2; side++)
                 {
                     double sign = side == 0 ? -1.0 : 1.0;
