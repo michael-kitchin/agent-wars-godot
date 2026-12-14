@@ -1,6 +1,8 @@
 using System.Text.Json;
 using AgentWars.Core.Briefings;
+using AgentWars.Core.Consultations;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Memories;
 using AgentWars.Core.Replies;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Support;
@@ -67,6 +69,25 @@ internal sealed class ReplyFixture
     /// </remarks>
     public string UnusedCode() =>
         (from first in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" from second in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" select $"{first}{second}").First(code => !Codes.IsValid(code));
+
+    /// <summary>Opens a workspace on the fixture's match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tests that apply what a reply said need somewhere to apply it.</para>
+    /// <para>When to use: At the start of such a test.</para>
+    /// <para>Expected outcome: A new workspace for the first seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ConsultWorkspace Workspace() => new(View.Map, View.State, View.Seat);
+
+    /// <summary>Gives the memory the seat holds in a workspace.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads back what was stored.</para>
+    /// <para>When to use: After applying.</para>
+    /// <para>Expected outcome: The seat's memory.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The workspace.</param>
+    public CommanderMemory MemoryIn(ConsultWorkspace workspace) => workspace.State.Seats.First(seat => seat.Id == View.Seat).Memory;
 
     /// <summary>Gives the context for a reply.</summary>
     /// <remarks>
