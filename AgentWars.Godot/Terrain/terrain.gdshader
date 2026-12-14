@@ -232,15 +232,13 @@ void fragment() {
 	}
 
 	// The middle of the dashed home line lies 1.5 border widths inside the edge of the hex. The line is 0.6 of the
-	// border's width, with a faint white casing of 0.4 px on its two long sides so that a dark seat color shows on the
-	// sea and on dark ground.
+	// border's width and has no casing: one thinner than a pixel broke up into specks on the sea.
 	// The distance to the border comes from the filtered distance texture while it reaches far enough from the border (it
 	// stops at 8 texels), and otherwise from looking along eight or twelve screen directions, which costs more, so only a home hex pays for it.
 	// The dashes are spaced by the angle of the pixel around the middle of the hex: the outline is cut into a whole
 	// number of periods of about 5.5 line widths, 3.8 on and 1.7 off. They do not move when the camera does, and the
 	// direction of the edge is not needed, so they stay even where the distance texture is rough.
 	float dash_core = 0.0;
-	float dash_case = 0.0;
 	if (texelFetch(cell_colors, ivec2(number, 2), 0).a > 0.5) {
 		float line_width = border_px * 0.6;
 		float centre = border_px * 1.5;
@@ -257,14 +255,9 @@ void fragment() {
 		float phase = fract(atan(from_middle.y, from_middle.x) / 6.2831853 + 0.5) * dashes;
 		phase = fract(phase) * period;
 		float on_length = period * 3.8 / 5.5;
-		float casing = 0.0;
 		float across_core = 1.0 - smoothstep(line_width * 0.5 - 0.35, line_width * 0.5 + 0.35, abs(depth - centre));
-		float across_case = 1.0 - smoothstep(line_width * 0.5 + 0.4 - 0.3, line_width * 0.5 + 0.4 + 0.3, abs(depth - centre));
-		float shifted = mod(phase + casing, period) - casing;
-		float along_core = smoothstep(-0.35, 0.35, shifted) * (1.0 - smoothstep(on_length - 0.35, on_length + 0.35, shifted));
-		float along_case = smoothstep(-casing - 0.35, -casing + 0.35, shifted) * (1.0 - smoothstep(on_length + casing - 0.35, on_length + casing + 0.35, shifted));
+		float along_core = smoothstep(-0.35, 0.35, phase) * (1.0 - smoothstep(on_length - 0.35, on_length + 0.35, phase));
 		dash_core = across_core * along_core;
-		dash_case = across_case * along_case;
 	}
 
 	vec3 ground = texelFetch(cell_colors, ivec2(number, 0), 0).rgb;
@@ -273,7 +266,7 @@ void fragment() {
 	vec4 flags = texelFetch(cell_flags, ivec2(number, 0), 0);
 
 	// Order: ground or water, the thin hex edge, the territory border, the home line, then the selection.
-	// An unexplored cell, and the ground off the map, has a neutral land and a medium sea, as the reference's base map shows.
+	// An unexplored cell, and the ground off the map, has a neutral land and a sea lighter than the explored one, as the reference's base map shows.
 	float neutral = max(flags.r, 1.0 - flags.b);
 	vec3 sea = mix(explored_sea, unexplored_sea, neutral);
 	vec3 color = mix(ground, sea, water);
@@ -287,11 +280,7 @@ void fragment() {
 	float border_alpha = side.a * border_band * 0.85;
 	mark = side.rgb * border_alpha;
 	mark_alpha = border_alpha;
-	// The dash is the home seat's own color inside the faint casing, so it shows over terrain, over pale ground and over
-	// both seas.
-	float case_alpha = home.a * dash_case * side.a * 0.25;
-	mark = vec3(1.0) * case_alpha + mark * (1.0 - case_alpha);
-	mark_alpha = case_alpha + mark_alpha * (1.0 - case_alpha);
+	// The dash is the home seat's own color.
 	float core_alpha = home.a * dash_core * side.a;
 	mark = home.rgb * core_alpha + mark * (1.0 - core_alpha);
 	mark_alpha = core_alpha + mark_alpha * (1.0 - core_alpha);
