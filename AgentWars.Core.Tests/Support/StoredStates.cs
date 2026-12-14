@@ -137,6 +137,7 @@ public static class StoredStates
             Units = [.. units],
             TurnNumber = 12,
             Phase = MatchPhase.Resolving,
+            Diplomacy = MatchDiplomacy.Empty with { LimitNotes = [new AgreementLimitNote(new SeatId(3), 10, [new NotRecordedAgreement(NotRecordedCause.OverLimit, AgreementKind.CeasefireInPlace, new SeatId(5), 2)])] },
             Control = state.Control.SetItem(land[0], Owner.Neutral).SetItem(land[1], Owner.Of(new SeatId(2))).Remove(land[2]),
             Production = state.Production
                 .SetItem(land[0], new HexProduction([new QueueEntry(QueueItem.Infantry, 2), new QueueEntry(QueueItem.Fortification, 1), new QueueEntry(QueueItem.Credits, 4)], 5, QueueItem.Armor))
@@ -348,6 +349,45 @@ public static class StoredStates
             new SideStance(new SeatId(2), new SeatId(1), Stance.Wary, "They massed on the border.", 3) { Trust = 1, Threat = 3 },
             new SideStance(new SeatId(2), new SeatId(4), Stance.Friendly, "A steady partner.", 12) { Trust = 4 },
             new SideStance(new SeatId(6), new SeatId(3), Stance.Hostile, "They crossed the line.", 30),
+        ],
+        Agreements =
+        [
+            new SideAgreement(1, new SeatId(2), new SeatId(1), AgreementKind.NoEntryZone, 2, 7)
+            {
+                Terms = "Keep out of the pass.",
+                Zone = [HexCell.Parse("8140fffffffffff"), HexCell.Parse("813d7ffffffffff")],
+                Status = AgreementStatus.Active,
+                Intent = AgreementIntent.PlanToBreak,
+                Reason = "It suits us.",
+                UpdatedTurn = 4,
+                Decision = AgreementDecision.Break,
+                DecisionReason = string.Empty,
+                DecisionTurn = 4,
+            },
+            new SideAgreement(2, new SeatId(1), new SeatId(4), AgreementKind.JointAction, 3, 9)
+            {
+                Terms = "Strike together.",
+                Against = new SeatId(3),
+                Status = AgreementStatus.BrokenByThem,
+                Intent = AgreementIntent.Opportunistic,
+                Reason = "They left.",
+                UpdatedTurn = 8,
+                Decision = AgreementDecision.Keep,
+                DecisionReason = "Still useful.",
+                DecisionTurn = 5,
+            },
+            new SideAgreement(3, new SeatId(1), new SeatId(2), AgreementKind.NonAggression, 6, 6)
+            {
+                Terms = "No strikes.",
+                Status = AgreementStatus.Proposed,
+                Intent = AgreementIntent.Keep,
+                Reason = "Quiet.",
+                UpdatedTurn = 6,
+            },
+        ],
+        LimitNotes =
+        [
+            new AgreementLimitNote(new SeatId(2), 2, [new NotRecordedAgreement(NotRecordedCause.KindUnavailable, AgreementKind.InformationSharing, new SeatId(3), 0), new NotRecordedAgreement(NotRecordedCause.OverLimit, AgreementKind.NonAggression, new SeatId(1), 1)]),
         ],
     };
 

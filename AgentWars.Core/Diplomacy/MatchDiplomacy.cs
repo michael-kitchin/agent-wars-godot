@@ -46,4 +46,22 @@ public sealed record MatchDiplomacy
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<SideStance> Stances { get; init; } = [];
+
+    /// <summary>The agreements that commanders recorded.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the rows of <c>side_agreements</c>, in the order they were recorded.</para>
+    /// <para>When to use: Read by the ledger, the prompts and the limits.</para>
+    /// <para>Expected outcome: Empty at the start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<SideAgreement> Agreements { get; init; } = [];
+
+    /// <summary>What each commander was last told about entries it could not record.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the <c>side_agreement_limit_note_*</c> rows of <c>game_config</c>, at most one for each seat.</para>
+    /// <para>When to use: Read by the next prompt of the seat, which shows the note once.</para>
+    /// <para>Expected outcome: Empty at the start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<AgreementLimitNote> LimitNotes { get; init; } = [];
 }

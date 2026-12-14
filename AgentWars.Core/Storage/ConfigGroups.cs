@@ -30,5 +30,6 @@ internal static class ConfigGroups
         new TurnReportConfig(),
         new CommanderConfig(),
         new DiplomacyConfig(),
+        new AgreementLimitNoteConfig(),
     ];
 }
