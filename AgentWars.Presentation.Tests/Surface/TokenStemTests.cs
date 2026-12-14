@@ -1,0 +1,99 @@
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
+using AgentWars.Presentation.Surface;
+
+namespace AgentWars.Presentation.Tests.Surface;
+
+/// <summary>Tests where the stem of a coin stands.</summary>
+/// <remarks>
+/// <para>Purpose: The stem's foot must lie in the coin's own hex and on the drawn ground, at every camera turn and both reliefs, on every hex of both maps.</para>
+/// <para>When to use: Runs with the presentation tests.</para>
+/// <para>Expected outcome: All tests pass.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+[Collection(LoadedMapsGroup.Name)]
+public sealed class TokenStemTests
+{
+    /// <summary>The loaded maps.</summary>
+    private readonly MapFixture _maps;
+
+    /// <summary>Creates the tests with the shared maps.</summary>
+    /// <remarks>
+    /// <para>Purpose: Loading a map is slow, so the tests share it.</para>
+    /// <para>When to use: By the test runner.</para>
+    /// <para>Expected outcome: A test object.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="maps">The shared maps.</param>
+    public TokenStemTests(MapFixture maps) => _maps = maps;
+
+    /// <summary>The foot lies in the coin's own hex and on the ground, and the stem is not too short.</summary>
+    /// <remarks>
+    /// <para>Purpose: A stem that lands in the next hex would suggest the unit is there. Hexes beyond 84 degrees of latitude are left out, as <see cref="TokenVisibilityTests"/> does.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No failures over every hex at 12 rotations and both reliefs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="mapId">The map.</param>
+    [Theory]
+    [InlineData("western_europe")]
+    [InlineData("global")]
+    public void TheFootLiesInTheCoinsHexOnTheGround(string mapId)
+    {
+        GameMap map = _maps.Map(mapId);
+        MapSurface surface = _maps.MillerSurface(mapId);
+        var baseGround = new DrawnGround(surface, 1.0);
+        int resolution = map.Profile.Resolutions.Strategic;
+        List<string> failures = [];
+        foreach (ReliefExaggeration setting in new[] { ReliefExaggeration.Default, ReliefExaggeration.High })
+        {
+            DrawnGround ground = baseGround.WithExaggeration(ExaggerationTable.Factor(setting, resolution, battle: false));
+            foreach (HexCell cell in surface.Cells)
+            {
+                LatLng center = HexGrid.Center(cell);
+                if (Math.Abs(center.Latitude) > 84.0)
+                {
+                    continue;
+                }
+
+                WorldPoint at = surface.Frame.WorldAt(center);
+                for (int turn = 0; turn < 12; turn++)
+                {
+                    TokenStemPlace stem = TokenStem.Of(ground, at.X, at.Z, turn * 30.0);
+                    HexCell under = HexGrid.CellAt(surface.Frame.LatLngAtWorld(stem.X, stem.Z), resolution);
+                    string problem = under != cell ? "the foot is in another hex"
+                        : Math.Abs(stem.FootHeight - ground.HeightAt(stem.X, stem.Z)) > 1e-9 ? "the foot is off the ground"
+                        : stem.Length < TokenStem.MinLength - 1e-9 ? "the stem is too short"
+                        : string.Empty;
+                    if (problem.Length > 0)
+                    {
+                        failures.Add($"{cell} {setting} turn {turn * 30}: {problem}");
+                    }
+                }
+            }
+        }
+
+        Assert.Empty(failures.Take(10));
+    }
+
+    /// <summary>The stem stands toward the camera and below the coin.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks the geometry on flat ground at a camera looking north (rotation 0), where toward the camera is south (+Z).</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: A foot 2.4 units south of the coin, and a top 1.68 below the coin's middle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheStemStandsTowardTheCameraBelowTheCoin()
+    {
+        var ground = new DrawnGround(_maps.MillerSurface("western_europe"), 0.0);
+        TokenStemPlace north = TokenStem.Of(ground, 0.0, 0.0, 0.0);
+        Assert.Equal(0.0, north.X, 6);
+        Assert.Equal(2.4, north.Z, 6);
+        double middle = TokenPlacement.UndersideHeight(ground, 0.0, 0.0) + (0.35 / 2.0 * (3.0 / 1.6));
+        Assert.Equal(Math.Max(middle - (0.56 * 3.0), north.FootHeight + 0.1), north.TopHeight, 6);
+        TokenStemPlace east = TokenStem.Of(ground, 0.0, 0.0, 90.0);
+        Assert.Equal(2.4, east.X, 6);
+        Assert.Equal(0.0, east.Z, 6);
+    }
+}

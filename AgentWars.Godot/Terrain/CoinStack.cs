@@ -56,6 +56,15 @@ internal sealed class CoinStack
     /// <summary>The coin parts.</summary>
     private readonly List<(MeshInstance3D Body, MeshInstance3D Rim)> _coins = [];
 
+    /// <summary>The visible edge of each coin, which turns and moves with it.</summary>
+    private readonly List<MeshInstance3D> _edges = [];
+
+    /// <summary>The stem from the lowest coin's lower rim to the ground.</summary>
+    private MeshInstance3D Stem { get; }
+
+    /// <summary>The flat disk at the stem's foot.</summary>
+    private MeshInstance3D Foot { get; }
+
     /// <summary>The symbol on the face of the top coin.</summary>
     private MeshInstance3D Symbol { get; }
 
@@ -97,10 +106,18 @@ internal sealed class CoinStack
                 Position = new Vector3(index * PileDx, (index * PileStep) + Thickness, index * PileDz),
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
+            var edge = new MeshInstance3D { Mesh = kit.Edge, Position = body.Position, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             Root.AddChild(body);
             Root.AddChild(rim);
+            Root.AddChild(edge);
             _coins.Add((body, rim));
+            _edges.Add(edge);
         }
+
+        Stem = new MeshInstance3D { Mesh = kit.Stem, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        Foot = new MeshInstance3D { Mesh = kit.Foot, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        Root.AddChild(Stem);
+        Root.AddChild(Foot);
 
         Symbol = new MeshInstance3D { Mesh = kit.Symbol, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         Root.AddChild(Symbol);
@@ -153,6 +170,11 @@ internal sealed class CoinStack
             rim.Rotation = rotation;
         }
 
+        foreach (MeshInstance3D edge in _edges)
+        {
+            edge.Rotation = rotation;
+        }
+
         Symbol.Rotation = rotation;
         Layout();
     }
@@ -183,6 +205,7 @@ internal sealed class CoinStack
         {
             _coins[index].Body.Position = Screen(index * PileDx, (index * PileStep) + (Thickness / 2f), index * PileDz);
             _coins[index].Rim.Position = Screen(index * PileDx, (index * PileStep) + Thickness, index * PileDz);
+            _edges[index].Position = _coins[index].Body.Position;
         }
 
         PlaceSymbol();
@@ -224,6 +247,26 @@ internal sealed class CoinStack
         Vector3 center = Screen(top * PileDx, (top * PileStep) + (Thickness / 2f), top * PileDz);
         Vector3 normal = Basis.FromEuler(_rotation) * Vector3.Up;
         Symbol.Position = center + (normal * ((Thickness / 2f) + 0.03f));
+    }
+
+    /// <summary>Puts the stem and its foot at a place.</summary>
+    /// <remarks>
+    /// <para>Purpose: The stem goes from the coin's lower rim straight down to the ground at its own point, which is toward the camera from the hex's middle, so it must follow the camera's turn, the relief and a moving coin. The root's height and place must already be set.</para>
+    /// <para>When to use: After the stack is placed on the ground and whenever the camera turns.</para>
+    /// <para>Expected outcome: The stem spans the place's top and foot, and the disk lies on the ground at its foot.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="place">Where the stem stands.</param>
+    public void PlaceStem(TokenStemPlace place)
+    {
+        float rootY = Root.Position.Y;
+        float x = (float)(place.X - X) / CoinScale;
+        float z = (float)(place.Z - Z) / CoinScale;
+        float length = (float)place.Length / CoinScale;
+        float footY = ((float)place.FootHeight - rootY) / CoinScale;
+        Stem.Position = new Vector3(x, footY + (length / 2f), z);
+        Stem.Scale = new Vector3(1f, length, 1f);
+        Foot.Position = new Vector3(x, footY + 0.05f / CoinScale, z);
     }
 
     /// <summary>The hex that the stack stands in.</summary>
@@ -276,10 +319,13 @@ internal sealed class CoinStack
         for (int index = 0; index < MaxCoins; index++)
         {
             (MeshInstance3D coinBody, MeshInstance3D coinRim) = _coins[index];
-            coinBody.Visible = coinRim.Visible = index < coins;
+            coinBody.Visible = coinRim.Visible = _edges[index].Visible = index < coins;
             coinBody.MaterialOverride = kit.BodyOf(body, alpha);
             coinRim.MaterialOverride = kit.RimOf(rim, alpha);
+            _edges[index].MaterialOverride = kit.EdgeOf(body, alpha);
         }
+
+        Stem.MaterialOverride = Foot.MaterialOverride = kit.StemOf(body, alpha);
 
         float top = ((coins - 1) * PileStep) + Thickness + 0.02f;
         _coinCount = coins;

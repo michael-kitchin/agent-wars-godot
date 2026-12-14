@@ -41,7 +41,7 @@ The middle of the dashed line lies 1.5 border widths inside the edge of the hex.
 
 ### Units
 
-Each unit is a coin in its seat's map color, with a white rim and a white type symbol. Neutral's coins are `#141414` with a `#D9D9D9` rim and symbol. Coins face the camera, hover above the ground and cast a shadow on it.
+Each unit is a coin in its seat's map color, with a white rim and a white type symbol. Neutral's coins are `#141414` with a `#D9D9D9` rim and symbol. Coins face the camera, hover above the ground and cast a shadow on it. Each coin has a shaded edge that shows as a crescent below it, and a pile has one stem from the coin's lower rim down to the ground at that point, with a small disk at its foot, so that a hovering coin is not taken for one on the hex behind it. The stem is the coin's color darkened by 45%, and it fades with the coin and with a last-seen marker.
 
 - **A pile.** A hex with two or more units shows two overlapping coins, however many units there are. The second coin is a third of a coin's radius to the right of the first and a sixth above it, the reference's 6 and 3 px on the screen, and the second coin and the count keep those places when the camera turns. A bold black number with a white halo at the upper right counts the units that this seat can see in the hex.
 - **The symbol.** A pile shows the symbol of its top unit. A pile of two or more unit types shows the reference's mixed symbol at half size. A pile of two or more owners is gray (`#b0b0b0`) with a `#222222` symbol.
@@ -140,6 +140,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **Anchors have a pale outline inside a thin dark rim.** The reference's dark outline alone vanished on the dark sea.
 - **Unexplored hexes have a light gray edge.** A dark edge vanished on pale land under the lighting.
 - **Land inside a hex of the Water class** has its own color. The sea is drawn from the elevation data, which has land in some of those hexes, and the Water class's blue made Antarctica look like sea. Equatorward of 58 degrees that land takes the Coastal color (`#A3BB86`), and poleward of it a pale gray-blue (`#A9BCCD`).
+- **Coins are solid and have a stem.** The reference's marker is a flat circle. Here the coin has a shaded edge and a stem to the ground, because a coin that hovers over a tilted map would otherwise look like it stands on the hex behind it. This is a decision of the visual pass.
 - **Coins face the camera.** They are tipped by the camera's tilt, so they read as round disks. A coin is 0.6 of a hex wide and grows with the zoom, with its rim, count and `¤`, where the reference's marker is 36 px at every zoom.
 - **The gold ring lies on the ground,** because a coin hovers above it and has a rim of its own.
 - **The selected hex's outline** follows the border on both sides of it and is wider than the reference's.
@@ -153,7 +154,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 ### Not Built Yet
 
-- With the short visual pass (G7.4), which the preview requires: the coins' visible, shaded edge and their stem down to the hex ([../ux-specification.md](../ux-specification.md), Map Look), place and city names, the coastline, national and state borders, roads and railways.
+- With the short visual pass (G7.4), which the preview requires: place and city names, the coastline, national and state borders, roads and railways.
 - With the console and panels work (G4.2): the map preview behind the new-game panel, production labels, weather and tech icons, the T inspection key, the legend, the build markers and the hex tooltips.
 - With the battle milestone (G5): tactical entry markers and the battle map of a match.
 - The terrain hints other than trees.

@@ -196,7 +196,7 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 
 Two or more units in a hex show as two overlapping coins with the top unit's symbol and a count. A gold ring marks a selected stack on the ground below it. The details are in [ux/map-surface.md](ux/map-surface.md), Units.
 
-The short visual pass (G7.4) makes the coins solid pieces: a visible edge with shading, and a short stem from the coin down to the ground of its hex, so that a hovering coin can't be taken for one on the hex behind it. A pile has one stem. Neither is built yet.
+The short visual pass (G7.4) makes the coins solid pieces: a visible edge with shading, and a short stem from the coin down to the ground of its hex, so that a hovering coin can't be taken for one on the hex behind it. A pile has one stem. Both are built: the edge is a crescent below the coin and the stem starts at the coin's lower rim, with a small disk at its foot. A coin hovers 3.3 units above the ground, up from 1.7, so that the stem has room.
 
 Nothing on the map relies on relief or hints alone. The terrain legend and the hex tooltip still name the terrain.
 
