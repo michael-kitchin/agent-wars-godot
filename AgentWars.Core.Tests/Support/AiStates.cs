@@ -81,7 +81,7 @@ internal static class AiStates
         state = WithFeatures(map, state, tables);
         state = WithProduction(state, tables);
         state = state with { StandingOrders = StandingOrdersOf(map, state, names, tables.Of("standing_orders")) };
-        return AiMemoryStates.With(map, OwnerIntel(state, names, tables), names, tables);
+        return AiDiplomacyStates.With(map, AiMemoryStates.With(map, OwnerIntel(state, names, tables), names, tables), names, tables);
     }
 
     /// <summary>Reads a text column.</summary>
