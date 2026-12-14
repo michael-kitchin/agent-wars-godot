@@ -80,9 +80,9 @@ internal static class StandingOrderRows
         string? refusal = null;
         workspace.TryApply(state =>
         {
-            StateChange change = StandingOrderAssignment.Assign(workspace.Map, state, Owner.Of(workspace.Seat), request);
+            StateChange change = StandingOrderAssignment.Assign(workspace.Map, PlanState.Over(state, workspace), Owner.Of(workspace.Seat), request);
             refusal = change.Refusal;
-            return probeOnly || change.State is null ? state : change.State;
+            return probeOnly || change.State is null ? state : state with { StandingOrders = change.State.StandingOrders };
         });
         return refusal;
     }
