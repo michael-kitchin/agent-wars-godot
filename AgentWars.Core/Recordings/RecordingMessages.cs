@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 namespace AgentWars.Core.Recordings;
 
 /// <summary>The sentences that tell a player why a recording was refused.</summary>
@@ -31,4 +33,65 @@ public static class RecordingMessages
         RecordingProblem.MapDiffers => "This recording does not fit the installed map.",
         _ => "This recording is damaged and cannot be watched.",
     };
+
+    /// <summary>Gets the port's own names of the maps.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names a map in a sentence without reading any name from the file.</para>
+    /// <para>When to use: By <see cref="MapNotInstalled"/> and <see cref="MapDiffers"/>.</para>
+    /// <para>Expected outcome: A name for each of the 24 IDs of the map catalog.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static FrozenDictionary<string, string> MapNames { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["global"] = "Global",
+        ["western_europe"] = "Western Europe",
+        ["southern_europe"] = "Southern Europe",
+        ["northern_europe"] = "Northern Europe",
+        ["eastern_europe"] = "Eastern Europe",
+        ["northern_america"] = "Northern America",
+        ["central_america"] = "Central America",
+        ["caribbean"] = "Caribbean",
+        ["south_america"] = "South America",
+        ["maghreb"] = "Maghreb",
+        ["libya_egypt_sudan"] = "Libya, Egypt, and Sudan",
+        ["west_africa_coast"] = "West Africa Coast",
+        ["middle_africa_north"] = "Middle Africa North",
+        ["middle_africa_south"] = "Middle Africa South",
+        ["horn_and_great_lakes"] = "Horn and Great Lakes",
+        ["southern_east_africa"] = "Southern East Africa",
+        ["southern_africa"] = "Southern Africa",
+        ["western_asia_north"] = "Western Asia North",
+        ["central_asia"] = "Central Asia",
+        ["southern_asia_west"] = "Southern Asia West",
+        ["southern_asia_east"] = "Southern Asia East",
+        ["eastern_asia"] = "Eastern Asia",
+        ["south_eastern_asia"] = "South-Eastern Asia",
+        ["australia_new_zealand"] = "Australia and New Zealand",
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>Makes the sentence for a map that is not installed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the map by the port's name for it, and says nothing about a map that the port does not know.</para>
+    /// <para>When to use: By the client, when the recording's map is not among the installed ones.</para>
+    /// <para>Expected outcome: A sentence with the map's name, or the one for an unknown map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="mapId">The map ID of the file, which is never shown.</param>
+    public static string MapNotInstalled(string? mapId) =>
+        mapId is not null && MapNames.TryGetValue(mapId, out string? name)
+            ? $"This recording needs the map {name}, which is not installed."
+            : For(RecordingProblem.MapNotInstalled);
+
+    /// <summary>Makes the sentence for a map that the recording does not fit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the installed map.</para>
+    /// <para>When to use: When a hex, a unit or a home of the recording is not on the loaded map.</para>
+    /// <para>Expected outcome: A sentence with the map's name, or the plain one when the ID is unknown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="mapId">The ID of the installed map.</param>
+    public static string MapDiffers(string? mapId) =>
+        mapId is not null && MapNames.TryGetValue(mapId, out string? name)
+            ? $"This recording does not fit the installed map {name}."
+            : For(RecordingProblem.MapDiffers);
 }
