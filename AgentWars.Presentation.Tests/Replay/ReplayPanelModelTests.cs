@@ -76,4 +76,21 @@ public sealed class ReplayPanelModelTests
     /// </remarks>
     [Fact]
     public void NoTurnsStillGiveALabel() => Assert.Equal("Replay · Turn 0 of 0", ReplayPanelModel.Of(new ReplayPosition(1, 0, false, false), default, false).Label);
+
+    /// <summary>The result shows only with the last turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The result belongs to the last turn, whether it is reached by a step, a jump, an animation or a preview, and no other turn shows it.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: True for the last turn with a result, false for every other turn, for a last turn without a result and for no turns.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheResultShowsOnlyWithTheLastTurn()
+    {
+        ImmutableArray<int> turns = [1, 2, 3, 4];
+        Assert.True(ReplayPanelModel.ShowsResult(4, turns, hasResult: true));
+        Assert.All([1, 2, 3], turn => Assert.False(ReplayPanelModel.ShowsResult(turn, turns, hasResult: true)));
+        Assert.False(ReplayPanelModel.ShowsResult(4, turns, hasResult: false));
+        Assert.False(ReplayPanelModel.ShowsResult(4, [], hasResult: true));
+    }
 }

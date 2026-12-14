@@ -5,7 +5,9 @@ using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Play;
 using AgentWars.Godot.Terrain;
 using AgentWars.Host.Protocol;
+using AgentWars.Core.Seats;
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Replay;
 using Godot;
 
@@ -40,6 +42,9 @@ internal sealed partial class ReplayScreen : Node
 
     /// <summary>The replay panel.</summary>
     private ReplayPanel _panel = null!;
+
+    /// <summary>The panel that names the winner of a finished match.</summary>
+    private readonly ReplayResultPanel _result = new();
 
     /// <summary>The player that runs the steps.</summary>
     private ReplayPlayer _player = null!;
@@ -141,6 +146,10 @@ internal sealed partial class ReplayScreen : Node
     {
         ImmutableArray<SeatStatus> seats = [.. frame.View.Seats.Select(seat => new SeatStatus(seat.Id, seat.Kind, seat.Nickname ?? string.Empty, SeatPhase.Ready))];
         _chrome.Update(Opened.Loaded.Map, frame.View, frame.Board, seats, null);
+        bool shows = ReplayPanelModel.ShowsResult(frame.TurnNumber, Opened.Recording.Turns, frame.View.Result is not null);
+        SeatId? viewer = frame.View.Seats.Where(seat => seat.Kind == SeatKind.Human).Select(seat => (SeatId?)seat.Id).FirstOrDefault();
+        _result.Present(shows ? EndDialogs.MatchOver(Opened.Loaded.Map, frame.View, viewer) : null);
+        _chrome.Minimap.Visible = !shows;
     }
 
     /// <summary>Draws the panel from the player's position.</summary>
@@ -185,6 +194,7 @@ internal sealed partial class ReplayScreen : Node
         _shift = new Vector2((float)PanelShift.Clamp(_shift.X, homeX, size.X, 0.0, _chrome.ConsoleLeft()), (float)PanelShift.Clamp(_shift.Y, homeY, size.Y, TopBar.BarHeight, window.Y));
         _corner.Size = size;
         _corner.Position = new Vector2(homeX, homeY) + _shift;
+        _result.Position = new Vector2(ReplayResultPanel.Margin, TopBar.BarHeight + ReplayResultPanel.Margin);
     }
 
     /// <summary>Adds the Close recording button at the map's bottom left.</summary>
@@ -203,6 +213,7 @@ internal sealed partial class ReplayScreen : Node
         _panel = new ReplayPanel();
         _corner.AddChild(_panel);
         InterfaceRoot.AddChild(_corner);
+        InterfaceRoot.AddChild(_result);
     }
 
     /// <summary>Leaves on P or Escape.</summary>
@@ -240,6 +251,7 @@ internal sealed partial class ReplayScreen : Node
         _player.Stop();
         _chrome.QueueFree();
         _corner.QueueFree();
+        _result.QueueFree();
         _map.QueueFree();
         MapLoader.DisposeWhenIdle(Opened.Loaded, null, null);
         QueueFree();

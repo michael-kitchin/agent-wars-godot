@@ -286,4 +286,17 @@ public sealed record ReplayPanelModel
             ExpandTip = isExpanded ? "Hide the slider and the turn field." : "Show the slider and the turn field.",
         };
     }
+
+    /// <summary>Tells whether the result of the match shows with the turn that is on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: A recording's result belongs to its last turn. It shows whenever that turn is on screen, from the moment its animation starts, after a step, a jump or Fast forward, and in a slider preview of it. It is hidden on every other turn, so a preview of an earlier turn hides it.</para>
+    /// <para>When to use: Whenever a frame is shown.</para>
+    /// <para>Expected outcome: True only for the last turn of a recording whose last view has a result.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="shownTurn">The turn on screen.</param>
+    /// <param name="turns">The recorded turns, in order.</param>
+    /// <param name="hasResult">Whether the view of that turn has a result.</param>
+    public static bool ShowsResult(int shownTurn, ImmutableArray<int> turns, bool hasResult) =>
+        hasResult && !turns.IsDefaultOrEmpty && shownTurn == turns[^1];
 }
