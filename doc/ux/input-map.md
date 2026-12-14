@@ -27,6 +27,7 @@ None. This document lists bindings.
 | Shift-click | Map | Toggles one unit, or opens the callout when a plain click would | [selection-model.md](selection-model.md) |
 | Double-click | Map | With no aim: plans a march or a ferry, or clears the selection. With an aim on: places that order | [order-lifecycle.md](order-lifecycle.md) |
 | Right-click | Map | Clears the selection, the hover preview and every aim. Queued orders stay | [selection-model.md](selection-model.md) |
+| Rest | Map | After 1 s on a hex, shows its tooltip unless a unit is selected and no turn plays back. Shift shows it while a unit is selected | [hex-tooltips.md](hex-tooltips.md) |
 | Click | Panel, bar, console | Goes to the panel and never reaches the map | each element |
 | Click | Minimap | Nothing. The minimap shows the view and takes no click | [minimap.md](minimap.md) |
 | Click | Press outside a popup | Closes that popup | [stack-callout.md](stack-callout.md) |

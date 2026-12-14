@@ -1,3 +1,4 @@
+using AgentWars.Core.Geometry;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
@@ -15,14 +16,20 @@ namespace AgentWars.Godot.Chrome;
 internal sealed partial class TooltipLayer : CanvasLayer
 {
     private const float ControlWidth = 320f;
+    private const float HexWidth = 180f;
     private const int FontSize = 12;
+    private const int GapFontSize = 4;
     private readonly TipTiming _timing = new(TipKind.Control);
+    private readonly TipTiming _hexTiming = new(TipKind.Hex);
     private readonly PanelContainer _panel = new() { Name = "Tip", Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
-    private readonly RichTextLabel _label = new() { BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
+    private readonly RichTextLabel _label = new() { BbcodeEnabled = false, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
     private string _shown = string.Empty;
     private Control? _focused;
     private double _prune;
     private Vector2 _mouse = new(-1f, -1f);
+    private HexCell? _hexCell;
+    private int _hexVersion = -1;
+    private TipText? _hexText;
 
     /// <summary>Tells whether a more urgent tip covers control tips.</summary>
     /// <remarks>
@@ -32,6 +39,15 @@ internal sealed partial class TooltipLayer : CanvasLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public Func<bool>? OrderTipShowing { get; set; }
+
+    /// <summary>Gives the hex tooltip's source.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match supplies the hex under the pointer and its words.</para>
+    /// <para>When to use: Set when a match or a replay opens, and null when it closes.</para>
+    /// <para>Expected outcome: Null means no hex tooltip.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IHexTipSource? Hex { get; set; }
 
     /// <summary>Builds the panel.</summary>
     /// <remarks>
@@ -75,12 +91,15 @@ internal sealed partial class TooltipLayer : CanvasLayer
                 break;
             case InputEventMouseButton { Pressed: true } button when button.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight:
                 _timing.Interrupt();
+                _hexTiming.Interrupt();
                 break;
             case InputEventMouseButton { Pressed: true }:
                 _timing.Press();
+                _hexTiming.Press();
                 break;
-            case InputEventKey { Pressed: true, Echo: false }:
+            case InputEventKey { Pressed: true, Echo: false, Keycode: not (Key.Shift or Key.Ctrl or Key.Alt or Key.Meta) }:
                 _timing.Interrupt();
+                _hexTiming.Interrupt();
                 break;
             default:
                 break;
@@ -123,6 +142,7 @@ internal sealed partial class TooltipLayer : CanvasLayer
         }
 
         _timing.Advance((int)(delta * 1000));
+        FeedHexTip(mouse, (int)(delta * 1000));
         Draw();
     }
 
@@ -134,6 +154,39 @@ internal sealed partial class TooltipLayer : CanvasLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="point">The pointer.</param>
+    private void FeedHexTip(Vector2 mouse, int elapsedMilliseconds)
+    {
+        HexCell? cell = _timing.IsVisible ? null : Hex?.Candidate();
+        if (cell is { } hex)
+        {
+            _hexTiming.PointerMoved(hex, mouse.X, mouse.Y);
+        }
+        else
+        {
+            _hexTiming.Clear();
+        }
+
+        _hexTiming.Advance(elapsedMilliseconds);
+    }
+
+    private TipText? HexTipText()
+    {
+        if (!_hexTiming.IsVisible || _hexTiming.Target is not HexCell cell || Hex is null)
+        {
+            _hexCell = null;
+            return null;
+        }
+
+        if (_hexCell != cell || _hexVersion != Hex.Version)
+        {
+            _hexCell = cell;
+            _hexVersion = Hex.Version;
+            _hexText = Hex.Describe(cell);
+        }
+
+        return _hexText;
+    }
+
     private Control? HostAt(Vector2 point)
     {
         Control? covering = GetViewport().GuiGetHoveredControl();
@@ -199,6 +252,15 @@ internal sealed partial class TooltipLayer : CanvasLayer
     private void Draw()
     {
         TipText? tip = _timing.IsVisible && _timing.Target is Control host && ControlTip.Registered.TryGetValue(host, out Func<TipText?>? provider) ? provider() : null;
+        TipTiming timing = _timing;
+        float width = ControlWidth;
+        if (tip is null || tip.IsEmpty)
+        {
+            tip = HexTipText();
+            timing = _hexTiming;
+            width = HexWidth;
+        }
+
         if (tip is null || tip.IsEmpty)
         {
             _panel.Visible = false;
@@ -206,14 +268,14 @@ internal sealed partial class TooltipLayer : CanvasLayer
             return;
         }
 
-        string markup = Markup(tip);
-        if (markup != _shown)
+        string key = ContentKey(tip);
+        if (key != _shown)
         {
-            _shown = markup;
+            _shown = key;
             Font font = _label.GetThemeDefaultFont();
-            float widest = tip.PlainText().Split('\n').Max(line => font.GetStringSize(line, HorizontalAlignment.Left, -1, FontSize).X) + 4f;
-            _label.CustomMinimumSize = new Vector2(Math.Min(ControlWidth - 16f, widest), 0f);
-            _label.Text = markup;
+            float widest = tip.Lines.Max(line => LineWidth(font, line)) + 4f;
+            _label.CustomMinimumSize = new Vector2(Math.Min(width - 16f, widest), 0f);
+            Fill(tip);
             _panel.ResetSize();
             _panel.Modulate = new Color(1f, 1f, 1f, 0f);
         }
@@ -226,7 +288,7 @@ internal sealed partial class TooltipLayer : CanvasLayer
         _panel.ResetSize();
         Vector2 size = _panel.GetCombinedMinimumSize();
         Vector2 window = GetViewport().GetVisibleRect().Size;
-        PlanePoint at = TipPlacement.Place(new PlanePoint(_timing.X, _timing.Y), size.X, size.Y, window.X, window.Y);
+        PlanePoint at = TipPlacement.Place(new PlanePoint(timing.X, timing.Y), size.X, size.Y, window.X, window.Y);
         _panel.Position = new Vector2((float)at.X, (float)at.Y);
     }
 
@@ -238,24 +300,71 @@ internal sealed partial class TooltipLayer : CanvasLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="tip">The tip.</param>
-    private static string Markup(TipText tip) => string.Join("\n", tip.Lines.Select(line => string.Concat(line.Select(Run))));
+    private static string ContentKey(TipText tip) => string.Join("\n", tip.Lines.Select(line => string.Concat(line.Select(run => $"{(int)run.Style}|{run.FlagCode}|{(int)run.Icon}|{run.Text}\u0001"))));
 
-    /// <summary>Writes one run.</summary>
-    /// <remarks>
-    /// <para>Purpose: See <see cref="Markup"/>.</para>
-    /// <para>When to use: By <see cref="Markup"/>.</para>
-    /// <para>Expected outcome: Markup.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="run">The run.</param>
-    private static string Run(TipRun run)
+    private static float LineWidth(Font font, System.Collections.Immutable.ImmutableArray<TipRun> line) =>
+        line.Sum(run => font.GetStringSize(run.Text, HorizontalAlignment.Left, -1, FontSize).X + (run.FlagCode is not null || run.Icon != TipIcon.None ? TipPictures.ChipWidth + 4f : 0f));
+
+    private void Fill(TipText tip)
     {
-        string text = run.Text.Replace("[", "[lb]", StringComparison.Ordinal);
-        return run.Style switch
+        _label.Clear();
+        bool afterGap = true;
+        foreach (System.Collections.Immutable.ImmutableArray<TipRun> line in tip.Lines)
         {
-            TipRunStyle.Bold => $"[b]{text}[/b]",
-            TipRunStyle.Muted => $"[color=#{ChromeColors.MutedText.R:x2}{ChromeColors.MutedText.G:x2}{ChromeColors.MutedText.B:x2}]{text}[/color]",
-            _ => text,
-        };
+            bool gap = line.Length == 1 && line[0].Style == TipRunStyle.SectionGap;
+            if (gap)
+            {
+                _label.AddText("\n");
+                _label.PushFontSize(GapFontSize);
+                _label.AddText(" \n");
+                _label.Pop();
+                afterGap = true;
+                continue;
+            }
+
+            if (!afterGap)
+            {
+                _label.AddText("\n");
+            }
+
+            afterGap = false;
+            foreach (TipRun run in line)
+            {
+                AddRun(run);
+            }
+        }
+    }
+
+    private void AddRun(TipRun run)
+    {
+        if (run.FlagCode is not null && Hex?.Flags is { } atlas)
+        {
+            _label.AddImage(TipPictures.Flag(atlas, run.FlagCode), TipPictures.ChipWidth, TipPictures.ChipHeight, null, InlineAlignment.Center);
+            _label.AddText(" ");
+        }
+
+        if (TipPictures.Of(run.Icon) is { } icon)
+        {
+            bool chip = TipIcons.IsSwatch(run.Icon);
+            _label.AddImage(icon, chip ? TipPictures.ChipWidth : TipPictures.IconSize, chip ? TipPictures.ChipHeight : TipPictures.IconSize, null, InlineAlignment.Center);
+            _label.AddText(" ");
+        }
+
+        switch (run.Style)
+        {
+            case TipRunStyle.Bold:
+                _label.PushBold();
+                _label.AddText(run.Text);
+                _label.Pop();
+                break;
+            case TipRunStyle.Muted:
+                _label.PushColor(ChromeTheme.ToColor(ChromeColors.MutedText));
+                _label.AddText(run.Text);
+                _label.Pop();
+                break;
+            default:
+                _label.AddText(run.Text);
+                break;
+        }
     }
 }

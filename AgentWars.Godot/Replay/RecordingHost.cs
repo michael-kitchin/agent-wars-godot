@@ -58,6 +58,15 @@ internal sealed partial class RecordingHost : Node
     /// <summary>The player's saved display choices.</summary>
     public ClientSettings Settings { get; init; } = null!;
 
+    /// <summary>The layer that shows tips, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A replay gives it the hex tooltip's source.</para>
+    /// <para>When to use: Set by the client when it creates the host.</para>
+    /// <para>Expected outcome: The replay sets and clears the layer's hex source.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal TooltipLayer? Tips { get; set; }
+
     /// <summary>Raised after the recording is closed.</summary>
     /// <remarks>
     /// <para>Purpose: The client shows the new-game screen with its choices kept.</para>
@@ -242,7 +251,7 @@ internal sealed partial class RecordingHost : Node
             return;
         }
 
-        _replay = new ReplayScreen { Name = "Replay", Opened = opened, Options = _setup!.Options, InterfaceRoot = InterfaceRoot, Settings = Settings };
+        _replay = new ReplayScreen { Name = "Replay", Opened = opened, Options = _setup!.Options, InterfaceRoot = InterfaceRoot, Settings = Settings, Tips = Tips };
         _replay.LeaveRequested += Leave;
         AddChild(_replay);
         Loading.Visible = false;

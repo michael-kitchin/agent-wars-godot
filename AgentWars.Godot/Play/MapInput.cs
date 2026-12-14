@@ -60,6 +60,9 @@ internal sealed partial class MapInput : Node
     /// <summary>Follows the pointer over the ground.</summary>
     private readonly MapHover _hover;
 
+    /// <summary>Follows the pointer over the ground for the hex tooltip, with or without a selection.</summary>
+    private readonly MapHover _pointer;
+
     /// <summary>The click that waits for its delay, or null.</summary>
     private PendingClick? _pending;
 
@@ -88,6 +91,7 @@ internal sealed partial class MapInput : Node
         _scene = scene;
         _units = units;
         _hover = new MapHover(rig, scene);
+        _pointer = new MapHover(rig, scene);
         _hover.Changed += (hex, _) => HoverChanged?.Invoke(hex);
         _rig.Pressed += OnPressed;
         _rig.ClickedWith += OnClicked;
@@ -148,6 +152,15 @@ internal sealed partial class MapInput : Node
     /// </remarks>
     public HexCell? Hover => _hover.Hex;
 
+    /// <summary>The hex under the pointer, whatever is selected.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hex tooltip follows the pointer even when no unit is selected and no preview applies.</para>
+    /// <para>When to use: Read each frame by the hex tips.</para>
+    /// <para>Expected outcome: Null over a panel or off the ground.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HexCell? PointerHex => _pointer.Hex;
+
     /// <summary>This seat's selected units.</summary>
     /// <remarks>
     /// <para>Purpose: Drives the rings, the selection panel and later the orders.</para>
@@ -201,6 +214,7 @@ internal sealed partial class MapInput : Node
         }
 
         _hover.Update(GetViewport(), Enabled && !Selection.IsEmpty && Aim == AimMode.None);
+        _pointer.Update(GetViewport(), true);
     }
 
     /// <summary>Stops listening to the camera rig.</summary>

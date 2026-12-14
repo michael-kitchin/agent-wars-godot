@@ -62,6 +62,9 @@ public sealed partial class GameClient : Node
     /// <summary>The match on screen, or null.</summary>
     private PlayedMatch? _match;
 
+    /// <summary>The layer that shows every tip.</summary>
+    private TooltipLayer? _tips;
+
     /// <summary>The player's saved display choices.</summary>
     private ClientSettings _settings = null!;
 
@@ -135,7 +138,9 @@ public sealed partial class GameClient : Node
         root.AddChild(_loading);
         layer.AddChild(root);
         AddChild(layer);
-        AddChild(new TooltipLayer { Name = "Tips" });
+        _tips = new TooltipLayer { Name = "Tips" };
+        AddChild(_tips);
+        _recordings.Tips = _tips;
         string[] starts = [ProjectSettings.GlobalizePath("res://"), System.IO.Path.GetDirectoryName(OS.GetExecutablePath()) ?? string.Empty];
         try
         {
@@ -374,6 +379,7 @@ public sealed partial class GameClient : Node
             Settings = _settings,
             InterfaceRoot = _lobbyRoot,
             Look = _options.Look is string look ? HexCell.TryParse(look) : null,
+            Tips = _tips,
         };
         played.LeaveChosen += ReturnToLobby;
         _match = played;

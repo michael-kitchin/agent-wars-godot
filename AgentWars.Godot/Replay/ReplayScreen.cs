@@ -55,6 +55,9 @@ internal sealed partial class ReplayScreen : Node
     /// <summary>Whether <see cref="Close"/> has run.</summary>
     private bool _closed;
 
+    /// <summary>Decides when a hex may speak, and what it says.</summary>
+    private HexTips? _tips;
+
     /// <summary>The recording that was opened.</summary>
     public OpenedRecording Opened { get; init; } = null!;
 
@@ -66,6 +69,15 @@ internal sealed partial class ReplayScreen : Node
 
     /// <summary>The player's saved display choices.</summary>
     public ClientSettings Settings { get; init; } = null!;
+
+    /// <summary>The layer that shows tips, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A replay gives it the hex tooltip's source.</para>
+    /// <para>When to use: Set by the recording host.</para>
+    /// <para>Expected outcome: The replay sets and clears the layer's hex source.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal TooltipLayer? Tips { get; init; }
 
     /// <summary>Raised when the player asks to leave.</summary>
     /// <remarks>
@@ -117,6 +129,12 @@ internal sealed partial class ReplayScreen : Node
         _chrome = new MatchChrome { Name = "ReplayChrome", IsReplay = true, Preferences = Settings };
         InterfaceRoot.AddChild(_chrome);
         _chrome.Attach(_map.Input);
+        _tips = new HexTips(() => _map.Input.PointerHex, () => false, () => (_chrome.PopupOpen, _chrome.Playing));
+        if (Tips is not null)
+        {
+            Tips.Hex = _tips;
+        }
+
         string relief = Options.ReliefGiven ? Options.Relief : ClientSettings.NameOf(Settings.Relief);
         _chrome.ShowRelief(MapLoader.ParseRelief(relief));
         _chrome.ReliefChosen += choice =>
@@ -175,6 +193,7 @@ internal sealed partial class ReplayScreen : Node
         ImmutableArray<SeatStatus> seats = [.. frame.View.Seats.Select(seat => new SeatStatus(seat.Id, seat.Kind, seat.Nickname ?? string.Empty, SeatPhase.Ready))];
         _chrome.Mercenaries = frame.Mercenaries;
         _chrome.Update(Opened.Loaded.Map, frame.View, frame.Board, seats, null);
+        _tips?.SetView(Opened.Loaded.Map, frame.View, null);
         bool shows = ReplayPanelModel.ShowsResult(frame.TurnNumber, Opened.Recording.Turns, frame.View.Result is not null);
         SeatId? viewer = frame.View.Seats.Where(seat => seat.Kind == SeatKind.Human).Select(seat => (SeatId?)seat.Id).FirstOrDefault();
         _result.Present(shows ? EndDialogs.MatchOver(Opened.Loaded.Map, frame.View, viewer) : null);
@@ -277,6 +296,12 @@ internal sealed partial class ReplayScreen : Node
         }
 
         _closed = true;
+        if (Tips is not null && IsInstanceValid(Tips) && ReferenceEquals(Tips.Hex, _tips))
+        {
+            Tips.Hex = null;
+        }
+
+        _tips = null;
         _player.Stop();
         _chrome.QueueFree();
         _corner.QueueFree();

@@ -41,6 +41,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/console-command-bar.md](ux/console-command-bar.md) | Ready and its states, the aim buttons | **Current.** Built, except what its Known Deviations list |
 | [ux/orders-tab.md](ux/orders-tab.md) | The four groups of queued orders | **Current.** Built, except what its Known Deviations list |
 | [ux/top-bar.md](ux/top-bar.md) | Seat chips, View as, the date and Settings | **Current.** Built, except what its Known Deviations list |
+| [ux/hex-tooltips.md](ux/hex-tooltips.md) | The tooltip that follows a hovered hex | **Current.** The hex tooltip is built, and the order-feedback tips are not. See its Known Deviations |
 | [ux/control-tooltips.md](ux/control-tooltips.md) | The tip on every control: timing, placement and sentences | **Current.** Built for the controls that exist, except what its Known Deviations list |
 | [ux/settings.md](ux/settings.md) | The This computer tab of Settings: camera, sound and display choices | **Current.** Built, except what its Known Deviations list |
 | [ux/new-game-dialog.md](ux/new-game-dialog.md) | Map, sides, homes, Observe and Start | **Current.** Built, except what its Known Deviations list |

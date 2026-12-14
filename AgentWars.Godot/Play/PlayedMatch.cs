@@ -43,6 +43,15 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>The first-view target of the <c>look</c> option.</summary>
     public HexCell? Look { get; init; }
 
+    /// <summary>The layer that shows tips, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match gives it the hex tooltip's source.</para>
+    /// <para>When to use: Set by the client when it opens the match.</para>
+    /// <para>Expected outcome: The match sets and clears the layer's hex source.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal TooltipLayer? Tips { get; init; }
+
     /// <summary>Raised when the player chooses to leave the match.</summary>
     public event Action? LeaveChosen;
 
@@ -54,6 +63,9 @@ internal sealed partial class PlayedMatch : Node
 
     /// <summary>The input that turns double-clicks and buttons into orders.</summary>
     private OrderInput? _orders;
+
+    /// <summary>Decides when a hex may speak, and what it says.</summary>
+    private HexTips? _tips;
 
     /// <summary>The queue that plays each turn on the map before its view shows.</summary>
     private PlaybackRunner? _runner;
@@ -111,6 +123,12 @@ internal sealed partial class PlayedMatch : Node
         _chrome.ReadyChosen += OnReadyChosen;
         InterfaceRoot.AddChild(_chrome);
         _chrome.Attach(_map.Input);
+        _tips = new HexTips(() => _map.Input.PointerHex, () => !_map.Input.Selection.IsEmpty, () => (_chrome.PopupOpen, _chrome.Playing));
+        if (Tips is not null)
+        {
+            Tips.Hex = _tips;
+        }
+
         _chrome.EditChosen += (edit, turn) => _session?.Edit(turn, edit);
         _orders = new OrderInput(Start.Loaded.Map, _map.Input, _map.Orders, (edit, turn) => _session?.Edit(turn, edit), _chrome.Toast, () => _chrome.StrikeTarget);
         _orders.DraftsChanged += () =>
@@ -195,6 +213,12 @@ internal sealed partial class PlayedMatch : Node
 
         _runner = null;
         _orders = null;
+        if (Tips is not null && IsInstanceValid(Tips) && ReferenceEquals(Tips.Hex, _tips))
+        {
+            Tips.Hex = null;
+        }
+
+        _tips = null;
         if (_chrome is not null && IsInstanceValid(_chrome))
         {
             _chrome.QueueFree();
@@ -258,6 +282,7 @@ internal sealed partial class PlayedMatch : Node
         SeatId? player = view.Board.IsObserving ? null : view.Viewer;
         _map!.Show(view.Board, Look);
         _orders?.SetView(view.View, view.Board, player);
+        _tips?.SetView(Start.Loaded.Map, view.View, player);
         _chrome?.Update(Start.Loaded.Map, view.View, view.Board, view.Seats, view.Viewer);
         _chrome?.ViewShown(view.View.Result is not null);
         var gate = new AutoFrameGate(view.Board.IsObserving, _chrome?.AutoAdvanceTicked == true, view.View.Phase, false, view.View.TurnNumber, _framedTurn);

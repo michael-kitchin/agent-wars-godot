@@ -13,7 +13,7 @@ A tip shows whenever the pointer rests on the control, or keyboard focus arrives
 ## Information Displayed
 
 - One panel above everything, made once and reused, in Electron's style: the bar color, a one pixel border, a two pixel corner, 12 pixel type, padding of 6 by 8, and at most 320 pixels wide. It never takes the mouse.
-- The text is one sentence, letter for letter from Electron. A tip is lines of runs (plain, bold, muted, with an optional flag), which the hex tooltips use too.
+- The text is one sentence, letter for letter from Electron. A tip is lines of runs (plain, bold, muted, with an optional flag), which the hex tooltip uses too, with icons and a half-line gap ([hex-tooltips.md](hex-tooltips.md)).
 - Disabled placeholders say "{name} is not available in this version.": Help, and the Build, Players and Forces tabs.
 - Add another opponent shows "Up to N sides" while it is disabled, where N is the map's own limit, and Start game shows "At least 2 sides", "Each side needs a home" or "Two sides share a home".
 - The aim buttons give Aim while off and Stop while on. A greyed reticle gives its reason, and none when it has no reason.

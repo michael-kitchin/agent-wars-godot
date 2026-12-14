@@ -386,6 +386,24 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     public DiceChipLayer Chips => _chips;
 
+    /// <summary>Tells whether a popup, such as the stack callout or the build popup, is open.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hex tooltip hides while a popup is open.</para>
+    /// <para>When to use: Read each frame by the hex tips.</para>
+    /// <para>Expected outcome: True while any popup shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PopupOpen => _popups.IsOpen;
+
+    /// <summary>Tells whether a resolved turn plays back.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hex tooltip shows during playback even with a unit selected.</para>
+    /// <para>When to use: Read each frame by the hex tips.</para>
+    /// <para>Expected outcome: True while the playback runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Playing => _playing;
+
     /// <summary>Tells the chrome that a playback began or ended.</summary>
     /// <remarks>
     /// <para>Purpose: Ready reads Playback and selection and orders are off while it runs.</para>
