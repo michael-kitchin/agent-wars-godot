@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Commanders;
+using AgentWars.Core.Consultations;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
@@ -118,7 +120,45 @@ internal sealed class HostedMatch
     /// <para>Expected outcome: The map of the match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    private readonly Dictionary<SeatId, OrderSet?> _modelPlans = [];
+
+    private ImmutableHashSet<SeatId> _ledSeats = [];
+
     public GameMap Map => _map;
+
+    /// <summary>What the last turn left behind for the commanders, or null before the first turn is resolved.</summary>
+    /// <remarks>
+    /// <para>Purpose: The next consultations read it to see what happened to them and what others did in sight.</para>
+    /// <para>When to use: Read when a model-led seat's turn is opened.</para>
+    /// <para>Expected outcome: The facts of the turn that was resolved last.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TurnFacts? LastFacts { get; private set; }
+
+    /// <summary>Names the seats that models lead.</summary>
+    /// <remarks>
+    /// <para>Purpose: A led seat's orders come from its consultation and its standing orders, and the turn writes the commander memory of each.</para>
+    /// <para>When to use: Once, when the session is made.</para>
+    /// <para>Expected outcome: The set is replaced.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seats">The led seats.</param>
+    public void SetLedSeats(IEnumerable<SeatId> seats) => _ledSeats = [.. seats];
+
+    /// <summary>Decides whether a led seat is consulted this turn and makes its workspace.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs the decision on the live state, on the loop's thread, before the model thinks.</para>
+    /// <para>When to use: At the start of each turn for each led seat that is still in the match.</para>
+    /// <para>Expected outcome: A workspace when the seat is consulted. Otherwise only the seat's own changes from the evaluation.</para>
+    /// <para>Exceptions: An argument null exception when the seat's entry is missing.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="led">The seat's commander and rule.</param>
+    internal ConsultOpened OpenConsultation(SeatId seat, ModelSeat led)
+    {
+        ArgumentNullException.ThrowIfNull(led);
+        return ConsultOpening.Open(_map, State, seat, LastFacts, led.Mode, led.Commander.Settings);
+    }
 
     /// <summary>The whole truth of the match, which no client may see in full.</summary>
     /// <remarks>
@@ -234,6 +274,24 @@ internal sealed class HostedMatch
         return kept.Orders;
     }
 
+    /// <summary>Applies the plan of a model-led seat to the live state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Puts the seat's own part of the consultation into the live state, where humans edited meanwhile, and keeps the orders for the turn. The orders are not checked again, because the reply's own checks were made.</para>
+    /// <para>When to use: When a model-led seat's consultation settles for the current turn.</para>
+    /// <para>Expected outcome: An empty set of orders, which marks the seat as committed. Its real orders are gathered when the turn resolves.</para>
+    /// <para>Exceptions: An argument null exception when the plan is missing.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="plan">The plan.</param>
+    public OrderSet ApplyAiPlan(SeatId seat, ModelPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        GameLog.Debug("Applying the model plan of {0}, orders {1}", seat, plan.Orders is not null);
+        State = plan.Planning.PutInto(_map, State);
+        _modelPlans[seat] = plan.Orders;
+        return OrderSet.Empty;
+    }
+
     /// <summary>Resolves the turn with the committed orders.</summary>
     /// <remarks>
     /// <para>Purpose: Plays the strategic turn: orders, combat, control, production, hires and the end-of-turn rules.</para>
@@ -244,7 +302,24 @@ internal sealed class HostedMatch
     public void Resolve(IReadOnlyDictionary<SeatId, OrderSet> orders)
     {
         GameLog.Debug("Resolving turn {0}", State.TurnNumber);
-        State = StrategicTurn.Resolve(State, _map, orders, _random).State;
+        if (_ledSeats.IsEmpty)
+        {
+            State = StrategicTurn.Resolve(State, _map, orders, _random).State;
+            return;
+        }
+
+        Dictionary<SeatId, OrderSet> complete = new(orders);
+        MatchState gathered = State;
+        foreach (SeatId seat in _ledSeats.Where(IsActive))
+        {
+            (gathered, OrderSet own) = TurnOrders.Gather(_map, gathered, seat, _modelPlans.GetValueOrDefault(seat));
+            complete[seat] = own;
+        }
+
+        TurnResult result = StrategicTurn.Resolve(gathered, _map, complete, _random, _ledSeats);
+        State = result.State;
+        LastFacts = result.Facts;
+        _modelPlans.Clear();
     }
 
     /// <summary>Ends the match at the host's turn limit.</summary>

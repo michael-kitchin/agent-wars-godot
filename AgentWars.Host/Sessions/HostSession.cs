@@ -146,7 +146,7 @@ public sealed class HostSession
     /// <param name="store">Keeps the opening state and the state after each resolved turn.</param>
     /// <exception cref="ArgumentNullException">The seats, the commander pool, the match or the store is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The turn limit is below 1.</exception>
-    internal HostSession(SeatList seats, int turnLimit, CommanderPool commanders, HostedMatch match, IMatchStore store)
+    internal HostSession(SeatList seats, int turnLimit, CommanderPool commanders, HostedMatch match, IMatchStore store, IReadOnlyDictionary<SeatId, ModelSeat>? modelSeats = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         _store = store;
@@ -159,7 +159,9 @@ public sealed class HostSession
         _turnLimit = turnLimit;
         _claims = new SeatClaims(seats);
         _match = match;
-        _consultations = new AiConsultations(commanders, match, PostAsync);
+        IReadOnlyDictionary<SeatId, ModelSeat> led = modelSeats ?? new Dictionary<SeatId, ModelSeat>();
+        match.SetLedSeats(led.Keys);
+        _consultations = new AiConsultations(commanders, match, PostAsync, led);
     }
 
     /// <summary>Hands a client's transport to the session.</summary>
@@ -390,7 +392,7 @@ public sealed class HostSession
             return;
         }
 
-        _commitments.Commit(settled.Seat, _match.ApplyAiPlan(settled.Seat, settled.Plan.Edits, settled.Plan.Orders));
+        _commitments.Commit(settled.Seat, settled.Model is { } model ? _match.ApplyAiPlan(settled.Seat, model) : _match.ApplyAiPlan(settled.Seat, settled.Plan.Edits, settled.Plan.Orders));
     }
 
     /// <summary>Handles one request from a client.</summary>

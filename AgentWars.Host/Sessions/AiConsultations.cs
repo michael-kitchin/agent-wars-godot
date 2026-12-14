@@ -1,4 +1,5 @@
 using AgentWars.Core.Commanders;
+using AgentWars.Core.Consultations;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
@@ -15,7 +16,7 @@ namespace AgentWars.Host.Sessions;
 /// <param name="commanders">The commander pool.</param>
 /// <param name="match">The match, which gives each seat its view and the map.</param>
 /// <param name="post">Posts an event to the session's queue.</param>
-internal sealed class AiConsultations(CommanderPool commanders, HostedMatch match, Func<SessionEvent, Task> post)
+internal sealed class AiConsultations(CommanderPool commanders, HostedMatch match, Func<SessionEvent, Task> post, IReadOnlyDictionary<SeatId, ModelSeat> modelSeats)
 {
     /// <summary>The running consultations.</summary>
     /// <remarks>
@@ -39,7 +40,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         GameLog.Debug("Starting the consultations of turn {0}", match.State.TurnNumber);
         _running.RemoveAll(task => task.IsCompleted);
         _running.AddRange(seats.Seats.Where(seat => seat.Kind == SeatKind.Ai && match.IsActive(seat.Id))
-            .Select(seat => ConsultAsync(seat.Id, match.State.TurnNumber, match.ViewFor(seat.Id), stop)));
+            .Select(seat => modelSeats.TryGetValue(seat.Id, out ModelSeat? led) ? ConsultModelAsync(seat.Id, led, stop) : ConsultAsync(seat.Id, match.State.TurnNumber, match.ViewFor(seat.Id), stop)));
     }
 
     /// <summary>Waits for every consultation to settle.</summary>
@@ -69,5 +70,24 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     {
         CommanderPlan plan = await commanders.ConsultAsync(view, match.Map, stop).ConfigureAwait(false);
         await post(new ConsultationSettled(seat, turnNumber, plan)).ConfigureAwait(false);
+    }
+
+    // The decision and the workspace come from the live state now, on the loop's thread. Only the model's thinking runs apart from it.
+    private Task ConsultModelAsync(SeatId seat, ModelSeat led, CancellationToken stop)
+    {
+        int turnNumber = match.State.TurnNumber;
+        ConsultOpened opened = match.OpenConsultation(seat, led);
+        if (opened.Workspace is not { } workspace)
+        {
+            return post(new ConsultationSettled(seat, turnNumber, CommanderPlan.Empty) { Model = new ModelPlan(null, opened.Planning) });
+        }
+
+        return SettleModelAsync(seat, turnNumber, led, new ConsultRequest(workspace, opened.Decision), stop);
+    }
+
+    private async Task SettleModelAsync(SeatId seat, int turnNumber, ModelSeat led, ConsultRequest request, CancellationToken stop)
+    {
+        ModelPlan plan = await CommanderPool.ConsultModelAsync(led.Commander, request, CommanderPool.ModelDeadline, stop).ConfigureAwait(false);
+        await post(new ConsultationSettled(seat, turnNumber, CommanderPlan.Empty) { Model = plan }).ConfigureAwait(false);
     }
 }
