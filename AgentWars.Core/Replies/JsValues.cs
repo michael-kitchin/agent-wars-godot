@@ -23,6 +23,24 @@ internal static class JsValues
     /// <param name="node">The node.</param>
     public static string? Text(JsonNode? node) => node is JsonValue value && value.GetValueKind() == JsonValueKind.String ? value.GetValue<string>() : null;
 
+    /// <summary>Tells whether JavaScript counts a value as true.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference reads some flags of a reply with <c>??</c> and a truthiness test, so a string or a number can stand for a flag.</para>
+    /// <para>When to use: For a flag the reference does not compare with <c>true</c>.</para>
+    /// <para>Expected outcome: False for null, false, zero, not a number and the empty string. True for everything else.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="node">The value.</param>
+    public static bool Truthy(JsonNode? node) => node switch
+    {
+        null => false,
+        JsonValue value when value.GetValueKind() == JsonValueKind.False => false,
+        JsonValue value when value.GetValueKind() == JsonValueKind.Null => false,
+        JsonValue value when value.GetValueKind() == JsonValueKind.String => value.GetValue<string>().Length > 0,
+        JsonValue value when value.GetValueKind() == JsonValueKind.Number => value.GetValue<double>() != 0,
+        _ => true,
+    };
+
     /// <summary>Gives the trimmed text of a string value, or an empty string.</summary>
     /// <remarks>
     /// <para>Purpose: <c>typeof x === 'string' ? x.trim() : ''</c>.</para>

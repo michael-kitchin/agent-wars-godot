@@ -98,6 +98,16 @@ internal static class StandingOrderMessages
     /// </remarks>
     public const string DefendOffMap = "Defend requires defendHex coordinates that resolve to an on-map cell.";
 
+    /// <summary>Gives the refusal for a waypoint that names no hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the reference's text for a waypoint that is not a briefing hex code.</para>
+    /// <para>When to use: When a model's patrol names a waypoint the map does not have.</para>
+    /// <para>Expected outcome: The reference's text with the place of the waypoint counted from 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="number">The place of the waypoint, counting from 1.</param>
+    public static string WaypointNotAPlace(int number) => string.Create(CultureInfo.InvariantCulture, $"Patrol waypoint {number} is not a place on the operational map (expected a briefing hex code).");
+
     /// <summary>Says that a patrol waypoint is off the map.</summary>
     /// <remarks>
     /// <para>Purpose: Numbers the waypoint from 1.</para>

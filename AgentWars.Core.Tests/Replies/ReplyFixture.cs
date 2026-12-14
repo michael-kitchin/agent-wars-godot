@@ -67,8 +67,18 @@ internal sealed class ReplyFixture
     /// <para>Expected outcome: A two-character upper case code.</para>
     /// <para>Exceptions: <see cref="InvalidOperationException"/> when every code is used.</para>
     /// </remarks>
-    public string UnusedCode() =>
-        (from first in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" from second in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" select $"{first}{second}").First(code => !Codes.IsValid(code));
+    public string UnusedCode() => UnusedCodeIn(Codes);
+
+    /// <summary>Finds a well formed code that names no hex of the given map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tests that have only a workspace need the same unknown code.</para>
+    /// <para>When to use: In a test of an unknown code.</para>
+    /// <para>Expected outcome: A two-character upper case code.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when every code is used.</para>
+    /// </remarks>
+    /// <param name="codes">The map's codes.</param>
+    public static string UnusedCodeIn(MapCodes codes) =>
+        (from first in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" from second in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" select $"{first}{second}").First(code => !codes.IsValid(code));
 
     /// <summary>Opens a workspace on the fixture's match.</summary>
     /// <remarks>

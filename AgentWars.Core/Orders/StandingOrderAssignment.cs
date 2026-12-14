@@ -128,7 +128,7 @@ public static class StandingOrderAssignment
     /// <param name="request">The request.</param>
     private static string? PatrolRefusal(GameMap map, MatchUnit unit, StandingOrderRequest request)
     {
-        if (request.Waypoints.Length < 2)
+        if ((request.WaypointCount ?? request.Waypoints.Length) < 2)
         {
             return StandingOrderMessages.PatrolNeedsTwoWaypoints;
         }
@@ -146,6 +146,11 @@ public static class StandingOrderAssignment
             {
                 return StandingOrderMessages.WaypointImpassable(index + 1, unit.Type);
             }
+        }
+
+        if (request.UnplacedWaypoint is { } unplaced)
+        {
+            return StandingOrderMessages.WaypointNotAPlace(unplaced + 1);
         }
 
         return null;
