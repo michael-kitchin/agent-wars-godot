@@ -15,7 +15,7 @@ Drawn in Strategic planning, Waiting and Playback whenever their condition is tr
 | Overlay | Condition | Look |
 |---|---|---|
 | Reach outline | A ranged, strike or air-drop aim is on and the selection has a reach | The outline of the hexes in reach, in attack crimson `#B91C1C`, with moving dashes. Launch aiming draws none |
-| Hover route | Units are selected, no aim is on, and the pointer is over a hex | The route that a double-click would order. Solid for the part covered this turn, dashed beyond. An air route is solid all the way |
+| Hover route | Units are selected, no aim is on, and the pointer is over a hex | The route that a double-click would order, for every selected unit. It has one line for each hex that units start from, drawn for the unit with the shortest solid part, or one for each unit when land and naval units are mixed. Solid for the part covered this turn, dashed beyond. An air route is solid all the way. When any selected unit cannot be ordered there, no line shows and a plain X of 8 px arms stands on the hovered hex. A missile shows no preview |
 | March | A standing order of this seat | This seat's map color. Solid to where this turn ends, dashed beyond (`StandingOrder.TurnEnds`) |
 | Ferry | A ferry draft | This seat's map color, one straight line from the unit's hex to the target airport, with an arrowhead |
 | Ranged attack | A draft | Crimson, solid, with an arrowhead |
@@ -79,7 +79,6 @@ Only this seat's drafts and orders are drawn. Enemy fire from a hidden hex draws
 
 - **Widths follow the zoom,** because the lines lie on the ground as ribbons. The reference draws them at 2.5 px (`ORDER_LINE_WIDTH`) at every zoom, with 1.5 px of casing on each side.
 - **A ferry is one straight line** from its start to its target. The stops on the way are not drawn.
-- **The hover route is simpler.** It is worked out for the first selected unit, and not for each unit of a group. A hex that cannot be ordered shows nothing, where the reference draws an X on it. Both are not built yet.
 - **Marks.** The lightning bolt and the X are pictures that face the camera, 0.36 and 0.42 of a hex wide, where the reference's are 35.2 and 41.6 px at every zoom.
 - **Later milestones.** City, transport and infrastructure place labels come with the panels work (G4.2), and the march path of a battle with the battle milestone (G5). Sight cue lines wait for the match option that turns them on.
 

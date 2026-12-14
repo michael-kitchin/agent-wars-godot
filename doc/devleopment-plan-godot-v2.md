@@ -621,7 +621,6 @@ The phases below run in order, except for the parts that The Preview Release tak
 
 - **To G4.2:** hex tooltips, the stack callout's Transport tab, and the rest of the panels that G4.1 started.
 - **To the short visual pass (G7.4),** which the preview requires: the coins' edge and stem, place and city names, coastlines, national and state borders, roads and railways.
-- **With no milestone yet:** small gaps in the Known Deviations of the element documents, such as the hex panel while observing, Shift-click on an Orders row, and the Shift-drag zoom box.
 
 **Before G5 and G6.** In G4 there are no battle screens yet, so a battle that would be offered is settled by strategic dice, as when a player declines one in the reference. From G3.7 on, AI-only battles run in the engine without a screen. The title screen hides what does not work yet: Host and Join until G6, and Continue and Load game until the save screens exist. Watch a recording opens Electron recordings from G4.5 on.
 

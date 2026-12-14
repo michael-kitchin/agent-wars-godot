@@ -52,7 +52,6 @@ None. The picture is the same for every seat.
 - **Colors.** The sea is the main map's darker blue ([map-surface.md](map-surface.md), The User's Decisions).
 - **Shading.** A simple shade from the slope replaces the reference's hillshade picture.
 - **The outline's shape.** It is the footprint of a tilted camera that turns, so it is not a rectangle.
-- **The outline while the whole map shows.** The client still draws it then. The reference removes it.
 - **Tabs and legend.** The five tabs, the button that shows them and the terrain legend come with the console and panels work (G4.2).
 
 ## Open Questions

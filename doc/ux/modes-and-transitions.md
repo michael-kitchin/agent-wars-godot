@@ -22,11 +22,11 @@ Start leads to a loading screen with the map's name, the current step (map data,
 
 The top bar, the map and the console. The top bar shows "Turn N · Planning" with the date. This seat can pan and zoom, select, give orders, and press Ready. The status line of the console footer names the commander state.
 
-While a commander is thinking, Ready is disabled and reads "AI: {m:ss} (x{n})", where m:ss is the longest current wait and n counts commanders still planning.
+While a commander is thinking, Ready is disabled and reads "AI: {mm:ss} (x{n})", where mm:ss is the longest current wait and n counts commanders still planning.
 
 ### Waiting
 
-Ready was pressed. The button reads Un-ready, with "Waiting on {n}" below it, where n counts every seat still in the match that isn't ready, or "AI: {m:ss} (x{n})" when only AI seats are left. In a match with more than one human, the first state reads "{ready} of {humans} ready". The map is usable. Orders and selection are frozen. Un-ready takes Ready back and returns to Strategic planning, with the drafts as they were.
+Ready was pressed. The button reads Un-ready, with "Waiting on {n}" below it, where n counts every seat still in the match that isn't ready, or "AI: {mm:ss} (x{n})" when only AI seats are left. In a match with more than one human, the first state reads "{ready} of {humans} ready". The map is usable. Orders and selection are frozen. Un-ready takes Ready back and returns to Strategic planning, with the drafts as they were.
 
 ### Resolving
 
@@ -117,7 +117,6 @@ The client plays one seat. A seat that is not Ready shows as Planning in every o
 
 - **Waiting and Un-ready** are new, because several humans can be in one match.
 - **Leave** takes the place of the reference's "End game", by the user's decision. The dialogs' other differences are in [notifications-and-feedback.md](notifications-and-feedback.md).
-- **A click while observing does nothing yet.** It should select the hex and show it in the selection panel, as in the reference.
 - **The map behind the match-over dialog** stays this seat's last view, because the host stops serving requests when a match ends. For a seat that went out on the last turn that view is unexplored, where the reference shows every side.
 - **Not built yet.** The title screen and the game menu come with G4.2, replay and the charts overlay with G4.3, Battle offer, Battle and Annihilation with G5, and Join with G6.
 

@@ -21,7 +21,8 @@ None. This document lists bindings.
 | Input | Context | Result | Details in |
 |---|---|---|---|
 | Drag | Map | Pans the camera | [map-surface.md](map-surface.md) |
-| Wheel | Map | Zooms on the middle of the view | [map-surface.md](map-surface.md) |
+| Wheel | Map | Zooms toward the pointer, so that the ground under it stays under it |
+| Shift-drag | Map | Draws a box and zooms to it on release. Escape cancels it | [map-surface.md](map-surface.md) |
 | Click | Map | Selects a hex or a stack, or opens the stack callout | [selection-model.md](selection-model.md) |
 | Shift-click | Map | Toggles one unit, or opens the callout when a plain click would | [selection-model.md](selection-model.md) |
 | Double-click | Map | With no aim: plans a march or a ferry, or clears the selection. With an aim on: places that order | [order-lifecycle.md](order-lifecycle.md) |
@@ -89,10 +90,9 @@ Keys and clicks act on this client's seat only. No input is ever sent to another
 ## Known Deviations
 
 - **Q, E and Home** are new, for the camera that the user chose.
-- **The wheel zooms on the middle of the view,** as in the map proof that the user accepted, and not toward the pointer.
+- **The keys zoom on the middle of the view.** Only the wheel zooms toward the pointer, as the reference's map does.
 - **One zoom step** is 1.15 times, for the keys and the wheel. The reference uses its map's zoom delta.
-- **A click while observing** does nothing yet ([modes-and-transitions.md](modes-and-transitions.md)).
-- **Not built yet.** The T key (hex codes and production labels), the C, P, N and next-idle keys and the chat keys come with the panels that they act on, in G4.2 or later. Escape for Ignore on the battles list comes with G5. The Shift-drag zoom box has no milestone yet.
+- **Not built yet.** The T key (hex codes and production labels), the C, P, N and next-idle keys and the chat keys come with the panels that they act on, in G4.2 or later. Escape for Ignore on the battles list comes with G5.
 - **In the map proof,** Escape closes a battle.
 
 ## Open Questions

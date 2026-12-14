@@ -157,7 +157,7 @@ Differences from the reference that stay, with their reasons:
 
 - **Six seats.** The reference has four. The user chose the colors of seats 5 and 6.
 - **The numbered flag** stands beside every seat name, human or AI, where the reference uses a dot or numbers only the AI opponents. The user chose this, because names may repeat.
-- **Side names** in the top bar are 14 px, where the reference has 13.5 px.
+- **Side names** in the top bar are 14 px, where the reference has 13.5 px, because Godot's font sizes are whole pixels.
 - **The map's** own differences, the darker water among them, are listed in [ux/map-surface.md](ux/map-surface.md).
 
 Not built yet:

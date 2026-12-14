@@ -94,7 +94,7 @@ Escape closes one thing per press, in this order: the charts overlay, then a pop
 
 ### Waiting Is Never Silent
 
-Every wait names what it's waiting on: the seat chips in the top bar, the Ready button's count, and a banner for any wait longer than a turn's normal resolve. The reference waits only on AI consultations, labeled "AI: {m:ss} (x{n})". With several humans it also waits on people.
+Every wait names what it's waiting on: the seat chips in the top bar, the Ready button's count, and a banner for any wait longer than a turn's normal resolve. The reference waits only on AI consultations, labeled "AI: {mm:ss} (x{n})". With several humans it also waits on people.
 
 ### Audio
 

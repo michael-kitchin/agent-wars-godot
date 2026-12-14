@@ -68,10 +68,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 ### Differences in the Choices
 
 - **Homes with no city.** The first homes, a new row and Randomize never pick Antarctica, Micronesia or Polynesia. The reference draws its first homes at random and may hand one out.
-- **A home that another row holds is left out of the list.** The reference shows it disabled, with the name of the row that has it.
 - **Remove shows only on the last opponent,** because the model removes the last side.
-- **Region has no randomize button** yet.
-- **The panel does not scroll.** With six sides in the smallest window (800 by 600), part of Start game lies below the window's edge. Folding the panel with its chevron brings Start game into the header.
 
 ### Not Built Yet
 

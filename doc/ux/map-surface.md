@@ -41,7 +41,7 @@ The middle of the dashed line lies 1.5 border widths inside the edge of the hex.
 
 Each unit is a coin in its seat's map color, with a white rim and a white type symbol. Neutral's coins are `#141414` with a `#D9D9D9` rim and symbol. Coins face the camera, hover above the ground and cast a shadow on it.
 
-- **A pile.** A hex with two or more units shows two overlapping coins, however many units there are. The second coin is a third of a coin's radius to the right of the first and a sixth above it, the reference's 6 and 3 px. A bold black number with a white halo at the upper right counts the units that this seat can see in the hex.
+- **A pile.** A hex with two or more units shows two overlapping coins, however many units there are. The second coin is a third of a coin's radius to the right of the first and a sixth above it, the reference's 6 and 3 px on the screen, and the second coin and the count keep those places when the camera turns. A bold black number with a white halo at the upper right counts the units that this seat can see in the hex.
 - **The symbol.** A pile shows the symbol of its top unit. A pile of two or more unit types shows the reference's mixed symbol at half size. A pile of two or more owners is gray (`#b0b0b0`) with a `#222222` symbol.
 - **The order of a pile.** Units are ordered by owner (this seat, then the other seats in seat order, then Neutral), then by type (naval, air, armor, infantry, missile), then by name. The first unit is on top.
 - **Hired units.** A pile that holds a hired unit also shows `¤`. A view tells a seat only about its own hired units.
@@ -69,9 +69,9 @@ A fortified hex shows inward ticks on every edge, in the controller's map color,
 
 ### Camera
 
-The camera is tilted 55 degrees and fixed at that angle. Drag pans, the wheel zooms, and Q and E turn the camera without changing the zoom. The global map scrolls east and west without end, and its zoom stops before the ends of the world come into view. It ends visibly at the north and south. A regional map can be seen whole. The zoom limits follow the window's shape.
+The camera is tilted 55 degrees and fixed at that angle. Drag pans, the wheel zooms toward the pointer, Shift-drag zooms to a box, and Q and E turn the camera without changing the zoom. The global map scrolls east and west without end, and its zoom stops before the ends of the world come into view. It ends visibly at the north and south. A regional map can be seen whole. The zoom limits follow the window's shape.
 
-**Opening view.** A match opens centered on this seat's infantry and armor, or on any of its units when it has neither, at 0.675 of the widest zoom's distance. A match that observes every side opens on the middle of the map at the widest zoom. `view=`, `look=` and `turn=` change this ([launch options](../../AGENTS.md#running-the-map)).
+**Opening view.** A match opens centered on this seat's infantry and armor, or on any of its units when it has neither, as the reference does: the whole map is fitted into the window and the view then zooms in one level. The fit ignores the tilt, with a fifth more room, so that a hex is about 60 px wide on a window of 1,280 by 720, and it stays inside the zoom limits, so the global map opens at its widest zoom. A match that observes every side opens on the middle of the map at the same distance. When an observer's next turn starts by itself, the camera fits the box around the visible units, padded by three hexes, within the same limits. `view=`, `look=` and `turn=` change this ([launch options](../../AGENTS.md#running-the-map)).
 
 **Home** returns to the opening view.
 
@@ -124,7 +124,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 ### The User's Decisions
 
 - **The 3D map itself.** The tilted relief, the terrain colors and dark edges, the terrain hints, the coins and the camera replace the reference's flat map, its paler fills and its flat markers.
-- **Camera keys and zoom.** Q, E and Home are new. The wheel zooms on the middle of the view, as in the map proof that the user accepted, and not toward the pointer.
+- **Camera keys.** Q, E and Home are new. The zoom keys zoom on the middle of the view, and the wheel toward the pointer.
 - **Darker water.** The reference's unexplored sea (`#A3C8E0`) is hard to tell from its land (`#F3F1EC`) on the lit map. Here unexplored sea, the ground outside the hexes and the minimap's sea are `#4478AA`, explored sea is `#24528A`, and unexplored land is `#E8E4D8`. On the screen, lit pale land against unexplored sea measures 3.2 to 3.7 to 1. `TerrainPaletteTests` checks the contrast of the colors.
 - **The direction of symbols.** With several humans, all of them face the human way, and a match with only AI seats mirrors side 1 too. The reference has one human and mirrors every other owner.
 - **Known controllers.** Every seat knows the current controller of each hex that it has explored, so borders also show out of sight. The reference shows its human only the hexes in sight and the homes ([../multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views).
@@ -152,7 +152,6 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - With the short visual pass (G7.4), which the preview requires: the coins' visible, shaded edge and their stem down to the hex ([../ux-specification.md](../ux-specification.md), Map Look), place and city names, the coastline, national and state borders, roads and railways.
 - With the console and panels work (G4.2): the map preview behind the new-game panel, production labels, weather and tech icons, the T inspection key, the legend, the build markers and the hex tooltips.
 - With the battle milestone (G5): tactical entry markers and the battle map of a match.
-- The reference's Shift-drag zoom box. No milestone names it yet.
 - The terrain hints other than trees.
 
 ## Open Questions
