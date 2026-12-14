@@ -281,6 +281,7 @@ internal sealed partial class PlayedMatch : Node
     {
         SeatId? player = view.Board.IsObserving ? null : view.Viewer;
         _map!.Show(view.Board, Look);
+        _map.Inspection.SetView(Start.Loaded.Map, view.View, player);
         _orders?.SetView(view.View, view.Board, player);
         _tips?.SetView(Start.Loaded.Map, view.View, player);
         _chrome?.Update(Start.Loaded.Map, view.View, view.Board, view.Seats, view.Viewer);

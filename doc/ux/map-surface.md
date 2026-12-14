@@ -56,6 +56,16 @@ The symbols are the reference's `static/units/*.svg`. A human seat's symbols are
 
 **Close view.** When one hex fills 80% of the view, until it falls to 70%, the marks move to their own cells at 1.2 times the area. An airplane or anchor stands on its cell, a yellow disk (`#F5CC00`, translucent black rim) on each other city cell, and rubble on the cells that were lost. Where the camera cannot zoom in that far, the limits are 90% and 79% of the largest fill that it reaches (`CloseViewGate`). On a regional map a hex fills at most about 43%.
 
+### Hex Codes, Production Labels and Status Icons
+
+Three things are written on the hexes, as text and pictures that keep their size on the screen, and all of them lie above the ground and the grid and below the order lines, the coins and the playback. From the bottom: terrain and water, then coastlines, roads, railways and national and state borders (the short visual pass), then the hex borders, then all labels, then order lines, coins and playback.
+
+- **Production labels.** Without the Production tab or T, only the hexes that this seat holds show one, even a hex with no capacity (`⚒0`). It is bold when the seat holds the hex and the capacity is above zero. A hex with no queue shows `⚒N`. A queue that cannot build shows `⚒N / ∞t`: its hex is not occupied, a fortification queue has nothing left to fortify, or its unit type is at the cap. A queue with no capacity shows `⚒N / ?t`, and any other shows `⚒N / Nt` for the turns until its next unit. With the Production tab or T on, every explored hex of another side shows `⚒N / ?t`, because a view does not carry other seats' queues. An unexplored hex shows only `⚒N`.
+- **Status icons.** The Weather tab shows the weather of each explored hex when the match applies weather. The Tech tab or T shows a Basic or an Advanced icon on every hex that was printed with a city, explored or not, when the match awards a tech tier. A hex with both shows the tech icon and then the weather icon side by side, 2 px apart. An icon is 1.5 times the text beside it, so 15 px, or 16.5 px on a hex with no unit and no airport or seaport.
+- **Bands.** Icons sit above the hex's center and a lowered production label below it, each 24% of the hex's width away. The label is lowered while T is held and on a hex that has units or an airport or seaport. Its text is 10 px on such a hex and 11 px on any other.
+- **Hex codes.** While T is held, each hex shows its code at its center, at 0.75 of 16.5% of the hex's width, kept between 10.5 and 17.25 px. A hex smaller than 48 px shows none.
+- **T** also hides the terrain's fill and leaves the grid, the territory borders and the sea.
+
 ### Fortification Ticks
 
 A fortified hex shows inward ticks on every edge, in the controller's map color, `#1F1F1F` for Neutral, or gray (`#b0b0b0`) when this seat does not know the controller. There is one tick at 1 to 25% of the intact city, two at 26 to 50%, three at 51 to 75% and four at 76 to 100%.
@@ -143,6 +153,13 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **The selected hex's outline** follows the border on both sides of it and is wider than the reference's.
 - **The scale** measures the ground at the middle of the view, because the map is tilted.
 
+### Labels and the T Key
+
+- **Small hexes show no label or icon.** A hex under 30 px across shows none, where the reference draws its text at every zoom and lets it pile up. A code needs 48 px, as the reference's size rule says.
+- **T hides the fill by painting every hex's land in the unexplored land color.** The sea is drawn from the elevation data and stays, so land and sea can still be told apart, which the reference's basemap also allows.
+- **Other seats' queues show a question mark.** The reference shows the turns of every seat when fog is off, but a seat's view never holds another seat's queue.
+- **Labels draw through hills.** They have no depth test, like the coins, so a label behind a ridge still shows.
+
 ### What the Data Does Not Hold
 
 - The client does not load city names, which the reference needs to place its yellow disks, so the close view marks every city cell.
@@ -152,7 +169,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 ### Not Built Yet
 
 - With the short visual pass (G7.4), which the preview requires: the coins' visible, shaded edge and their stem down to the hex ([../ux-specification.md](../ux-specification.md), Map Look), place and city names, the coastline, national and state borders, roads and railways.
-- With the console and panels work (G4.2): the map preview behind the new-game panel, production labels, weather and tech icons, the T inspection key, the legend and the build markers. The hex tooltip is built ([hex-tooltips.md](hex-tooltips.md)).
+- With the console and panels work (G4.2): the map preview behind the new-game panel, the legend and the build markers. The hex tooltip is built ([hex-tooltips.md](hex-tooltips.md)).
 - With the battle milestone (G5): tactical entry markers and the battle map of a match.
 - The terrain hints other than trees.
 
@@ -163,5 +180,5 @@ None.
 ## Code Entry Points
 
 - `AgentWars.Godot/Play`: `MatchMap` and `MapInput`.
-- `AgentWars.Godot/Terrain`: `CameraRig`, `TerrainView` with `terrain.gdshader`, `CellLookLayer`, `UnitLayer`, `CoinStack`, `MarkLayer` and `InfraLayer`.
-- `AgentWars.Presentation`: `MapBoard`, `MapFraming`, `InfraMarks` and `InfraGlyphs` in `Board`, `TerrainPalette` in `Map`, `CloseViewGate` and `CameraPose` in `Surface`.
+- `AgentWars.Godot/Terrain`: `CameraRig`, `TerrainView` with `terrain.gdshader`, `CellLookLayer`, `UnitLayer`, `CoinStack`, `MarkLayer`, `InfraLayer` and `InspectionLayer`.
+- `AgentWars.Presentation`: `MapBoard`, `MapFraming`, `InfraMarks`, `InfraGlyphs`, `InspectionLayers`, `HexOverlays`, `HexIconLines` and `ProductionLabels` in `Board`, `TerrainPalette` in `Map`, `CloseViewGate` and `CameraPose` in `Surface`.

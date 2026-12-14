@@ -42,6 +42,7 @@ A press on a panel never starts a pan. A drag that began on the map keeps pannin
 | Q, E | Turn the camera at the Rotation speed of Settings, unless Rotation is off. Turning never changes the zoom | [map-surface.md](map-surface.md) |
 | Home | Returns the camera to the view that the match opened with | [map-surface.md](map-surface.md) |
 | `=`, `+`, `-`, numpad plus and minus | Zoom one step | [map-surface.md](map-surface.md) |
+| T, held | Hides the terrain's fill, and shows the hex codes, the tech icons and every production label. Letting go, a lost window focus, a modifier key or a text field that has focus ends it | [map-surface.md](map-surface.md) |
 | Escape | Closes one thing per press, in the order below | below |
 
 Keys not listed here do nothing. A text field that has focus keeps its own keys, and the pan keys do not act while it has focus.
@@ -95,7 +96,8 @@ Keys and clicks act on this client's seat only. No input is ever sent to another
 - **Q, E and Home** are new, for the camera that the user chose.
 - **The keys zoom on the middle of the view.** Only the wheel zooms toward the pointer, as the reference's map does.
 - **One zoom step** is 1.15 times, for the keys and the wheel. The reference uses its map's zoom delta.
-- **Not built yet.** The T key (hex codes and production labels), the C, N and next-idle keys, P in a match, and the chat keys come with the panels that they act on, in G4.2 or later. Escape for Ignore on the battles list comes with G5.
+- **T is polled,** so a release can never be missed. It works with no modifier key down and while no line or text editor has the focus.
+- **Not built yet.** The C, N and next-idle keys, P in a match, and the chat keys come with the panels that they act on, in G4.2 or later. Escape for Ignore on the battles list comes with G5.
 - **In the map proof,** Escape closes a battle.
 
 ## Open Questions

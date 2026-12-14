@@ -194,6 +194,7 @@ internal sealed partial class ReplayScreen : Node
         _chrome.Mercenaries = frame.Mercenaries;
         _chrome.Update(Opened.Loaded.Map, frame.View, frame.Board, seats, null);
         _tips?.SetView(Opened.Loaded.Map, frame.View, null);
+        _map.Inspection.SetView(Opened.Loaded.Map, frame.View, null);
         bool shows = ReplayPanelModel.ShowsResult(frame.TurnNumber, Opened.Recording.Turns, frame.View.Result is not null);
         SeatId? viewer = frame.View.Seats.Where(seat => seat.Kind == SeatKind.Human).Select(seat => (SeatId?)seat.Id).FirstOrDefault();
         _result.Present(shows ? EndDialogs.MatchOver(Opened.Loaded.Map, frame.View, viewer) : null);

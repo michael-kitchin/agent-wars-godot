@@ -73,6 +73,15 @@ internal sealed partial class MatchMap : Node3D
     /// </remarks>
     public bool IsDrawn => _board is not null;
 
+    /// <summary>The map's inspection layers.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chrome sets the layers that the minimap's tabs chose, and the client gives it each view.</para>
+    /// <para>When to use: After <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The match's one inspection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapInspection Inspection { get; private set; } = null!;
+
     /// <summary>The input that holds the selection.</summary>
     /// <remarks>
     /// <para>Purpose: The chrome listens to it and changes the selection through it.</para>
@@ -123,6 +132,10 @@ internal sealed partial class MatchMap : Node3D
         _scene.AddLayer(_playback);
         _sights = new SightLayer(_scene.Terrain);
         _scene.AddLayer(_sights);
+        var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection" };
+        AddChild(inspection);
+        _scene.AddLayer(inspection);
+        Inspection = new MapInspection(inspection);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, view, (0.0, 0.0), turn);
         _view = string.Equals(view, "wide", StringComparison.Ordinal) ? "start" : view;
@@ -164,6 +177,11 @@ internal sealed partial class MatchMap : Node3D
         }
 
         FollowConsole();
+        if (Inspection.Follow(_rig.GetViewport(), _board, _rig.Pose, _rig.Aspect))
+        {
+            ApplyLooks();
+        }
+
         _sights.Poll();
         _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
         _sun.DirectionalShadowMaxDistance = (float)(_rig.Pose.Distance * 1.5);
@@ -459,7 +477,8 @@ internal sealed partial class MatchMap : Node3D
         for (int index = 0; index < looks.Length; index++)
         {
             HexCell cell = _scene.Cells[index];
-            looks[index] = _board.LookOf(cell, _input.SelectedHex == cell);
+            CellLook look = _board.LookOf(cell, _input.SelectedHex == cell);
+            looks[index] = Inspection.Layers.FillHidden ? look with { Ground = TerrainPalette.Unexplored } : look;
         }
 
         _scene.ApplyLooks(looks);
