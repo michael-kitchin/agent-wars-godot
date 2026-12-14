@@ -1,0 +1,15 @@
+{
+  "appVersion": "3.10.3",
+  "files": {
+    "fog-off": {
+      "cases": 53,
+      "turns": 15,
+      "sha256": "34d50a137638ea8ed94fb30ee9bda798485d8860a360f3823737231feefd963e"
+    },
+    "fog-on": {
+      "cases": 50,
+      "turns": 14,
+      "sha256": "5278c492263001b446315e956fd1956d8635b49202132463e3cb0c080aef5ad9"
+    }
+  }
+}
