@@ -210,6 +210,7 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 |---|---|---|---|---|---|
 | Talks exported from the reference, and the shared reader of their tables | 1 | 0 | 0 | 0 | |
 | Agreements of the recorded matches | 0 | 0 | 0 | 0 | |
+| The tool runner's fault guard | 0 | 0 | 0 | 0 | |
 
 ## G4.1 Playable Map
 
