@@ -10,4 +10,5 @@ namespace AgentWars.Presentation.Tooltips;
 /// <param name="Text">The words.</param>
 /// <param name="Style">How they are drawn.</param>
 /// <param name="FlagCode">The code of a flag to draw before the words, or null.</param>
-public sealed record TipRun(string Text, TipRunStyle Style = TipRunStyle.Plain, string? FlagCode = null);
+/// <param name="Icon">A small picture to draw before the words, or <see cref="TipIcon.None"/>.</param>
+public sealed record TipRun(string Text, TipRunStyle Style = TipRunStyle.Plain, string? FlagCode = null, TipIcon Icon = TipIcon.None);

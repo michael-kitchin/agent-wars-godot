@@ -32,6 +32,21 @@ public static class SideNames
     /// </remarks>
     public const string HumanName = "Human";
 
+    /// <summary>Names one seat of a match state.</summary>
+    /// <remarks>
+    /// <para>Purpose: A state built from a view holds seats, not summaries, and the tooltips name them.</para>
+    /// <para>When to use: By text that reads a <see cref="MatchState"/>.</para>
+    /// <para>Expected outcome: The same name as for the seat's summary.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map, which holds the home regions.</param>
+    /// <param name="seat">The seat to name.</param>
+    public static string Of(GameMap map, MatchSeat seat)
+    {
+        ArgumentNullException.ThrowIfNull(seat);
+        return Of(map, new SeatSummary(seat.Id, seat.Kind, seat.Code, seat.Home.Id, seat.Nickname, null, null));
+    }
+
     /// <summary>Names one seat.</summary>
     /// <remarks>
     /// <para>Purpose: Applies the reference's order of nickname, human default, home short name and seat ID.</para>

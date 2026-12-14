@@ -35,4 +35,13 @@ public enum TipRunStyle
     /// <para>Exceptions: None.</para>
     /// </remarks>
     Muted,
+
+    /// <summary>A half-line gap.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's tooltips separate their sections with a line break and a half-em spacer.</para>
+    /// <para>When to use: As the only run of a line between two sections. Its text is empty.</para>
+    /// <para>Expected outcome: The line is drawn half as tall as a text line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    SectionGap,
 }
