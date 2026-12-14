@@ -1,3 +1,6 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
 
 namespace AgentWars.Core.Recordings;
@@ -12,4 +15,16 @@ namespace AgentWars.Core.Recordings;
 /// <param name="TurnNumber">The turn number of the step.</param>
 /// <param name="View">The view of every side that the step shows. A turn with a battle shows its first snapshot, except the last turn, which shows its newest.</param>
 /// <param name="ViewBefore">The view of the turn before, as it ended, or null on the first step and when the turn before cannot be read.</param>
-public sealed record RecordingTurn(int TurnNumber, MatchView View, MatchView? ViewBefore);
+/// <param name="Playback">The playback that leads into this turn, or null on the first step and when no result of the turn before can be read.</param>
+/// <param name="Sights">The sight lines at the start of that animation, which are not part of <see cref="TurnPlayback"/> because the host sends that type.</param>
+public sealed record RecordingTurn(int TurnNumber, MatchView View, MatchView? ViewBefore, TurnPlayback? Playback, ImmutableArray<SightBeam> Sights)
+{
+    /// <summary>Gets the hexes that a person lost without a fight.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Electron game marks them in the melee stage. The host does not name them, so they travel beside the playback.</para>
+    /// <para>When to use: When the animation into this turn is built.</para>
+    /// <para>Expected outcome: Empty when the file names none, which is always so in a match of AI seats only.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<HexCell> LostHexes { get; init; } = [];
+}

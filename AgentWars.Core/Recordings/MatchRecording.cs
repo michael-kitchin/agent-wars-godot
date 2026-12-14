@@ -130,7 +130,18 @@ public sealed class MatchRecording
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, _rows.Turns.Length);
         PackedTurn turn = _rows.Turns[index];
         BuiltSnapshot built = Build(index == _rows.Turns.Length - 1 ? turn.Newest : turn.First, turn.TurnNumber, map);
-        return new RecordingTurn(turn.TurnNumber, built.View, index == 0 ? null : ViewBefore(_rows.Turns[index - 1], map));
+        if (index == 0)
+        {
+            return new RecordingTurn(turn.TurnNumber, built.View, null, null, []);
+        }
+
+        PackedTurn previous = _rows.Turns[index - 1];
+        BuiltSnapshot? before = Before(previous, map);
+        PlaybackBundle? bundle = before is null ? null : ResolutionPlaybacks.Read(previous.Results, before, built, map);
+        return new RecordingTurn(turn.TurnNumber, built.View, before?.View, bundle?.Playback, bundle?.Sights ?? [])
+        {
+            LostHexes = bundle?.LostHexes ?? [],
+        };
     }
 
     /// <summary>Unpacks and builds one snapshot row.</summary>
@@ -148,20 +159,20 @@ public sealed class MatchRecording
 
     /// <summary>Builds the view that an animation starts from.</summary>
     /// <remarks>
-    /// <para>Purpose: Units lost in a battle are gone from the newest snapshot of the turn before, so the animation starts without them. A snapshot that cannot be read gives way to the first one, and then to no view.</para>
+    /// <para>Purpose: Units lost in a battle are gone from the newest snapshot of the turn before, so the animation starts without them. A snapshot that cannot be read gives way to the first one, and then to nothing.</para>
     /// <para>When to use: By <see cref="ReadTurn"/> for every step after the first.</para>
-    /// <para>Expected outcome: The view, or null.</para>
+    /// <para>Expected outcome: The built snapshot, or null.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="before">The rows of the turn before.</param>
     /// <param name="map">The loaded map.</param>
-    private static MatchView? ViewBefore(PackedTurn before, GameMap map)
+    private static BuiltSnapshot? Before(PackedTurn before, GameMap map)
     {
         foreach (PackedRow row in before.Newest.RecordId == before.First.RecordId ? [before.Newest] : (PackedRow[])[before.Newest, before.First])
         {
             try
             {
-                return Build(row, before.TurnNumber, map).View;
+                return Build(row, before.TurnNumber, map);
             }
             catch (RecordingException exception)
             {

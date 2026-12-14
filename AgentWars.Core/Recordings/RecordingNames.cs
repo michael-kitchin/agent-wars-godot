@@ -140,6 +140,15 @@ internal sealed partial class RecordingNames
     /// <param name="text">The owner text of the file.</param>
     public Owner Owner(string? text) => string.Equals(text, "neutral", StringComparison.Ordinal) ? State.Owner.Neutral : State.Owner.Of(Seat(text));
 
+    /// <summary>Gives the owner that the Electron game calls <c>human</c>, when the snapshot has such a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A move without an owner belongs to a unit in neither snapshot, which can only be a unit of the person's seat.</para>
+    /// <para>When to use: By the playback reader, as the last resort.</para>
+    /// <para>Expected outcome: The seat's owner, or null in a match with no human seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Owner? HumanOwner() => _seatIds.TryGetValue("human", out SeatId seat) ? State.Owner.Of(seat) : null;
+
     /// <summary>Reads a unit ID.</summary>
     /// <remarks>
     /// <para>Purpose: The Electron game's unit IDs have the port's format.</para>
