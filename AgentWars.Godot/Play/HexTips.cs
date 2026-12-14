@@ -1,7 +1,9 @@
 using System.Collections.Frozen;
+using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Orders;
@@ -13,7 +15,7 @@ namespace AgentWars.Godot.Play;
 
 /// <summary>Decides when a hex may speak, and what it says.</summary>
 /// <remarks>
-/// <para>Purpose: The hex tooltip shows after the pointer rests on a hex, as in Electron. It stays hidden over a panel, while a popup or a dialog is open, while a button is held, and, while a unit is selected, unless Shift is held or a turn plays back.</para>
+/// <para>Purpose: The hex tooltip shows after the pointer rests on a hex, as in Electron. It stays hidden over a panel, while a popup or a dialog is open and while a button is held. While a unit is selected the pointer is aiming, and the tip speaks of the order, unless Shift is held or a turn plays back.</para>
 /// <para>When to use: Make one for a match or a replay, give it each view, and set it as the tip layer's hex source.</para>
 /// <para>Expected outcome: The text of a hex is made once per hex and view, when the dwell ends.</para>
 /// <para>Exceptions: None.</para>
@@ -23,8 +25,17 @@ internal sealed class HexTips : IHexTipSource
     /// <summary>Gives the hex under the pointer, or null.</summary>
     private readonly Func<HexCell?> _pointer;
 
-    /// <summary>Tells whether a unit is selected, so that the pointer is aiming a march.</summary>
-    private readonly Func<bool> _aiming;
+    /// <summary>Gives the selection and the aim, which decide whether the pointer is aiming an order.</summary>
+    private readonly Func<OrderAiming> _aiming;
+
+    /// <summary>The selection and aim that the last version was made for.</summary>
+    private OrderAiming _lastAiming;
+
+    /// <summary>The number of changes so far.</summary>
+    private int _version;
+
+    /// <summary>Whether the last tip described hides itself after the pointer stops.</summary>
+    private bool _transient;
 
     /// <summary>Tells whether a popup, the stack callout or a turn's playback takes the pointer.</summary>
     private readonly Func<(bool Popup, bool Playing)> _busy;
@@ -58,9 +69,9 @@ internal sealed class HexTips : IHexTipSource
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="pointer">Gives the hex under the pointer.</param>
-    /// <param name="aiming">Tells whether a unit is selected.</param>
+    /// <param name="aiming">Gives the selection and the aim.</param>
     /// <param name="busy">Tells whether a popup is open and whether a turn plays back.</param>
-    public HexTips(Func<HexCell?> pointer, Func<bool> aiming, Func<(bool Popup, bool Playing)> busy)
+    public HexTips(Func<HexCell?> pointer, Func<OrderAiming> aiming, Func<(bool Popup, bool Playing)> busy)
     {
         _pointer = pointer;
         _aiming = aiming;
@@ -68,7 +79,23 @@ internal sealed class HexTips : IHexTipSource
     }
 
     /// <inheritdoc />
-    public int Version { get; private set; }
+    public int Version
+    {
+        get
+        {
+            OrderAiming now = _aiming();
+            if (!Same(now, _lastAiming))
+            {
+                _lastAiming = now;
+                _version++;
+            }
+
+            return _version;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Transient => _transient;
 
     /// <inheritdoc />
     public FlagAtlas? Flags => _atlas;
@@ -96,11 +123,11 @@ internal sealed class HexTips : IHexTipSource
         _view = view;
         _viewer = viewer;
         _context = null;
-        Version++;
+        _version++;
     }
 
     /// <inheritdoc />
-    public HexCell? Candidate()
+    public HexTipTarget? Candidate()
     {
         if (_map is null || Input.IsMouseButtonPressed(MouseButton.Left) || _pointer() is not { } hex)
         {
@@ -113,12 +140,36 @@ internal sealed class HexTips : IHexTipSource
             return null;
         }
 
-        return !playing && _aiming() && !Input.IsKeyPressed(Key.Shift) ? null : hex;
+        return new HexTipTarget(hex, !playing && Ordering());
     }
 
+    /// <summary>Tells whether the pointer is aiming an order, which the hex tip leaves to the order tips.</summary>
+    /// <remarks>
+    /// <para>Purpose: A selected unit aims a march or an aimed order, unless Shift is held to inspect.</para>
+    /// <para>When to use: By <see cref="Candidate"/>.</para>
+    /// <para>Expected outcome: True while units are selected and Shift is up.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool Ordering() => !_aiming().Selection.IsDefaultOrEmpty && !Input.IsKeyPressed(Key.Shift);
+
+    /// <summary>Tells whether two aims are the same.</summary>
+    /// <remarks>
+    /// <para>Purpose: An order tip is described again when the selection or the aim changes.</para>
+    /// <para>When to use: By <see cref="Version"/>.</para>
+    /// <para>Expected outcome: True when the aim, the air strike's target and the selected units are equal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="left">One aim.</param>
+    /// <param name="right">The other aim.</param>
+    private static bool Same(OrderAiming left, OrderAiming right) =>
+        left.Aim == right.Aim
+        && left.Strike == right.Strike
+        && (left.Selection.IsDefaultOrEmpty ? right.Selection.IsDefaultOrEmpty : !right.Selection.IsDefaultOrEmpty && left.Selection.SequenceEqual(right.Selection));
+
     /// <inheritdoc />
-    public TipText? Describe(HexCell cell)
+    public TipText? Describe(HexTipTarget target)
     {
+        _transient = false;
         if (_map is null || _view is null)
         {
             return null;
@@ -135,6 +186,19 @@ internal sealed class HexTips : IHexTipSource
             _context = new HexTooltipContext(_map, PlanningState.From(_map, _view), _viewer, _codes);
         }
 
-        return HexTooltip.Describe(_context, cell);
+        if (!target.Ordering)
+        {
+            return HexTooltip.Describe(_context, target.Cell);
+        }
+
+        OrderAiming aiming = _aiming();
+        if (_viewer is not { } seat)
+        {
+            return null;
+        }
+
+        OrderTip? tip = OrderTips.Describe(_map, _context.State, seat, new PlanRequest { Selection = aiming.Selection, Target = target.Cell, Mode = aiming.Aim, StrikeTarget = aiming.Strike });
+        _transient = tip?.Transient ?? false;
+        return tip?.Text;
     }
 }

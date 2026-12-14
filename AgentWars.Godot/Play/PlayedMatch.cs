@@ -123,7 +123,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.ReadyChosen += OnReadyChosen;
         InterfaceRoot.AddChild(_chrome);
         _chrome.Attach(_map.Input);
-        _tips = new HexTips(() => _map.Input.PointerHex, () => !_map.Input.Selection.IsEmpty, () => (_chrome.PopupOpen, _chrome.Playing));
+        _tips = new HexTips(() => _map.Input.PointerHex, () => new OrderAiming(_map.Input.Selection.Units, _map.Input.Aim, _chrome.StrikeTarget), () => (_chrome.PopupOpen, _chrome.Playing));
         if (Tips is not null)
         {
             Tips.Hex = _tips;

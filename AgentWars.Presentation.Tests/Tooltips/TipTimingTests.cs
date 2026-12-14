@@ -182,4 +182,30 @@ public sealed class TipTimingTests
         Assert.True(timing.FromKeyboard);
         Assert.Equal(30, timing.X);
     }
+
+    /// <summary>An expired tip waits for the pointer to move before it shows again.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's blocked tip hides itself after the pointer stops, and shows again one wait after the pointer moves.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No wait runs while the pointer stands still, and a move starts the wait again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnExpiredTipShowsAgainOnlyAfterTheNextMove()
+    {
+        var timing = new TipTiming(TipKind.Hex);
+        timing.PointerMoved("hex", 10, 10);
+        timing.Advance(TipTiming.DelayMilliseconds);
+        Assert.True(timing.IsVisible);
+        timing.Expire();
+        Assert.False(timing.IsVisible);
+        timing.PointerMoved("hex", 10, 10);
+        timing.Advance(TipTiming.DelayMilliseconds * 3);
+        Assert.False(timing.IsVisible);
+        timing.PointerMoved("hex", 12, 10);
+        timing.Advance(TipTiming.DelayMilliseconds - 1);
+        Assert.False(timing.IsVisible);
+        timing.Advance(1);
+        Assert.True(timing.IsVisible);
+    }
 }

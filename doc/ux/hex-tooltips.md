@@ -4,7 +4,7 @@ The information tooltip that follows a hovered hex, and the short order-feedback
 
 ## Purpose
 
-Tell the player what a hex contains, and why a hovered order is blocked or changed by terrain, weather or target cover, without opening a panel. It follows Electron's [hex-tooltips.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/hex-tooltips.md). This version builds the hex tooltip. The blocked and effects tips come with the order-feedback work and are listed under Known Deviations.
+Tell the player what a hex contains, and why a hovered order is blocked or changed by terrain, weather or target cover, without opening a panel. It follows Electron's [hex-tooltips.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/hex-tooltips.md). This version builds the hex tooltip, the blocked tip and the strategic effects tip. The odds of a ranged attack and the tactical clauses are listed under Known Deviations.
 
 ## Availability
 
@@ -13,7 +13,7 @@ The hex tooltip shows in a match and in a replay while the pointer rests on a he
 - over a panel, the console, the top bar or a dialog;
 - while the stack callout or the build popup is open;
 - while a button is held, so a drag or a turn of the camera never shows it;
-- while a unit is selected and no turn plays back, unless Shift is held, because the pointer is then aiming a march and the route preview takes the hex;
+- while a unit is selected and no turn plays back, unless Shift is held, because the pointer is then aiming and the order tips take the hex;
 - while a control tip shows.
 
 ## Information Displayed
@@ -37,6 +37,14 @@ The hex tooltip shows in a match and in a replay while the pointer rests on a he
 - A press, a key, the wheel and a loss of window focus hide it. Shift and the other modifier keys alone do not.
 - Text is made once per hex and view, when the wait ends, and again when a new view arrives while it shows.
 - A viewer sees only what its seat's view holds: an unexplored hex shows no features, fortification or weather, and a hex seen earlier shows its last known state.
+
+## Order Tips
+
+While a unit is selected, no turn plays back and Shift is up, the same one-second rest shows a tip about the order that a double-click would give, for a march, a ferry, a ranged attack, an air strike, an air drop or a missile launch. The pointer is read for every aim, though the route preview exists only without an aim.
+
+- **Blocked** reads `Blocked:` in bold, then the reason. A land unit with no land mass at the hex, and a ship that cannot berth, name the hovered terrain with its chip. A missing route reads `Unreachable`. A ferry reads `Range` or `Invalid`. A ranged attack reads `Range`, `Mountain` or `No Target`, and an air strike or drop one of the short reasons of Electron's list. A missile shows its reason as the rules wrote it. A mixed selection of air and ground units has no tip. It follows the pointer, hides 1.5 seconds after the pointer stops, and shows again one rest after the pointer moves.
+- **Effects** shows only where something changes the order. A march reads `Slower:` with the weather that slows a selected unit and, for armor, Urban, Mountain and Arctic for the stop hexes the route enters, sorted Urban first and Snow, Rain, Heat last. A ferry reads `Effects:` and Snow when snow shortens the hop. A ranged attack and an air strike read `Effects:` with the weather that weakens them, then `Cover:` when an enemy that the viewer sees stands on the target and has cover against the shot. A cover from the rugged or city flag leads with an arrow and the flag's name. A missile launch has none. It stays while the pointer is on the hex.
+- A hex that holds an enemy the viewer cannot see reads as an empty hex.
 
 ## States
 
@@ -62,7 +70,8 @@ Each client describes hexes from its own seat's view. An observer of every side 
 
 ## Known Deviations
 
-- The blocked tip, the effects tip and the odds of a ranged attack are not built yet.
+- The odds of a ranged attack and the list of its opponents are not built yet, and neither are the tactical clauses of the blocked and effects tips.
+- A press hides an effects tip as well as a blocked one, where Electron keeps the effects tip up.
 - A single unit's coin does not show the Bonuses tip yet, so the hex tooltip shows there.
 - Electron's strategic tooltip has no production queue line, and this one has none.
 - Electron's document says a seaport with no water or coast next to it reads `Seaports (no sea access)`. Electron's code never shows it on the strategic map, because the count summary replaces it. This version follows the code.
@@ -77,4 +86,4 @@ None.
 
 ## Code Entry Points
 
-`HexTooltip`, `HexTooltipContext`, `HexTooltipControl`, `HexTooltipProduction`, `HexTooltipTerrain`, `TipIcons` and `TipRun` in `AgentWars.Presentation/Tooltips`; `HexTips` in `AgentWars.Godot/Play`; `TooltipLayer`, `IHexTipSource` and `TipPictures` in `AgentWars.Godot/Chrome`.
+`HexTooltip`, `HexTooltipContext`, `HexTooltipControl`, `HexTooltipProduction`, `HexTooltipTerrain`, `TipIcons` and `TipRun` in `AgentWars.Presentation/Tooltips`; `OrderTips`, `OrderBlockTip`, `OrderEffectsTip` and `OrderTipLabels` in `AgentWars.Presentation/Tooltips`; `RouteRefusals` in `AgentWars.Core/Movement`; `HexTips` in `AgentWars.Godot/Play`; `TooltipLayer`, `IHexTipSource` and `TipPictures` in `AgentWars.Godot/Chrome`.

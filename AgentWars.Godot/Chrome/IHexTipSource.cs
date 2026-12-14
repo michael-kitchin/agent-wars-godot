@@ -15,12 +15,12 @@ internal interface IHexTipSource
 {
     /// <summary>Gives the hex that a tooltip may describe now.</summary>
     /// <remarks>
-    /// <para>Purpose: Applies every rule that hides the tooltip: a panel, a popup, a drag, or aiming an order.</para>
+    /// <para>Purpose: Applies every rule that hides the tooltip: a panel, a popup or a drag. While an order is aimed the target speaks of the order.</para>
     /// <para>When to use: Each frame.</para>
     /// <para>Expected outcome: The hex under the pointer, or null.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    HexCell? Candidate();
+    HexTipTarget? Candidate();
 
     /// <summary>Counts the changes of the board that change a tooltip's words.</summary>
     /// <remarks>
@@ -47,6 +47,15 @@ internal interface IHexTipSource
     /// <para>Expected outcome: A tip, or null.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="cell">The hex.</param>
-    TipText? Describe(HexCell cell);
+    /// <param name="target">The hex and the kind of tip.</param>
+    TipText? Describe(HexTipTarget target);
+
+    /// <summary>Tells whether the tip that <see cref="Describe"/> gave last hides itself after the pointer stops.</summary>
+    /// <remarks>
+    /// <para>Purpose: A blocked tip goes away a short time after the pointer stops, and an effects tip or a hex tip stays.</para>
+    /// <para>When to use: After <see cref="Describe"/>.</para>
+    /// <para>Expected outcome: True for a blocked tip.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    bool Transient { get; }
 }

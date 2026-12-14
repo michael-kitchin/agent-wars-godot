@@ -32,6 +32,7 @@ public sealed class TipTiming
     private int _waited;
     private bool _suppressed;
     private bool _blocked;
+    private bool _expired;
     private double _anchorX;
     private double _anchorY;
 
@@ -134,6 +135,7 @@ public sealed class TipTiming
             return;
         }
 
+        bool moved = x != X || y != Y;
         X = x;
         Y = y;
         if (!ReferenceEquals(target, _target) && !Equals(target, _target))
@@ -141,6 +143,7 @@ public sealed class TipTiming
             _target = target;
             IsVisible = false;
             _suppressed = false;
+            _expired = false;
             _waited = 0;
             _anchorX = x;
             _anchorY = y;
@@ -149,6 +152,14 @@ public sealed class TipTiming
         }
 
         FromKeyboard = false;
+        if (_expired && moved)
+        {
+            _expired = false;
+            _waited = 0;
+            _anchorX = x;
+            _anchorY = y;
+        }
+
         if (_kind == TipKind.Hex && !IsVisible && Math.Max(Math.Abs(x - _anchorX), Math.Abs(y - _anchorY)) > RestPixels)
         {
             _waited = 0;
@@ -204,7 +215,7 @@ public sealed class TipTiming
     /// <param name="elapsedMilliseconds">The time that has passed.</param>
     public void Advance(int elapsedMilliseconds)
     {
-        if (_target is null || IsVisible || _suppressed || _blocked)
+        if (_target is null || IsVisible || _suppressed || _blocked || _expired)
         {
             return;
         }
@@ -228,6 +239,20 @@ public sealed class TipTiming
         IsVisible = false;
         _waited = 0;
         _suppressed = _kind == TipKind.Control;
+    }
+
+    /// <summary>Hides a tip that goes away by itself, until the pointer moves.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's blocked tip hides a short time after the pointer stops, and shows again one wait after the pointer moves.</para>
+    /// <para>When to use: When the pointer has not moved for the tip's time to live.</para>
+    /// <para>Expected outcome: The tip is hidden and no wait runs until the pointer moves.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Expire()
+    {
+        IsVisible = false;
+        _waited = 0;
+        _expired = true;
     }
 
     /// <summary>Hides the tip after a key or the wheel.</summary>

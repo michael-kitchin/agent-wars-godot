@@ -19,6 +19,7 @@ internal sealed partial class TooltipLayer : CanvasLayer
     private const float HexWidth = 180f;
     private const int FontSize = 12;
     private const int GapFontSize = 4;
+    private const double OrderBlockTipLifetimeMilliseconds = 1500;
     private readonly TipTiming _timing = new(TipKind.Control);
     private readonly TipTiming _hexTiming = new(TipKind.Hex);
     private readonly PanelContainer _panel = new() { Name = "Tip", Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -27,18 +28,11 @@ internal sealed partial class TooltipLayer : CanvasLayer
     private Control? _focused;
     private double _prune;
     private Vector2 _mouse = new(-1f, -1f);
-    private HexCell? _hexCell;
+    private HexTipTarget? _hexCell;
+    private bool _hexTransient;
+    private double _idle;
     private int _hexVersion = -1;
     private TipText? _hexText;
-
-    /// <summary>Tells whether a more urgent tip covers control tips.</summary>
-    /// <remarks>
-    /// <para>Purpose: While a tip about a blocked or risky order shows, control tips hide and stay away.</para>
-    /// <para>When to use: Set by the map's order tips.</para>
-    /// <para>Expected outcome: Null means nothing covers them.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public Func<bool>? OrderTipShowing { get; set; }
 
     /// <summary>Gives the hex tooltip's source.</summary>
     /// <remarks>
@@ -88,6 +82,7 @@ internal sealed partial class TooltipLayer : CanvasLayer
         {
             case InputEventMouseMotion motion:
                 _mouse = motion.Position;
+                _idle = 0;
                 break;
             case InputEventMouseButton { Pressed: true } button when button.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight:
                 _timing.Interrupt();
@@ -117,6 +112,7 @@ internal sealed partial class TooltipLayer : CanvasLayer
     public override void _Process(double delta)
     {
         _prune += delta;
+        _idle += delta * 1000;
         if (_prune > 5)
         {
             _prune = 0;
@@ -135,7 +131,7 @@ internal sealed partial class TooltipLayer : CanvasLayer
         }
 
         FollowFocus(host);
-        _timing.Blocked = OrderTipShowing?.Invoke() == true;
+        _timing.Blocked = _hexTiming.IsVisible && _hexTiming.Target is HexTipTarget { Ordering: true } && _hexText is not null;
         if (_timing.Target is Control current && (!GodotObject.IsInstanceValid(current) || !current.IsVisibleInTree()))
         {
             _timing.Clear();
@@ -156,8 +152,8 @@ internal sealed partial class TooltipLayer : CanvasLayer
     /// <param name="point">The pointer.</param>
     private void FeedHexTip(Vector2 mouse, int elapsedMilliseconds)
     {
-        HexCell? cell = _timing.IsVisible ? null : Hex?.Candidate();
-        if (cell is { } hex)
+        HexTipTarget? target = _timing.IsVisible ? null : Hex?.Candidate();
+        if (target is { } hex)
         {
             _hexTiming.PointerMoved(hex, mouse.X, mouse.Y);
         }
@@ -166,22 +162,30 @@ internal sealed partial class TooltipLayer : CanvasLayer
             _hexTiming.Clear();
         }
 
+        if (_hexTiming.IsVisible && _hexTransient && _idle >= OrderBlockTipLifetimeMilliseconds)
+        {
+            _hexTiming.Expire();
+        }
+
         _hexTiming.Advance(elapsedMilliseconds);
     }
 
     private TipText? HexTipText()
     {
-        if (!_hexTiming.IsVisible || _hexTiming.Target is not HexCell cell || Hex is null)
+        if (!_hexTiming.IsVisible || _hexTiming.Target is not HexTipTarget target || Hex is null)
         {
             _hexCell = null;
+            _hexText = null;
+            _hexTransient = false;
             return null;
         }
 
-        if (_hexCell != cell || _hexVersion != Hex.Version)
+        if (_hexCell != target || _hexVersion != Hex.Version)
         {
-            _hexCell = cell;
+            _hexCell = target;
             _hexVersion = Hex.Version;
-            _hexText = Hex.Describe(cell);
+            _hexText = Hex.Describe(target);
+            _hexTransient = Hex.Transient;
         }
 
         return _hexText;
