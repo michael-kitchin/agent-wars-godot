@@ -215,6 +215,7 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Messages, drafts and stances in the state and the match file | 1 | 0 | 0 | 0 | |
 | Agreements in the state and the match file | 1 | 0 | 0 | 0 | |
 | Limits, and recording what a reply offers | 4 | 0 | 0 | 0 | |
+| Knockouts and changed options | 3 | 0 | 0 | 0 | |
 
 ## G4.1 Playable Map
 
