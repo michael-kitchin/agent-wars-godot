@@ -76,11 +76,8 @@ internal sealed partial class MatchChrome : Control
     /// <summary>The map input that holds the selection.</summary>
     private MapInput? _input;
 
-    /// <summary>The pile that the open callout lists, or null.</summary>
-    private UnitPile? _calloutPile;
-
-    /// <summary>Where the click that opened the callout was, and whether Shift opened it.</summary>
-    private (Vector2 At, bool Shift) _calloutOpening;
+    /// <summary>The stack callout's host.</summary>
+    private CalloutHost _callouts = null!;
 
     /// <summary>The view on screen.</summary>
     private MatchView? _view;
@@ -198,6 +195,7 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     public override void _Ready()
     {
+        _callouts = new CalloutHost(_popups);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
         _chips.RightEdge = ConsoleLeft;
@@ -217,8 +215,7 @@ internal sealed partial class MatchChrome : Control
         _panel.DismissPressed += OnDismissPressed;
         _panel.OrderCancelRequested += unit => OrderCancelled?.Invoke(unit, Drafts.Has(unit));
         _console.Orders.CancelPressed += row => OrderCancelled?.Invoke(row.Unit, row.IsDraft);
-        _console.Orders.RowPressed += unit => _input?.Select(UnitSelection.Of([unit]));
-        _popups.Closed += () => _calloutPile = null;
+        _console.Orders.RowPressed += (unit, shift) => _input?.Select(_input.Selection.PressRow(unit, shift));
         _console.ReadyControl.PressedWith += press =>
         {
             if (_view is not null)
@@ -239,14 +236,11 @@ internal sealed partial class MatchChrome : Control
     public void Attach(MapInput input)
     {
         _input = input;
-        input.CalloutRequested += OpenCallout;
-        input.CalloutCancelled += () => _popups.Close();
-        input.Changed += RefreshCallout;
+        _callouts.Attach(input);
         input.Changed += RefreshPanel;
         input.Changed += RefreshOrderSelection;
         _panel.CloseRequested += input.Clear;
         _panel.AimPressed += input.ToggleAim;
-        _popups.CancelScheduled = input.CancelScheduledCallout;
     }
 
     /// <summary>Counts the seconds that a time on screen runs.</summary>
@@ -267,7 +261,7 @@ internal sealed partial class MatchChrome : Control
 
         if ((int)_waited != _shown)
         {
-            Redraw();
+            TickReady();
         }
 
         if (_viewer is null && _view is not null && _ready is { } ready && AutoAdvance.ShouldPress(ready, _console.AutoAdvance.ButtonPressed, _view.TurnNumber, _askedTurn))
@@ -318,6 +312,7 @@ internal sealed partial class MatchChrome : Control
         _seats = seats;
         _viewer = board.IsObserving ? null : viewer;
         _viewAs = board.IsObserving ? viewer : null;
+        _callouts.Use(map, view, board, _atlas, _viewer);
         _waited = 0.0;
         _rowsDirty = true;
         _dismissPending = null;
@@ -421,18 +416,15 @@ internal sealed partial class MatchChrome : Control
             return;
         }
 
-        ImmutableArray<SeatReadiness> readiness =
-        [
-            .. _seats.Select(status => new SeatReadiness(status.Seat, status.Kind, status.Phase == SeatPhase.Ready, _view.Seats.Any(summary => summary.Id == status.Seat && summary.Knockout is not null))),
-        ];
+        ImmutableArray<SeatReadiness> readiness = MatchReadiness.Of(_seats, _view);
         int wait = _shown;
-        ReadyState ready = ReadyState.Of(new ReadyInput { Seats = readiness, Viewer = _viewer, AiWaitSeconds = wait, PlaybackRunning = _playing, PlaybackTurn = _playingTurn });
+        ReadyState ready = MatchReadiness.StateOf(readiness, _viewer, wait, _playing, _playingTurn);
         _ready = ready;
         _bar.Show(TopBarModel.Create(_map, _view, readiness, _viewer, wait, _viewAs));
         _console.ReadyControl.Show(ready);
         if (_input is not null)
         {
-            _input.Enabled = ready.Mode is ReadyMode.Ready or ReadyMode.AiThinking;
+            _input.Enabled = ready.Mode is ReadyMode.Ready or ReadyMode.AiThinking or ReadyMode.NextTurn;
         }
         ImmutableArray<SeatReadiness> active = [.. readiness.Where(seat => !seat.IsKnockedOut && seat.Seat != _viewer)];
         if (_rowsDirty || _groups.IsDefault)
@@ -443,6 +435,25 @@ internal sealed partial class MatchChrome : Control
         }
 
             _console.Show(_viewer is null, OrderRows.CountOf(_groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
+    }
+
+    /// <summary>Redraws only the Ready button's label for the next whole second.</summary>
+    /// <remarks>
+    /// <para>Purpose: The waiting time is the only thing that changes each second, so the bar and the order rows stay as they are.</para>
+    /// <para>When to use: When a new whole second begins.</para>
+    /// <para>Expected outcome: The button shows the new time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void TickReady()
+    {
+        _shown = (int)_waited;
+        if (_view is null)
+        {
+            return;
+        }
+
+        _ready = MatchReadiness.StateOf(MatchReadiness.Of(_seats, _view), _viewer, _shown, _playing, _playingTurn);
+        _console.ReadyControl.Show(_ready);
     }
 
     /// <summary>The order rows last shown.</summary>
@@ -461,91 +472,6 @@ internal sealed partial class MatchChrome : Control
         {
             _console.Orders.Show(_groups, _atlas ?? FlagAtlas.Load(_map), _input?.Selection ?? UnitSelection.Empty);
         }
-    }
-
-    /// <summary>Opens the stack callout for a pile.</summary>
-    /// <remarks>
-    /// <para>Purpose: Builds the model from the view and the selection, and shows the callout in the popup layer.</para>
-    /// <para>When to use: When the map input asks for it after a single click.</para>
-    /// <para>Expected outcome: The callout is open near the click.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="pile">The pile that was clicked.</param>
-    /// <param name="at">The window position of the click.</param>
-    /// <param name="shift">Whether Shift was held.</param>
-    private void OpenCallout(UnitPile pile, Vector2 at, bool shift)
-    {
-        _calloutOpening = (at, shift);
-        ShowCallout(pile);
-    }
-
-    /// <summary>Builds the callout of a pile and opens it where the click was.</summary>
-    /// <remarks>
-    /// <para>Purpose: A press on a toggle that keeps the callout open builds it again with the new selection, in the same place.</para>
-    /// <para>When to use: When the callout opens or its selection changed.</para>
-    /// <para>Expected outcome: The callout shows the pile with the current selection.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="pile">The pile.</param>
-    private void ShowCallout(UnitPile pile)
-    {
-        if (_map is null || _view is null || _atlas is null || _input is null)
-        {
-            return;
-        }
-
-        StackCalloutModel model = StackCalloutModel.Create(_map, _view, pile, _input.Selection, _viewer);
-        var callout = new StackCallout(model, _atlas);
-        callout.RowPressed += (row, shift) => Apply(model.PressToggle(row, shift));
-        callout.AllPressed += shift => Apply(model.PressAll(shift));
-        callout.RemoveAllPressed += () => Apply(model.PressRemoveAll());
-        callout.CloseRequested += () => _popups.Close();
-        _popups.Open(callout, _calloutOpening.At, _calloutOpening.Shift);
-        _calloutPile = pile;
-    }
-
-    /// <summary>Applies the result of a press in the callout.</summary>
-    /// <remarks>
-    /// <para>Purpose: Sets the selection, and closes the callout when the model says so.</para>
-    /// <para>When to use: On a press of a toggle or of the all control.</para>
-    /// <para>Expected outcome: The selection is the model's answer.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="result">The new selection and whether the callout closes.</param>
-    private void Apply((UnitSelection Selection, bool Closes) result)
-    {
-        _input?.Select(result.Selection);
-        if (result.Closes)
-        {
-            _popups.Close();
-        }
-    }
-
-    /// <summary>Rebuilds an open callout after the selection or the board changed.</summary>
-    /// <remarks>
-    /// <para>Purpose: The toggles must show the current selection.</para>
-    /// <para>When to use: When the map input reports a change.</para>
-    /// <para>Expected outcome: An open callout is built again, and one whose pile is gone closes.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void RefreshCallout()
-    {
-        if (_calloutPile is not { } pile)
-        {
-            return;
-        }
-
-        UnitPile? current = _board?.PileAt(pile.Cell);
-        if (current is null)
-        {
-            _popups.Close();
-            return;
-        }
-
-        UnitPile shown = current;
-        (Vector2 at, bool shift) = _calloutOpening;
-        ShowCallout(shown);
-        _calloutOpening = (at, shift);
     }
 
     /// <summary>Shows the selection panel for the current selection, or hides it.</summary>
@@ -572,6 +498,7 @@ internal sealed partial class MatchChrome : Control
             Aim = _input.Aim,
             DismissPending = _dismissPending,
             PlaybackRunning = _playing,
+            ObservedHex = _input.SelectedHex,
         });
         if (model is null)
         {

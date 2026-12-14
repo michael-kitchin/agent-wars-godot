@@ -224,7 +224,7 @@ internal sealed partial class MinimapPanel : Control
 
     /// <summary>Draws the outline of what the camera shows.</summary>
     /// <remarks>
-    /// <para>Purpose: On a map that goes around the world the outline can cross the picture's edge, so it is drawn once on each side too and the panel clips the rest.</para>
+    /// <para>Purpose: On a map that goes around the world the outline can cross the picture's edge, so it is drawn once on each side too and the panel clips the rest. It is left out while the view covers nearly the whole map.</para>
     /// <para>When to use: After the picture, while the panel is open.</para>
     /// <para>Expected outcome: A closed line.</para>
     /// <para>Exceptions: None.</para>
@@ -241,11 +241,22 @@ internal sealed partial class MinimapPanel : Control
         ImmutableArray<(double X, double Z)> corners = _footprint();
         double shift = frame.Wraps ? Math.Round(corners.Average(corner => corner.X) / frame.WorldWidth) * frame.WorldWidth : 0.0;
         var points = new Vector2[corners.Length + 1];
+        var pixels = new (double X, double Y)[corners.Length];
         for (int index = 0; index <= corners.Length; index++)
         {
             (double x, double z) = corners[index % corners.Length];
             (double px, double py) = MinimapPainter.ToPixel(frame, x - shift, z, _size.Width, _size.Height);
             points[index] = origin + (new Vector2((float)px, (float)py) * _fit);
+            if (index < corners.Length)
+            {
+                pixels[index] = (px, py);
+            }
+        }
+
+        // As in the reference, there is no outline while the view covers nearly the whole map.
+        if (MinimapOutline.CoversWholeMap(pixels, _size.Width, _size.Height))
+        {
+            return;
         }
 
         float wrap = _size.Width * _fit;

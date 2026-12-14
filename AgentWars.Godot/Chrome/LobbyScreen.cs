@@ -32,6 +32,12 @@ internal sealed partial class LobbyScreen : Control
     /// <summary>Whether the panel is folded to its header, which then holds Start in place of the sentence.</summary>
     private bool _collapsed;
 
+    /// <summary>The scrolling body between the header and the Start button.</summary>
+    private ScrollContainer? _scroll;
+
+    /// <summary>The list that the body scrolls.</summary>
+    private VBoxContainer? _scrolled;
+
     /// <summary>The regional map last chosen, so that the Regional tab returns to it.</summary>
     private string? _regionId;
 
@@ -72,6 +78,31 @@ internal sealed partial class LobbyScreen : Control
         _content.AddThemeConstantOverride("separation", 0);
         _panel.AddChild(_content);
         Render();
+    }
+
+    /// <summary>Keeps the panel inside the window.</summary>
+    /// <remarks>
+    /// <para>Purpose: As in the reference, the panel is as tall as its content up to the window's height less 12 px above and below, and only the body scrolls past that, so Start game can always be reached.</para>
+    /// <para>When to use: Called by the engine each frame.</para>
+    /// <para>Expected outcome: The body's height is the room that the header and the footer leave, or its whole content when that is less.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public override void _Process(double delta)
+    {
+        if (_scroll is null || _scrolled is null)
+        {
+            return;
+        }
+
+        float others = _content.GetChildren().OfType<Control>().Where(child => child != _scroll).Sum(child => child.GetCombinedMinimumSize().Y);
+        float room = Size.Y - _panel.Position.Y - 12f - others - 2f;
+        float wanted = Math.Max(Math.Min(_scrolled.GetCombinedMinimumSize().Y, room), 40f);
+        if (!Mathf.IsEqualApprox(_scroll.CustomMinimumSize.Y, wanted))
+        {
+            _scroll.CustomMinimumSize = new Vector2(0f, wanted);
+            _panel.ResetSize();
+        }
     }
 
     /// <summary>Shows the screen with the installed maps.</summary>
@@ -124,6 +155,8 @@ internal sealed partial class LobbyScreen : Control
             child.QueueFree();
         }
 
+        _scroll = null;
+        _scrolled = null;
         Button? foldedStart = null;
         if (_collapsed && _model is { Map: not null } folded)
         {
@@ -142,10 +175,15 @@ internal sealed partial class LobbyScreen : Control
             return;
         }
 
+        var scrolled = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        scrolled.AddThemeConstantOverride("separation", 0);
+        _scrolled = scrolled;
+        _scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, Name = "Body" };
+        _scroll.AddChild(scrolled);
         var body = Section("MAP");
         AddTabs(body, _model);
-        _content.AddChild(Padded(body));
-        _content.AddChild(Rule());
+        scrolled.AddChild(Padded(body));
+        scrolled.AddChild(Rule());
         var sides = Section("SIDES");
         sides.AddChild(Muted(_model.SidesCaption));
         var observe = new CheckBox { Text = "Observe only: an AI commander plays every side", ButtonPressed = _model.ObserveOnly };
@@ -164,7 +202,8 @@ internal sealed partial class LobbyScreen : Control
         add.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         add.AddChild(IconAndText(ChromeIcons.Plus, _model.AddSideText, _model.Rows.Length < _model.Map.MaxSides));
         sides.AddChild(add);
-        _content.AddChild(Padded(sides));
+        scrolled.AddChild(Padded(sides));
+        _content.AddChild(_scroll);
         _content.AddChild(Rule());
         var footer = new VBoxContainer();
         Button start = Action("Start game", _model.CanStart, () => StartRequested?.Invoke(_model));
@@ -381,6 +420,11 @@ internal sealed partial class LobbyScreen : Control
 
         picker.ItemSelected += index => Use(model.ChooseMap(regions[(int)index].Id));
         row.AddChild(picker);
+        Button randomRegion = Action("\u21bb", true, () => Use(model.RandomRegion(count => System.Security.Cryptography.RandomNumberGenerator.GetInt32(count))));
+        randomRegion.CustomMinimumSize = new Vector2(30f, 30f);
+        randomRegion.TooltipText = "Pick one of the listed regions at random, including the region already shown.";
+        randomRegion.Name = "RandomRegion";
+        row.AddChild(randomRegion);
         body.AddChild(row);
     }
 
@@ -434,17 +478,18 @@ internal sealed partial class LobbyScreen : Control
         line.AddChild(badge);
         line.AddChild(new Label { Text = model.NameOf(row), CustomMinimumSize = new Vector2(76f, 0f) });
         var homes = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill, FitToLongestItem = false, ClipText = true };
-        ImmutableArray<HomeSummary> free = model.FreeHomes(index);
-        for (int item = 0; item < free.Length; item++)
+        ImmutableArray<HomeChoice> choices = model.HomeChoices(index);
+        for (int item = 0; item < choices.Length; item++)
         {
-            homes.AddItem(free[item].DisplayName, item);
-            if (string.Equals(free[item].Id, row.HomeId, StringComparison.Ordinal))
+            homes.AddItem(choices[item].Text, item);
+            homes.SetItemDisabled(item, choices[item].IsTaken);
+            if (string.Equals(choices[item].Home.Id, row.HomeId, StringComparison.Ordinal))
             {
                 homes.Selected = item;
             }
         }
 
-        homes.ItemSelected += item => Use(model.SetHome(index, free[(int)item].Id));
+        homes.ItemSelected += item => Use(model.SetHome(index, choices[(int)item].Home.Id));
         line.AddChild(homes);
         Button random = Action("\u21bb", true, () => Use(model.Randomize(index, count => System.Security.Cryptography.RandomNumberGenerator.GetInt32(count))));
         random.CustomMinimumSize = new Vector2(30f, 30f);

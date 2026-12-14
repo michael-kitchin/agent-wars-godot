@@ -87,6 +87,33 @@ public static class MapFraming
         return latStep == 0 && lngStep == 0 ? null : new HexSteps(latStep, lngStep);
     }
 
+    /// <summary>Gives the mean of the centers of some hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference opens a match on the mean of the centers of the player's ground units, with each longitude taken on the side of the first one, so that a group across the date line has a sensible middle.</para>
+    /// <para>When to use: When the opening view is placed.</para>
+    /// <para>Expected outcome: The mean point, or null when there is no hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The hexes.</param>
+    public static LatLng? MeanOf(IEnumerable<HexCell> cells)
+    {
+        ArgumentNullException.ThrowIfNull(cells);
+        double? reference = null;
+        double latitudes = 0.0;
+        double longitudes = 0.0;
+        int count = 0;
+        foreach (HexCell cell in cells)
+        {
+            LatLng center = HexGrid.Center(cell);
+            reference ??= center.Longitude;
+            latitudes += center.Latitude;
+            longitudes += WebMercator.AlignLongitude(center.Longitude, reference.Value);
+            count++;
+        }
+
+        return count == 0 ? null : new LatLng(latitudes / count, longitudes / count);
+    }
+
     /// <summary>Boxes the centers of some hexes, aligned to the first one's longitude.</summary>
     /// <remarks>
     /// <para>Purpose: Gives the box of a set of units, even across 180 degrees.</para>

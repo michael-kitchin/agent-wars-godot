@@ -40,6 +40,9 @@ internal sealed class OrderLayer : IGroundLayer
     private ImmutableArray<ImmutableArray<LatLng>> _reach = [];
 
     /// <summary>The seat whose color the movement lines take.</summary>
+    /// <summary>The hex that carries the X, or null.</summary>
+    private HexCell? _invalid;
+
     private SeatId? _seat;
 
     /// <summary>Builds the layer.</summary>
@@ -62,11 +65,13 @@ internal sealed class OrderLayer : IGroundLayer
     /// <param name="seat">The viewer, for the color of movement lines.</param>
     /// <param name="lines">The lines.</param>
     /// <param name="reach">The loops of the reach outline.</param>
-    public void Show(SeatId? seat, ImmutableArray<OrderLineSpec> lines, ImmutableArray<ImmutableArray<LatLng>> reach)
+    /// <param name="invalid">The hex that gets the X of an order that cannot be given, or null.</param>
+    public void Show(SeatId? seat, ImmutableArray<OrderLineSpec> lines, ImmutableArray<ImmutableArray<LatLng>> reach, HexCell? invalid)
     {
         _seat = seat;
         _lines = lines;
         _reach = reach;
+        _invalid = invalid;
         Rebuild(_terrain.Ground!);
     }
 
@@ -101,6 +106,15 @@ internal sealed class OrderLayer : IGroundLayer
             Add(RouteLine.Build(ground, line.Hexes), line.Style, line.Preview || IsAttack(line.Style) ? FaintAlpha : 1f, line.Arrow, 0f);
         }
 
+        if (_invalid is { } invalid && _seat is not null)
+        {
+            // The X is a plain stroke in the seat's map color, with no casing and no arrow, as in the reference.
+            foreach (ImmutableArray<LatLng> stroke in InvalidCross.Strokes(invalid))
+            {
+                Add(RouteLine.Build(ground, stroke), OrderLineStyle.MovementSolid, 1f, false, 0f, withCasing: false);
+            }
+        }
+
         foreach (ImmutableArray<LatLng> loop in _reach)
         {
             Add(RouteLine.Build(ground, loop), OrderLineStyle.AttackDashed, ReachAlpha, false, OrderLineLook.FlowSpeed);
@@ -119,7 +133,8 @@ internal sealed class OrderLayer : IGroundLayer
     /// <param name="alpha">How solid the line is.</param>
     /// <param name="arrow">Whether the line ends in an arrowhead.</param>
     /// <param name="speed">How fast the dashes move, in world units for each second.</param>
-    private void Add(ImmutableArray<RoutePart> parts, OrderLineStyle style, float alpha, bool arrow, float speed)
+    /// <param name="withCasing">Whether the white casing is drawn under the core.</param>
+    private void Add(ImmutableArray<RoutePart> parts, OrderLineStyle style, float alpha, bool arrow, float speed, bool withCasing = true)
     {
         // Only a seat that plays has march lines, and a view without a seat has no lines at all.
         RgbColor core = IsAttack(style) || _seat is not { } seat ? ChromeColors.Attack : SeatPalettes.Of(seat).Map;
@@ -134,7 +149,11 @@ internal sealed class OrderLayer : IGroundLayer
         for (int index = 0; index < parts.Length; index++)
         {
             RoutePart part = parts[index];
-            _nodes.Add(OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, OrderLineLook.CasingHalfWidth), casing, 0.0));
+            if (withCasing)
+            {
+                _nodes.Add(OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, OrderLineLook.CasingHalfWidth), casing, 0.0));
+            }
+
             _nodes.Add(OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, OrderLineLook.CoreHalfWidth), body, OrderLineLook.CoreLift));
             if (arrow && index == parts.Length - 1)
             {

@@ -1,3 +1,4 @@
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Views;
 using AgentWars.Core.Units;
@@ -87,4 +88,13 @@ public sealed record SelectionPanelInput
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public UnitId? DismissPending { get; init; }
+
+    /// <summary>The hex that an observer picked, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A watcher selects no unit, so the panel describes this hex alone, as the reference's observed hex panel does.</para>
+    /// <para>When to use: Set from the map input's picked hex.</para>
+    /// <para>Expected outcome: Read only while the board is observing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HexCell? ObservedHex { get; init; }
 }

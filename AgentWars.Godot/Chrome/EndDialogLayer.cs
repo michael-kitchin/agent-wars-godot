@@ -21,6 +21,9 @@ internal sealed partial class EndDialogLayer : Control
     /// <summary>The dialog for the end of the match.</summary>
     private readonly MatchOverDialog _matchOver = new() { Name = "MatchOver" };
 
+    /// <summary>The dialog of a match that ended in an error.</summary>
+    private readonly MatchStoppedDialog _stopped = new() { Name = "MatchStopped" };
+
     /// <summary>The dialog that was opened last.</summary>
     private EndDialog _shown;
 
@@ -42,6 +45,19 @@ internal sealed partial class EndDialogLayer : Control
     /// </remarks>
     public event Action? LeaveRequested;
 
+    /// <summary>Opens the dialog of a match that stopped because of an error.</summary>
+    /// <remarks>
+    /// <para>Purpose: The player needs a way back to the new-game screen without restarting the program.</para>
+    /// <para>When to use: When the host ends the connection before the match is over.</para>
+    /// <para>Expected outcome: The dialog is open, over any other end dialog.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ShowStopped()
+    {
+        _knockedOut.Close();
+        _stopped.Open();
+    }
+
     /// <summary>Adds the two dialogs.</summary>
     /// <remarks>
     /// <para>Purpose: Joins the dialogs' choices to this layer's events.</para>
@@ -55,9 +71,11 @@ internal sealed partial class EndDialogLayer : Control
         MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_knockedOut);
         AddChild(_matchOver);
+        AddChild(_stopped);
         _knockedOut.WatchRequested += () => WatchRequested?.Invoke();
         _knockedOut.LeaveRequested += () => LeaveRequested?.Invoke();
         _matchOver.NewGameRequested += () => LeaveRequested?.Invoke();
+        _stopped.LeaveRequested += () => LeaveRequested?.Invoke();
     }
 
     /// <summary>Opens the dialog that a view calls for, once.</summary>

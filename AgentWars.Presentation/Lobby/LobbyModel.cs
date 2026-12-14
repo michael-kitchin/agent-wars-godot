@@ -186,6 +186,57 @@ public sealed record LobbyModel
         return [.. Map.Homes.Where(home => !taken.Contains(home.Id))];
     }
 
+    /// <summary>Lists every home of the map for one row's dropdown.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference keeps a home that another row holds in the list, disabled and followed by that row's name.</para>
+    /// <para>When to use: When filling a home dropdown.</para>
+    /// <para>Expected outcome: Every home in the map's order. The row's own home and the free ones have no holder.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row's index from 0.</param>
+    public ImmutableArray<HomeChoice> HomeChoices(int row)
+    {
+        if (Map is null)
+        {
+            return [];
+        }
+
+        return
+        [
+            .. Map.Homes.Select(home =>
+            {
+                int holder = Enumerable.Range(0, Rows.Length).FirstOrDefault(index => index != row && string.Equals(Rows[index].HomeId, home.Id, StringComparison.Ordinal), -1);
+                return new HomeChoice(home, holder < 0 ? null : NameOf(Rows[holder]));
+            }),
+        ];
+    }
+
+    /// <summary>Picks one of the regions at random, including the one shown, and a new home for every side.</summary>
+    /// <remarks>
+    /// <para>Purpose: The region's randomize button. The picker is the caller's, because no match exists yet.</para>
+    /// <para>When to use: When the randomize button beside the Region dropdown is pressed.</para>
+    /// <para>Expected outcome: A regional map with every row on a home that no other row holds. Unchanged when no region is installed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pick">Gives a number from 0 up to but not including its argument.</param>
+    public LobbyModel RandomRegion(Func<int, int> pick)
+    {
+        ArgumentNullException.ThrowIfNull(pick);
+        ImmutableArray<MapSummary> regions = [.. Maps.Where(map => !string.Equals(map.Id, MapCatalog.GlobalId, StringComparison.Ordinal))];
+        if (regions.IsEmpty)
+        {
+            return this;
+        }
+
+        LobbyModel model = ChooseMap(regions[Math.Clamp(pick(regions.Length), 0, regions.Length - 1)].Id);
+        for (int row = 0; row < model.Rows.Length; row++)
+        {
+            model = model.Randomize(row, pick);
+        }
+
+        return model;
+    }
+
     /// <summary>Picks a free home for one row at random.</summary>
     /// <remarks>
     /// <para>Purpose: The randomize button. The picker is the caller's, because no match exists yet, so it uses a cryptographic number and not the match's random sources.</para>

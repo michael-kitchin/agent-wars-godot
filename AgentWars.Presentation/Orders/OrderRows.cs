@@ -101,7 +101,7 @@ public static class OrderRows
 
     /// <summary>Formats the second line of a row.</summary>
     /// <remarks>
-    /// <para>Purpose: An arrow, the target's two-character code, a dot, the distance in hexes and a note. A code or distance that cannot be found is left out.</para>
+    /// <para>Purpose: An arrow, the target's two-character code, a dot, the distance in hexes and a note. A code or distance that cannot be found shows "?", as in the reference.</para>
     /// <para>When to use: By <see cref="Of"/>.</para>
     /// <para>Expected outcome: Text such as "→ E5 · 1h · Ferry".</para>
     /// <para>Exceptions: None.</para>
@@ -111,22 +111,8 @@ public static class OrderRows
     /// <param name="note">The note, or null.</param>
     public static string Detail(string? code, int? distance, string? note)
     {
-        List<string> parts = [];
-        if (!string.IsNullOrEmpty(code))
-        {
-            parts.Add(code);
-        }
-
-        if (distance is { } hexes)
-        {
-            parts.Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{hexes}h"));
-        }
-
-        if (!string.IsNullOrEmpty(note))
-        {
-            parts.Add(note);
-        }
-
-        return parts.Count == 0 ? "→" : "→ " + string.Join(" · ", parts);
+        string shown = string.IsNullOrEmpty(code) ? "?" : code;
+        string hexes = distance is { } count ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{count}") : "?";
+        return string.IsNullOrEmpty(note) ? $"→ {shown} · {hexes}h" : $"→ {shown} · {hexes}h · {note}";
     }
 }

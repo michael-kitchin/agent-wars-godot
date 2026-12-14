@@ -60,7 +60,7 @@ public readonly record struct CameraPose(double TargetX, double TargetZ, double 
 
     /// <summary>Gives the pose of a named view.</summary>
     /// <remarks>
-    /// <para>Purpose: Wide is the widest distance, middle is half of it, start (where a match opens, so that a hex is about as wide as in the reference, 60 px) is 0.675 of it, and close is 60 units. The limit wins when it is below the name's distance.</para>
+    /// <para>Purpose: Wide is the widest distance, middle is half of it, start (where a match opens) is the map fitted and one level closer, as the reference opens, within the limits, and close is 60 units. The limit wins when it is below the name's distance.</para>
     /// <para>When to use: At the start and on Home.</para>
     /// <para>Expected outcome: A pose looking at the target, not turned.</para>
     /// <para>Exceptions: None.</para>
@@ -75,7 +75,7 @@ public readonly record struct CameraPose(double TargetX, double TargetZ, double 
         {
             "wide" => limits.MaxDistance,
             "middle" => limits.MaxDistance / 2.0,
-            "start" => limits.MaxDistance * 0.675,
+            "start" => CameraFit.Opening(limits),
             _ => CloseDistance,
         };
         return new CameraPose(targetX, targetZ, 0, 0).WithDistance(distance, limits).ClampedTo(limits);
@@ -103,6 +103,52 @@ public readonly record struct CameraPose(double TargetX, double TargetZ, double 
     /// <param name="steps">Positive steps zoom out, negative steps zoom in.</param>
     /// <param name="limits">The limits.</param>
     public CameraPose Zoomed(int steps, CameraLimits limits) => WithDistance(Distance * Math.Pow(WheelFactor, steps), limits);
+
+    /// <summary>Gives the pose after zooming toward a point on the ground.</summary>
+    /// <remarks>
+    /// <para>Purpose: The wheel zooms toward the pointer, as the reference's map does. At a fixed tilt the ground that a pixel shows lies at a distance from the target in proportion to the camera's distance, so moving the target by the share of the zoom toward the point keeps that point under its pixel, at any tilt and turn.</para>
+    /// <para>When to use: On a wheel step, with the ground point under the pointer in the camera's own unwrapped coordinates.</para>
+    /// <para>Expected outcome: The zoomed pose. When the distance is already at a limit the pose does not move. The target stays inside the limits, and wraps across the date line on a map that wraps.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="steps">Negative zooms in, positive out.</param>
+    /// <param name="limits">The limits.</param>
+    /// <param name="groundX">The ground X under the pointer.</param>
+    /// <param name="groundZ">The ground Z under the pointer.</param>
+    public CameraPose ZoomedAt(int steps, CameraLimits limits, double groundX, double groundZ)
+    {
+        CameraPose zoomed = Zoomed(steps, limits);
+        if (zoomed.Distance == Distance || Distance <= 0.0)
+        {
+            return zoomed;
+        }
+
+        double share = 1.0 - (zoomed.Distance / Distance);
+        return (zoomed with { TargetX = TargetX + (share * (groundX - TargetX)), TargetZ = TargetZ + (share * (groundZ - TargetZ)) }).ClampedTo(limits);
+    }
+
+    /// <summary>Gives the pose that shows a box that was dragged on the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Shift-drag zoom box of the reference's map fits the box into the window. The ground under the box's middle becomes the target, and the distance shrinks in proportion to the larger of the box's two shares of the window.</para>
+    /// <para>When to use: When a Shift-drag is released.</para>
+    /// <para>Expected outcome: A pose within the limits. A box with no size changes nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="widthShare">The box's width as a share of the window's width.</param>
+    /// <param name="heightShare">The box's height as a share of the window's height.</param>
+    /// <param name="groundX">The ground X under the box's middle.</param>
+    /// <param name="groundZ">The ground Z under the box's middle.</param>
+    /// <param name="limits">The limits.</param>
+    public CameraPose BoxZoomed(double widthShare, double heightShare, double groundX, double groundZ, CameraLimits limits)
+    {
+        double share = Math.Max(widthShare, heightShare);
+        if (!(share > 0.0) || !double.IsFinite(share))
+        {
+            return this;
+        }
+
+        return (this with { TargetX = groundX, TargetZ = groundZ }).WithDistance(Distance * Math.Min(share, 1.0), limits).ClampedTo(limits);
+    }
 
     /// <summary>Gives the pose turned by an angle.</summary>
     /// <remarks>

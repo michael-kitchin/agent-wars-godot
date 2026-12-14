@@ -429,6 +429,18 @@ internal sealed partial class MapInput : Node
             return;
         }
 
+        if (_board.IsObserving)
+        {
+            // A watcher picks a hex to look at and selects no unit, as the reference's observed hex panel does.
+            if (Enabled)
+            {
+                SelectedHex = cell;
+                Changed?.Invoke();
+            }
+
+            return;
+        }
+
         UnitPile? pile = coin is null ? null : _board.PileAt(cell);
         if (press.DoubleClick && Enabled)
         {

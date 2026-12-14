@@ -22,6 +22,9 @@ internal sealed partial class MapToast : PanelContainer
     private readonly Button _close = new() { Text = "\u00d7", Name = "ToastClose", Flat = true, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkBegin };
 
     /// <summary>Seconds left.</summary>
+    /// <summary>Scrolls the text when it is taller than the toast may be.</summary>
+    private readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsHorizontal = SizeFlags.ExpandFill, Name = "ToastScroll" };
+
     private double _left;
 
     /// <summary>The frame, whose border is the error color for an error and the panel border for information.</summary>
@@ -43,7 +46,8 @@ internal sealed partial class MapToast : PanelContainer
         AddThemeStyleboxOverride("panel", box);
         CustomMinimumSize = new Vector2(0f, 62f);
         var row = new HBoxContainer();
-        row.AddChild(_text);
+        _scroll.AddChild(_text);
+        row.AddChild(_scroll);
         row.AddChild(_close);
         _close.Pressed += () => Visible = false;
         AddChild(row);
@@ -80,8 +84,10 @@ internal sealed partial class MapToast : PanelContainer
     {
         float width = Math.Max(240f, rightEdge / 3f);
         _text.CustomMinimumSize = new Vector2(width - 40f, 0f);
+        // The toast is at most 40% of the window high. A longer text scrolls inside it, and the 16 px of margins stay outside the scroll.
+        float room = (area.Y * 0.4f) - 16f;
+        _scroll.CustomMinimumSize = new Vector2(0f, Math.Min(Math.Max(_text.GetCombinedMinimumSize().Y, 46f), Math.Max(room, 46f)));
         Size = new Vector2(width, 0f);
-        Size = new Vector2(width, Math.Min(Size.Y, area.Y * 0.4f));
         Position = new Vector2(rightEdge - 12f - Size.X, area.Y - 12f - Size.Y);
     }
 

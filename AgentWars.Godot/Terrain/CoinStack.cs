@@ -71,6 +71,9 @@ internal sealed class CoinStack
     /// <summary>How many coins show.</summary>
     private int _coinCount = 1;
 
+    /// <summary>The height of the top coin's face, for the badge.</summary>
+    private float _top = Thickness + 0.02f;
+
     /// <summary>Builds the node tree.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the coins, the symbol and the badge once.</para>
@@ -143,17 +146,41 @@ internal sealed class CoinStack
         }
 
         Symbol.Rotation = rotation;
-        PlaceSymbol();
+        Layout();
     }
 
-    /// <summary>Makes a label that stands on the map.</summary>
+    /// <summary>Turns a step along the pile's screen axes into a position inside the stack.</summary>
     /// <remarks>
-    /// <para>Purpose: The badge and the credits sign are black with a white outline, in the reference's <c>bold 13px</c>, and nothing on the map hides them.</para>
-    /// <para>When to use: When a stack is made.</para>
-    /// <para>Expected outcome: A label that faces the camera.</para>
+    /// <para>Purpose: As in the reference, the second coin sits up and to the right of the first and the count badge at the upper right, on the screen, whichever way the camera is turned. The steps are given for a camera that looks north and are turned with it.</para>
+    /// <para>When to use: By <see cref="Layout"/>.</para>
+    /// <para>Expected outcome: The position, in the stack's own units.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="pixelSize">The world size of one font pixel.</param>
+    /// <param name="right">The step to the right on the screen.</param>
+    /// <param name="height">The step up the coin's height.</param>
+    /// <param name="away">The step away from the camera, which is up the screen on the ground.</param>
+    private Vector3 Screen(float right, float height, float away) =>
+        (Basis.FromEuler(new Vector3(0f, _rotation.Y, 0f)) * new Vector3(right, 0f, away)) + new Vector3(0f, height, 0f);
+
+    /// <summary>Puts the coins, the symbol and the count badge in place for the camera's turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Their places depend on the camera's turn and on how many coins the pile has.</para>
+    /// <para>When to use: When the facing or the look changes.</para>
+    /// <para>Expected outcome: Everything is at its place.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void Layout()
+    {
+        for (int index = 0; index < _coins.Count; index++)
+        {
+            _coins[index].Body.Position = Screen(index * PileDx, (index * PileStep) + (Thickness / 2f), index * PileDz);
+            _coins[index].Rim.Position = Screen(index * PileDx, (index * PileStep) + Thickness, index * PileDz);
+        }
+
+        PlaceSymbol();
+        _badge.Position = Screen((float)TokenPlacement.Radius * 0.9f, _top + 2.2f, 0f);
+    }
+
     private static Label3D MapLabel(float pixelSize) => new()
     {
         Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
@@ -176,7 +203,7 @@ internal sealed class CoinStack
     private void PlaceSymbol()
     {
         int top = Math.Max(1, _coinCount) - 1;
-        var center = new Vector3(top * PileDx, (top * PileStep) + (Thickness / 2f), top * PileDz);
+        Vector3 center = Screen(top * PileDx, (top * PileStep) + (Thickness / 2f), top * PileDz);
         Vector3 normal = Basis.FromEuler(_rotation) * Vector3.Up;
         Symbol.Position = center + (normal * ((Thickness / 2f) + 0.03f));
     }
@@ -232,7 +259,7 @@ internal sealed class CoinStack
 
         float top = ((coins - 1) * PileStep) + Thickness + 0.02f;
         _coinCount = coins;
-        PlaceSymbol();
+        _top = top;
         Symbol.MaterialOverride = kit.SymbolOf(symbol, glyph, alpha);
         bool mixed = string.Equals(symbol, "mixed", StringComparison.Ordinal);
         Symbol.Scale = new Vector3((mirror && !mixed ? -1f : 1f) * (mixed ? 0.5f : 1f), 1f, mixed ? 0.5f : 1f);
@@ -240,6 +267,6 @@ internal sealed class CoinStack
         _money.Position = new Vector3(0f, top + 1.0f, 0f);
         _badge.Visible = count > 1;
         _badge.Text = count.ToString(CultureInfo.InvariantCulture);
-        _badge.Position = new Vector3((float)TokenPlacement.Radius * 0.9f, top + 2.2f, 0f);
+        Layout();
     }
 }

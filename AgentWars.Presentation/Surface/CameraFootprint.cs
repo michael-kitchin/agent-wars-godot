@@ -41,6 +41,32 @@ public static class CameraFootprint
         return [.. corners];
     }
 
+    /// <summary>Gives the ground point that a pixel of the window shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same geometry as the footprint's corners, for any point of the window. The tests use it to check that a zoom keeps the ground under the pointer, and the ground that a pixel shows lies at a distance from the target in proportion to the camera's distance.</para>
+    /// <para>When to use: With a pose, the window's aspect and a pixel as shares from the middle,.</para>
+    /// <para>Expected outcome: A world point on the ground plane. The pixel must be below the horizon.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pose">The camera's pose.</param>
+    /// <param name="aspect">The window's width over its height.</param>
+    /// <param name="sideX">The pixel's share to the right of the middle, from -1 to 1.</param>
+    /// <param name="sideY">The pixel's share above the middle, from -1 to 1.</param>
+    public static (double X, double Z) GroundAt(CameraPose pose, double aspect, double sideX, double sideY)
+    {
+        double tilt = CameraPose.TiltDegrees * Math.PI / 180.0;
+        double half = Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0);
+        double sin = Math.Sin(tilt);
+        double cos = Math.Cos(tilt);
+        double sx = sideX * half * aspect;
+        double sy = sideY * half;
+        double dirY = -sin + (sy * cos);
+        double dirZ = -cos - (sy * sin);
+        double t = sin / -dirY;
+        (double rx, double rz) = CameraPose.Rotate(sx * t * pose.Distance, (cos + (t * dirZ)) * pose.Distance, pose.RotationDegrees);
+        return (pose.TargetX + rx, pose.TargetZ + rz);
+    }
+
     /// <summary>Gives the corners of the footprint of a pose.</summary>
     /// <remarks>
     /// <para>Purpose: Scales the unit footprint by the distance, turns it, and moves it to the target.</para>

@@ -84,6 +84,11 @@ internal sealed partial class ReadyButton : Button
     /// <param name="state">The state.</param>
     public void Show(ReadyState state)
     {
+        if (state == _state)
+        {
+            return;
+        }
+
         _press = state.Press;
         Disabled = !state.IsEnabled;
         _state = state;

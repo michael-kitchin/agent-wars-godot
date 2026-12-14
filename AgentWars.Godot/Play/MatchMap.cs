@@ -358,29 +358,22 @@ internal sealed partial class MatchMap : Node3D
 
     /// <summary>Moves the camera to the middle of the units that are on the board.</summary>
     /// <remarks>
-    /// <para>Purpose: An observer with the next turn on automatic is framed on the action once for each turn. The zoom stays as the player left it.</para>
+    /// <para>Purpose: An observer with the next turn on automatic is framed on the action once for each turn, as the reference fits the box around the units: padded by three hexes, within the camera's zoom limits.</para>
     /// <para>When to use: When a turn's view is shown and <see cref="MapFraming.ShouldAutoFrame"/> says so.</para>
-    /// <para>Expected outcome: The camera targets the center of the box around the visible units.</para>
+    /// <para>Expected outcome: The camera targets the center of the box around the visible units and stands far enough to show it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="board">The board.</param>
     public void FrameUnits(MapBoard board)
     {
-        LatLngBox? box = MapFraming.BoxOf(board.Piles.Select(pile => pile.Cell));
-        if (box is not { } found)
+        Vector2 window = _rig.GetViewport().GetVisibleRect().Size;
+        if (UnitFits.Of(_scene.Ground.Surface.Frame, [.. board.Piles.Select(pile => pile.Cell)], window.X, window.Y) is not { } fit)
         {
             return;
         }
 
-        SurfaceFrame frame = _scene.Ground.Surface.Frame;
-        WorldPoint point = frame.WorldAt(new LatLng((found.South + found.North) / 2.0, (found.West + found.East) / 2.0));
-        double dx = point.X - _rig.Pose.TargetX;
-        if (frame.Wraps)
-        {
-            dx -= Math.Round(dx / frame.WorldWidth) * frame.WorldWidth;
-        }
-
-        _rig.Nudge(dx, point.Z - _rig.Pose.TargetZ);
+        _rig.FitTo(fit);
+        _shiftedPixels = 0f;
     }
 
     /// <summary>Points the camera at the seat's opening units, or at a named hex.</summary>
@@ -401,10 +394,10 @@ internal sealed partial class MatchMap : Node3D
         {
             point = frame.WorldAt(HexGrid.Center(named));
         }
-        else if (!focus.IsDefaultOrEmpty && MapFraming.BoxOf(focus) is { } box)
+        else if (!focus.IsDefaultOrEmpty && MapFraming.MeanOf(focus) is { } mean)
         {
-            // The reference centers the player's opening units, which lie in the home region.
-            point = frame.WorldAt(new LatLng((box.South + box.North) / 2.0, (box.West + box.East) / 2.0));
+            // The reference centers the mean of the player's opening units, which lie in the home region.
+            point = frame.WorldAt(mean);
         }
         else
         {

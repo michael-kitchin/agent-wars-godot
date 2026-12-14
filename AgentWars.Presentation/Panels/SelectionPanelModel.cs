@@ -121,6 +121,15 @@ public sealed class SelectionPanelModel
     /// </remarks>
     public ImmutableArray<SelectionPanelRow> Rows { get; private init; } = [];
 
+    /// <summary>Whether the panel describes a hex and no unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: A watcher's panel names the hex and shows its chips, with no unit rows, hint or aim buttons.</para>
+    /// <para>When to use: When drawing the first line.</para>
+    /// <para>Expected outcome: True only for the model of an observed hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsHexOnly { get; private init; }
+
     /// <summary>The ranged, strike or launch button.</summary>
     /// <remarks>
     /// <para>Purpose: Aims the selection's weapon.</para>
@@ -171,13 +180,20 @@ public sealed class SelectionPanelModel
     /// <remarks>
     /// <para>Purpose: Reads the selected units from the board, joins their orders from the Orders tab rows and decides every line and button.</para>
     /// <para>When to use: When the selection, the view, the drafts or the aim changes.</para>
-    /// <para>Expected outcome: The model, or null when none of the selected units is on the board.</para>
+    /// <para>Expected outcome: The model, or null when none of the selected units is on the board. While observing, the model of the picked hex without units, or null when no hex is picked.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="input">The facts.</param>
     public static SelectionPanelModel? Create(SelectionPanelInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
+        if (input.Board.IsObserving)
+        {
+            return input.ObservedHex is { } observed
+                ? new SelectionPanelModel { HexCode = HexCodes.For(input.Map).GetValueOrDefault(observed, "?"), Cell = observed, Chips = ChipsOf(input, observed), IsHexOnly = true }
+                : null;
+        }
+
         Dictionary<UnitId, BoardUnit> byId = input.Board.Piles.SelectMany(pile => pile.Units).ToDictionary(unit => unit.Id);
         BoardUnit[] selected = [.. input.Selection.Units.Where(byId.ContainsKey).Select(id => byId[id])];
         if (selected.Length == 0)

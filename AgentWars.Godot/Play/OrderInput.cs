@@ -57,7 +57,7 @@ internal sealed class OrderInput
     private SeatId? _seat;
 
     /// <summary>The line of the hover preview, empty when there is none.</summary>
-    private ImmutableArray<OrderLineSpec> _preview = [];
+    private HoverRoute _preview = HoverRoute.None;
 
     /// <summary>Builds the order input.</summary>
     /// <remarks>
@@ -212,40 +212,22 @@ internal sealed class OrderInput
             return;
         }
 
-        _preview = HoverLines();
-        ImmutableArray<OrderLineSpec> lines = _seat is null ? [] : [.. OrderLines.Of(_view, Drafts), .. _preview];
-        _layer.Show(_seat, lines, ReachLoops());
+        _preview = HoverPreview();
+        ImmutableArray<OrderLineSpec> lines = _seat is null ? [] : [.. OrderLines.Of(_view, Drafts), .. _preview.Lines];
+        _layer.Show(_seat, lines, ReachLoops(), _preview.InvalidAt);
     }
 
     /// <summary>Works out the route that a double-click would order.</summary>
     /// <remarks>
-    /// <para>Purpose: With units selected, no aim and the pointer over a hex, a preview shows the march or the ferry for the first selected unit. It asks the same rules as the order itself.</para>
+    /// <para>Purpose: With units selected, no aim and the pointer over a hex, a preview shows the route of every selected stack, or an X when any selected unit could not take the order. It asks the same rules as the order itself.</para>
     /// <para>When to use: By <see cref="Redraw"/>.</para>
-    /// <para>Expected outcome: The preview lines, or none when the order would be refused or ignored.</para>
+    /// <para>Expected outcome: The preview, or nothing when the order would be ignored.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private ImmutableArray<OrderLineSpec> HoverLines()
-    {
-        if (_input.Hover is not { } hex || _planner is null || _state is null || _seat is not { } seat || _input.Selection.IsEmpty || _input.Aim != AimMode.None)
-        {
-            return [];
-        }
-
-        UnitId unit = _input.Selection.Units[0];
-        MatchUnit? standing = _state.Units.FirstOrDefault(candidate => candidate.Id == unit);
-        if (standing is null || standing.Cell == hex || _input.Selection.Units.Any(other => other.Type is UnitType.Missile) || _input.Selection.Units.Any(other => (other.Type == UnitType.Air) != (unit.Type == UnitType.Air)))
-        {
-            return [];
-        }
-
-        if (unit.Type == UnitType.Air)
-        {
-            return AirRules.Check(_map, _state, seat, new FerryOrder(unit, hex)) is null ? [new OrderLineSpec(OrderLineStyle.MovementSolid, [standing.Cell, hex], true, true)] : [];
-        }
-
-        StateChange change = StandingOrderAssignment.Assign(_map, _state, Owner.Of(seat), new StandingOrderRequest(unit, StandingOrderType.March) { Target = hex });
-        return change.State is { } after && after.StandingOrders.TryGetValue(unit, out StandingOrder? order) ? OrderLines.March(standing.Cell, order, preview: true) : [];
-    }
+    private HoverRoute HoverPreview() =>
+        _input.Hover is { } hex && _state is not null && _seat is { } seat && !_input.Selection.IsEmpty && _input.Aim == AimMode.None
+            ? HoverRoutes.For(_map, _state, seat, _input.Selection.Units, hex)
+            : HoverRoute.None;
 
     /// <summary>Gives the loops of the reach outline of the aim that is on.</summary>
     /// <remarks>

@@ -69,6 +69,17 @@ public sealed record UnitSelection
     /// <param name="unit">The unit.</param>
     public UnitSelection Toggle(UnitId unit) => Contains(unit) ? Without([unit]) : this with { Units = [.. Units.IsDefault ? [] : Units, unit] };
 
+    /// <summary>Applies a press on a unit's row in a panel.</summary>
+    /// <remarks>
+    /// <para>Purpose: A plain press on an Orders row selects only that row's unit. A press with Shift held toggles the unit in the selection, as the reference does.</para>
+    /// <para>When to use: When a row of the Orders tab is pressed.</para>
+    /// <para>Expected outcome: The unit alone, or this selection with the unit added or removed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The row's unit.</param>
+    /// <param name="shift">Whether Shift was held.</param>
+    public UnitSelection PressRow(UnitId unit, bool shift) => shift ? Toggle(unit) : Of([unit]);
+
     /// <summary>Adds units that are not selected.</summary>
     /// <remarks>
     /// <para>Purpose: Shift with "+ All" adds the selectable units of a hex.</para>

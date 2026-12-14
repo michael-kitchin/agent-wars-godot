@@ -38,19 +38,20 @@ public sealed class OrderRowsTests
 
     /// <summary>The detail line has an arrow, a code, a distance and a note, and leaves out what is unknown.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports the cases of <c>orderRowDetail.test.ts</c>, with the document's rule for a missing part.</para>
+    /// <para>Purpose: Ports the cases of <c>orderRowDetail.test.ts</c>, with the reference's question mark for a missing part.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
     /// <para>Expected outcome: The documented text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void TheDetailLineLeavesOutWhatIsUnknown()
+    public void TheDetailLineShowsAQuestionMarkForWhatIsUnknown()
     {
         Assert.Equal("→ E5 · 1h", OrderRows.Detail("E5", 1, null));
         Assert.Equal("→ GK · 2h · Airports", OrderRows.Detail("GK", 2, "Airports"));
-        Assert.Equal("→ 3h", OrderRows.Detail(null, 3, null));
-        Assert.Equal("→ E5", OrderRows.Detail("E5", null, null));
-        Assert.Equal("→", OrderRows.Detail("", null, null));
+        Assert.Equal("→ ? · 3h", OrderRows.Detail(null, 3, null));
+        Assert.Equal("→ E5 · ?h", OrderRows.Detail("E5", null, null));
+        Assert.Equal("→ ? · ?h", OrderRows.Detail("", null, null));
+        Assert.Equal("→ ? · ?h · Ferry", OrderRows.Detail(null, null, "Ferry"));
         Assert.Equal("Production", OrderRows.LabelOf(StrikeTarget.Urban));
         Assert.Equal("Enemy Units", OrderRows.LabelOf(StrikeTarget.Units));
     }

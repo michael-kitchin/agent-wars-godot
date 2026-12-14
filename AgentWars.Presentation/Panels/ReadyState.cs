@@ -18,7 +18,7 @@ public sealed record ReadyState(ReadyMode Mode, string Label, string? SecondLine
 {
     /// <summary>Works out the button for the current facts.</summary>
     /// <remarks>
-    /// <para>Purpose: Playback and Resolving win over everything. An observer gets the reference's Ready label, enabled when every commander that is still in is ready. A seat that is ready gets Un-ready with the number of seats it waits on, or the AI wait when only AI seats are left. A seat that is not ready gets Ready, with "{ready} of {humans} ready" when the match has more than one human, or the AI wait while an AI seat still plans.</para>
+    /// <para>Purpose: Playback and Resolving win over everything. An observer gets the reference's Ready label, enabled when every commander that is still in is ready, or the AI wait while an AI seat still plans. A seat that is ready and has seats to wait on gets Un-ready with their number, or the AI wait when only AI seats are left. When no seat is left to wait on, the host is resolving the turn and the button reads Resolving, never Un-ready. A seat that is not ready gets Ready, with "{ready} of {humans} ready" when the match has more than one human, or the AI wait while an AI seat still plans.</para>
     /// <para>When to use: Each time the inputs change.</para>
     /// <para>Expected outcome: The state.</para>
     /// <para>Exceptions: None.</para>
@@ -40,12 +40,24 @@ public sealed record ReadyState(ReadyMode Mode, string Label, string? SecondLine
         SeatReadiness[] active = [.. input.Seats.Where(seat => !seat.IsKnockedOut)];
         if (input.Viewer is not { } viewer)
         {
+            SeatReadiness[] planning = [.. active.Where(seat => !seat.IsReady && seat.Kind == AgentWars.Core.Seats.SeatKind.Ai)];
+            if (planning.Length > 0)
+            {
+                return new ReadyState(ReadyMode.AiThinking, AiWait(input.AiWaitSeconds, planning.Length), null, false, ReadyPress.None);
+            }
+
             bool allReady = active.All(seat => seat.IsReady);
             return new ReadyState(ReadyMode.NextTurn, "Ready", null, allReady, allReady ? ReadyPress.NextTurn : ReadyPress.None);
         }
 
         SeatReadiness[] others = [.. active.Where(seat => seat.Seat != viewer && !seat.IsReady)];
         bool isReady = active.Any(seat => seat.Seat == viewer && seat.IsReady);
+        if (isReady && others.Length == 0)
+        {
+            // Every commander is ready, so the host is resolving the turn. Un-ready would only flash and could not be pressed in time.
+            return new ReadyState(ReadyMode.Resolving, "Ready", null, false, ReadyPress.None);
+        }
+
         if (isReady)
         {
             string second = others.Length > 0 && others.All(seat => seat.Kind == AgentWars.Core.Seats.SeatKind.Ai)
@@ -75,5 +87,5 @@ public sealed record ReadyState(ReadyMode Mode, string Label, string? SecondLine
     /// <param name="seconds">The longest wait in whole seconds.</param>
     /// <param name="count">How many AI seats still plan.</param>
     public static string AiWait(int seconds, int count) =>
-        string.Create(CultureInfo.InvariantCulture, $"AI: {Math.Max(0, seconds) / 60}:{Math.Max(0, seconds) % 60:00} (x{count})");
+        string.Create(CultureInfo.InvariantCulture, $"AI: {Math.Max(0, seconds) / 60:00}:{Math.Max(0, seconds) % 60:00} (x{Math.Max(1, count)})");
 }

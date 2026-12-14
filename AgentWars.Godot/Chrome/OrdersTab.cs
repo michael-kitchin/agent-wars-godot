@@ -23,10 +23,10 @@ internal sealed partial class OrdersTab : VBoxContainer
     /// <remarks>
     /// <para>Purpose: The chrome selects the row's unit.</para>
     /// <para>When to use: Listen to it once.</para>
-    /// <para>Expected outcome: Raised with the unit.</para>
+    /// <para>Expected outcome: Raised with the unit and whether Shift was held.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public event Action<UnitId>? RowPressed;
+    public event Action<UnitId, bool>? RowPressed;
 
     /// <summary>Raised when a row's cancel control is pressed.</summary>
     /// <remarks>
@@ -137,9 +137,9 @@ internal sealed partial class OrdersTab : VBoxContainer
         panel.AddThemeStyleboxOverride("panel", box);
         panel.GuiInput += @event =>
         {
-            if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } press)
             {
-                RowPressed?.Invoke(row.Unit);
+                RowPressed?.Invoke(row.Unit, press.ShiftPressed);
             }
         };
         var line = new HBoxContainer();

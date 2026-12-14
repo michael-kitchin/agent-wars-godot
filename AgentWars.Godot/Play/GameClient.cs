@@ -477,7 +477,7 @@ public sealed partial class GameClient : Node
                     GameLog.Info("The match connection closed");
                     if (!_matchEnded)
                     {
-                        _chrome?.Toast("The match stopped because of an error.");
+                        _chrome?.Ends.ShowStopped();
                     }
 
                     break;

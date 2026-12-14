@@ -288,7 +288,7 @@ internal sealed partial class SelectionPanel : PanelContainer
         }
 
         _first.AddThemeConstantOverride("separation", 6);
-        _first.AddChild(SemiBoldLabel($"({model.HexCode}) ·"));
+        _first.AddChild(SemiBoldLabel(model.IsHexOnly ? $"({model.HexCode})" : $"({model.HexCode}) ·"));
         if (model.OnlyUnit is { } only)
         {
             var flag = new OriginFlag();
