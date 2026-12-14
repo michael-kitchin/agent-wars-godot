@@ -324,6 +324,31 @@ public static class StoredStates
         TurnNumber = 31,
         Phase = MatchPhase.Ended,
         Result = new MatchResult(GameEndReason.TurnLimit, new SeatId(4)),
+        Diplomacy = Talk(),
+    };
+
+    /// <summary>Messages, drafts and stances of every shape that the match file stores.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the coverage test a value for each member of the diplomacy records: a message to a seat and one to Public, seen and unseen, drafts to a seat and to Public, and stances with and without scores.</para>
+    /// <para>When to use: By the samples.</para>
+    /// <para>Expected outcome: Three messages, two drafts and three stances.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static MatchDiplomacy Talk() => new()
+    {
+        Messages =
+        [
+            new SideMessage(2, new SeatId(1), new SeatId(2), "We offer peace.", 3, true),
+            new SideMessage(5, new SeatId(2), null, "To everyone: hold your ships.", 4, false),
+            new SideMessage(9, new SeatId(4), new SeatId(1), "A line\nbreak and a quote \" and \u00e9.", 30, false),
+        ],
+        Drafts = [new MessageDraft(new SeatId(1), new SeatId(4), "Draft for a seat."), new MessageDraft(new SeatId(3), null, "Draft for Public.")],
+        Stances =
+        [
+            new SideStance(new SeatId(2), new SeatId(1), Stance.Wary, "They massed on the border.", 3) { Trust = 1, Threat = 3 },
+            new SideStance(new SeatId(2), new SeatId(4), Stance.Friendly, "A steady partner.", 12) { Trust = 4 },
+            new SideStance(new SeatId(6), new SeatId(3), Stance.Hostile, "They crossed the line.", 30),
+        ],
     };
 
     /// <summary>A state of a match that ended with no winner.</summary>

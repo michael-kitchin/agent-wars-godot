@@ -44,6 +44,8 @@ internal static class MatchTables
         new AiLossEventTable(),
         new TurnNotesTable(),
         new CommanderPropagandaTable(),
+        new SideMessagesTable(),
+        new SideStancesTable(),
     ];
 
     /// <summary>Creates every table, the map's hexes and the fixed keys, in one transaction.</summary>

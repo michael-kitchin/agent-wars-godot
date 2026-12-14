@@ -64,6 +64,9 @@ public sealed class StoredStateCoverageTests
         Assert.Contains("TurnReport.Refunded", values.Keys);
         Assert.Contains("HexIntel.LastSeenTurn", values.Keys);
         Assert.Contains("MatchUnit.IsMercenary", values.Keys);
+        Assert.Contains("SideMessage.IsSeen", values.Keys);
+        Assert.Contains("SideStance.Trust", values.Keys);
+        Assert.Contains("MessageDraft.Text", values.Keys);
     }
 
     /// <summary>Every sample survives a write and a read.</summary>
