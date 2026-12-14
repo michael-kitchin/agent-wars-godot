@@ -29,5 +29,6 @@ internal static class ConfigGroups
         new HireNumberConfig(),
         new TurnReportConfig(),
         new CommanderConfig(),
+        new DiplomacyConfig(),
     ];
 }

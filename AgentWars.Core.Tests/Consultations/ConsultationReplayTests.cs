@@ -101,7 +101,7 @@ public sealed partial class ConsultationReplayTests
         ToolFlags flags = ToolGroups.FlagsFor(listed);
         int promptLength = step.Json.GetProperty("prompt").GetArrayLength();
         ImmutableArray<string> groups = [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)];
-        var settings = new ConsultSettings(groups, step.Json.GetProperty("usePrecomputation").GetBoolean());
+        var settings = new ConsultSettings(groups, step.Json.GetProperty("usePrecomputation").GetBoolean(), Messages: false);
         var workspace = new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat, flags.OrdersEnabled), seat);
         ModelFacts facts = FactsOf(step, system, promptLength);
         ImmutableArray<JsonElement> exchanges = [.. step.Json.GetProperty("exchanges").EnumerateArray()];

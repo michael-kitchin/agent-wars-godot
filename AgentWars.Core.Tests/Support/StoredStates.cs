@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Combat;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
@@ -110,7 +111,7 @@ public static class StoredStates
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static MatchState TwoSeats() => Start(
-        "caribbean", new MatchSettings(GameSize.Medium, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), false) { Bonuses = new MatchBonuses(BonusLevel.High, BonusLevel.Off, BonusLevel.Low, BonusLevel.Low, 12) }, uint.MaxValue - 5,
+        "caribbean", new MatchSettings(GameSize.Medium, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), false) { Bonuses = new MatchBonuses(BonusLevel.High, BonusLevel.Off, BonusLevel.Low, BonusLevel.Low, 12), Diplomacy = new DiplomacySettings { AiMessages = false, Agreements = new AgreementOptions(AgreementAllowance.Off, AgreementAllowance.Exclusive, AgreementAllowance.Unlimited, AgreementAllowance.Off, AgreementAllowance.Exclusive), KnockedOutMayMessage = true, RevealDirectMessages = true } }, uint.MaxValue - 5,
         new SeatRequest(SeatKind.Human), new SeatRequest(SeatKind.Ai));
 
     /// <summary>A state with a knocked-out seat, paused queues, a kept item and stored points.</summary>

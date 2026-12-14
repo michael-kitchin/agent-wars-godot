@@ -1,4 +1,5 @@
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Units;
 
@@ -24,4 +25,13 @@ public sealed record MatchSettings(GameSize Size, VictorySettings Victory, bool 
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public MatchBonuses Bonuses { get; init; } = MatchBonuses.Off;
+
+    /// <summary>The options for messages and agreements between sides.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the six choices that control talk and the two that are fixed at the start. The settings are part of every view, so every player sees all eight values.</para>
+    /// <para>When to use: By the gates, the talk stage and the checks of messages.</para>
+    /// <para>Expected outcome: <see cref="DiplomacySettings.Default"/> when the match named none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public DiplomacySettings Diplomacy { get; init; } = DiplomacySettings.Default;
 }
