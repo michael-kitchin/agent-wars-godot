@@ -17,12 +17,14 @@ namespace AgentWars.Core.Turns;
 /// <param name="RemovedBySeat">The removed units of each led seat.</param>
 /// <param name="Destroyed">The infrastructure destroyed, missiles first and then air strikes.</param>
 /// <param name="Marched">Whether each led seat marched or crossed a hex.</param>
+/// <param name="Observed">Whether, for each led seat, another seat marched, ferried, struck, dropped, fired a missile at it or killed a unit.</param>
 public sealed record TurnFacts(
     ImmutableDictionary<SeatId, ImmutableArray<UnitId>> Combatants,
     ImmutableArray<UnitId> Removed,
     ImmutableDictionary<SeatId, ImmutableArray<UnitId>> RemovedBySeat,
     ImmutableArray<InfrastructureEvent> Destroyed,
-    ImmutableDictionary<SeatId, bool> Marched)
+    ImmutableDictionary<SeatId, bool> Marched,
+    ImmutableDictionary<SeatId, bool> Observed)
 {
     /// <summary>The facts of a turn with nothing in them.</summary>
     /// <remarks>
@@ -36,5 +38,6 @@ public sealed record TurnFacts(
         [],
         ImmutableDictionary<SeatId, ImmutableArray<UnitId>>.Empty,
         [],
+        ImmutableDictionary<SeatId, bool>.Empty,
         ImmutableDictionary<SeatId, bool>.Empty);
 }

@@ -300,6 +300,7 @@ internal static class TurnAftermath
         ImmutableDictionary<SeatId, ImmutableArray<UnitId>>.Builder combatants = ImmutableDictionary.CreateBuilder<SeatId, ImmutableArray<UnitId>>();
         ImmutableDictionary<SeatId, ImmutableArray<UnitId>>.Builder removedBySeat = ImmutableDictionary.CreateBuilder<SeatId, ImmutableArray<UnitId>>();
         ImmutableDictionary<SeatId, bool>.Builder marched = ImmutableDictionary.CreateBuilder<SeatId, bool>();
+        ImmutableDictionary<SeatId, bool>.Builder observed = ImmutableDictionary.CreateBuilder<SeatId, bool>();
         foreach (SeatId seat in active)
         {
             Owner owner = Owner.Of(seat);
@@ -309,9 +310,10 @@ internal static class TurnAftermath
             combatants[seat] = [.. attackers.Concat(defenders).Concat(fighters).Distinct().Where(id => present.Contains(id) || removed.Contains(id))];
             removedBySeat[seat] = [.. normal.Where(row => row.Owner == owner).Select(row => row.Unit)];
             marched[seat] = MarchedBy(ledger, resolving, merged, owner);
+            observed[seat] = OthersActed(ledger, resolving, merged, seat);
         }
 
-        return new TurnFacts(combatants.ToImmutable(), [.. normal.Select(row => row.Unit)], removedBySeat.ToImmutable(), [.. loss.MissileInfrastructure.Concat(loss.StrikeInfrastructure)], marched.ToImmutable());
+        return new TurnFacts(combatants.ToImmutable(), [.. normal.Select(row => row.Unit)], removedBySeat.ToImmutable(), [.. loss.MissileInfrastructure.Concat(loss.StrikeInfrastructure)], marched.ToImmutable(), observed.ToImmutable());
     }
 
     /// <summary>Tells whether a seat marched.</summary>
@@ -328,4 +330,38 @@ internal static class TurnAftermath
     private static bool MarchedBy(CombatLedger ledger, MatchState resolving, IReadOnlyList<(Owner Owner, OrderSet Orders)> merged, Owner owner) =>
         (ledger.Traversed.TryGetValue(owner, out ImmutableSortedSet<HexCell>? crossed) && crossed.Count > 0)
         || merged.SelectMany(row => row.Orders.Normalized().Moves).Any(move => resolving.Units.FirstOrDefault(unit => unit.Id == move.Unit) is { } unit && unit.Owner == owner && unit.Cell != move.To);
+
+    /// <summary>Tells whether another seat did something a seat can notice.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>enemyHadStrategicResolutionObservableActions</c> for every other seat, not for the one human of the reference. A seat counts when it marched, ferried, struck from the air, dropped troops, launched a missile at a hex the seat held, or owned a unit that killed another.</para>
+    /// <para>When to use: By FactsOf, once for each led seat.</para>
+    /// <para>Expected outcome: The flag.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The ledger.</param>
+    /// <param name="resolving">The state at the start of the resolution.</param>
+    /// <param name="merged">The merged orders.</param>
+    /// <param name="seat">The led seat.</param>
+    private static bool OthersActed(CombatLedger ledger, MatchState resolving, IReadOnlyList<(Owner Owner, OrderSet Orders)> merged, SeatId seat)
+    {
+        Owner own = Owner.Of(seat);
+        foreach (MatchSeat other in resolving.Seats.Where(candidate => candidate.Id != seat))
+        {
+            Owner owner = Owner.Of(other.Id);
+            if (MarchedBy(ledger, resolving, merged, owner))
+            {
+                return true;
+            }
+
+            foreach (OrderSet orders in merged.Where(row => row.Owner == owner).Select(row => row.Orders.Normalized()))
+            {
+                if (!orders.Ferries.IsEmpty || !orders.AirStrikes.IsEmpty || !orders.AirDrops.IsEmpty || orders.MissileLaunches.Any(launch => resolving.Control.TryGetValue(launch.Target, out Owner holder) && holder == own))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return ledger.KillersOf.Values.Any(killers => killers.Any(killer => resolving.Units.FirstOrDefault(unit => unit.Id == killer)?.Owner is { } owner && owner != own && owner.Seat is not null));
+    }
 }
