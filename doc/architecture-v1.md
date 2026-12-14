@@ -212,7 +212,7 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 | Host to client | `seatView` | The seat's `MatchView`, and the public status of every seat |
 | Host to client | `observerView` | An observer's `MatchView`, the seat it belongs to (none for every side), and the public status of every seat |
 | Host to client | `rejected` | A reason and one sentence of detail |
-| Host to client | `turnPlayed` | What the seat may watch of the turn that just resolved: launches, flights, shots, moves, losses by stage, and the dice, as `TurnPlayback`. Its own moves and flights, and those of an observer of every side, also name the cargo. Sent before the new `seatView` or the `matchEnded`, once for each resolved turn. It is not saved with the match |
+| Host to client | `turnPlayed` | What the seat may watch of the turn that just resolved: launches, flights, shots, moves, losses by stage, and the dice, as `TurnPlayback`. Its own moves and flights, and those of an observer of every side, also name the cargo. Queued before the new `seatView` or the `matchEnded`, once for each resolved turn. The `seatView` can still arrive first, when it takes the place of an older one that was not sent yet, so a client pairs the two by turn number. It is not saved with the match |
 | Host to client | `matchEnded` | The seat's final `MatchView`, or an observer's, with `isObserver` and `viewAs` saying whose |
 
 **Edits.** The `kind` of the edit inside an `edit` message is one of these, and each is a record in `AgentWars.Core/Edits`:
