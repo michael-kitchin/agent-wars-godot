@@ -50,7 +50,7 @@ public static class ConsultPrompt
         CampaignPlan? plan = flags.OrdersEnabled ? CampaignObjectiveFlow.PlanFor(view) : null;
         BriefingText briefing = BriefingFormatter.Format(workspace, flags, plan, tools.Contains("get_map"));
         string system = SystemPrompt.Build(new SystemPromptInput(view, tools, settings.StructuredOutputs, true, settings.Messages));
-        string situation = HeadingText.WrapLongProseLines(Situation(workspace, flags, plan, briefing));
+        string situation = HeadingText.WrapLongProseLines(Situation(workspace, flags, plan, briefing, settings.Messages));
         ImmutableArray<string> users = settings.JoinSituation ? [$"{SituationLeadIn}\n{situation}"] : [SituationLeadIn, situation];
         return new ConsultMessages(system, users, tools, flags);
     }
@@ -66,7 +66,8 @@ public static class ConsultPrompt
     /// <param name="flags">The tool groups of the consultation.</param>
     /// <param name="plan">The campaign plan, or null.</param>
     /// <param name="briefing">The briefing.</param>
-    private static string Situation(ConsultWorkspace workspace, ToolFlags flags, CampaignPlan? plan, BriefingText briefing)
+    /// <param name="messages">Whether the talk stage is on, which decides how the other sides are shown</param>
+    private static string Situation(ConsultWorkspace workspace, ToolFlags flags, CampaignPlan? plan, BriefingText briefing, bool messages)
     {
         CommanderView view = workspace.View;
         MatchState state = view.State;
@@ -88,7 +89,7 @@ public static class ConsultPrompt
         });
         string[] blocks =
         [
-            Under(Sides(view)),
+            Under(OrdersSideSections.Build(view, messages).Text ?? string.Empty),
             Under(ScenarioProgressSection.Build(view)),
             Under(AirOperationsSection.Build(view)),
             Under(MissileForcesSection.Build(view)),
@@ -97,17 +98,6 @@ public static class ConsultPrompt
         ];
         return $"{HeadingText.TopLevel(SectionHeadings.CurrentSituation)}\n\n{header}\n\n{warning}{briefing.Text}\n\n{string.Concat(blocks)}{HeadingText.Sub(SectionHeadings.UnitRoster)}\n\n{EnemyRoster.Line(view)}\n\n{opening}";
     }
-
-    /// <summary>Writes the side sections: broadcasts and records.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference's buildOrdersSideSections for a strategic consultation: Broadcasts, then Side Records, joined by a blank line, with nothing for a part that has no text.</para>
-    /// <para>When to use: By Situation.</para>
-    /// <para>Expected outcome: The text at the top level, or an empty text.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="view">The seat's view.</param>
-    private static string Sides(CommanderView view) =>
-        string.Join("\n\n", new[] { BroadcastsSection.Build(view.State, view.Seat, 1), SideRecordsSection.Build(view, []) }.OfType<string>());
 
     /// <summary>Puts a section under the briefing's heading and ends it with a blank line.</summary>
     /// <remarks>
