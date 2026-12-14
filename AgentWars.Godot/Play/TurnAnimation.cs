@@ -39,8 +39,14 @@ internal sealed class TurnAnimation
     /// <param name="chips">The dice chip layer.</param>
     /// <param name="script">The script to run.</param>
     /// <param name="start">The board that the script starts from.</param>
-    public TurnAnimation(MatchMap map, DiceChipLayer chips, PlaybackScript script, MapBoard start)
+    /// <param name="sights">The turn's sight lines, or null. A live match has none.</param>
+    public TurnAnimation(MatchMap map, DiceChipLayer chips, PlaybackScript script, MapBoard start, SightLines? sights = null)
     {
+        if (sights is { IsEmpty: false })
+        {
+            map.PrepareSights(sights);
+        }
+
         _map = map;
         _chips = chips;
         _script = script;

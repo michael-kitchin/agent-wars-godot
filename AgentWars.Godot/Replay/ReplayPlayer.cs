@@ -298,6 +298,11 @@ internal sealed class ReplayPlayer
 
         ReplayFrame frame = read.Result;
         _ready = (step, frame);
+        if (_sequence.Position.IsPlaying && frame.Script is not null && !frame.Sights.IsEmpty)
+        {
+            _map.PrepareSights(frame.Sights);
+        }
+
         Handle(_sequence.StepLoaded(step, frame.Script is not null && frame.StartBoard is not null));
         FinishPreview();
     }
@@ -408,7 +413,7 @@ internal sealed class ReplayPlayer
     {
         _updateChrome(frame);
         PutOnMap(frame.StartBoard!);
-        _animation = new TurnAnimation(_map, _chrome.Chips, frame.Script!, frame.StartBoard!);
+        _animation = new TurnAnimation(_map, _chrome.Chips, frame.Script!, frame.StartBoard!, frame.Sights);
         _animated = frame;
     }
 
