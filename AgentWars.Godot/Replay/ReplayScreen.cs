@@ -128,6 +128,12 @@ internal sealed partial class ReplayScreen : Node
         _player.Changed += ShowPanel;
         HexCell? look = Options.Look is string text ? HexCell.TryParse(text) : null;
         _player.ShowFirst(Opened.First, look);
+        if (Options.Measure is string file)
+        {
+            _player.Loops = true;
+            _player.LoopStep = Options.RecordingTurn is null ? 0 : Opened.Step;
+            AddChild(new MapMeasurement { View = new MeasuredMatch(() => IsDrawn, () => false, _map, loaded.Map), Options = Options with { MapId = loaded.Map.Profile.Id }, File = file });
+        }
         _panel.Follow = _follow;
         _player.Follow = _follow;
         ShowPanel();

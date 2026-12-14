@@ -198,6 +198,24 @@ internal sealed class ReplayPlayer
     /// <param name="step">The step.</param>
     public void SliderKeyed(int step) => GoTo(step);
 
+    /// <summary>Whether the recording plays over and over by itself, which a frame-time measurement needs.</summary>
+    /// <remarks>
+    /// <para>Purpose: With <see cref="LoopStep"/>, Process starts playing from that turn and, at the last turn, goes back to it and plays again.</para>
+    /// <para>When to use: Only for a measurement.</para>
+    /// <para>Expected outcome: The recording never stays stopped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Loops { get; set; }
+
+    /// <summary>The step that a looping recording starts again from.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first measured turn.</para>
+    /// <para>When to use: With <see cref="Loops"/>.</para>
+    /// <para>Expected outcome: The step that playing starts from.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int LoopStep { get; set; }
+
     /// <summary>Starts playing, or asks playing to stop after this turn.</summary>
     /// <remarks>
     /// <para>Purpose: The one button is Play, and Pause while playing.</para>
@@ -247,8 +265,34 @@ internal sealed class ReplayPlayer
         }
 
         Handle(_sequence.Tick(delta * 1000.0));
+        KeepLooping();
         StartRead();
         Announce();
+    }
+
+    /// <summary>Starts playing from the loop's first turn, and again when the recording has ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: A measurement plays turns by itself for as long as it measures.</para>
+    /// <para>When to use: Every frame, after the sequence has moved on.</para>
+    /// <para>Expected outcome: Nothing changes unless <see cref="Loops"/> is set and the player is idle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void KeepLooping()
+    {
+        ReplayPosition now = _sequence.Position;
+        if (!Loops || now.IsPlaying || now.IsBusy || _sequence.WantedStep is not null)
+        {
+            return;
+        }
+
+        if (now.Index != LoopStep)
+        {
+            _sequence.GoTo(LoopStep);
+        }
+        else if (now.CanPlay)
+        {
+            _sequence.Play();
+        }
     }
 
     /// <summary>Stops the animation and drops the work that runs.</summary>
