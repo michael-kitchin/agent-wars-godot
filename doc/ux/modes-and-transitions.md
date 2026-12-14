@@ -8,7 +8,7 @@ Name the modes this client has, what starts and ends each one, and what planning
 
 ## Availability
 
-These modes are built: Lobby (this client's own matches only), Strategic planning, Waiting, Resolving, Playback, Knocked out, Observe and Match over. Join, Battle offer, Battle and Annihilation arrive with later milestones.
+These modes are built: Lobby (this client's own matches only), Strategic planning, Waiting, Resolving, Playback, Knocked out, Observe and Match over. The replay of an Electron recording is a screen of its own, described below. Join, Battle offer, Battle and Annihilation arrive with later milestones.
 
 ## Information Displayed
 
@@ -54,6 +54,10 @@ A match with no human seat in play: a match started as Observe only, or after Wa
 The button reads "Ready", as in the reference. It is enabled when every commander still in the match is ready and playback is over. The footer holds the checkbox "Start the next turn when every commander is ready", unticked at first. While it is ticked, the next turn starts by itself, and the camera follows the visible units ([map-surface.md](map-surface.md), Camera).
 
 The host allows observing only when no human seat is still playing. See [../multiplayer-v1.md](../multiplayer-v1.md).
+
+### Replay of a Recording
+
+Opened from the new-game screen's "Watch a recording..." button or with `recording=`. The client shows the map and the interface as an observer of every side sees them, with the replay panel in place of a Ready button and the commanders' clocks. No host runs and no order can be given. The recording's turns are shown, stepped or played with the animation of each turn ([replay-panel.md](replay-panel.md)). Close recording, P and Escape return to the new-game screen with its choices kept. The replay is not part of a match, so it has no Playback, Waiting or Match over mode of its own: a finished recording shows its result as a small panel instead.
 
 ### Match Over
 

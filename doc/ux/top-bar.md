@@ -63,6 +63,7 @@ Every human seat has a chip with its own status. The first chip is always this s
 
 ## Known Deviations
 
+- **In a replay of a recording,** the bar shows "Observing" and every side, and the turn that the replay shows ([replay-panel.md](replay-panel.md)). Every seat reads as ready, so no chip shows a running clock.
 - **Numbered seat flags** take the place of the reference's colored dots, by the user's decision. This seat's chip says "You", because several seats can be human.
 - **Settings has a second tab.** The reference's dialog holds only the match's options. The This computer tab is the user's decision.
 - **Credits has no upkeep suffix,** because a view does not say where a unit was raised.

@@ -664,6 +664,8 @@ The phases below run in order, except for the parts that The Preview Release tak
 
 ### Milestone G4.5: Electron Match Replay
 
+**Built** (December 14, 2026). The client opens an Electron recording from the new-game screen or with `recording=`, and plays it with the panel described in [ux/replay-panel.md](ux/replay-panel.md). A test reads every turn of both recorded matches, and the client plays them. What it leaves out is listed below and in that document's Known Deviations.
+
 The Electron build's replay computes nothing. Its file holds the state at the start of every turn and the result of each turn, and replay shows them. The port reads the same records and shows them on its own map.
 
 **What it covers:**
@@ -681,7 +683,7 @@ The Electron build's replay computes nothing. Its file holds the state at the st
 
 Recordings hold the prompts and replies of the commanders. The reader does not load or log them, and no recording is committed.
 
-**Done when** both recorded matches play from the first turn to the last, and on every turn the units, territory and damage match the file. A recording that reaches the end of its match shows who won.
+**Done when** both recorded matches play from the first turn to the last, and on every turn the units, territory and damage match the file. A recording that reaches the end of its match shows who won. The port shows it as a small "Match over" panel with the winner's flag, and the committed samples with a finished match and one without a winner show both forms.
 
 ---
 

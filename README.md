@@ -6,6 +6,8 @@ A Godot 4.7 .NET port of [Agent Wars](https://github.com/michael-kitchin/agent-w
 
 The Godot client opens on a new-game screen and plays a match in its own process. It draws the map as raised terrain from the seat's view, with territory borders, unit coins, marks and a minimap. A human can give every kind of order except loading and boarding. Each resolved turn plays back with its dice, and an all-AI match can be observed. Scripted commanders play the AI seats. The interface follows the reference's, and each element document in `doc/ux/` lists what still differs and why.
 
+The client also opens recordings of the Electron game and replays them turn by turn on the same map, with the sight lines and the result of a finished match, but plays no Electron save on.
+
 The client also keeps a proof of the 3D map, which draws any of the 24 maps with sample units and can open a battle on one hex.
 
 The Electron build (3.10.3) remains the live game.

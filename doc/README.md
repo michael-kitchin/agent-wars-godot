@@ -6,6 +6,8 @@ Product, design and mechanics documentation for the Godot port of Agent Wars. Th
 
 The Godot client opens on a new-game screen and plays a match in its own process. It draws the map as raised terrain from the seat's view, with territory borders, unit coins, marks and a minimap. A human can give every kind of order except loading and boarding. Each resolved turn plays back with its dice, and an all-AI match can be observed. Scripted commanders play the AI seats. The interface follows the reference's, and each element document in `ux/` lists what still differs and why.
 
+The client also opens recordings of the Electron game and replays them turn by turn on the same map, with the sight lines and the result of a finished match, but plays no Electron save on.
+
 The client also keeps a proof of the 3D map, which draws any of the 24 maps with sample units and can open a battle on one hex. The user has accepted the map's look, projection (Miller), exaggerations and tile zooms.
 
 The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3). The [development plan](devleopment-plan-godot-v2.md) has three steps: port the core, prove the map alongside it, then build the client and release it. A playable preview, published with the source, comes before the full release. The map check that ends the second step has passed. The plan says what each milestone built.
@@ -30,6 +32,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/notifications-and-feedback.md](ux/notifications-and-feedback.md) | The feedback channels, and which exist | **Current.** Built, except what its Known Deviations list |
 | [ux/map-surface.md](ux/map-surface.md) | The 3D map, its camera, and what it draws from a view | **Current.** Built, except what its Known Deviations list |
 | [ux/map-overlays.md](ux/map-overlays.md) | Order lines, reach outlines and the marks of a resolved turn | **Current.** Built, except what its Known Deviations list |
+| [ux/replay-panel.md](ux/replay-panel.md) | The panel and the screen that replay a recording of the Electron game: steps, the slider, sight lines, the result | **Current.** Built, except what its Known Deviations list. The replay of the port's own matches comes with G4.3 |
 | [ux/minimap.md](ux/minimap.md) | The top-down picture with the camera outline, and the map-mode tabs | **Current.** Built, except what its Known Deviations list |
 | [ux/resolution-playback.md](ux/resolution-playback.md) | The stages and dice of a resolved turn, and what an unseen part shows | **Current.** Built, except what its Known Deviations list |
 | [ux/stack-callout.md](ux/stack-callout.md) | The list of units in a hex, with origin flags | **Current.** Built, except what its Known Deviations list |

@@ -53,6 +53,8 @@ One thing closes per press:
 2. The stack callout, including one that is scheduled but not open yet.
 3. Nothing else.
 
+While a recording of the Electron game is open, Escape and P leave it, unless a popup, the Settings dialog or a text field has taken the press. Escape in the replay's turn field gives back the turn on screen and does not leave. See [replay-panel.md](replay-panel.md).
+
 Escape never closes the new-game screen, the knocked-out dialog or the match-over dialog, which need an explicit choice. It also leaves an aim, a selection and a loading screen alone. Right-click clears an aim and a selection, and the loading screen has a Cancel button.
 
 ## States

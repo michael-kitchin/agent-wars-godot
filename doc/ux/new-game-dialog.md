@@ -32,6 +32,7 @@ The setup panel floats over a preview of the chosen map, 12 px in from the map's
 - Start asks `LocalMatch` to start the match with the chosen seats and a fresh seed, and shows the loading screen. See [modes-and-transitions.md](modes-and-transitions.md).
 - Enter and Escape do nothing on the screen itself. A focused control still answers its own keys.
 - The map list is read on a worker thread, because it can hold 24 zips.
+- "Watch a recording..." opens the system's file dialog and then a recording of the Electron game, read-only, on its last turn ([replay-panel.md](replay-panel.md)). A file that cannot be opened gives one sentence on the loading screen, with Back, and the choices are kept.
 
 ## States
 

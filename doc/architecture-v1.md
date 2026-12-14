@@ -58,6 +58,7 @@ Anything in the table above that is not listed here is target design.
   - `Turns`, where `TurnLifecycle` is the only code that changes a match's phase, turn number or result, and `StrategicTurn` resolves a whole turn: Neutral's loaded transports prepared (`NeutralTransports`), the orders of every seat merged with its standing orders, boarding, combat, moves, control, production, payroll, hiring and the end of turn rules.
   - `Edits`, where `SeatEdits` applies one edit of a seat (standing orders, build queues, hires, dismissals, cargo slots) and checks one explicit move.
   - `Views`, where `MatchViewProjection` builds the view of one seat and `ViewJson` writes it.
+  - `Recordings`, which opens a `.agentwars` file of the Electron game read-only, checks its map, and reads one turn at a time as the view of every side, the playback of the turn that leads into it and its sight lines (`MatchRecording`, `RecordingTurn`, `SightBeam`). It never reads a prompt, a reply or a message, and writes nothing. It is a separate reader because the port's own match files differ (see Storage as Built).
   - `Commanders`, with the commander pool, the scripted commander and `ScriptedPlay`, the one scripted plan that the scripted AI seats and the scripted players share, with its fire in `ScriptedFire`, and the model-led commander (`IModelCommander`, `ModelCommander`, `ConsultRequest` and `ModelPlan`).
   - `Consultations`, with the workspace of a consultation, the decision to consult (`ConsultEvents`, `ConsultOpening`), the prompt, the tool and round loop (`Consultation`, which calls the model through `IModelCalls`) and a seat's own part of a state (`SeatPlanning`).
   - `Prompts` and `Briefings`, which write what a commander is told ([ai-commander-prompts/README.md](ai-commander-prompts/README.md)), and `CommanderTools`, with the tools that it can call ([ai-tools.md](ai-tools.md)).
@@ -78,9 +79,11 @@ Anything in the table above that is not listed here is target design.
   - `Surface` holds the display frame, the laid-out surface, the mesh layout, the drawn ground, picking, the camera's limits and footprint, and the placement of coins, trees and routes (see Map Rendering).
   - `Board` turns a seat's view into what the map shows: units and piles, marks, last-seen markers, names and the minimap's picture.
   - `Orders`, `Selection` and `Playback` hold the client's order checks and drafts, the gesture and selection rules, and the timeline of a resolved turn with its dice chips.
+  - `Replay` holds the rules of the replay of a recording: the sequence of steps and holds (`ReplaySequence`), the panel's model, the slider's preview, the frames that a recording turns into, and the geometry of the sight lines (`SightMesh`).
   - `Panels`, `Lobby` and `Style` hold the models of the bars, panels, dialogs and the new-game screen, and the shared colors and sizes.
-- **`AgentWars.Godot`:** the client. `Main` sets up the log, writes the ready line that the load check reads, and opens one of two screens:
+- **`AgentWars.Godot`:** the client. `Main` sets up the log, writes the ready line that the load check reads, and opens one of two screens. The match's root also opens a third, the replay of a recording:
   - **The match,** with `Play/GameClient` as its root. It reads the installed maps, shows the new-game and loading screens, loads a map once, starts a host in the same process through `MatchSession`, and polls every worker result in `_Process`. Nothing posts to the main thread from a worker. `MatchMap` draws a board. `MatchChrome` holds the bars, panels and dialogs of `Chrome/`. `PlaybackRunner` plays each resolved turn before its view shows.
+  - **The replay,** with `Replay/RecordingHost` as the root's child. It opens a recording on a worker, shows its loading screen, and makes a `ReplayScreen`, which builds a `MatchMap` and a `MatchChrome` in replay mode and plays the recording through `ReplayPlayer`. A worker reads each turn and builds its frame, and the main thread only draws it. `ReplayPanel`, `ReplaySeekRow` and `ReplayResultPanel` are the interface, and `Terrain/SightLayer` draws the sight lines from the geometry that a worker made. `MeasuredMatch` lets `measure=` time it while it plays.
   - **The map proof,** with `MapView` as its root. It draws any map as raised terrain with made-up units and territory, and needs no host.
 
   Both use `Terrain/`, which holds the terrain, the shader, the camera, the layers for cell looks, coins, marks, lines and trees, and the loader that builds a map or a battle on a worker thread. `MapMeasurement` measures the frame times of either screen through `IMeasuredScreen`, and `MapBusyLoad` runs model calls and saves during a measurement (see Measured Frame Times).
@@ -147,7 +150,7 @@ This keeps database marshaling and model calls off the UI's critical path, which
   - **Tables, with the reference's columns:** notes, callbacks, consultation combat, loss events, turn notes and broadcasts are in `ai_memory`, `ai_callback_subscriptions`, `ai_combat_since_consultation`, `ai_loss_events_since_consultation`, `turn_notes_history` and `commander_propaganda`.
   - **`game_config` keys of the reference (`CommanderConfig`),** written in the port's seat IDs: the campaign, posture, operations, offers, event turns, notes, spared sides, plan picks, consultation turn, new contacts and tool limit mark. `attack_mixes` holds the last attack mix, which the reference keeps in memory only.
   - **What a turn writes.** `StrategicTurn.Resolve` takes the set of led seats. When the turn ends, only those that are still in the match get the loss events, the loss notes (own losses and the others', with who is to blame) and the new contacts. A match with no led seat resolves as before. `TurnResult.Facts` says who fought, lost units and marched, for the rules that decide whether a commander is consulted. The consultation writes the consultation combat rows, not the turn.
-- **Its own format.** The `application_id` is `AWGD` and the `user_version` is 3 (`MatchFileSettings`), so the port and the reference cannot open each other's files. The replay of Electron recordings planned as G4.5 will use a separate reader and only show them. Raise the version when a table or a stored value changes. Enums are stored as fixed text (`StoredText` and `StoredCombatText`), never as numbers.
+- **Its own format.** The `application_id` is `AWGD` and the `user_version` is 3 (`MatchFileSettings`), so the port and the reference cannot open each other's files. The replay of Electron recordings uses a separate reader, `Recordings` in `AgentWars.Core`, and only shows them. Raise the version when a table or a stored value changes. Enums are stored as fixed text (`StoredText` and `StoredCombatText`), never as numbers.
 - **Reading.** `MatchStateReader` rebuilds the `MatchState` from a file of the same version and map. When a crash stopped a write, SQLite first undoes it from the journal beside the file, so keep the two together. Only tests use it: the host cannot load a match yet.
 
 **Adding state to a match:** a new member of `MatchState`, or of a type it holds, needs three things.
@@ -472,6 +475,19 @@ Measured on December 12, 2026 on the development machine (NVIDIA GeForce GTX 106
 The target is a 99th percentile of at most 16.7 ms. Every value meets it on this machine, and the highest is 13.2 ms. Single frames were slower: one took 45 ms in the global map's wide view, and one 32 ms in Western Europe's close view.
 
 This table was measured before territory, coins and marks got the look of a match. One run of each map at Default on December 13, 2026 stayed within 1.3 ms of it, and the highest 99th percentile was 12.8 ms.
+
+**A recording that plays.** On December 14, 2026 `measure=` with `recording=` timed the global map while a recorded match played by itself with the animation of each turn, one run for each recording, on the same machine and window. The fog-on recording started on turn 10, where the animations into turns 11 and 12 hold 62 and 104 sight lines, and the fog-off one on turn 1.
+
+| Recording | View | Frames | Average | 99th percentile | Worst frame |
+|---|---|---|---|---|---|
+| Fog on, from turn 10 | Wide | 368 | 13.6 ms | 19.1 ms | 48.9 ms |
+| Fog on, from turn 10 | Middle | 455 | 11.0 ms | 15.9 ms | 36.6 ms |
+| Fog on, from turn 10 | Close | 562 | 8.9 ms | 14.8 ms | 19.6 ms |
+| Fog off, from turn 1 | Wide | 359 | 13.9 ms | 27.9 ms | 55.8 ms |
+| Fog off, from turn 1 | Middle | 459 | 10.9 ms | 13.6 ms | 33.2 ms |
+| Fog off, from turn 1 | Close | 589 | 8.5 ms | 10.6 ms | 13.2 ms |
+
+No frame took 100 ms or more. The wide view's 99th percentile is above the 16.7 ms target while turns load, animate and draw their lines, which a match without playback did not do, and the global map's wide view is its busiest. Each run is a single run.
 
 Earlier measurements explain three choices:
 

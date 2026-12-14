@@ -1010,7 +1010,7 @@ Standing orders do not move sub-units. Each commander in an AI-only battle is co
 
 During the resolution phase, the client animates so that combat and death overlays stay on the correct units. Each stage lasts `RESOLUTION_STAGE_MS` (1.5 s).
 
-While observing, with Sight cues and fog of war both on, a sight-cue stage plays before the air strike flights. It draws a line from each active AI seat's units to the hexes holding another owner's units that those units could see when the seat planned, using the vision radii in §6 (`VISION_RANGE_BY_UNIT_TYPE`). It is display only and changes no outcome (`buildSightCuesForReady` in `src/main/sightCues/sightCueReadyStage.ts`).
+While observing, with Sight cues and fog of war both on, a sight-cue stage plays before the air strike flights. It draws a line from each active AI seat's units to the hexes holding another owner's units that those units could see when the seat planned, using the vision radii in §6 (`VISION_RANGE_BY_UNIT_TYPE`). It is display only and changes no outcome (`buildSightCuesForReady` in `src/main/sightCues/sightCueReadyStage.ts`). The port draws this stage only in the replay of an Electron recording, as ribbons on the relief ([ux/replay-panel.md](ux/replay-panel.md)).
 
 A unit whose head-on move was cancelled (§4.3) does not glide. Until the Movement stage, every unit that moves this turn is drawn on the hex it left (`unitsAtPlaybackOrigins`). An air unit flying a strike or drop is drawn by that flight instead. The same placement is used after a melee-intercept choice and in a battle.
 

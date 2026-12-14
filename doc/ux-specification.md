@@ -86,11 +86,11 @@ One interaction mode at a time. A mode owns the keyboard and pointer until it en
 | Observe | Watch with no orders. Shows every side or one side's view, except while another human is still playing (see Knocked Out below) | Knocked out, an AI-only match | Match over |
 | Match over | Standings; charts and replay for every side | Playback, Observe | Front screen, Lobby (host) |
 
-Charts and replay are overlays over planning, waiting, playback, observe and match over, as in the reference. The game menu, build popup, stack callout and tooltips are transient popups inside a mode, not modes.
+A recording of the Electron game is not an overlay. It is a screen of its own, opened from the new-game screen and left with Close recording, P or Escape. Charts and replay are overlays over planning, waiting, playback, observe and match over, as in the reference. The game menu, build popup, stack callout and tooltips are transient popups inside a mode, not modes.
 
 ### Escape
 
-Escape closes one thing per press, in this order: the charts overlay, then a popup (game menu, build popup, stack callout, commander popover), then replay, then a watched battle (back to the player's own map). In the Battle offer it means "let dice decide". It never closes the lobby, the knocked-out dialog, the annihilation result or the match-over screen, which need an explicit choice. The reference's precedence rules (`modes-and-transitions.md`, `input-map.md`) still apply inside a mode.
+Escape closes one thing per press, in this order: the charts overlay, then a popup (game menu, build popup, stack callout, commander popover), then replay, then a watched battle (back to the player's own map). While a recording of the Electron game is open, Escape leaves it, after a popup, the Settings dialog or a text field has taken the press first ([ux/replay-panel.md](ux/replay-panel.md)). In the Battle offer it means "let dice decide". It never closes the lobby, the knocked-out dialog, the annihilation result or the match-over screen, which need an explicit choice. The reference's precedence rules (`modes-and-transitions.md`, `input-map.md`) still apply inside a mode.
 
 ### Waiting Is Never Silent
 
@@ -144,7 +144,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 | New game dialog ([new-game-dialog.md](ux/new-game-dialog.md)) | The reference's setup panel over the map preview. Becomes the **Lobby** for the host (below) | Seats get a "Played by" column; Observe only stays for AI-only matches |
 | Save and load (`save-and-load.md`) | Native file dialogs | Load opens the lobby with each human seat vacant; the host maps old seats to people or AI |
 | Charts dialog (`charts-dialog.md`) | Modal overlay, 90% of the window (board 11) | Shows only what this seat could know until the match ends, then everything |
-| Replay panel (`replay-panel.md`) | Takes the selection panel's place (board 12) | Each seat replays its own view until the match ends, then every view |
+| Replay panel ([replay-panel.md](ux/replay-panel.md)) | Takes the selection panel's place (board 12). The first form built is the bottom-left panel that plays an Electron recording, with its own Close recording button | Each seat replays its own view until the match ends, then every view |
 | Resolution playback ([resolution-playback.md](ux/resolution-playback.md)) | Map viewport animation | Each client plays its own seat's view; nobody waits for anyone else's animation |
 | Tactical battles list (`tactical-battles-list.md`) | Becomes the **Battle offer** dialog | Names the humans who wait and can watch |
 | Tactical battle controls (`tactical-battle-controls.md`) | Battle header and annihilation dialog | Watchers get a "Watching" tag and "World map (view only)" instead of Exit Battle |
