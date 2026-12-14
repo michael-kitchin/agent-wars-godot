@@ -168,4 +168,75 @@ public sealed class MapLaunchOptionsTests
         MapLaunchOptions clash = MapLaunchOptions.Parse(["match=global", "map=global", "select=831969fffffffff", "battle=831f9dfffffffff", "measure=m.json", "busy=http://127.0.0.1:1"]);
         Assert.Equal(["map", "select", "battle", "busy"], clash.Problems.Select(problem => problem.Split('\'')[1]));
     }
+
+    /// <summary>A recording is read, and it works with the display options.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>recording=</c> and <c>recording-turn=</c> are read, and <c>screenshot</c>, <c>measure</c>, <c>view</c>, <c>look</c>, <c>turn</c> and <c>relief</c> stay allowed with them. The turn is the camera's rotation and not the recorded turn.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: The values, no problem, and no map proof.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARecordingIsReadWithTheDisplayOptions()
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["recording=c:/x/a b.agentwars", "recording-turn=5", "screenshot=a.png", "measure=m.json", "view=close", "look=831f9dfffffffff", "turn=30", "relief=off"]);
+        Assert.Equal(("c:/x/a b.agentwars", 5, 30.0), (options.Recording, options.RecordingTurn, options.Turn));
+        Assert.Empty(options.Problems);
+        Assert.False(options.OpensMapProof);
+        Assert.False(MapLaunchOptions.Parse(["recording=r.agentwars"]).OpensMapProof);
+        Assert.Null(MapLaunchOptions.Parse(["recording=r.agentwars"]).RecordingTurn);
+    }
+
+    /// <summary>A match option with a recording is a problem and is ignored.</summary>
+    /// <remarks>
+    /// <para>Purpose: The recording is opened and the other option is dropped, in a fixed order, and no message holds the file name.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: One problem for each clashing option, and no match left.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void MatchOptionsClashWithARecording()
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["recording=secret-name.agentwars", "match=global", "map=global", "select=831969fffffffff", "battle=831f9dfffffffff", "busy=http://127.0.0.1:1", "measure=m.json", "sides=3", "observe=on", "seed=1", "matches=x"]);
+        Assert.Equal(["match", "map", "select", "battle", "busy", "sides", "observe", "seed", "matches"], options.Problems.Select(problem => problem.Split('\'')[1]));
+        Assert.All(options.Problems, problem => Assert.DoesNotContain("secret-name", problem, StringComparison.Ordinal));
+        Assert.Null(options.Match);
+        Assert.Equal("secret-name.agentwars", options.Recording);
+    }
+
+    /// <summary>A bad recording turn, or one without a recording, is a problem.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>recording-turn=</c> needs a whole number of 1 or more and a recording.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: One problem for each, and no turn kept.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ABadRecordingTurnIsAProblem()
+    {
+        MapLaunchOptions bad = MapLaunchOptions.Parse(["recording=r.agentwars", "recording-turn=0", "recording-turn=x", "recording-turn=-2", "recording-turn=1.5"]);
+        Assert.Equal(4, bad.Problems.Length);
+        Assert.Null(bad.RecordingTurn);
+        MapLaunchOptions alone = MapLaunchOptions.Parse(["recording-turn=3"]);
+        Assert.Equal(["recording-turn"], alone.Problems.Select(problem => problem.Split('\'')[1]));
+        Assert.Null(alone.RecordingTurn);
+    }
+
+    /// <summary>A path that a space split into several arguments never enters a message.</summary>
+    /// <remarks>
+    /// <para>Purpose: Unquoted, <c>recording=C:\Users\Ann Lee\a.agentwars</c> arrives as two arguments. The rest of the path must not be logged, and an empty value names nothing.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: A fixed sentence for the stray part, and a message with no value for an empty name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AStrayPartOfAPathIsNotLogged()
+    {
+        MapLaunchOptions split = MapLaunchOptions.Parse(["recording=C:/Users/Ann", "Lee/a.agentwars"]);
+        string problem = Assert.Single(split.Problems);
+        Assert.Equal("Unknown option. Use name=value, and put a path with spaces in quotes.", problem);
+        Assert.Equal("Unknown option 'x'. Use name=value.", Assert.Single(MapLaunchOptions.Parse(["x"]).Problems));
+        string empty = Assert.Single(MapLaunchOptions.Parse(["recording="]).Problems);
+        Assert.DoesNotContain("=", empty, StringComparison.Ordinal);
+    }
 }

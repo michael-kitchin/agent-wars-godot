@@ -25,6 +25,7 @@
     <None Include="..\reference\sealift-rules\*.gz;..\reference\sealift-rules\manifest.json" LinkBase="ExportedSealift" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\reference\ai-rules\*.gz;..\reference\ai-rules\manifest.json" LinkBase="ExportedAi" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\reference\recordings\operations\*.gz;..\reference\recordings\operations\manifest.json" LinkBase="RecordedOperations" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\reference\recordings\replay\*.gz;..\reference\recordings\replay\manifest.json" LinkBase="RecordedReplay" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

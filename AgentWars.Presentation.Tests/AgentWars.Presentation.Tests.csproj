@@ -20,10 +20,15 @@
     <Compile Include="..\AgentWars.Core.Tests\Support\GoldenCase.cs" Link="Support/GoldenCase.cs" />
     <Compile Include="..\AgentWars.Core.Tests\Support\GoldenFile.cs" Link="Support/GoldenFile.cs" />
     <Compile Include="..\AgentWars.Core.Tests\Support\H3GoldenFile.cs" Link="Support/H3GoldenFile.cs" />
+    <Compile Include="..\AgentWars.Core.Tests\Support\TemporaryFolder.cs" Link="Support/TemporaryFolder.cs" />
+    <Compile Include="..\AgentWars.Core.Tests\Recordings\Support\RecordingBuilder.cs" Link="Recordings/Support/RecordingBuilder.cs" />
+    <Compile Include="..\AgentWars.Core.Tests\Recordings\Support\SnapshotFactory.cs" Link="Recordings/Support/SnapshotFactory.cs" />
+    <Compile Include="..\AgentWars.Core.Tests\RecordedReplay\Support\ReplayExtract.cs" Link="RecordedReplay/Support/ReplayExtract.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <None Include="..\reference\h3\*" LinkBase="H3Golden" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\reference\recordings\replay\*.gz;..\reference\recordings\replay\manifest.json" LinkBase="RecordedReplay" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

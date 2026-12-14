@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.State;
 using AgentWars.Core.Turns;
+using AgentWars.Core.Units;
 using AgentWars.Presentation.Board;
 
 namespace AgentWars.Presentation.Playback;
@@ -19,6 +21,12 @@ internal sealed class UnitTrack
 
     /// <summary>Whether the unit's switch waits for the end of all stages.</summary>
     private readonly bool _switchesLate;
+
+    /// <summary>The unit that <see cref="_standing"/> was made from.</summary>
+    private BoardUnit? _standingOf;
+
+    /// <summary>The last drawing of the unit at rest, which is given again while it does not change.</summary>
+    private PlaybackUnit? _standing;
 
     /// <summary>Creates a track.</summary>
     /// <remarks>
@@ -167,7 +175,7 @@ internal sealed class UnitTrack
             return null;
         }
 
-        return Stand(unit with { Carrier = null }, landing.To);
+        return Stand(unit, landing.To, unit.Owner, null);
     }
 
     /// <summary>Places an air unit on its flight.</summary>
@@ -227,28 +235,29 @@ internal sealed class UnitTrack
             return Before is { } waiting ? Stand(waiting, waiting.Cell) : null;
         }
 
-        BoardUnit unit = (Before ?? After!) with { Carrier = move.Carrier };
+        BoardUnit unit = Before ?? After!;
+        BoardUnit arrived = After ?? unit;
+        UnitId? carrier = After is null ? move.Carrier : After.Carrier;
         double progress = PlaybackPhase.Progress(elapsed, _phase.MovementStart, _phase.MovementEnd);
         if (move.From is { } from && move.To is { } to)
         {
             if (elapsed >= _phase.MovementEnd || from == to)
             {
-                return Stand(After ?? unit, to);
+                return Stand(arrived, to, arrived.Owner, carrier);
             }
 
             ImmutableArray<HexCell> path = move.Path.IsDefaultOrEmpty || move.Path.Length < 2 ? [from, to] : move.Path;
-            return move.Carrier is null ? Glide(unit, path, progress) : null;
+            return move.Carrier is null ? Glide(unit with { Carrier = null }, path, progress) : null;
         }
 
         if (move.From is { } start)
         {
-            return elapsed >= _phase.MovementEnd ? null : Fade(unit, start, 1 - progress);
+            return elapsed >= _phase.MovementEnd ? null : Fade(unit with { Carrier = move.Carrier }, start, 1 - progress);
         }
 
         if (move.To is { } end)
         {
-            BoardUnit arrived = After ?? unit;
-            return elapsed >= _phase.MovementEnd ? Stand(arrived, end) : Fade(arrived, end, progress);
+            return elapsed >= _phase.MovementEnd ? Stand(arrived, end, arrived.Owner, carrier) : Fade(arrived with { Carrier = carrier }, end, progress);
         }
 
         return null;
@@ -268,7 +277,7 @@ internal sealed class UnitTrack
         if (Before is { } before && After is { } after)
         {
             BoardUnit placed = elapsed >= _phase.MovementEnd ? after : before;
-            return Stand(before with { Owner = elapsed >= _phase.TotalMs ? after.Owner : before.Owner, Carrier = placed.Carrier }, placed.Cell);
+            return Stand(before, placed.Cell, elapsed >= _phase.TotalMs ? after.Owner : before.Owner, placed.Carrier);
         }
 
         if (Before is { } gone)
@@ -279,7 +288,7 @@ internal sealed class UnitTrack
         return elapsed >= lateOrMovement && After is { } arrived ? Stand(arrived, arrived.Cell) : null;
     }
 
-    /// <summary>Makes a unit that stands in a hex.</summary>
+    /// <summary>Makes a unit that stands in a hex with its own owner and carrier.</summary>
     /// <remarks>
     /// <para>Purpose: Puts the unit in the hex to draw.</para>
     /// <para>When to use: By the placing rules.</para>
@@ -288,7 +297,30 @@ internal sealed class UnitTrack
     /// </remarks>
     /// <param name="unit">The unit.</param>
     /// <param name="cell">The hex.</param>
-    private static PlaybackUnit Stand(BoardUnit unit, HexCell cell) => new(unit with { Cell = cell }, [cell], 0, 1);
+    private PlaybackUnit Stand(BoardUnit unit, HexCell cell) => Stand(unit, cell, unit.Owner, unit.Carrier);
+
+    /// <summary>Makes a unit that stands in a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Most units stand still through most of a playback. Giving back the same object while nothing changes lets <see cref="PlaybackScript.At"/> keep its piles, and keeps garbage, whose collection stops the picture, low.</para>
+    /// <para>When to use: By the placing rules.</para>
+    /// <para>Expected outcome: A solid unit with a path of one hex. It is the object of the last call when the arguments are the same.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The unit.</param>
+    /// <param name="cell">The hex.</param>
+    /// <param name="owner">The owner to draw.</param>
+    /// <param name="carrier">The carrier to draw, or null.</param>
+    private PlaybackUnit Stand(BoardUnit unit, HexCell cell, Owner owner, UnitId? carrier)
+    {
+        if (_standing is { } kept && ReferenceEquals(_standingOf, unit) && kept.Unit.Cell == cell && kept.Unit.Owner == owner && kept.Unit.Carrier == carrier)
+        {
+            return kept;
+        }
+
+        _standingOf = unit;
+        _standing = new PlaybackUnit(unit with { Cell = cell, Owner = owner, Carrier = carrier }, [cell], 0, 1);
+        return _standing;
+    }
 
     /// <summary>Makes a unit that travels.</summary>
     /// <remarks>

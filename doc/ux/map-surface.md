@@ -44,7 +44,7 @@ Each unit is a coin in its seat's map color, with a white rim and a white type s
 - **A pile.** A hex with two or more units shows two overlapping coins, however many units there are. The second coin is a third of a coin's radius to the right of the first and a sixth above it, the reference's 6 and 3 px on the screen, and the second coin and the count keep those places when the camera turns. A bold black number with a white halo at the upper right counts the units that this seat can see in the hex.
 - **The symbol.** A pile shows the symbol of its top unit. A pile of two or more unit types shows the reference's mixed symbol at half size. A pile of two or more owners is gray (`#b0b0b0`) with a `#222222` symbol.
 - **The order of a pile.** Units are ordered by owner (this seat, then the other seats in seat order, then Neutral), then by type (naval, air, armor, infantry, missile), then by name. The first unit is on top.
-- **Hired units.** A pile that holds a hired unit also shows `¤`. A view tells a seat only about its own hired units.
+- **Hired units.** A pile that holds a hired unit also shows `¤`. A view tells a seat only about its own hired units. A replay of an Electron recording marks those of every side, as the reference does for an observer.
 - **Units aboard.** A unit aboard a carrier counts in its hex but has no coin of its own.
 - **Last seen.** An enemy that this seat saw earlier and cannot see now is a see-through coin at its last known hex: 50% opaque one turn after it was seen, 30% after two turns, and gone after that. It also goes when the hex is seen again.
 
@@ -146,6 +146,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 - The client does not load city names, which the reference needs to place its yellow disks, so the close view marks every city cell.
 - A view says how many cells of a hex were lost and not which, so rubble takes the first cells of its kind in cell order.
+- A live view does not say which units of another side are hired, so an observer of a live match sees no `¤` on them. The reference shows it for every side, and so does a replay.
 
 ### Not Built Yet
 

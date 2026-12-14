@@ -24,25 +24,23 @@ public static class MoverGroups
     public static ImmutableArray<MoverGroup> Of(IReadOnlyList<PlaybackUnit> movers, SeatId? viewer)
     {
         ArgumentNullException.ThrowIfNull(movers);
-        Dictionary<string, List<PlaybackUnit>> byKey = [];
-        List<string> order = [];
+        Dictionary<PlaybackUnit, List<PlaybackUnit>> together = new(TravelsTogether.Instance);
+        List<List<PlaybackUnit>> order = [];
         foreach (PlaybackUnit mover in movers)
         {
-            string key = KeyOf(mover);
-            if (!byKey.TryGetValue(key, out List<PlaybackUnit>? list))
+            if (!together.TryGetValue(mover, out List<PlaybackUnit>? list))
             {
                 list = [];
-                byKey[key] = list;
-                order.Add(key);
+                together[mover] = list;
+                order.Add(list);
             }
 
             list.Add(mover);
         }
 
         ImmutableArray<MoverGroup>.Builder groups = ImmutableArray.CreateBuilder<MoverGroup>(order.Count);
-        foreach (string key in order)
+        foreach (List<PlaybackUnit> list in order)
         {
-            List<PlaybackUnit> list = byKey[key];
             PlaybackUnit first = list[0];
             groups.Add(new MoverGroup(Board.MapBoard.PileOf(first.Unit.Cell, list.Select(mover => mover.Unit), viewer), first.Path, first.Along, first.Opacity));
         }
@@ -50,14 +48,23 @@ public static class MoverGroups
         return groups.MoveToImmutable();
     }
 
-    /// <summary>Builds the text that two movers share when they travel together.</summary>
+    /// <summary>Tells whether two movers travel together.</summary>
     /// <remarks>
-    /// <para>Purpose: Path, position and opacity are the whole identity of a group.</para>
-    /// <para>When to use: By <see cref="Of"/>.</para>
-    /// <para>Expected outcome: A string that is equal for movers that travel together.</para>
+    /// <para>Purpose: Path, position and opacity are the whole identity of a group. Comparing them makes no text for each mover of each frame.</para>
+    /// <para>When to use: As the key comparer of <see cref="Of"/>.</para>
+    /// <para>Expected outcome: Equal for movers on the same hexes at the same place and opacity.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="mover">The mover.</param>
-    private static string KeyOf(PlaybackUnit mover) =>
-        string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{string.Join(',', mover.Path)}|{mover.Along:R}|{mover.Opacity:R}");
+    private sealed class TravelsTogether : IEqualityComparer<PlaybackUnit>
+    {
+        /// <summary>The one comparer.</summary>
+        public static readonly TravelsTogether Instance = new();
+
+        /// <inheritdoc/>
+        public bool Equals(PlaybackUnit? x, PlaybackUnit? y) =>
+            ReferenceEquals(x, y) || (x is not null && y is not null && x.Along.Equals(y.Along) && x.Opacity.Equals(y.Opacity) && x.Path.AsSpan().SequenceEqual(y.Path.AsSpan()));
+
+        /// <inheritdoc/>
+        public int GetHashCode(PlaybackUnit obj) => HashCode.Combine(obj.Path.Length, obj.Path[0], obj.Path[^1], obj.Along, obj.Opacity);
+    }
 }

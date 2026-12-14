@@ -39,6 +39,9 @@ public sealed class PlaybackScript
     /// <summary>The viewer, or null for every side.</summary>
     private readonly SeatId? _viewer;
 
+    /// <summary>The sight lines and lost hexes beside the playback.</summary>
+    private readonly PlaybackExtras _extras;
+
     /// <summary>The track of every unit.</summary>
     private readonly ImmutableArray<UnitTrack> _tracks;
 
@@ -47,6 +50,12 @@ public sealed class PlaybackScript
 
     /// <summary>The dice chips with their windows.</summary>
     private readonly ImmutableArray<TimedChip> _chips;
+
+    /// <summary>The units at rest of the last moment.</summary>
+    private List<BoardUnit> _resting = [];
+
+    /// <summary>The piles of <see cref="_resting"/>.</summary>
+    private ImmutableArray<UnitPile> _restingPiles = [];
 
     /// <summary>Creates a script.</summary>
     /// <remarks>
@@ -58,14 +67,16 @@ public sealed class PlaybackScript
     /// <param name="before">The board before the turn.</param>
     /// <param name="after">The board after it.</param>
     /// <param name="playback">The playback message.</param>
-    private PlaybackScript(MapBoard before, MapBoard after, TurnPlayback playback)
+    /// <param name="extras">The sight lines and lost hexes.</param>
+    private PlaybackScript(MapBoard before, MapBoard after, TurnPlayback playback, PlaybackExtras extras)
     {
         _playback = playback;
+        _extras = extras;
         _viewer = before.Viewer;
-        _phase = new PlaybackPhase(playback);
+        _phase = new PlaybackPhase(playback, extras);
         _tracks = TracksOf(before, after, playback, _phase);
         (_chips, double chipEnd) = ChipsOf(playback, _phase, _viewer);
-        _marks = MarksOf(playback, _phase);
+        _marks = MarksOf(playback, extras, _phase);
         TotalMs = Math.Max(_phase.TotalMs, chipEnd);
     }
 
@@ -96,6 +107,27 @@ public sealed class PlaybackScript
     /// </remarks>
     public SeatId? Viewer => _viewer;
 
+    /// <summary>Every line that the playback will draw, not grown.</summary>
+    /// <remarks>
+    /// <para>Purpose: A stage may start with dozens of lines, and building them all in its first frame makes the picture stutter. Knowing them ahead lets the map build a few in each frame.</para>
+    /// <para>When to use: Once, when the playback starts.</para>
+    /// <para>Expected outcome: Each line once, with a progress of 0, in the order of the stages.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<PlaybackLine> Lines =>
+    [
+        .. new[] { _phase.AirOutboundStart, _phase.AirReturnStart, _phase.RangedCombatStart }.SelectMany(time => LinesAt(time)).Select(line => line with { Progress = 0.0 }).Distinct(),
+    ];
+
+    /// <summary>Every mark that the playback will draw.</summary>
+    /// <remarks>
+    /// <para>Purpose: As for <see cref="Lines"/>.</para>
+    /// <para>When to use: Once, when the playback starts.</para>
+    /// <para>Expected outcome: Each mark once, in the order of their first time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<PlaybackMark> Marks => [.. _marks.OrderBy(timed => timed.Start).Select(timed => timed.Mark).Distinct()];
+
     /// <summary>Lays a playback out on a timeline.</summary>
     /// <remarks>
     /// <para>Purpose: The only way to make a script.</para>
@@ -106,7 +138,8 @@ public sealed class PlaybackScript
     /// <param name="before">The board before the turn.</param>
     /// <param name="after">The board after it.</param>
     /// <param name="playback">The playback message.</param>
-    public static PlaybackScript Create(MapBoard before, MapBoard after, TurnPlayback playback)
+    /// <param name="extras">The sight lines and lost hexes of a recorded turn, or null for none.</param>
+    public static PlaybackScript Create(MapBoard before, MapBoard after, TurnPlayback playback, PlaybackExtras? extras = null)
     {
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
@@ -116,14 +149,14 @@ public sealed class PlaybackScript
             throw new ArgumentException("Both boards must be for the same viewer.", nameof(after));
         }
 
-        return new PlaybackScript(before, after, playback);
+        return new PlaybackScript(before, after, playback, extras ?? PlaybackExtras.None);
     }
 
     /// <summary>Gives what the map draws at a time.</summary>
     /// <remarks>
     /// <para>Purpose: One call for each frame.</para>
-    /// <para>When to use: Every frame while the playback runs.</para>
-    /// <para>Expected outcome: A moment. Times before 0 or after the end are clamped.</para>
+    /// <para>When to use: Every frame while the playback runs, from one thread at a time, because the script remembers its last piles.</para>
+    /// <para>Expected outcome: A moment. Times before 0 or after the end are clamped. While no unit at rest changes, every moment holds the same <see cref="PlaybackMoment.Piles"/> array, so a caller can tell that nothing has to be drawn again.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="elapsedMs">The time since the playback started.</param>
@@ -149,10 +182,13 @@ public sealed class PlaybackScript
             }
         }
 
-        ImmutableArray<UnitPile> piles =
-        [
-            .. resting.GroupBy(unit => unit.Cell).Select(group => MapBoard.PileOf(group.Key, group, _viewer)).OrderBy(pile => pile.Cell),
-        ];
+        // A track gives the same object while its unit does not change.
+        if (!resting.SequenceEqual(_resting, ReferenceEqualityComparer.Instance))
+        {
+            _restingPiles = [.. resting.GroupBy(unit => unit.Cell).Select(group => MapBoard.PileOf(group.Key, group, _viewer)).OrderBy(pile => pile.Cell)];
+            _resting = resting;
+        }
+
         List<DiceChipMoment> chips = [];
         foreach (TimedChip timed in _chips)
         {
@@ -164,7 +200,10 @@ public sealed class PlaybackScript
         }
 
         ImmutableArray<PlaybackMark> marks = [.. _marks.Where(timed => elapsed >= timed.Start && elapsed < timed.End).Select(timed => timed.Mark).Distinct()];
-        return new PlaybackMoment(piles, [.. movers], LinesAt(elapsed), marks, [.. chips], elapsed >= TotalMs);
+        return new PlaybackMoment(_restingPiles, [.. movers], LinesAt(elapsed), marks, [.. chips], elapsed >= TotalMs)
+        {
+            SightMs = elapsed < _phase.SightEnd ? elapsed : null,
+        };
     }
 
     /// <summary>Builds the track of every unit that a board or the playback names.</summary>
@@ -188,7 +227,7 @@ public sealed class PlaybackScript
             moves.TryAdd(move.Unit, move);
         }
 
-        Dictionary<UnitId, PlaybackFlight> flights = [];
+        Dictionary<UnitId, PlaybackFlight> flights = MissileFlights.Find(playback, was.Values, now);
         Dictionary<UnitId, PlaybackFlight> landings = [];
         Dictionary<UnitId, PlaybackFlight> rides = [];
         foreach (PlaybackFlight flight in playback.Flights)
@@ -274,20 +313,21 @@ public sealed class PlaybackScript
 
     /// <summary>Lists the marked hexes with their times.</summary>
     /// <remarks>
-    /// <para>Purpose: Combat shows at the hexes that were fired at or fought over, and a loss at the hex where it happened, during its stage.</para>
+    /// <para>Purpose: Combat shows at the hexes that were fired at or fought over, and a loss at the hex where it happened, during its stage. Missiles share the air stages, and hexes lost without a fight show with melee combat.</para>
     /// <para>When to use: By the constructor.</para>
     /// <para>Expected outcome: One entry per mark.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="playback">The playback.</param>
+    /// <param name="extras">The hexes lost without a fight.</param>
     /// <param name="phase">The timing.</param>
-    private static ImmutableArray<TimedMark> MarksOf(TurnPlayback playback, PlaybackPhase phase)
+    private static ImmutableArray<TimedMark> MarksOf(TurnPlayback playback, PlaybackExtras extras, PlaybackPhase phase)
     {
         List<TimedMark> marks = [];
         void Combat(HexCell cell, double start, double end) => marks.Add(new TimedMark(new PlaybackMark(cell, PlaybackMarkKind.Combat), start, end));
         foreach (PlaybackLaunch launch in playback.Launches)
         {
-            Combat(launch.Target, phase.MissileStart, phase.MissileEnd);
+            Combat(launch.Target, phase.AirCombatStart, phase.AirReturnStart);
         }
 
         foreach (PlaybackFlight flight in playback.Flights)
@@ -319,12 +359,43 @@ public sealed class PlaybackScript
             Combat(die.Cell, phase.MeleeCombatStart, phase.TotalMs);
         }
 
+        foreach (HexCell cell in extras.LostHexes.IsDefault ? [] : extras.LostHexes)
+        {
+            Combat(cell, phase.MeleeCombatStart, phase.TotalMs);
+        }
+
+        AddEarlyMarks(marks, playback, phase);
+
         foreach (PlaybackLoss loss in playback.Losses)
         {
             marks.Add(new TimedMark(new PlaybackMark(loss.Cell, PlaybackMarkKind.Loss), CasualtyStart(loss.Stage, phase), phase.LossEnd(loss.Stage)));
         }
 
         return [.. marks];
+    }
+
+    /// <summary>Adds the marks that the reference draws early when no ranged fire happened.</summary>
+    /// <remarks>
+    /// <para>Purpose: Copies <c>rangedCombatHexes ?? combatHexes</c> and its casualty twin, a bug of the reference. Without ranged fire the ranged combat stage marks the hexes of the melee dice, and without a ranged loss the ranged casualty stage marks the hexes of the air and melee losses. Each lasts only its own stage.</para>
+    /// <para>When to use: By <see cref="MarksOf"/>.</para>
+    /// <para>Expected outcome: Marks added to the list. Nothing is added when ranged fire or a ranged loss exists.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="marks">The list to add to.</param>
+    /// <param name="playback">The playback.</param>
+    /// <param name="phase">The timing.</param>
+    private static void AddEarlyMarks(List<TimedMark> marks, TurnPlayback playback, PlaybackPhase phase)
+    {
+        if (playback.Shots.IsDefaultOrEmpty && playback.RangedDice.IsDefaultOrEmpty)
+        {
+            marks.AddRange(playback.MeleeDice.Select(die => new TimedMark(new PlaybackMark(die.Cell, PlaybackMarkKind.Combat), phase.RangedCombatStart, phase.RangedCasualtyStart)));
+        }
+
+        if (!playback.Losses.Any(loss => loss.Stage == PlaybackStage.Ranged))
+        {
+            marks.AddRange(playback.Losses.Where(loss => loss.Stage is PlaybackStage.Air or PlaybackStage.Melee)
+                .Select(loss => new TimedMark(new PlaybackMark(loss.Cell, PlaybackMarkKind.Loss), phase.RangedCasualtyStart, phase.MovementStart)));
+        }
     }
 
     /// <summary>Gives when the casualty time of a stage starts.</summary>
@@ -338,8 +409,7 @@ public sealed class PlaybackScript
     /// <param name="phase">The timing.</param>
     private static double CasualtyStart(PlaybackStage stage, PlaybackPhase phase) => stage switch
     {
-        PlaybackStage.Missiles => phase.MissileStart,
-        PlaybackStage.Air => phase.AirCasualtyStart,
+        PlaybackStage.Missiles or PlaybackStage.Air => phase.AirCasualtyStart,
         PlaybackStage.Ranged => phase.RangedCasualtyStart,
         PlaybackStage.Movement => phase.MovementStart,
         _ => phase.MeleeCasualtyStart,
@@ -347,7 +417,7 @@ public sealed class PlaybackScript
 
     /// <summary>Lists the lines that show at a time.</summary>
     /// <remarks>
-    /// <para>Purpose: Launches, outbound and returning flights and shots grow during their stage. A row with no known origin draws no line.</para>
+    /// <para>Purpose: Launches and outbound flights grow during the outbound stage, returning flights during the return stage, and shots during ranged combat. A row with no known origin draws no line.</para>
     /// <para>When to use: By <see cref="At"/>.</para>
     /// <para>Expected outcome: The visible lines.</para>
     /// <para>Exceptions: None.</para>
@@ -356,9 +426,9 @@ public sealed class PlaybackScript
     private ImmutableArray<PlaybackLine> LinesAt(double elapsed)
     {
         List<PlaybackLine> lines = [];
-        if (elapsed < _phase.MissileEnd)
+        if (elapsed >= _phase.AirOutboundStart && elapsed < _phase.AirCombatStart)
         {
-            double progress = PlaybackPhase.Progress(elapsed, _phase.MissileStart, _phase.MissileEnd);
+            double progress = PlaybackPhase.Progress(elapsed, _phase.AirOutboundStart, _phase.AirCombatStart);
             lines.AddRange(_playback.Launches.Where(launch => launch.From is not null)
                 .Select(launch => new PlaybackLine(PlaybackLineKind.Launch, launch.Owner, launch.From!.Value, launch.Target, progress, false)));
         }

@@ -6,7 +6,7 @@ namespace AgentWars.Godot.Terrain;
 /// <summary>The pan keys of the map.</summary>
 /// <remarks>
 /// <para>Purpose: W, A, S, D and the arrow keys pan the camera in its own directions, as the reference's map pans with them, at a speed that covers the same share of the view at every zoom.</para>
-/// <para>When to use: The camera rig calls <see cref="Step"/> each frame, unless a text field has focus.</para>
+/// <para>When to use: The camera rig calls <see cref="Step"/> each frame, unless a text field has focus, and without the arrow keys while a slider has it.</para>
 /// <para>Expected outcome: The pose, moved by the held keys and kept inside the limits.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
@@ -25,10 +25,11 @@ internal static class KeyPan
     /// <param name="pose">The pose so far.</param>
     /// <param name="limits">The camera's limits.</param>
     /// <param name="delta">The seconds since the last frame.</param>
-    public static CameraPose Step(CameraPose pose, CameraLimits limits, double delta)
+    /// <param name="arrows">Whether the arrow keys pan too. A focused slider keeps them for itself.</param>
+    public static CameraPose Step(CameraPose pose, CameraLimits limits, double delta, bool arrows = true)
     {
-        double right = (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right) ? 1.0 : 0.0) - (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left) ? 1.0 : 0.0);
-        double forward = (Input.IsKeyPressed(Key.W) || Input.IsKeyPressed(Key.Up) ? 1.0 : 0.0) - (Input.IsKeyPressed(Key.S) || Input.IsKeyPressed(Key.Down) ? 1.0 : 0.0);
+        double right = (Input.IsKeyPressed(Key.D) || (arrows && Input.IsKeyPressed(Key.Right)) ? 1.0 : 0.0) - (Input.IsKeyPressed(Key.A) || (arrows && Input.IsKeyPressed(Key.Left)) ? 1.0 : 0.0);
+        double forward = (Input.IsKeyPressed(Key.W) || (arrows && Input.IsKeyPressed(Key.Up)) ? 1.0 : 0.0) - (Input.IsKeyPressed(Key.S) || (arrows && Input.IsKeyPressed(Key.Down)) ? 1.0 : 0.0);
         if (right == 0.0 && forward == 0.0)
         {
             return pose;

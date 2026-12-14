@@ -28,9 +28,9 @@ public sealed record BoardUnit(UnitId Id, Owner Owner, HexCell Cell, int Display
 
     /// <summary>Whether the unit was hired as a mercenary.</summary>
     /// <remarks>
-    /// <para>Purpose: Only a mercenary can be dismissed.</para>
-    /// <para>When to use: By the selection panel.</para>
-    /// <para>Expected outcome: True for the viewer's own mercenaries. Always false for another side's unit, because a view does not say.</para>
+    /// <para>Purpose: Only a mercenary can be dismissed, and its coin shows the money mark.</para>
+    /// <para>When to use: By the selection panel and the coins.</para>
+    /// <para>Expected outcome: True for the viewer's own mercenaries. False for another side's unit unless the caller named it, as a replay does, because a view does not say.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool IsMercenary { get; init; }

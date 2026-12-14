@@ -106,6 +106,24 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     public EndDialogLayer Ends { get; } = new() { Name = "Ends" };
 
+    /// <summary>Whether the chrome sits over a replay of a recording.</summary>
+    /// <remarks>
+    /// <para>Purpose: A replay shows every side with no fog and takes no orders. Ready reads "Ready" and stays disabled, View as is locked, and the automatic advance is hidden.</para>
+    /// <para>When to use: Set before the chrome enters the tree.</para>
+    /// <para>Expected outcome: False for a match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsReplay { get; init; }
+
+    /// <summary>The hired units of every side, where a replay knows them.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Forces readout leaves them out. A view of a live match does not name them.</para>
+    /// <para>When to use: Set by the replay before <see cref="Update"/>.</para>
+    /// <para>Expected outcome: Null in a match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlySet<UnitId>? Mercenaries { get; set; }
+
     /// <summary>Seconds since the last view.</summary>
     private double _waited;
 
@@ -317,6 +335,12 @@ internal sealed partial class MatchChrome : Control
         _viewer = board.IsObserving ? null : viewer;
         _viewAs = board.IsObserving ? viewer : null;
         _callouts.Use(map, view, board, _atlas, _viewer);
+        if (IsReplay)
+        {
+            _playing = true;
+            _playingTurn = view.TurnNumber;
+        }
+
         _waited = 0.0;
         _rowsDirty = true;
         _dismissPending = null;
@@ -424,7 +448,8 @@ internal sealed partial class MatchChrome : Control
         int wait = _shown;
         ReadyState ready = MatchReadiness.StateOf(readiness, _viewer, wait, _playing, _playingTurn);
         _ready = ready;
-        _bar.Show(TopBarModel.Create(_map, _view, readiness, _viewer, wait, _viewAs));
+        TopBarModel bar = TopBarModel.Create(_map, _view, readiness, _viewer, wait, _viewAs);
+        _bar.Show(Mercenaries is null ? bar : bar.WithMercenaries(_map, _view, Mercenaries));
         _console.ReadyControl.Show(ready);
         if (_input is not null)
         {
@@ -440,6 +465,11 @@ internal sealed partial class MatchChrome : Control
         }
 
         _console.Show(_viewer is null, OrderRows.CountOf(_groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
+        if (IsReplay)
+        {
+            _console.AutoAdvance.Visible = false;
+            _bar.ViewAs.Locked = true;
+        }
     }
 
     /// <summary>Redraws only the Ready button's label for the next whole second.</summary>

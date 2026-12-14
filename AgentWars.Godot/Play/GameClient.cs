@@ -5,6 +5,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 using AgentWars.Godot.Chrome;
+using AgentWars.Godot.Replay;
 using AgentWars.Godot.Terrain;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
@@ -57,17 +58,18 @@ public sealed partial class GameClient : Node
     /// <summary>The running read of the installed maps, or null.</summary>
     private Task<ImmutableArray<MapSummary>>? _reading;
 
+    /// <summary>Opens, shows and closes recordings.</summary>
+    private RecordingHost? _recordings;
+
     /// <summary>The model of the screen at the time of Start, kept for Cancel.</summary>
     private LobbyModel? _chosen;
 
-    /// <summary>The running start, or null.</summary>
-    private Task<Started>? _start;
-
-    /// <summary>The cancellation of the running start.</summary>
-    private CancellationTokenSource? _startCancellation;
-
-    /// <summary>The step that the worker has reached.</summary>
-    private volatile string _step = string.Empty;
+    /// <summary>The running start of a match.</summary>
+    private readonly BackgroundLoad<Started> _start = new(started =>
+    {
+        started.Session.Close();
+        started.Loaded.Pack.Dispose();
+    });
 
     /// <summary>The match on screen, or null.</summary>
     private MatchMap? _map;
@@ -112,7 +114,7 @@ public sealed partial class GameClient : Node
     /// <para>Expected outcome: True once the map has drawn a board.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool IsDrawn => _map?.IsDrawn == true;
+    public bool IsDrawn => _map?.IsDrawn == true || _recordings?.IsDrawn == true;
 
     /// <summary>Tells whether the match of the launch options could not be started.</summary>
     /// <remarks>
@@ -121,7 +123,7 @@ public sealed partial class GameClient : Node
     /// <para>Expected outcome: False until a start fails.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool HasFailed => _failed;
+    public bool HasFailed => _failed || _recordings?.HasFailed == true;
 
     /// <summary>Builds the screens and starts reading the installed maps.</summary>
     /// <remarks>
@@ -148,6 +150,20 @@ public sealed partial class GameClient : Node
         _loading = new LoadingScreen { Name = "Loading", Visible = false };
         _loading.Cancelled += Cancel;
         _lobbyRoot = root;
+        _recordings = new RecordingHost { Name = "Recordings", InterfaceRoot = root, Lobby = _lobby, Loading = _loading, Gate = _gate, Settings = _settings };
+        AddChild(_recordings);
+        _recordings.Closed += ReturnToLobbyScreen;
+        _lobby.RecordingChosen += path =>
+        {
+            if (_reading is not null)
+            {
+                _recordings.Wait(path);
+            }
+            else if (!_start.IsRunning)
+            {
+                _recordings.Open(path, RecordingSetupNow());
+            }
+        };
         root.AddChild(_lobby);
         root.AddChild(_loading);
         layer.AddChild(root);
@@ -168,7 +184,7 @@ public sealed partial class GameClient : Node
 
         if (_options.Screenshot is string picture)
         {
-            AddChild(new MapScreenshot { Path = picture, IsReady = () => IsDrawn || (_options.Match is null && _lobby.Visible && _maps.Length > 0), HasFailed = () => HasFailed });
+            AddChild(new MapScreenshot { Path = picture, IsReady = () => IsDrawn || (_options.Match is null && _options.Recording is null && _lobby.Visible && _maps.Length > 0), HasFailed = () => HasFailed });
         }
     }
 
@@ -188,12 +204,11 @@ public sealed partial class GameClient : Node
             FinishReading(read);
         }
 
-        if (_start is { } start)
+        if (_start.IsRunning)
         {
-            _loading.SetStep(_step);
-            if (start.IsCompleted)
+            _loading.SetStep(_start.Step);
+            if (_start.Poll() is { } start)
             {
-                _start = null;
                 FinishStart(start);
             }
         }
@@ -215,7 +230,7 @@ public sealed partial class GameClient : Node
     public override void _ExitTree()
     {
         _gate.Close();
-        Abandon();
+        _start.Cancel();
         LeaveMatch();
     }
 
@@ -239,6 +254,12 @@ public sealed partial class GameClient : Node
 
         _maps = read.Result;
         _lobby.Show(_maps, _options.Sides, _options.Observe);
+        if ((_recordings!.TakeWaiting() ?? _options.Recording) is string recording)
+        {
+            _recordings.Open(recording, RecordingSetupNow());
+            return;
+        }
+
         if (_options.Match is not string id)
         {
             return;
@@ -294,7 +315,7 @@ public sealed partial class GameClient : Node
     /// <param name="model">The chosen map, sides and homes.</param>
     private void Start(LobbyModel model)
     {
-        if (_start is not null || model.Map is not MapSummary summary)
+        if (_start.IsRunning || model.Map is not MapSummary summary)
         {
             return;
         }
@@ -303,22 +324,20 @@ public sealed partial class GameClient : Node
         _lobby.Visible = false;
         _loading.Visible = true;
         _loading.Begin(summary.DisplayName);
-        _step = "Reading the map data";
-        _startCancellation = new CancellationTokenSource();
-        CancellationToken token = _startCancellation.Token;
         MapLaunchOptions options = _options with { MapId = summary.Id, Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) };
         string packs = _packs;
         var request = new LocalMatchRequest(model.ToSeatRequests(), _options.Seed ?? (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue), _options.Matches);
         bool observe = model.ObserveOnly;
         _look = _options.Look is string look ? HexCell.TryParse(look) : null;
-        _start = Task.Run(
-            async () =>
+        _start.Begin(
+            "Reading the map data",
+            async (token, step) =>
             {
-                LoadedMap loaded = MapLoader.Load(packs, options, _gate, token, proof: false, step: text => _step = text)
+                LoadedMap loaded = MapLoader.Load(packs, options, _gate, token, proof: false, step: step)
                     ?? throw new OperationCanceledException(token);
                 try
                 {
-                    _step = "Starting the match";
+                    step("Starting the match");
                     MatchSession session = await MatchSession.StartAsync(request, loaded.Map, observe, token).ConfigureAwait(false);
                     return new Started(loaded, session);
                 }
@@ -327,8 +346,33 @@ public sealed partial class GameClient : Node
                     loaded.Pack.Dispose();
                     throw;
                 }
-            },
-            token);
+            });
+    }
+
+    /// <summary>Makes what the recording host needs from this client.</summary>
+    /// <remarks>
+    /// <para>Purpose: The pack folder, the options with the relief that applies, and the installed maps.</para>
+    /// <para>When to use: When a recording opens.</para>
+    /// <para>Expected outcome: A setup.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private RecordingSetup RecordingSetupNow() =>
+        new(_packs, _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) }, _maps);
+
+    /// <summary>Shows the new-game screen again after a recording.</summary>
+    /// <remarks>
+    /// <para>Purpose: Close recording, P and Escape return with the choices kept.</para>
+    /// <para>When to use: When the recording host raises <c>Closed</c>.</para>
+    /// <para>Expected outcome: The new-game screen shows the model of the last start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void ReturnToLobbyScreen()
+    {
+        _lobby.Visible = true;
+        if (_chosen is not null)
+        {
+            _lobby.Use(_chosen);
+        }
     }
 
     /// <summary>Goes back to the new-game screen with its choices kept.</summary>
@@ -340,40 +384,14 @@ public sealed partial class GameClient : Node
     /// </remarks>
     private void Cancel()
     {
-        Abandon();
+        _start.Cancel();
+        _recordings?.Cancel();
         _loading.Visible = false;
         _lobby.Visible = true;
         if (_chosen is not null)
         {
             _lobby.Use(_chosen);
         }
-    }
-
-    /// <summary>Cancels the running start and frees what it makes, whenever it ends.</summary>
-    /// <remarks>
-    /// <para>Purpose: A start that finishes after Cancel must not leave a match or an open pack behind. The main thread does not wait for it.</para>
-    /// <para>When to use: On Cancel and on exit.</para>
-    /// <para>Expected outcome: The result of the start, if any, is closed on the thread pool.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void Abandon()
-    {
-        _startCancellation?.Cancel();
-        if (_start is { } start)
-        {
-            _ = start.ContinueWith(
-                done =>
-                {
-                    if (done.IsCompletedSuccessfully)
-                    {
-                        done.Result.Session.Close();
-                        done.Result.Loaded.Pack.Dispose();
-                    }
-                },
-                TaskScheduler.Default);
-        }
-
-        _start = null;
     }
 
     /// <summary>Shows the match or the error when the start has finished.</summary>

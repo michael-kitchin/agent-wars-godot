@@ -136,6 +136,78 @@ internal static class ChromeIcons
     /// </remarks>
     public static ImageTexture Eye => Of("eye", "<path d=\"M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z\" stroke-width=\"1.4\"/><circle cx=\"8\" cy=\"8\" r=\"1.6\" fill=\"#fff\" stroke=\"none\"/>");
 
+    /// <summary>A magnifier.</summary>
+    /// <remarks>
+    /// <para>Purpose: A glyph of the replay panel, with the path of the reference's panel.</para>
+    /// <para>When to use: On a replay panel button.</para>
+    /// <para>Expected outcome: A white outline in the 16 by 16 box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Follow => Of("follow", "<circle cx=\"6.8\" cy=\"6.8\" r=\"4.3\"/><path d=\"M10 10l4 4\"/>");
+
+    /// <summary>Two triangles that point left.</summary>
+    /// <remarks>
+    /// <para>Purpose: A glyph of the replay panel, with the path of the reference's panel.</para>
+    /// <para>When to use: On a replay panel button.</para>
+    /// <para>Expected outcome: A white outline in the 16 by 16 box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Rewind => Of("rewind", "<path d=\"M8 3L2 8l6 5zM14 3L8 8l6 5z\"/>");
+
+    /// <summary>A triangle that points left, with a bar.</summary>
+    /// <remarks>
+    /// <para>Purpose: A glyph of the replay panel, with the path of the reference's panel.</para>
+    /// <para>When to use: On a replay panel button.</para>
+    /// <para>Expected outcome: A white outline in the 16 by 16 box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture StepBack => Of("step-back", "<path d=\"M4 3v10M13 3L6 8l7 5z\"/>");
+
+    /// <summary>A triangle that points right, with a bar.</summary>
+    /// <remarks>
+    /// <para>Purpose: A glyph of the replay panel, with the path of the reference's panel.</para>
+    /// <para>When to use: On a replay panel button.</para>
+    /// <para>Expected outcome: A white outline in the 16 by 16 box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture StepForward => Of("step-forward", "<path d=\"M12 3v10M3 3l7 5-7 5z\"/>");
+
+    /// <summary>A triangle that points right.</summary>
+    /// <remarks>
+    /// <para>Purpose: A glyph of the replay panel, with the path of the reference's panel.</para>
+    /// <para>When to use: On a replay panel button.</para>
+    /// <para>Expected outcome: A white outline in the 16 by 16 box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Play => Of("play", "<path d=\"M4 3l9 5-9 5z\"/>");
+
+    /// <summary>Two bars.</summary>
+    /// <remarks>
+    /// <para>Purpose: A glyph of the replay panel, with the path of the reference's panel.</para>
+    /// <para>When to use: On a replay panel button.</para>
+    /// <para>Expected outcome: A white outline in the 16 by 16 box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Pause => Of("pause", "<path d=\"M4 3h3v10H4zM9 3h3v10H9z\"/>");
+
+    /// <summary>Two triangles that point right.</summary>
+    /// <remarks>
+    /// <para>Purpose: A glyph of the replay panel, with the path of the reference's panel.</para>
+    /// <para>When to use: On a replay panel button.</para>
+    /// <para>Expected outcome: A white outline in the 16 by 16 box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture FastForward => Of("fast-forward", "<path d=\"M2 3l6 5-6 5zM8 3l6 5-6 5z\"/>");
+
+    /// <summary>Six dots.</summary>
+    /// <remarks>
+    /// <para>Purpose: A glyph of the replay panel, with the path of the reference's panel.</para>
+    /// <para>When to use: On a replay panel button.</para>
+    /// <para>Expected outcome: A white outline in the 16 by 16 box.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Grip => Of("grip", "<path d=\"M5 5h.01M11 5h.01M5 8h.01M11 8h.01M5 11h.01M11 11h.01\"/>");
+
     /// <summary>The picture of an unticked check box.</summary>
     /// <remarks>
     /// <para>Purpose: A light teal rounded square with a teal border, the reference's field look.</para>
@@ -227,6 +299,40 @@ internal static class ChromeIcons
                 float dot = chosen ? Math.Clamp(3.8f - distance, 0f, 1f) : 0f;
                 Color color = dot > ring ? ChromeTheme.ToColor(ChromeColors.Selection) with { A = dot } : ChromeTheme.ToColor(ChromeColors.MutedText) with { A = ring };
                 image.SetPixel(x, y, color);
+            }
+        }
+
+        var texture = ImageTexture.CreateFromImage(image);
+        Made[name] = texture;
+        return texture;
+    }
+
+    /// <summary>The round thumb of a slider.</summary>
+    /// <remarks>
+    /// <para>Purpose: The replay slider's thumb, in the accent color of the reference's style sheet.</para>
+    /// <para>When to use: In the theme of a slider.</para>
+    /// <para>Expected outcome: A filled circle with a soft edge, 16 by 16 pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="lit">Whether the thumb is brighter, for hover and drag.</param>
+    public static ImageTexture Grabber(bool lit)
+    {
+        string name = lit ? "grabber-lit" : "grabber";
+        if (Made.TryGetValue(name, out ImageTexture? known))
+        {
+            return known;
+        }
+
+        const int side = 16;
+        Color color = ChromeTheme.ToColor(ChromeColors.Accent);
+        color = lit ? color.Lerp(Colors.White, 0.35f) : color;
+        Image image = Image.CreateEmpty(side, side, false, Image.Format.Rgba8);
+        for (int y = 0; y < side; y++)
+        {
+            for (int x = 0; x < side; x++)
+            {
+                float distance = MathF.Sqrt(MathF.Pow(x + 0.5f - (side / 2f), 2f) + MathF.Pow(y + 0.5f - (side / 2f), 2f));
+                image.SetPixel(x, y, color with { A = Math.Clamp(7.5f - distance, 0f, 1f) });
             }
         }
 

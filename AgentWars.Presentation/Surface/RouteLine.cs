@@ -74,6 +74,20 @@ public static class RouteLine
         return Cut(ground, Unwrapped(ground.Surface.Frame, points));
     }
 
+    /// <summary>Gives the place of something that travels a route's leg.</summary>
+    /// <remarks>
+    /// <para>Purpose: A moving coin must stay on its line, and a long line is a great circle, which curves on the map.</para>
+    /// <para>When to use: For every mover of a frame.</para>
+    /// <para>Expected outcome: The start at 0, the end at 1, and a point of the line from <see cref="Build(DrawnGround, IReadOnlyList{HexCell})"/> between them, in the map's home width.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The surface frame.</param>
+    /// <param name="from">The leg's first hex.</param>
+    /// <param name="to">The leg's last hex.</param>
+    /// <param name="fraction">How much of the leg is done, from 0 to 1.</param>
+    public static WorldPoint PointBetween(SurfaceFrame frame, HexCell from, HexCell to, double fraction) =>
+        frame.WorldAt(GreatCircle.PointAt(HexGrid.Center(from), HexGrid.Center(to), fraction));
+
     /// <summary>Gives the unwrapped world points of the route.</summary>
     /// <remarks>
     /// <para>Purpose: Subdivides each leg along the great circle, and picks for each point the copy of the world nearest the one before it. A frame that does not wrap has one copy, and <see cref="SurfaceFrame.WorldAt"/> already aligns longitudes to its middle, so a region that crosses 180 degrees needs nothing more.</para>

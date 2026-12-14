@@ -4,9 +4,9 @@ namespace AgentWars.Presentation.Playback;
 
 /// <summary>The start of every stage of one turn's playback.</summary>
 /// <remarks>
-/// <para>Purpose: Ports the reference's <c>resolutionPlaybackPhase.ts</c> and <c>resolutionPlaybackTiming.ts</c>, with sight cues left out and the missile stage added in front. Each stage that has something to show lasts <see cref="StageMs"/>, and one with nothing to show lasts no time.</para>
+/// <para>Purpose: Ports the reference's <c>resolutionPlaybackPhase.ts</c> and <c>resolutionPlaybackTiming.ts</c>. Missile launches fly with the air strikes, as in the reference. Each stage that has something to show lasts <see cref="StageMs"/>, and one with nothing to show lasts no time.</para>
 /// <para>When to use: Built once per playback by <see cref="PlaybackScript"/>, and read by it for every moment.</para>
-/// <para>Expected outcome: Start times that never decrease, in the order missiles, air outbound, air combat, air casualties, air return, ranged combat, ranged casualties, movement, melee combat, melee casualties.</para>
+/// <para>Expected outcome: Start times that never decrease, in the order sight lines, air outbound, air combat, air casualties, air return, ranged combat, ranged casualties, movement, melee combat, melee casualties. The ranged stages also play when only another fight happened, which is a bug of the reference that the port keeps.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class PlaybackPhase
@@ -28,45 +28,50 @@ public sealed class PlaybackPhase
     /// <para>Exceptions: <see cref="ArgumentNullException"/> when the playback is null.</para>
     /// </remarks>
     /// <param name="playback">What the seat may watch of the turn.</param>
-    public PlaybackPhase(TurnPlayback playback)
+    /// <param name="extras">The sight lines and lost hexes that travel beside the playback, or null for none.</param>
+    public PlaybackPhase(TurnPlayback playback, PlaybackExtras? extras = null)
     {
         ArgumentNullException.ThrowIfNull(playback);
+        extras ??= PlaybackExtras.None;
+        bool hasLaunch = !playback.Launches.IsDefaultOrEmpty;
+        bool hasShots = !playback.Shots.IsDefaultOrEmpty || !playback.RangedDice.IsDefaultOrEmpty;
+        bool hasMeleeDice = !playback.MeleeDice.IsDefaultOrEmpty;
         double clock = 0;
-        MissileStart = clock;
-        clock += Length(!playback.Launches.IsDefaultOrEmpty);
+        clock += Length(!extras.Sights.IsDefaultOrEmpty);
+        SightEnd = clock;
         AirOutboundStart = clock;
-        clock += Length(!playback.Flights.IsDefaultOrEmpty);
+        clock += Length(!playback.Flights.IsDefaultOrEmpty || (hasLaunch && playback.Launches.Any(launch => launch.From is not null)));
         AirCombatStart = clock;
-        clock += Length(!playback.AirDice.IsDefaultOrEmpty);
+        clock += Length(!playback.AirDice.IsDefaultOrEmpty || hasLaunch);
         AirCasualtyStart = clock;
-        clock += Length(HasLoss(playback, PlaybackStage.Air));
+        clock += Length(HasLoss(playback, PlaybackStage.Air) || HasLoss(playback, PlaybackStage.Missiles));
         AirReturnStart = clock;
         clock += Length(playback.Flights.Any(flight => flight.Returns));
         RangedCombatStart = clock;
-        clock += Length(!playback.Shots.IsDefaultOrEmpty || !playback.RangedDice.IsDefaultOrEmpty);
+        clock += Length(hasShots || hasMeleeDice);
         RangedCasualtyStart = clock;
-        clock += Length(HasLoss(playback, PlaybackStage.Ranged));
+        clock += Length(HasLoss(playback, PlaybackStage.Ranged) || HasLoss(playback, PlaybackStage.Air) || HasLoss(playback, PlaybackStage.Melee));
         MovementStart = clock;
         clock += Length(!playback.Moves.IsDefaultOrEmpty);
         MeleeCombatStart = clock;
-        clock += Length(!playback.MeleeDice.IsDefaultOrEmpty);
+        clock += Length(hasMeleeDice || !extras.LostHexes.IsDefaultOrEmpty);
         MeleeCasualtyStart = clock;
         clock += Length(HasLoss(playback, PlaybackStage.Melee));
         TotalMs = clock;
     }
 
-    /// <summary>When the missile stage starts.</summary>
+    /// <summary>When the sight line stage ends.</summary>
     /// <remarks>
-    /// <para>Purpose: Launches fly and land in this stage, and their losses stand until it ends.</para>
+    /// <para>Purpose: Sight lines are the first stage, so it starts at 0 and nothing else moves before it ends.</para>
     /// <para>When to use: By the script.</para>
-    /// <para>Expected outcome: Always 0.</para>
+    /// <para>Expected outcome: 0 without sight lines, otherwise <see cref="StageMs"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public double MissileStart { get; }
+    public double SightEnd { get; }
 
     /// <summary>When air units fly out.</summary>
     /// <remarks>
-    /// <para>Purpose: Start of the outbound flights.</para>
+    /// <para>Purpose: Start of the outbound flights and missile launches.</para>
     /// <para>When to use: By the script.</para>
     /// <para>Expected outcome: A time in milliseconds.</para>
     /// <para>Exceptions: None.</para>
@@ -75,7 +80,7 @@ public sealed class PlaybackPhase
 
     /// <summary>When air combat shows.</summary>
     /// <remarks>
-    /// <para>Purpose: Start of the air combat marks and dice.</para>
+    /// <para>Purpose: Start of the air combat marks and dice, which missile targets share.</para>
     /// <para>When to use: By the script.</para>
     /// <para>Expected outcome: A time in milliseconds.</para>
     /// <para>Exceptions: None.</para>
@@ -84,7 +89,7 @@ public sealed class PlaybackPhase
 
     /// <summary>When air casualties show.</summary>
     /// <remarks>
-    /// <para>Purpose: Start of the loss marks of air units.</para>
+    /// <para>Purpose: Start of the loss marks of air strikes and missiles.</para>
     /// <para>When to use: By the script.</para>
     /// <para>Expected outcome: A time in milliseconds.</para>
     /// <para>Exceptions: None.</para>
@@ -102,7 +107,7 @@ public sealed class PlaybackPhase
 
     /// <summary>When ranged combat shows.</summary>
     /// <remarks>
-    /// <para>Purpose: Start of the shot lines and ranged dice. Also the end of the air stages.</para>
+    /// <para>Purpose: Start of the shot lines and ranged dice, and of the early marks of other fights when no ranged fire happened. Also the end of the air stages.</para>
     /// <para>When to use: By the script.</para>
     /// <para>Expected outcome: A time in milliseconds.</para>
     /// <para>Exceptions: None.</para>
@@ -111,7 +116,7 @@ public sealed class PlaybackPhase
 
     /// <summary>When ranged casualties show.</summary>
     /// <remarks>
-    /// <para>Purpose: Start of the loss marks of ranged fire.</para>
+    /// <para>Purpose: Start of the loss marks of ranged fire, and of air and melee losses when no ranged loss happened.</para>
     /// <para>When to use: By the script.</para>
     /// <para>Expected outcome: A time in milliseconds.</para>
     /// <para>Exceptions: None.</para>
@@ -129,7 +134,7 @@ public sealed class PlaybackPhase
 
     /// <summary>When melee combat shows.</summary>
     /// <remarks>
-    /// <para>Purpose: Start of the melee marks and dice. Also the end of movement.</para>
+    /// <para>Purpose: Start of the melee marks and dice, and of the marks of hexes lost without a fight. Also the end of movement.</para>
     /// <para>When to use: By the script.</para>
     /// <para>Expected outcome: A time in milliseconds.</para>
     /// <para>Exceptions: None.</para>
@@ -153,15 +158,6 @@ public sealed class PlaybackPhase
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public double TotalMs { get; }
-
-    /// <summary>When missile losses stand until.</summary>
-    /// <remarks>
-    /// <para>Purpose: Ends the missile stage.</para>
-    /// <para>When to use: By the script.</para>
-    /// <para>Expected outcome: The start of the air outbound stage.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public double MissileEnd => AirOutboundStart;
 
     /// <summary>When air units are home again.</summary>
     /// <remarks>
@@ -191,8 +187,7 @@ public sealed class PlaybackPhase
     /// <param name="stage">The stage of the loss.</param>
     public double LossEnd(PlaybackStage stage) => stage switch
     {
-        PlaybackStage.Missiles => MissileEnd,
-        PlaybackStage.Air => AirReturnStart,
+        PlaybackStage.Missiles or PlaybackStage.Air => AirReturnStart,
         PlaybackStage.Ranged => MovementStart,
         PlaybackStage.Movement => MovementEnd,
         _ => TotalMs,

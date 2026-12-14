@@ -22,4 +22,14 @@ public sealed record PlaybackMoment(
     ImmutableArray<PlaybackLine> Lines,
     ImmutableArray<PlaybackMark> Marks,
     ImmutableArray<DiceChipMoment> Chips,
-    bool IsFinished);
+    bool IsFinished)
+{
+    /// <summary>The time inside the sight line stage.</summary>
+    /// <remarks>
+    /// <para>Purpose: The layer that draws sight lines feeds it to <see cref="SightFrame.At"/>.</para>
+    /// <para>When to use: Read for each frame.</para>
+    /// <para>Expected outcome: Milliseconds since the stage began, or null outside it and for a live match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double? SightMs { get; init; }
+}

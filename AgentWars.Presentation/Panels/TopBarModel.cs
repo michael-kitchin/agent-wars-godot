@@ -3,6 +3,7 @@ using System.Globalization;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
 
@@ -107,6 +108,19 @@ public sealed class TopBarModel
         && Chips.SequenceEqual(other.Chips, SameChip.Instance)
         && Readouts.SequenceEqual(other.Readouts)
         && ViewAs.SequenceEqual(other.ViewAs);
+
+    /// <summary>Leaves named mercenaries out of Forces.</summary>
+    /// <remarks>
+    /// <para>Purpose: A view does not say which units were hired. A recording does, so its replay can show the reference's number.</para>
+    /// <para>When to use: For an observer of every side, when the caller knows the hired units.</para>
+    /// <para>Expected outcome: The same bar with the readouts of every side still playing, counted without the mercenaries.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map of the view.</param>
+    /// <param name="view">The view that this model was made from.</param>
+    /// <param name="mercenaries">The hired units.</param>
+    public TopBarModel WithMercenaries(GameMap map, MatchView view, IReadOnlySet<UnitId> mercenaries) =>
+        new(Chips, ViewAs, Date, Turn, TopBarReadouts.Create(map, view, null, mercenaries));
 
     /// <summary>Compares chips by what the bar draws.</summary>
     /// <remarks>
