@@ -162,7 +162,7 @@ Differences from the reference that stay, with their reasons:
 
 Not built yet:
 
-- The map themes other than Standard, the battle header, the replay panel, the chat, charts and stance colors come with their screens, and take the reference's values.
+- The map themes other than Standard, the battle header, the chat, charts and stance colors come with their screens, and take the reference's values.
 
 ---
 

@@ -640,7 +640,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 | G4.2 Console, panels and dialogs | What G4.1 leaves of each: the other console tabs, build popups, the Transport tab of the stack callout, the title screen, the new-game screen's commander settings, keys and map preview, the full Settings (its Match tab with the match's options, and the rest of its This computer tab), the game menu, tooltips, the rest of the notifications, turn summaries, production labels, weather and tech icons on the map, the minimap's tabs, the legend, and the two chimes |
 | G4.3 Charts, replay and results | After the preview: the charts dialog and relationship graph, replay, the full end-of-match screen, save and load screens |
 | G4.4 Build and Forces tabs | New work, not reference parity, started after G4.1 to G4.3, G4.5 and G4.6: the side-wide Build tab and the Forces order of battle ([ux-specification.md](ux-specification.md)) |
-| G4.5 Electron match replay | Built right after G4.1, for the video: open an Electron `.agentwars` recording and replay its turns on the 3D map, below |
+| G4.5 Electron match replay | **Built,** right after G4.1, for the video: open an Electron `.agentwars` recording and replay its turns on the 3D map. What was checked and what is left over is below |
 | G4.6 Chat panel and simple results | Built before the preview, once G3.6 is merged: the chat panel, and a plain end-of-match screen that G4.3 later replaces with the full one |
 
 **What was checked in G4.1:**
@@ -664,7 +664,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 
 ### Milestone G4.5: Electron Match Replay
 
-**Built** (December 14, 2026). The client opens an Electron recording from the new-game screen or with `recording=`, and plays it with the panel described in [ux/replay-panel.md](ux/replay-panel.md). A test reads every turn of both recorded matches, and the client plays them. What it leaves out is listed below and in that document's Known Deviations.
+**Built** (December 14, 2026). The client opens an Electron recording from the new-game screen or with `recording=`, and plays it with the panel described in [ux/replay-panel.md](ux/replay-panel.md). That document's Known Deviations list every difference from the Electron replay.
 
 The Electron build's replay computes nothing. Its file holds the state at the start of every turn and the result of each turn, and replay shows them. The port reads the same records and shows them on its own map.
 
@@ -683,7 +683,28 @@ The Electron build's replay computes nothing. Its file holds the state at the st
 
 Recordings hold the prompts and replies of the commanders. The reader does not load or log them, and no recording is committed.
 
-**Done when** both recorded matches play from the first turn to the last, and on every turn the units, territory and damage match the file. A recording that reaches the end of its match shows who won. The port shows it as a small "Match over" panel with the winner's flag, and the committed samples with a finished match and one without a winner show both forms.
+**Done when** both recorded matches play from the first turn to the last, and on every turn the units, territory and damage match the file. A recording that reaches the end of its match shows who won.
+
+**What was checked:**
+
+- **Every turn of both recorded matches.** `WholeRecordingTests` compares the units, territory and infrastructure with the file's own tables, and the committed extracts of both do the same on every pull request. Both matches also play from the first turn to the last in the client.
+- **The end of a match.** Neither recorded match has an end, so sample recordings built from the extract show a winner and a match that no side won.
+- **Frame times.** The global map meets the 16.7 ms target in every view but one. Without fog its wide view has a 99th percentile of 22 to 24 ms, from about four of 360 frames where a turn changes ([architecture-v1.md](architecture-v1.md), Measured Frame Times).
+
+**What it leaves over, and where it goes:**
+
+- **To G4.2:** the "Watch a recording…" button moves to the title screen. No test drives the system's file dialog, so a person tries it there. In a live match, an observer's Forces number still counts other sides' mercenaries ([ux/top-bar.md](ux/top-bar.md)).
+- **To G4.3:** the standings under the result.
+- **To G7.1 and G7.2:** the slow frames where a turn changes.
+- **When one is available:** a real recording of a regional match or of one with six sides. Only built files were tried.
+
+**To film the same match in both games:**
+
+1. In the port, start the client with `recording=<file> recording-turn=1` ([AGENTS.md](../AGENTS.md), Running the Map), and press Play.
+2. In the Electron game, load the same file. Leave "Start the next turn when every commander is ready" unticked, and press neither Start on the Commanders tab nor Ready, because either one plays the match on and calls the models.
+3. A recording that stops inside a battle opens in that battle. Choose Exit Battle and then Ok, because replay inside a battle shows only its beats.
+4. Press P, then Rewind, then Play. Turn updates and the commanders' messages open while it plays, and the port has neither.
+5. Line the two films up again at the start of each turn. A turn of the Electron replay lasts 0.3 to 0.5 s longer.
 
 ---
 

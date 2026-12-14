@@ -12,7 +12,7 @@ This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars
 
 The Godot client opens on a new-game screen and plays a match in its own process. It draws the map as raised terrain from the seat's view, with territory borders, unit coins, marks and a minimap. A human can give every kind of order except loading and boarding. Each resolved turn plays back with its dice, and an all-AI match can be observed. Scripted commanders play the AI seats. The interface follows the reference's, and each element document in `doc/ux/` lists what still differs and why.
 
-The client also opens recordings of the Electron game and replays them turn by turn on the same map, with the sight lines and the result of a finished match, but plays no Electron save on.
+The client also opens recordings of the Electron game and replays them turn by turn on the same map, with the sight lines and the result of a finished match. It cannot continue an Electron match.
 
 The client also keeps a proof of the 3D map, which draws any of the 24 maps with sample units and can open a battle on one hex.
 
@@ -150,7 +150,14 @@ With no options, or with only `sides`, `observe`, `seed` or `matches`, the Godot
 
 `match` also works with `screenshot`, `measure`, `view`, `look`, `turn` and `relief` from the table below, and is a problem together with `map`, `select`, `battle` or `busy`. `screenshot` then waits for the first view. `screenshot=<file>` with `sides=` or `observe=` and no map option saves the new-game screen.
 
-`recording=<file>` opens a recording of the Electron game at once, and the new-game screen's button "Watch a recording..." does the same through the system's file dialog. A recording opens on its last turn, or on `recording-turn=<number>`. It works with `screenshot`, `measure`, `view`, `look`, `turn` and `relief`, where `turn` stays the camera's rotation, and it is a problem together with `match`, `map`, `select`, `battle`, `busy`, `sides`, `observe`, `seed` or `matches`. `screenshot` waits for the first frame and exits with 1 when the recording is refused. `measure=` with `recording=` times the replay while it plays by itself: it starts on turn 1, or on `recording-turn=`, plays every turn with its animation and starts again from there at the end, and the JSON says `recording: true` and holds no path. Put a path with spaces in quotes. A recording is a person's own data, so no message, log line or problem text holds its path. `AgentWars.Core.Tests` writes sample recordings from the committed extract when `AGENT_WARS_SAMPLE_RECORDINGS` names a folder:
+`recording=<file>` opens a recording of the Electron game at once, as the new-game screen's "Watch a recording…" button does through the system's file dialog ([doc/ux/replay-panel.md](doc/ux/replay-panel.md)). Put a path with spaces in quotes. A recording is a person's own data, so no message, log line or problem text holds its path.
+
+- `recording-turn=<number>` opens it on that turn. Without it, or when the recording has no such turn, it opens on the last one.
+- `screenshot`, `measure`, `view`, `look`, `turn` and `relief` work with it, and `turn` stays the camera's rotation. `screenshot` waits for the first picture, and exits with 1 when the recording is refused.
+- `match`, `map`, `select`, `battle`, `busy`, `sides`, `observe`, `seed` and `matches` are a problem together with it and are ignored.
+- `measure` times the replay while it plays by itself. It starts on the first turn, or on `recording-turn=`, and starts again from there after the last one.
+
+`AgentWars.Core.Tests` writes sample recordings from the committed extract when `AGENT_WARS_SAMPLE_RECORDINGS` names a folder. They include a finished match, one without a winner and several files that are refused:
 
 ```powershell
 $env:AGENT_WARS_SAMPLE_RECORDINGS = "$SCRATCH/samples"
@@ -158,7 +165,7 @@ dotnet test AgentWars.Core.Tests --filter "FullyQualifiedName~SampleRecordingTes
 & $env:GODOT_PATH --path AgentWars.Godot -- recording=$SCRATCH/samples/fog-on.agentwars recording-turn=5 view=middle screenshot=$SCRATCH/turn5.png
 ```
 
-To check the reader against whole recordings of your own, copy two of them into a scratch folder and run `WholeRecordingTests` with the copies named in the shell command that needs them. The test reads every turn of each copy and never prints a prompt, a reply, a message or a path:
+To check the reader against whole recordings of your own, copy them into a scratch folder and run `WholeRecordingTests` with the copies named in two variables. A variable that is not set skips its recording. The test reads every turn of each copy and never prints a prompt, a reply, a message or a path:
 
 ```powershell
 $env:AGENT_WARS_RECORDING_FOG_OFF = "$SCRATCH/copies/fog-off.agentwars"
@@ -181,7 +188,7 @@ Everything after `--` is an option as `name=value`:
 | `view` | `wide` (the default), `middle` or `close`. With `match=`, `wide` gives the match's own opening view |
 | `look`, `select`, `battle` | An H3 cell to look at, to select, or to open a battle on |
 | `turn` | The camera's rotation in degrees |
-| `screenshot` | A file. Saves a picture and quits. It needs a window, and exits with 1 when the map or battle cannot be loaded |
+| `screenshot` | A file. Saves a picture and quits. It needs a window, and exits with 1 when the map, battle or recording cannot be loaded |
 | `measure` | A file. Measures three views at 1,920 by 1,080, writes JSON and quits. It also works with `match=`: the match's turns advance by themselves while it is measured, and the JSON names the match, its sides and whether it observed. With `recording=` it times the replay as it plays, and the JSON says `recording: true`. When nothing could be measured it still exits with 0, so read `refusal` in the file |
 | `busy` | A loopback `http` address, with `measure`. Runs model calls against a model server on this machine and saves a match file while the views are measured, and adds the finished calls, saves and failures of each view to the JSON. Any other address, or no `measure`, is a problem and is ignored |
 

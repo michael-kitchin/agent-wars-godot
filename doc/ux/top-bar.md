@@ -8,7 +8,7 @@ Tell the player who is in the match and what each side is doing, whose view the 
 
 ## Availability
 
-Shown in a match, 44 px high, on the deeper bar color of [../ui-style-guide.md](../ui-style-guide.md). On the new-game screen it is the new-game bar: the game menu button, the title "New game", "Load game…", Settings and Help.
+Shown in a match, 44 px high, on the deeper bar color of [../ui-style-guide.md](../ui-style-guide.md). On the new-game screen it is the new-game bar: the game menu button, the title "New game", "Load game…", Settings and Help. For now it also holds "Watch a recording…" ([new-game-dialog.md](new-game-dialog.md)).
 
 ## Information Displayed
 
@@ -39,6 +39,7 @@ Below a 1,360 px window the readouts lose their captions. A name is at most 220 
 
 - Match: as above.
 - Observing: no "You" chip, with View as.
+- Replay of a recording: as while observing every side, with the turn that the replay shows. Every side still in reads as ready, and View as is disabled ([replay-panel.md](replay-panel.md)).
 - New-game screen: the new-game bar.
 
 ## Invariants
@@ -63,7 +64,7 @@ Every human seat has a chip with its own status. The first chip is always this s
 
 ## Known Deviations
 
-- **In a replay of a recording,** the bar shows "Observing" and every side, and the turn that the replay shows ([replay-panel.md](replay-panel.md)). Every seat reads as ready, so no chip shows a running clock.
+- **Forces counts other sides' mercenaries while observing a live match.** The reference leaves every mercenary out of the count. A seat's own count and a replay do the same here, but a live view does not say which units of another side are mercenaries, so an observer's number can be higher than the reference's.
 - **Numbered seat flags** take the place of the reference's colored dots, by the user's decision. This seat's chip says "You", because several seats can be human.
 - **Settings has a second tab.** The reference's dialog holds only the match's options. The This computer tab is the user's decision.
 - **Credits has no upkeep suffix,** because a view does not say where a unit was raised.

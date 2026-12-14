@@ -8,13 +8,13 @@ Let the player choose a map, the sides and their homes, and start a match that t
 
 ## Availability
 
-The client opens on it when started without launch options for the map proof or a match. It returns after Leave, New game and a cancelled or failed load.
+The client opens on it when started without launch options for the map proof, a match or a recording. It returns after Leave, New game and a cancelled or failed load, and when a recording is left.
 
 The window opens centered at three quarters of the desktop's work area, and is never smaller than 800 by 600, as in the reference.
 
 ## Information Displayed
 
-The setup panel floats over a preview of the chosen map, 12 px in from the map's top-left corner and 432 px wide, and is as high as its content up to the map's height minus 24 px. The bar above it is the new-game bar ([top-bar.md](top-bar.md)). From top to bottom the panel holds:
+The setup panel floats over a preview of the chosen map, 12 px in from the map's top-left corner and 432 px wide, and is as high as its content up to the map's height minus 24 px. The bar above it is the new-game bar ([top-bar.md](top-bar.md)), with the button "Watch a recording…" at its right end. From top to bottom the panel holds:
 
 - **Header,** 50 px high: a chevron that hides and shows the choices, and the message "Start the global game when ready." or "Start the regional game when ready." While the choices are hidden, the start button takes the message's place.
 - **Map.** Two tabs, Global and Regional. Regional has one row, Region, with a dropdown and a square randomize button. Only maps whose map packs and elevation packs are installed are offered. An exported client carries two maps by default. With no map installed, one sentence says so.
@@ -32,7 +32,7 @@ The setup panel floats over a preview of the chosen map, 12 px in from the map's
 - Start asks `LocalMatch` to start the match with the chosen seats and a fresh seed, and shows the loading screen. See [modes-and-transitions.md](modes-and-transitions.md).
 - Enter and Escape do nothing on the screen itself. A focused control still answers its own keys.
 - The map list is read on a worker thread, because it can hold 24 zips.
-- "Watch a recording..." opens the system's file dialog and then a recording of the Electron game, read-only, on its last turn ([replay-panel.md](replay-panel.md)). A file that cannot be opened gives one sentence on the loading screen, with Back, and the choices are kept.
+- "Watch a recording…" opens the system's file dialog, and then the chosen recording of the Electron game ([replay-panel.md](replay-panel.md)). A refused file gives one sentence on the loading screen, with Back. The screen's choices are kept either way.
 
 ## States
 
@@ -55,6 +55,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 ## Related Documents
 
 - [modes-and-transitions.md](modes-and-transitions.md)
+- [replay-panel.md](replay-panel.md)
 - [../ux-specification.md](../ux-specification.md), Front Screen and Lobby
 - [../region-vs-region.md](../region-vs-region.md)
 
@@ -64,6 +65,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 - The numbered seat flags, and up to six sides.
 - Enter does not start a match, as in the reference.
+- "Watch a recording…" is new, because the reference replays only the match that is loaded. G4.2 moves the button to the title screen.
 - The lobby's invitation and chat parts of board 2 are left out until the multiplayer milestone.
 
 ### Differences in the Choices
@@ -81,4 +83,4 @@ None.
 
 ## Code Entry Points
 
-`LobbyModel` in `AgentWars.Presentation/Lobby`, `LobbyScreen` in `AgentWars.Godot/Chrome`, `LocalMatch` in `AgentWars.Host/Runner`.
+`LobbyModel` in `AgentWars.Presentation/Lobby`, `LobbyScreen` in `AgentWars.Godot/Chrome`, `RecordingPicker` in `AgentWars.Godot/Replay`, `LocalMatch` in `AgentWars.Host/Runner`.

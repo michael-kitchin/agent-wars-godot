@@ -6,7 +6,7 @@ Product, design and mechanics documentation for the Godot port of Agent Wars. Th
 
 The Godot client opens on a new-game screen and plays a match in its own process. It draws the map as raised terrain from the seat's view, with territory borders, unit coins, marks and a minimap. A human can give every kind of order except loading and boarding. Each resolved turn plays back with its dice, and an all-AI match can be observed. Scripted commanders play the AI seats. The interface follows the reference's, and each element document in `ux/` lists what still differs and why.
 
-The client also opens recordings of the Electron game and replays them turn by turn on the same map, with the sight lines and the result of a finished match, but plays no Electron save on.
+The client also opens recordings of the Electron game and replays them turn by turn on the same map, with the sight lines and the result of a finished match. It cannot continue an Electron match.
 
 The client also keeps a proof of the 3D map, which draws any of the 24 maps with sample units and can open a battle on one hex. The user has accepted the map's look, projection (Miller), exaggerations and tile zooms.
 
@@ -32,7 +32,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/notifications-and-feedback.md](ux/notifications-and-feedback.md) | The feedback channels, and which exist | **Current.** Built, except what its Known Deviations list |
 | [ux/map-surface.md](ux/map-surface.md) | The 3D map, its camera, and what it draws from a view | **Current.** Built, except what its Known Deviations list |
 | [ux/map-overlays.md](ux/map-overlays.md) | Order lines, reach outlines and the marks of a resolved turn | **Current.** Built, except what its Known Deviations list |
-| [ux/replay-panel.md](ux/replay-panel.md) | The panel and the screen that replay a recording of the Electron game: steps, the slider, sight lines, the result | **Current.** Built, except what its Known Deviations list. The replay of the port's own matches comes with G4.3 |
+| [ux/replay-panel.md](ux/replay-panel.md) | The replay of a recording of the Electron game: its controls, the sight lines, the result and the files that are refused | **Current.** Built, except what its Known Deviations list. The replay of the port's own matches comes with G4.3 |
 | [ux/minimap.md](ux/minimap.md) | The top-down picture with the camera outline, and the map-mode tabs | **Current.** Built, except what its Known Deviations list |
 | [ux/resolution-playback.md](ux/resolution-playback.md) | The stages and dice of a resolved turn, and what an unseen part shows | **Current.** Built, except what its Known Deviations list |
 | [ux/stack-callout.md](ux/stack-callout.md) | The list of units in a hex, with origin flags | **Current.** Built, except what its Known Deviations list |
@@ -81,7 +81,7 @@ The reference repository's `doc/` folder is the port's primary input. Each refer
 | `devleopment-plan-v3.4.md` (historical) | [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md) | Done |
 | `combat-rules-v3.md` | [combat-rules-v4.md](combat-rules-v4.md) | Done |
 | `ux-specification.md` | [ux-specification.md](ux-specification.md), with the screen inventory and the multiplayer surfaces | Done (G1), and kept current |
-| `ux/` (33 element documents) | `ux/`, translated to Godot terms, each one just before its screen is built. 16 are written (G4.1) | G4, and G5 for the three tactical battle documents |
+| `ux/` (33 element documents) | `ux/`, translated to Godot terms, each one just before its screen is built. 16 were written in G4.1, and the replay panel's in G4.5 | G4, and G5 for the three tactical battle documents |
 | `ui-style-guide.md` | [ui-style-guide.md](ui-style-guide.md) | Done (G4.1) |
 | `naming-conventions.md` and `naming-conventions-contract-v1.md` | [naming-conventions.md](naming-conventions.md), one C# naming contract, checked by `AgentWars.Guardrails.Tests` | Done (G2.2) |
 | `terrain-pipeline.md` | [terrain-pipeline.md](terrain-pipeline.md), without the Electron parts | Done (G2.2) |

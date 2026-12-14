@@ -58,7 +58,7 @@ Anything in the table above that is not listed here is target design.
   - `Turns`, where `TurnLifecycle` is the only code that changes a match's phase, turn number or result, and `StrategicTurn` resolves a whole turn: Neutral's loaded transports prepared (`NeutralTransports`), the orders of every seat merged with its standing orders, boarding, combat, moves, control, production, payroll, hiring and the end of turn rules.
   - `Edits`, where `SeatEdits` applies one edit of a seat (standing orders, build queues, hires, dismissals, cargo slots) and checks one explicit move.
   - `Views`, where `MatchViewProjection` builds the view of one seat and `ViewJson` writes it.
-  - `Recordings`, which opens a `.agentwars` file of the Electron game read-only, checks its map, and reads one turn at a time as the view of every side, the playback of the turn that leads into it and its sight lines (`MatchRecording`, `RecordingTurn`, `SightBeam`). It never reads a prompt, a reply or a message, and writes nothing. It is a separate reader because the port's own match files differ (see Storage as Built).
+  - `Recordings`, which opens a `.agentwars` file of the Electron game read-only, keeps the packed rows of its turns in memory and closes it. It then gives one turn at a time as the view of every side, the playback that leads into it and its sight lines (`MatchRecording`, `RecordingTurn`, `SightBeam`). It reads no prompt, reply or message, and writes nothing. It is a separate reader because the port's own match files differ (see Storage as Built).
   - `Commanders`, with the commander pool, the scripted commander and `ScriptedPlay`, the one scripted plan that the scripted AI seats and the scripted players share, with its fire in `ScriptedFire`, and the model-led commander (`IModelCommander`, `ModelCommander`, `ConsultRequest` and `ModelPlan`).
   - `Consultations`, with the workspace of a consultation, the decision to consult (`ConsultEvents`, `ConsultOpening`), the prompt, the tool and round loop (`Consultation`, which calls the model through `IModelCalls`) and a seat's own part of a state (`SeatPlanning`).
   - `Prompts` and `Briefings`, which write what a commander is told ([ai-commander-prompts/README.md](ai-commander-prompts/README.md)), and `CommanderTools`, with the tools that it can call ([ai-tools.md](ai-tools.md)).
@@ -476,18 +476,25 @@ The target is a 99th percentile of at most 16.7 ms. Every value meets it on this
 
 This table was measured before territory, coins and marks got the look of a match. One run of each map at Default on December 13, 2026 stayed within 1.3 ms of it, and the highest 99th percentile was 12.8 ms.
 
-**A recording that plays.** On December 14, 2026 `measure=` with `recording=` timed the global map while a recorded match played by itself with the animation of each turn, one run for each recording, on the same machine and window. The fog-on recording started on turn 10, where the animations into turns 11 and 12 hold 62 and 104 sight lines, and the fog-off one on turn 1.
+**A recording that plays.** On December 14, 2026 `measure=` with `recording=` timed the global map while a recorded match played by itself with the animation of each turn, three runs for each recording, on the same machine and window. The fog-on recording started on turn 10, where the animations into turns 11 and 12 hold 62 and 104 sight lines, and the fog-off one on turn 1. The table gives the lowest and the highest value of the three runs.
 
 | Recording | View | Frames | Average | 99th percentile | Worst frame |
 |---|---|---|---|---|---|
-| Fog on, from turn 10 | Wide | 368 | 13.6 ms | 19.1 ms | 48.9 ms |
-| Fog on, from turn 10 | Middle | 455 | 11.0 ms | 15.9 ms | 36.6 ms |
-| Fog on, from turn 10 | Close | 562 | 8.9 ms | 14.8 ms | 19.6 ms |
-| Fog off, from turn 1 | Wide | 359 | 13.9 ms | 27.9 ms | 55.8 ms |
-| Fog off, from turn 1 | Middle | 459 | 10.9 ms | 13.6 ms | 33.2 ms |
-| Fog off, from turn 1 | Close | 589 | 8.5 ms | 10.6 ms | 13.2 ms |
+| Fog on, from turn 10 | Wide | 366 to 369 | 13.6 to 13.7 ms | 15.4 to 16.5 ms | 18.5 to 19.4 ms |
+| Fog on, from turn 10 | Middle | 453 to 458 | 10.9 to 11.1 ms | 13.1 to 13.6 ms | 20.7 to 26.2 ms |
+| Fog on, from turn 10 | Close | 574 to 579 | 8.6 to 8.7 ms | 10.5 to 12.1 ms | 17.0 to 21.5 ms |
+| Fog off, from turn 1 | Wide | 360 to 362 | 13.8 to 13.9 ms | 22.3 to 24.5 ms | 34.2 to 36.3 ms |
+| Fog off, from turn 1 | Middle | 456 | 11.0 ms | 12.3 to 12.8 ms | 24.9 to 34.2 ms |
+| Fog off, from turn 1 | Close | 581 to 584 | 8.6 ms | 9.6 to 10.0 ms | 10.0 to 10.7 ms |
 
-No frame took 100 ms or more. The wide view's 99th percentile is above the 16.7 ms target while turns load, animate and draw their lines, which a match without playback did not do, and the global map's wide view is its busiest. Each run is a single run.
+No frame took 100 ms or more. The fog-off recording's wide view is still above the 16.7 ms target, because about four of its 360 frames are slow ones at a turn's start or end, where a new board is drawn. Nearly all of the average is the drawing of the map.
+
+Four rules keep the playback's own work near 0.25 ms per frame:
+
+- `PlaybackScript` gives the same piles again while no resting unit changes.
+- `UnitLayer` leaves coins alone whose picture is unchanged.
+- A turn's lines are built ahead, one per frame.
+- An animation does not draw its start board again when it looks like the one on the map (`MapBoard.LooksLike`).
 
 Earlier measurements explain three choices:
 
