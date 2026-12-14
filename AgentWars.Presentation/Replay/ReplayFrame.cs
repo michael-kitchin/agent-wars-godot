@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Playback;
@@ -19,4 +21,12 @@ namespace AgentWars.Presentation.Replay;
 /// <param name="Sights">The sight lines of the turn's first stage.</param>
 public sealed record ReplayFrame(int TurnNumber, MatchView View, MapBoard Board, MapBoard? StartBoard, PlaybackScript? Script, SightLines Sights)
 {
+    /// <summary>The hired units of every side.</summary>
+    /// <remarks>
+    /// <para>Purpose: The top bar's Forces count leaves them out, as the Electron game does.</para>
+    /// <para>When to use: When the top bar shows <see cref="View"/>.</para>
+    /// <para>Expected outcome: The IDs of the mercenaries of this turn and the turn before. The boards already mark them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableHashSet<UnitId> Mercenaries { get; init; } = [];
 }

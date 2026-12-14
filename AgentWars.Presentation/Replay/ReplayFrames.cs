@@ -103,8 +103,8 @@ public sealed class ReplayFrames
     private ReplayFrame Build(int step)
     {
         RecordingTurn turn = _recording.ReadTurn(step, _map);
-        MapBoard board = MapBoard.Create(_map, turn.View, null, observing: true);
-        MapBoard? start = turn.ViewBefore is null ? null : MapBoard.Create(_map, turn.ViewBefore, null, observing: true);
+        MapBoard board = MapBoard.Create(_map, turn.View, null, observing: true, turn.Mercenaries);
+        MapBoard? start = turn.ViewBefore is null ? null : MapBoard.Create(_map, turn.ViewBefore, null, observing: true, turn.Mercenaries);
         PlaybackScript? script = null;
         if (start is not null && turn.Playback is not null)
         {
@@ -112,6 +112,6 @@ public sealed class ReplayFrames
             script = made.HasContent ? made : null;
         }
 
-        return new ReplayFrame(turn.TurnNumber, turn.View, board, start, script, SightLines.Of(turn.Sights));
+        return new ReplayFrame(turn.TurnNumber, turn.View, board, start, script, SightLines.Of(turn.Sights)) { Mercenaries = turn.Mercenaries };
     }
 }

@@ -28,6 +28,22 @@ public sealed class ReplayPanelModelTests
         Assert.Equal((3, 2), (model.SliderMax, model.SliderValue));
     }
 
+    /// <summary>The thumb and the field stay on the chosen turn while it loads.</summary>
+    /// <remarks>
+    /// <para>Purpose: A held key must go on from where it moved the thumb, and the label must not name a turn that is not on screen.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The slider and the field follow the choice, and the label does not.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheThumbStaysOnTheChosenTurnWhileItLoads()
+    {
+        ReplayPanelModel model = ReplayPanelModel.Of(new ReplayPosition(4, 0, true, false), [1, 2, 12, 30], true, thumb: 2);
+        Assert.Equal((2, "12"), (model.SliderValue, model.TurnText));
+        Assert.Equal("Replay · Turn 1 of 30", model.Label);
+        Assert.True(model.CanSeek);
+    }
+
     /// <summary>Playing turns Play into Pause with its own tip.</summary>
     /// <remarks>
     /// <para>Purpose: Electron's texts. Pause stays enabled on the last step and the step buttons go off.</para>

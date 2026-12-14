@@ -16,6 +16,15 @@ namespace AgentWars.Godot.Terrain;
 /// </remarks>
 internal sealed class SightLayer : IGroundLayer, IDisposable
 {
+    /// <summary>The shaders' name for how far the lines are drawn. One object, because a text would make a new name in every frame.</summary>
+    private static readonly StringName Progress = new("progress");
+
+    /// <summary>The shaders' name for the opacity of the whole stage.</summary>
+    private static readonly StringName Fade = new("fade");
+
+    /// <summary>The ring shader's name for how far the rings have grown.</summary>
+    private static readonly StringName RingProgress = new("ring_progress");
+
     /// <summary>The terrain that holds the columns.</summary>
     private readonly TerrainView _terrain;
 
@@ -129,12 +138,12 @@ internal sealed class SightLayer : IGroundLayer, IDisposable
         SightFrame frame = SightFrame.At(elapsed);
         foreach (ShaderMaterial material in new[] { _casing, _color })
         {
-            material.SetShaderParameter("progress", (float)frame.Progress);
-            material.SetShaderParameter("fade", (float)frame.Alpha);
+            material.SetShaderParameter(Progress, (float)frame.Progress);
+            material.SetShaderParameter(Fade, (float)frame.Alpha);
         }
 
-        _ring.SetShaderParameter("ring_progress", (float)(frame.RingProgress ?? 0.0));
-        _ring.SetShaderParameter("fade", (float)frame.Alpha);
+        _ring.SetShaderParameter(RingProgress, (float)(frame.RingProgress ?? 0.0));
+        _ring.SetShaderParameter(Fade, (float)frame.Alpha);
         SetVisible(true, frame.RingProgress is not null);
     }
 

@@ -386,6 +386,7 @@ public sealed class ResolutionPlaybacksTests
             .AddResult(1, new Dictionary<string, object?> { ["humanMoves"] = new List<object> { Move("h1-i1", Hex(0, 0), Hex(0, 1)) } })
             .AddResult(1, new Dictionary<string, object?> { ["humanMoves"] = new List<object> { Move("h1-i1", Hex(0, 0), foreign) } })
             .AddResult(1, new Dictionary<string, object?> { ["humanMoves"] = new List<object> { Move("zzz", Hex(0, 0), Hex(0, 1)) } })
+            .AddResult(1, new Dictionary<string, object?> { ["removedUnits"] = new List<object?> { null } })
             .AddResult(1, new Dictionary<string, object?> { ["humanMoves"] = new List<object> { Move("h1-i1", Hex(0, 0), Hex(0, 2)) } }, kind: "tactical")
             .AddSnapshot(2, SnapshotFactory.Create(Map, 2))
             .Write(folder.Path);

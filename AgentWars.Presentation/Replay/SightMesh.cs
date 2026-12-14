@@ -142,7 +142,7 @@ public static class SightMesh
             return [];
         }
 
-        double inset = total < 2.0 * coinRadius ? total / 4.0 : coinRadius;
+        double inset = total <= 2.0 * coinRadius ? total / 4.0 : coinRadius;
         double from = inset;
         double to = total - inset;
         List<Piece> pieces = [];
@@ -155,7 +155,7 @@ public static class SightMesh
                 (double x, double y, double z) = part.Points[index];
                 if (index == 0)
                 {
-                    Keep(kept, x, y, z, walked, from, to);
+                    Keep(kept, (x, y, z), walked, from, to);
                     continue;
                 }
 
@@ -166,12 +166,12 @@ public static class SightMesh
                     if (walked < edge && edge < walked + length && length > 1e-12)
                     {
                         double fraction = (edge - walked) / length;
-                        Keep(kept, px + (fraction * (x - px)), py + (fraction * (y - py)), pz + (fraction * (z - pz)), edge, from, to);
+                        Keep(kept, (px + (fraction * (x - px)), py + (fraction * (y - py)), pz + (fraction * (z - pz))), edge, from, to);
                     }
                 }
 
                 walked += length;
-                Keep(kept, x, y, z, walked, from, to);
+                Keep(kept, (x, y, z), walked, from, to);
             }
 
             if (kept.Count >= 2)
@@ -191,17 +191,15 @@ public static class SightMesh
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="kept">The kept points.</param>
-    /// <param name="x">The x.</param>
-    /// <param name="y">The y.</param>
-    /// <param name="z">The z.</param>
+    /// <param name="point">The point.</param>
     /// <param name="along">The distance along the route.</param>
     /// <param name="from">The first cut.</param>
     /// <param name="to">The last cut.</param>
-    private static void Keep(List<(double X, double Y, double Z, double Share)> kept, double x, double y, double z, double along, double from, double to)
+    private static void Keep(List<(double X, double Y, double Z, double Share)> kept, (double X, double Y, double Z) point, double along, double from, double to)
     {
         if (along >= from - 1e-9 && along <= to + 1e-9)
         {
-            kept.Add((x, y, z, along));
+            kept.Add((point.X, point.Y, point.Z, along));
         }
     }
 

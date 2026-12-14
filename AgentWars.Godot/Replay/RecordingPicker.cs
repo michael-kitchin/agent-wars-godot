@@ -4,7 +4,7 @@ namespace AgentWars.Godot.Replay;
 
 /// <summary>The button that picks an Electron recording to watch.</summary>
 /// <remarks>
-/// <para>Purpose: "Watch a recording..." opens the system's file dialog, filtered to <c>*.agentwars</c>, and raises the chosen path. It reads nothing itself.</para>
+/// <para>Purpose: "Watch a recording…" opens the system's file dialog, filtered to <c>*.agentwars</c>, and raises the chosen path. It reads nothing itself.</para>
 /// <para>When to use: The new-game screen's bar holds one.</para>
 /// <para>Expected outcome: <see cref="Chosen"/> is raised once for each file that the player picks. Cancelling the dialog raises nothing.</para>
 /// <para>Exceptions: None.</para>

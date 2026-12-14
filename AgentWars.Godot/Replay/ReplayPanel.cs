@@ -82,6 +82,9 @@ internal sealed partial class ReplayPanel : Container
     /// <summary>The recorded turn numbers.</summary>
     private ImmutableArray<int> _turns = [];
 
+    /// <summary>The step that the slider chose and that still loaded at the last change, or null.</summary>
+    private int? _thumb;
+
     /// <summary>The buttons of the bar that can lose focus when they become disabled, in the order that focus moves on.</summary>
     private readonly Button[] _focusOrder;
 
@@ -232,11 +235,13 @@ internal sealed partial class ReplayPanel : Container
     /// </remarks>
     /// <param name="position">The position.</param>
     /// <param name="turns">The recorded turn numbers.</param>
-    public void Apply(ReplayPosition position, ImmutableArray<int> turns)
+    /// <param name="thumb">The step that the slider chose and that still loads, or null.</param>
+    public void Apply(ReplayPosition position, ImmutableArray<int> turns, int? thumb)
     {
         _position = position;
+        _thumb = thumb;
         _turns = turns;
-        ReplayPanelModel model = ReplayPanelModel.Of(position, turns, _expanded);
+        ReplayPanelModel model = ReplayPanelModel.Of(position, turns, _expanded, thumb);
         Control? focused = GetViewport()?.GuiGetFocusOwner();
         _label.Text = model.Label;
         _label.TooltipText = model.Label;
@@ -327,7 +332,7 @@ internal sealed partial class ReplayPanel : Container
         float target = _expanded ? _seek.GetCombinedMinimumSize().Y : 0f;
         _slide.TweenMethod(Callable.From<float>(height => _seekClip.CustomMinimumSize = new Vector2(0f, height)), _seekClip.CustomMinimumSize.Y, target, SlideSeconds);
         _slide.TweenCallback(Callable.From(() => _seek.Visible = _expanded));
-        Apply(_position, _turns);
+        Apply(_position, _turns, _thumb);
     }
 
     /// <summary>Makes the panel's box.</summary>

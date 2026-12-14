@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Turns;
+using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 
 namespace AgentWars.Core.Recordings;
@@ -27,4 +28,13 @@ public sealed record RecordingTurn(int TurnNumber, MatchView View, MatchView? Vi
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<HexCell> LostHexes { get; init; } = [];
+
+    /// <summary>Gets the hired units of every side.</summary>
+    /// <remarks>
+    /// <para>Purpose: The top bar's Forces count leaves mercenaries out, the coins of hired units show a money mark, and a <see cref="MatchView"/> does not say which units of other owners were hired.</para>
+    /// <para>When to use: When the top bar or a board shows either view.</para>
+    /// <para>Expected outcome: The IDs of the mercenaries in <see cref="View"/> and <see cref="ViewBefore"/>, empty when nobody hired any.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableHashSet<UnitId> Mercenaries { get; init; } = [];
 }

@@ -265,16 +265,18 @@ public sealed record ReplayPanelModel
     /// <param name="position">Where the replay stands.</param>
     /// <param name="turns">The turn number of each step, in order.</param>
     /// <param name="isExpanded">Whether the slider's row is open.</param>
-    public static ReplayPanelModel Of(ReplayPosition position, ImmutableArray<int> turns, bool isExpanded)
+    /// <param name="thumb">The step that the slider chose and that still loads, or null. The thumb and the field stay on it, as in the reference, while the label names the turn on screen.</param>
+    public static ReplayPanelModel Of(ReplayPosition position, ImmutableArray<int> turns, bool isExpanded, int? thumb = null)
     {
-        int shown = !turns.IsDefaultOrEmpty && position.Index >= 0 && position.Index < turns.Length ? turns[position.Index] : 0;
+        int TurnAt(int step) => !turns.IsDefaultOrEmpty && step >= 0 && step < turns.Length ? turns[step] : 0;
+        int shown = TurnAt(position.Index);
         int last = turns.IsDefaultOrEmpty ? 0 : turns[^1];
         return new ReplayPanelModel
         {
             Label = string.Create(CultureInfo.InvariantCulture, $"Replay · Turn {shown} of {last}"),
-            TurnText = shown.ToString(CultureInfo.InvariantCulture),
+            TurnText = TurnAt(thumb ?? position.Index).ToString(CultureInfo.InvariantCulture),
             SliderMax = Math.Max(0, position.StepCount - 1),
-            SliderValue = position.Index,
+            SliderValue = thumb ?? position.Index,
             CanStepBack = position.CanStepBack,
             CanStepForward = position.CanStepForward,
             CanPlay = position.CanPlay,

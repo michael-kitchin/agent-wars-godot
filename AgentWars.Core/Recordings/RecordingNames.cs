@@ -69,14 +69,15 @@ internal sealed partial class RecordingNames
     /// <param name="seats">The seats of the snapshot.</param>
     public static RecordingNames From(List<SnapshotSeatJson>? seats)
     {
-        if (seats is null || seats.Count is < 2 or > SeatList.MaxSeats)
+        IReadOnlyList<SnapshotSeatJson> listed = Guard(seats);
+        if (listed.Count is < 2 or > SeatList.MaxSeats)
         {
             throw Damaged();
         }
 
         var ids = new Dictionary<string, SeatId>(StringComparer.Ordinal);
         var orders = new HashSet<int>();
-        foreach (SnapshotSeatJson seat in seats)
+        foreach (SnapshotSeatJson seat in listed)
         {
             if (string.IsNullOrEmpty(seat.SeatId) || seat.SeatOrder is not (>= 1 and <= SeatList.MaxSeats) || !orders.Add(seat.SeatOrder.Value) || ids.ContainsKey(seat.SeatId))
             {
@@ -86,7 +87,7 @@ internal sealed partial class RecordingNames
             ids[seat.SeatId] = new SeatId(seat.SeatOrder.Value);
         }
 
-        return new RecordingNames([.. seats.OrderBy(seat => seat.SeatOrder)], ids);
+        return new RecordingNames([.. listed.OrderBy(seat => seat.SeatOrder)], ids);
     }
 
     /// <summary>Makes the exception for a text or a value that cannot be right.</summary>
@@ -98,17 +99,18 @@ internal sealed partial class RecordingNames
     /// </remarks>
     public static RecordingException Damaged() => new(RecordingProblem.Damaged);
 
-    /// <summary>Checks the length of a list.</summary>
+    /// <summary>Checks the length and the entries of a list.</summary>
     /// <remarks>
-    /// <para>Purpose: A list that is missing counts as empty, and one past the limit is refused.</para>
+    /// <para>Purpose: A list that is missing counts as empty. One past the limit, or with an empty entry, is refused here, so no reader meets a null that the types do not promise.</para>
     /// <para>When to use: For every list of a snapshot or a result.</para>
     /// <para>Expected outcome: The list, or an empty one.</para>
     /// </remarks>
-    /// <exception cref="RecordingException">The list has more than 20,000 entries.</exception>
+    /// <exception cref="RecordingException">The list has more than 20,000 entries, or one of them is <c>null</c>.</exception>
     /// <typeparam name="T">The entry type.</typeparam>
     /// <param name="list">The list of the file, or null.</param>
-    public static IReadOnlyList<T> Guard<T>(List<T>? list) =>
-        list is null ? [] : list.Count > MaxListLength ? throw Damaged() : list;
+    public static IReadOnlyList<T> Guard<T>(List<T>? list)
+        where T : class =>
+        list is null ? [] : list.Count > MaxListLength || list.Exists(entry => entry is null) ? throw Damaged() : list;
 
     /// <summary>Looks up a seat by the file's seat ID.</summary>
     /// <remarks>

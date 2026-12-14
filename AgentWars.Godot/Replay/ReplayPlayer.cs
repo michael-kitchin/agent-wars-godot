@@ -60,8 +60,11 @@ internal sealed class ReplayPlayer
     /// <summary>The schedule of the slider's previews.</summary>
     private readonly SliderPreview _preview = new();
 
-    /// <summary>The step that a released drag chose and that waits for the running preview, or null.</summary>
+    /// <summary>The step that a released drag or a key chose and that waits for a running load, or null.</summary>
     private int? _chosen;
+
+    /// <summary>Whether the slider asked for the step that loads, and not a button or the field.</summary>
+    private bool _isFromSlider;
 
     /// <summary>The time since the player started, in milliseconds, which the preview schedule reads.</summary>
     private double _nowMs;
@@ -99,6 +102,15 @@ internal sealed class ReplayPlayer
 
     /// <summary>The position of the replay.</summary>
     public ReplayPosition Position => _sequence.Position;
+
+    /// <summary>The step that the slider chose and that is not on screen yet.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>sliderThumbPinned</c>. The thumb stays where a key or a release put it while the turns behind it load, so a held key keeps moving it.</para>
+    /// <para>When to use: For every redraw of the panel.</para>
+    /// <para>Expected outcome: A step, or null when the thumb belongs on the turn on screen.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? ThumbStep => _isFromSlider ? _chosen ?? _sequence.WantedStep : null;
 
     /// <summary>Whether Follow units is on.</summary>
     /// <remarks>
@@ -146,6 +158,7 @@ internal sealed class ReplayPlayer
     /// <param name="step">The step.</param>
     public void GoTo(int step)
     {
+        _isFromSlider = false;
         _sequence.GoTo(step);
         Announce();
     }
@@ -160,6 +173,7 @@ internal sealed class ReplayPlayer
     public void SliderPressed()
     {
         _chosen = null;
+        _isFromSlider = false;
         _preview.Press(_sequence.Position.Index);
     }
 
@@ -184,19 +198,31 @@ internal sealed class ReplayPlayer
     {
         SliderRelease release = _preview.Release();
         _chosen = release.Step;
+        _isFromSlider = true;
         ShowChosenWhenFree();
         Announce();
     }
 
     /// <summary>Goes to the turn that the slider's keys chose.</summary>
     /// <remarks>
-    /// <para>Purpose: Arrow keys, Home, End, Page Up and Page Down move the focused slider directly, with no previews.</para>
+    /// <para>Purpose: Arrow keys, Home, End, Page Up and Page Down move the focused slider directly, with no previews. A key that comes while an earlier turn still loads is not lost: the newest step is shown next.</para>
     /// <para>When to use: When a key changed the slider's value.</para>
-    /// <para>Expected outcome: The step loads and is shown.</para>
+    /// <para>Expected outcome: The step loads and is shown, and the thumb stays on it until then.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="step">The step.</param>
-    public void SliderKeyed(int step) => GoTo(step);
+    public void SliderKeyed(int step)
+    {
+        if (_sequence.Position.IsPlaying)
+        {
+            return;
+        }
+
+        _chosen = step;
+        _isFromSlider = true;
+        ShowChosenWhenFree();
+        Announce();
+    }
 
     /// <summary>Whether the recording plays over and over by itself, which a frame-time measurement needs.</summary>
     /// <remarks>
@@ -225,6 +251,7 @@ internal sealed class ReplayPlayer
     /// </remarks>
     public void TogglePlay()
     {
+        _isFromSlider = false;
         if (_sequence.Position.IsPlaying)
         {
             _sequence.RequestStop();
@@ -366,7 +393,7 @@ internal sealed class ReplayPlayer
         }
     }
 
-    /// <summary>Shows the turn that a released drag chose, once no preview is loading.</summary>
+    /// <summary>Shows the turn that a released drag or a key chose, once no preview is loading.</summary>
     /// <remarks>
     /// <para>Purpose: Letting go waits for a preview that is still loading and then shows the chosen turn.</para>
     /// <para>When to use: After a release and every frame.</para>
@@ -456,7 +483,16 @@ internal sealed class ReplayPlayer
     private void StartAnimation(ReplayFrame frame)
     {
         _updateChrome(frame);
-        PutOnMap(frame.StartBoard!);
+        MapBoard start = frame.StartBoard!;
+
+        // The map stands still here, so a board that looks the same needs no drawing. After an animation that does not hold,
+        // because its last picture may show a unit on its way.
+        if (_onMap is null || !_onMap.LooksLike(start))
+        {
+            PutOnMap(start);
+        }
+
+        _onMap = start;
         _animation = new TurnAnimation(_map, _chrome.Chips, frame.Script!, frame.StartBoard!, frame.Sights);
         _animated = frame;
     }

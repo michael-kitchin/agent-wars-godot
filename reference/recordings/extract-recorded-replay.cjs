@@ -31,7 +31,7 @@ const AREA_CODE = /^[A-Z]{2}(-[A-Z0-9]{1,3})?$/;
 const NAMES = new Set(['args', 'result', 'turnNumber', 'gameSize', 'victory', 'rule', 'turnLimit', 'fogOfWarEnabled', 'gameOver', 'winner',
   'gameEndReason', 'gameMap', 'id', 'startMonth', 'originBonusEnabled', 'originBonusLevel', 'terrainBonusEnabled', 'terrainBonusLevel',
   'weatherBonusEnabled', 'weatherBonusLevel', 'techBonusEnabled', 'techBonusLevel', 'seats', 'seatId', 'seatOrder', 'kind', 'homeRegion',
-  'outTurn', 'outBy', 'outReasons', 'place', 'units', 'player', 'h3Index', 'displayOrder', 'embarkedOnCarrierUnitId', 'origin',
+  'outTurn', 'outBy', 'outReasons', 'place', 'units', 'player', 'h3Index', 'displayOrder', 'embarkedOnCarrierUnitId', 'isMercenary', 'origin',
   'birthSubdivisionCode', 'birthCountryCode', 'strategicControl', 'controllerPlayerId', 'strategicInfrastructure', 'urbanHexCount',
   'airportCount', 'seaportCount', 'fortifiedCount', 'missileLaunches', 'unitId', 'fromH3Index', 'targetH3Index', 'sightCues', 'isNewContact',
   'airStrikeMoves', 'returnsToBase', 'airDropMoves', 'infantryUnitIds', 'rangedResolutionShotLines', 'toH3Index', 'lineStyle', 'removedUnits',
@@ -65,7 +65,7 @@ function cutView(snapshot) {
     victory: pick(snapshot.victory ?? {}, ['rule', 'turnLimit']),
     gameMap: pick(snapshot.gameMap ?? {}, ['id']),
     seats: snapshot.seats.map((seat) => ({ ...pick(seat, ['seatId', 'seatOrder', 'kind', 'outTurn', 'outBy', 'outReasons', 'place']), homeRegion: seat.homeRegion })),
-    units: snapshot.units.map((unit) => ({ ...pick(unit, ['id', 'player', 'h3Index', 'displayOrder', 'embarkedOnCarrierUnitId']), origin: pick(unit.origin ?? {}, ['birthSubdivisionCode', 'birthCountryCode']) })),
+    units: snapshot.units.map((unit) => ({ ...pick(unit, ['id', 'player', 'h3Index', 'displayOrder', 'embarkedOnCarrierUnitId', 'isMercenary']), origin: pick(unit.origin ?? {}, ['birthSubdivisionCode', 'birthCountryCode']) })),
     strategicControl: mapRows(snapshot.strategicControl, ['h3Index', 'controllerPlayerId']),
     strategicInfrastructure: mapRows(snapshot.strategicInfrastructure, ['h3Index', 'urbanHexCount', 'airportCount', 'seaportCount', 'fortifiedCount']),
   };

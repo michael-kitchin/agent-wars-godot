@@ -115,6 +115,15 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     public bool IsReplay { get; init; }
 
+    /// <summary>The hired units of every side, where a replay knows them.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Forces readout leaves them out. A view of a live match does not name them.</para>
+    /// <para>When to use: Set by the replay before <see cref="Update"/>.</para>
+    /// <para>Expected outcome: Null in a match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlySet<UnitId>? Mercenaries { get; set; }
+
     /// <summary>Seconds since the last view.</summary>
     private double _waited;
 
@@ -439,7 +448,8 @@ internal sealed partial class MatchChrome : Control
         int wait = _shown;
         ReadyState ready = MatchReadiness.StateOf(readiness, _viewer, wait, _playing, _playingTurn);
         _ready = ready;
-        _bar.Show(TopBarModel.Create(_map, _view, readiness, _viewer, wait, _viewAs));
+        TopBarModel bar = TopBarModel.Create(_map, _view, readiness, _viewer, wait, _viewAs);
+        _bar.Show(Mercenaries is null ? bar : bar.WithMercenaries(_map, _view, Mercenaries));
         _console.ReadyControl.Show(ready);
         if (_input is not null)
         {

@@ -21,7 +21,17 @@ namespace AgentWars.Core.Recordings;
 /// <param name="View">The view of every side.</param>
 /// <param name="Carriers">The carrier of each unit that is aboard one.</param>
 /// <param name="Names">The seat lookup of the snapshot.</param>
-internal sealed record BuiltSnapshot(MatchView View, ImmutableDictionary<UnitId, UnitId> Carriers, RecordingNames Names);
+internal sealed record BuiltSnapshot(MatchView View, ImmutableDictionary<UnitId, UnitId> Carriers, RecordingNames Names)
+{
+    /// <summary>Gets the hired units.</summary>
+    /// <remarks>
+    /// <para>Purpose: A view does not say which units of another owner are mercenaries, and the Forces readout leaves them out.</para>
+    /// <para>When to use: When the turn is handed to the client.</para>
+    /// <para>Expected outcome: The IDs of every side's mercenaries in <see cref="View"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableHashSet<UnitId> Mercenaries { get; init; } = [];
+}
 
 /// <summary>Turns a recorded snapshot into a view of every side.</summary>
 /// <remarks>
@@ -83,7 +93,8 @@ internal static class SnapshotViews
         {
             Damage = damage,
         };
-        return new BuiltSnapshot(view, carriers, names);
+        ImmutableHashSet<UnitId> mercenaries = [.. RecordingNames.Guard(snapshot.Units).Where(row => row.IsMercenary == true).Select(row => RecordingNames.Unit(row.Id))];
+        return new BuiltSnapshot(view, carriers, names) { Mercenaries = mercenaries };
     }
 
     /// <summary>Makes the refusal for a snapshot that does not fit the map.</summary>

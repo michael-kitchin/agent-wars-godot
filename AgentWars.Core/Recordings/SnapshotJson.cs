@@ -57,7 +57,17 @@ internal sealed record SnapshotOriginJson(string? BirthSubdivisionCode, string? 
 /// <param name="DisplayOrder">The display number.</param>
 /// <param name="Origin">The flag codes.</param>
 /// <param name="EmbarkedOnCarrierUnitId">The ID of the carrier, or null.</param>
-internal sealed record SnapshotUnitJson(string? Id, string? Player, string? H3Index, int? DisplayOrder, SnapshotOriginJson? Origin, string? EmbarkedOnCarrierUnitId);
+internal sealed record SnapshotUnitJson(string? Id, string? Player, string? H3Index, int? DisplayOrder, SnapshotOriginJson? Origin, string? EmbarkedOnCarrierUnitId)
+{
+    /// <summary>Gets the mercenary flag.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the member <c>isMercenary</c> of the recorded JSON. A hired unit does not count toward its side's Forces.</para>
+    /// <para>When to use: Read by the code that builds a view from the payload.</para>
+    /// <para>Expected outcome: True for a hired unit, and null when the member is missing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool? IsMercenary { get; init; }
+}
 
 /// <summary>The controller of one recorded hex.</summary>
 /// <remarks>

@@ -72,6 +72,7 @@ internal sealed partial class ReplaySeekRow : PanelContainer
             Released?.Invoke();
         };
         _slider.ValueChanged += OnValue;
+        _slider.GuiInput += OnSliderInput;
     }
 
     /// <summary>Raised when the thumb is pressed, with the step under it.</summary>
@@ -209,6 +210,39 @@ internal sealed partial class ReplaySeekRow : PanelContainer
             MarkInvalid(false);
             _field.AcceptEvent();
         }
+    }
+
+    /// <summary>Moves the focused slider with the keys that Godot leaves out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Godot moves a horizontal slider with Left, Right, Home and End only, and Up and Down would move the focus to another control. The rule is in <see cref="SliderKeys"/>.</para>
+    /// <para>When to use: On every input event of the slider.</para>
+    /// <para>Expected outcome: Up, Down, Page Up and Page Down move the value, also while held, and are used up. A slider that is disabled keeps its value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="event">The input event.</param>
+    private void OnSliderInput(InputEvent @event)
+    {
+        SliderKey? key = @event is InputEventKey { Pressed: true } pressed
+            ? pressed.Keycode switch
+            {
+                Key.Up => SliderKey.Up,
+                Key.Down => SliderKey.Down,
+                Key.Pageup => SliderKey.PageUp,
+                Key.Pagedown => SliderKey.PageDown,
+                _ => null,
+            }
+            : null;
+        if (key is not { } known)
+        {
+            return;
+        }
+
+        if (_slider.Editable)
+        {
+            _slider.Value = SliderKeys.Move(known, (int)_slider.Value, (int)_slider.MaxValue);
+        }
+
+        _slider.AcceptEvent();
     }
 
     /// <summary>Colors the field's border for an invalid entry.</summary>

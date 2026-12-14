@@ -132,7 +132,7 @@ public sealed class MatchRecording
         BuiltSnapshot built = Build(index == _rows.Turns.Length - 1 ? turn.Newest : turn.First, turn.TurnNumber, map);
         if (index == 0)
         {
-            return new RecordingTurn(turn.TurnNumber, built.View, null, null, []);
+            return new RecordingTurn(turn.TurnNumber, built.View, null, null, []) { Mercenaries = built.Mercenaries };
         }
 
         PackedTurn previous = _rows.Turns[index - 1];
@@ -141,6 +141,7 @@ public sealed class MatchRecording
         return new RecordingTurn(turn.TurnNumber, built.View, before?.View, bundle?.Playback, bundle?.Sights ?? [])
         {
             LostHexes = bundle?.LostHexes ?? [],
+            Mercenaries = before is null ? built.Mercenaries : built.Mercenaries.Union(before.Mercenaries),
         };
     }
 

@@ -349,6 +349,22 @@ public sealed class MatchRecordingTests
         Assert.Equal(RecordingProblem.MapDiffers, ProblemOf(snapshot => snapshot["gameMap"] = new Dictionary<string, object?> { ["id"] = "caribbean" }));
     }
 
+    /// <summary>A list with an empty entry makes the turn damaged and never throws anything else.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hostile file can hold <c>null</c> in any list, and the player must see the fixed sentence for it, not a crash of the reader.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: <see cref="RecordingProblem.Damaged"/> for each list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="member">The list of the snapshot that gets the empty entry.</param>
+    [Theory]
+    [InlineData("seats")]
+    [InlineData("units")]
+    [InlineData("strategicControl")]
+    [InlineData("strategicInfrastructure")]
+    public void AnEmptyEntryInAListIsRefused(string member) =>
+        Assert.Equal(RecordingProblem.Damaged, ProblemOf(snapshot => Rows(snapshot, member).Insert(0, null!)));
+
     /// <summary>A nickname is cleaned, and no refusal quotes the file.</summary>
     /// <remarks>
     /// <para>Purpose: Control characters, markup and 10,000 letters must not reach the screen as they are, and a refusal holds no text of the file.</para>

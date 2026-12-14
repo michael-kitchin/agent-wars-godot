@@ -26,7 +26,7 @@ public sealed partial class RecordedReplayFileTests
         "args", "result", "turnNumber", "gameSize", "victory", "rule", "turnLimit", "fogOfWarEnabled", "gameOver", "winner", "gameEndReason", "gameMap", "id",
         "startMonth", "originBonusEnabled", "originBonusLevel", "terrainBonusEnabled", "terrainBonusLevel", "weatherBonusEnabled", "weatherBonusLevel",
         "techBonusEnabled", "techBonusLevel", "seats", "seatId", "seatOrder", "kind", "homeRegion", "outTurn", "outBy", "outReasons", "place", "units", "player",
-        "h3Index", "displayOrder", "embarkedOnCarrierUnitId", "origin", "birthSubdivisionCode", "birthCountryCode", "strategicControl", "controllerPlayerId",
+        "h3Index", "displayOrder", "embarkedOnCarrierUnitId", "isMercenary", "origin", "birthSubdivisionCode", "birthCountryCode", "strategicControl", "controllerPlayerId",
         "strategicInfrastructure", "urbanHexCount", "airportCount", "seaportCount", "fortifiedCount", "missileLaunches", "unitId", "fromH3Index", "targetH3Index",
         "sightCues", "isNewContact", "airStrikeMoves", "returnsToBase", "airDropMoves", "infantryUnitIds", "rangedResolutionShotLines", "toH3Index", "lineStyle",
         "removedUnits", "missileStrikeRemovedUnits", "airStrikeRemovedUnits", "rangedRemovedUnits", "meleeRemovedUnits", "humanMoves", "aiMoves", "pathH3Indexes",

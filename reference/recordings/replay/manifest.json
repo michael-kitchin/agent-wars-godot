@@ -4,12 +4,12 @@
     "fog-off": {
       "cases": 53,
       "turns": 15,
-      "sha256": "34d50a137638ea8ed94fb30ee9bda798485d8860a360f3823737231feefd963e"
+      "sha256": "e13f5d2ed38acdda3971c0401cf6ed73ad896bed8f08d0fe0710a687765d5cbf"
     },
     "fog-on": {
       "cases": 50,
       "turns": 14,
-      "sha256": "5278c492263001b446315e956fd1956d8635b49202132463e3cb0c080aef5ad9"
+      "sha256": "da71f6699eedf2abf09a177b2691c24ab8d27bcff205324b394c19e0371f5c56"
     }
   }
 }
