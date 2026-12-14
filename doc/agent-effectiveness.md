@@ -209,6 +209,7 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
 |---|---|---|---|---|---|
 | Talks exported from the reference, and the shared reader of their tables | 1 | 0 | 0 | 0 | |
+| Agreements of the recorded matches | 0 | 0 | 0 | 0 | |
 
 ## G4.1 Playable Map
 

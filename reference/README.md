@@ -176,6 +176,12 @@ The exporter replaces the reference's `Math.random` with a seeded one, and runs 
 
 The files hold no key, user name or machine path, and `ExportedTalkFileTests` searches them for one. To write the files again, make the compiled copy as described under `scenarios/`, set `TEMP` and `TMP` to a new folder, and run `node export-talk.cjs <output folder>` there with Node 24. It takes about two minutes. The reference logs refused arguments and failed calls on the error stream, which is expected. Two runs give the same manifest.
 
+## `recordings/agreements/`
+
+The agreements that the AI commanders held in the two full-detail recordings, written by `extract-recorded-agreements.cjs` the same way as `recordings/operations/`: copy the two `.agentwars` files into a scratch folder and run `node extract-recorded-agreements.cjs <output folder> fog-off=<copy> fog-on=<copy>` with Node 24. The extractor reads no prompt, reply or message. The files hold only the turn of each recorded state, and the kind, two sides, first and last turn and status of each agreement. They hold no number, term, reason, intent or zone.
+
+Each file is gzip-compressed JSON lines, one for each recorded state (24 for `fog-off`, 23 for `fog-on`), in order. Most turns have two states: one at the start and one after the talks. `args` is `{"turn": n}`, and `result` is a list of `{kind, seat, counterpart, startTurn, endTurn, status}`. The orders prompts of a turn were written after its talks, so they match the last state of the turn. `RecordedAgreementsFileTests` checks the totals.
+
 ## `recordings/operations/`
 
 The operations that the AI commanders stored in the two full-detail recordings, written by `extract-recorded-operations.cjs` the same way as `recordings/`: copy the two `.agentwars` files into a scratch folder and run `node extract-recorded-operations.cjs <output folder> fog-off=<copy> fog-on=<copy>` in a compiled copy of the reference, which holds `h3-js`. The files hold only units, ships, hexes, turns and stages. They hold no prompt, reply, message, posture, agreement or campaign target.
