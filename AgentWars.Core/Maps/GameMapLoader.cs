@@ -229,6 +229,7 @@ public static class GameMapLoader
         return new GameMap(profile, homes, withSea, tactical.ToFrozenDictionary(), countries, areas)
         {
             Weather = WeatherYears.Build(sources.Weather, label, profile.Resolutions.Strategic),
+            Places = sources.StrategicNaming is { } placeNames ? HexPlaces.Build(placeNames) : FrozenDictionary<HexCell, HexPlace>.Empty,
             MajorityAreas = MajorityAreas.Build(profile, countries, areas),
             MajorityCountries = MajorityAreas.BuildCountries(profile, countries),
             FeatureCells = FeatureCellIndex.Build(tactical, profile.Resolutions),

@@ -222,7 +222,8 @@ internal sealed record NamingRecordJson(
     [property: JsonPropertyName("h3_index")] string H3Index,
     ImmutableArray<NamingCountryJson> Countries,
     ImmutableArray<NamingStateJson> States,
-    ImmutableArray<NamingCityJson>? Cities = null);
+    ImmutableArray<NamingCityJson>? Cities = null,
+    ImmutableArray<NamingWaterJson>? Water = null);
 
 /// <summary>A country row of a naming record.</summary>
 /// <remarks>
@@ -236,7 +237,7 @@ internal sealed record NamingRecordJson(
 /// <param name="Population">The population, which may have decimals.</param>
 /// <param name="Scalerank">The scalerank, which may have decimals.</param>
 /// <param name="CountryCode">The country code.</param>
-internal sealed record NamingCountryJson(string Name, string? Region = null, double? Population = null, double? Scalerank = null, string? CountryCode = null);
+internal sealed record NamingCountryJson(string Name, string? Region = null, double? Population = null, double? Scalerank = null, string? CountryCode = null, string? Continent = null);
 
 /// <summary>A state row of a naming record.</summary>
 /// <remarks>
@@ -264,3 +265,12 @@ internal sealed record NamingStateJson(string Name, string? Country = null, doub
 /// <param name="Scalerank">The scalerank, which may have decimals.</param>
 /// <param name="CountryCode">The country code.</param>
 internal sealed record NamingCityJson(string Name, string? Country = null, double? Population = null, double? Scalerank = null, string? CountryCode = null);
+
+/// <summary>A water body row of a naming record.</summary>
+/// <remarks>
+/// <para>Purpose: Mirrors a row of <c>water</c>, which names the oceans, seas and lakes that meet a hex.</para>
+/// <para>When to use: By the place captions of hexes that have no state or country.</para>
+/// <para>Expected outcome: A name, with a type and a scale rank when the pack has them.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed record NamingWaterJson(string Name, string? Type = null, double? Scalerank = null);
