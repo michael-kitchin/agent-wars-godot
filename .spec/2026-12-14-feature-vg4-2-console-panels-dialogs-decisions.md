@@ -97,3 +97,6 @@
 | Complete the plan | Agent (sonnet) | Hire hexes are worked out once per view, from hexes with production, a Neutral unit in sight or an order | Only those can offer a raise or a rehire, so the list is the reference's without evaluating every explored hex |
 | Complete the plan | Agent (sonnet) | HireMessages and the shortage checks are public in Core, and the one-unit shortage moved there from the commander tools | The hire panel and the commander tools must give the same sentences from one place |
 | Complete the plan | Agent (sonnet) | A Hire marker is not lowered while T is held | The reference says holding T does not move an empty hire hex |
+| Complete the plan | Agent (sonnet) | Anti-air fire counts as return fire, and carrier, base, drop and ferry losses as other losses | The report holds a cause for each loss, and the reference has only six buckets |
+| Complete the plan | Agent (sonnet) | Squadrons a missile destroyed are counted from the turn's missile losses of air units on the target hex | The report has no list of destroyed air units, and the reference counts them for the sentence |
+| Complete the plan | Agent (sonnet) | The report builders do not filter what the viewer may see again | A seat's report already holds only what it sees, and the reference repeats the test only because its data is not filtered |
