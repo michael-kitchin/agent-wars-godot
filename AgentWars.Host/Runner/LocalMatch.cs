@@ -114,7 +114,7 @@ public sealed class LocalMatch : IAsyncDisposable
         try
         {
             GameLog.Info("Match database: {0}", database.FilePath);
-            var session = new HostSession(seats, int.MaxValue, MatchRunner.CreateCommanderPool(), match, database, waitsForObserver: true);
+            var session = new HostSession(seats, new SessionOptions(int.MaxValue, WaitsForObserver: true), MatchRunner.CreateCommanderPool(), match, database);
             InProcessConnection connection = InProcessConnection.Create();
             await session.AttachAsync(connection.HostEnd, stop.Token).ConfigureAwait(false);
             return new LocalMatch(session, connection.ClientEnd, database, stop);

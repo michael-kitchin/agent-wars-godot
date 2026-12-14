@@ -1,0 +1,138 @@
+using AgentWars.Core.Maps;
+using AgentWars.Core.Seats;
+
+namespace AgentWars.Core.Prompts;
+
+/// <summary>The facts that decide which coaching text a commander reads.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps every coaching gate of the reference in one place, so the text builders take one argument.</para>
+/// <para>When to use: Built once for each consultation by the system prompt, and by tests.</para>
+/// <para>Expected outcome: A record whose init properties default to off.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Rules">The loaded map's rules, which give ranges and costs</param>
+/// <param name="HasAirUnits">Whether the seat owns an air unit</param>
+/// <param name="HasNavalUnits">Whether the seat owns a naval unit</param>
+/// <param name="HomeRegionsOverlap">Whether the home regions share a hex</param>
+/// <param name="OrdersEnabled">Whether the seat may give standing orders</param>
+/// <param name="MemoryEnabled">Whether the memory tools are listed</param>
+/// <param name="ProductionEnabled">Whether the production tools are listed</param>
+/// <param name="PlanningEnabled">Whether the routing tools are listed</param>
+public sealed record CoachingGates(
+    MapRules Rules,
+    bool PlanningEnabled,
+    bool OrdersEnabled,
+    bool MemoryEnabled,
+    bool ProductionEnabled,
+    bool HasAirUnits,
+    bool HasNavalUnits,
+    bool HomeRegionsOverlap)
+{
+    /// <summary>Whether the text names the win paths of a region against region match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns on the win bullet and the scenario goals.</para>
+    /// <para>When to use: Read by the coaching builders.</para>
+    /// <para>Expected outcome: True in a region against region match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IncludeScenarioWinPaths { get; init; }
+
+    /// <summary>The urban share that knocks a home out, as a fraction.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the win bullet quote the percentage.</para>
+    /// <para>When to use: Read by the win bullet.</para>
+    /// <para>Expected outcome: A number such as 0.9, or null when the match has no share.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double? ControlWinMinUrbanShare { get; init; }
+
+    /// <summary>The number of sides in the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns on the free for all bullet from three sides.</para>
+    /// <para>When to use: Read by the win bullets.</para>
+    /// <para>Expected outcome: Two or more.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int SeatCount { get; init; }
+
+    /// <summary>Whether the match ends at a turn limit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Adds the turn limit sentence to the win bullet.</para>
+    /// <para>When to use: Read by the win bullet.</para>
+    /// <para>Expected outcome: True when the most city hexes wins at the limit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool TurnLimitVictory { get; init; }
+
+    /// <summary>The seat's doctrine.</summary>
+    /// <remarks>
+    /// <para>Purpose: Picks the doctrine block.</para>
+    /// <para>When to use: Read by the context coaching.</para>
+    /// <para>Expected outcome: A doctrine, balanced by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Doctrine Doctrine { get; init; } = Doctrine.Balanced;
+
+    /// <summary>Whether the seat has a campaign.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns on the campaign rules and the campaign wording.</para>
+    /// <para>When to use: Read by the coaching builders.</para>
+    /// <para>Expected outcome: True when orders are on in a region against region match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CampaignEnabled { get; init; }
+
+    /// <summary>Whether the seat may launch operations.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns on the operation rules.</para>
+    /// <para>When to use: Read by the coaching builders.</para>
+    /// <para>Expected outcome: True when orders are on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool OperationsEnabled { get; init; }
+
+    /// <summary>Whether the seat names a posture.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns on the posture rules.</para>
+    /// <para>When to use: Read by the coaching builders.</para>
+    /// <para>Expected outcome: True when orders are on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PostureEnabled { get; init; }
+
+    /// <summary>Whether the seat owns a missile.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns on the missile bullets.</para>
+    /// <para>When to use: Read by the coaching builders.</para>
+    /// <para>Expected outcome: True when the seat has a missile unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool HasMissileUnits { get; init; }
+
+    /// <summary>Whether the seat may build a naval unit now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Teaches the naval tool before the first ship exists.</para>
+    /// <para>When to use: Read by the tools block.</para>
+    /// <para>Expected outcome: True when a controlled city can build one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CanBuildNaval { get; init; }
+
+    /// <summary>Whether the seat may build a missile now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Teaches the missile tool before the first one exists.</para>
+    /// <para>When to use: Read by the tools block.</para>
+    /// <para>Expected outcome: True when a controlled city can build one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CanBuildMissile { get; init; }
+
+    /// <summary>Whether the seat may raise mercenaries.</summary>
+    /// <remarks>
+    /// <para>Purpose: Teaches the mercenary tool.</para>
+    /// <para>When to use: Read by the tools block.</para>
+    /// <para>Expected outcome: True when production is on and the match has the mercenary economy.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool MercenariesAvailable { get; init; }
+}

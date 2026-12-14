@@ -3,6 +3,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Movement;
+using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
 
@@ -36,7 +37,7 @@ public static class StandingOrderActions
         var routes = new OrderRoutes(map, fresh, owner);
         ImmutableSortedDictionary<UnitId, StandingOrder> orders = fresh.StandingOrders;
         List<UnitMove> moves = [];
-        var fireContext = new FireContext(map, fresh, routes);
+        var fireContext = new FireContext(map, fresh, routes, SparedBy(fresh, owner));
         var fire = new FireLists();
         foreach (StandingOrder order in fresh.StandingOrders.Values.Where(candidate => candidate.Owner == owner).OrderBy(candidate => candidate.Unit.ToString(), StringComparer.Ordinal))
         {
@@ -196,4 +197,18 @@ public static class StandingOrderActions
         bool contact = routes.Others.Any(other => HexRange.Distance(unit.Cell, other.Cell) == 1);
         return (contact && moved is not null ? moved with { Status = StandingOrderStatus.Contact } : moved, move, FireKind.None, null);
     }
+
+    /// <summary>Lists the sides that an owner spares.</summary>
+    /// <remarks>
+    /// <para>Purpose: Automatic fire never picks a unit of a side that a model told the commander to spare.</para>
+    /// <para>When to use: When fire is built for an owner.</para>
+    /// <para>Expected outcome: The spared seats, or none for Neutral and for a seat with no list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="owner">The owner.</param>
+    internal static IReadOnlySet<SeatId> SparedBy(MatchState state, Owner owner) =>
+        owner.Seat is { } seat && state.Seats.FirstOrDefault(candidate => candidate.Id == seat) is { Memory.SparedSides.IsDefaultOrEmpty: false } own
+            ? own.Memory.SparedSides.Select(spared => spared.Side).ToHashSet()
+            : ImmutableHashSet<SeatId>.Empty;
 }

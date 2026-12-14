@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.Logging;
+using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 
@@ -22,7 +23,16 @@ public sealed record RunnerOptions
     /// <para>Expected outcome: One line of plain text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--log-level info] (host also takes [--port 47800]), or AgentWars.Host join --seat 2 [--port 47800] [--data <pack folder>] [--log-level info]";
+    public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--ai-doctrines random] [--consult events] (host also takes [--port 47800]), or AgentWars.Host join --seat 2 [--port 47800] [--data <pack folder>] [--log-level info]";
+
+    /// <summary>The environment variable that holds the key of the model service.</summary>
+    /// <remarks>
+    /// <para>Purpose: The only place the key is read from. There is no option for it, so it never shows in a process list.</para>
+    /// <para>When to use: Named in the usage and in the message of a missing key.</para>
+    /// <para>Expected outcome: <c>AGENT_WARS_OPENROUTER_KEY</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string KeyVariable = "AGENT_WARS_OPENROUTER_KEY";
 
     /// <summary>The port used when none is given.</summary>
     /// <remarks>
@@ -132,6 +142,33 @@ public sealed record RunnerOptions
     /// </remarks>
     public SeatId? JoinSeat { get; init; }
 
+    /// <summary>Which models lead the AI seats.</summary>
+    /// <remarks>
+    /// <para>Purpose: The model options of a <c>local</c> or <c>host</c> match.</para>
+    /// <para>When to use: Read when the session is made.</para>
+    /// <para>Expected outcome: Every AI seat scripted unless an option names a model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ModelOptions Ai { get; init; } = ModelOptions.Scripted;
+
+    /// <summary>The key of the model service.</summary>
+    /// <remarks>
+    /// <para>Purpose: Read from the environment variable <see cref="KeyVariable"/> and nowhere else, and only when a model is named. Printing it shows a placeholder.</para>
+    /// <para>When to use: Read when the client is made.</para>
+    /// <para>Expected outcome: Null when every commander is scripted.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ApiKey? AiKey { get; init; }
+
+    /// <summary>Points the model client at another address.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets tests play a model that a server on this machine answers. There is no option for it.</para>
+    /// <para>When to use: Only in tests.</para>
+    /// <para>Expected outcome: Null, which means the real service.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal Uri? ModelServiceAddress { get; init; }
+
     /// <summary>Parses command-line arguments.</summary>
     /// <remarks>
     /// <para>Purpose: The mode comes first and is required. Unknown options, a repeated option, a missing value, and an option the mode does not use are errors. Numbers use the invariant culture, and only the exact lower-case names are accepted for seats and levels.</para>
@@ -141,8 +178,20 @@ public sealed record RunnerOptions
     /// <param name="args">The program's arguments.</param>
     /// <exception cref="ArgumentNullException">The argument list is null.</exception>
     /// <exception cref="FormatException">The arguments are not valid, with a one-line reason.</exception>
-    public static RunnerOptions Parse(IReadOnlyList<string> args)
+    public static RunnerOptions Parse(IReadOnlyList<string> args) => Parse(args, Environment.GetEnvironmentVariable);
+
+    /// <summary>Parses a command line with an injected reader of environment variables.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets tests give or withhold the key without setting a variable.</para>
+    /// <para>When to use: In tests. The program calls the shorter overload.</para>
+    /// <para>Expected outcome: The options. The key is read only when a model is named.</para>
+    /// <para>Exceptions: A format exception for a bad line, or for a named model with no usable key. The message names the variable and never its value.</para>
+    /// </remarks>
+    /// <param name="args">The command line.</param>
+    /// <param name="environment">Reads an environment variable, or returns null.</param>
+    public static RunnerOptions Parse(IReadOnlyList<string> args, Func<string, string?> environment)
     {
+        ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(args);
         GameLog.Debug("Parsing {0} arguments", args.Count);
         RunnerMode mode = args.Count == 0 ? throw new FormatException("The first argument must be a mode: local, host or join.") : args[0] switch
@@ -153,10 +202,14 @@ public sealed record RunnerOptions
             _ => throw new FormatException("The first argument must be a mode: local, host or join."),
         };
         Dictionary<string, string> values = ReadOptions(args, mode);
+        ImmutableArray<SeatKind> seatKinds = values.TryGetValue("--seats", out string? seatText) ? ParseSeats(seatText) : mode == RunnerMode.Join ? [] : [SeatKind.Human, SeatKind.Ai];
+        ModelOptions ai = mode == RunnerMode.Join ? ModelOptions.Scripted : ModelOptions.Parse(values, seatKinds.Count(kind => kind == SeatKind.Ai));
         return new RunnerOptions
         {
+            Ai = ai,
+            AiKey = ai.UsesModel ? ReadKey(environment) : null,
             Mode = mode,
-            Seats = values.TryGetValue("--seats", out string? seats) ? ParseSeats(seats) : mode == RunnerMode.Join ? [] : [SeatKind.Human, SeatKind.Ai],
+            Seats = seatKinds,
             Turns = values.TryGetValue("--turns", out string? turns) ? ParseTurns(turns) : 10,
             Seed = values.TryGetValue("--seed", out string? seed) ? ParseSeed(seed) : 1,
             Port = values.TryGetValue("--port", out string? port) ? ParsePort(port, mode == RunnerMode.Join ? 1 : 0) : DefaultPort,
@@ -181,8 +234,8 @@ public sealed record RunnerOptions
     {
         string[] allowed = mode switch
         {
-            RunnerMode.Local => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--log-level"],
-            RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--port", "--log-level"],
+            RunnerMode.Local => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--log-level", .. ModelOptions.OptionNames],
+            RunnerMode.Host => ["--seats", "--turns", "--seed", "--map", "--data", "--matches", "--port", "--log-level", .. ModelOptions.OptionNames],
             _ => ["--seat", "--port", "--data", "--log-level"],
         };
         Dictionary<string, string> values = new(StringComparer.Ordinal);
@@ -206,6 +259,33 @@ public sealed record RunnerOptions
         }
 
         return values;
+    }
+
+    /// <summary>Reads the key of the model service.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns a missing or unusable key into a one-line reason that names the variable and never its value.</para>
+    /// <para>When to use: Only when an option names a model.</para>
+    /// <para>Expected outcome: The key, which prints as a placeholder.</para>
+    /// </remarks>
+    /// <param name="environment">Reads an environment variable, or returns null.</param>
+    /// <exception cref="FormatException">The variable is missing, blank or holds no usable key.</exception>
+    private static ApiKey ReadKey(Func<string, string?> environment)
+    {
+        string? text = environment(KeyVariable);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            throw new FormatException($"A model is named, so the environment variable {KeyVariable} must hold an OpenRouter key.");
+        }
+
+        try
+        {
+            return new ApiKey(text);
+        }
+        catch (ArgumentException)
+        {
+            // The caught exception is neither logged nor passed on, so nothing about the key's text can leave this method.
+            throw new FormatException($"The environment variable {KeyVariable} does not hold a usable key.");
+        }
     }
 
     /// <summary>Parses a comma-separated list of human and ai.</summary>

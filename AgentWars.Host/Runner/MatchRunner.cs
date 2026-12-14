@@ -80,16 +80,17 @@ public static class MatchRunner
     /// <param name="seats">The seat list made from the options.</param>
     /// <param name="map">The map of the match.</param>
     /// <param name="store">Keeps the opening state and each resolved turn.</param>
+    /// <param name="wiring">The model-led seats and the doctrines, or null when every seat is scripted.</param>
     /// <exception cref="ArgumentOutOfRangeException">The options hold a turn count below 1.</exception>
-    internal static HostSession CreateSession(RunnerOptions options, SeatList seats, GameMap map, IMatchStore store)
+    internal static HostSession CreateSession(RunnerOptions options, SeatList seats, GameMap map, IMatchStore store, ModelWiring? wiring = null)
     {
         var random = new SeededRandomSources();
-        return new HostSession(seats, options.Turns, CreateCommanderPool(), new HostedMatch(map, seats, options.Seed, random), store);
+        return new HostSession(seats, new SessionOptions(options.Turns, wiring?.Led), CreateCommanderPool(), new HostedMatch(map, seats, options.Seed, random, wiring?.Doctrines ?? default), store);
     }
 
     /// <summary>Makes the pool of scripted commanders that the host's AI seats use.</summary>
     /// <remarks>
-    /// <para>Purpose: Every match this program starts, in a console or in the client, plays its AI seats with the scripted commander. No model is called.</para>
+    /// <para>Purpose: The scripted commander plays every AI seat that no model leads, in the console and in the client. It needs no key and calls no model. A seat that a model leads is named in the session's options instead.</para>
     /// <para>When to use: When a session is created.</para>
     /// <para>Expected outcome: A new pool.</para>
     /// <para>Exceptions: None.</para>
@@ -168,6 +169,7 @@ public static class MatchRunner
         GameMap map = await PackFolders.LoadAsync(options, options.MapId).ConfigureAwait(false);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         await using MatchDatabase database = await CreateDatabaseAsync(options, map, cancellationToken).ConfigureAwait(false);
-        return await PlayAsync(CreateSession(options, seats, map, database), seats.Seats.Where(seat => seat.Kind == SeatKind.Human), map, stop).ConfigureAwait(false);
+        using ModelWiring wiring = await ModelWiring.CreateAsync(options, seats, cancellationToken).ConfigureAwait(false);
+        return await PlayAsync(CreateSession(options, seats, map, database, wiring), seats.Seats.Where(seat => seat.Kind == SeatKind.Human), map, stop).ConfigureAwait(false);
     }
 }

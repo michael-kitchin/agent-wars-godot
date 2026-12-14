@@ -12,7 +12,7 @@ namespace AgentWars.Core.ModelCalls;
 /// <para>Expected outcome: Safe to call from several threads.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-public sealed class OpenRouterClient : IDisposable
+public sealed class OpenRouterClient : IDisposable, Consultations.IModelCalls
 {
     /// <summary>The address of the real service, used when no other is given.</summary>
     /// <remarks>
@@ -145,6 +145,24 @@ public sealed class OpenRouterClient : IDisposable
         GameLog.Debug("Chat call {0} for model {1}", request.Label, model.ModelId);
         ChatRequest snapshot = request.Snapshot();
         return SendCoreAsync(model, snapshot, cancellationToken);
+    }
+
+    /// <summary>Tells what is known about a model.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a consultation write its prompt for what the model supports and what it refused before.</para>
+    /// <para>When to use: Once at the start of a consultation.</para>
+    /// <para>Expected outcome: The profile and the two remembered quirks. A model that is not listed gets the baseline profile.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The seat's key, model and choices.</param>
+    public Consultations.ModelFacts FactsOf(SeatModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        GameLog.Debug("Reading the facts of model {0}", model.ModelId);
+        return new Consultations.ModelFacts(
+            RequestProfile.Resolve(_capabilities.Find(model.ModelId), model.Effort, model.Sort),
+            _capabilities.Has(ModelQuirk.SituationMessagesJoined, model.ModelId),
+            _capabilities.Has(ModelQuirk.StructuredOutputsRejected, model.ModelId));
     }
 
     /// <summary>Lists the models and remembers them.</summary>

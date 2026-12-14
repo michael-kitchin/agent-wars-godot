@@ -38,7 +38,7 @@ public static class CargoSlots
     /// <para>Expected outcome: 1.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private const int InfantryCost = 1;
+    public const int InfantryCost = 1;
 
     /// <summary>The slots that armor takes.</summary>
     /// <remarks>
@@ -102,6 +102,20 @@ public static class CargoSlots
     {
         ArgumentNullException.ThrowIfNull(cargo);
         return cargo.Sum(CostOf) <= CountOf(carrier);
+    }
+
+    /// <summary>Counts the slots that a load of land units takes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>cargoSlotsUsed</c>. Infantry takes one slot and armor two.</para>
+    /// <para>When to use: When lift planning counts the ships a force needs.</para>
+    /// <para>Expected outcome: The total, with 0 for a type that takes no slot.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cargo">The unit types.</param>
+    public static int SlotsUsed(IEnumerable<UnitType> cargo)
+    {
+        ArgumentNullException.ThrowIfNull(cargo);
+        return cargo.Sum(CostOf);
     }
 
     /// <summary>Gives the refusal for a carrier with no room.</summary>

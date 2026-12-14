@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Commanders;
+using AgentWars.Core.Consultations;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
@@ -65,9 +67,10 @@ internal sealed class HostedMatch
     /// <param name="seats">The seats, whose kinds and nicknames the match takes.</param>
     /// <param name="seed">The seed of the match.</param>
     /// <param name="random">The random sources.</param>
+    /// <param name="doctrines">The doctrine choice of each seat in seat order, or none for balanced seats.</param>
     /// <exception cref="ArgumentException">The map does not take that many seats.</exception>
-    public HostedMatch(GameMap map, SeatList seats, uint seed, IRandomSources random)
-        : this(map, OpeningState(map, seats, seed, random), random)
+    public HostedMatch(GameMap map, SeatList seats, uint seed, IRandomSources random, ImmutableArray<DoctrineChoice> doctrines = default)
+        : this(map, OpeningState(map, seats, seed, random, doctrines), random)
     {
     }
 
@@ -117,11 +120,12 @@ internal sealed class HostedMatch
     /// <param name="seats">The seats, whose kinds and nicknames the match takes.</param>
     /// <param name="seed">The seed of the match.</param>
     /// <param name="random">The random sources.</param>
+    /// <param name="doctrines">The doctrine choice of each seat in seat order, or empty for balanced seats.</param>
     /// <exception cref="ArgumentException">The map does not take that many seats.</exception>
-    private static MatchState OpeningState(GameMap map, SeatList seats, uint seed, IRandomSources random)
+    private static MatchState OpeningState(GameMap map, SeatList seats, uint seed, IRandomSources random, ImmutableArray<DoctrineChoice> doctrines)
     {
         ArgumentNullException.ThrowIfNull(seats);
-        return OpeningState(map, [.. seats.Seats.Select(seat => new SeatRequest(seat.Kind, Nickname: seat.Nickname))], seed, random);
+        return OpeningState(map, [.. seats.Seats.Select(seat => new SeatRequest(seat.Kind, Doctrine: doctrines.IsDefaultOrEmpty ? DoctrineChoice.Balanced : doctrines[seat.Id.Number - 1], Nickname: seat.Nickname))], seed, random);
     }
 
     /// <summary>Makes the opening state of a match from what each seat asks for.</summary>
@@ -142,6 +146,24 @@ internal sealed class HostedMatch
         return MatchSetup.Create(map, new NewMatchRequest(Settings, requests, seed), random);
     }
 
+    /// <summary>The orders of this turn's consultations.</summary>
+    /// <remarks>
+    /// <para>Purpose: A consultation can settle long before the turn resolves, so its orders wait here. Null means that the consultation gave none, and the seat plays its standing orders.</para>
+    /// <para>When to use: Filled when a model's plan is applied, and read and emptied when the turn resolves.</para>
+    /// <para>Expected outcome: At most one entry for each led seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Dictionary<SeatId, OrderSet?> _modelPlans = [];
+
+    /// <summary>The seats that a model leads.</summary>
+    /// <remarks>
+    /// <para>Purpose: Their orders are gathered when the turn resolves, in place of a committed order set.</para>
+    /// <para>When to use: Set once when the session opens.</para>
+    /// <para>Expected outcome: Empty when every AI seat is scripted. It has no order of its own, so code that draws random numbers or changes the state goes through the match's seats in seat order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ImmutableHashSet<SeatId> _ledSeats = [];
+
     /// <summary>The match's map.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the session hand the map to commanders.</para>
@@ -150,6 +172,40 @@ internal sealed class HostedMatch
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public GameMap Map => _map;
+
+    /// <summary>What the last turn left behind for the commanders, or null before the first turn is resolved.</summary>
+    /// <remarks>
+    /// <para>Purpose: The next consultations read it to see what happened to them and what others did in sight.</para>
+    /// <para>When to use: Read when a model-led seat's turn is opened.</para>
+    /// <para>Expected outcome: The facts of the turn that was resolved last.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TurnFacts? LastFacts { get; private set; }
+
+    /// <summary>Names the seats that models lead.</summary>
+    /// <remarks>
+    /// <para>Purpose: A led seat's orders come from its consultation and its standing orders, and the turn writes the commander memory of each.</para>
+    /// <para>When to use: Once, when the session is made.</para>
+    /// <para>Expected outcome: The set is replaced.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seats">The led seats.</param>
+    public void SetLedSeats(IEnumerable<SeatId> seats) => _ledSeats = [.. seats];
+
+    /// <summary>Decides whether a led seat is consulted this turn and makes its workspace.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs the decision on the live state, on the loop's thread, before the model thinks.</para>
+    /// <para>When to use: At the start of each turn for each led seat that is still in the match.</para>
+    /// <para>Expected outcome: A workspace when the seat is consulted. Otherwise only the seat's own changes from the evaluation.</para>
+    /// <para>Exceptions: An argument null exception when the seat's entry is missing.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="led">The seat's commander and rule.</param>
+    internal ConsultOpened OpenConsultation(SeatId seat, ModelSeat led)
+    {
+        ArgumentNullException.ThrowIfNull(led);
+        return ConsultOpening.Open(_map, State, seat, LastFacts, led.Mode, led.Commander.Settings);
+    }
 
     /// <summary>The whole truth of the match, which no client may see in full.</summary>
     /// <remarks>
@@ -274,6 +330,34 @@ internal sealed class HostedMatch
         return kept.Orders;
     }
 
+    /// <summary>Applies the plan of a model-led seat to the live state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Puts the seat's own part of the consultation into the live state, where humans edited meanwhile, and keeps the orders for the turn. The orders are not checked again, because the reply's own checks were made.</para>
+    /// <para>When to use: When a model-led seat's consultation settles for the current turn.</para>
+    /// <para>Expected outcome: An empty set of orders, which marks the seat as committed. Its real orders are gathered when the turn resolves. A plan that cannot be put into the state changes nothing, and the seat plays as one that was not consulted.</para>
+    /// <para>Exceptions: An argument null exception when the plan is missing.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="plan">The plan.</param>
+    public OrderSet ApplyAiPlan(SeatId seat, ModelPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        GameLog.Debug("Applying the model plan of {0}, orders {1}", seat, plan.Orders is not null);
+        try
+        {
+            State = plan.Planning.PutInto(_map, State);
+            _modelPlans[seat] = plan.Orders;
+        }
+#pragma warning disable CA1031 // One seat's fault must not stop the match for the others, whatever went wrong.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            GameLog.Error(exception, "The plan of {0} on turn {1} could not be applied", seat, State.TurnNumber);
+        }
+
+        return OrderSet.Empty;
+    }
+
     /// <summary>Resolves the turn with the committed orders.</summary>
     /// <remarks>
     /// <para>Purpose: Plays the strategic turn: orders, combat, control, production, hires and the end-of-turn rules.</para>
@@ -284,9 +368,42 @@ internal sealed class HostedMatch
     public void Resolve(IReadOnlyDictionary<SeatId, OrderSet> orders)
     {
         GameLog.Debug("Resolving turn {0}", State.TurnNumber);
-        TurnResult result = StrategicTurn.Resolve(State, _map, orders, _random);
+        Dictionary<SeatId, OrderSet> complete = new(orders);
+        MatchState gathered = State;
+        foreach (SeatId seat in State.Seats.Where(candidate => candidate.IsActive && _ledSeats.Contains(candidate.Id)).Select(candidate => candidate.Id))
+        {
+            (gathered, complete[seat]) = GatherOrders(gathered, seat);
+        }
+
+        TurnResult result = StrategicTurn.Resolve(gathered, _map, complete, _random, _ledSeats);
         LastResult = result;
         State = result.State;
+        LastFacts = result.Facts;
+        _modelPlans.Clear();
+    }
+
+    /// <summary>Gathers the orders of one model-led seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat whose orders cannot be gathered must not stop the turn of the others, as in the reference.</para>
+    /// <para>When to use: By <see cref="Resolve"/>, once for each led seat in seat order.</para>
+    /// <para>Expected outcome: The state after gathering and the seat's complete orders. After an error, the state as it was and no orders.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state so far.</param>
+    /// <param name="seat">The seat.</param>
+    private (MatchState State, OrderSet Orders) GatherOrders(MatchState state, SeatId seat)
+    {
+        try
+        {
+            return TurnOrders.Gather(_map, state, seat, _modelPlans.GetValueOrDefault(seat));
+        }
+#pragma warning disable CA1031 // One seat's fault must not stop the match for the others, whatever went wrong.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            GameLog.Error(exception, "The orders of {0} on turn {1} could not be gathered", seat, state.TurnNumber);
+            return (state, OrderSet.Empty);
+        }
     }
 
     /// <summary>Ends the match at the host's turn limit.</summary>

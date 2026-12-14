@@ -78,7 +78,7 @@ public static class RoutePlanner
     /// <param name="path">The path, origin first.</param>
     /// <param name="firstTurnBudget">The steps of the first turn, or null for the unit's range.</param>
     /// <param name="budget">The steps of every other turn, which is the unit's range this turn.</param>
-    private static ImmutableArray<HexCell> TurnEnds(MovementGround ground, UnitType type, ImmutableArray<HexCell> path, int? firstTurnBudget, int budget)
+    internal static ImmutableArray<HexCell> TurnEnds(MovementGround ground, UnitType type, ImmutableArray<HexCell> path, int? firstTurnBudget, int budget)
     {
         ImmutableArray<HexCell>.Builder ends = ImmutableArray.CreateBuilder<HexCell>();
         int index = 0;

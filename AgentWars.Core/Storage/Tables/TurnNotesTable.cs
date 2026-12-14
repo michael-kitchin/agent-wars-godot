@@ -1,0 +1,96 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Memories;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+
+namespace AgentWars.Core.Storage.Tables;
+
+/// <summary>The <c>turn_notes_history</c> table.</summary>
+/// <remarks>
+/// <para>Purpose: Stores what each commander wrote on its strategic turns, and the losses of those turns (the tactical rows belong to battles, which are not ported) with the columns and the name of the reference.</para>
+/// <para>When to use: By the list of match tables.</para>
+/// <para>Expected outcome: Rows for the seats that have any, written and read in a stable order.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed class TurnNotesTable : IMatchTable
+{
+    /// <summary>The table name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the table in the match file.</para>
+    /// <para>When to use: By the match file code.</para>
+    /// <para>Expected outcome: <c>turn_notes_history</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string Name => "turn_notes_history";
+
+    /// <summary>The statement that creates the table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the columns of the reference.</para>
+    /// <para>When to use: When a match file is created.</para>
+    /// <para>Expected outcome: A <c>CREATE TABLE IF NOT EXISTS</c> statement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string CreateSql => """
+        CREATE TABLE IF NOT EXISTS turn_notes_history (
+          seat_id TEXT NOT NULL,
+          scope TEXT NOT NULL CHECK(scope IN ('strategic', 'tactical')),
+          battle_id TEXT NOT NULL DEFAULT '',
+          turn_number INTEGER NOT NULL,
+          strategy_text TEXT,
+          message_text TEXT,
+          own_loss_json TEXT,
+          enemy_loss_json TEXT,
+          PRIMARY KEY (seat_id, scope, battle_id, turn_number)
+        )
+        """;
+
+    /// <summary>Writes the rows of every seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Saves the memory that the seats hold.</para>
+    /// <para>When to use: When a turn is written.</para>
+    /// <para>Expected outcome: One row for each stored item of each seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="writer">The writer of the open transaction.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The state to write.</param>
+    public void Write(RowWriter writer, GameMap map, MatchState state)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(state);
+        using RowInsert insert = writer.Insert("INSERT OR REPLACE INTO turn_notes_history (seat_id, scope, battle_id, turn_number, strategy_text, message_text, own_loss_json, enemy_loss_json) VALUES ($1, 'strategic', '', $2, $3, $4, $5, $6)", 6);
+        foreach (MatchSeat seat in state.Seats)
+        {
+            foreach (TurnNote note in seat.Memory.TurnNotes)
+            {
+                insert.Run(StoredText.Of(seat.Id), note.TurnNumber, note.StrategyText, note.MessageText, note.OwnLossJson, note.EnemyLossJson);
+            }
+        }
+    }
+
+    /// <summary>Reads the rows back into the seats.</summary>
+    /// <remarks>
+    /// <para>Purpose: Restores the memory that the seats held.</para>
+    /// <para>When to use: When a match file is read, after the seats.</para>
+    /// <para>Expected outcome: The state with the seats' memory filled in.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="reader">The reader of the open file.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The state read so far.</param>
+    public MatchState Read(RowReader reader, GameMap map, MatchState state)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(state);
+        foreach (IGrouping<SeatId, (SeatId Seat, TurnNote Note)> group in reader.Query(
+            "SELECT seat_id, turn_number, strategy_text, message_text, own_loss_json, enemy_loss_json FROM turn_notes_history WHERE scope = 'strategic' ORDER BY turn_number, rowid",
+            row => (StoredText.ParseSeat(RowReader.Text(row, 0)), new TurnNote(row.GetInt32(1), RowReader.OptionalText(row, 2)) { MessageText = RowReader.OptionalText(row, 3), OwnLossJson = RowReader.OptionalText(row, 4), EnemyLossJson = RowReader.OptionalText(row, 5) })).GroupBy(row => row.Item1))
+        {
+            ImmutableArray<TurnNote> notes = [.. group.Select(row => row.Note)];
+            state = state.WithSeat(group.Key, own => own with { Memory = own.Memory with { TurnNotes = notes } });
+        }
+
+        return state;
+    }
+}

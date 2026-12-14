@@ -74,4 +74,22 @@ public sealed record StandingOrderRequest(UnitId Unit, StandingOrderType Type)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<HexCell> Waypoints { get; init; } = [];
+
+    /// <summary>The number of waypoints the requester wrote, when some of them are not places.</summary>
+    /// <remarks>
+    /// <para>Purpose: A model may write a patrol with a waypoint that names no hex. The count is what the two-waypoint rule reads, and <see cref="UnplacedWaypoint"/> says where the first such waypoint stands.</para>
+    /// <para>When to use: For patrol requests read from a model's reply. A request made from cells leaves it null.</para>
+    /// <para>Expected outcome: The count, or null for the length of <see cref="Waypoints"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? WaypointCount { get; init; }
+
+    /// <summary>The place, counting from 0, of the first waypoint that names no hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cells of <see cref="Waypoints"/> stop before this place, so the checks of the waypoints before it still come first.</para>
+    /// <para>When to use: For patrol requests read from a model's reply.</para>
+    /// <para>Expected outcome: A place, or null when every waypoint is a hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? UnplacedWaypoint { get; init; }
 }

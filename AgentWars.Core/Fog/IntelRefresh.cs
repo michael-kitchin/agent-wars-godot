@@ -48,6 +48,30 @@ public static class IntelRefresh
         };
     }
 
+    /// <summary>Lists the enemy units that a seat sees now and had no intel on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference stores these as the seat's new contacts when it refreshes the fog, and a commander's briefing names them.</para>
+    /// <para>When to use: Before <see cref="Apply"/> replaces the seat's intel.</para>
+    /// <para>Expected outcome: The units on visible hexes, in the order of the state's units, that the seat's intel does not list. Empty when fog of war is off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The state whose intel has not been refreshed.</param>
+    /// <param name="seat">The seat.</param>
+    internal static ImmutableArray<UnitId> NewContacts(GameMap map, MatchState state, SeatId seat)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(state);
+        if (!state.Settings.FogOfWar)
+        {
+            return [];
+        }
+
+        ImmutableSortedSet<HexCell> visible = SeatSight.VisibleHexes(map, state, seat);
+        SeatIntel known = state.Seats.First(row => row.Id == seat).Intel;
+        return [.. state.Units.Where(unit => unit.Owner.Seat != seat && visible.Contains(unit.Cell) && !known.Units.ContainsKey(unit.Id)).Select(unit => unit.Id)];
+    }
+
     /// <summary>Refreshes the intel of one seat.</summary>
     /// <remarks>
     /// <para>Purpose: Does the hex part and then the unit part, from what the seat saw before.</para>

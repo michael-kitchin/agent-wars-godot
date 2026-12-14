@@ -132,7 +132,7 @@ internal sealed class OrderRoutes
     /// <param name="route">The planned route.</param>
     /// <param name="turnsRemaining">The turns left.</param>
     public static StandingOrder WithRoute(StandingOrder order, Route route, int turnsRemaining) =>
-        order with { TurnEnds = route.TurnEnds, NextMove = route.Turns == 0 ? null : route.NextMove, TurnsRemaining = turnsRemaining };
+        order with { TurnEnds = route.TurnEnds, RouteSegments = route.Segments, NextMove = route.Turns == 0 ? null : route.NextMove, TurnsRemaining = turnsRemaining };
 
     /// <summary>Clears the route of an order.</summary>
     /// <remarks>
@@ -142,5 +142,5 @@ internal sealed class OrderRoutes
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="order">The order.</param>
-    public static StandingOrder WithoutRoute(StandingOrder order) => order with { TurnEnds = [], NextMove = null, TurnsRemaining = 0 };
+    public static StandingOrder WithoutRoute(StandingOrder order) => order with { TurnEnds = [], RouteSegments = [], NextMove = null, TurnsRemaining = 0 };
 }

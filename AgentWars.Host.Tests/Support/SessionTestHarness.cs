@@ -89,7 +89,7 @@ internal sealed class SessionTestHarness : IAsyncDisposable
         var pool = new CommanderPool(commander ?? new ScriptedCommander(TimeSpan.FromMilliseconds(1)), commanderDeadline ?? DefaultCommanderDeadline);
         var random = new SeededRandomSources();
         MatchState opening = new HostedMatch(map, Seats, seed, random).State;
-        Session = new HostSession(Seats, turnLimit, pool, new HostedMatch(map, prepare?.Invoke(opening) ?? opening, random), Store, waitsForObserver);
+        Session = new HostSession(Seats, new SessionOptions(turnLimit, WaitsForObserver: waitsForObserver), pool, new HostedMatch(map, prepare?.Invoke(opening) ?? opening, random), Store);
         _topology.Start(Session, Token);
         _sessionStop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_sessionStop.Token));

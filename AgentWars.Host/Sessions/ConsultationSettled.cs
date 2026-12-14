@@ -3,14 +3,24 @@ using AgentWars.Core.Seats;
 
 namespace AgentWars.Host.Sessions;
 
-/// <summary>An AI seat's consultation finished.</summary>
+/// <summary>A consultation that finished, was abandoned or was not needed.</summary>
 /// <remarks>
-/// <para>Purpose: Brings the commander's plan, or an empty one after a timeout or failure, into the loop.</para>
-/// <para>When to use: Posted when a consultation settles.</para>
-/// <para>Expected outcome: The seat's plan is applied for the turn it was asked for, if that turn is still open.</para>
+/// <para>Purpose: Brings a commander's plan back to the session's loop, so only the loop changes the match.</para>
+/// <para>When to use: Posted by <see cref="AiConsultations"/>.</para>
+/// <para>Expected outcome: A scripted seat carries a <see cref="Plan"/>. A model-led seat carries a <see cref="Model"/> plan.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Seat">The AI seat.</param>
-/// <param name="TurnNumber">The turn the seat was consulted for.</param>
-/// <param name="Plan">The plan, possibly empty.</param>
-internal sealed record ConsultationSettled(SeatId Seat, int TurnNumber, CommanderPlan Plan) : SessionEvent;
+/// <param name="Seat">The seat.</param>
+/// <param name="TurnNumber">The turn the consultation was for.</param>
+/// <param name="Plan">The plan of a scripted seat.</param>
+internal sealed record ConsultationSettled(SeatId Seat, int TurnNumber, CommanderPlan Plan) : SessionEvent
+{
+    /// <summary>The plan of a model-led seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the loop to apply the seat's part of the consultation.</para>
+    /// <para>When to use: Read it before <see cref="Plan"/>.</para>
+    /// <para>Expected outcome: Null for a scripted seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ModelPlan? Model { get; init; }
+}

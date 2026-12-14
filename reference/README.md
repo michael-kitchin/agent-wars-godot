@@ -137,3 +137,24 @@ Each file is gzip-compressed JSON lines, and `manifest.json` has the case counts
 - **`slots`** (9 cases): `before`, then `edits`, each with `edit` (`[carrier, slot, unit or null]`), `refused` (text or null), and the `cargo` and `marches` (unit IDs) after it. The edits follow each other on one state.
 - **`hexes`** (3 cases): `control`, then `hexes` as `[cell, seaports, board, unload]`. `board` and `unload` have one flag for each owner, in seat order and then Neutral, for example `0100`.
 - **`neutral`** (15 cases): `before`, and then, after `prepareNeutralTransportsForTurn` alone, the `units` (IDs), `cargo` and `standing`.
+
+## `ai-rules/`
+
+What the reference's AI commanders are told, what they may answer and what the engine does with it, exported by `export-ai.cjs` from the running reference. The script plays four scripted matches in a compiled copy of the reference at `v3.10.3` with Node 24: `europe`, `world`, `islands` and `with-human`. A scripted model answers in place of OpenRouter, so no key, network or model is used. It holds 50 turns, 140 consultations, 255 model requests and 931 tool calls of all 13 tools. Seven consultations fail because their scripted model never answers with JSON, and one side is knocked out. Messages are off, and so are battles.
+
+The files hold no key, user name or machine path, and `ExportedAiFileTests` searches them for one. Each file is gzip-compressed JSON lines, and `manifest.json` has the case count and the SHA-256 of the uncompressed text of each. Compare the hashes and not the `.gz` bytes. A line is `{"args": ...}`, so that the test reader for the other exports can read it.
+
+- **The first line of a match** has `match` (its setup) and `opening` (every table as a list of rows).
+- **`step`** names each later line: `consult`, `gather` and `turn`, and in `islands` also `losses` and `coup`, which take units and hexes from the side that falls.
+- **`changes`** holds, for each table that changed, its whole new row list. A number is the place of an unchanged row in the table before, and an object is a new row. A table that is not in `changes` is unchanged.
+- **`lines`** is the table of text lines. A prompt, a request or a reply is a list of places in it, joined with `\n`.
+- **`consult`** has the consulted `seat`, its `overrides` and `subscriptions`, the three `prompt` messages, the first `request`, the `exchanges` with each reply, and the `answer`.
+- **`gather`** has the complete orders of each AI seat and the human's moves. **`turn`** has the `draws` with their purpose and the `facts` of the turn.
+
+To write the files again, make the compiled copy as described under `scenarios/`, set `TEMP` and `TMP` to a new folder, and run `node export-ai.cjs <output folder>` there with Node 24. It takes about four minutes. The reference logs refused tool arguments on the error stream, which is expected. Two runs give the same manifest.
+
+## `recordings/operations/`
+
+The operations that the AI commanders stored in the two full-detail recordings, written by `extract-recorded-operations.cjs` the same way as `recordings/`: copy the two `.agentwars` files into a scratch folder and run `node extract-recorded-operations.cjs <output folder> fog-off=<copy> fog-on=<copy>` in a compiled copy of the reference, which holds `h3-js`. The files hold only units, ships, hexes, turns and stages. They hold no prompt, reply, message, posture, agreement or campaign target.
+
+Each file is gzip-compressed JSON lines, one for each resolved turn (14 for `fog-off`, 13 for `fog-on`). `args` is `{"turn": n}`, and `result` has `before` and `after` (`[seat, operations]`, where an operation has `id`, `method`, `purpose`, `phase`, `source`, `objective`, `muster`, `landing`, `units`, `carriers`, `launchedTurn`, `phaseTurn`, `minGroundUnits`, `sailWatch` and `landingRepicked`), `ordersBefore` and `ordersAfter` (`[unit, type, hex, engagement]` of the units that an operation uses) and `cargoBefore` and `cargoAfter` (`[unit, ship]`). `RecordedOperationsFileTests` checks the totals.

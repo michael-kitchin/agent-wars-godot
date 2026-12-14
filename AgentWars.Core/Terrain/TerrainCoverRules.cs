@@ -46,7 +46,7 @@ public static class TerrainCoverRules
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="category">The terrain category.</param>
-    private static TerrainCoverPair ForCategory(TacticalMovementCategory category) => category switch
+    public static TerrainCoverPair ForCategory(TacticalMovementCategory category) => category switch
     {
         TacticalMovementCategory.Forests => new TerrainCoverPair(2, 1),
         TacticalMovementCategory.Mountains => new TerrainCoverPair(2, 0),

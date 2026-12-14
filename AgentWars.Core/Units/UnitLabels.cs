@@ -34,11 +34,23 @@ public static class UnitLabels
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="unit">The unit.</param>
-    public static string Of(UnitId unit)
+    public static string Of(UnitId unit) => Of(unit, unit.Ordinal);
+
+    /// <summary>Gives the label of a unit with a number that is not its ID's.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference numbers a unit by its persisted display order, which can differ from the number in its ID.</para>
+    /// <para>When to use: When the display order of the unit is known.</para>
+    /// <para>Expected outcome: The number, as a Roman numeral for an AI side and an ordinal for a human one, then the noun of the type. A number below 1 reads as 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The unit.</param>
+    /// <param name="number">The number to show.</param>
+    public static string Of(UnitId unit, int number)
     {
         GameLog.Trace("Labelling unit {0}", unit);
-        string number = unit.Side.Kind == SeatKind.Ai ? Roman(unit.Ordinal) : Ordinal(unit.Ordinal);
-        return string.Create(CultureInfo.InvariantCulture, $"{number} {Noun(unit.Type)}");
+        int shown = Math.Max(1, number);
+        string text = unit.Side.Kind == SeatKind.Ai ? Roman(shown) : Ordinal(shown);
+        return string.Create(CultureInfo.InvariantCulture, $"{text} {Noun(unit.Type)}");
     }
 
     /// <summary>Gives the noun for a type.</summary>

@@ -5,7 +5,7 @@ using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Combat;
 
-/// <summary>One air flight, recorded for the playback.</summary>
+/// <summary>One air flight, recorded for the playback and for a commander's loss notes.</summary>
 /// <remarks>
 /// <para>Purpose: A strike or a drop leaves no trace in the state, so the playback needs the flight written down: who flew where, whether the unit came home and which infantry landed.</para>
 /// <para>When to use: In the combat ledger, filled by <see cref="AirStrikes"/> and <see cref="AirDrops"/>.</para>

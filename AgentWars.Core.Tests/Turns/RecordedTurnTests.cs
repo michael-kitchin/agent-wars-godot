@@ -27,9 +27,9 @@ public sealed class RecordedTurnTests
 {
     /// <summary>Plays every recorded turn whole and compares what the reference recorded.</summary>
     /// <remarks>
-    /// <para>Purpose: Each turn starts from the recorded state with its recorded orders and hire orders, and goes through combat, control, production, payroll, hires, the end of turn rules and the intel with the recorded battle hex. The comparison covers the knockouts, queues, points, credits, new units, intel, control, rubble, fortified cells and every unit's hex at the next turn, and cargo with the boundary below.</para>
+    /// <para>Purpose: Each turn starts from the recorded state with its recorded orders and hire orders, and goes through combat, control, production, payroll, hires, the end of turn rules and the intel with the recorded battle hex. The comparison covers the knockouts, queues, points, credits, new units, intel, control, rubble, fortified cells and every unit's hex at the next turn, the cargo, and the operations the recording held after the operations tick.</para>
     /// <para>When to use: Runs with the core tests.</para>
-    /// <para>Expected outcome: No difference over 14 and 13 turns, with 1 and 0 knockouts. Of the cargo pairs, 48 are only in the recording, which the AI's operations boarded at the end of a turn, and 15 only in the port, which they landed. Both units of each pair live and stand on the same hex.</para>
+    /// <para>Expected outcome: No difference over 14 and 13 turns, with 1 and 0 knockouts, and no cargo pair that only one side has. The operations tick runs on the operations and standing orders that the recording held before the turn, and the operations that the recording shows as new after it are launched as the engine launched them, because the campaigns, postures and agreements of the recorded matches are not in the extract and the engine's own choice cannot be repeated. The result must hold the recorded phase, landing hex, units and ships of every operation.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -50,14 +50,14 @@ public sealed class RecordedTurnTests
             int at = isOff ? index : index - off.Count;
             RecordedTurn turn = turns[at];
             knockoutsOf[isOff ? 0 : 1] += turn.Result.GetProperty("knockedOut").GetArrayLength();
-            differences.AddRange(Whole(cases[index], turn, at + 1 < turns.Count ? turns[at + 1] : null, cargo).Select(text => $"{cases[index].Label}: {text}"));
+            differences.AddRange(Whole(cases[index], turn, at + 1 < turns.Count ? turns[at + 1] : null, cargo, RecordedOperations.Turns(isOff ? "fog-off" : "fog-on")[at]).Select(text => $"{cases[index].Label}: {text}"));
         }
 
         knockouts = knockoutsOf[0] + knockoutsOf[1];
         Assert.Equal([1, 0], knockoutsOf);
         Assert.Equal(1, knockouts);
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join("; ", differences.Take(6)));
-        Assert.Equal([48, 15], cargo);
+        Assert.Equal([0, 0], cargo);
     }
 
     /// <summary>No report names a unit of another owner that its seat could not know of.</summary>
@@ -102,15 +102,17 @@ public sealed class RecordedTurnTests
     /// <param name="turn">The recorded turn.</param>
     /// <param name="next">The next recorded turn, or null for the last one.</param>
     /// <param name="cargo">The counts of pairs only the recording has and pairs only the port has.</param>
-    private static List<string> Whole(ReplayCase replay, RecordedTurn turn, RecordedTurn? next, int[] cargo)
+    private static List<string> Whole(ReplayCase replay, RecordedTurn turn, RecordedTurn? next, int[] cargo, GoldenCase operations)
     {
         JsonElement result = turn.Result;
         JsonElement facts = replay.Result;
         string[] names = replay.Names;
         (MatchState state, List<SeatHireOrder> placed, Dictionary<string, Owner> owners, Dictionary<UnitId, JsonElement> before) = Prepare(replay, turn);
-        MatchState known = Play(replay, state, placed).State;
+        (MatchState known, string[] kept) = RecordedOperationTick.Replay(replay.Map, Play(replay, state, placed).State, names, operations.Answer);
+        Assert.Equal(turn.Turn, operations.Args.GetProperty("turn").GetInt32());
 
         List<string> differences = [];
+        Check(differences, "operations", RecordedOperationTick.Recorded(operations.Answer, names), kept);
         string[] wantedOut = [.. result.GetProperty("outBefore").EnumerateArray().Concat(result.GetProperty("knockedOut").EnumerateArray()).Select(seat => seat.GetString() ?? string.Empty).Order(StringComparer.Ordinal)];
         string[] gotOut = [.. known.Seats.Select((seat, index) => (seat, name: names[index])).Where(pair => !pair.seat.IsActive).Select(pair => pair.name).Order(StringComparer.Ordinal)];
         if (!wantedOut.SequenceEqual(gotOut, StringComparer.Ordinal) || known.Result is not null || known.TurnNumber != turn.Turn + 1)
@@ -201,7 +203,7 @@ public sealed class RecordedTurnTests
 
     /// <summary>Compares the cargo pairs after the turn.</summary>
     /// <remarks>
-    /// <para>Purpose: The recording was taken after the AI's operations boarded and landed units at the end of the turn, which the port does not play. For each pair that only one side has, both units must live and stand on the same hex, and the pair is counted.</para>
+    /// <para>Purpose: The operations tick boards and lands units after the turn, so the cargo of the port must equal the recorded cargo. A pair that only one side has is a difference when its units are lost or apart, and is counted otherwise, and the count must stay zero.</para>
     /// <para>When to use: By <see cref="Whole"/>.</para>
     /// <para>Expected outcome: A difference for a pair whose units are lost or apart, and the counts raised for the rest.</para>
     /// <para>Exceptions: None.</para>

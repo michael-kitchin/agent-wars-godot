@@ -177,28 +177,30 @@ public sealed class HostSession
     /// <para>Expected outcome: A session that has not started.</para>
     /// </remarks>
     /// <param name="seats">The seats of the match.</param>
-    /// <param name="turnLimit">The number of turns to play.</param>
+    /// <param name="options">The turn limit, the seats that models lead and whether the match waits for an observer.</param>
     /// <param name="commanders">The commander pool for AI seats.</param>
     /// <param name="match">The match to play.</param>
     /// <param name="store">Keeps the opening state and the state after each resolved turn.</param>
-    /// <param name="waitsForObserver">True for a match that, while no human plays, resolves no turn until an observer is there and asks.</param>
-    /// <exception cref="ArgumentNullException">The seats, the commander pool, the match or the store is null.</exception>
+    /// <exception cref="ArgumentNullException">The seats, the options, the commander pool, the match or the store is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The turn limit is below 1.</exception>
-    internal HostSession(SeatList seats, int turnLimit, CommanderPool commanders, HostedMatch match, IMatchStore store, bool waitsForObserver = false)
+    internal HostSession(SeatList seats, SessionOptions options, CommanderPool commanders, HostedMatch match, IMatchStore store)
     {
         ArgumentNullException.ThrowIfNull(store);
         _store = store;
         ArgumentNullException.ThrowIfNull(seats);
+        ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(commanders);
         ArgumentNullException.ThrowIfNull(match);
-        ArgumentOutOfRangeException.ThrowIfLessThan(turnLimit, 1);
-        GameLog.Debug("Creating a session of {0} turns for {1} seats", turnLimit, seats.Seats.Length);
+        ArgumentOutOfRangeException.ThrowIfLessThan(options.TurnLimit, 1, nameof(options));
+        GameLog.Debug("Creating a session of {0} turns for {1} seats", options.TurnLimit, seats.Seats.Length);
         _seats = seats;
-        _turnLimit = turnLimit;
+        _turnLimit = options.TurnLimit;
         _claims = new SeatClaims(seats);
         _match = match;
-        _consultations = new AiConsultations(commanders, match, PostAsync);
-        _waitsForObserver = waitsForObserver;
+        IReadOnlyDictionary<SeatId, ModelSeat> led = options.ModelSeats ?? new Dictionary<SeatId, ModelSeat>();
+        match.SetLedSeats(led.Keys);
+        _consultations = new AiConsultations(commanders, match, PostAsync, led);
+        _waitsForObserver = options.WaitsForObserver;
         _broadcast = new SessionBroadcast(match, _claims, _observers);
         _observerRequests = new ObserverRequests(match, _observers, _broadcast);
     }
@@ -451,7 +453,7 @@ public sealed class HostSession
             return;
         }
 
-        _commitments.Commit(settled.Seat, _match.ApplyAiPlan(settled.Seat, settled.Plan.Edits, settled.Plan.Orders));
+        _commitments.Commit(settled.Seat, settled.Model is { } model ? _match.ApplyAiPlan(settled.Seat, model) : _match.ApplyAiPlan(settled.Seat, settled.Plan.Edits, settled.Plan.Orders));
     }
 
     /// <summary>Handles one request from a client.</summary>

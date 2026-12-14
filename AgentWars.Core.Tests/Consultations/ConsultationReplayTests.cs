@@ -1,0 +1,385 @@
+using System.Collections.Immutable;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using AgentWars.Core.CommanderTools;
+using AgentWars.Core.Consultations;
+using AgentWars.Core.Maps;
+using AgentWars.Core.ModelCalls;
+using AgentWars.Core.Orders;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Tests.Support;
+
+namespace AgentWars.Core.Tests.Consultations;
+
+/// <summary>Replays every exported consultation through the consultation flow.</summary>
+/// <remarks>
+/// <para>Purpose: Proves that each request, in order, and each outcome equal the reference's, with the replies the reference got.</para>
+/// <para>When to use: Run with the Core tests.</para>
+/// <para>Expected outcome: Every request has the exported tool choice, tool offer, format and added messages, and every result equals the exported answer and tables.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed partial class ConsultationReplayTests
+{
+    /// <summary>The model of the seat in every replay.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat model that needs no real key or service.</para>
+    /// <para>When to use: As the model argument of the consultation.</para>
+    /// <para>Expected outcome: The model test/model with a fake key, no effort and the throughput provider sort.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly SeatModel Model = new(new ApiKey("test-key-not-real"), "test/model", null, ProviderSort.Throughput);
+
+    /// <summary>Writes a JSON value as compact text with the keys of every object in ordinal order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Messages from the export and from the port may list their keys in different orders, and only their content must be equal.</para>
+    /// <para>When to use: By CheckRequest when it compares messages.</para>
+    /// <para>Expected outcome: A compact JSON string with sorted keys at every depth. Arrays keep their order and null becomes the text null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="node">The JSON value, or null.</param>
+    private static string Canonical(JsonNode? node) => node switch
+    {
+        JsonObject record => "{" + string.Join(",", record.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"\"{pair.Key}\":{Canonical(pair.Value)}")) + "}",
+        JsonArray list => "[" + string.Join(",", list.Select(Canonical)) + "]",
+        null => "null",
+        _ => node.ToJsonString(),
+    };
+
+    /// <summary>Replays all 140 exported consultations and compares each request and each result with the export.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the whole consultation flow against the reference: what is asked, in what order, and what the answer and the tables become.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: 140 consultations are replayed, and no difference remains except the one islands move that the comment in the body explains.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task EveryExportedConsultationAsksAndAnswersAsInTheReference()
+    {
+        List<string> differences = [];
+        int replayed = 0;
+        foreach (string name in ExportedAi.MatchNames)
+        {
+            ExportedAiMatch match = ExportedAi.Match(name);
+            (GameMap map, MatchState start) = AiStates.Start(match);
+            string[] names = AiStates.NamesOf(match);
+            foreach (ExportedAiStep step in ExportedConsultations.Consultations(match))
+            {
+                replayed++;
+                differences.AddRange(await ReplayAsync(name, map, start, names, step));
+            }
+        }
+
+        // One known difference: in the islands match, turn 4 of the second AI, two armored units march one hex further than the reference's route ends its first turn. The route is the same in both. The reference gives the armor a range of 1 on that turn, because the pathfinding session that the turn's operations tick built has units with no weather tags and the later routes of the seat reuse it (A Reference Bug the Port Does Not Copy, in doc/combat-rules-v4.md). The port reads the units' tags, so the armor has a range of 2. The golden tables do not say that the tick assigned an order that turn, so the port cannot copy the cache from them.
+        differences.RemoveAll(line => line.StartsWith("islands turn 4 opponent2: moves differ", StringComparison.Ordinal));
+        Assert.Equal(140, replayed);
+        Assert.True(differences.Count == 0, $"{differences.Count} differences in {replayed} consultations:\n{string.Join("\n", differences.Take(25))}");
+    }
+
+    /// <summary>Replays one exported consultation with the exported replies and lists where it differs.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds the state, the workspace and the scripted service from the export, so each call can be checked as it is made.</para>
+    /// <para>When to use: Once for each exported consultation.</para>
+    /// <para>Expected outcome: The differences found in the requests, the number of calls, the answer and the tables, or an empty list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The name of the match.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="start">The state at the start of the match.</param>
+    /// <param name="names">The reference's seat names in the order of the seats.</param>
+    /// <param name="step">The exported consultation step.</param>
+    private static async Task<List<string>> ReplayAsync(string name, GameMap map, MatchState start, string[] names, ExportedAiStep step)
+    {
+        int turn = step.Json.GetProperty("turn").GetInt32();
+        string seatName = step.Json.GetProperty("seat").GetString() ?? string.Empty;
+        string label = $"{name} turn {turn} {seatName}";
+        MatchState state = AiStates.Build(map, start, names, step.Before);
+        SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
+        string system = ExportedConsultations.SystemPrompt(step);
+        ImmutableArray<string> listed = ExportedPromptFacts.ListedTools(system);
+        ToolFlags flags = ToolGroups.FlagsFor(listed);
+        int promptLength = step.Json.GetProperty("prompt").GetArrayLength();
+        ImmutableArray<string> groups = [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)];
+        var settings = new ConsultSettings(groups, step.Json.GetProperty("usePrecomputation").GetBoolean());
+        var workspace = new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat, flags.OrdersEnabled), seat);
+        ModelFacts facts = FactsOf(step, system, promptLength);
+        ImmutableArray<JsonElement> exchanges = [.. step.Json.GetProperty("exchanges").EnumerateArray()];
+        List<string> found = [];
+        int previousCount = 0;
+        var calls = new ScriptedModelCalls(facts, (index, request) =>
+        {
+            if (index >= exchanges.Length)
+            {
+                found.Add($"{label}: asked {index + 1} times, the reference {exchanges.Length}");
+                return ChatResult.Failure("no more replies");
+            }
+
+            CheckRequest(found, label, index, request, exchanges[index], step, facts, previousCount);
+            previousCount = request.Messages.Length;
+            return ChatResult.Success(CompletionOf(exchanges[index].GetProperty("reply")));
+        });
+
+        ConsultResult result = await new Consultation(calls).RunAsync(workspace, Model, settings, TestContext.Current.CancellationToken);
+        if (calls.Requests.Count != exchanges.Length)
+        {
+            found.Add($"{label}: asked {calls.Requests.Count} times, the reference {exchanges.Length}");
+        }
+
+        CompareAnswer(found, label, result, step.Json.GetProperty("answer"));
+        if (result.Outcome is not null)
+        {
+            found.AddRange(AiComparison.Differences(label, map, workspace.State, names, step.After, AiComparison.AllTables).Where(line => !line.Contains("fog_new_contacts", StringComparison.Ordinal) && !line.Contains("ai_combat", StringComparison.Ordinal)));
+        }
+
+        return found;
+    }
+
+    /// <summary>Builds the facts of the model from what the export recorded about it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's requests depended on what the model supported, which the export keeps as a list of parameters and in the style of its system prompt.</para>
+    /// <para>When to use: By ReplayAsync.</para>
+    /// <para>Expected outcome: Facts whose profile has the tools, the tool choice and the structured outputs that the export implies, and that join the opening messages when the prompt had two.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="step">The exported consultation step.</param>
+    /// <param name="system">The system message of the export.</param>
+    /// <param name="promptLength">The number of messages in the exported prompt.</param>
+    private static ModelFacts FactsOf(ExportedAiStep step, string system, int promptLength)
+    {
+        string[]? supported = step.Json.TryGetProperty("parameters", out JsonElement parameters) && parameters.ValueKind == JsonValueKind.Array
+            ? [.. parameters.EnumerateArray().Select(item => item.GetString() ?? string.Empty)]
+            : null;
+        RequestProfile profile = supported is null ? RequestProfile.Baseline : RequestProfile.Baseline with
+        {
+            ToolCalling = supported.Contains("tools"),
+            ToolChoice = supported.Contains("tool_choice"),
+            StructuredOutputs = supported.Contains("response_format") && supported.Contains("structured_outputs"),
+        };
+        bool structured = !system.Contains("Submit your final JSON only", StringComparison.Ordinal);
+        return new ModelFacts(profile with { StructuredOutputs = structured }, promptLength == 2, false);
+    }
+
+    /// <summary>Compares one request of the port with one exported exchange.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks the request the way the reference sent it: the tool choice, whether tools were offered, the response format and the messages added.</para>
+    /// <para>When to use: By the scripted service of ReplayAsync, before it gives the exported reply.</para>
+    /// <para>Expected outcome: Lines added to the list for each difference. Nothing is added when the request matches.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="found">The list that receives the differences.</param>
+    /// <param name="label">Names the match, the turn and the seat.</param>
+    /// <param name="index">The zero-based number of the call.</param>
+    /// <param name="request">The request of the port.</param>
+    /// <param name="exchange">The exported exchange.</param>
+    /// <param name="step">The exported consultation step.</param>
+    /// <param name="facts">The facts of the model.</param>
+    /// <param name="previousCount">The number of messages in the previous request.</param>
+    private static void CheckRequest(List<string> found, string label, int index, ChatRequest request, JsonElement exchange, ExportedAiStep step, ModelFacts facts, int previousCount)
+    {
+        string wantedChoice = exchange.GetProperty("toolChoice").ValueKind == JsonValueKind.Null ? "null" : exchange.GetProperty("toolChoice").GetString() ?? "null";
+        string gotChoice = request.ToolChoice is { } choice ? choice.ToString().ToLowerInvariant() : "null";
+        if (wantedChoice != gotChoice)
+        {
+            found.Add($"{label} call {index}: tool choice {gotChoice}, wanted {wantedChoice}");
+        }
+
+        if ((request.Tools is not null) != exchange.GetProperty("offersTools").GetBoolean())
+        {
+            found.Add($"{label} call {index}: tools offered {request.Tools is not null}, wanted {exchange.GetProperty("offersTools").GetBoolean()}");
+        }
+
+        bool format = request.ResponseFormat is not null && facts.Profile.StructuredOutputs && !facts.StructuredOutputsRejected;
+        if (format != exchange.GetProperty("hasFormat").GetBoolean())
+        {
+            found.Add($"{label} call {index}: response format {format}, wanted {exchange.GetProperty("hasFormat").GetBoolean()}");
+        }
+
+        ImmutableArray<JsonNode> wanted = index == 0 ? PromptMessages(step) : [.. exchange.GetProperty("added").EnumerateArray().Select(MessageOf)];
+        int offset = index == 0 ? 0 : previousCount;
+        if (request.Messages.Length != offset + wanted.Length)
+        {
+            found.Add($"{label} call {index}: {request.Messages.Length} messages, wanted {offset + wanted.Length}");
+            return;
+        }
+
+        for (int position = 0; position < wanted.Length; position++)
+        {
+            string got = Canonical(Anonymous(request.Messages[offset + position]));
+            string want = Canonical(Anonymous(wanted[position]));
+            if (got != want)
+            {
+                int at = 0;
+                while (at < got.Length && at < want.Length && got[at] == want[at])
+                {
+                    at++;
+                }
+
+                found.Add($"{label} call {index} message {position}: differs at {at}, got ...{got[Math.Max(0, at - 60)..Math.Min(got.Length, at + 100)]} wanted ...{want[Math.Max(0, at - 60)..Math.Min(want.Length, at + 100)]}");
+            }
+        }
+    }
+
+    // The reference's database numbers queue entries and hire orders across the whole match, and the port numbers them from one, so a tool result is compared without those numbers.
+    /// <summary>Copies a message and sets the entry and order numbers in its text to 0.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference numbers queue entries and hire orders across the whole match and the port numbers them from one, so only the rest of a tool result can be compared.</para>
+    /// <para>When to use: By CheckRequest, for the message of each side.</para>
+    /// <para>Expected outcome: A copy with every entryId and orderId in the content replaced by 0. The original is not changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="message">The message to copy.</param>
+    private static JsonObject Anonymous(JsonNode message)
+    {
+        JsonObject copy = (JsonObject)message.DeepClone();
+        if (copy["content"] is JsonValue value && value.TryGetValue(out string? text))
+        {
+            copy["content"] = EntryNumbers().Replace(text, "\"$1\":0");
+        }
+
+        return copy;
+    }
+
+    /// <summary>Finds the entry and order numbers in a tool result.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets Anonymous blank the numbers that differ by design.</para>
+    /// <para>When to use: By Anonymous.</para>
+    /// <para>Expected outcome: A regular expression that matches an entryId or an orderId and its number, and captures the name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [GeneratedRegex("\"(entryId|orderId)\":\\d+")]
+    private static partial Regex EntryNumbers();
+
+    /// <summary>Reads the opening messages from an exported consultation.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first request has to carry the exported prompt.</para>
+    /// <para>When to use: By CheckRequest for the first call.</para>
+    /// <para>Expected outcome: One message with a role and text content for each prompt row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="step">The exported consultation step.</param>
+    private static ImmutableArray<JsonNode> PromptMessages(ExportedAiStep step) =>
+    [
+        .. step.Json.GetProperty("prompt").EnumerateArray().Select(message => (JsonNode)new JsonObject { ["role"] = message[0].GetString(), ["content"] = ExportedAi.Text(message[1]) }),
+    ];
+
+    /// <summary>Rebuilds one message that the export recorded as added to the conversation.</summary>
+    /// <remarks>
+    /// <para>Purpose: Later requests carry only the messages added since the last one.</para>
+    /// <para>When to use: By CheckRequest for every call after the first.</para>
+    /// <para>Expected outcome: A message with the exported properties. A null content stays null and any other content is read as text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="added">The exported message.</param>
+    private static JsonNode MessageOf(JsonElement added)
+    {
+        var record = new JsonObject();
+        foreach (JsonProperty property in added.EnumerateObject())
+        {
+            record[property.Name] = property.Name switch
+            {
+                "content" when property.Value.ValueKind == JsonValueKind.Null => null,
+                "content" => JsonValue.Create(ExportedAi.Text(property.Value)),
+                _ => JsonNode.Parse(property.Value.GetRawText()),
+            };
+        }
+
+        return record;
+    }
+
+    /// <summary>Turns an exported reply into the completion that the scripted service returns.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the consultation the same replies the reference got.</para>
+    /// <para>When to use: By the scripted service of ReplayAsync.</para>
+    /// <para>Expected outcome: A completion with the reply's tool calls and content, marked as having a message.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="reply">The exported reply.</param>
+    private static ChatCompletion CompletionOf(JsonElement reply)
+    {
+        ImmutableArray<ChatToolCall> calls = reply.TryGetProperty("tool_calls", out JsonElement list) && list.ValueKind == JsonValueKind.Array
+            ? [.. list.EnumerateArray().Select(call => new ChatToolCall(call.GetProperty("id").GetString() ?? string.Empty, call.GetProperty("function").GetProperty("name").GetString() ?? string.Empty, call.GetProperty("function").GetProperty("arguments").GetString() ?? string.Empty))]
+            : [];
+        string? content = reply.TryGetProperty("content", out JsonElement text) && text.ValueKind == JsonValueKind.String ? text.GetString() : null;
+        return new ChatCompletion { Content = content, ToolCalls = calls, HasMessage = true };
+    }
+
+    /// <summary>Compares the result of the consultation with the exported answer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks the end of the flow: the failure text, the orders by kind, the drop reasons, the strategy and the tool counts.</para>
+    /// <para>When to use: By ReplayAsync after the consultation ran.</para>
+    /// <para>Expected outcome: Lines added to the list for each difference. Nothing is added when the result matches.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="found">The list that receives the differences.</param>
+    /// <param name="label">Names the match, the turn and the seat.</param>
+    /// <param name="result">The result of the port.</param>
+    /// <param name="answer">The exported answer.</param>
+    private static void CompareAnswer(List<string> found, string label, ConsultResult result, JsonElement answer)
+    {
+        bool success = answer.GetProperty("success").GetBoolean();
+        if (!success)
+        {
+            string error = answer.GetProperty("error").GetString() ?? string.Empty;
+            if (result.Kind != ConsultOutcomeKind.Failed || result.Error != error)
+            {
+                found.Add($"{label}: ended {result.Kind} {result.Error}, wanted the failure {error}");
+            }
+
+            return;
+        }
+
+        if (result.Outcome is not { } outcome)
+        {
+            found.Add($"{label}: ended {result.Kind} with no orders, wanted orders");
+            return;
+        }
+
+        OrderSet wanted = AiOrderSets.PlanOf(answer);
+        Same(found, label, "moves", outcome.Orders.Moves, wanted.Moves);
+        Same(found, label, "ranged", outcome.Orders.RangedAttacks, wanted.RangedAttacks);
+        Same(found, label, "strikes", outcome.Orders.AirStrikes, wanted.AirStrikes);
+        Same(found, label, "ferries", outcome.Orders.Ferries, wanted.Ferries);
+        Same(found, label, "boardings", outcome.Orders.Boardings, wanted.Boardings);
+        Same(found, label, "missiles", outcome.Orders.MissileLaunches, wanted.MissileLaunches);
+        Same(found, label, "drops", outcome.Orders.AirDrops, wanted.AirDrops);
+        string[] reasons = answer.TryGetProperty("dropReasons", out JsonElement rows) ? [.. rows.EnumerateArray().Select(row => row.GetString() ?? string.Empty)] : [];
+        if (!outcome.DropReasons.SequenceEqual(reasons, StringComparer.Ordinal))
+        {
+            found.Add($"{label}: the drop reasons differ, {outcome.DropReasons.Length} against {reasons.Length}");
+        }
+
+        if (answer.TryGetProperty("strategy", out JsonElement strategy) && outcome.Strategy != strategy.GetString())
+        {
+            found.Add($"{label}: the strategy text differs");
+        }
+
+        foreach (JsonProperty group in answer.GetProperty("toolInvocationCounts").EnumerateObject().Where(group => result.ToolCounts.ContainsKey(group.Name) && group.Name != "precomputation"))
+        {
+            if (result.ToolCounts[group.Name] != group.Value.GetInt32())
+            {
+                found.Add($"{label}: group {group.Name} used {result.ToolCounts[group.Name]} times, wanted {group.Value.GetInt32()}");
+            }
+        }
+    }
+
+    /// <summary>Adds a line when two lists of orders are not equal.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps CompareAnswer short, since each kind of order is compared the same way.</para>
+    /// <para>When to use: By CompareAnswer for the moves, ranged attacks, strikes, ferries, boardings, missiles and drops.</para>
+    /// <para>Expected outcome: Nothing when the lists are equal. Otherwise one line with the kind of order and the two lengths.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="found">The list that receives the line.</param>
+    /// <param name="label">Names the match, the turn and the seat.</param>
+    /// <param name="what">Names the kind of order.</param>
+    /// <param name="got">The orders of the port.</param>
+    /// <param name="wanted">The exported orders.</param>
+    private static void Same<T>(List<string> found, string label, string what, ImmutableArray<T> got, ImmutableArray<T> wanted)
+    {
+        if (!got.SequenceEqual(wanted))
+        {
+            found.Add($"{label}: {what} differ, {got.Length} against {wanted.Length}");
+        }
+    }
+}

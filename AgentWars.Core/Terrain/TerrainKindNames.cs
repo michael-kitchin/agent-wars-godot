@@ -35,4 +35,20 @@ public static class TerrainKindNames
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a terrain kind."),
         };
     }
+
+    /// <summary>Gives the passability text of a terrain kind.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the reference's mapping from a kind to <c>land</c>, <c>water</c>, <c>coastal</c> or <c>wetlands</c>.</para>
+    /// <para>When to use: When a stored row or a tool answer names the terrain by what it lets units do.</para>
+    /// <para>Expected outcome: One of the four texts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The terrain kind.</param>
+    public static string Passability(TerrainKind kind) => kind switch
+    {
+        TerrainKind.Water => "water",
+        TerrainKind.Coastal => "coastal",
+        TerrainKind.Wetlands => "wetlands",
+        _ => "land",
+    };
 }

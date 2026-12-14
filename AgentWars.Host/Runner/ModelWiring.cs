@@ -1,0 +1,163 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Commanders;
+using AgentWars.Core.Consultations;
+using AgentWars.Core.Logging;
+using AgentWars.Core.ModelCalls;
+using AgentWars.Core.Seats;
+using AgentWars.Host.Sessions;
+
+namespace AgentWars.Host.Runner;
+
+/// <summary>The model client and the model-led seats of one match.</summary>
+/// <remarks>
+/// <para>Purpose: Makes the one OpenRouter client of the match when a model is named, loads the model list once so each seat gets its request profile, and builds the commander of each model-led seat. A match with no model makes no client and no request.</para>
+/// <para>When to use: Make one with <see cref="CreateAsync"/> before the session, and dispose it after the match.</para>
+/// <para>Expected outcome: <see cref="Led"/> holds the seats a model leads, and <see cref="Doctrines"/> one choice for each seat.</para>
+/// <para>Exceptions: An operation canceled exception when the token is canceled while the list loads.</para>
+/// </remarks>
+internal sealed class ModelWiring : IDisposable
+{
+    /// <summary>The match's model client.</summary>
+    /// <remarks>
+    /// <para>Purpose: Kept so it can be disposed after the match.</para>
+    /// <para>When to use: By <see cref="Dispose"/>.</para>
+    /// <para>Expected outcome: Null when no model is named.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly OpenRouterClient? _client;
+
+    /// <summary>Keeps the parts.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only <see cref="CreateAsync"/> makes one, because the model list has to load first.</para>
+    /// <para>When to use: At the end of <see cref="CreateAsync"/>.</para>
+    /// <para>Expected outcome: An object that owns the client.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client, or null when no model is named.</param>
+    /// <param name="led">The seats that a model leads.</param>
+    /// <param name="doctrines">The doctrine choice of each seat.</param>
+    private ModelWiring(OpenRouterClient? client, IReadOnlyDictionary<SeatId, ModelSeat> led, ImmutableArray<DoctrineChoice> doctrines)
+    {
+        _client = client;
+        Led = led;
+        Doctrines = doctrines;
+    }
+
+    /// <summary>The seats that a model leads.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the session which AI seats to consult a model for.</para>
+    /// <para>When to use: When the session is made.</para>
+    /// <para>Expected outcome: Empty when every AI seat is scripted.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlyDictionary<SeatId, ModelSeat> Led { get; }
+
+    /// <summary>The doctrine choice of each seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Goes into the new match.</para>
+    /// <para>When to use: When the match is made.</para>
+    /// <para>Expected outcome: One entry for each seat in seat order, humans included.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<DoctrineChoice> Doctrines { get; }
+
+    /// <summary>Makes the client and the commanders of a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client is made only when a model is named, so a match without one sends no request. A model list that cannot be loaded leaves every model with the baseline profile.</para>
+    /// <para>When to use: Once, before the session.</para>
+    /// <para>Expected outcome: The wiring. The caller disposes it after the match.</para>
+    /// <para>Exceptions: An operation canceled exception when the token is canceled while the list loads.</para>
+    /// </remarks>
+    /// <param name="options">The options of the match, with the key when a model is named.</param>
+    /// <param name="seats">The seats of the match.</param>
+    /// <param name="cancellationToken">Cancels the loading of the list.</param>
+    public static async Task<ModelWiring> CreateAsync(RunnerOptions options, SeatList seats, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(seats);
+        ModelOptions ai = options.Ai;
+        Dictionary<SeatId, ModelSeat> led = [];
+        DoctrineChoice[] doctrines = [.. seats.Seats.Select(_ => DoctrineChoice.Balanced)];
+        if (!ai.UsesModel || options.AiKey is not { } key)
+        {
+            ApplyDoctrines(seats, ai, doctrines, led);
+            return new ModelWiring(null, led, [.. doctrines]);
+        }
+
+        var client = new OpenRouterClient(options.ModelServiceAddress);
+        try
+        {
+            await LoadModelsAsync(client, key, cancellationToken).ConfigureAwait(false);
+            int index = 0;
+            foreach (Seat seat in seats.Seats.Where(seat => seat.Kind == SeatKind.Ai))
+            {
+                if (ai.Models[index] is { } modelId)
+                {
+                    var model = new SeatModel(key, modelId, ai.Efforts.IsDefaultOrEmpty ? null : ai.Efforts[index], ai.Sorts.IsDefaultOrEmpty ? ProviderSort.Throughput : ai.Sorts[index]);
+                    led[seat.Id] = new ModelSeat(new ModelCommander(client, model, new ConsultSettings()), ai.Consult);
+                    GameLog.Info("{0} is led by the model {1}", seat.Id, modelId);
+                }
+
+                index++;
+            }
+
+            ApplyDoctrines(seats, ai, doctrines, led);
+            return new ModelWiring(client, led, [.. doctrines]);
+        }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Disposes the client.</summary>
+    /// <remarks>
+    /// <para>Purpose: Closes its connections.</para>
+    /// <para>When to use: After the match has ended.</para>
+    /// <para>Expected outcome: No more calls can be made. Does nothing when there is no client.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Dispose() => _client?.Dispose();
+
+    /// <summary>Loads the model list.</summary>
+    /// <remarks>
+    /// <para>Purpose: The request profile of each model comes from it.</para>
+    /// <para>When to use: Once, before the first consultation.</para>
+    /// <para>Expected outcome: The client remembers the models. A failure is logged and does not stop the match.</para>
+    /// <para>Exceptions: An operation canceled exception when the token is canceled.</para>
+    /// </remarks>
+    /// <param name="client">The client.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    private static async Task LoadModelsAsync(OpenRouterClient client, ApiKey key, CancellationToken cancellationToken)
+    {
+        ModelListResult list = await client.ListModelsAsync(key, cancellationToken).ConfigureAwait(false);
+        if (list.Error is { } problem)
+        {
+            GameLog.Info("The model list could not be loaded, so the baseline request profile is used: {0}", problem);
+        }
+    }
+
+    /// <summary>Fills in the doctrine of each AI seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that a model leads gets a random doctrine unless one is chosen, and a scripted seat keeps the balanced doctrine it always had.</para>
+    /// <para>When to use: After the led seats are known.</para>
+    /// <para>Expected outcome: The entries of the AI seats are set, and those of human seats are left alone.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seats">The seats of the match.</param>
+    /// <param name="ai">The model options.</param>
+    /// <param name="doctrines">One entry for each seat, changed in place.</param>
+    /// <param name="led">The seats that a model leads.</param>
+    private static void ApplyDoctrines(SeatList seats, ModelOptions ai, DoctrineChoice[] doctrines, Dictionary<SeatId, ModelSeat> led)
+    {
+        int index = 0;
+        foreach (Seat seat in seats.Seats.Where(seat => seat.Kind == SeatKind.Ai))
+        {
+            DoctrineChoice? chosen = ai.Doctrines.IsDefaultOrEmpty ? null : ai.Doctrines[index];
+            doctrines[seat.Id.Number - 1] = chosen ?? (led.ContainsKey(seat.Id) ? DoctrineChoice.Random : DoctrineChoice.Balanced);
+            index++;
+        }
+    }
+}

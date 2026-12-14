@@ -1,0 +1,12 @@
+{
+  "files": {
+    "fog-off": {
+      "cases": 14,
+      "sha256": "af5410dd14076bc160b6a396e2bbf4648927763c8f51be63c9a52fef21972a12"
+    },
+    "fog-on": {
+      "cases": 13,
+      "sha256": "39fba64ceb879858c09712295c62b2445a88f98500062edd7f568da79e194d36"
+    }
+  }
+}

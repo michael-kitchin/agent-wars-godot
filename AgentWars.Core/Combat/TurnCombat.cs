@@ -62,9 +62,11 @@ internal static class TurnCombat
         RangedFire.Resolve(ledger, orders.SelectMany(row => row.Orders.Normalized().RangedAttacks));
         ledger.EndStage(PlaybackStage.Ranged);
         TurnMovement.Resolve(ledger, [.. orders.SelectMany(row => row.Orders.Normalized().Moves)], [.. orders.SelectMany(row => row.Orders.Normalized().Ferries)], random);
+        ledger.UnitsAfterMovement = ledger.State.Units;
         ledger.EndStage(PlaybackStage.Movement);
         IReadOnlySet<HexCell> battles = hexesLeftToBattle ?? new HashSet<HexCell>();
         (HashSet<HexCell> fought, HashSet<UnitId> fighters) = Melee.Resolve(ledger, battles);
+        ledger.FoughtHexes = fought;
         Sieges.Resolve(ledger, fought, battles, fighters);
         CombatLosses.RemoveStrandedCargo(ledger);
         ledger.EndStage(PlaybackStage.Melee);

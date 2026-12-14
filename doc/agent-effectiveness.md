@@ -179,6 +179,31 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Neutral transports | 0 | 0 | 1 | 0 | |
 | Exported turns compared whole, crowded turns with cargo, hosted matches | 3 | 0 | 0 | 0 | |
 
+## G3.5 The Hybrid AI
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Consultations exported from the reference, and the reader of their tables | 1 | 0 | 0 | 0 | |
+| Operations of the recorded matches | 0 | 0 | 0 | 0 | |
+| Exported tables as a match state, and the 50 exported turns replayed | 0 | 3 | 0 | 0 | |
+| The commander's memory in the state, the file and the knockout | 0 | 3 | 0 | 0 | |
+| Text rules of JavaScript, hex codes and the commander's view | 1 | 0 | 0 | 0 | |
+| What a turn leaves behind for a commander: facts, loss notes and loss events | 1 | 0 | 0 | 0 | |
+| The rules text, the heading helpers and the rules tool | 2 | 2 | 0 | 0 | |
+| The rest of the system prompt and the opening and repair requests | 4 | 6 | 0 | 0 | |
+| The JSON schema of the answer | 2 | 0 | 0 | 0 | |
+| The commander workspace and the tools for memory, orders, production and mercenaries | 3 | 1 | 0 | 0 | |
+| The operational map, and the map, route and distance tools | 3 | 3 | 0 | 0 | |
+| Assessment and combat estimates | 1 | 1 | 0 | 0 | |
+| The tool list and the tool runner | 0 | 0 | 0 | 0 | |
+| Postures and campaigns by land | 2 | 0 | 2 | 0 | |
+| Campaign lifts, operations and the tick after a turn | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The automatic orders of a model-led seat | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The sections of the briefing and the whole prompt | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Reading a reply, applying it and building its orders | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The decision to consult and the consultation loop | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Model-led seats in the host and the console options | Not recorded | Not recorded | Not recorded | Not recorded | |
+
 ## G4.1 Playable Map
 
 | Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |

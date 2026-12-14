@@ -39,7 +39,8 @@ internal static class HostMatch
         GameLog.Info("Listening on port {0}", listener.Port);
         // The listener comes first, so a busy port leaves no empty match file.
         await using MatchDatabase database = await MatchRunner.CreateDatabaseAsync(options, map, cancellationToken).ConfigureAwait(false);
-        HostSession session = MatchRunner.CreateSession(options, seats, map, database);
+        using ModelWiring wiring = await ModelWiring.CreateAsync(options, seats, cancellationToken).ConfigureAwait(false);
+        HostSession session = MatchRunner.CreateSession(options, seats, map, database, wiring);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Task accepting = AcceptAllAsync(listener, session, stop);
         try

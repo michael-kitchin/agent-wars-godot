@@ -57,6 +57,35 @@ public sealed record Route(HexCell Destination, ImmutableArray<HexCell> Cells, I
     /// </remarks>
     public int Turns => TurnEnds.Length;
 
+    /// <summary>Gets the cells of each turn of the route.</summary>
+    /// <remarks>
+    /// <para>Purpose: A standing order keeps its route as one list for each turn, as the reference does, and a commander's tool lists them.</para>
+    /// <para>When to use: When a standing order stores its route.</para>
+    /// <para>Expected outcome: The first list starts at the origin, each later one at the end of the one before, and each ends at its turn's end.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<ImmutableArray<HexCell>> Segments
+    {
+        get
+        {
+            ImmutableArray<ImmutableArray<HexCell>>.Builder segments = ImmutableArray.CreateBuilder<ImmutableArray<HexCell>>();
+            int start = 0;
+            foreach (HexCell end in TurnEnds)
+            {
+                int stop = Cells.IndexOf(end, Math.Min(start + 1, Cells.Length - 1));
+                if (stop < start)
+                {
+                    break;
+                }
+
+                segments.Add(Cells.AsSpan(start, stop - start + 1).ToArray().ToImmutableArray());
+                start = stop;
+            }
+
+            return segments.ToImmutable();
+        }
+    }
+
     /// <summary>The hex where the first turn ends.</summary>
     /// <remarks>
     /// <para>Purpose: Where the unit goes this turn.</para>

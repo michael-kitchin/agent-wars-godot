@@ -42,9 +42,10 @@ internal static class CombatLosses
             ledger.Losses.Add(new UnitLoss(unit.Id, unit.Owner, cell, cause, by));
         }
 
-        foreach ((MatchUnit passenger, _) in cargo)
+        foreach ((MatchUnit passenger, UnitId carrier) in cargo)
         {
             ledger.Losses.Add(new UnitLoss(passenger.Id, passenger.Owner, cell, LossCause.CarrierLost, by));
+            ledger.CarrierOfCargo[passenger.Id] = carrier;
         }
 
         return [.. cargo.Select(row => row.Passenger)];
@@ -62,10 +63,16 @@ internal static class CombatLosses
     /// <param name="cell">The hex recorded for the loss.</param>
     /// <param name="cause">What took the unit.</param>
     /// <param name="by">The owner responsible, or null.</param>
-    public static void RemoveKeepingCargo(CombatLedger ledger, MatchUnit unit, HexCell cell, LossCause cause, Owner? by)
+    /// <param name="killers">The units of the hitting side in the fight, or default for none.</param>
+    public static void RemoveKeepingCargo(CombatLedger ledger, MatchUnit unit, HexCell cell, LossCause cause, Owner? by, ImmutableArray<UnitId> killers = default)
     {
         ledger.State = ledger.State with { Units = [.. ledger.State.Units.Where(candidate => candidate.Id != unit.Id)] };
         ledger.Losses.Add(new UnitLoss(unit.Id, unit.Owner, cell, cause, by));
+        if (!killers.IsDefaultOrEmpty)
+        {
+            ledger.KillersOf[unit.Id] = killers;
+        }
+
         ledger.LostCarriers.Add((unit.Id, by));
     }
 
@@ -85,6 +92,7 @@ internal static class CombatLosses
         {
             Owner? by = ledger.LostCarriers.First(row => row.Carrier == carrier).By;
             ledger.Losses.Add(new UnitLoss(passenger.Id, passenger.Owner, passenger.Cell, LossCause.CarrierLost, by));
+            ledger.CarrierOfCargo[passenger.Id] = carrier;
         }
 
         ledger.LostCarriers.Clear();

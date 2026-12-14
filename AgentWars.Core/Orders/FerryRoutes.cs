@@ -119,6 +119,43 @@ public static class FerryRoutes
         return FerryRoute.Refused(NoChain);
     }
 
+    /// <summary>Lists every airport an air unit could ferry to through a chain of its owner's airports.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>findReachableAirportFerryDestinations</c>. It walks the same hops as <see cref="Find"/>, with the hop range of the weather at the airport it hops to, and ignores damage, because the caller passes only airports the owner holds.</para>
+    /// <para>When to use: When an air operation looks for the airports a transport aircraft could launch from.</para>
+    /// <para>Expected outcome: The airports other than the aircraft's own hex that the chain reaches.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="unit">The air unit.</param>
+    /// <param name="airports">The airports the owner holds, in any order.</param>
+    public static ImmutableHashSet<HexCell> Reachable(GameMap map, MatchState state, MatchUnit unit, IEnumerable<HexCell> airports)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(unit);
+        ArgumentNullException.ThrowIfNull(airports);
+        GameLog.Debug("Finding the airports {0} can ferry to", unit.Id);
+        HexCell[] usable = [.. airports.Where(hex => !(map.Hexes.TryGetValue(hex, out StrategicHex? strategic) && strategic.Role == HexRole.NeutralBorder))];
+        int startMonth = state.Settings.Bonuses.StartMonth;
+        ImmutableArray<WeatherState> tags = WeatherRules.TagsFor(map, unit.Origin.StrategicCell);
+        HashSet<HexCell> seen = [unit.Cell];
+        Queue<HexCell> queue = new([unit.Cell]);
+        while (queue.Count > 0)
+        {
+            HexCell current = queue.Dequeue();
+            foreach (HexCell next in usable.Where(hex => hex != current && !seen.Contains(hex) && HopAllowed(map, state, tags, current, hex, startMonth)))
+            {
+                seen.Add(next);
+                queue.Enqueue(next);
+            }
+        }
+
+        seen.Remove(unit.Cell);
+        return [.. seen];
+    }
+
     /// <summary>Tells whether one hop is within the ferry range at its destination.</summary>
     /// <remarks>
     /// <para>Purpose: Uses the measured grid distance, which must be from 1 to the range, and falls back to a range test where none is measured.</para>

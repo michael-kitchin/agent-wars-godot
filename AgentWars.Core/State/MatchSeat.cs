@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Memories;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Seats;
@@ -143,6 +144,15 @@ public sealed record MatchSeat(SeatId Id, SeatKind Kind, SideCode Code, HomeRegi
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public int? Place { get; init; }
+
+    /// <summary>What the seat's commander remembers between turns.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the notes, campaign, posture, operations and marks of a model-led seat with the seat, so one save file and one projection rule cover all of it.</para>
+    /// <para>When to use: Read it when a commander is consulted or a turn leaves notes behind. It never reaches a view.</para>
+    /// <para>Expected outcome: <see cref="CommanderMemory.Empty"/> for a seat that no model leads.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CommanderMemory Memory { get; init; } = CommanderMemory.Empty;
 
     /// <summary>Whether the seat is still in the match.</summary>
     /// <remarks>

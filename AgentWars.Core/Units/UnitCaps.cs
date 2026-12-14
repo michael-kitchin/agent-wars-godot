@@ -47,6 +47,22 @@ public sealed record UnitCaps(int Infantry, int Armor, int Naval, int Air, int M
         };
     }
 
+    /// <summary>Gives the factor of a game size.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>GAME_SIZE_MULTIPLIER</c>: small 1, medium 2 and large 3. The unit caps and the operation slots scale with it.</para>
+    /// <para>When to use: When a limit grows with the game size.</para>
+    /// <para>Expected outcome: 1, 2 or 3.</para>
+    /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a size.</para>
+    /// </remarks>
+    /// <param name="size">The game size.</param>
+    public static int Multiplier(GameSize size) => size switch
+    {
+        GameSize.Small => 1,
+        GameSize.Medium => 2,
+        GameSize.Large => 3,
+        _ => throw new ArgumentOutOfRangeException(nameof(size), size, "Not a game size."),
+    };
+
     /// <summary>Makes the caps for a match size.</summary>
     /// <remarks>
     /// <para>Purpose: Multiplies the baseline by 1, 2 or 3.</para>
@@ -58,13 +74,7 @@ public sealed record UnitCaps(int Infantry, int Armor, int Naval, int Air, int M
     public static UnitCaps ForSize(GameSize size)
     {
         GameLog.Trace("Looking up the unit caps of {0}", size);
-        int factor = size switch
-        {
-            GameSize.Small => 1,
-            GameSize.Medium => 2,
-            GameSize.Large => 3,
-            _ => throw new ArgumentOutOfRangeException(nameof(size), size, "Not a game size."),
-        };
+        int factor = Multiplier(size);
         return new UnitCaps(
             Baseline.Infantry * factor, Baseline.Armor * factor, Baseline.Naval * factor, Baseline.Air * factor, Baseline.Missile * factor);
     }

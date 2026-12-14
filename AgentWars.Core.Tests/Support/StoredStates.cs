@@ -199,6 +199,7 @@ public static class StoredStates
                 TurnEnds = index == 1 ? [land[2], land[3]] : [],
                 TurnsRemaining = index == 1 ? 2 : 0,
                 NextMove = index == 1 ? land[2] : null,
+                RouteSegments = index == 1 ? [[own[index].Cell, land[2]], [land[2], land[3]]] : index == 3 ? [[own[index].Cell, land[2], land[3]]] : [],
             });
         }
 
@@ -237,7 +238,9 @@ public static class StoredStates
             {
                 LastTurn = new TurnReport(new SeatId(3), new ProductionReport(new SeatId(3), ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []), 0, 0, 0, [], [], []),
             })
-            .WithSeat(new SeatId(5), seat => seat with { Doctrine = null });
+            .WithSeat(new SeatId(4), seat => seat with { Memory = StoredMemories.Rich(own, land) })
+            .WithSeat(new SeatId(6), seat => seat with { Memory = StoredMemories.Variant(own, land) })
+            .WithSeat(new SeatId(5), seat => seat with { Doctrine = null, Memory = StoredMemories.Minimal(land) });
     }
 
     /// <summary>Damages three cells, so that each kind of feature is kept by one cell and lost by another.</summary>

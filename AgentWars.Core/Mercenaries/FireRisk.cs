@@ -39,19 +39,69 @@ public static class FireRisk
         return !KnockedOut(map, state, own, neutral, null) && KnockedOut(map, state, own, neutral, hex);
     }
 
-    /// <summary>Tells whether the seat would be out after the takeover.</summary>
+    /// <summary>Tells whether dismissing a unit on a hex would knock the seat out, given the hexes Neutral stands in.</summary>
     /// <remarks>
-    /// <para>Purpose: Hexes that the seat controls without fortifications and that hold a Neutral unit, or the extra hex, go to Neutral. The seat is out when its home is lost or it has no city hex left.</para>
-    /// <para>When to use: By <see cref="WouldKnockOut"/>.</para>
-    /// <para>Expected outcome: True when the seat would be out.</para>
+    /// <para>Purpose: Ports <c>fireWouldKnockOut</c> for the briefing, which reads every Neutral unit of the match and not only the ones the seat can see.</para>
+    /// <para>When to use: By the Firing Risk table.</para>
+    /// <para>Expected outcome: True when the dismissal would be refused.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map being played.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="seat">The seat that dismisses.</param>
+    /// <param name="hex">The hex of the unit.</param>
+    /// <param name="neutral">The hexes that hold a Neutral unit.</param>
+    public static bool WouldKnockOut(GameMap map, MatchState state, SeatId seat, HexCell hex, IReadOnlySet<HexCell> neutral)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(neutral);
+        MatchSeat own = state.Seats.First(candidate => candidate.Id == seat);
+        return !KnockedOut(map, state, own, neutral, null) && KnockedOut(map, state, own, neutral, hex);
+    }
+
+    /// <summary>Measures how much of the home the seat has lost after the takeover.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>projectedHomeLoss</c> without an extra hex: the home hexes that other sides and Neutral hold, counting the hexes Neutral stands in.</para>
+    /// <para>When to use: By the Firing Risk paragraph.</para>
+    /// <para>Expected outcome: The loss figures.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The map being played.</param>
     /// <param name="state">The match.</param>
     /// <param name="own">The seat.</param>
-    /// <param name="neutral">The hexes that hold a Neutral unit the seat can see.</param>
+    /// <param name="neutral">The hexes that hold a Neutral unit.</param>
+    public static HomeLossProgress Progress(GameMap map, MatchState state, MatchSeat own, IReadOnlySet<HexCell> neutral)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(own);
+        ArgumentNullException.ThrowIfNull(neutral);
+        return HomeLoss.Loss(own.Home.Hexes, own.Id, ControlAfter(state, own, neutral, null), Original(map), map.Profile.HomeLossShare);
+    }
+
+    /// <summary>Reads the urban cell count that each hex had on the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: The home loss rule compares the city cells a seat still holds with the cells the map started with.</para>
+    /// <para>When to use: By <see cref="Progress"/> and by the knockout check, as the original-cell lookup of <c>HomeLoss.Loss</c>.</para>
+    /// <para>Expected outcome: A function that gives the hex's original urban cell count, or 0 for a cell that is not on the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map being played.</param>
+    private static Func<HexCell, int> Original(GameMap map) => cell => map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? hex.Infrastructure.UrbanCells : 0;
+
+    /// <summary>Works out who would control each hex after the takeover.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hexes that the seat holds without fortifications, and that hold a Neutral unit or are the extra hex, pass to Neutral. Every other hex keeps its holder.</para>
+    /// <para>When to use: By <see cref="Progress"/> and by the knockout check, before the home loss is measured.</para>
+    /// <para>Expected outcome: A new control map; the match's own control is not changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="own">The seat.</param>
+    /// <param name="neutral">The hexes that hold a Neutral unit.</param>
     /// <param name="extra">The hex of the unit being dismissed, or null.</param>
-    private static bool KnockedOut(GameMap map, MatchState state, MatchSeat own, HashSet<HexCell> neutral, HexCell? extra)
+    private static Dictionary<HexCell, Owner> ControlAfter(MatchState state, MatchSeat own, IReadOnlySet<HexCell> neutral, HexCell? extra)
     {
         Owner owner = Owner.Of(own.Id);
         Dictionary<HexCell, Owner> control = [];
@@ -61,8 +111,26 @@ public static class FireRisk
             control[cell] = takenOver ? Owner.Neutral : holder;
         }
 
-        int Original(HexCell cell) => map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? hex.Infrastructure.UrbanCells : 0;
-        bool homeLost = HomeLoss.Loss(own.Home.Hexes, own.Id, control, Original, map.Profile.HomeLossShare).HomeLost;
+        return control;
+    }
+
+    /// <summary>Tells whether the seat would be out after the takeover.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hexes that the seat controls without fortifications and that hold a Neutral unit, or the extra hex, go to Neutral. The seat is out when its home is lost or it has no city hex left.</para>
+    /// <para>When to use: By <see cref="WouldKnockOut(GameMap, MatchState, SeatId, HexCell)"/>.</para>
+    /// <para>Expected outcome: True when the seat would be out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map being played.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="own">The seat.</param>
+    /// <param name="neutral">The hexes that hold a Neutral unit.</param>
+    /// <param name="extra">The hex of the unit being dismissed, or null.</param>
+    private static bool KnockedOut(GameMap map, MatchState state, MatchSeat own, IReadOnlySet<HexCell> neutral, HexCell? extra)
+    {
+        Owner owner = Owner.Of(own.Id);
+        Dictionary<HexCell, Owner> control = ControlAfter(state, own, neutral, extra);
+        bool homeLost = HomeLoss.Loss(own.Home.Hexes, own.Id, control, Original(map), map.Profile.HomeLossShare).HomeLost;
         int cityHexes = control.Count(pair => pair.Value == owner && state.Infrastructure.GetValueOrDefault(pair.Key).UrbanCells > 0);
         return homeLost || cityHexes == 0;
     }
