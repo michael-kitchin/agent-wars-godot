@@ -67,7 +67,7 @@ public sealed partial class ConsultationReplayTests
             foreach (ExportedAiStep step in ExportedConsultations.Consultations(match))
             {
                 replayed++;
-                differences.AddRange(await ReplayAsync(name, map, start, names, step));
+                differences.AddRange(await ReplayAsync(name, map, start, names, step, new ReplayKind(ExportedAi.Text, false, AiComparison.AllTables)));
             }
         }
 
@@ -89,19 +89,21 @@ public sealed partial class ConsultationReplayTests
     /// <param name="start">The state at the start of the match.</param>
     /// <param name="names">The reference's seat names in the order of the seats.</param>
     /// <param name="step">The exported consultation step.</param>
-    private static async Task<List<string>> ReplayAsync(string name, GameMap map, MatchState start, string[] names, ExportedAiStep step)
+    /// <param name="kind">How the exported text is read, whether messages are on, and which tables are compared.</param>
+    internal static async Task<List<string>> ReplayAsync(string name, GameMap map, MatchState start, string[] names, ExportedAiStep step, ReplayKind kind)
     {
         int turn = step.Json.GetProperty("turn").GetInt32();
         string seatName = step.Json.GetProperty("seat").GetString() ?? string.Empty;
         string label = $"{name} turn {turn} {seatName}";
         MatchState state = AiStates.Build(map, start, names, step.Before);
         SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
-        string system = ExportedConsultations.SystemPrompt(step);
+        state = NumberedLikeTheReference(state, seat, seatName, step);
+        string system = kind.Text(step.Json.GetProperty("prompt")[0][1]);
         ImmutableArray<string> listed = ExportedPromptFacts.ListedTools(system);
         ToolFlags flags = ToolGroups.FlagsFor(listed);
         int promptLength = step.Json.GetProperty("prompt").GetArrayLength();
         ImmutableArray<string> groups = [.. step.Json.GetProperty("groups").EnumerateArray().Select(group => group.GetString() ?? string.Empty)];
-        var settings = new ConsultSettings(groups, step.Json.GetProperty("usePrecomputation").GetBoolean(), Messages: false);
+        var settings = new ConsultSettings(groups, step.Json.GetProperty("usePrecomputation").GetBoolean(), Messages: kind.Messages);
         var workspace = new ConsultWorkspace(map, ConsultPreparation.Prepare(map, state, seat, flags.OrdersEnabled), seat);
         ModelFacts facts = FactsOf(step, system, promptLength);
         ImmutableArray<JsonElement> exchanges = [.. step.Json.GetProperty("exchanges").EnumerateArray()];
@@ -115,7 +117,7 @@ public sealed partial class ConsultationReplayTests
                 return ChatResult.Failure("no more replies");
             }
 
-            CheckRequest(found, label, index, request, exchanges[index], step, facts, previousCount);
+            CheckRequest(found, label, index, request, (exchanges[index], step, kind.Text), facts, previousCount);
             previousCount = request.Messages.Length;
             return ChatResult.Success(CompletionOf(exchanges[index].GetProperty("reply")));
         });
@@ -129,10 +131,28 @@ public sealed partial class ConsultationReplayTests
         CompareAnswer(found, label, result, step.Json.GetProperty("answer"));
         if (result.Outcome is not null)
         {
-            found.AddRange(AiComparison.Differences(label, map, workspace.State, names, step.After, AiComparison.AllTables).Where(line => !line.Contains("fog_new_contacts", StringComparison.Ordinal) && !line.Contains("ai_combat", StringComparison.Ordinal)));
+            found.AddRange(AiComparison.Differences(label, map, workspace.State, names, step.After, kind.Tables).Where(line => !line.Contains("fog_new_contacts", StringComparison.Ordinal) && !line.Contains("ai_combat", StringComparison.Ordinal)));
         }
 
         return found;
+    }
+
+    /// <summary>Gives the seat's next hire order the number the reference's database gave it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference numbers hire orders across the whole match and the port numbers them for each seat, so a reply that cancels an order by its number meets a different order. The first number of a new order is taken from the stored result.</para>
+    /// <para>When to use: Before a consultation is replayed.</para>
+    /// <para>Expected outcome: The state with the seat's next hire number set, or the same state when the consultation placed no order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state before the consultation.</param>
+    /// <param name="seat">The seat that is consulted.</param>
+    /// <param name="seatName">The reference's name for the seat.</param>
+    /// <param name="step">The exported consultation step.</param>
+    private static MatchState NumberedLikeTheReference(MatchState state, SeatId seat, string seatName, ExportedAiStep step)
+    {
+        HashSet<int> before = [.. step.Before.Of("res_s_hire_orders").Select(row => row.GetProperty("id").GetInt32())];
+        int[] added = [.. step.After.Of("res_s_hire_orders").Where(row => row.GetProperty("player_id").GetString() == seatName).Select(row => row.GetProperty("id").GetInt32()).Where(id => !before.Contains(id))];
+        return added.Length == 0 ? state : state.WithSeat(seat, own => own with { NextHireNumber = added.Min() });
     }
 
     /// <summary>Builds the facts of the model from what the export recorded about it.</summary>
@@ -171,12 +191,12 @@ public sealed partial class ConsultationReplayTests
     /// <param name="label">Names the match, the turn and the seat.</param>
     /// <param name="index">The zero-based number of the call.</param>
     /// <param name="request">The request of the port.</param>
-    /// <param name="exchange">The exported exchange.</param>
-    /// <param name="step">The exported consultation step.</param>
+    /// <param name="source">The exported exchange, its consultation step and the reader of the exported text.</param>
     /// <param name="facts">The facts of the model.</param>
     /// <param name="previousCount">The number of messages in the previous request.</param>
-    private static void CheckRequest(List<string> found, string label, int index, ChatRequest request, JsonElement exchange, ExportedAiStep step, ModelFacts facts, int previousCount)
+    private static void CheckRequest(List<string> found, string label, int index, ChatRequest request, (JsonElement Exchange, ExportedAiStep Step, Func<JsonElement, string> Text) source, ModelFacts facts, int previousCount)
     {
+        (JsonElement exchange, ExportedAiStep step, Func<JsonElement, string> text) = source;
         string wantedChoice = exchange.GetProperty("toolChoice").ValueKind == JsonValueKind.Null ? "null" : exchange.GetProperty("toolChoice").GetString() ?? "null";
         string gotChoice = request.ToolChoice is { } choice ? choice.ToString().ToLowerInvariant() : "null";
         if (wantedChoice != gotChoice)
@@ -195,7 +215,7 @@ public sealed partial class ConsultationReplayTests
             found.Add($"{label} call {index}: response format {format}, wanted {exchange.GetProperty("hasFormat").GetBoolean()}");
         }
 
-        ImmutableArray<JsonNode> wanted = index == 0 ? PromptMessages(step) : [.. exchange.GetProperty("added").EnumerateArray().Select(MessageOf)];
+        ImmutableArray<JsonNode> wanted = index == 0 ? PromptMessages(step, text) : [.. exchange.GetProperty("added").EnumerateArray().Select(added => MessageOf(added, text))];
         int offset = index == 0 ? 0 : previousCount;
         if (request.Messages.Length != offset + wanted.Length)
         {
@@ -258,9 +278,10 @@ public sealed partial class ConsultationReplayTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="step">The exported consultation step.</param>
-    private static ImmutableArray<JsonNode> PromptMessages(ExportedAiStep step) =>
+    /// <param name="text">Reads the exported text.</param>
+    private static ImmutableArray<JsonNode> PromptMessages(ExportedAiStep step, Func<JsonElement, string> text) =>
     [
-        .. step.Json.GetProperty("prompt").EnumerateArray().Select(message => (JsonNode)new JsonObject { ["role"] = message[0].GetString(), ["content"] = ExportedAi.Text(message[1]) }),
+        .. step.Json.GetProperty("prompt").EnumerateArray().Select(message => (JsonNode)new JsonObject { ["role"] = message[0].GetString(), ["content"] = text(message[1]) }),
     ];
 
     /// <summary>Rebuilds one message that the export recorded as added to the conversation.</summary>
@@ -271,7 +292,8 @@ public sealed partial class ConsultationReplayTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="added">The exported message.</param>
-    private static JsonNode MessageOf(JsonElement added)
+    /// <param name="text">Reads the exported text.</param>
+    private static JsonObject MessageOf(JsonElement added, Func<JsonElement, string> text)
     {
         var record = new JsonObject();
         foreach (JsonProperty property in added.EnumerateObject())
@@ -279,7 +301,7 @@ public sealed partial class ConsultationReplayTests
             record[property.Name] = property.Name switch
             {
                 "content" when property.Value.ValueKind == JsonValueKind.Null => null,
-                "content" => JsonValue.Create(ExportedAi.Text(property.Value)),
+                "content" => JsonValue.Create(text(property.Value)),
                 _ => JsonNode.Parse(property.Value.GetRawText()),
             };
         }
@@ -295,7 +317,7 @@ public sealed partial class ConsultationReplayTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="reply">The exported reply.</param>
-    private static ChatCompletion CompletionOf(JsonElement reply)
+    internal static ChatCompletion CompletionOf(JsonElement reply)
     {
         ImmutableArray<ChatToolCall> calls = reply.TryGetProperty("tool_calls", out JsonElement list) && list.ValueKind == JsonValueKind.Array
             ? [.. list.EnumerateArray().Select(call => new ChatToolCall(call.GetProperty("id").GetString() ?? string.Empty, call.GetProperty("function").GetProperty("name").GetString() ?? string.Empty, call.GetProperty("function").GetProperty("arguments").GetString() ?? string.Empty))]
@@ -346,7 +368,7 @@ public sealed partial class ConsultationReplayTests
         string[] reasons = answer.TryGetProperty("dropReasons", out JsonElement rows) ? [.. rows.EnumerateArray().Select(row => row.GetString() ?? string.Empty)] : [];
         if (!outcome.DropReasons.SequenceEqual(reasons, StringComparer.Ordinal))
         {
-            found.Add($"{label}: the drop reasons differ, {outcome.DropReasons.Length} against {reasons.Length}");
+            found.Add($"{label}: the drop reasons differ, {outcome.DropReasons.Length} against {reasons.Length}: port-only [{string.Join(" | ", outcome.DropReasons.Except(reasons, StringComparer.Ordinal))}] reference-only [{string.Join(" | ", reasons.Except(outcome.DropReasons, StringComparer.Ordinal))}]");
         }
 
         if (answer.TryGetProperty("strategy", out JsonElement strategy) && outcome.Strategy != strategy.GetString())

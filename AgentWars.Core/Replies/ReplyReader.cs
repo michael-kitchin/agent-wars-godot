@@ -100,6 +100,8 @@ public static class ReplyReader
         string? target = CampaignTarget(envelope, context, other);
         Posture? posture = PostureOf(envelope, context, other);
         other.AddRange(holdDrops);
+        (ImmutableArray<ParsedAgreementDecision> decisions, ImmutableArray<string> decisionDrops) = context.AgreementDecisions && !context.Tactical ? AgreementDecisionRows.Read(envelope["agreementDecisions"], envelope.ContainsKey("agreementDecisions")) : ([], []);
+        other.AddRange(decisionDrops);
         return new ParsedReply
         {
             Strategy = JsValues.Text(envelope["strategy"]) is { } strategy ? ReplyJsonText.JsTrim(strategy) : string.Empty,
@@ -119,6 +121,7 @@ public static class ReplyReader
             Operations = operations,
             Posture = posture,
             HoldChoice = hold,
+            AgreementDecisions = decisions,
             OtherDrops = other.ToImmutable(),
         };
     }

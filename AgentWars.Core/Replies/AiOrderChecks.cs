@@ -117,6 +117,12 @@ internal static class AiOrderChecks
         }
 
         string? refusal = MoveRules.Check(map, probe, seat, new UnitMove(unit.Id, to));
+        if (string.Equals(refusal, MoveRules.NavalSeaportEgress, StringComparison.Ordinal))
+        {
+            // The reference's check for AI rows has one text for every ship that cannot reach the hex. Only the check for a human's order names the seaport.
+            refusal = MoveRules.NavalDestination;
+        }
+
         if (span is null)
         {
             // The reference measures with the straight grid distance only. When that has no answer, it accepts a destination its one-turn list holds, and refuses the rest.

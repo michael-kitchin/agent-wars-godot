@@ -63,6 +63,15 @@ public sealed record ParsedReply
     /// <summary>Gets what the reply asks for the held automatic fire list, or null for nothing.</summary>
     public HoldChoice? HoldChoice { get; init; }
 
+    /// <summary>The decisions about agreements that the reply names.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>agreementDecisions</c> of the reference.</para>
+    /// <para>When to use: Read when the reply's choices are applied.</para>
+    /// <para>Expected outcome: The usable decisions, which are empty while agreements are not in play.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<ParsedAgreementDecision> AgreementDecisions { get; init; } = [];
+
     /// <summary>Gets the reasons for the air strike, ferry, air drop, missile, operation, campaign target, posture and held fire fields, in the order the reference lists them.</summary>
     public ImmutableArray<string> OtherDrops { get; init; } = [];
 }

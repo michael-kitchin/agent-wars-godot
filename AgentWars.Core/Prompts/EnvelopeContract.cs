@@ -323,6 +323,7 @@ public static class EnvelopeContract
                 case "memoryUpdates": example["memoryUpdates"] = ExampleMemoryUpdates(); break;
                 case "productionOrders": example["productionOrders"] = ExampleProductionOrders(); break;
                 case "operations": example["operations"] = new JsonArray(); break;
+                case "agreementDecisions": example["agreementDecisions"] = new JsonArray(); break;
                 default: break;
             }
         }

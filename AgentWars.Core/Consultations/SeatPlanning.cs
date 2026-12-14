@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
@@ -120,6 +121,24 @@ public sealed record SeatPlanning
     /// </remarks>
     public required ImmutableArray<UnitId> Dismissed { get; init; }
 
+    /// <summary>The numbers of the messages that this consultation showed and marked as seen.</summary>
+    /// <remarks>
+    /// <para>Purpose: A consultation works on its own copy of the state, so only the marks it made are carried to the live state. Messages that were stored meanwhile stay as they are.</para>
+    /// <para>When to use: Read by <see cref="PutInto"/>.</para>
+    /// <para>Expected outcome: Empty when the consultation marked none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<int> SeenMessages { get; init; } = [];
+
+    /// <summary>The decisions about agreements that this consultation stored.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries only what the seat decided, by agreement number, so that an agreement closed or recorded meanwhile is not overwritten.</para>
+    /// <para>When to use: Read by <see cref="PutInto"/>.</para>
+    /// <para>Expected outcome: Empty when the seat decided nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<SideAgreement> Decisions { get; init; } = [];
+
     /// <summary>Takes the seat's part out of a consultation's workspace.</summary>
     /// <remarks>
     /// <para>Purpose: Reads what the consultation changed, as it stands now.</para>
@@ -165,6 +184,8 @@ public sealed record SeatPlanning
             ControlledHexes = controlled,
             Carriers = current.Units.Where(unit => unit.Owner == owner || dismissed.Contains(unit.Id)).ToImmutableSortedDictionary(unit => unit.Id, unit => unit.Carrier),
             Dismissed = dismissed,
+            SeenMessages = [.. current.Diplomacy.Messages.Where(message => message.IsSeen && start.Diplomacy.Messages.Any(before => before.Id == message.Id && !before.IsSeen)).Select(message => message.Id)],
+            Decisions = [.. current.Diplomacy.Agreements.Where(row => row.Seat == seat && row.DecisionTurn is not null && start.Diplomacy.Agreements.Any(before => before.Id == row.Id && (before.Decision != row.Decision || before.DecisionTurn != row.DecisionTurn || !string.Equals(before.DecisionReason, row.DecisionReason, StringComparison.Ordinal))))],
         };
     }
 
@@ -215,6 +236,34 @@ public sealed record SeatPlanning
             state = result.State;
         }
 
-        return state;
+        return PutDiplomacy(state);
+    }
+
+    /// <summary>Puts the marks and decisions of the consultation into the live state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Marks the shown messages as seen and stores each decision on an agreement that is still active, while agreements are still in play. Nothing else of the copy's diplomacy is put back.</para>
+    /// <para>When to use: By <see cref="PutInto"/>.</para>
+    /// <para>Expected outcome: The live state with the marks and the decisions that still hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="live">The live state.</param>
+    private MatchState PutDiplomacy(MatchState live)
+    {
+        MatchDiplomacy diplomacy = SeenMessages.IsDefaultOrEmpty ? live.Diplomacy : MessageRules.MarkSeen(live.Diplomacy, SeenMessages);
+        bool inPlay = DiplomacyGates.AgreementsEnabled(live, true);
+        foreach (SideAgreement decision in Decisions.IsDefaultOrEmpty ? [] : Decisions)
+        {
+            SideAgreement? row = AgreementRecords.Find(diplomacy, decision.Id);
+            bool counterpartActive = row is not null && live.Seats.FirstOrDefault(seat => seat.Id == row.Counterpart)?.IsActive == true;
+            if (!inPlay || row is null || row.Seat != Seat || AgreementRules.Standing(row.Status, row.EndTurn, live.TurnNumber, counterpartActive) != AgreementStanding.Active || decision.Decision is not { } kept)
+            {
+                GameLog.Info("The decision of {0} on agreement {1} was dropped", Seat, decision.Id);
+                continue;
+            }
+
+            diplomacy = AgreementRecords.SetDecision(diplomacy, decision.Id, kept, decision.DecisionReason ?? string.Empty, decision.DecisionTurn ?? live.TurnNumber).Diplomacy;
+        }
+
+        return live with { Diplomacy = diplomacy };
     }
 }

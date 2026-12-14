@@ -184,7 +184,7 @@ internal static class AiStates
     {
         string name = names[index];
         JsonElement row = tables.Of("seats").First(candidate => Text(candidate, "seat_id") == name);
-        ImmutableArray<HireOrder> hires = [.. tables.Of("res_s_hire_orders").Where(order => Text(order, "player_id") == name).Select((order, place) => HireOf(order, place + 1))];
+        ImmutableArray<HireOrder> hires = [.. tables.Of("res_s_hire_orders").Where(order => Text(order, "player_id") == name).Select(order => HireOf(order, Number(order, "id")))];
         SeatKnockout? knockout = row.GetProperty("out_turn").ValueKind == JsonValueKind.Number
             ? new SeatKnockout(
                 Number(row, "out_turn"),
@@ -195,7 +195,7 @@ internal static class AiStates
         {
             Credits = tables.Of("res_s_treasury").Where(credit => Text(credit, "player_id") == name).Select(credit => Number(credit, "credits")).FirstOrDefault(),
             HireOrders = hires,
-            NextHireNumber = hires.Length + 1,
+            NextHireNumber = hires.Select(order => order.Number).DefaultIfEmpty(0).Max() + 1,
             Knockout = knockout,
             Place = row.GetProperty("place").ValueKind == JsonValueKind.Number ? Number(row, "place") : null,
             Doctrine = OptionalText(row, "doctrine") is { } doctrine ? new SeatDoctrine(StoredText.ParseDoctrineChoice(Text(row, "doctrine_choice")), StoredText.ParseDoctrine(doctrine)) : null,
@@ -253,13 +253,13 @@ internal static class AiStates
 
     /// <summary>Builds one hire order.</summary>
     /// <remarks>
-    /// <para>Purpose: Hire orders are numbered for each seat in the order the reference stored them.</para>
+    /// <para>Purpose: Hire orders keep the numbers the reference's database gave them, so that a reply which cancels an order by its number meets the same answer.</para>
     /// <para>When to use: For every row of the hire table.</para>
     /// <para>Expected outcome: The order.</para>
     /// <para>Exceptions: <see cref="InvalidDataException"/> for a row that cannot be read.</para>
     /// </remarks>
     /// <param name="row">The row.</param>
-    /// <param name="number">The order's number for its seat.</param>
+    /// <param name="number">The order's number.</param>
     private static HireOrder HireOf(JsonElement row, int number) => new(
         number,
         StoredText.ParseHireKind(Text(row, "kind")),

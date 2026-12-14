@@ -8,6 +8,7 @@ using AgentWars.Core.Briefings.Operations;
 using AgentWars.Core.Briefings.Orders;
 using AgentWars.Core.Campaigns;
 using AgentWars.Core.CommanderTools;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Logging;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
@@ -50,9 +51,10 @@ public static class ConsultPrompt
         CampaignPlan? plan = flags.OrdersEnabled ? CampaignObjectiveFlow.PlanFor(view) : null;
         BriefingText briefing = BriefingFormatter.Format(workspace, flags, plan, tools.Contains("get_map"));
         string system = SystemPrompt.Build(new SystemPromptInput(view, tools, settings.StructuredOutputs, true, settings.Messages));
-        string situation = HeadingText.WrapLongProseLines(Situation(workspace, flags, plan, briefing, settings.Messages));
+        OrdersSideSections.Result sides = OrdersSideSections.Build(view, settings.Messages);
+        string situation = HeadingText.WrapLongProseLines(Situation(workspace, flags, plan, briefing, sides.Text));
         ImmutableArray<string> users = settings.JoinSituation ? [$"{SituationLeadIn}\n{situation}"] : [SituationLeadIn, situation];
-        return new ConsultMessages(system, users, tools, flags);
+        return new ConsultMessages(system, users, tools, flags) { ShownMessageIds = sides.ShownMessageIds, AgreementDecisions = DiplomacyGates.AgreementsEnabled(view.State, settings.Messages) };
     }
 
     /// <summary>Writes the situation message.</summary>
@@ -66,8 +68,8 @@ public static class ConsultPrompt
     /// <param name="flags">The tool groups of the consultation.</param>
     /// <param name="plan">The campaign plan, or null.</param>
     /// <param name="briefing">The briefing.</param>
-    /// <param name="messages">Whether the talk stage is on, which decides how the other sides are shown</param>
-    private static string Situation(ConsultWorkspace workspace, ToolFlags flags, CampaignPlan? plan, BriefingText briefing, bool messages)
+    /// <param name="sides">The text of the sections about the other sides, or null</param>
+    private static string Situation(ConsultWorkspace workspace, ToolFlags flags, CampaignPlan? plan, BriefingText briefing, string? sides)
     {
         CommanderView view = workspace.View;
         MatchState state = view.State;
@@ -89,7 +91,7 @@ public static class ConsultPrompt
         });
         string[] blocks =
         [
-            Under(OrdersSideSections.Build(view, messages).Text ?? string.Empty),
+            Under(sides ?? string.Empty),
             Under(ScenarioProgressSection.Build(view)),
             Under(AirOperationsSection.Build(view)),
             Under(MissileForcesSection.Build(view)),
