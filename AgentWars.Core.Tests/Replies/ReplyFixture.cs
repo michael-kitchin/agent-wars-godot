@@ -18,6 +18,14 @@ namespace AgentWars.Core.Tests.Replies;
 /// </remarks>
 internal sealed class ReplyFixture
 {
+    /// <summary>Picks the units and hexes the tests use from the view of a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Create builds the fixture through it so every test starts from the same two hexes.</para>
+    /// <para>When to use: Only from Create.</para>
+    /// <para>Expected outcome: A fixture that holds the view, its hex codes, one unit of the seat, a visible unit in another hex, and the codes of the two hexes.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the view has no unit of its seat or no unit in a second hex.</para>
+    /// </remarks>
+    /// <param name="view">The first seat's view of the opening.</param>
     private ReplyFixture(CommanderView view)
     {
         View = view;

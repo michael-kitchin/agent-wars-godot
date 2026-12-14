@@ -198,15 +198,43 @@ public sealed partial class OperationOptionsTests
         return string.Join(' ', cells[0], cells[1], cells[2], units, carriers, turns, risk.Groups[1].Value, risk.Groups[2].Value, risk.Groups[4].Success ? risk.Groups[4].Value : "0", impact.Groups[1].Value, impact.Groups[2].Success ? "home" : "away");
     }
 
+    /// <summary>Matches the impact cell of the options table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads the city cells and whether the objective lies in an enemy home.</para>
+    /// <para>When to use: Used when a table row is turned into text for comparison.</para>
+    /// <para>Expected outcome: Group 1 is the city count and group 2 is set for an enemy home.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [GeneratedRegex(@"^(\d+) city cells?(, in an enemy home region)?$")]
     private static partial Regex ImpactCell();
 
+    /// <summary>Matches the risk cell of the options table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads the enemies near the objective, the reinforcements and the fortified cells.</para>
+    /// <para>When to use: Used when a table row is turned into text for comparison.</para>
+    /// <para>Expected outcome: Group 1 is the nearby enemies, group 2 the reinforcements, group 3 the turns, and group 4 the optional fortified cells.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [GeneratedRegex(@"^(\d+) enemy units? within 2 hexes; (\d+) more can reach it in (\d+) turns?(?:; (\d+) fortified cells?)?$")]
     private static partial Regex RiskCell();
 
+    /// <summary>Matches the cost cell of a land row.</summary>
+    /// <remarks>
+    /// <para>Purpose: A land operation lists the campaign units and their march time.</para>
+    /// <para>When to use: Used for land rows.</para>
+    /// <para>Expected outcome: Group 1 is the number of turns.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [GeneratedRegex(@"^your campaign units, about (\d+) turns' march$")]
     private static partial Regex MarchCell();
 
+    /// <summary>Matches the cost cell of a sea or air row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads the ground units, the ships or air units, and the turns.</para>
+    /// <para>When to use: Used for sea and air rows.</para>
+    /// <para>Expected outcome: Groups 1 and 2 are the counts when the cell has them, and group 3 is the turns.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [GeneratedRegex(@"^(?:(\d+) of \d+ ground units?|1 ground unit), (?:(\d+) of \d+ (?:ships?|air units?)|1 (?:ship|air unit)), about (\d+) turns?$")]
     private static partial Regex CostCell();
 }

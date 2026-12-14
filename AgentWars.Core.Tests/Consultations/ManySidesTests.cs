@@ -23,14 +23,38 @@ namespace AgentWars.Core.Tests.Consultations;
 /// </remarks>
 public sealed class ManySidesTests
 {
+    /// <summary>The lineups of seats that the theories run on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Covers three, five and six sides with a mix of human and AI seats.</para>
+    /// <para>When to use: As the member data of the theories.</para>
+    /// <para>Expected outcome: The lineups HHA, HAAHA and HAHAAH, where H is a human seat and A an AI seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static TheoryData<string> Lineups => new() { "HHA", "HAAHA", "HAHAAH" };
 
+    /// <summary>Starts a small last-side-standing match on the map with a seat for each letter.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the theories a crowded match in which several seats are hidden from each other.</para>
+    /// <para>When to use: By each theory.</para>
+    /// <para>Expected outcome: The opening state with those seats, made from seed 7.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="kinds">One letter for each seat, H for a human and A for an AI.</param>
     private static MatchState Start(GameMap map, string kinds)
     {
         var settings = new MatchSettings(GameSize.Small, new VictorySettings(VictoryRule.LastSideStanding, null), true);
         return MatchSetup.Create(map, new NewMatchRequest(settings, [.. kinds.Select(letter => new SeatRequest(letter == 'H' ? SeatKind.Human : SeatKind.Ai))], 7), new SeededRandomSources());
     }
 
+    /// <summary>Builds the prompt for every seat and checks that it does not name a unit that the seat cannot see.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards fog of war in the prompt: a model must not learn of a hidden unit from the text.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: Every seat has a system message and user text, and no unit that the seat cannot see appears by its id in the user text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kinds">The lineup of the seats.</param>
     [Theory]
     [MemberData(nameof(Lineups))]
     public void APromptIsBuiltForEverySeatAndNamesNoHiddenUnit(string kinds)
@@ -54,6 +78,14 @@ public sealed class ManySidesTests
         }
     }
 
+    /// <summary>Asks the assess_unit tool about hidden units and about a unit that does not exist.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that a tool does not tell a seat whether an unseen unit exists.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: At least one hidden unit is asked about, and for each the answer equals the answer for the missing unit once the id is replaced in both.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kinds">The lineup of the seats.</param>
     [Theory]
     [MemberData(nameof(Lineups))]
     public void AToolAnswersAboutAHiddenUnitAsAboutOneThatDoesNotExist(string kinds)

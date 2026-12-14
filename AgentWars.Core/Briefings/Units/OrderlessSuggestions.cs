@@ -32,6 +32,13 @@ public readonly record struct OrderlessSuggestion(bool March, HexCell Destinatio
 /// </remarks>
 public static class OrderlessSuggestions
 {
+    /// <summary>The most water a hex may have for a blind march by land.</summary>
+    /// <remarks>
+    /// <para>Purpose: Uses the same water share that the map loader allows for a land hex, so a suggested march never ends on a mostly watery hex.</para>
+    /// <para>When to use: By <see cref="Passable"/> when it checks a hex for a land unit.</para>
+    /// <para>Expected outcome: The loader's maximum water percent of a land hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const double LandWaterLimit = GameMapLoader.LandMaxWaterPercent;
 
     /// <summary>Builds the orderless action sets for a briefing.</summary>

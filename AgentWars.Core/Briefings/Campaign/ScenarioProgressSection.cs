@@ -20,10 +20,43 @@ namespace AgentWars.Core.Briefings.Campaign;
 /// </remarks>
 public static class ScenarioProgressSection
 {
+    /// <summary>A hex that holds city cells, with how many.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries the two facts the listings and the standings need about a city hex a side holds.</para>
+    /// <para>When to use: Inside this class while building the knockout lines.</para>
+    /// <para>Expected outcome: One city hex with its urban cell count.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Cell">The hex.</param>
+    /// <param name="UrbanCells">The urban cells the hex holds now.</param>
     private sealed record CityHex(HexCell Cell, int UrbanCells);
 
+    /// <summary>One side's standing in the knockout and standings lines.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gathers what the own, enemy and standings lines each need about a side, so each is worked out once.</para>
+    /// <para>When to use: Inside this class, made by the row builder of <c>KnockoutLines</c>.</para>
+    /// <para>Expected outcome: One side with its city hexes, biggest first, and its home loss progress.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Seat">The side's seat.</param>
+    /// <param name="Name">The name of its home, trimmed.</param>
+    /// <param name="CityHexes">The hexes with city cells that it controls.</param>
+    /// <param name="Loss">How far it is from losing its home.</param>
+    /// <param name="ViewerHeldUrbanCells">The city cells of its home that the viewing seat holds, or 0 for the viewer's own side.</param>
     private sealed record SideStatus(MatchSeat Seat, string Name, ImmutableArray<CityHex> CityHexes, HomeLossProgress Loss, int ViewerHeldUrbanCells);
 
+    /// <summary>One row of the standings table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pairs a side's place with its name, code and city hex count, and marks the viewer's own side.</para>
+    /// <para>When to use: Inside this class, by <c>Standings</c> and <c>Ending</c>.</para>
+    /// <para>Expected outcome: One side with its place and city hex count.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Place">Its place, with ties sharing a place.</param>
+    /// <param name="Name">The name of its home.</param>
+    /// <param name="Code">Its seat code.</param>
+    /// <param name="Count">The city hexes it controls.</param>
+    /// <param name="Own">Whether it is the viewing seat's own side.</param>
     private sealed record Ranked(int Place, string Name, string Code, int Count, bool Own);
 
     /// <summary>Builds the section.</summary>
@@ -61,17 +94,58 @@ public static class ScenarioProgressSection
         return $"{HeadingText.TopLevel(SectionHeadings.ScenarioProgress)}\n\n{string.Join('\n', lines)}";
     }
 
+    /// <summary>Writes one control bullet.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives every progress bullet the same shape: a label, a count, a total and a percentage.</para>
+    /// <para>When to use: By Build and RegionLine.</para>
+    /// <para>Expected outcome: Text such as "- Explored: 10 of 40 land hexes (25%)".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="label">The bullet label.</param>
+    /// <param name="controlled">The count the seat has.</param>
+    /// <param name="total">The total it is counted against.</param>
+    /// <param name="subject">What is counted, such as "hexes".</param>
     private static string ControlLine(string label, int controlled, int total, string subject) =>
         string.Create(CultureInfo.InvariantCulture, $"- {label}: {controlled} of {total} {subject} ({Percent(controlled, total)}%)");
 
+    /// <summary>Turns a count into a percentage text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rounds the way the reference does and avoids dividing by zero.</para>
+    /// <para>When to use: By ControlLine.</para>
+    /// <para>Expected outcome: The rounded percentage, or "0" when the total is not positive.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="numerator">The count.</param>
+    /// <param name="total">The total.</param>
     private static string Percent(int numerator, int total) => total <= 0 ? "0" : ReferenceNumbers.ToText(ReferenceNumbers.Round((double)numerator / total * 100));
 
+    /// <summary>Writes how much of a home region a side controls.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows the seat's hold on its own home and on each enemy home, so it can see how far a knockout is.</para>
+    /// <para>When to use: By Build, once for the seat's home and once for each active enemy's.</para>
+    /// <para>Expected outcome: A control bullet counted over the distinct hexes of the region.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="label">The bullet label.</param>
+    /// <param name="hexes">The hexes of the home region.</param>
+    /// <param name="owner">The side whose control is counted.</param>
+    /// <param name="state">The match state.</param>
     private static string RegionLine(string label, ImmutableArray<HexCell> hexes, Owner owner, MatchState state)
     {
         HexCell[] unique = [.. hexes.Distinct()];
         return ControlLine(label, unique.Count(cell => state.Control.GetValueOrDefault(cell) == owner && state.Control.ContainsKey(cell)), unique.Length, "hexes");
     }
 
+    /// <summary>Builds the knockout and standings lines for the seat and its enemies.</summary>
+    /// <remarks>
+    /// <para>Purpose: Works out for each side the city hexes it holds and how much of its home the others hold, then writes the lines and the standings table.</para>
+    /// <para>When to use: By Build when the seat is still active.</para>
+    /// <para>Expected outcome: The lines for the seat, then for each enemy, then the Standings heading and table.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="ownSeat">The seat that reads the briefing.</param>
+    /// <param name="enemies">The other active seats.</param>
     private static List<string> KnockoutLines(CommanderView view, MatchSeat ownSeat, MatchSeat[] enemies)
     {
         MatchState state = view.State;
@@ -96,6 +170,15 @@ public static class ScenarioProgressSection
         return lines;
     }
 
+    /// <summary>Writes the lines about the reader's own side.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the seat how many city hexes it holds, how much of its home others hold and what knocks it out, and lists its city hexes when few are left.</para>
+    /// <para>When to use: By KnockoutLines.</para>
+    /// <para>Expected outcome: The summary line, plus a city hex listing when the seat is near a knockout.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="row">The seat's own status.</param>
     private static IEnumerable<string> OwnLines(CommanderView view, SideStatus row)
     {
         HomeLossProgress loss = row.Loss;
@@ -109,6 +192,15 @@ public static class ScenarioProgressSection
         }
     }
 
+    /// <summary>Writes the lines about one enemy side.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the seat how close an enemy is to a knockout and which of its city hexes the seat knows of.</para>
+    /// <para>When to use: By KnockoutLines, once for each active enemy.</para>
+    /// <para>Expected outcome: The summary line and, when the enemy is near a knockout, a line that lists its known city hexes or says they are unexplored.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view, which decides what is explored.</param>
+    /// <param name="row">The enemy's status.</param>
     private static IEnumerable<string> EnemyLines(CommanderView view, SideStatus row)
     {
         HomeLossProgress loss = row.Loss;
@@ -136,13 +228,48 @@ public static class ScenarioProgressSection
         }
     }
 
+    /// <summary>Tells whether a side holds few enough city hexes to list them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Limits the city hex listings to sides close to losing their last city hex.</para>
+    /// <para>When to use: By OwnLines and EnemyLines.</para>
+    /// <para>Expected outcome: True when the side holds at least one city hex and no more than the near-knockout maximum.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The side's status.</param>
     private static bool IsNearKnockout(SideStatus row) => row.CityHexes.Length >= 1 && row.CityHexes.Length <= CityHexes.NearKnockoutMax;
 
+    /// <summary>Writes a city hex count with the right noun.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the summary lines grammatical for none, one and many.</para>
+    /// <para>When to use: By OwnLines and EnemyLines.</para>
+    /// <para>Expected outcome: "no city hexes", "1 city hex" or "N city hexes".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="count">The number of city hexes.</param>
     private static string CityHexPhrase(int count) => count == 0 ? "no city hexes" : count == 1 ? "1 city hex" : string.Create(CultureInfo.InvariantCulture, $"{count} city hexes");
 
+    /// <summary>Lists city hexes with their urban cells.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the hexes by code so the reader can find them on the map.</para>
+    /// <para>When to use: By OwnLines and EnemyLines.</para>
+    /// <para>Expected outcome: A comma separated list such as "831f (3 urban cells)".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view, which supplies hex codes.</param>
+    /// <param name="hexes">The city hexes to list.</param>
     private static string Listing(CommanderView view, ImmutableArray<CityHex> hexes) =>
         string.Join(", ", hexes.Select(hex => string.Create(CultureInfo.InvariantCulture, $"{view.Codes.Code(hex.Cell)} ({hex.UrbanCells} urban {(hex.UrbanCells == 1 ? "cell" : "cells")})")));
 
+    /// <summary>Writes the standings table and what the turn limit means for it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ranks all sides by city hexes held, as the most-city-hexes victory rule does, and tells the seat where it stands.</para>
+    /// <para>When to use: By KnockoutLines.</para>
+    /// <para>Expected outcome: A table of place, side, code and city hexes, the seat's place with any tie, and the ending sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="own">The seat's status.</param>
+    /// <param name="enemies">The enemies' statuses.</param>
     private static string Standings(CommanderView view, SideStatus own, List<SideStatus> enemies)
     {
         List<SideStatus> rows = [own, .. enemies];
@@ -164,6 +291,16 @@ public static class ScenarioProgressSection
         return string.Join("\n\n", string.Join('\n', table), placeText, Ending(sides, view.State.Settings.Victory, view.State.TurnNumber));
     }
 
+    /// <summary>Explains how the match ends and who would win now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the seat whether a turn limit decides the match and, if so, who leads.</para>
+    /// <para>When to use: By Standings.</para>
+    /// <para>Expected outcome: A sentence saying there is no turn limit, or the turn, the limit and the current winner or the tie for first place.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="sides">The ranked sides.</param>
+    /// <param name="victory">The victory settings.</param>
+    /// <param name="turn">The current turn.</param>
     private static string Ending(List<Ranked> sides, VictorySettings victory, int turn)
     {
         if (victory.Rule != VictoryRule.MostCityHexesAtTurnLimit || victory.TurnLimit is not { } limit)

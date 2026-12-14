@@ -102,9 +102,9 @@ public sealed record SeatPlanning
     /// </remarks>
     public required ImmutableSortedSet<HexCell> ControlledHexes { get; init; }
 
-    /// <summary>The carrier of each of the seat's units.</summary>
+    /// <summary>The carrier of each of the seat's units, and of each mercenary it dismissed.</summary>
     /// <remarks>
-    /// <para>Purpose: Embarking and unloading change them.</para>
+    /// <para>Purpose: Embarking and unloading change them. A reply can take a mercenary off its ship and then dismiss it, and the live state refuses to dismiss one that is still aboard.</para>
     /// <para>When to use: Put back for the units the seat still owns.</para>
     /// <para>Expected outcome: Null for a unit that rides on no carrier.</para>
     /// <para>Exceptions: None.</para>
@@ -151,6 +151,7 @@ public sealed record SeatPlanning
         Owner owner = Owner.Of(seat);
         MatchSeat own = current.Seats.First(candidate => candidate.Id == seat);
         ImmutableSortedSet<HexCell> controlled = [.. current.Control.Where(pair => pair.Value == owner).Select(pair => pair.Key)];
+        ImmutableArray<UnitId> dismissed = [.. start.Units.Where(unit => unit.Owner == owner && unit.IsMercenary && current.Units.Any(now => now.Id == unit.Id && now.Owner.Seat is null)).Select(unit => unit.Id)];
         return new SeatPlanning
         {
             Seat = seat,
@@ -162,8 +163,8 @@ public sealed record SeatPlanning
             StandingOrders = current.StandingOrders.Where(pair => pair.Value.Owner == owner).ToImmutableSortedDictionary(pair => pair.Key, pair => pair.Value),
             Production = current.Production.Where(pair => controlled.Contains(pair.Key)).ToImmutableSortedDictionary(pair => pair.Key, pair => pair.Value),
             ControlledHexes = controlled,
-            Carriers = current.Units.Where(unit => unit.Owner == owner).ToImmutableSortedDictionary(unit => unit.Id, unit => unit.Carrier),
-            Dismissed = [.. start.Units.Where(unit => unit.Owner == owner && unit.IsMercenary && current.Units.Any(now => now.Id == unit.Id && now.Owner.Seat is null)).Select(unit => unit.Id)],
+            Carriers = current.Units.Where(unit => unit.Owner == owner || dismissed.Contains(unit.Id)).ToImmutableSortedDictionary(unit => unit.Id, unit => unit.Carrier),
+            Dismissed = dismissed,
         };
     }
 

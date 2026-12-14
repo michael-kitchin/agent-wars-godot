@@ -60,6 +60,16 @@ public static class SealiftSection
         return string.Join('\n', [HeadingText.TopLevel(SectionHeadings.NavalTransportStatus), string.Empty, .. MarkdownTables.Lines(headers, rows, ["—", "—", "—", "—", "—", "—", "—"])]);
     }
 
+    /// <summary>Finds the closest hex where units may board a ship.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows the commander where a ship can pick up units, using the shortest hop count that the unit assessment tool measures from the ship's hex.</para>
+    /// <para>When to use: By <see cref="Build"/> once for each ship, with the hexes the seat may board from.</para>
+    /// <para>Expected outcome: The hex name with its hex distance, or a dash when no hex may be boarded or none can be reached.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="from">The ship's hex.</param>
+    /// <param name="boardable">The hexes where the seat may board.</param>
     private static string NearestEmbark(CommanderView view, HexCell from, List<HexCell> boardable)
     {
         if (boardable.Count == 0)

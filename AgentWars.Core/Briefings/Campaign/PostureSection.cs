@@ -72,8 +72,25 @@ public static class PostureSection
         };
     }
 
+    /// <summary>Writes a share as a rounded percentage.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rounds the way the reference does when it prints the lift share of a posture.</para>
+    /// <para>When to use: By EffectLine for the maritime lift share.</para>
+    /// <para>Expected outcome: Text such as "50%".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="share">The share as a fraction of one.</param>
     private static string Percent(double share) => string.Create(CultureInfo.InvariantCulture, $"{ReferenceNumbers.Round(share * 100)}%");
 
+    /// <summary>Writes the posture bullet of the section.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the seat which posture is in force, since which turn, and whether it may change it now or from a later turn.</para>
+    /// <para>When to use: By the section builder when a posture is on record.</para>
+    /// <para>Expected outcome: The bullet text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="stored">The posture on record.</param>
+    /// <param name="turnNumber">The current turn.</param>
     private static string Status(StoredPosture stored, int turnNumber)
     {
         int? next = HoldUntilTurn(stored, turnNumber);

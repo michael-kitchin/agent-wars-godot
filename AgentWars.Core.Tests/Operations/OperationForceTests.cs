@@ -17,14 +17,52 @@ namespace AgentWars.Core.Tests.Operations;
 /// </remarks>
 public sealed class OperationForceTests
 {
+    /// <summary>The side that owns the made-up units.</summary>
+    /// <remarks>
+    /// <para>Purpose: Unit ids need a side.</para>
+    /// <para>When to use: Used by <see cref="Unit"/>, <see cref="Ship"/> and <see cref="Plane"/>.</para>
+    /// <para>Expected outcome: The first AI side.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SideCode Side = new(SeatKind.Ai, 1);
 
+    /// <summary>A hex that the cases place everything on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The force rules do not depend on where units stand.</para>
+    /// <para>When to use: Used for every unit and operation hex.</para>
+    /// <para>Expected outcome: One fixed hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly HexCell Anywhere = HexCell.Parse("831fa5fffffffff");
 
+    /// <summary>Makes an infantry id.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the cases short.</para>
+    /// <para>When to use: Called when a case names a ground unit.</para>
+    /// <para>Expected outcome: The infantry of the side with that number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="number">The unit's number.</param>
     private static UnitId Unit(int number) => new(Side, UnitType.Infantry, number);
 
+    /// <summary>Makes a ship id.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the cases short.</para>
+    /// <para>When to use: Called when a case names a carrier ship.</para>
+    /// <para>Expected outcome: The naval unit of the side with that number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="number">The ship's number.</param>
     private static UnitId Ship(int number) => new(Side, UnitType.Naval, number);
 
+    /// <summary>Makes an aircraft id.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the cases short.</para>
+    /// <para>When to use: Called when a case names an air carrier.</para>
+    /// <para>Expected outcome: The air unit of the side with that number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="number">The aircraft's number.</param>
     private static UnitId Plane(int number) => new(Side, UnitType.Air, number);
 
     /// <summary>Force ids collect the ground units and carriers of sea and air operations.</summary>
@@ -79,8 +117,27 @@ public sealed class OperationForceTests
         Assert.Null(OperationForce.CargoOf(operations, Placed(Unit(5)) with { Carrier = Plane(1) }));
     }
 
+    /// <summary>Makes a match unit of the first seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lookup reads a unit's carrier, so it needs a whole unit.</para>
+    /// <para>When to use: Called by the lookup case, which sets the carrier with a <c>with</c> expression.</para>
+    /// <para>Expected outcome: A unit of seat 1 on the common hex with no carrier.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="id">The unit's id.</param>
     private static MatchUnit Placed(UnitId id) => new(id, Owner.Of(new SeatId(1)), Anywhere, new UnitOrigin(Anywhere, null, TerrainKind.Plains, false), 1);
 
+    /// <summary>Makes an operation in its muster phase.</summary>
+    /// <remarks>
+    /// <para>Purpose: The force rules read the units and carriers of an operation and nothing else.</para>
+    /// <para>When to use: Called to build the operations of each case.</para>
+    /// <para>Expected outcome: An engine operation launched on turn 1 with the given units and carriers.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="id">The operation's id.</param>
+    /// <param name="method">Sea or air.</param>
+    /// <param name="units">The ground units.</param>
+    /// <param name="carriers">The carriers.</param>
     private static Operation Make(string id, OperationMethod method, ImmutableArray<UnitId> units, ImmutableArray<UnitId> carriers) => new()
     {
         Id = id,

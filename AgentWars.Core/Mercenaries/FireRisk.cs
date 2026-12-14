@@ -80,8 +80,27 @@ public static class FireRisk
         return HomeLoss.Loss(own.Home.Hexes, own.Id, ControlAfter(state, own, neutral, null), Original(map), map.Profile.HomeLossShare);
     }
 
+    /// <summary>Reads the urban cell count that each hex had on the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: The home loss rule compares the city cells a seat still holds with the cells the map started with.</para>
+    /// <para>When to use: By <see cref="Progress"/> and by the knockout check, as the original-cell lookup of <c>HomeLoss.Loss</c>.</para>
+    /// <para>Expected outcome: A function that gives the hex's original urban cell count, or 0 for a cell that is not on the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map being played.</param>
     private static Func<HexCell, int> Original(GameMap map) => cell => map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? hex.Infrastructure.UrbanCells : 0;
 
+    /// <summary>Works out who would control each hex after the takeover.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hexes that the seat holds without fortifications, and that hold a Neutral unit or are the extra hex, pass to Neutral. Every other hex keeps its holder.</para>
+    /// <para>When to use: By <see cref="Progress"/> and by the knockout check, before the home loss is measured.</para>
+    /// <para>Expected outcome: A new control map; the match's own control is not changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="own">The seat.</param>
+    /// <param name="neutral">The hexes that hold a Neutral unit.</param>
+    /// <param name="extra">The hex of the unit being dismissed, or null.</param>
     private static Dictionary<HexCell, Owner> ControlAfter(MatchState state, MatchSeat own, IReadOnlySet<HexCell> neutral, HexCell? extra)
     {
         Owner owner = Owner.Of(own.Id);

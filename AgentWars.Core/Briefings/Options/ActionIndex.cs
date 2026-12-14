@@ -42,8 +42,27 @@ public readonly record struct IndexedUnit(UnitId Id, UnitType Type);
 /// </remarks>
 public sealed class ActionIndex
 {
+    /// <summary>The infrastructure counts of the hexes that have any.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps only hexes with urban cells, seaports, airports or fortified cells, so a lookup that misses means all counts are zero.</para>
+    /// <para>When to use: Read by <see cref="Infra"/> only.</para>
+    /// <para>Expected outcome: Filled once by <see cref="For"/> and never changed afterward.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Dictionary<HexCell, InfraCounts> _infra;
 
+    /// <summary>Stores the lookups that <see cref="For"/> has built.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps construction in one place, <see cref="For"/>, so the index is always filled from a view and never half built.</para>
+    /// <para>When to use: Only by <see cref="For"/>.</para>
+    /// <para>Expected outcome: An index that holds the view, the lookups and the set of every hex of the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The view that the lookups were built from.</param>
+    /// <param name="infra">The infrastructure counts of the hexes that have any.</param>
+    /// <param name="control">The controller of each hex as the seat knows it.</param>
+    /// <param name="enemies">The units of other owners that the seat sees, by hex.</param>
+    /// <param name="friends">The seat's own units, by hex.</param>
     private ActionIndex(CommanderView view, Dictionary<HexCell, InfraCounts> infra, Dictionary<HexCell, Owner?> control, Dictionary<HexCell, List<IndexedUnit>> enemies, Dictionary<HexCell, List<IndexedUnit>> friends)
     {
         View = view;

@@ -18,10 +18,33 @@ public static class AttentionFlags
     /// <summary>The bullets of the first kinds that fit with the two reserved ones.</summary>
     private const int BulletLimit = 5;
 
+    /// <summary>The rank of the armed-units bullet.</summary>
+    /// <remarks>
+    /// <para>Purpose: Threat and warning candidates rank below 4, so the armed-units bullet sorts after them and can be reserved a place.</para>
+    /// <para>When to use: By <see cref="Build"/> when it ranks candidates, picks the reserved bullets and cuts the threat bullets.</para>
+    /// <para>Expected outcome: The number 4.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int ArmedRank = 4;
 
+    /// <summary>The rank of the mission bullet.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sorts the bullet about orderless units that can take a mission after the armed-units bullet.</para>
+    /// <para>When to use: By <see cref="Build"/> when it ranks candidates and picks the reserved bullets.</para>
+    /// <para>Expected outcome: The number 5.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int MissionRank = 5;
 
+    /// <summary>One bullet that may be shown, with its rank.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets <see cref="Build"/> sort the bullets by rank and then by text before it cuts them to the limit.</para>
+    /// <para>When to use: Made for each threat, the armed-units bullet and the mission bullet.</para>
+    /// <para>Expected outcome: An immutable value. A lower rank sorts first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Text">The bullet text without its dash.</param>
+    /// <param name="Rank">The sort rank, where the armed-units and mission bullets have the two highest.</param>
     private sealed record Candidate(string Text, int Rank);
 
     /// <summary>Builds the flags.</summary>

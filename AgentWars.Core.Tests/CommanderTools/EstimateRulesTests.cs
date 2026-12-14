@@ -16,6 +16,13 @@ namespace AgentWars.Core.Tests.CommanderTools;
 /// </remarks>
 public sealed class EstimateRulesTests
 {
+    /// <summary>The tolerance for comparing probabilities.</summary>
+    /// <remarks>
+    /// <para>Purpose: The odds are sums and products of doubles, so the asserts allow a rounding error far below any real difference.</para>
+    /// <para>When to use: As the precision of <c>Assert.Equal</c> on double values.</para>
+    /// <para>Expected outcome: 1e-12.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const double Epsilon = 1e-12;
 
     /// <summary>Calls estimate_combat with arguments written as JSON.</summary>

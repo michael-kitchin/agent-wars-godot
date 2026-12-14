@@ -21,8 +21,25 @@ namespace AgentWars.Core.Tests.Replies;
 /// </remarks>
 public sealed class ReplyProductionApplicationTests
 {
+    /// <summary>The seat that the production tests play.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the tests one name for the seat that owns the mercenary and the workspace.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: Seat 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId One = new(1);
 
+    /// <summary>Reads production rows inside a reply and applies them to the workspace.</summary>
+    /// <remarks>
+    /// <para>Purpose: Puts the same envelope around every test's rows, with the production group on.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The effects of the rows, with the production applied count and the drop reasons.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The workspace the rows change.</param>
+    /// <param name="rows">The JSON text of the production rows, separated by commas, without the brackets.</param>
+    /// <returns>What applying the rows did.</returns>
     private static ReplyRowEffects Apply(ConsultWorkspace workspace, string rows)
     {
         var context = new ReplyContext(workspace.View.Codes, workspace.View.Units, false, true);
@@ -30,6 +47,13 @@ public sealed class ReplyProductionApplicationTests
         return ReplyApplication.ApplyRows(workspace, reply, context);
     }
 
+    /// <summary>Builds a two-seat match in which seat 1 holds one mercenary infantry unit on a city hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the dismissal tests a unit that can be fired and a map where the seat has a second hex.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: A workspace for seat 1 and the mercenary unit that is on its home hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static (ConsultWorkspace Workspace, MatchUnit Mercenary) MercenaryStart()
     {
         (GameMap map, MatchState opening) = MercenaryFixture.Start(false, SeatKind.Human, SeatKind.Ai);
@@ -45,8 +69,24 @@ public sealed class ReplyProductionApplicationTests
         return (new ConsultWorkspace(map, state, One), mercenary);
     }
 
+    /// <summary>Writes a dismiss_mercenary row for a unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the dismissal tests short.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The JSON text of one dismiss_mercenary row naming the unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The unit to dismiss.</param>
+    /// <returns>The JSON text of the row.</returns>
     private static string Dismiss(MatchUnit unit) => $"{{\"action\":\"dismiss_mercenary\",\"unitId\":{ReplyFixture.Q(unit.Id.ToString())}}}";
 
+    /// <summary>Dismissing a mercenary hands it to Neutral and counts as an applied production row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the normal dismissal.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: One applied row, no drop reasons, and the unit's owner is Neutral.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ADismissedMercenaryBecomesNeutralAndCounts()
     {
@@ -59,6 +99,13 @@ public sealed class ReplyProductionApplicationTests
         Assert.Equal(Owner.Neutral, workspace.State.Units.First(unit => unit.Id == mercenary.Id).Owner);
     }
 
+    /// <summary>Dismissing a mercenary ship that carries units is refused.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the rule only a commander meets, that a loaded ship must be unloaded first.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: No applied row, one drop reason with the unload wording, and the ship still belongs to seat 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AMercenaryShipWithUnitsAboardCannotBeFiredByACommander()
     {
@@ -74,6 +121,13 @@ public sealed class ReplyProductionApplicationTests
         Assert.Equal(Owner.Of(One), workspace.State.Units.First(unit => unit.Id == ship.Id).Owner);
     }
 
+    /// <summary>Dismissing a mercenary that is aboard a ship is refused.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the second rule only a commander meets.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: One drop reason that a mercenary aboard a ship cannot be dismissed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AMercenaryAboardAShipCannotBeFired()
     {
@@ -86,6 +140,13 @@ public sealed class ReplyProductionApplicationTests
         Assert.Equal($"production dismiss_mercenary @ {mercenary.Id}: A mercenary aboard a ship cannot be dismissed.", Assert.Single(effects.DropReasons));
     }
 
+    /// <summary>Dismissing a unit that is not on the map gives the reason shared with the other seats' tool.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that the reply path and the tool path word this refusal the same.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: One drop reason that the unit is no longer on the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ADismissalOfAnUnknownUnitIsRefusedWithTheSharedReason()
     {
@@ -96,6 +157,13 @@ public sealed class ReplyProductionApplicationTests
         Assert.Equal("production dismiss_mercenary @ zz-i9: That unit is no longer on the map.", Assert.Single(effects.DropReasons));
     }
 
+    /// <summary>A build queue row on an owned hex sets that hex's queue, and the same row on a foreign hex is refused with the hex code.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the application of set_build_queue and the reason text.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: One row applied, one reason that starts with the foreign hex code, and the owned hex holds a queue of two infantry.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AQueueRowSetsTheQueueAndARefusedRowGivesItsReason()
     {
@@ -115,6 +183,13 @@ public sealed class ReplyProductionApplicationTests
         Assert.Equal([new QueueEntry(QueueItem.Infantry, 2)], workspace.State.Production[hex].Queue);
     }
 
+    /// <summary>A raise_mercenaries row that the tool refuses and a rehire of an unknown unit each give a reason.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that refusals of the mercenary tools reach the model as drop reasons.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: No applied row and two reasons, the first for the raise with its hex code and the second saying the unit is not a Neutral unit that can be rehired.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ARaiseThatTheToolRefusesGivesItsReasonAndARehireOfNobodyToo()
     {

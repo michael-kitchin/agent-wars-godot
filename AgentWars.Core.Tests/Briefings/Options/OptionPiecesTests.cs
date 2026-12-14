@@ -16,6 +16,13 @@ namespace AgentWars.Core.Tests.Briefings.Options;
 /// </remarks>
 public sealed class OptionPiecesTests
 {
+    /// <summary>Infrastructure counts are written as urban hexes, fortified, seaports and airports, with proper plurals.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pins the order and the wording of the infrastructure cell of the options table, whatever order the counts are given in.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: "1 urban hex, 2 fortified, 1 seaport, 3 airports" for mixed counts, "5 urban hexes" for urban alone, and null when everything is zero.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void InfrastructureReadsInTheFixedOrder()
     {
@@ -24,6 +31,13 @@ public sealed class OptionPiecesTests
         Assert.Null(ActionIndex.Describe(default));
     }
 
+    /// <summary>An air unit with an enemy in range gets one air strike row for that hex and no ferry row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pins the air unit's row rules on a small match with one enemy infantry unit placed on land.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: A single row for the enemy hex with the air strike action and the enemy summary "1 infantry", and no row of that unit that lists a ferry.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnAirUnitStrikesAnEnemyInRangeAndDoesNotFerryWhileItStrikes()
     {
@@ -39,6 +53,13 @@ public sealed class OptionPiecesTests
         Assert.DoesNotContain(rows, row => row.UnitId == air && row.Actions.Contains(OptionRows.Ferry, StringComparison.Ordinal));
     }
 
+    /// <summary>An armor unit on a hex next to an enemy gets a row for that enemy that includes a ranged attack.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pins that ranged attacks are offered to armor at the adjacent range, not only at a distance.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: Exactly one row of the armor unit targets the enemy hex, and its actions contain the ranged label.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnArmoredUnitBesideAnEnemyListsARangedAttack()
     {
@@ -53,6 +74,13 @@ public sealed class OptionPiecesTests
         Assert.Contains(OptionRows.Ranged, row.Actions, StringComparison.Ordinal);
     }
 
+    /// <summary>Hexes are split into the homeland, the nearest ring and the rest.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pins the three groups that the options table uses to choose which hexes to list first.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: With the base outside the homeland list, nothing is homeland, the ring at distance one is nearest and the ring at distance two is other. With the base in the homeland, it comes back alone as homeland, and with no homeland every hex is other.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ThePartitionPutsHomelandFirstAndTheNearestHexesNext()
     {
@@ -70,6 +98,13 @@ public sealed class OptionPiecesTests
         Assert.Equal(ring.Length, HexPartition.Split(ring, []).Other.Count);
     }
 
+    /// <summary>Hexes are sorted by the latitude of their centers, lowest first.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pins the order in which the table lists hexes within a group.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: In the sorted disk around the base, each hex lies at or south of the one after it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void HexesSortFromSouthToNorth()
     {
@@ -77,6 +112,13 @@ public sealed class OptionPiecesTests
         List<HexCell> sorted = HexPartition.SortByLocation(HexGrid.Disk(fixture.Base, 2));
         Assert.True(sorted.Zip(sorted.Skip(1)).All(pair => HexGrid.Center(pair.First).Latitude <= HexGrid.Center(pair.Second).Latitude));
     }
+    /// <summary>An air unit offers an air drop on an enemy hex only when an infantry unit is on its hex to carry.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pins the condition for the air drop action, which needs infantry to drop.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: With no infantry on the air unit's hex no row lists an air drop. After an own infantry unit is added on that hex, one row for the enemy hex lists the air strike and the air drop together.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnAirUnitListsADropOnlyWithInfantryAboardOrFreeOnItsHex()
     {
@@ -90,6 +132,13 @@ public sealed class OptionPiecesTests
         Assert.Equal($"{OptionRows.AirStrike}, {OptionRows.AirDrop}", drop.Actions);
     }
 
+    /// <summary>An infantry unit that is aboard a ship appears in no row of the table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pins that cargo takes no orders of its own, so the table must not offer it moves.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: With an infantry unit and a naval unit on the base hex and the infantry set to ride the ship, no row names the infantry unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnEmbarkedInfantryUnitIsOfferedNoMove()
     {
@@ -100,6 +149,14 @@ public sealed class OptionPiecesTests
         Assert.DoesNotContain(Rows(aboard), row => row.UnitId == cargo.Id.ToString());
     }
 
+    /// <summary>Collects the option rows of the first seat for a fixture.</summary>
+    /// <remarks>
+    /// <para>Purpose: Saves the tests from repeating the view and index set-up.</para>
+    /// <para>When to use: By the tests that look at which rows a unit gets after they change the fixture.</para>
+    /// <para>Expected outcome: The merged rows of the first seat's units, from the fixture's state, with no campaign plan.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fixture">The map and state to read.</param>
     private static System.Collections.Immutable.ImmutableArray<OptionTableRow> Rows(OrderFixture fixture) =>
         OptionRows.Collect(ActionIndex.For(CommanderView.For(fixture.Map, fixture.State, OrderFixture.One)), null);
 }

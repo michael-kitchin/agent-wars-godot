@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Logging;
+using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Text;
 
 namespace AgentWars.Core.CommanderTools;
@@ -16,6 +17,13 @@ namespace AgentWars.Core.CommanderTools;
 /// </remarks>
 public static class ToolRunner
 {
+    /// <summary>The handler of each tool, by the tool's name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the reference's dispatch table. Each handler takes the parsed arguments and the workspace and gives the answer object.</para>
+    /// <para>When to use: Looked up by <see cref="Run"/> after the enabled-tool and hex checks pass.</para>
+    /// <para>Expected outcome: One entry for each tool of the catalog, with ordinal name comparison.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly FrozenDictionary<string, Func<JsonNode?, ConsultWorkspace, JsonObject>> Tools = new Dictionary<string, Func<JsonNode?, ConsultWorkspace, JsonObject>>(StringComparer.Ordinal)
     {
         ["plan_route"] = RouteTool.Run,
@@ -49,12 +57,13 @@ public static class ToolRunner
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(enabledTools);
         ArgumentNullException.ThrowIfNull(toolName);
-        GameLog.Debug("Running the tool {0}", toolName);
         if (!enabledTools.Contains(toolName))
         {
             return ReferenceJson.Write(ToolArguments.Error($"Tool {toolName} is disabled."));
         }
 
+        // Logged only here, because a name that is not enabled is the model's own text.
+        GameLog.Debug("Running the tool {0}", toolName);
         JsonNode? arguments = Parse(argumentsText);
         JsonObject? refused = ToolHexCodes.Gate(toolName, arguments, workspace.View.Codes);
         if (refused is not null)
@@ -78,7 +87,7 @@ public static class ToolRunner
     {
         try
         {
-            return JsonNode.Parse(string.IsNullOrEmpty(text) ? "{}" : text);
+            return ReplyJson.ParseNode(string.IsNullOrEmpty(text) ? "{}" : text);
         }
         catch (JsonException)
         {

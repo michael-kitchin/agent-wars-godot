@@ -13,8 +13,30 @@ namespace AgentWars.Core.Tests.Operations;
 /// </remarks>
 public sealed class SeaMusterRulesTests
 {
+    /// <summary>Lists infantry unit types.</summary>
+    /// <remarks>
+    /// <para>Purpose: The muster rule reads the types of the troops that are present.</para>
+    /// <para>When to use: Called by <see cref="Ready"/> and the cases.</para>
+    /// <para>Expected outcome: The infantry type repeated count times.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="count">How many troops.</param>
     private static ImmutableArray<UnitType> Infantry(int count) => [.. Enumerable.Repeat(UnitType.Infantry, count)];
 
+    /// <summary>Asks the muster rule with a ready default.</summary>
+    /// <remarks>
+    /// <para>Purpose: Cases change only the values that matter to them.</para>
+    /// <para>When to use: Called by every case.</para>
+    /// <para>Expected outcome: The answer of the rule, with two infantry present, two troops and one ship remaining and a minimum of two unless changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="present">The troop types at the port, or two infantry.</param>
+    /// <param name="remainingUnits">The troops left in the operation.</param>
+    /// <param name="shipsPresent">The ships at the port.</param>
+    /// <param name="remainingShips">The ships left in the operation.</param>
+    /// <param name="timedOut">Whether the muster timed out.</param>
+    /// <param name="min">The least troops to sail with at the timeout.</param>
+    /// <param name="lift">Whether it is a campaign lift.</param>
     private static bool Ready(ImmutableArray<UnitType>? present = null, int remainingUnits = 2, int shipsPresent = 1, int remainingShips = 1, bool timedOut = false, int min = 2, bool lift = false) =>
         SeaMusterRules.Ready(present ?? Infantry(2), remainingUnits, shipsPresent, remainingShips, timedOut, min, lift);
 

@@ -57,7 +57,23 @@ public static class BroadcastsSection
         return string.Join("\n\n", parts);
     }
 
+    /// <summary>Takes the broadcasts of a seat that the prompt shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Limits each side to its latest few broadcasts so the section stays short.</para>
+    /// <para>When to use: By <see cref="Build"/> for the reader's seat and for each rival.</para>
+    /// <para>Expected outcome: The last <see cref="PromptLines"/> broadcasts in the order they were made, or fewer when the seat has made fewer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat whose broadcasts are read.</param>
     private static ImmutableArray<Broadcast> Recent(MatchSeat seat) => [.. seat.Memory.Broadcasts.TakeLast(PromptLines)];
 
+    /// <summary>Writes one broadcast as a bullet.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows the turn of the broadcast and quotes its body, with any double quote turned into a single one so the quotation stays whole.</para>
+    /// <para>When to use: By <see cref="Build"/> for each broadcast it lists.</para>
+    /// <para>Expected outcome: A line such as <c>- Turn 3: "text"</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="line">The broadcast.</param>
     private static string Bullet(Broadcast line) => $"- Turn {line.TurnNumber}: \"{line.Body.Replace('"', '\'')}\"";
 }

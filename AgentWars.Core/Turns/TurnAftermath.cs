@@ -63,7 +63,7 @@ internal static class TurnAftermath
             BaseLoss = [.. normal.Where(row => row.Cause == LossCause.AirBaseLost && row.By is null).Select(row => row.Unit)],
             ControllerBefore = ControllersAt(resolving, strikes.Concat(drops).Select(move => move.Target)),
             CarrierByCargo = CarriersOf(ledger),
-        Labels = Labels(ledger, resolving, normal),
+            Labels = Labels(ledger, resolving, normal),
         };
         return (FactsOf(ledger, resolving, merged, loss, normal, active), loss);
     }

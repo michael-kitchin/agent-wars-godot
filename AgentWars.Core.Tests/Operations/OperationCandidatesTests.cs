@@ -44,6 +44,15 @@ public sealed class OperationCandidatesTests
     public void SeaRowsFillTheTableWithoutAir() =>
         Assert.Equal(5, OperationCandidates.MenuRows([], [.. Enumerable.Range(1, 8).Select(index => Row(OperationChoiceMethod.Sea, index))], []).Length);
 
+    /// <summary>Makes a candidate row of a method.</summary>
+    /// <remarks>
+    /// <para>Purpose: The menu cases only need rows to count and order, not real ones.</para>
+    /// <para>When to use: Called to fill the lists that go into the menu.</para>
+    /// <para>Expected outcome: A row on one hex whose ETA is the seed, so rows can be told apart.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="method">The row's method.</param>
+    /// <param name="seed">A number that sets the row's turns.</param>
     private static OperationCandidate Row(OperationChoiceMethod method, int seed)
     {
         HexCell cell = HexCell.Parse("831f9dfffffffff");

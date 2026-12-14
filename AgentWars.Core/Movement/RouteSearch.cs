@@ -162,17 +162,6 @@ internal sealed record RouteSearch(HexCell Destination, ImmutableArray<HexCell> 
         return [.. MovementWalk.Run(ground.Map, origin, NoLimit, rules, blocked).Select(step => step.Cell)];
     }
 
-    /// <summary>Finds a land path.</summary>
-    /// <remarks>
-    /// <para>Purpose: A breadth-first search by the land step rule, which stops when it takes the destination from the queue.</para>
-    /// <para>When to use: By <see cref="Land"/>.</para>
-    /// <para>Expected outcome: The path with the origin first, or empty when the destination cannot be occupied, is blocked or is not reached.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="ground">The board.</param>
-    /// <param name="origin">The start hex.</param>
-    /// <param name="destination">The destination hex.</param>
-    /// <param name="blocked">The hexes that may not be entered.</param>
     /// <summary>Finds a ship's path around blocked hexes.</summary>
     /// <remarks>
     /// <para>Purpose: Ports <c>findNavalStrategicPath</c> with no one-step limit on a ship that starts on a land seaport. The search stops once it reaches the destination, which changes no path, because a hex's parent is set when it is first reached.</para>
@@ -206,6 +195,17 @@ internal sealed record RouteSearch(HexCell Destination, ImmutableArray<HexCell> 
         return Rebuild(Walk(ground, origin, NoLimit, blocked, destination), origin, destination);
     }
 
+    /// <summary>Finds a land path.</summary>
+    /// <remarks>
+    /// <para>Purpose: A breadth-first search by the land step rule, which stops when it takes the destination from the queue.</para>
+    /// <para>When to use: By <see cref="Land"/>.</para>
+    /// <para>Expected outcome: The path with the origin first, or empty when the destination cannot be occupied, is blocked or is not reached.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ground">The board.</param>
+    /// <param name="origin">The start hex.</param>
+    /// <param name="destination">The destination hex.</param>
+    /// <param name="blocked">The hexes that may not be entered.</param>
     private static ImmutableArray<HexCell> FindLand(MovementGround ground, HexCell origin, HexCell destination, ImmutableHashSet<HexCell> blocked)
     {
         if (origin == destination)

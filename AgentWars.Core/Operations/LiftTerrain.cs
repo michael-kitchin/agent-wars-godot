@@ -20,13 +20,76 @@ namespace AgentWars.Core.Operations;
 /// </remarks>
 public sealed class LiftTerrain
 {
+    /// <summary>The map that the lift is planned on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the hexes, land masses and cities that the boarding, landing and sailing queries read.</para>
+    /// <para>When to use: Read by the terrain queries of this class.</para>
+    /// <para>Expected outcome: The map of the commander's view, set once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly GameMap _map;
+
+    /// <summary>The match as the commander's view holds it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the boarding and unloading checks of <see cref="TransportHexes"/> see who holds each hex.</para>
+    /// <para>When to use: Read by the terrain queries of this class.</para>
+    /// <para>Expected outcome: The state of the commander's view, set once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly MatchState _state;
+
+    /// <summary>The seat that plans the lift.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the owner for the boarding checks and tells which named units belong to the other sides.</para>
+    /// <para>When to use: Read by the terrain queries of this class.</para>
+    /// <para>Expected outcome: The seat of the commander's view, set once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly SeatId _seat;
+
+    /// <summary>The ground that ships sail on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries the damage to seaports that the seat knows about, so sea routes use what the seat knows.</para>
+    /// <para>When to use: By the sea route searches that measure a sailing.</para>
+    /// <para>Expected outcome: A movement board built from the map and the known damage, set once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly MovementGround _sea;
+
+    /// <summary>The ground that troops walk on.</summary>
+    /// <remarks>
+    /// <para>Purpose: A board with no damage to infrastructure, for the land checks that pick landing hexes.</para>
+    /// <para>When to use: By the landing hex and land occupation queries of this class.</para>
+    /// <para>Expected outcome: A movement board built from the map with no damage, set once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly MovementGround _land;
+
+    /// <summary>The hexes where units of the other sides stand.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sailings avoid these hexes, except the two ends of the sailing.</para>
+    /// <para>When to use: By the sailing time query.</para>
+    /// <para>Expected outcome: The cells of every named unit whose seat differs from the planning seat, set once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ImmutableHashSet<HexCell> _otherSideCells;
+
+    /// <summary>The units that count as enemies and blockers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Backs <see cref="Units"/> with the list the caller named when the terrain was built.</para>
+    /// <para>When to use: Read through <see cref="Units"/> and by the terrain queries.</para>
+    /// <para>Expected outcome: The units passed to the constructor, set once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ImmutableArray<MatchUnit> _units;
+
+    /// <summary>The number of sailings measured so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: Backs <see cref="RouteChecks"/>, which the reference logs.</para>
+    /// <para>When to use: Increased each time a sailing is measured.</para>
+    /// <para>Expected outcome: A count that starts at zero and only grows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private int _routeChecks;
 
     /// <summary>Builds the terrain a seat plans its lifts on.</summary>

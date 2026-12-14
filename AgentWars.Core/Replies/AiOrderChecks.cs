@@ -20,9 +20,40 @@ namespace AgentWars.Core.Replies;
 /// </remarks>
 internal static class AiOrderChecks
 {
+    /// <summary>The refusal text for a move to the hex the unit already holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's word for a move whose destination equals the unit's hex. <see cref="ReplyOrders"/> also uses it, so the word lives in one place.</para>
+    /// <para>When to use: When a move row names the unit's own hex.</para>
+    /// <para>Expected outcome: The text <c>already arrived</c>, which the model reads in its next prompt.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string AlreadyArrived = "already arrived";
+
+    /// <summary>The refusal text for an order that names another side's unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's exact wording, which the model reads back in its next prompt.</para>
+    /// <para>When to use: When a move or ranged row names a unit the ordering seat does not own.</para>
+    /// <para>Expected outcome: The sentence that a commander can order only its own side's units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string NotOwn = "A commander can order only its own side's units";
+
+    /// <summary>The refusal text for a move row that names a missile.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's exact wording. A missile flies only in a strike, so a move order for one is always refused.</para>
+    /// <para>When to use: When a move row names a unit of the missile type.</para>
+    /// <para>Expected outcome: The sentence that missiles cannot move.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string MissileCannotMove = "Missiles cannot move.";
+
+    /// <summary>The refusal text for a move whose distance cannot be measured or reached.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference measures a move with the straight grid distance only. When that has no answer it gives this word, and <see cref="ReplyOrders"/> compares against it to treat an unreachable standing-order step as a hold.</para>
+    /// <para>When to use: When the grid distance between the unit and the destination is unknown and the one-turn list does not hold the destination.</para>
+    /// <para>Expected outcome: The text <c>Invalid distance</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string InvalidDistance = "Invalid distance";
 
     /// <summary>Gets the name a unit text goes by in a reason.</summary>

@@ -16,8 +16,27 @@ namespace AgentWars.Core.Tests.Operations;
 /// </remarks>
 public sealed class SeaOperationMusterTests
 {
+    /// <summary>Turns unit names into ids.</summary>
+    /// <remarks>
+    /// <para>Purpose: Assertions compare against named units.</para>
+    /// <para>When to use: Called in assertions.</para>
+    /// <para>Expected outcome: The id of each name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="names">The unit names.</param>
     private static IEnumerable<UnitId> Units(params string[] names) => names.Select(Unit);
 
+    /// <summary>Advances a sea operation that is mustering.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every muster case builds the operation and runs one step.</para>
+    /// <para>When to use: Called by the cases.</para>
+    /// <para>Expected outcome: The step the sea rules return for the scene's facts, after the optional change to the operation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="units">The ground units' names.</param>
+    /// <param name="ships">The ships' names.</param>
+    /// <param name="scene">The places and orders.</param>
+    /// <param name="change">A change to the operation, or null.</param>
     private static OperationStep Muster(string[] units, string[] ships, StepScene scene, Func<Operation, Operation>? change = null)
     {
         Operation operation = Operation(OperationPhase.Muster, units, ships);
@@ -88,6 +107,13 @@ public sealed class SeaOperationMusterTests
         Assert.Equal(OperationOutcome.Running, step.Outcome);
     }
 
+    /// <summary>Six infantry names.</summary>
+    /// <remarks>
+    /// <para>Purpose: The waiting and timeout cases need a force of six.</para>
+    /// <para>When to use: Passed to the scene and the operation.</para>
+    /// <para>Expected outcome: <c>inf-a</c> to <c>inf-f</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly string[] Six = ["inf-a", "inf-b", "inf-c", "inf-d", "inf-e", "inf-f"];
 
     /// <summary>A muster waits while a needed ship is still at sea.</summary>

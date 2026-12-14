@@ -12,10 +12,24 @@ namespace AgentWars.Core.Tests.Briefings.Notes;
 /// </remarks>
 public sealed class NotesSectionsTests
 {
+    /// <summary>The Recent Turn Notes section equals the exported one in every situation.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the loss lines and notes, which come from game counts, against the reference's prompts.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: No situation differs from the exported text after long lines are wrapped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void RecentTurnNotesAreEqual() =>
         SituationSections.AssertNone(SituationSections.Differences(SectionHeadings.RecentTurnNotes, situation => HeadingText.WrapLongProseLines(RecentTurnNotesSection.Build(situation.Workspace.View, [])), out _));
 
+    /// <summary>The Side Records section equals the exported one in every situation that has records.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the per-side records against the reference's prompts. A situation with no records writes no section.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: No situation differs from the exported text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void SideRecordsAreEqual() =>
         SituationSections.AssertNone(SituationSections.Differences(SideSectionHeadings.SideRecords, situation =>

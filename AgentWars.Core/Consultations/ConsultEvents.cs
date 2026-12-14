@@ -27,6 +27,13 @@ namespace AgentWars.Core.Consultations;
 /// </remarks>
 public static class ConsultEvents
 {
+    /// <summary>How many turns a seat can go without a consultation.</summary>
+    /// <remarks>
+    /// <para>Purpose: A quiet seat is still consulted now and then.</para>
+    /// <para>When to use: By <see cref="Mandatory"/>.</para>
+    /// <para>Expected outcome: Five turns.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int DeadmanTurns = 5;
 
     /// <summary>Evaluates the events of one seat.</summary>
@@ -65,9 +72,28 @@ public static class ConsultEvents
         return new ConsultDecision(next, [.. overrides], fired, consult, consult && overrides.Count == 0 && fired.IsEmpty);
     }
 
+    /// <summary>Tells whether the seat did something last turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that neither marched nor fought is idle and is consulted.</para>
+    /// <para>When to use: By <see cref="Evaluate"/>.</para>
+    /// <para>Expected outcome: True when a unit marched or fought.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="facts">What the last turn left behind.</param>
+    /// <param name="seat">The seat.</param>
     private static bool SeatActed(TurnFacts facts, SeatId seat) =>
         facts.Marched.GetValueOrDefault(seat) || facts.Combatants.GetValueOrDefault(seat, []).Length > 0;
 
+    /// <summary>Marks the turn's events as read.</summary>
+    /// <remarks>
+    /// <para>Purpose: An event calls for one consultation only, and the attack mix is compared with the turn before.</para>
+    /// <para>When to use: Once for each evaluation, whether the seat is consulted or not.</para>
+    /// <para>Expected outcome: The state with the seat's contacts emptied, its combatants added and its attack mix renewed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="seat">The seat.</param>
+    /// <param name="combatants">The seat's units that fought last turn.</param>
     private static MatchState Consumed(MatchState state, SeatId seat, ImmutableArray<UnitId> combatants) =>
         state.WithSeat(seat, own => own with
         {
@@ -79,6 +105,19 @@ public static class ConsultEvents
             },
         });
 
+    /// <summary>Lists the events that call for a consultation.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the reference's mandatory events in their order, because the prompt lists them that way.</para>
+    /// <para>When to use: By <see cref="Evaluate"/>.</para>
+    /// <para>Expected outcome: One entry for each event, or none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="own">The seat.</param>
+    /// <param name="combatants">The seat's units that fought last turn.</param>
+    /// <param name="removedOwn">The seat's units that were lost last turn.</param>
+    /// <param name="ordersEnabled">Whether the order tools are on.</param>
     private static IEnumerable<ConsultOverride> Mandatory(GameMap map, MatchState state, MatchSeat own, ImmutableArray<UnitId> combatants, ImmutableArray<UnitId> removedOwn, bool ordersEnabled)
     {
         CommanderMemory memory = own.Memory;
@@ -139,6 +178,15 @@ public static class ConsultEvents
         }
     }
 
+    /// <summary>Lists who could attack whom right now.</summary>
+    /// <remarks>
+    /// <para>Purpose: A change in it means the front moved.</para>
+    /// <para>When to use: By <see cref="Consumed"/> and <see cref="MixChange"/>.</para>
+    /// <para>Expected outcome: The seat's units with a target in reach, and those targets, in ordinal order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="seat">The seat.</param>
     private static AttackMix Mix(MatchState state, SeatId seat)
     {
         Owner own = Owner.Of(seat);
@@ -159,6 +207,15 @@ public static class ConsultEvents
         return new AttackMix(state.TurnNumber, [.. attackers.Select(id => id.ToString()).Order(StringComparer.Ordinal)], [.. targets.Select(id => id.ToString()).Order(StringComparer.Ordinal)]);
     }
 
+    /// <summary>Tells whether one unit could attack another from where it stands.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit with a weapon range reaches that far, and one without reaches its own hex. Missiles do not count.</para>
+    /// <para>When to use: By <see cref="Mix"/>.</para>
+    /// <para>Expected outcome: False when no distance can be measured.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="attacker">The attacker.</param>
+    /// <param name="target">The target.</param>
     private static bool CanHitNow(MatchUnit attacker, MatchUnit target)
     {
         if (attacker.Type == UnitType.Missile)
@@ -176,6 +233,15 @@ public static class ConsultEvents
         return range > 0 ? distance <= range : distance == 0;
     }
 
+    /// <summary>Compares the attack mix with the one of the turn before.</summary>
+    /// <remarks>
+    /// <para>Purpose: Calls for a consultation when a unit came into or left reach.</para>
+    /// <para>When to use: By <see cref="Mandatory"/>.</para>
+    /// <para>Expected outcome: The event with the four counts, or null when nothing changed or the last mix is not from the turn before.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="own">The seat.</param>
     private static ConsultOverride? MixChange(MatchState state, MatchSeat own)
     {
         AttackMix current = Mix(state, own.Id);
@@ -189,6 +255,17 @@ public static class ConsultEvents
         return same ? null : new ConsultOverride("attack_mix_changed") { AttackersBefore = last.Attackers.Length, AttackersAfter = current.Attackers.Length, TargetsBefore = last.Targets.Length, TargetsAfter = current.Targets.Length };
     }
 
+    /// <summary>Tells whether the campaign can start its assault.</summary>
+    /// <remarks>
+    /// <para>Purpose: The commander should decide when enough units stand near the target.</para>
+    /// <para>When to use: By <see cref="Mandatory"/>.</para>
+    /// <para>Expected outcome: True when enough free ground units are close enough.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="own">The seat.</param>
+    /// <param name="ordersEnabled">Whether the order tools are on.</param>
     private static bool CampaignReady(GameMap map, MatchState state, MatchSeat own, bool ordersEnabled)
     {
         if (!ordersEnabled || own.Memory.Campaign is not { } campaign)
@@ -201,6 +278,18 @@ public static class ConsultEvents
         return CampaignRules.AssaultReady(campaign, ground, HexRange.Distance, CampaignObjectiveFlow.AssaultMinUnitsOf(own));
     }
 
+    /// <summary>Finds the subscriptions that fired.</summary>
+    /// <remarks>
+    /// <para>Purpose: The commander chose these events itself, so their parameters are untrusted text.</para>
+    /// <para>When to use: By <see cref="Evaluate"/>.</para>
+    /// <para>Expected outcome: The fired ones in the order they were stored. An event that the reference never raises does not fire.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="own">The seat, whose memory holds the subscriptions.</param>
+    /// <param name="facts">What the last turn left behind.</param>
+    /// <param name="combatants">The seat's units that fought last turn.</param>
+    /// <param name="removedOwn">The seat's units that were lost last turn.</param>
     private static ImmutableArray<FiredSubscription> Subscriptions(MatchState state, MatchSeat own, TurnFacts facts, ImmutableArray<UnitId> combatants, ImmutableArray<UnitId> removedOwn)
     {
         HashSet<string> combat = [.. combatants.Select(id => id.ToString())];
@@ -214,7 +303,8 @@ public static class ConsultEvents
             switch (subscription.EventType)
             {
                 case "turns":
-                    int n = parameters["n"] is JsonValue number && number.GetValueKind() == JsonValueKind.Number ? (int)number.GetValue<double>() : 0;
+                    // The model writes the count, so it can be a fraction or too large for an int.
+                    double n = parameters["n"] is JsonValue number && number.GetValueKind() == JsonValueKind.Number ? number.GetValue<double>() : 0;
                     if (state.TurnNumber >= subscription.SubscribedTurn + n)
                     {
                         fired.Add(new FiredSubscription("turns", parameters));
@@ -239,6 +329,17 @@ public static class ConsultEvents
         return [.. fired];
     }
 
+    /// <summary>Checks a subscription to destroyed units.</summary>
+    /// <remarks>
+    /// <para>Purpose: It can ask for the seat's own units, for enemy units, or for one unit by ID.</para>
+    /// <para>When to use: By <see cref="Subscriptions"/>.</para>
+    /// <para>Expected outcome: One entry is added when it fired.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fired">The fired subscriptions so far.</param>
+    /// <param name="parameters">The subscription's parameters.</param>
+    /// <param name="removed">Every unit that was lost last turn.</param>
+    /// <param name="removedMine">Those of the seat.</param>
     private static void DestroyedEvent(List<FiredSubscription> fired, JsonObject parameters, HashSet<string> removed, HashSet<string> removedMine)
     {
         string? side = parameters["side"] is JsonValue value && value.TryGetValue(out string? text) ? text : null;
@@ -256,6 +357,16 @@ public static class ConsultEvents
         }
     }
 
+    /// <summary>Checks a subscription to destroyed infrastructure.</summary>
+    /// <remarks>
+    /// <para>Purpose: It can name a kind, a hex, both or neither.</para>
+    /// <para>When to use: By <see cref="Subscriptions"/>.</para>
+    /// <para>Expected outcome: One entry is added for the first event that matches, with what was found.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fired">The fired subscriptions so far.</param>
+    /// <param name="parameters">The subscription's parameters.</param>
+    /// <param name="events">What was destroyed last turn.</param>
     private static void InfrastructureEvent(List<FiredSubscription> fired, JsonObject parameters, ImmutableArray<Losses.InfrastructureEvent> events)
     {
         string targetType = parameters["targetType"] is JsonValue type && type.TryGetValue(out string? typeText) ? typeText : string.Empty;
@@ -276,6 +387,14 @@ public static class ConsultEvents
         }
     }
 
+    /// <summary>Reads the stored parameters of a subscription.</summary>
+    /// <remarks>
+    /// <para>Purpose: They are stored as JSON text.</para>
+    /// <para>When to use: By <see cref="Subscriptions"/>.</para>
+    /// <para>Expected outcome: The object, or an empty one when the text is not an object.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The stored text.</param>
     private static JsonObject Parameters(string text)
     {
         try

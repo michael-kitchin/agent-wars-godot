@@ -15,6 +15,13 @@ namespace AgentWars.Core.Briefings.Notes;
 /// </remarks>
 public static class SideRecordsSection
 {
+    /// <summary>The closing sentence of the section.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reminds the reader that the records are counted by the game from the loss lines and are not claims by any side.</para>
+    /// <para>When to use: By Build, after the side lines.</para>
+    /// <para>Expected outcome: The sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Footer = "Each record is counted by the game from the loss lines in Recent Turn Notes. It is not a claim by any side.";
 
     /// <summary>Builds the section.</summary>
@@ -128,16 +135,45 @@ public static class SideRecordsSection
         return $"{prefix} {Theirs(record.DestroyedOfYours, code, record.LatestTurnDestroyedYours)} {Yours(record.DestroyedOfTheirs, code)}";
     }
 
+    /// <summary>Writes what the other side destroyed of the reader's units.</summary>
+    /// <remarks>
+    /// <para>Purpose: Splits the reader's losses to one side by who attacked first.</para>
+    /// <para>When to use: By Text.</para>
+    /// <para>Expected outcome: A sentence with the count and its latest turn, or that the side destroyed none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="counts">The loss counts.</param>
+    /// <param name="code">The other side's code.</param>
+    /// <param name="latestTurn">The latest turn of such a loss.</param>
     private static string Theirs(CombatLossCounts counts, string code, int? latestTurn) =>
         counts.Total == 0
             ? $"{code} destroyed none of your units."
             : $"{code} destroyed {counts.Total} of your units (latest turn {latestTurn}): {Parts(counts, $"when {code} attacked", "when you attacked")}.";
 
+    /// <summary>Writes what the reader destroyed of the other side's units.</summary>
+    /// <remarks>
+    /// <para>Purpose: Mirrors Theirs with the roles swapped.</para>
+    /// <para>When to use: By Text.</para>
+    /// <para>Expected outcome: A sentence with the count, or that the reader destroyed none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="counts">The loss counts.</param>
+    /// <param name="code">The other side's code.</param>
     private static string Yours(CombatLossCounts counts, string code) =>
         counts.Total == 0
             ? "You destroyed none of theirs."
             : $"You destroyed {counts.Total} of theirs: {Parts(counts, "when you attacked", $"when {code} attacked")}.";
 
+    /// <summary>Lists how a set of losses came about.</summary>
+    /// <remarks>
+    /// <para>Purpose: Breaks a total into who attacked, close combat and other causes, and leaves out the zero counts.</para>
+    /// <para>When to use: By Theirs and Yours.</para>
+    /// <para>Expected outcome: A comma separated list such as "2 when you attacked, 1 in close combat or battle".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="counts">The loss counts.</param>
+    /// <param name="responsibleAttacked">The words for losses where the responsible side attacked.</param>
+    /// <param name="victimAttacked">The words for losses where the victim attacked.</param>
     private static string Parts(CombatLossCounts counts, string responsibleAttacked, string victimAttacked) =>
         string.Join(", ", new[] { (counts.ResponsibleAttacked, responsibleAttacked), (counts.VictimAttacked, victimAttacked), (counts.CloseCombat, "in close combat or battle"), (counts.Other, "in other ways") }.Where(part => part.Item1 > 0).Select(part => $"{part.Item1} {part.Item2}"));
 }

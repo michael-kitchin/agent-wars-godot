@@ -49,6 +49,13 @@ public sealed class TurnOrdersTests
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(6)));
     }
 
+    /// <summary>A stored plan is used as it is, and a seat without one gets orders built from its standing orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards both ways of gathering the orders of a seat.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: With a plan, the moves are exactly the plan's. Without one, the marching unit gets a move and its standing order now holds the next move.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AStoredPlanIsTakenAsItIsAndASeatWithoutOneBuildsItsOrders()
     {
@@ -70,6 +77,13 @@ public sealed class TurnOrdersTests
         Assert.NotNull(after.StandingOrders[mine.Id].NextMove);
     }
 
+    /// <summary>Orders in a stored plan for a unit that the seat does not own are dropped.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that an old plan cannot command another seat's unit.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: Only the move of the seat's own unit stays, and the ranged attack of the other unit is gone.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void OrdersForAUnitTheSeatNoLongerOwnsAreDropped()
     {
@@ -83,6 +97,13 @@ public sealed class TurnOrdersTests
         Assert.Empty(kept.RangedAttacks);
     }
 
+    /// <summary>A standing order that the seat holds for another seat's unit is deleted.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that stale standing orders do not stay in the state.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The standing order is not in the state after the gather.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AStandingOrderOfAUnitTheSeatNoLongerOwnsIsDeleted()
     {
@@ -94,6 +115,13 @@ public sealed class TurnOrdersTests
         Assert.False(after.StandingOrders.ContainsKey(foreign.Id));
     }
 
+    /// <summary>An air operation in transit turns its carrier's sweep strike into a drop.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards how the operation and the gather of orders work together for cargo that is in the air.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The tempo rule alone would collect a strike by the carrier, but the gathered orders hold an air drop by the carrier on the city and no air strike by it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnAirOperationInTransitReplacesItsCarriersSweepStrikeWithADrop()
     {

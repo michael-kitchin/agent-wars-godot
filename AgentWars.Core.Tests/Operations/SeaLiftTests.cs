@@ -21,6 +21,13 @@ namespace AgentWars.Core.Tests.Operations;
 /// </remarks>
 public sealed class SeaLiftTests
 {
+    /// <summary>The match setup of the Western Europe cases, as JSON.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the map, the two homes, one human and one AI seat, no bonuses and a January start.</para>
+    /// <para>When to use: Read by the helper that starts the match.</para>
+    /// <para>Expected outcome: The JSON text of that setup.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Match = """{"mapId":"western_europe","homes":["southern_france","northern_france_belgium"],"kinds":["human","ai"],"levels":["off","off","off","off"],"startMonth":1}""";
 
     /// <summary>Boarding and landing follow the rules of the transport hexes.</summary>

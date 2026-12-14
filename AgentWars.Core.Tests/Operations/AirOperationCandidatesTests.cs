@@ -197,6 +197,13 @@ public sealed class AirOperationCandidatesTests
     /// </remarks>
     private sealed record Field(GameMap Map, MatchState Start, SeatId Seat, HexCell Airport, HexCell Mid, HexCell Two, ImmutableArray<HexCell> Ring2, HexCell Second, HexCell FarCity)
     {
+        /// <summary>Searches the exported with-human map for the geometry the cases need.</summary>
+        /// <remarks>
+        /// <para>Purpose: Finds an airport with open land one and two steps away, a ring of other hexes, a second airport four hexes away and a city only the second can strike.</para>
+        /// <para>When to use: Called at the start of each case.</para>
+        /// <para>Expected outcome: The first matching field, scanning hexes in sorted order, with bonuses off.</para>
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">The map has no airport with that geometry.</exception>
         public static Field Build()
         {
             (GameMap map, MatchState start) = AiStates.Start(ExportedAi.Match("with-human"));
@@ -236,9 +243,27 @@ public sealed class AirOperationCandidatesTests
             throw new InvalidOperationException("The map has no airport with the geometry the cases need.");
         }
 
+        /// <summary>Turns a hex into mostly water.</summary>
+        /// <remarks>
+        /// <para>Purpose: Lets a case check that an airport that is flooded can no longer launch.</para>
+        /// <para>When to use: Called with the map and the hex to flood.</para>
+        /// <para>Expected outcome: A copy of the map whose hex has 99 percent water.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        /// <param name="map">The map.</param>
+        /// <param name="cell">The hex to flood.</param>
         public static GameMap WithWater(GameMap map, HexCell cell) =>
             map with { Hexes = map.Hexes.SetItem(cell, map.Hexes[cell] with { LandMass = map.Hexes[cell].LandMass with { WaterPercent = 99 } }) };
 
+        /// <summary>Lists the ids of the units of one type.</summary>
+        /// <remarks>
+        /// <para>Purpose: The expected rows name every infantry or air unit of the arranged state.</para>
+        /// <para>When to use: Called in assertions on a row's units and carriers.</para>
+        /// <para>Expected outcome: The ids in the state's unit order.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        /// <param name="state">The match.</param>
+        /// <param name="type">The unit type to list.</param>
         public static ImmutableArray<UnitId> UnitIds(MatchState state, UnitType type) => [.. state.Units.Where(unit => unit.Type == type).Select(unit => unit.Id)];
 
         /// <summary>Builds the state: only the seat's air unit and the given infantry, the airports of the seat, and enemy cities.</summary>
@@ -264,6 +289,15 @@ public sealed class AirOperationCandidatesTests
             return Start with { Units = [.. units], Infrastructure = infrastructure, Control = control, TurnNumber = 4, FortifiedCells = ImmutableSortedDictionary<HexCell, ImmutableSortedSet<HexCell>>.Empty };
         }
 
+        /// <summary>Lists the air operation candidates the seat would see.</summary>
+        /// <remarks>
+        /// <para>Purpose: Runs the candidate search from the seat's view, as the host does.</para>
+        /// <para>When to use: Called by the cases after arranging a state.</para>
+        /// <para>Expected outcome: The candidates, limited to the given objective when one is passed.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        /// <param name="state">The arranged match.</param>
+        /// <param name="only">A single objective to search for, or null for all.</param>
         public ImmutableArray<OperationCandidate> Search(MatchState state, HexCell? only = null)
         {
             CommanderView view = CommanderView.For(Map, state, Seat);

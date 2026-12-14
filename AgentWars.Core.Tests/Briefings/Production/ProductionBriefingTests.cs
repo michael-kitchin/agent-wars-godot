@@ -19,6 +19,13 @@ namespace AgentWars.Core.Tests.Briefings.Production;
 /// </remarks>
 public sealed class ProductionBriefingTests
 {
+    /// <summary>Rebuilds each exported consultation that has a Production Status and compares the section and the production attention bullet.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the production text and the idle-hex bullet of the attention flags against the reference's prompts.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: More than 100 consultations are compared. Each section equals the exported one, and each bullet the port writes appears in the exported Attention Flags.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EveryExportedSectionIsEqual()
     {

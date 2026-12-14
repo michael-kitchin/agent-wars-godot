@@ -26,8 +26,22 @@ namespace AgentWars.Core.CommanderTools;
 /// </remarks>
 public static class AssessUnitTool
 {
+    /// <summary>The scan radius used when the call gives none, or gives one that is not a positive number.</summary>
+    /// <remarks>
+    /// <para>Purpose: Matches the reference's default search distance around the assessed unit.</para>
+    /// <para>When to use: By <see cref="Radius"/> as the fallback.</para>
+    /// <para>Expected outcome: 4 hexes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int DefaultRadius = 4;
 
+    /// <summary>The stand-in distance for a unit whose straight hex distance cannot be measured.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the reference's large sentinel, so such a unit passes the radius test and never counts as in range.</para>
+    /// <para>When to use: When the hex distance between two cells is unknown, and to tell that case apart from a measured distance.</para>
+    /// <para>Expected outcome: 999, far above any range or radius.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int Unmeasured = 999;
 
     /// <summary>One unit near the assessed one, with how far away it is.</summary>

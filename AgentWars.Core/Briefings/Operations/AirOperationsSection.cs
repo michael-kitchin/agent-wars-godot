@@ -19,6 +19,13 @@ namespace AgentWars.Core.Briefings.Operations;
 /// </remarks>
 public static class AirOperationsSection
 {
+    /// <summary>The most ferry destinations named for one air unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the Ferry Destinations column short.</para>
+    /// <para>When to use: By Destinations.</para>
+    /// <para>Expected outcome: The number 8.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int MaxFerryDestinations = 8;
 
     /// <summary>Builds the section.</summary>
@@ -79,8 +86,28 @@ public static class AirOperationsSection
         ]);
     }
 
+    /// <summary>Tells whether another side controls a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Counts Neutral as another side and an uncontrolled hex as nobody's.</para>
+    /// <para>When to use: By Build and Strikeable.</para>
+    /// <para>Expected outcome: True when the hex has a controller other than the seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match state.</param>
+    /// <param name="cell">The hex.</param>
+    /// <param name="own">The seat's side.</param>
     private static bool IsEnemyHeld(MatchState state, HexCell cell, Owner own) => state.Control.TryGetValue(cell, out Owner holder) && holder != own;
 
+    /// <summary>Counts the enemy held hexes in a strike envelope by kind of infrastructure.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows what an air unit could attack from where it stands.</para>
+    /// <para>When to use: By Build, once for each air unit.</para>
+    /// <para>Expected outcome: The number of hexes with urban cells, with airports and with seaports.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match state.</param>
+    /// <param name="envelope">The hexes within strike range.</param>
+    /// <param name="own">The seat's side.</param>
     private static (int Urban, int Airports, int Seaports) Strikeable(MatchState state, HashSet<HexCell> envelope, Owner own)
     {
         int urban = 0;
@@ -101,6 +128,16 @@ public static class AirOperationsSection
         return (urban, airports, seaports);
     }
 
+    /// <summary>Lists the airports an air unit could ferry to.</summary>
+    /// <remarks>
+    /// <para>Purpose: Offers only airports the seat holds and the unit can reach, nearest first.</para>
+    /// <para>When to use: By Build, once for each air unit.</para>
+    /// <para>Expected outcome: Hex codes, at most the destination limit, or "none".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="air">The air unit.</param>
+    /// <param name="airports">The airports the seat holds.</param>
     private static string Destinations(CommanderView view, MatchUnit air, HashSet<HexCell> airports)
     {
         System.Collections.Immutable.ImmutableHashSet<HexCell> reachable = FerryRoutes.Reachable(view.Map, view.State, air, airports);

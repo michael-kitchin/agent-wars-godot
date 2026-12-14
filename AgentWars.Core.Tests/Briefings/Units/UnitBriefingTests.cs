@@ -20,6 +20,13 @@ namespace AgentWars.Core.Tests.Briefings.Units;
 /// </remarks>
 public sealed class UnitBriefingTests
 {
+    /// <summary>Rebuilds each exported consultation and compares the narrative, status table, attention flags and callbacks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the four unit sections against the reference's prompts, with the options rows and campaign plan built from the rebuilt state.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: All 140 consultations are compared. The narrative, the table and the callbacks equal the exported text, and the exported flags start with the port's bullets unless the port says "None.".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EveryExportedUnitSectionIsEqual()
     {
@@ -66,6 +73,16 @@ public sealed class UnitBriefingTests
         Assert.True(differences.Count == 0, $"{differences.Count} differences: " + string.Join("; ", differences.Select(text => text.Split((char)10)[0])) + ". First:\n" + string.Join("\n=====\n", differences.Take(4)));
     }
 
+    /// <summary>Cuts the part of a prompt between two markers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes one section out of the exported prompt so it can be compared on its own.</para>
+    /// <para>When to use: By <see cref="EveryExportedUnitSectionIsEqual"/> for the narrative, the table and the flags.</para>
+    /// <para>Expected outcome: The text after the first marker and before the next occurrence of the closing marker, or to the end of the text when there is none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The prompt.</param>
+    /// <param name="from">The marker that starts the part.</param>
+    /// <param name="to">The marker that ends the part.</param>
     private static string Between(string text, string from, string to)
     {
         int start = text.IndexOf(from, StringComparison.Ordinal) + from.Length;
@@ -73,6 +90,18 @@ public sealed class UnitBriefingTests
         return text[start..(end < 0 ? text.Length : end)];
     }
 
+    /// <summary>Compares one section and records the first different line when it does not match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the failure output of a long section down to the first line that differs.</para>
+    /// <para>When to use: By <see cref="EveryExportedUnitSectionIsEqual"/> for the narrative, the table and the callbacks.</para>
+    /// <para>Expected outcome: Nothing is added when the texts are equal. Otherwise one entry names the situation and the part, with the wanted and actual first different line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="differences">The list that collects the mismatches.</param>
+    /// <param name="where">The match, turn and seat of the situation.</param>
+    /// <param name="part">The name of the section.</param>
+    /// <param name="wanted">The exported text.</param>
+    /// <param name="mine">The text the port wrote.</param>
     private static void Check(List<string> differences, string where, string part, string wanted, string mine)
     {
         if (!string.Equals(wanted, mine, StringComparison.Ordinal))
@@ -81,6 +110,15 @@ public sealed class UnitBriefingTests
         }
     }
 
+    /// <summary>Finds the first line where two texts differ.</summary>
+    /// <remarks>
+    /// <para>Purpose: A whole section is too long to read in a failure message, so only the first different line is reported.</para>
+    /// <para>When to use: By <see cref="Check"/> when a section does not match.</para>
+    /// <para>Expected outcome: The line number with the wanted and the actual line, "(none)" for a missing line, or "same lines" when no line differs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="wanted">The exported text.</param>
+    /// <param name="mine">The text the port wrote.</param>
     private static string FirstDifference(string wanted, string mine)
     {
         string[] left = wanted.Split('\n');

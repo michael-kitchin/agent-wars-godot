@@ -51,6 +51,17 @@ internal static class SeaOperationReturn
         return OperationStepHelpers.Running(next, actions, released, "return-sail");
     }
 
+    /// <summary>Unloads the ships that are back at the muster hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Puts the cargo of each arrived ship ashore to defend the muster hex, tells the ship to stay, and sends ships still at sea and without an order to the muster hex.</para>
+    /// <para>When to use: Each step of the return phase.</para>
+    /// <para>Expected outcome: The actions, the troops that were not unloaded and the ships still sailing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="operation">The operation.</param>
+    /// <param name="facts">The facts of the step.</param>
+    /// <param name="units">The troops that remain.</param>
+    /// <param name="carriers">The ships that remain.</param>
     private static (List<OperationAction> Actions, ImmutableArray<UnitId> Units, ImmutableArray<UnitId> Carriers) UnloadAtHome(
         Operation operation, OperationFacts facts, ImmutableArray<UnitId> units, ImmutableArray<UnitId> carriers)
     {
@@ -80,6 +91,16 @@ internal static class SeaOperationReturn
         return (actions, [.. units.Where(unit => !dropped.Contains(unit))], stillSailing);
     }
 
+    /// <summary>Settles ships that cannot get home.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ends a stalled return cleanly: a ship that left the map loses its order, a ship where unloading is legal puts its cargo ashore to defend, and every ship stays where it is.</para>
+    /// <para>When to use: When the stall watch reports a stall in the return phase.</para>
+    /// <para>Expected outcome: The unload, defend and cancel actions for the ships and their cargo.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="facts">The facts of the step.</param>
+    /// <param name="units">The troops that are still carried.</param>
+    /// <param name="carriers">The ships that are still sailing.</param>
     private static List<OperationAction> StuckReturnActions(OperationFacts facts, ImmutableArray<UnitId> units, ImmutableArray<UnitId> carriers)
     {
         List<OperationAction> actions = [];

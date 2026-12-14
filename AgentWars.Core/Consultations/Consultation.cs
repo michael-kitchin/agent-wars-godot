@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Logging;
 using AgentWars.Core.ModelCalls;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Prompts;
 using AgentWars.Core.Replies;
 using AgentWars.Core.State;
@@ -69,13 +70,13 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
         ImmutableDictionary<string, int> counts = ToolGroups.Registry.ToImmutableDictionary(group => group.Id, _ => 0, StringComparer.Ordinal);
         ConsultResult Ended(ConsultOutcomeKind kind, string? error, ReplyOutcome? outcome = null, IReadOnlyDictionary<string, int>? used = null)
         {
-            GameLog.Info("Consultation of {0} on turn {1} ended as {2} after {3} rounds, {4} input and {5} output tokens", workspace.Seat, workspace.View.State.TurnNumber, kind, telemetry.ToolRounds, usage.InputTokens, usage.OutputTokens);
+            GameLog.Info("Consultation of {0} on turn {1} ended as {2} after {3} rounds with {4} tool calls, {5} input and {6} output tokens", workspace.Seat, workspace.View.State.TurnNumber, kind, telemetry.ToolRounds, (used ?? counts).Values.Sum(), usage.InputTokens, usage.OutputTokens);
             return new ConsultResult { Kind = kind, Error = error, Outcome = outcome, ToolCounts = used is null ? counts : used.ToImmutableDictionary(StringComparer.Ordinal), Usage = usage, Telemetry = telemetry };
         }
 
         try
         {
-            return await RunCoreAsync(workspace, model, settings, telemetry, usage, Ended, cancellationToken).ConfigureAwait(false);
+            return await RunCoreAsync(workspace, model, settings, (telemetry, usage), Ended, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -90,7 +91,20 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
         }
     }
 
-    private async Task<ConsultResult> RunCoreAsync(ConsultWorkspace workspace, SeatModel model, ConsultSettings settings, ConsultTelemetry telemetry, ConsultUsage usage, Func<ConsultOutcomeKind, string?, ReplyOutcome?, IReadOnlyDictionary<string, int>?, ConsultResult> ended, CancellationToken cancellationToken)
+    /// <summary>Runs the steps of a consultation in order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds the prompt, runs the rounds, reads the reply, asks once for a repair, and applies the reply to the workspace.</para>
+    /// <para>When to use: By <see cref="RunAsync"/>, which turns an exception into a failed result.</para>
+    /// <para>Expected outcome: The result that <paramref name="ended"/> makes for the way the consultation ended.</para>
+    /// <para>Exceptions: An operation canceled exception when the token is canceled during a call.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="model">The seat's key, model and choices.</param>
+    /// <param name="settings">Which tool groups are on and whether precomputation is.</param>
+    /// <param name="figures">Collects the rounds, fallbacks, tokens and cost.</param>
+    /// <param name="ended">Logs the end and makes the result.</param>
+    /// <param name="cancellationToken">Cancels the consultation.</param>
+    private async Task<ConsultResult> RunCoreAsync(ConsultWorkspace workspace, SeatModel model, ConsultSettings settings, (ConsultTelemetry Telemetry, ConsultUsage Usage) figures, Func<ConsultOutcomeKind, string?, ReplyOutcome?, IReadOnlyDictionary<string, int>?, ConsultResult> ended, CancellationToken cancellationToken)
     {
         ModelFacts facts = calls.FactsOf(model);
         ConsultSettings used = settings with
@@ -111,8 +125,8 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
             Facts = facts,
             Gates = gates,
             ResponseFormat = AnswerSchema.ResponseFormat(gates),
-            Telemetry = telemetry,
-            Usage = usage,
+            Telemetry = figures.Telemetry,
+            Usage = figures.Usage,
         };
         var run = new ConsultRun(setup, prompt);
         RoundsResult rounds = await run.LoopAsync(cancellationToken).ConfigureAwait(false);
@@ -163,9 +177,37 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
         ReplyChoices choices = ReplyApplication.ApplyChoices(workspace, parsed.Value.Item1, parsed.Value.Item2, replyGates);
         ReplyOutcome outcome = ReplyOrders.Build(workspace, parsed.Value.Item1, parsed.Value.Item2, choices, replyGates);
         ReplyOrders.StoreConsultedPlan(workspace, outcome);
+        LogApplied(workspace, parsed.Value.Item2, outcome);
         return ended(ConsultOutcomeKind.Finished, null, outcome, run.Counts);
     }
 
+    /// <summary>Logs what a reply was turned into.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a reader of the log how much of a reply was played and why the rest was not. The counts include the moves and attacks of standing orders. It logs counts and fixed words only, because a reason can quote the model.</para>
+    /// <para>When to use: Once for each finished consultation.</para>
+    /// <para>Expected outcome: Two info lines.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="effects">What applying the reply's rows gave.</param>
+    /// <param name="outcome">The orders that passed and the reasons for the rest.</param>
+    private static void LogApplied(ConsultWorkspace workspace, ReplyRowEffects effects, ReplyOutcome outcome)
+    {
+        OrderSet orders = outcome.Orders;
+        int turn = workspace.View.State.TurnNumber;
+        int air = orders.AirStrikes.Length + orders.Ferries.Length + orders.AirDrops.Length;
+        GameLog.Info("Orders of {0} on turn {1}: {2} moves, {3} ranged attacks, {4} air orders, {5} missiles, {6} boardings, {7} standing order rows, {8} production rows", workspace.Seat, turn, orders.Moves.Length, orders.RangedAttacks.Length, air, orders.MissileLaunches.Length, orders.Boardings.Length, effects.AppliedStandingOrderCount, effects.ProductionAppliedCount);
+        GameLog.Info("Rows of {0} on turn {1}: {2} refused ({3}), {4} already there, {5} turned into marches", workspace.Seat, turn, outcome.DropReasons.Length, RefusalCounts.Text(outcome.DropReasons), outcome.HeldReasons.Length, outcome.ConvertedToMarch.Length);
+    }
+
+    /// <summary>Names the kind of an ended consultation from its error text.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rounds report a failure as a text, as in the reference, and the result also carries a kind.</para>
+    /// <para>When to use: When the rounds ended with an error.</para>
+    /// <para>Expected outcome: Canceled or wall clock for the two fixed texts, and failed for any other.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="error">The error text.</param>
     private static ConsultOutcomeKind KindOf(string error) => error switch
     {
         CancelledText => ConsultOutcomeKind.Cancelled,
@@ -173,18 +215,54 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
         _ => ConsultOutcomeKind.Failed,
     };
 
+    /// <summary>Reads a reply and applies its rows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rows take effect in the workspace as they are read, so a repair starts from what the first reply already changed, as in the reference.</para>
+    /// <para>When to use: For the final reply, and for its repair.</para>
+    /// <para>Expected outcome: The reply and what its rows gave, or null when the text holds no orders.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="context">The codes and units the rows are read against.</param>
+    /// <param name="content">The text of the reply.</param>
     private static (ParsedReply, ReplyRowEffects)? Read(ConsultWorkspace workspace, ReplyContext context, string content)
     {
         ParsedReply? reply = ReplyReader.Read(content, context);
         return reply is null ? null : (reply, ReplyApplication.ApplyRows(workspace, reply, context));
     }
 
+    /// <summary>Keeps the hold-fire choice of the first reply.</summary>
+    /// <remarks>
+    /// <para>Purpose: A repair that only restates the orders would otherwise drop a choice the commander made.</para>
+    /// <para>When to use: When a repaired reply replaces one whose rows were all refused.</para>
+    /// <para>Expected outcome: The repaired reply, with the earlier choice when it has none of its own.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="first">The first reply.</param>
+    /// <param name="repaired">The repaired reply.</param>
     private static ParsedReply KeepEarlierHold(ParsedReply first, ParsedReply repaired) =>
         repaired.HoldChoice is null && first.HoldChoice is not null ? repaired with { HoldChoice = first.HoldChoice } : repaired;
 
+    /// <summary>Remembers that the tool rounds ran out.</summary>
+    /// <remarks>
+    /// <para>Purpose: The next briefing tells the commander about it.</para>
+    /// <para>When to use: When the round limit was reached, with or without final orders.</para>
+    /// <para>Expected outcome: The flag is set in the seat's memory.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
     private static void SetToolLimit(ConsultWorkspace workspace) =>
         workspace.TryApply(state => state.WithSeat(workspace.Seat, seat => seat with { Memory = seat.Memory with { ToolLimitExceeded = true } }));
 
+    /// <summary>Decides which parts the answer may hold.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat with no aircraft, ships or missiles is not offered their rows.</para>
+    /// <para>When to use: Before the schema of the answer is written.</para>
+    /// <para>Expected outcome: The gates for the prompt, the schema and the repair request.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="flags">Which tool groups are on.</param>
     private static EnvelopeGates GatesOf(ConsultWorkspace workspace, ToolFlags flags)
     {
         ImmutableArray<MatchUnit> own = [.. workspace.View.Units.Where(unit => unit.Owner.Seat == workspace.Seat)];

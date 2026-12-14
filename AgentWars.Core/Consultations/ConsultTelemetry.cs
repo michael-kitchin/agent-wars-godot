@@ -13,12 +13,40 @@ namespace AgentWars.Core.Consultations;
 /// </remarks>
 public sealed class ConsultTelemetry : IModelCallObserver
 {
+    /// <summary>Guards the lists.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client can report from another thread than the one that reads.</para>
+    /// <para>When to use: Around each use of the lists.</para>
+    /// <para>Expected outcome: Held only for a moment.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Lock _gate = new();
 
+    /// <summary>The attempts of the model calls.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps what each HTTP attempt did.</para>
+    /// <para>When to use: Added to by the client.</para>
+    /// <para>Expected outcome: In the order they were made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly List<ModelCallAttempt> _attempts = [];
 
+    /// <summary>The fallbacks of the client.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps what the client had to leave out of a request.</para>
+    /// <para>When to use: Added to by the client.</para>
+    /// <para>Expected outcome: In the order they happened.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly List<ModelCallFallback> _clientFallbacks = [];
 
+    /// <summary>The fallbacks of the consultation.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the retries, the repair and the final round.</para>
+    /// <para>When to use: Added to by the rounds.</para>
+    /// <para>Expected outcome: In the order they happened.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly List<ConsultFallback> _fallbacks = [];
 
     /// <summary>The rounds of the tool loop that were started.</summary>

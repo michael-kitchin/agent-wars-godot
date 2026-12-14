@@ -131,6 +131,18 @@ internal sealed record LiftArrangement(GameMap Map, MatchState State, SeatId Sea
     public static MatchUnit Placed(MatchSeat seat, UnitType type, int ordinal, HexCell cell) =>
         new(new UnitId(seat.Code, type, ordinal), Owner.Of(seat.Id), cell, new UnitOrigin(cell, null, TerrainKind.Plains, false), ordinal);
 
+    /// <summary>Makes the infantry and ships of the arrangement.</summary>
+    /// <remarks>
+    /// <para>Purpose: The arrangement needs a chosen number of infantry beside the port and ships on the water.</para>
+    /// <para>When to use: Called by <see cref="Build"/>.</para>
+    /// <para>Expected outcome: Infantry first and then ships, each numbered from 700.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="own">The seat that owns the units.</param>
+    /// <param name="infantryHex">Where the infantry stands.</param>
+    /// <param name="shipHex">Where the ships stand.</param>
+    /// <param name="infantry">How many infantry.</param>
+    /// <param name="ships">How many ships.</param>
     private static IEnumerable<MatchUnit> Force(MatchSeat own, HexCell infantryHex, HexCell shipHex, int infantry, int ships) =>
         Enumerable.Range(0, infantry).Select(index => Placed(own, UnitType.Infantry, 700 + index, infantryHex))
             .Concat(Enumerable.Range(0, ships).Select(index => Placed(own, UnitType.Naval, 700 + index, shipHex)));

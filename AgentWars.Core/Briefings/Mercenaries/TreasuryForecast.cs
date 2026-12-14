@@ -49,6 +49,13 @@ public sealed record TreasuryForecast(int Credits, int UpkeepPerTurn, int Queued
     /// <summary>The turns the forecast looks ahead.</summary>
     public const int HorizonTurns = 100;
 
+    /// <summary>The unit types whose built count the hoard text compares with the caps.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaves out missiles and any other type that the combined cap does not cover.</para>
+    /// <para>When to use: By HoardAttention when it counts built units and sums the caps.</para>
+    /// <para>Expected outcome: The types infantry, armor, naval and air.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly UnitType[] HoardTypes = [UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Air];
 
     /// <summary>Builds the forecast of a seat.</summary>

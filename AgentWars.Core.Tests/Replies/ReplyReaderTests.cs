@@ -14,8 +14,22 @@ namespace AgentWars.Core.Tests.Replies;
 /// </remarks>
 public sealed class ReplyReaderTests
 {
+    /// <summary>The three empty lists that most replies in this class end with.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test write only the fields it checks while still naming airStrikes, ferryOrders and callbacks.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: A JSON fragment with empty airStrikes, ferryOrders and callbacks arrays, to splice in before the closing brace.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Tail = "\"airStrikes\":[],\"ferryOrders\":[],\"callbacks\":[]";
 
+    /// <summary>A null strategy is read as empty text and the reply is still accepted.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that a model that writes a null strategy does not lose the whole reply.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The reply is read, its strategy is the empty string and it holds no orders.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ANullStrategyAndOmittedOrdersAreAccepted()
     {
@@ -26,6 +40,13 @@ public sealed class ReplyReaderTests
         Assert.Empty(reply.Orders);
     }
 
+    /// <summary>A closing brace in the prose after the JSON object does not change what is read.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the search for the end of the object against text that follows it.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The reply is read from the object between the lead-in line and the note, and its strategy is hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ABraceInProseAfterTheObjectDoesNotBreakIt()
     {
@@ -34,6 +55,13 @@ public sealed class ReplyReaderTests
         Assert.Equal("hold", reply?.Strategy);
     }
 
+    /// <summary>An object whose orders field is text is skipped, and the later fenced object is read instead.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that the reader tries each candidate in the text and does not stop at the first bad one.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The strategy of the reply is x, which comes from the fenced block.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ABadCandidateIsSkippedForALaterFence()
     {
@@ -42,12 +70,26 @@ public sealed class ReplyReaderTests
         Assert.Equal("x", reply?.Strategy);
     }
 
+    /// <summary>A text that is only a list of order rows has no envelope and is not read.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that rows are only accepted inside the reply object.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The reader returns null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ATopLevelArrayIsNotAnEnvelope()
     {
         Assert.Null(ReplyFixture.Create().Read("[{\"unitId\":\"opponent-armor-1\",\"action\":\"explicit_move\",\"destination\":[0,0]}]"));
     }
 
+    /// <summary>Line and block comments outside strings are removed, and the same characters inside a string are kept.</summary>
+    /// <remarks>
+    /// <para>Purpose: Models write comments in JSON, and the reference strips them without touching text.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The reply is read, and its strategy keeps the // that sits inside the string.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void CommentsOutsideStringsAreStripped()
     {
@@ -56,6 +98,13 @@ public sealed class ReplyReaderTests
         Assert.Equal("a // not a comment", reply?.Strategy);
     }
 
+    /// <summary>A non-empty top-level movementOrders list makes the reader skip that object, and an empty one does not.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the rejection of the old reply shape that put movement rows beside the orders list.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The object with one movement row gives an empty strategy instead of x, and the object with an empty list gives x.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnOldTopLevelMovementListSkipsTheCandidate()
     {
@@ -65,6 +114,13 @@ public sealed class ReplyReaderTests
         Assert.Equal("x", fixture.Read("{\"strategy\":\"x\",\"orders\":[],\"movementOrders\":[]}")?.Strategy);
     }
 
+    /// <summary>An explicit_move row with no destination becomes a dropped entry that names the unit and the missing field.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the reason text a commander is shown for an incomplete move.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The one order is a dropped entry with the reason that a destination hex code is required, and one actor row was counted.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AMoveWithoutADestinationIsDroppedWithItsReason()
     {
@@ -78,6 +134,13 @@ public sealed class ReplyReaderTests
         Assert.Equal(1, reply.ExpandedActorRowCount);
     }
 
+    /// <summary>In a tactical reply, assign_order and cancel_order rows are dropped with their own reasons.</summary>
+    /// <remarks>
+    /// <para>Purpose: Standing orders belong to the strategic turn, so a battle beat must refuse them.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: Both rows are dropped, in the order written, with the sub-unit reasons of the reference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ABattleDropsStandingOrders()
     {
@@ -90,6 +153,13 @@ public sealed class ReplyReaderTests
             reply!.Orders.OfType<OrderEntry.Dropped>().Select(row => row.Reason));
     }
 
+    /// <summary>A row with a unitIds list becomes one row for each distinct unit in the orders, ferry and missile lists.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the expansion of grouped rows, including that a repeated unit id counts once.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: Each list holds two rows for the three ids, and six actor rows were counted in all.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void GroupedRowsBecomeOneRowEachInEveryList()
     {
@@ -104,6 +174,13 @@ public sealed class ReplyReaderTests
         Assert.Equal(6, reply.ExpandedActorRowCount);
     }
 
+    /// <summary>A ranged_attack row is dropped when it names both targets or an unknown unit, and kept when it names one unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the target rules of ranged attacks and the target resolution from a unit id.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The first row is dropped for naming two targets, the second takes the cell of the other unit, and the third is dropped as unresolved.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ARangedAttackNeedsExactlyOneTarget()
     {
@@ -120,6 +197,13 @@ public sealed class ReplyReaderTests
         Assert.Equal($"ranged_attack {unit}: target zz-i9 could not be resolved", ((OrderEntry.Dropped)reply.Orders[2]).Reason);
     }
 
+    /// <summary>A row with an unknown action, no action or no unit is dropped with a reason that names what was wrong.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the wording of the reasons for malformed rows.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The reasons name the action fly, the missing action as undefined and the missing unit id, in that order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnUnknownActionNamesItself()
     {
@@ -133,6 +217,13 @@ public sealed class ReplyReaderTests
             reply!.Orders.OfType<OrderEntry.Dropped>().Select(row => row.Reason));
     }
 
+    /// <summary>Callback subscriptions are read from text and object forms, and an infrastructure one keeps the hex cell instead of the briefing code.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the normal form of callbacks that the host stores for later turns.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: Five callbacks survive and turns(0) and the unknown event are left out. The two infrastructure ones hold the cell index of their codes, the first also with the target type urban, and the turns callback holds a count of 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnInfrastructureCallbackStoresTheCellNotTheCode()
     {
@@ -149,6 +240,13 @@ public sealed class ReplyReaderTests
         Assert.Equal(2, reply.Callbacks[2].Params["n"]!.GetValue<double>());
     }
 
+    /// <summary>Memory update rows are kept only when they have a key and a write with content or a delete.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards which rows become writes and deletes and how an unknown tier is read.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: Four updates are kept: two writes with content, one delete, and one write with empty content whose unknown tier is read as no tier. The rows without a key or without an action or content are dropped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void MemoryUpdatesNeedAKeyAndAnActionOrContent()
     {
@@ -159,6 +257,13 @@ public sealed class ReplyReaderTests
             reply!.MemoryUpdates);
     }
 
+    /// <summary>A campaign target is kept when it is a hex code, trimmed, and dropped with a reason when it is a place name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the single field that a campaign target may hold.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The padded code is read as the code, Paris gives no target and one drop reason, and a reply without the field has no drops.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ACampaignTargetKeepsACodeAndDropsAnythingElse()
     {
@@ -171,6 +276,13 @@ public sealed class ReplyReaderTests
         Assert.Empty(fixture.Read("{\"strategy\":\"x\",\"orders\":[]}")!.OtherDrops);
     }
 
+    /// <summary>A tactical reply ignores operations and posture, and refuses a campaign target.</summary>
+    /// <remarks>
+    /// <para>Purpose: Those fields belong to the strategic turn only.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The strategic reading keeps one operation and the Blitz posture. The tactical reading has none of them and no target, and gives one drop reason for the target.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ATacticalReplyReadsNoOperationsPostureOrTarget()
     {
@@ -188,6 +300,13 @@ public sealed class ReplyReaderTests
         Assert.Equal("campaignTarget dropped: expected one two-character hex code.", Assert.Single(tactical.OtherDrops));
     }
 
+    /// <summary>A posture that is not one of the known names is dropped with a reason that lists the valid names.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the wording of the posture reason so a model can correct itself.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The reply has no posture and one drop reason that lists every posture name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnUnknownPostureIsDroppedWithTheList()
     {
@@ -197,6 +316,13 @@ public sealed class ReplyReaderTests
         Assert.Equal($"posture dropped: expected one of {string.Join(", ", Enum.GetValues<Posture>().Select(Postures.Name))}.", Assert.Single(reply.OtherDrops));
     }
 
+    /// <summary>A reply that has a bad value in many fields gives its drop reasons in the order of the reference.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reasons are shown to the model as a list, and the order is part of what is compared in parity checks.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The production reason is separate, and the other reasons run from air strikes through ferries, air drops, missiles, operations, target and posture to the held fire list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void DropReasonsKeepTheReferencesOrder()
     {
@@ -213,6 +339,13 @@ public sealed class ReplyReaderTests
         Assert.Equal("holdAutomaticFireAgainst dropped: expected a list of side codes.", reply.OtherDrops[7]);
     }
 
+    /// <summary>In a tactical reply, missile launches are dropped with one reason, and only when the model wrote rows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Missiles cannot launch during a battle, but an empty list is not an error.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The reply with a row has one battle reason and no launches, and the reply with an empty list has no reasons.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AMissileLaunchInABattleIsOneReasonOnlyWhenRowsWereGiven()
     {
@@ -226,6 +359,13 @@ public sealed class ReplyReaderTests
         Assert.Empty(without.OtherDrops);
     }
 
+    /// <summary>Air strike rows are kept when they name a unit, a target type and exactly one target, and dropped otherwise.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the checks of air strike rows, including the case and spaces of the target type.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: Two strikes are kept, the first with the Urban type read from padded capitals, and two rows are dropped with reasons.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnAirStrikeNeedsAUnitATypeAndOneTarget()
     {
@@ -239,6 +379,13 @@ public sealed class ReplyReaderTests
         Assert.Equal(2, reply.OtherDrops.Length);
     }
 
+    /// <summary>With the production group on, each kind of production row is kept or dropped with the numbered reason of the reference.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards every refusal of a production row in one reply, and the refusal of a field that is not a list.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: Three rows are kept, seven reasons name their row numbers in order, and a production field that is an object gives one reason.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ProductionRowsAreReadWhenTheGroupIsOn()
     {
@@ -262,6 +409,13 @@ public sealed class ReplyReaderTests
         Assert.Equal("productionOrders must be an array when present.", Assert.Single(fixture.Read("{\"strategy\":\"x\",\"orders\":[],\"productionOrders\":{}}", production: true)!.ProductionDrops));
     }
 
+    /// <summary>The propaganda text loses invisible characters and extra spaces, and is capped.</summary>
+    /// <remarks>
+    /// <para>Purpose: Broadcasts are shown to other seats, so the reader cleans them as the reference does.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: Spaces and the zero-width character are folded into single spaces and trimmed, a missing or non-text broadcast is empty, and a long one is cut to 280 characters.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ABroadcastIsCleanedAndTrimmed()
     {
@@ -273,6 +427,13 @@ public sealed class ReplyReaderTests
         Assert.Equal(280, fixture.Read($"{{\"strategy\":\"s\",\"propaganda\":\"{new string('x', 400)}\",\"orders\":[]}}")!.Propaganda.Length);
     }
 
+    /// <summary>Cancel, embark and disembark rows stay in the order they were written, with the bad one dropped in place.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that the reader keeps the order of rows, which the host applies in turn.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The rows read as a cancel, an embark with the trimmed ship id, a dropped embark and a disembark with its destination cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AGroupedReplyStaysInTheOrderTheModelWroteIt()
     {
@@ -285,5 +446,38 @@ public sealed class ReplyReaderTests
         Assert.Equal("n1", ((OrderEntry.Embark)reply.Orders[1]).Ship);
         Assert.StartsWith("embark", ((OrderEntry.Dropped)reply.Orders[2]).Reason, StringComparison.Ordinal);
         Assert.Equal(fixture.Other.Cell, ((OrderEntry.Disembark)reply.Orders[3]).Destination);
+    }
+
+    /// <summary>Checks a reply that names a key twice.</summary>
+    /// <remarks>
+    /// <para>Purpose: JavaScript keeps the last value, and a JSON object of .NET throws when such a text is read.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The last value counts, at the top and inside a row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ARepeatedKeyKeepsItsLastValue()
+    {
+        ReplyFixture fixture = ReplyFixture.Create();
+
+        ParsedReply? reply = fixture.Read($"{{\"strategy\":\"first\",\"strategy\":\"second\",\"orders\":[{{\"unitId\":\"x\",\"unitId\":\"{fixture.Own.Id}\",\"action\":\"cancel_order\"}}],{Tail}}}");
+
+        Assert.Equal("second", reply?.Strategy);
+        Assert.Equal(new OrderEntry.CancelOrder(fixture.Own.Id.ToString()), Assert.Single(reply!.Orders));
+    }
+
+    /// <summary>Checks a reply with half of a two-part character escape.</summary>
+    /// <remarks>
+    /// <para>Purpose: JavaScript reads the half, and .NET throws when such a text is read.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The reply is read, with the replacement character in its place.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AHalfCharacterEscapeDoesNotLoseTheReply()
+    {
+        ParsedReply? reply = ReplyFixture.Create().Read($"{{\"strategy\":\"hold \\ud83d\",\"orders\":[],{Tail}}}");
+
+        Assert.Equal("hold \ufffd", reply?.Strategy);
     }
 }

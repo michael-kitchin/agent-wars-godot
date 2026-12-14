@@ -22,6 +22,13 @@ namespace AgentWars.Core.Tests.Briefings.Orders;
 /// </remarks>
 public sealed class OrderSectionsTests
 {
+    /// <summary>Rebuilds each exported consultation that has a unit status and compares its Strategic Memory and Standing Order Status sections.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the two sections against the reference's prompts, using the unit briefing's held and suggested orders for the standing order text.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: More than 100 memory sections and more than 100 order sections are compared and none differs from the exported text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EveryExportedSectionIsEqual()
     {
@@ -72,6 +79,18 @@ public sealed class OrderSectionsTests
         Assert.True(differences.Count == 0, $"{differences.Count} differences: " + string.Join("; ", differences.Select(text => text.Split((char)10)[0])) + ". First:\n" + string.Join("\n=====\n", differences.Take(4)));
     }
 
+    /// <summary>Compares one section and records the first different line when it does not match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the long failure output of a whole section down to one line of each mismatch.</para>
+    /// <para>When to use: By <see cref="EveryExportedSectionIsEqual"/> for each memory and order section.</para>
+    /// <para>Expected outcome: Nothing is added when the texts are equal. Otherwise one entry names the situation, the part, the line number and the wanted and actual lines.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="differences">The list that collects the mismatches.</param>
+    /// <param name="where">The match, turn and seat of the situation.</param>
+    /// <param name="part">The name of the section.</param>
+    /// <param name="wanted">The exported text.</param>
+    /// <param name="mine">The text the port wrote.</param>
     private static void Check(List<string> differences, string where, string part, string wanted, string mine)
     {
         if (string.Equals(wanted, mine, StringComparison.Ordinal))

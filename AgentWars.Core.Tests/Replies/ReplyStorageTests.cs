@@ -14,8 +14,24 @@ namespace AgentWars.Core.Tests.Replies;
 /// </remarks>
 public sealed class ReplyStorageTests
 {
+    /// <summary>Builds memory write updates from key and tier pairs.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the tests short lists of writes that all carry the same content.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: One write for each pair, with the text content "text".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rows">The key and tier of each write.</param>
+    /// <returns>The writes, in the order given.</returns>
     private static ImmutableArray<MemoryUpdate> Writes(params (string Key, string Tier)[] rows) => [.. rows.Select(row => new MemoryUpdate(true, row.Key, "text", row.Tier))];
 
+    /// <summary>A write is stored and a later delete removes it, and a delete of a key that was never stored is reported.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the basic memory cycle of a consultation.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: One write is applied with no drops, one delete is applied and the ghost key gives the not-found reason, and the memory holds no entries.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AWriteStoresTheEntryWithTheTurnAndADeleteRemovesIt()
     {
@@ -32,6 +48,13 @@ public sealed class ReplyStorageTests
         Assert.Empty(fixture.MemoryIn(workspace).Entries);
     }
 
+    /// <summary>Writes with no tier, a key with a space, content of 501 characters and empty content are all refused.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the validation reasons of memory writes.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The four reasons name each key in order, with the tier, key, length and empty content wording of the reference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AWriteNeedsATierAndTheBadKeyAndLongContentAreRefused()
     {
@@ -48,6 +71,13 @@ public sealed class ReplyStorageTests
             drops);
     }
 
+    /// <summary>A sixth persistent write pushes out the oldest entry, while a sixteenth stored write is refused.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the capacity rules of the two memory tiers.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The persistent tier keeps five entries without the first key, and the stored tier refuses the extra write with the full-memory reason.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AFullPersistentTierGivesUpItsOldestEntryAndAFullStoredTierRefuses()
     {
@@ -69,6 +99,13 @@ public sealed class ReplyStorageTests
         Assert.Equal("Memory extra: Stored memory full (15/15). Delete a stored memory or promote an important one to 'persistent' tier.", Assert.Single(refused));
     }
 
+    /// <summary>Memory updates in a battle, or with the memory tool group off, apply nothing and give one reason.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the two cases in which the reader accepts the field but the host will not store it.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The battle and disabled cases each give their one reason, and an empty list in a battle gives none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ABattleAndADisabledGroupApplyNothingWithOneReason()
     {
@@ -79,6 +116,13 @@ public sealed class ReplyStorageTests
         Assert.Empty(ReplyStorage.ApplyMemory(workspace, [], true, false).Drops);
     }
 
+    /// <summary>A reply's callbacks replace the stored subscriptions with their parameters and turn, and an empty list clears them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the replacement rule of callback subscriptions.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: Two subscriptions are stored with the parameters {"n":3} and {"side":"a2"} and the current turn, and an empty list stores none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void SubscriptionsAreReplacedAndAnEmptyReplyClearsThem()
     {

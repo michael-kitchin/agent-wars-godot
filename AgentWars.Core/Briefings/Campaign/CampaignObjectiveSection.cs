@@ -88,6 +88,17 @@ public static class CampaignObjectiveSection
         return string.Join('\n', lines);
     }
 
+    /// <summary>Adds the approach, staging hex and phase lines of the campaign.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the three ways a campaign can reach its target (by sea, straight at it with no staging hex, or assemble and then assault from a staging hex) in one place so Build stays a plain list of bullets.</para>
+    /// <para>When to use: By Build, after the target line and the pact line.</para>
+    /// <para>Expected outcome: One or two bullets are appended: the sea approach, or the staging hex with its phase and the count of massed ground units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="lines">The section lines, appended to.</param>
+    /// <param name="view">The seat's view, used for hex codes.</param>
+    /// <param name="plan">The campaign plan with its objective, massed count and threshold.</param>
+    /// <param name="target">The target hex code, already formatted.</param>
     private static void AddApproach(List<string> lines, CommanderView view, CampaignPlan plan, string target)
     {
         Campaigns.Campaign objective = plan.Objective;
@@ -115,6 +126,14 @@ public static class CampaignObjectiveSection
         }
     }
 
+    /// <summary>Writes the last-enemy reminder.</summary>
+    /// <remarks>
+    /// <para>Purpose: Warns the seat that one active enemy is left and that only knocking it out wins, which matters when a city count at a turn limit would not decide the match.</para>
+    /// <para>When to use: By Build, as the final bullet.</para>
+    /// <para>Expected outcome: The bullet text, or null when the victory rule is most city hexes at the turn limit or there is not exactly one named active enemy.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
     private static string? LastEnemyBullet(CommanderView view)
     {
         MatchSeat[] enemies = [.. view.State.Seats.Where(seat => seat.Id != view.Seat && seat.IsActive)];
@@ -127,6 +146,15 @@ public static class CampaignObjectiveSection
         return string.Create(CultureInfo.InvariantCulture, $"- Last enemy: {name} is the only side left. Only knocking it out wins, by taking its home's cities or every city it holds. A city outside its home helps only as a step toward it. A \"campaignTarget\" you name may be up to {CampaignRules.ReachLimitSteps} land steps away, or {CampaignSeaConstants.SeaReachLimitSteps} steps by sea.");
     }
 
+    /// <summary>Describes how many fortified cells the seat knows of at the target.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the briefing from revealing the fortifications of a hex the seat has not explored.</para>
+    /// <para>When to use: By Build, inside the target line.</para>
+    /// <para>Expected outcome: "no known fortifications", "1 known fortified cell" or a count, where an unexplored hex always counts as none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="target">The target hex.</param>
     private static string FortificationPhrase(CommanderView view, HexCell target)
     {
         int fortified = view.Perspective.Explored.Contains(target) ? Math.Max(0, Fortifications.FortifiedCount(view.State, target)) : 0;

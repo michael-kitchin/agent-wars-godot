@@ -13,6 +13,13 @@ namespace AgentWars.Core.Briefings.Units;
 /// </remarks>
 public static class UnitStatusTable
 {
+    /// <summary>The text for a cell that has no value.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fills the position, type, severity and origin cells when the assessment has nothing to show.</para>
+    /// <para>When to use: Wherever this table writes a cell that could be missing.</para>
+    /// <para>Expected outcome: An em dash.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Dash = "—";
 
     /// <summary>The order in which the home weather tags are written.</summary>

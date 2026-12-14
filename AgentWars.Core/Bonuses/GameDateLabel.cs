@@ -11,6 +11,13 @@ namespace AgentWars.Core.Bonuses;
 /// </remarks>
 public static class GameDateLabel
 {
+    /// <summary>The English month names, January first.</summary>
+    /// <remarks>
+    /// <para>Purpose: Writes a month the same way on every machine, whatever the culture.</para>
+    /// <para>When to use: Indexed by the date's zero-based month index.</para>
+    /// <para>Expected outcome: Twelve names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly string[] MonthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
     /// <summary>Writes the label of the date of a turn.</summary>

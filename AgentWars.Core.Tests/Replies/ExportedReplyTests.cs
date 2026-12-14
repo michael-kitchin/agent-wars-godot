@@ -18,6 +18,13 @@ namespace AgentWars.Core.Tests.Replies;
 /// </remarks>
 public sealed class ExportedReplyTests
 {
+    /// <summary>Reads the final reply of every successful exported consultation and compares its strategy and broadcast with the exported answer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that the reader finds the same envelope text the reference stored, in all four exported matches.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: For each consultation that has an answer and a reply, rebuilds the seat's state before the turn and reads the last reply with a context made from the seat's view. Every reply gives an envelope whose strategy and propaganda equal the exported ones, more than 100 replies are read, and the list of differences is empty.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EveryReadableReplyGivesTheExportedStrategyAndBroadcast()
     {
@@ -59,6 +66,18 @@ public sealed class ExportedReplyTests
         Assert.True(differences.Count == 0, string.Join('\n', differences.Take(15)));
     }
 
+    /// <summary>Records a difference when a field of the read reply is not the exported text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the two comparisons of the test (strategy and propaganda) to one rule: a field that is missing or not a string in the export counts as empty text.</para>
+    /// <para>When to use: Once for each text field of each reply read.</para>
+    /// <para>Expected outcome: Adds one line that names the consultation, the field, the text got and the text wanted when the two differ by an ordinal comparison, and adds nothing when they are equal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="differences">The list the lines are added to.</param>
+    /// <param name="where">The match, turn and seat of the consultation.</param>
+    /// <param name="field">The name of the field in the export.</param>
+    /// <param name="answer">The exported answer.</param>
+    /// <param name="got">The text the reader gave.</param>
     private static void CompareText(List<string> differences, string where, string field, JsonElement answer, string got)
     {
         string wanted = answer.TryGetProperty(field, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : string.Empty;
@@ -68,6 +87,14 @@ public sealed class ExportedReplyTests
         }
     }
 
+    /// <summary>Finds the text of the last reply in a consultation that has one.</summary>
+    /// <remarks>
+    /// <para>Purpose: The final reply of a consultation is the last exchange with text content, and exchanges that only called tools have none.</para>
+    /// <para>When to use: To get the text that the reader is given.</para>
+    /// <para>Expected outcome: The content of the last exchange whose reply holds a string, or null when no exchange has one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="exchanges">The exported exchanges of the consultation, as a JSON array.</param>
     private static string? FinalReply(JsonElement exchanges) =>
         exchanges.EnumerateArray().Reverse()
             .Select(exchange => exchange.TryGetProperty("reply", out JsonElement reply) && reply.TryGetProperty("content", out JsonElement text) && text.ValueKind == JsonValueKind.String ? text.GetString() : null)

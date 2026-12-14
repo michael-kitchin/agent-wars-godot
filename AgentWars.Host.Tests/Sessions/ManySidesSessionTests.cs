@@ -14,8 +14,22 @@ namespace AgentWars.Host.Tests.Sessions;
 /// </remarks>
 public sealed class ManySidesSessionTests
 {
+    /// <summary>A reply that holds and orders nothing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives each fake model a valid plan.</para>
+    /// <para>When to use: As the content of every fake reply.</para>
+    /// <para>Expected outcome: A plan with the strategy <c>Hold.</c> and no rows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Orders = """{"strategy":"Hold.","propaganda":"","orders":[]}""";
 
+    /// <summary>One human and five model-led seats on the global map play a turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that the session consults every model-led seat of a full global match.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: At least 5 calls were made, the match reaches turn 2, and every AI seat records a consultation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task SixSidesPlayATurnWithFiveModelsOnTheGlobalMap()
     {

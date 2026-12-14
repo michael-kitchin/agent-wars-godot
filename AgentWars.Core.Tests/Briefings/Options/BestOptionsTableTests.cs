@@ -21,6 +21,13 @@ namespace AgentWars.Core.Tests.Briefings.Options;
 /// </remarks>
 public sealed class BestOptionsTableTests
 {
+    /// <summary>Rebuilds each exported consultation that has an Operational Map and compares the whole section.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the map text, the Best Options table rows and the odds cells against the reference's prompts, with the odds computed from a workspace of the rebuilt state.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: All 140 consultations are compared, 139 of them have the table, and none differs from the exported text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EveryExportedSectionIsEqual()
     {
@@ -65,6 +72,13 @@ public sealed class BestOptionsTableTests
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First:\n" + string.Join("\n=====\n", differences.Take(3)));
     }
 
+    /// <summary>A merged action list is split into table labels in a fixed order whatever order it was written in.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pins the label order that decides which rows the table groups, and the fallback for an action it does not know.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: Move and melee, ranged attack and air strike come back as air strike, ranged and move/melee. Single labels such as "advance" and "odd" pass through unchanged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ActionsAreLabelledInTheFixedOrder()
     {
@@ -73,6 +87,13 @@ public sealed class BestOptionsTableTests
         Assert.Equal(["odd"], BestOptionsTable.Labels("odd"));
     }
 
+    /// <summary>Of eight rows for one unit, the table keeps five and ranks the row with enemies on its target first.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pins the cap of five rows for each unit and the ranking, where the farthest row wins by holding enemies and the others follow by distance.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The five kept rows start with the enemy hex, which was the eighth built, and then the nearest hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AUnitKeepsItsFiveBestRowsEnemiesFirst()
     {
@@ -85,6 +106,15 @@ public sealed class BestOptionsTableTests
         Assert.Equal(cells[0], kept[1].Target);
     }
 
+    /// <summary>Finds the first line where two texts differ.</summary>
+    /// <remarks>
+    /// <para>Purpose: A whole section is too long to read in a failure message, so only the first different line is reported.</para>
+    /// <para>When to use: By <see cref="EveryExportedSectionIsEqual"/> when a section does not match.</para>
+    /// <para>Expected outcome: The line number with the wanted and the actual line, "(none)" for a missing line, or "same lines" when no line differs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="wanted">The exported text.</param>
+    /// <param name="mine">The text the port wrote.</param>
     private static string FirstDifference(string wanted, string mine)
     {
         string[] left = wanted.Split('\n');

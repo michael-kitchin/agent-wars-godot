@@ -19,8 +19,22 @@ public static class BestOptionsTable
     /// <summary>The rows each unit keeps.</summary>
     public const int RowsPerUnit = 5;
 
+    /// <summary>The order in which the actions of a merged row are shown.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fixes the order of the action labels in the Action column, with air actions first and plain moves last.</para>
+    /// <para>When to use: By <see cref="Labels"/> when it sorts the labels of one row.</para>
+    /// <para>Expected outcome: The action names from air strike to move or melee. Labels not named here follow in the order found.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly string[] DisplayOrder = [OptionRows.AirStrike, OptionRows.AirDrop, "ranged", OptionRows.Advance, OptionRows.Approach, OptionRows.Ferry, OptionRows.MoveMelee];
 
+    /// <summary>The column headers of the table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the six columns of the Best Options This Turn table.</para>
+    /// <para>When to use: By <see cref="Table"/> when it writes the table lines.</para>
+    /// <para>Expected outcome: Six header texts, from Unit IDs to Odds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly string[] Headers = ["Unit IDs", "Action", "Target Hexes", "Target Units", "Target Infrastructure", "Odds"];
 
     /// <summary>Writes the operational map with its table of options.</summary>
@@ -117,6 +131,14 @@ public static class BestOptionsTable
         return ordered.Count > 0 ? ordered : [actions];
     }
 
+    /// <summary>Maps an action token to the label the table shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Merged rows name actions with several spellings, such as the old air strike token and move or melee, and the table shows one label for each.</para>
+    /// <para>When to use: By <see cref="Labels"/> for each token of a row's action list.</para>
+    /// <para>Expected outcome: The shared label, or the token itself when it is not a known action.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="token">One trimmed action token.</param>
     private static string Canonical(string token) => token switch
     {
         OptionRows.AirStrike or "air_strike" => OptionRows.AirStrike,
@@ -129,6 +151,15 @@ public static class BestOptionsTable
         _ => token,
     };
 
+    /// <summary>Writes the Target Infrastructure cell of a row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes the row's features, makes them safe for a table cell and, for an air strike, drops the strike kinds that follow the infrastructure.</para>
+    /// <para>When to use: By <see cref="Table"/> for each action label of each row.</para>
+    /// <para>Expected outcome: The cell text, or the dash when nothing is left.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The merged row.</param>
+    /// <param name="action">The action label that the cell is for.</param>
     private static string InfrastructureCell(OptionTableRow row, string action)
     {
         string text = row.Features.Replace('|', ' ');
@@ -145,6 +176,15 @@ public static class BestOptionsTable
         return text.Length > 0 ? text : ActionIndex.Dash;
     }
 
+    /// <summary>Orders two rows of one unit, best first.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ranks a unit's rows by the enemy units at the target, then tempo, then city priority, then distance, then action name and location, so the same rows survive the cut to five.</para>
+    /// <para>When to use: By <see cref="TopRows"/> as the comparison of each unit's sort.</para>
+    /// <para>Expected outcome: A negative number when the left row is better, a positive number when the right row is better, and zero only when every key ties.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="left">The first row.</param>
+    /// <param name="right">The second row.</param>
     private static int Compare(OptionTableRow left, OptionTableRow right)
     {
         if (left.EnemyUnitCount != right.EnemyUnitCount)
@@ -174,9 +214,25 @@ public static class BestOptionsTable
         return byAction != 0 ? byAction : HexPartition.CompareLocation(left.Target, right.Target);
     }
 
+    /// <summary>Gives the city cell count that counts for ranking a row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rows that approach or advance rank on distance and not on the city they head for, so their city count is ignored.</para>
+    /// <para>When to use: By <see cref="Compare"/> for the city priority key.</para>
+    /// <para>Expected outcome: Zero for a row that approaches or advances, otherwise the row's city cells.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row to rank.</param>
     private static int UrbanPriority(OptionTableRow row) =>
         row.Actions.Contains(OptionRows.Approach, StringComparison.Ordinal) || row.Actions.Contains(OptionRows.Advance, StringComparison.Ordinal) ? 0 : row.UrbanCells;
 
+    /// <summary>Ranks how quickly a row's action takes effect.</summary>
+    /// <remarks>
+    /// <para>Purpose: Air strikes and drops act at once, ranged fire acts next, and moves follow.</para>
+    /// <para>When to use: By <see cref="Compare"/> for the tempo key.</para>
+    /// <para>Expected outcome: 0 for a row with an air strike or air drop, 1 for one with ranged fire, otherwise 2. A lower number ranks first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row to rank.</param>
     private static int TempoRank(OptionTableRow row)
     {
         if (row.Actions.Contains(OptionRows.AirStrike, StringComparison.Ordinal) || row.Actions.Contains(OptionRows.AirDrop, StringComparison.Ordinal))

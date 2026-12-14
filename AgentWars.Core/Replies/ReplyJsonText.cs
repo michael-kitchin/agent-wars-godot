@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using AgentWars.Core.ModelCalls;
 
 namespace AgentWars.Core.Replies;
 
@@ -14,6 +15,13 @@ namespace AgentWars.Core.Replies;
 /// </remarks>
 public static partial class ReplyJsonText
 {
+    /// <summary>Matches a fenced code block, with or without a <c>json</c> tag.</summary>
+    /// <remarks>
+    /// <para>Purpose: Models often put the envelope in a fence, so the block's inner text is a candidate.</para>
+    /// <para>When to use: By <see cref="Candidates"/>.</para>
+    /// <para>Expected outcome: A regular expression whose first group is the text inside the fence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [GeneratedRegex(@"```(?:json)?\s*([\s\S]*?)```", RegexOptions.CultureInvariant)]
     private static partial Regex Fence();
 
@@ -235,21 +243,54 @@ public static partial class ReplyJsonText
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="text">The text.</param>
-    public static string JsTrim(string text) => text.Trim().Trim('﻿').Trim();
+    public static string JsTrim(string text) => text.Trim(JsSpace);
 
+    /// <summary>The characters JavaScript's <c>trim</c> removes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the white space and line terminator characters of the language, plus the byte order mark, so <see cref="JsTrim"/> trims the same text as the reference.</para>
+    /// <para>When to use: By <see cref="JsTrim"/>.</para>
+    /// <para>Expected outcome: The array of those characters.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly char[] JsSpace = [.. "\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"];
+
+    /// <summary>Cuts the text after its last closing brace.</summary>
+    /// <remarks>
+    /// <para>Purpose: A reply with no balanced object, such as one that was cut off or has a stray brace, may still hold an object that ends at its last closing brace.</para>
+    /// <para>When to use: By <see cref="Envelopes"/>, when <see cref="BalancedObjectFrom"/> finds nothing.</para>
+    /// <para>Expected outcome: The text up to and including the last closing brace, or null when it has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text, starting at the first opening brace.</param>
     private static string? LastBraceSpan(string text)
     {
         int end = text.LastIndexOf('}');
         return end < 0 ? null : text[..(end + 1)];
     }
 
+    /// <summary>Tells whether a text is a JSON array.</summary>
+    /// <remarks>
+    /// <para>Purpose: A reply that is a bare array is not an envelope, and the reference skips such a candidate.</para>
+    /// <para>When to use: By <see cref="Envelopes"/>, on a candidate that starts with a bracket.</para>
+    /// <para>Expected outcome: True when the text parses and its top level is an array.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text to parse.</param>
     private static bool ParsesAsArray(string text) => Parse(text) is JsonArray;
 
+    /// <summary>Parses a text as JSON without throwing on bad input.</summary>
+    /// <remarks>
+    /// <para>Purpose: Model text is often not valid JSON, and a candidate that fails to parse simply is not an envelope.</para>
+    /// <para>When to use: By <see cref="Envelopes"/> and <see cref="ParsesAsArray"/>.</para>
+    /// <para>Expected outcome: The parsed node, or null when the text is not valid JSON.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text to parse.</param>
     private static JsonNode? Parse(string text)
     {
         try
         {
-            return JsonNode.Parse(text, null, new JsonDocumentOptions { AllowTrailingCommas = false, CommentHandling = JsonCommentHandling.Disallow, AllowDuplicateProperties = true });
+            return ReplyJson.ParseNode(text);
         }
         catch (JsonException)
         {

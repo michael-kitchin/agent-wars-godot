@@ -16,16 +16,79 @@ namespace AgentWars.Core.Tests.Operations;
 /// </remarks>
 internal sealed class StepScene
 {
+    /// <summary>The name of the muster port.</summary>
+    /// <remarks>
+    /// <para>Purpose: The default muster of <see cref="Operation"/> and the default return port.</para>
+    /// <para>When to use: Passed to <see cref="Hex"/> by name.</para>
+    /// <para>Expected outcome: The text <c>port</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string Port = "port";
+    /// <summary>The name of the objective city.</summary>
+    /// <remarks>
+    /// <para>Purpose: The objective of <see cref="Operation"/>.</para>
+    /// <para>When to use: Passed to <see cref="Hex"/> by name.</para>
+    /// <para>Expected outcome: The text <c>city</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string City = "city";
+    /// <summary>The name of the landing hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The default landing choice of the scene.</para>
+    /// <para>When to use: Passed to <see cref="Hex"/> by name.</para>
+    /// <para>Expected outcome: The text <c>beach</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string Beach = "beach";
 
+    /// <summary>The lock for the name tables.</summary>
+    /// <remarks>
+    /// <para>Purpose: Several tests share the static hex names, so access is locked.</para>
+    /// <para>When to use: Held by <see cref="Hex"/> while it reads or fills them.</para>
+    /// <para>Expected outcome: Serialized access to the hex names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly object Gate = new();
+    /// <summary>The hex given to each name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a name on one hex across every scene.</para>
+    /// <para>When to use: Read and filled by <see cref="Hex"/> under the lock.</para>
+    /// <para>Expected outcome: One entry for each name used so far.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly Dictionary<string, HexCell> Cells = [];
+    /// <summary>The unused hexes around a fixed base cell, in sorted order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives each new name a real hex, and the same one on every run.</para>
+    /// <para>When to use: Dequeued by <see cref="Hex"/> the first time a name appears.</para>
+    /// <para>Expected outcome: The sorted hexes within eight rings of the base cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly Queue<HexCell> Free = new(HexGrid.Disk(HexCell.Parse("831fa5fffffffff"), 8).Order());
 
+    /// <summary>Where each unit stands.</summary>
+    /// <remarks>
+    /// <para>Purpose: The facts need a hex for each unit.</para>
+    /// <para>When to use: Filled by <see cref="Place"/>.</para>
+    /// <para>Expected outcome: One entry for each placed unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Dictionary<UnitId, HexCell> _hex = [];
+    /// <summary>Which carrier each cargo unit is aboard.</summary>
+    /// <remarks>
+    /// <para>Purpose: The facts need the carrier of loaded units.</para>
+    /// <para>When to use: Filled by <see cref="Carry"/>.</para>
+    /// <para>Expected outcome: One entry for each loaded unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Dictionary<UnitId, UnitId> _carrier = [];
+    /// <summary>The standing order of each unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The facts need the orders that units already hold.</para>
+    /// <para>When to use: Filled by <see cref="Order"/>.</para>
+    /// <para>Expected outcome: One entry for each unit with an order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Dictionary<UnitId, StoredOrderFact> _orders = [];
 
     /// <summary>The turn of the facts.</summary>

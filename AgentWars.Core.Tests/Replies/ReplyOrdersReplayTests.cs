@@ -20,6 +20,13 @@ namespace AgentWars.Core.Tests.Replies;
 /// </remarks>
 public sealed class ReplyOrdersReplayTests
 {
+    /// <summary>Replays every successful exported consultation and compares the orders, the reasons and the tables with the export.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that the reply pipeline gives the same orders, refusal reasons and state as the reference for the real model replies of four matches.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: More than 100 consultations are replayed and no difference is found, apart from the one islands consultation that the comment inside the test explains.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EveryExportedAnswerComesOutAsInTheReference()
     {
@@ -43,12 +50,25 @@ public sealed class ReplyOrdersReplayTests
             }
         }
 
-        // One known difference: in the islands match, turn 4 of the second AI, two armored units march one hex further than the reference's route ends its first turn. The route is the same in both. The reference gives the armor a range of 1 on that turn, because the pathfinding session that the turn's operations tick built has units with no weather tags and the later routes of the seat reuse it (Reference Bugs Kept Until the End of the Port, item 8 in doc/combat-rules-v4.md). The port reads the units' tags, so the armor has a range of 2. The golden tables do not say that the tick assigned an order that turn, so the port cannot copy the cache from them. Every other row of that consultation matches.
+        // One known difference: in the islands match, turn 4 of the second AI, two armored units march one hex further than the reference's route ends its first turn. The route is the same in both. The reference gives the armor a range of 1 on that turn, because the pathfinding session that the turn's operations tick built has units with no weather tags and the later routes of the seat reuse it (A Reference Bug the Port Does Not Copy, in doc/combat-rules-v4.md). The port reads the units' tags, so the armor has a range of 2. The golden tables do not say that the tick assigned an order that turn, so the port cannot copy the cache from them. Every other row of that consultation matches.
         differences.RemoveAll(line => line.StartsWith("islands turn 4 opponent2: moves differ", StringComparison.Ordinal));
         Assert.True(replayed > 100);
         Assert.True(differences.Count == 0, $"{differences.Count} differences in {replayed} consultations:\n{string.Join("\n", differences.Take(25))}");
     }
 
+    /// <summary>Replays one consultation and lists how its result differs from the export.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs the recorded tool calls on a prepared workspace, reads and applies each text reply, builds the orders from the last one and compares them with the exported plan.</para>
+    /// <para>When to use: Once for each successful consultation.</para>
+    /// <para>Expected outcome: The differences found: moves, ranged attacks, strikes, ferries, boardings, missiles and drops that differ, a list of reasons that differs, and the tables after the turn that differ once the plan is stored. One line says that the last reply could not be read when it is not an envelope.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The name of the match.</param>
+    /// <param name="map">The map of the match.</param>
+    /// <param name="start">The opening state of the match.</param>
+    /// <param name="names">The names of the seats in seat order.</param>
+    /// <param name="step">The exported consultation.</param>
+    /// <param name="answer">The answer of the consultation.</param>
     private static List<string> Replay(string name, GameMap map, MatchState start, string[] names, ExportedAiStep step, JsonElement answer)
     {
         int turn = step.Json.GetProperty("turn").GetInt32();
@@ -130,6 +150,18 @@ public sealed class ReplyOrdersReplayTests
         return found;
     }
 
+    /// <summary>Adds a line when two lists of rows differ.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the replay one way to report the rows of each order kind.</para>
+    /// <para>When to use: Once for each kind of order.</para>
+    /// <para>Expected outcome: Nothing when the lists are equal, otherwise one line with the label, the kind, the first place they differ and the two rows there.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="found">The list the line is added to.</param>
+    /// <param name="label">The match, turn and seat.</param>
+    /// <param name="what">The kind of order.</param>
+    /// <param name="got">The rows the port gave.</param>
+    /// <param name="wanted">The rows the export holds.</param>
     private static void Same<T>(List<string> found, string label, string what, ImmutableArray<T> got, ImmutableArray<T> wanted)
     {
         if (!got.SequenceEqual(wanted))

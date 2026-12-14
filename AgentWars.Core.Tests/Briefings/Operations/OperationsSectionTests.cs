@@ -19,6 +19,13 @@ namespace AgentWars.Core.Tests.Briefings.Operations;
 /// </remarks>
 public sealed class OperationsSectionTests
 {
+    /// <summary>The Active Operations section equals the exported one in every situation with orders enabled.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the campaign bullet, the operation bullets, last turn's note and the candidate options table against the reference's prompts.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: No situation differs from the exported text. Situations with orders off write no section.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ActiveOperationsIsEqual()
     {
@@ -39,18 +46,46 @@ public sealed class OperationsSectionTests
         SituationSections.AssertNone(differences);
     }
 
+    /// <summary>The Air Operations Status section equals the exported one in every situation.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the air operations status text against the reference's prompts.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: No situation differs from the exported text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AirOperationsStatusIsEqual() =>
         SituationSections.AssertNone(SituationSections.Differences(SectionHeadings.AirOperationsStatus, situation => HeadingText.ShiftHeadings(AirOperationsSection.Build(situation.Workspace.View), 1), out _));
 
+    /// <summary>The Naval Transport Status section equals the exported one in every situation.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the sealift status text, which lists the seat's transports and their cargo, against the reference's prompts.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: No situation differs from the exported text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void NavalTransportStatusIsEqual() =>
         SituationSections.AssertNone(SituationSections.Differences(SectionHeadings.NavalTransportStatus, situation => HeadingText.ShiftHeadings(SealiftSection.Build(situation.Workspace.View), 1), out _));
 
+    /// <summary>The Missile Forces section equals the exported one in every situation.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the missile forces text against the reference's prompts.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: No situation differs from the exported text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void MissileForcesIsEqual() =>
         SituationSections.AssertNone(SituationSections.Differences(SectionHeadings.MissileForces, situation => HeadingText.ShiftHeadings(MissileForcesSection.Build(situation.Workspace.View), 1), out _));
 
+    /// <summary>Every missile launch bullet that the port writes appears in the exported Attention Flags of its situation.</summary>
+    /// <remarks>
+    /// <para>Purpose: The launch bullet is built apart from the section, so this checks that the reference lists it in the same situations with the same words.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: Each bullet is found in the exported flags, with the wrapped lines joined, and at least one situation has such a bullet.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void TheMissileLaunchBulletAppearsInTheAttentionFlags()
     {
@@ -70,6 +105,13 @@ public sealed class OperationsSectionTests
         Assert.True(checkedBullets > 0);
     }
 
+    /// <summary>Builds a sea and an air operation in each phase and checks the bullet that each phase gets.</summary>
+    /// <remarks>
+    /// <para>Purpose: The exported situations do not reach every phase, so this builds an operation by hand from the first situation's units and hexes and pins the wording of each phase.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: A sea operation reads campaign lift, at sea, landed and returning. An air operation reads marching to board, aboard and ferrying, landed and holding, and the closing note that a unit aboard takes no order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EachPhaseOfASeaOperationAndOfAnAirOperationHasItsOwnBullet()
     {

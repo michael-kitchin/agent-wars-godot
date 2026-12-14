@@ -145,6 +145,13 @@ public sealed class CampaignStrandedUnitsTests
     /// </remarks>
     private sealed record Lands(GameMap Map, MatchState State, SeatId Seat, HexCell Home, MatchUnit HomeUnit, ImmutableArray<MatchUnit> Abroad, MatchUnit Ship, Campaign Objective)
     {
+        /// <summary>Builds the state with one unit at home, three units and a ship abroad, and a campaign on a hex beside home.</summary>
+        /// <remarks>
+        /// <para>Purpose: Starts from the lift arrangement and replaces its units, so each case works on a known split between home and abroad.</para>
+        /// <para>When to use: Called at the start of each case.</para>
+        /// <para>Expected outcome: The map, the state at turn 20, the units and an assault campaign chosen by the commander.</para>
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">The map has no suitable hexes.</exception>
         public static Lands Build()
         {
             LiftArrangement arranged = LiftArrangement.Build();
@@ -165,12 +172,38 @@ public sealed class CampaignStrandedUnitsTests
             return new Lands(arranged.Map, state, arranged.Seat, home, homeUnit, away, ship, objective);
         }
 
+        /// <summary>Finds the units stranded away from a campaign.</summary>
+        /// <remarks>
+        /// <para>Purpose: Calls the rule with the arranged map, units and seat.</para>
+        /// <para>When to use: Called by the cases with different campaigns and active operations.</para>
+        /// <para>Expected outcome: The ids of the stranded units.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        /// <param name="objective">The campaign.</param>
+        /// <param name="active">The operations that are running.</param>
+        /// <param name="protectedIds">Units the rule must leave alone.</param>
         public IReadOnlySet<UnitId> Stranded(Campaign objective, ImmutableArray<Operation> active, IReadOnlySet<UnitId> protectedIds) =>
             CampaignStrandedUnits.StrandedUnitIds(Map, State.Units, Seat, objective, active, protectedIds);
 
+        /// <summary>Stores a campaign in the seat's memory.</summary>
+        /// <remarks>
+        /// <para>Purpose: A case changes the campaign without rebuilding the units.</para>
+        /// <para>When to use: Called before reading the view.</para>
+        /// <para>Expected outcome: A copy of the state with the campaign stored.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        /// <param name="objective">The campaign to store.</param>
         public MatchState WithCampaign(Campaign objective) =>
             State.WithSeat(Seat, seat => seat with { Memory = seat.Memory with { Campaign = objective } });
 
+        /// <summary>Makes the seat's view of a state.</summary>
+        /// <remarks>
+        /// <para>Purpose: The reserve rule reads a view, not the state.</para>
+        /// <para>When to use: Called with the states the cases build.</para>
+        /// <para>Expected outcome: The view of the arranged map for the seat.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        /// <param name="state">The state to view.</param>
         public CommanderView View(MatchState state) => CommanderView.For(Map, state, Seat);
     }
 }

@@ -144,6 +144,7 @@ public sealed class HostSession
     /// <param name="commanders">The commander pool for AI seats.</param>
     /// <param name="match">The match to play.</param>
     /// <param name="store">Keeps the opening state and the state after each resolved turn.</param>
+    /// <param name="modelSeats">The AI seats that a model leads. Null means that the pool's commander leads them all.</param>
     /// <exception cref="ArgumentNullException">The seats, the commander pool, the match or the store is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The turn limit is below 1.</exception>
     internal HostSession(SeatList seats, int turnLimit, CommanderPool commanders, HostedMatch match, IMatchStore store, IReadOnlyDictionary<SeatId, ModelSeat>? modelSeats = null)

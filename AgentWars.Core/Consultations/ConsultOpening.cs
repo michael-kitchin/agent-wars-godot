@@ -46,6 +46,14 @@ public static class ConsultOpening
         return new ConsultOpened(decision, workspace, SeatPlanning.Take(workspace));
     }
 
+    /// <summary>Tells whether the order tools are on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The campaign and operations only run for a seat that can give standing orders.</para>
+    /// <para>When to use: Before the events are evaluated.</para>
+    /// <para>Expected outcome: True with the default settings.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="settings">The consultation's settings.</param>
     private static bool OrdersEnabled(ConsultSettings settings) =>
         ToolGroups.FlagsFor(ToolGroups.ForConsult(settings.EnabledGroups is { } groups ? ToolGroups.NamesForGroups(groups) : null, settings.UsePrecomputation)).OrdersEnabled;
 }

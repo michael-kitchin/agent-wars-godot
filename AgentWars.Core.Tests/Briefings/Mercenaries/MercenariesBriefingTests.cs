@@ -20,6 +20,13 @@ namespace AgentWars.Core.Tests.Briefings.Mercenaries;
 /// </remarks>
 public sealed class MercenariesBriefingTests
 {
+    /// <summary>Rebuilds each exported consultation that has a briefing and compares its Mercenaries section and attention bullets.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the mercenary section and the three treasury and hiring bullets of the attention flags against the reference's prompts, including the cases where the reference writes no section.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: More than 100 consultations are compared. Each section equals the exported one or is absent where the export has none, and each bullet the port writes appears in the exported Attention Flags.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EveryExportedSectionIsEqual()
     {

@@ -15,7 +15,22 @@ namespace AgentWars.Core.Replies;
 /// </remarks>
 internal static class HoldFireApplication
 {
+    /// <summary>How many characters of a rejected side code a reason quotes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a long string from the reply out of the text the model reads back.</para>
+    /// <para>When to use: When a reason names a code that matches no active side.</para>
+    /// <para>Expected outcome: The value 12.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int ShownCodeLength = 12;
+
+    /// <summary>The reason for a replace that named no side.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's text for a list in which no code matched an active side other than the seat's own.</para>
+    /// <para>When to use: When a replace choice resolves to an empty list.</para>
+    /// <para>Expected outcome: The sentence that holdAutomaticFireAgainst was dropped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string NoListedCode = "holdAutomaticFireAgainst dropped: no listed code names an active side other than your own.";
 
     /// <summary>Applies the choice.</summary>
@@ -53,6 +68,16 @@ internal static class HoldFireApplication
         return reasons;
     }
 
+    /// <summary>Turns the written side codes into the seats they name.</summary>
+    /// <remarks>
+    /// <para>Purpose: A code matches an active side other than the seat's own, by side code first and then by seat ID, ignoring case and white space. A repeated side is listed once.</para>
+    /// <para>When to use: By <see cref="Apply"/> for a replace choice.</para>
+    /// <para>Expected outcome: The listed seats in the order written, and one reason for each code that matched no side.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match as the consultation sees it.</param>
+    /// <param name="own">The seat that wrote the reply, which cannot be listed.</param>
+    /// <param name="codes">The side codes as written.</param>
     private static (ImmutableArray<SeatId> Listed, ImmutableArray<string> Reasons) Resolve(MatchState state, SeatId own, ImmutableArray<string> codes)
     {
         ImmutableArray<MatchSeat> listable = [.. state.Seats.Where(seat => seat.IsActive && seat.Id != own)];

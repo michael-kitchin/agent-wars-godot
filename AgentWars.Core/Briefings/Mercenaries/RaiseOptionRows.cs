@@ -128,7 +128,25 @@ public static class RaiseOptionRows
     /// <param name="right">The second distance.</param>
     public static int CompareOwn(double left, double right) => double.IsInfinity(left) && double.IsInfinity(right) ? 0 : left.CompareTo(right);
 
+    /// <summary>Gives the distance from a raise hex to the campaign target.</summary>
+    /// <remarks>
+    /// <para>Purpose: Provides a sort key where a missing target or a hex with no line to it can be told apart.</para>
+    /// <para>When to use: By the sort of the raise rows.</para>
+    /// <para>Expected outcome: The distance in hexes, or -1 when there is no target or no line to it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The raise hex.</param>
+    /// <param name="target">The campaign target, or null.</param>
     private static double TargetDistance(HexCell cell, HexCell? target) => target is { } goal && HexRange.Distance(cell, goal) is { } distance ? distance : -1;
 
+    /// <summary>Compares two target distances so that -1 sorts last.</summary>
+    /// <remarks>
+    /// <para>Purpose: Puts the hexes with no distance after those that have one, and orders the rest nearest first.</para>
+    /// <para>When to use: As the comparer of the target distance sort.</para>
+    /// <para>Expected outcome: Negative, zero or positive.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="left">The first distance.</param>
+    /// <param name="right">The second distance.</param>
     private static int CompareTarget(double left, double right) => left == right ? 0 : left < 0 ? 1 : right < 0 ? -1 : left.CompareTo(right);
 }

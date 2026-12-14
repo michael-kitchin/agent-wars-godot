@@ -23,8 +23,33 @@ public static class MissileForcesSection
     /// <summary>The line that says no target is in range.</summary>
     public const string NoTargetsLine = "No explored enemy hex with infrastructure is in range of your missiles.";
 
+    /// <summary>A missile with the hexes it can reach.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pairs each launcher with its range so targets can be matched against it.</para>
+    /// <para>When to use: Inside this class, by Reaches and Targets.</para>
+    /// <para>Expected outcome: One launcher and its disk of hexes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Id">The missile's unit ID.</param>
+    /// <param name="Cell">The hex it stands in.</param>
+    /// <param name="Cells">The hexes within the launch range.</param>
     private sealed record Reach(UnitId Id, HexCell Cell, HashSet<HexCell> Cells);
 
+    /// <summary>An enemy hex that a missile can reach, with what it holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds one row of the target table, already worked out for the text.</para>
+    /// <para>When to use: Inside this class, made by <c>Targets</c> and read when the table and the first target are written.</para>
+    /// <para>Expected outcome: One hex with its holder, infrastructure, fortification count, enemy aircraft and the missiles that reach it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Cell">The hex.</param>
+    /// <param name="Owner">The name of the home of the side that controls it, or empty when none is found.</param>
+    /// <param name="Urban">Its city cells.</param>
+    /// <param name="Airports">Its airports.</param>
+    /// <param name="Seaports">Its seaports.</param>
+    /// <param name="Fortified">The fortified cells over all fortifiable cells, as text.</param>
+    /// <param name="EnemyAir">The aircraft of other sides that the viewer sees there.</param>
+    /// <param name="InRange">The IDs of the missiles that reach it, comma separated.</param>
     private sealed record Target(HexCell Cell, string Owner, int Urban, int Airports, int Seaports, string Fortified, int EnemyAir, string InRange);
 
     /// <summary>Writes the rules line.</summary>
@@ -89,6 +114,14 @@ public static class MissileForcesSection
         return string.Create(CultureInfo.InvariantCulture, $"Missiles: {first.InRange} can launch. Best target: {target}, a {first.Owner} city with {first.Urban} {(first.Urban == 1 ? "city cell" : "city cells")}. Add a missileLaunches entry.");
     }
 
+    /// <summary>Lists the seat's missiles with the hexes each can reach.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the section and the attention bullet one list of launchers, ordered by unit ID, each with the disk of hexes within the map's missile range.</para>
+    /// <para>When to use: By <see cref="Build"/> and <see cref="LaunchAttention"/> before they look for targets.</para>
+    /// <para>Expected outcome: One entry for each missile the seat owns, or an empty list when it has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
     private static List<Reach> Reaches(CommanderView view)
     {
         Owner own = Owner.Of(view.Seat);
@@ -99,6 +132,15 @@ public static class MissileForcesSection
             .Select(unit => new Reach(unit.Id, unit.Cell, [.. HexGrid.Disk(unit.Cell, range)]))];
     }
 
+    /// <summary>Picks the best enemy hexes that at least one missile can reach.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps explored hexes with city cells, airports or seaports that another seat controls, ranks them by city cells, airports, seaports and then hex name, and adds the owner, fortification count, enemy air units there and the missiles in range.</para>
+    /// <para>When to use: By <see cref="Build"/> and <see cref="LaunchAttention"/> once the launchers are known.</para>
+    /// <para>Expected outcome: At most <see cref="TargetLimit"/> targets, best first, or an empty list when none is in range.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="reaches">The launchers from <see cref="Reaches"/>.</param>
     private static List<Target> Targets(CommanderView view, List<Reach> reaches)
     {
         MatchState state = view.State;

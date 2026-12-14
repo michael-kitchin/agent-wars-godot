@@ -16,6 +16,13 @@ namespace AgentWars.Core.Replies;
 /// </remarks>
 public static class ReplyStorage
 {
+    /// <summary>The settings that write a subscription's parameters as text.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference stores parameters as JSON text without escaping quotes, angle brackets and similar characters, so the stored text matches it and reads well in a briefing.</para>
+    /// <para>When to use: When a subscription is stored.</para>
+    /// <para>Expected outcome: Relaxed escaping, with every other setting at its default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly JsonSerializerOptions ParameterOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>Replaces the seat's event subscriptions with the reply's.</summary>
@@ -99,6 +106,16 @@ public static class ReplyStorage
         return (applied, drops.ToImmutable());
     }
 
+    /// <summary>Puts the entries of a memory write into a seat and reports the write's error.</summary>
+    /// <remarks>
+    /// <para>Purpose: Memory writes return the new entries together with an error, and the error must leave the state change so the caller can report it.</para>
+    /// <para>When to use: Inside the state change that stores or deletes a memory entry.</para>
+    /// <para>Expected outcome: The seat with its memory entries replaced by the result's entries, which are the old ones when the write failed. <paramref name="error"/> holds the result's error.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat being changed.</param>
+    /// <param name="result">The new entries and the error of the write, which is null when it succeeded.</param>
+    /// <param name="error">The error to report to the caller.</param>
     private static MatchSeat Change(MatchSeat seat, (ImmutableArray<MemoryEntry> Entries, string? Error) result, out string? error)
     {
         error = result.Error;

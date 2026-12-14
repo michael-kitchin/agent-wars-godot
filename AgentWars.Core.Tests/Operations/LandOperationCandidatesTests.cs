@@ -139,6 +139,13 @@ public sealed class LandOperationCandidatesTests
     /// </remarks>
     private sealed record Placement(GameMap Map, MatchState State, SeatId Seat, HexCell Anchor, ImmutableArray<HexCell> Near, HexCell Far)
     {
+        /// <summary>Moves one ground unit of the first seat to a hex that has three cities in the menu range and a fourth beyond it.</summary>
+        /// <remarks>
+        /// <para>Purpose: Searches the exported europe start, with the seat's ground units taken off every city's reach, for a hex that suits the case.</para>
+        /// <para>When to use: Called at the start of the case.</para>
+        /// <para>Expected outcome: The moved state, the near cities and the far city.</para>
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">No hex has three cities in range and another beyond it.</exception>
         public static Placement Build()
         {
             (GameMap map, MatchState start) = AiStates.Start(ExportedAi.Match("europe"));
@@ -187,20 +194,66 @@ public sealed class LandOperationCandidatesTests
             return new Placement(map, moved, own.Id, placedAt, nearCities, far);
         }
 
+        /// <summary>Makes the lift terrain for the seat's own units.</summary>
+        /// <remarks>
+        /// <para>Purpose: Candidates are listed against that terrain.</para>
+        /// <para>When to use: Called by <see cref="List"/>.</para>
+        /// <para>Expected outcome: A terrain over the seat's view and units.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        /// <param name="state">The state to read.</param>
         public LiftTerrain Terrain(MatchState state) => new(CommanderView.For(Map, state, Seat), [.. state.Units.Where(unit => unit.Owner.Seat == Seat)]);
 
+        /// <summary>Lists the land operation candidates of the seat.</summary>
+        /// <remarks>
+        /// <para>Purpose: Runs the search from the seat's view.</para>
+        /// <para>When to use: Called by the cases to see the rows.</para>
+        /// <para>Expected outcome: The candidates, limited to one objective when one is given.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        /// <param name="state">The state to search.</param>
+        /// <param name="only">A single objective, or null for all.</param>
         public ImmutableArray<OperationCandidate> List(MatchState state, HexCell? only) =>
             LandOperationCandidates.List(CommanderView.For(Map, state, Seat), Terrain(state), only);
 
+        /// <summary>Stores an assault campaign on a target.</summary>
+        /// <remarks>
+        /// <para>Purpose: A case checks how a stored campaign changes the candidates.</para>
+        /// <para>When to use: Called before <see cref="List"/>.</para>
+        /// <para>Expected outcome: A copy of the state with an engine campaign on the target, chosen this turn with the given approach.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        /// <param name="state">The state.</param>
+        /// <param name="target">The campaign target.</param>
+        /// <param name="approach">The approach of the campaign.</param>
         public MatchState WithCampaign(MatchState state, HexCell target, CampaignApproach approach) =>
             state.WithSeat(Seat, seat => seat with
             {
                 Memory = seat.Memory with { Campaign = new Campaign { Target = target, Phase = CampaignPhase.Assault, Source = CampaignSource.Engine, ChosenTurn = state.TurnNumber, Approach = approach } },
             });
 
+        /// <summary>Lists the ground units of a seat that are not aboard.</summary>
+        /// <remarks>
+        /// <para>Purpose: The cases move and count the units that can march.</para>
+        /// <para>When to use: Called by <see cref="Move"/>.</para>
+        /// <para>Expected outcome: The seat's ground units without a carrier.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        /// <param name="state">The state.</param>
+        /// <param name="seat">The seat.</param>
         public static MatchUnit[] Ground(MatchState state, SeatId seat) =>
             [.. state.Units.Where(unit => unit.Owner.Seat == seat && LiftRules.IsGround(unit.Type) && unit.Carrier is null)];
 
+        /// <summary>Moves the seat's first ground unit to a hex.</summary>
+        /// <remarks>
+        /// <para>Purpose: One unit is enough to place a force for the candidate search.</para>
+        /// <para>When to use: Called when building the placement.</para>
+        /// <para>Expected outcome: A copy of the state with the unit on the hex.</para>
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">The seat has no ground unit.</exception>
+        /// <param name="state">The state.</param>
+        /// <param name="own">The seat.</param>
+        /// <param name="cell">The hex to move to.</param>
         public static MatchState Move(MatchState state, MatchSeat own, HexCell cell)
         {
             MatchUnit unit = Ground(state, own.Id)[0];

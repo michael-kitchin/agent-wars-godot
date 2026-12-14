@@ -117,6 +117,18 @@ public sealed record ModelOptions
         };
     }
 
+    /// <summary>Reads one option into one entry for each AI seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The four lists share one rule: a single entry counts for every AI seat.</para>
+    /// <para>When to use: By <see cref="Parse"/>.</para>
+    /// <para>Expected outcome: One entry for each AI seat, or empty when the option is not given.</para>
+    /// <para>Exceptions: A format exception for a wrong number of entries or an unknown value.</para>
+    /// </remarks>
+    /// <typeparam name="T">The type of an entry.</typeparam>
+    /// <param name="values">The option values by name.</param>
+    /// <param name="name">The option.</param>
+    /// <param name="aiSeats">How many AI seats the match has.</param>
+    /// <param name="read">Reads one entry.</param>
     private static ImmutableArray<T> Entries<T>(IReadOnlyDictionary<string, string> values, string name, int aiSeats, Func<string, string, T> read)
     {
         if (!values.TryGetValue(name, out string? text))
@@ -134,6 +146,15 @@ public sealed record ModelOptions
         return entries.Length == 1 ? [.. Enumerable.Repeat(entries[0], aiSeats)] : entries;
     }
 
+    /// <summary>Reads a model entry.</summary>
+    /// <remarks>
+    /// <para>Purpose: The text goes into a request, so it must be printable and hold no space.</para>
+    /// <para>When to use: By <see cref="Parse"/>.</para>
+    /// <para>Expected outcome: The model ID, or null for a scripted seat.</para>
+    /// <para>Exceptions: A format exception for an unknown value.</para>
+    /// </remarks>
+    /// <param name="name">The option, for the error.</param>
+    /// <param name="text">The entry.</param>
     private static string? ParseModel(string name, string text)
     {
         if (string.Equals(text, ScriptedName, StringComparison.Ordinal))
@@ -146,11 +167,29 @@ public sealed record ModelOptions
             : throw new FormatException($"{name} entries must be scripted or a model ID such as openai/gpt-4o.");
     }
 
+    /// <summary>Reads a reasoning effort.</summary>
+    /// <remarks>
+    /// <para>Purpose: Refuses a word that the service would refuse later.</para>
+    /// <para>When to use: By <see cref="Parse"/>.</para>
+    /// <para>Expected outcome: The effort, or null for the model's default.</para>
+    /// <para>Exceptions: A format exception for an unknown value.</para>
+    /// </remarks>
+    /// <param name="name">The option, for the error.</param>
+    /// <param name="text">The entry.</param>
     private static string? ParseEffort(string name, string text) =>
         string.Equals(text, "default", StringComparison.Ordinal) ? null
         : ReasoningEfforts.Known.Contains(text, StringComparer.Ordinal) ? text
         : throw new FormatException($"{name} entries must be default or one of: {string.Join(", ", ReasoningEfforts.Known)}.");
 
+    /// <summary>Reads a provider order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Accepts the exact names only.</para>
+    /// <para>When to use: By <see cref="Parse"/>.</para>
+    /// <para>Expected outcome: The order.</para>
+    /// <para>Exceptions: A format exception for an unknown value.</para>
+    /// </remarks>
+    /// <param name="name">The option, for the error.</param>
+    /// <param name="text">The entry.</param>
     private static ProviderSort ParseSort(string name, string text) => text switch
     {
         "throughput" => ProviderSort.Throughput,
@@ -159,6 +198,15 @@ public sealed record ModelOptions
         _ => throw new FormatException($"{name} entries must be throughput, price or latency."),
     };
 
+    /// <summary>Reads a doctrine.</summary>
+    /// <remarks>
+    /// <para>Purpose: Accepts the exact names only.</para>
+    /// <para>When to use: By <see cref="Parse"/>.</para>
+    /// <para>Expected outcome: The choice.</para>
+    /// <para>Exceptions: A format exception for an unknown value.</para>
+    /// </remarks>
+    /// <param name="name">The option, for the error.</param>
+    /// <param name="text">The entry.</param>
     private static DoctrineChoice? ParseDoctrine(string name, string text) => text switch
     {
         "aggressive" => DoctrineChoice.Aggressive,
@@ -168,6 +216,14 @@ public sealed record ModelOptions
         _ => throw new FormatException($"{name} entries must be aggressive, balanced, cautious or random."),
     };
 
+    /// <summary>Reads when models are consulted.</summary>
+    /// <remarks>
+    /// <para>Purpose: Accepts the exact names only.</para>
+    /// <para>When to use: By <see cref="Parse"/>.</para>
+    /// <para>Expected outcome: The mode.</para>
+    /// <para>Exceptions: A format exception for an unknown value.</para>
+    /// </remarks>
+    /// <param name="text">The option value.</param>
     private static ConsultMode ParseConsult(string text) => text switch
     {
         "events" => ConsultMode.Events,

@@ -19,6 +19,13 @@ namespace AgentWars.Core.Briefings.Operations;
 /// </remarks>
 public static class OperationsSection
 {
+    /// <summary>The warning that follows the operation bullets.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the commander not to give orders to units and ships that an operation already moves, since a standing order would take them out of it.</para>
+    /// <para>When to use: By <see cref="Build"/>, when at least one operation bullet is listed.</para>
+    /// <para>Expected outcome: A fixed paragraph of text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string LeaveAlone = "Give the units and ships named in these operations no orders unless you mean to take them out. A standing order takes out a unit that is not aboard, or a ship. A unit aboard one of their ships or air units takes no order.";
 
     /// <summary>Writes the table of operations that the seat may launch.</summary>
@@ -104,24 +111,77 @@ public static class OperationsSection
         return options.Length > 0 ? $"{text}\n\n{options}" : text;
     }
 
+    /// <summary>Gives a noun its singular or plural form for a count.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the bullets and table cells grammatical by adding an s to every count except one.</para>
+    /// <para>When to use: Wherever a count sits beside a noun in the section.</para>
+    /// <para>Expected outcome: The singular word for a count of one, otherwise the word with an s.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="count">The number of things.</param>
+    /// <param name="singular">The noun in its singular form.</param>
     private static string Noun(int count, string singular) => count == 1 ? singular : singular + "s";
 
+    /// <summary>Writes a number as text that does not depend on the machine's culture.</summary>
+    /// <remarks>
+    /// <para>Purpose: The text goes to a model, so the digits must be the same on every machine.</para>
+    /// <para>When to use: For every count and turn estimate placed in a bullet or table cell.</para>
+    /// <para>Expected outcome: The number in invariant culture.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="number">The number to write.</param>
     private static string Format(int number) => number.ToString(CultureInfo.InvariantCulture);
 
+    /// <summary>Joins unit IDs into one text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the units and ships of an operation in the order the operation lists them.</para>
+    /// <para>When to use: When a bullet lists units, ships or cargo.</para>
+    /// <para>Expected outcome: The stored text of each ID, joined by the separator.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ids">The unit IDs to name.</param>
+    /// <param name="separator">The text between two IDs.</param>
     private static string Ids(IEnumerable<UnitId> ids, string separator) => string.Join(separator, ids.Select(Storage.StoredText.Of));
 
+    /// <summary>Describes the objective as an enemy city of a known size.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives every operation bullet the same phrase for what the objective is worth.</para>
+    /// <para>When to use: By the operation, air and campaign bullets.</para>
+    /// <para>Expected outcome: A phrase such as "an enemy city with 2 city cells", using the city cell count of the hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="objective">The objective hex.</param>
     private static string CityText(CommanderView view, HexCell objective)
     {
         int urban = view.State.Infrastructure.GetValueOrDefault(objective).UrbanCells;
         return $"an enemy city with {Format(urban)} {Noun(urban, "city cell")}";
     }
 
+    /// <summary>Finds the units of an operation that sit on one of its carriers.</summary>
+    /// <remarks>
+    /// <para>Purpose: A bullet in transit or turned back has to say who is aboard, which the operation itself does not record.</para>
+    /// <para>When to use: By <see cref="OperationBullet"/> for the transit and turned back phases.</para>
+    /// <para>Expected outcome: The operation's units whose carrier is one of the operation's carriers, in the operation's order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="operation">The operation to check.</param>
     private static ImmutableArray<UnitId> CargoAboard(CommanderView view, Operation operation)
     {
         Dictionary<UnitId, UnitId?> carrierByUnit = view.State.Units.ToDictionary(unit => unit.Id, unit => unit.Carrier);
         return [.. operation.Units.Where(unit => carrierByUnit.GetValueOrDefault(unit) is { } carrier && operation.Carriers.Contains(carrier))];
     }
 
+    /// <summary>Writes the bullet for one operation.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the commander where an operation stands: how many units and ships have mustered, what is aboard at sea, who is marching after the landing, or what is coming back.</para>
+    /// <para>When to use: By <see cref="Build"/> for each operation, sorted by ID. Air operations go to <see cref="AirBullet"/>.</para>
+    /// <para>Expected outcome: One line that starts with a dash and the operation ID, worded for the operation's phase and for a campaign lift or a plain sea operation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="operation">The operation to describe.</param>
     private static string OperationBullet(CommanderView view, Operation operation)
     {
         if (operation.Method == OperationMethod.Air)
@@ -157,6 +217,15 @@ public static class OperationsSection
         }
     }
 
+    /// <summary>Writes the bullet for one air operation.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the commander how infantry reach an objective by air: marching to board, aboard and about to ferry or drop, holding the hex after landing, or turned back.</para>
+    /// <para>When to use: By <see cref="OperationBullet"/> when the operation's method is air.</para>
+    /// <para>Expected outcome: One line that starts with a dash and the operation ID, worded for the operation's phase.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="operation">The air operation to describe.</param>
     private static string AirBullet(CommanderView view, Operation operation)
     {
         string objective = view.Codes.Code(operation.Objective);
@@ -183,6 +252,16 @@ public static class OperationsSection
         }
     }
 
+    /// <summary>Writes the bullet for the seat's campaign.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows the campaign objective and how it is being pursued: waiting for or using a lift by sea, assembling by land, or assaulting.</para>
+    /// <para>When to use: By <see cref="Build"/> when the seat has a campaign plan.</para>
+    /// <para>Expected outcome: One line that starts with a dash and the campaign ID.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="plan">The campaign plan.</param>
+    /// <param name="liftId">The ID of the operation that carries the campaign by sea, or null when there is none.</param>
     private static string? CampaignBullet(CommanderView view, CampaignPlan plan, string? liftId)
     {
         Campaigns.Campaign objective = plan.Objective;
@@ -202,8 +281,31 @@ public static class OperationsSection
         return $"- {OperationIds.Campaign}: by land to {target}, {city}. Assaulting.";
     }
 
+    /// <summary>Writes how many of the seat's units an option uses.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cost cell compares the force an option commits with everything of that kind that the seat owns.</para>
+    /// <para>When to use: By <see cref="OptionRow"/> for the ground, ship and air parts of the cost.</para>
+    /// <para>Expected outcome: "1 unit" when both numbers are one, otherwise "count of total" with the noun in its plural for the total.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="count">The units the option uses.</param>
+    /// <param name="total">The units of that kind that the seat owns.</param>
+    /// <param name="singular">The noun in its singular form.</param>
     private static string OfTotal(int count, int total, string singular) => count == 1 && total == 1 ? $"1 {singular}" : $"{Format(count)} of {Format(total)} {Noun(total, singular)}";
 
+    /// <summary>Builds one row of the Operation Options table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns a candidate into the cells a commander reads: the lettered option, objective, method, plan, impact, cost and risk, with a different plan and cost for land, air and sea options.</para>
+    /// <para>When to use: By <see cref="OptionsSection"/> for each listed candidate.</para>
+    /// <para>Expected outcome: Seven cells in table order, the last one carrying the fortified cell note when the objective has known fortifications.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="candidate">The operation the seat may launch.</param>
+    /// <param name="letter">The letter that names the option.</param>
+    /// <param name="groundTotal">The ground units the seat owns.</param>
+    /// <param name="navalTotal">The ships the seat owns.</param>
+    /// <param name="airTotal">The air units the seat owns.</param>
     private static IReadOnlyList<object?> OptionRow(CommanderView view, OperationCandidate candidate, string letter, int groundTotal, int navalTotal, int airTotal)
     {
         int units = candidate.Units.Length;

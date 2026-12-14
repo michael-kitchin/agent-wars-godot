@@ -212,10 +212,34 @@ public static class PostureFit
             : string.Create(CultureInfo.InvariantCulture, $"{lead} You are on {Postures.Name(current)} until turn {holdUntilTurn}.");
     }
 
+    /// <summary>Gives the ground units a landing against a garrison needs.</summary>
+    /// <remarks>
+    /// <para>Purpose: Asks the sea campaign rules how many units a lift must carry against a garrison, with nothing already ashore and no other help.</para>
+    /// <para>When to use: By the fit rules and by Line when they compare a garrison with what maritime could land.</para>
+    /// <para>Expected outcome: The required unit count.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="garrison">The enemy ground units in its home.</param>
     private static int LandingRequired(int garrison) => CampaignSeaRules.LiftRequiredUnits(garrison, 0, 0);
 
+    /// <summary>Writes a ground unit count with the right noun.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the fit lines grammatical for one unit and for many.</para>
+    /// <para>When to use: By Line and by the ships line of the report.</para>
+    /// <para>Expected outcome: Text such as "1 ground unit" or "3 ground units".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="count">The number of units.</param>
     private static string GroundUnits(int count) => string.Create(CultureInfo.InvariantCulture, $"{count} {(count == 1 ? "ground unit" : "ground units")}");
 
+    /// <summary>Says how far the seat's ground force is from an enemy home.</summary>
+    /// <remarks>
+    /// <para>Purpose: Explains why a posture fits: the force is already in the home, near by land, too far for land but reachable by sea, or reachable only by sea or not at all.</para>
+    /// <para>When to use: By Line, for the first clause of a fit bullet.</para>
+    /// <para>Expected outcome: A clause such as "2 of your ground units are 3 land steps from its home".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="facts">The reach facts of one enemy.</param>
     private static string ReachText(PostureFitFacts facts)
     {
         string force = facts.LandForce == 1 ? "1 of your ground units is" : string.Create(CultureInfo.InvariantCulture, $"{facts.LandForce} of your ground units are");

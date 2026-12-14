@@ -19,6 +19,13 @@ namespace AgentWars.Core.Tests.Consultations;
 /// </remarks>
 public sealed class ConsultPromptTests
 {
+    /// <summary>Builds the opening messages of every exported consultation and compares them with the exported prompt.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the prompt text of the reference: the system message and the user messages must match, character by character.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: Each consultation gives the exported number of messages, and every message is equal under ordinal comparison. Any difference fails the test with its first position.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EveryMessageIsTheReferences()
     {

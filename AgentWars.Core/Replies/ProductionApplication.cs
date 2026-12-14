@@ -27,6 +27,13 @@ internal static class ProductionApplication
     /// </remarks>
     public const string ShipCargo = "A ship with units aboard cannot be fired. Unload it first.";
 
+    /// <summary>The ordinal of the placeholder unit used for a dismissal that names no unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: A text that names no unit still goes through the shared dismissal rule, so the phase and seat checks come first, as in the reference. A number no real unit has gives it an ID to ask about.</para>
+    /// <para>When to use: By <c>Dismiss</c> when the unit text matches no unit.</para>
+    /// <para>Expected outcome: The value 99999.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int MissingOrdinal = 99999;
 
     /// <summary>Applies the rows.</summary>
@@ -58,6 +65,15 @@ internal static class ProductionApplication
         return (applied, reasons.ToImmutable());
     }
 
+    /// <summary>Runs one production row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sends each row kind to the code of the tool of that name, and names the action and subject for a reason. An unknown row kind is ignored.</para>
+    /// <para>When to use: By <see cref="Apply"/>, once for each row.</para>
+    /// <para>Expected outcome: The action name, the subject text (a unit or a hex code), and the refusal, which is null when the row was allowed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="row">The row as read.</param>
     private static (string Action, string Subject, string? Refusal) Run(ConsultWorkspace workspace, ProductionEntry row)
     {
         switch (row)
@@ -75,8 +91,29 @@ internal static class ProductionApplication
         }
     }
 
+    /// <summary>Gets the hex code the model was shown for a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reasons and tool arguments name a hex by its code, as the prompt did.</para>
+    /// <para>When to use: By <see cref="Run"/> and <see cref="Arguments"/>.</para>
+    /// <para>Expected outcome: The code of the hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="hex">The hex.</param>
     private static string Code(ConsultWorkspace workspace, Geometry.HexCell hex) => workspace.View.Codes.Code(hex);
 
+    /// <summary>Builds the argument object of a production tool call.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tools take the arguments a model would send, so a row is turned into the same JSON.</para>
+    /// <para>When to use: By <see cref="Run"/> for raise and build rows.</para>
+    /// <para>Expected outcome: An object with the hex code, unit type and count, and an <c>action</c> field only when one is given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="hex">The hex to build or raise at.</param>
+    /// <param name="unitType">The unit type text.</param>
+    /// <param name="count">How many units.</param>
+    /// <param name="action">The tool's action, or null for none.</param>
     private static JsonObject Arguments(ConsultWorkspace workspace, Geometry.HexCell hex, string unitType, int count, string? action)
     {
         var arguments = new JsonObject { ["hex"] = Code(workspace, hex), ["unitType"] = unitType, ["count"] = (double)count };
@@ -88,9 +125,26 @@ internal static class ProductionApplication
         return arguments;
     }
 
+    /// <summary>Reads the refusal out of a tool's answer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tools answer with a status and an error text, and a row needs only the error.</para>
+    /// <para>When to use: By <see cref="Run"/> on each tool answer.</para>
+    /// <para>Expected outcome: Null when the status is <c>ok</c>, else the error text, or <c>failed</c> when there is none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="answer">The tool's answer.</param>
     private static string? ErrorOf(JsonObject answer) =>
         answer["status"]?.GetValue<string>() == "ok" ? null : answer["error"] is { } error ? error.ToString() : "failed";
 
+    /// <summary>Dismisses a mercenary for a commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: Uses the shared dismissal rule, and refuses a ship that has units aboard, which human seats must unload first.</para>
+    /// <para>When to use: By <see cref="Run"/> for a dismiss row.</para>
+    /// <para>Expected outcome: Null when the unit was dismissed and the workspace holds the new state, else the refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="unitText">The unit as written.</param>
     private static string? Dismiss(ConsultWorkspace workspace, string unitText)
     {
         string? refusal = null;

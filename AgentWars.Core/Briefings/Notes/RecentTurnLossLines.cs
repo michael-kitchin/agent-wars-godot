@@ -28,10 +28,38 @@ internal static class RecentTurnLossLines
     /// <summary>The sentence that follows the legend when a battle line is shown.</summary>
     public const string BattleLegend = "A \"Battle\" line lists units destroyed in a tactical battle fought that turn, credited to the other side in that battle. It has no closing count. A battle starts on its own when units of two sides are in the same hex, and the line does not say which side fired first.";
 
+    /// <summary>The most units whose IDs one loss line lists.</summary>
+    /// <remarks>
+    /// <para>Purpose: Beyond this count the line shows counts by type instead of a long list of IDs.</para>
+    /// <para>When to use: By Entries.</para>
+    /// <para>Expected outcome: The number 5.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int EntryListMax = 5;
+    /// <summary>The number of loss causes that have a label.</summary>
+    /// <remarks>
+    /// <para>Purpose: Doubles as the cause number of battle losses, which have no entry in CauseLabels.</para>
+    /// <para>When to use: By the grouping of losses and by Line.</para>
+    /// <para>Expected outcome: The number 6.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int CauseCount = 6;
 
+    /// <summary>The labels of the loss causes, indexed by cause number.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fixes the words of the cause part of a loss line.</para>
+    /// <para>When to use: By Line.</para>
+    /// <para>Expected outcome: Six labels, from "Ranged attack" to "Other losses".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly ImmutableArray<string> CauseLabels = ["Ranged attack", "Melee attack", "Return fire", "Air strike", "Missile strike", "Other losses"];
+    /// <summary>The order in which unit types are counted in a text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the counts of a loss line come out in one fixed order.</para>
+    /// <para>When to use: By TypeTotals.</para>
+    /// <para>Expected outcome: Naval, air, armor, infantry, missile.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly ImmutableArray<UnitType> GroupOrder = [UnitType.Naval, UnitType.Air, UnitType.Armor, UnitType.Infantry, UnitType.Missile];
 
     /// <summary>One group of losses that share a line.</summary>

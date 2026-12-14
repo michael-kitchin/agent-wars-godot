@@ -118,6 +118,13 @@ internal sealed record EstimateSide(ImmutableArray<EstimateUnit> Combat, JsonArr
 /// </remarks>
 internal static class EstimateSides
 {
+    /// <summary>The ID prefix of a defender that the call names by type and count instead of by unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives each assumed defender a distinct ID that cannot clash with a real unit's.</para>
+    /// <para>When to use: When assumed defenders are built; a running index is added to the prefix.</para>
+    /// <para>Expected outcome: The text <c>assumed-defender-</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string AssumedDefenderPrefix = "assumed-defender-";
 
     /// <summary>Builds the attackers.</summary>

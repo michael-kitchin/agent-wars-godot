@@ -160,6 +160,14 @@ public static class ReplyApplication
         return ConsultationMarks.Mark(workspace, reply.Strategy, reply.Propaganda);
     }
 
+    /// <summary>Rebuilds the table of operations the prompt would have offered.</summary>
+    /// <remarks>
+    /// <para>Purpose: An option letter in a reply means a row of the table, so the table is needed when the caller did not keep the one it showed. It includes land options and takes the seat's stored operations as the active ones.</para>
+    /// <para>When to use: By <see cref="ApplyRows"/>, when the reply has operation commands and no offered table was passed.</para>
+    /// <para>Expected outcome: The candidates in table order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
     private static ImmutableArray<OperationCandidate> Offered(ConsultWorkspace workspace) =>
         OperationCandidates.ForSeat(new OperationCandidateRequest
         {
@@ -168,6 +176,15 @@ public static class ReplyApplication
             IncludeLand = true,
         });
 
+    /// <summary>Stores the operation refusals of this reply as the seat's operation note.</summary>
+    /// <remarks>
+    /// <para>Purpose: The next prompt tells the model why its operation commands were dropped, so the refusals that start with <c>operations</c> are kept for the turn.</para>
+    /// <para>When to use: By <see cref="ApplyRows"/>, after every strategic reason is gathered.</para>
+    /// <para>Expected outcome: The seat's note holds the kept reasons joined by a space with the turn number, or is cleared when none were kept.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="reasons">All the reasons gathered so far.</param>
     private static void NoteRefusals(ConsultWorkspace workspace, ImmutableArray<string>.Builder reasons)
     {
         string[] kept = [.. reasons.Where(reason => reason.StartsWith("operations ", StringComparison.Ordinal))];

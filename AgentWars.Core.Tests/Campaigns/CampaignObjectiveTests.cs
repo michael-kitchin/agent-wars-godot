@@ -69,6 +69,16 @@ public sealed partial class CampaignObjectiveTests
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First: " + string.Join(" || ", differences.Take(6)));
     }
 
+    /// <summary>Compares the port's campaign with the target, approach, staging and phase lines of the reference's briefing section.</summary>
+    /// <remarks>
+    /// <para>Purpose: Finds the first field on which the resolved campaign differs from the section the reference wrote.</para>
+    /// <para>When to use: Called once for each briefed consultation.</para>
+    /// <para>Expected outcome: Null when every field agrees, otherwise a sentence that names the field and both values. A sea approach stops after the approach check, because the briefing has no staging line for it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="codes">The two-letter codes of the map's hexes.</param>
+    /// <param name="campaign">The campaign the port holds before the consultation, or null.</param>
+    /// <param name="section">The text of the Campaign Objective section.</param>
     private static string? Compare(MapCodes codes, Campaign? campaign, string section)
     {
         if (campaign is null)
@@ -113,6 +123,15 @@ public sealed partial class CampaignObjectiveTests
         return string.Equals(phaseMine, phaseWanted, StringComparison.Ordinal) ? null : $"phase [{phaseMine}] but wanted [{phaseWanted}]";
     }
 
+    /// <summary>Compares the port's plan with the phase and home defenders lines of the briefing section.</summary>
+    /// <remarks>
+    /// <para>Purpose: The phase counts and the home defenders come from the plan, not from the stored campaign, so they are checked apart from <see cref="Compare"/>.</para>
+    /// <para>When to use: Called once for each briefed consultation.</para>
+    /// <para>Expected outcome: Null when the phase counts (checked only when a staging hex exists) and the defenders agree, otherwise a sentence that names the difference.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="plan">The plan the port builds for the seat, or null.</param>
+    /// <param name="section">The text of the Campaign Objective section.</param>
     private static string? ComparePlan(CampaignPlan? plan, string section)
     {
         if (plan is null)
@@ -136,15 +155,43 @@ public sealed partial class CampaignObjectiveTests
         return string.Equals(defendersMine, defendersWanted, StringComparison.Ordinal) ? null : $"defenders [{defendersMine}] but wanted [{defendersWanted}]";
     }
 
+    /// <summary>Matches the phase line of a campaign section.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads the massed and threshold counts of an assemble phase, or the counts of an assault phase.</para>
+    /// <para>When to use: Used by <see cref="ComparePlan"/>.</para>
+    /// <para>Expected outcome: Groups 1 to 3 hold the assemble case and groups 4 to 6 the assault case.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [GeneratedRegex(@"^- Phase: (?:(assemble)\. (\d+) of (\d+) ground units? (?:is|are)|(assault)\. (\d+) ground units? (?:is|are) within \d+ hexes of \w+ or \w+\. The campaign falls back to assemble below (\d+))", RegexOptions.Multiline)]
     private static partial Regex PhaseLine();
 
+    /// <summary>Matches the home defenders line of a campaign section.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads the defenders, the count of enemy ground units near home, and the half cap note.</para>
+    /// <para>When to use: Used by <see cref="ComparePlan"/>.</para>
+    /// <para>Expected outcome: Group 1 is the defender list, group 2 the enemy count, and group 3 is set when the half cap applies.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [GeneratedRegex(@"^- Home defenders: (.*?)\. (\d+) enemy ground units? (?:is|are) within \d+ hexes of your units at home, so these units stay home\.( At most half your ground units stay home\.)?$", RegexOptions.Multiline)]
     private static partial Regex DefendersLine();
 
+    /// <summary>Matches the target line of a campaign section.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads the target's code, who chose it and the turn it was chosen.</para>
+    /// <para>When to use: Used by <see cref="Compare"/>.</para>
+    /// <para>Expected outcome: Group 1 is the hex code, group 2 is <c>You chose</c> or <c>The engine chose</c>, and group 3 is the turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [GeneratedRegex(@"^- Target: ([A-Z0-9]{2}), .*?(You chose|The engine chose) it on turn (\d+)\.$", RegexOptions.Multiline)]
     private static partial Regex TargetLine();
 
+    /// <summary>Matches the staging hex line of a campaign section.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads the staging hex's code, or <c>none</c>.</para>
+    /// <para>When to use: Used by <see cref="Compare"/> for a land approach.</para>
+    /// <para>Expected outcome: Group 1 is the code or <c>none</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [GeneratedRegex(@"^- Staging hex: ([A-Z0-9]{2}|none)\.", RegexOptions.Multiline)]
     private static partial Regex StagingLine();
 }

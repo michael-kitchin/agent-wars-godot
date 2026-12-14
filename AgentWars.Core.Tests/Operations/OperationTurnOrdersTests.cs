@@ -17,6 +17,15 @@ namespace AgentWars.Core.Tests.Operations;
 /// </remarks>
 public sealed class OperationTurnOrdersTests
 {
+    /// <summary>Builds a fixture with infantry cargo for an air operation.</summary>
+    /// <remarks>
+    /// <para>Purpose: Places the infantry at the base, puts the chosen ones aboard the air unit, and finds a far city and a near hex.</para>
+    /// <para>When to use: Called at the start of each case.</para>
+    /// <para>Expected outcome: The fixture, the cargo units, a city out of strike range and a hex within range.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cargoCount">How many infantry to add.</param>
+    /// <param name="aboard">For each infantry, whether it is aboard the air unit.</param>
     private static (OrderFixture Fixture, MatchUnit[] Cargo, HexCell City, HexCell Other) Scene(int cargoCount, params bool[] aboard)
     {
         OrderFixture fixture = OrderFixture.Start(false);
@@ -34,6 +43,18 @@ public sealed class OperationTurnOrdersTests
         return (fixture, [.. cargo], city, other);
     }
 
+    /// <summary>Makes an air operation of the fixture's air unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Cases vary the phase and the landing.</para>
+    /// <para>When to use: Called to build the operation that goes into the seat's memory.</para>
+    /// <para>Expected outcome: An engine air operation that musters at the base and carries the given cargo.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fixture">The fixture.</param>
+    /// <param name="cargo">The infantry.</param>
+    /// <param name="city">The objective.</param>
+    /// <param name="phase">The phase.</param>
+    /// <param name="landing">The landing hex, or null.</param>
     private static Operation Air(OrderFixture fixture, MatchUnit[] cargo, HexCell city, OperationPhase phase, HexCell? landing) => new()
     {
         Id = "seat1-op1",
@@ -49,12 +70,29 @@ public sealed class OperationTurnOrdersTests
         PhaseTurn = 1,
     };
 
+    /// <summary>Stores an operation in the seat's memory and may move the air unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The orders depend on where the air unit stands.</para>
+    /// <para>When to use: Called before asking for the orders.</para>
+    /// <para>Expected outcome: The state with the operation, and the air unit on the hex when one is given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="fixture">The fixture.</param>
+    /// <param name="operation">The operation to store.</param>
+    /// <param name="airAt">Where to move the air unit, or null to leave it.</param>
     private static MatchState With(OrderFixture fixture, Operation operation, HexCell? airAt = null)
     {
         MatchState state = fixture.State.WithSeat(OrderFixture.One, own => own with { Memory = own.Memory with { Operations = [operation] } });
         return airAt is { } cell ? state with { Units = [.. state.Units.Select(unit => unit.Id == fixture.Air.Id ? unit with { Cell = cell } : unit)] } : state;
     }
 
+    /// <summary>A carrier in transit drops its cargo at the launch airport and flies back to it from another hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the two orders an air transit gives.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: On the landing airport, one drop on the objective and no ferry. On another hex, one ferry to the landing airport and no drop.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void TransitOnTheLaunchAirportDropsAndAnotherAirportFerries()
     {
@@ -67,6 +105,13 @@ public sealed class OperationTurnOrdersTests
         Assert.Empty(ferry.Drops);
     }
 
+    /// <summary>A muster lists its carrier as busy but gives no order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that the muster phase holds the carrier without flying it.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: No ferries and no drops, and the carrier is in the carrier set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void MusterListsTheCarrierAndOrdersNothing()
     {
@@ -77,6 +122,13 @@ public sealed class OperationTurnOrdersTests
         Assert.Contains(fixture.Air.Id, muster.Carriers);
     }
 
+    /// <summary>A transit with no landing gives no order, and a sea operation does not hold an air unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the two cases where the air rules stay out.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: With no landing, no ferries or drops but the carrier is still held. For a sea operation, the carrier set is empty.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ATransitWithoutALandingOrOfASeaOperationOrdersNothing()
     {
@@ -89,6 +141,13 @@ public sealed class OperationTurnOrdersTests
         Assert.Empty(sea.Carriers);
     }
 
+    /// <summary>Merging the operation's orders into a seat's orders replaces the carrier's own orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that the operation's air unit does not strike or ferry on its own the turn it drops.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The carrier's strike and ferry are gone, another unit's strike stays, and one drop for the carrier is added.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void TheMergeRemovesTheCarriersStrikeKeepsAnotherAndAppendsTheDrop()
     {
@@ -106,6 +165,13 @@ public sealed class OperationTurnOrdersTests
         Assert.Equal(carrier, Assert.Single(merged.AirDrops).Unit);
     }
 
+    /// <summary>An air operation with two infantry drops only once both are aboard.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that a half-loaded carrier waits.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: With one aboard, no drops and no ferries. With both aboard, one drop on the target.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ATwoInfantryOperationDropsOnlyWhenBothAreAboard()
     {

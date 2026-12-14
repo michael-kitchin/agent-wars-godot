@@ -23,6 +23,13 @@ namespace AgentWars.Core.CommanderTools;
 /// </remarks>
 public static class AssessHexTool
 {
+    /// <summary>The most passable neighbors a hex can have and still be called a chokepoint.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the reference's threshold for the chokepoint note in one place.</para>
+    /// <para>When to use: Compared with the count of open neighbors after the adjacent terrain is counted.</para>
+    /// <para>Expected outcome: 3, so a hex with three or fewer open neighbors gets the note.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int ChokepointMaxPassableNeighbors = 3;
 
     /// <summary>Answers a call of assess_hex.</summary>

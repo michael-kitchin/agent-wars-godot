@@ -16,12 +16,44 @@ namespace AgentWars.Core.Tests.Operations;
 /// </remarks>
 public sealed class AirOperationAdvanceTests
 {
+    /// <summary>The name of the airport hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The airport is both the muster hex and the landing hex of the cases.</para>
+    /// <para>When to use: Passed to the step scene as a hex name.</para>
+    /// <para>Expected outcome: The text <c>airport</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Airport = "airport";
+    /// <summary>The name of a hex away from the airport.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the infantry a place that is not on the muster.</para>
+    /// <para>When to use: The default infantry hex of <see cref="Scene"/>.</para>
+    /// <para>Expected outcome: The text <c>other</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Other = "other";
 
+    /// <summary>Makes an air operation that musters and lands at the airport.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every case starts from an air operation of one carrier, <c>air-1</c>, with the airport as muster and landing.</para>
+    /// <para>When to use: Called to build the operation that the step advances.</para>
+    /// <para>Expected outcome: An air operation in the given phase whose units default to <c>inf-a</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="phase">The phase to start in.</param>
+    /// <param name="units">The names of the infantry, or null for <c>inf-a</c>.</param>
     private static Operation Drop(OperationPhase phase = OperationPhase.Muster, string[]? units = null) =>
         Operation(phase, units ?? ["inf-a"], ["air-1"], OperationMethod.Air) with { Muster = Hex(Airport), Landing = Hex(Airport) };
 
+    /// <summary>Builds the places and orders that the air cases share.</summary>
+    /// <remarks>
+    /// <para>Purpose: Puts the carrier on the airport under a defend order and the infantry on a hex the case chooses.</para>
+    /// <para>When to use: Called to build the facts the step reads.</para>
+    /// <para>Expected outcome: A scene with <c>air-1</c> defending the airport and <c>inf-a</c> on the given hex, on the given turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="infantryHex">The name of the hex the infantry stands on.</param>
+    /// <param name="turn">The turn of the facts.</param>
     private static StepScene Scene(string infantryHex = Other, int turn = 1)
     {
         StepScene scene = new StepScene().Place(Airport, "air-1").Place(infantryHex, "inf-a").Order("air-1", StandingOrderType.Defend, Airport);
@@ -29,6 +61,16 @@ public sealed class AirOperationAdvanceTests
         return scene;
     }
 
+    /// <summary>Tells whether the actions order a unit to defend a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Several cases look for one defend action among many.</para>
+    /// <para>When to use: Called inside assertions.</para>
+    /// <para>Expected outcome: True when a defend action names both the unit and the hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="actions">The actions the step returned.</param>
+    /// <param name="unit">The unit's name.</param>
+    /// <param name="hex">The hex's name.</param>
     private static bool Defends(IEnumerable<OperationAction> actions, string unit, string hex) =>
         actions.Any(action => action.Kind == OperationActionKind.Defend && action.Unit == Unit(unit) && action.Hex == Hex(hex));
 

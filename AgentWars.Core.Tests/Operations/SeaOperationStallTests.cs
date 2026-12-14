@@ -16,6 +16,14 @@ namespace AgentWars.Core.Tests.Operations;
 /// </remarks>
 public sealed class SeaOperationStallTests
 {
+    /// <summary>Makes a transit operation with a stored sail watch.</summary>
+    /// <remarks>
+    /// <para>Purpose: The stall cases vary only the watch.</para>
+    /// <para>When to use: Called by the cases.</para>
+    /// <para>Expected outcome: A sea transit of <c>inf-a</c> on <c>ship-1</c> holding the watch.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="watch">The stored watch, or null for none.</param>
     private static Operation Transit(SailWatch? watch = null) => StepScene.Operation(OperationPhase.Transit, ["inf-a"], ["ship-1"]) with { SailWatch = watch };
 
     /// <summary>The first sighting starts the watch.</summary>

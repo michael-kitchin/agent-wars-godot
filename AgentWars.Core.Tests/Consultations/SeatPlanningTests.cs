@@ -21,12 +21,29 @@ namespace AgentWars.Core.Tests.Consultations;
 /// </remarks>
 public sealed class SeatPlanningTests
 {
+    /// <summary>Starts the Europe match and picks its first two seats.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the tests a state with the seat that is planned and another seat to protect.</para>
+    /// <para>When to use: At the start of most tests.</para>
+    /// <para>Expected outcome: The map, the state of the opening, the first seat and the second seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static (GameMap Map, MatchState State, SeatId Seat, SeatId Other) Europe()
     {
         (GameMap map, MatchState start) = AiStates.Start(ExportedAi.Match("europe"));
         return (map, start, start.Seats[0].Id, start.Seats[1].Id);
     }
 
+    /// <summary>Asserts that a seat's own part is equal in two states.</summary>
+    /// <remarks>
+    /// <para>Purpose: The own part is what a consultation may change: the memory, the credits, the hire numbers and orders, the paused queues, the units, the standing orders and the production.</para>
+    /// <para>When to use: By the test that takes the part out and puts it back.</para>
+    /// <para>Expected outcome: Passes when every one of those is equal. Otherwise an assertion fails.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="expected">The state to compare with.</param>
+    /// <param name="got">The state under test.</param>
+    /// <param name="seat">The seat whose part is compared.</param>
     private static void SameOwnPart(MatchState expected, MatchState got, SeatId seat)
     {
         MatchSeat left = expected.Seats.First(candidate => candidate.Id == seat);
@@ -41,6 +58,13 @@ public sealed class SeatPlanningTests
         Assert.Equal(expected.Production.OrderBy(pair => pair.Key), got.Production.OrderBy(pair => pair.Key));
     }
 
+    /// <summary>Taking a seat's part out of a state and putting it back into the same state changes nothing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that the round trip loses no part of the seat.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The seat's own part is equal after the round trip, and the other seats are the same objects as before.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void TakingThePartOutAndPuttingItBackChangesNothing()
     {
@@ -55,6 +79,13 @@ public sealed class SeatPlanningTests
         }
     }
 
+    /// <summary>The planned seat's changes are put into a live state in which another seat changed meanwhile.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that a consultation applies as a set of changes and does not replace the whole state.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The planned seat has its credits, hire number, memory, paused queue and production. The other seat keeps its credits, memory and production from the live state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void TheCommandersChangesLandInTheLiveStateAndTheOtherSeatsEditsSurvive()
     {
@@ -80,6 +111,13 @@ public sealed class SeatPlanningTests
         Assert.Equal(11, result.Production[foreign].StoredPoints);
     }
 
+    /// <summary>A standing order for a unit that the live state no longer holds is dropped.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards against a plan that brings a destroyed unit's order back.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The live state still has no standing order for that unit after the part is put in.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnOrderForAUnitThatIsNoLongerOwnedIsNotPutBack()
     {
@@ -111,6 +149,13 @@ public sealed class SeatPlanningTests
         Assert.False(result.StandingOrders.ContainsKey(unit.Id));
     }
 
+    /// <summary>A dismissal of a mercenary is repeated on the live state by the dismissal rule.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that the plan keeps the dismissal as an act and not as a copy of the unit.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The plan lists the hired unit as dismissed, and in the result the unit belongs to no seat, with the same owner as in the dismissed state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ADismissalIsRepeatedOnTheLiveStateThroughTheRule()
     {
@@ -130,6 +175,13 @@ public sealed class SeatPlanningTests
         Assert.Equal(dismissed.State.Units.First(unit => unit.Id == hired.Id).Owner, result.Units.First(unit => unit.Id == hired.Id).Owner);
     }
 
+    /// <summary>A dismissal that the dismissal rule refuses on the live state is dropped.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that the rule is checked again against the live state.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: With the match resolving, the unit still belongs to the planned seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ADismissalThatTheLiveStateNowRefusesIsDropped()
     {
@@ -145,6 +197,13 @@ public sealed class SeatPlanningTests
         Assert.Equal(Owner.Of(seat), result.Units.First(unit => unit.Id == hired.Id).Owner);
     }
 
+    /// <summary>The carrier of a seat's unit is put into the live state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that loading a unit during a consultation is kept.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The unit's carrier in the result is the carrier that the plan gave it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void TheCargoOfTheSeatsUnitsIsPutBack()
     {
@@ -156,5 +215,32 @@ public sealed class SeatPlanningTests
         MatchState result = SeatPlanning.Of(start, worked, seat).PutInto(map, start);
 
         Assert.Equal(carrier.Id, result.Units.First(candidate => candidate.Id == unit.Id).Carrier);
+    }
+
+    /// <summary>Checks a mercenary that a reply unloads and then dismisses.</summary>
+    /// <remarks>
+    /// <para>Purpose: A reply can do both at once. The live state still has the unit aboard, and the dismissal rule refuses a unit aboard a ship.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The unit is off the ship and Neutral in the live state too.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AMercenaryThatWasUnloadedAndThenDismissedIsDismissedInTheLiveState()
+    {
+        (GameMap map, MatchState state) = MercenaryFixture.Start(false, SeatKind.Human, SeatKind.Ai);
+        SeatId seat = state.Seats[1].Id;
+        HexCell cell = MercenaryFixture.OpenHex(map, state);
+        MatchUnit ship = MercenaryFixture.Unit(state, Owner.Of(seat), state.Seats[1].Code, UnitType.Naval, cell, 90);
+        MatchUnit hired = MercenaryFixture.Unit(state, Owner.Of(seat), state.Seats[1].Code, UnitType.Infantry, cell, 91, mercenary: true) with { Carrier = ship.Id };
+        MatchState start = state with { Units = state.Units.Add(ship).Add(hired) };
+        MatchState unloaded = start with { Units = [.. start.Units.Select(unit => unit.Id == hired.Id ? unit with { Carrier = null } : unit)] };
+        DismissResult dismissed = Dismissal.Dismiss(map, unloaded, seat, hired.Id);
+        Assert.Null(dismissed.Refusal);
+
+        MatchState result = SeatPlanning.Of(start, dismissed.State, seat).PutInto(map, start);
+
+        MatchUnit left = result.Units.First(unit => unit.Id == hired.Id);
+        Assert.Equal(Owner.Neutral, left.Owner);
+        Assert.Null(left.Carrier);
     }
 }

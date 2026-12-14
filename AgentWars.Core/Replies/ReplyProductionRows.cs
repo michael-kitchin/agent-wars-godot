@@ -60,6 +60,18 @@ internal static class ReplyProductionRows
         return (rows.ToImmutable(), drops.ToImmutable());
     }
 
+    /// <summary>Reads one object of the <c>productionOrders</c> list.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sorts the row by its action. A mercenary rehire or dismissal needs only a unit ID, and a build queue or a mercenary raise also needs a hex that exists on this map.</para>
+    /// <para>When to use: For each row of the list that is an object.</para>
+    /// <para>Expected outcome: True with the entry, or false with the reason the row is dropped. The reason starts with the row's place in the list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row as written.</param>
+    /// <param name="prefix">The row's place in the list, such as <c>productionOrders[2]</c>, which starts every reason.</param>
+    /// <param name="context">The match facts, which resolve the hex code.</param>
+    /// <param name="entry">The entry that was read, or null when the row is dropped.</param>
+    /// <param name="reason">Why the row is dropped, or null when it is kept.</param>
     private static bool ReadRow(JsonObject row, string prefix, ReplyContext context, out ProductionEntry? entry, out string? reason)
     {
         entry = null;
@@ -100,6 +112,18 @@ internal static class ReplyProductionRows
         return action == "raise_mercenaries" ? Raise(row, prefix, hex, out entry, out reason) : Build(row, prefix, hex, out entry, out reason);
     }
 
+    /// <summary>Reads the rest of a <c>raise_mercenaries</c> row once its hex is known.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks that the unit type is one that can be hired and that the count is a whole number in the allowed range.</para>
+    /// <para>When to use: By <c>ReadRow</c>, after the hex of the row resolved.</para>
+    /// <para>Expected outcome: True with a mercenary raise entry, or false with the reason the row is dropped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row as written.</param>
+    /// <param name="prefix">The row's place in the list, which starts every reason.</param>
+    /// <param name="hex">The hex the mercenaries are raised on.</param>
+    /// <param name="entry">The entry that was read, or null when the row is dropped.</param>
+    /// <param name="reason">Why the row is dropped, or null when it is kept.</param>
     private static bool Raise(JsonObject row, string prefix, Geometry.HexCell hex, out ProductionEntry? entry, out string? reason)
     {
         entry = null;
@@ -121,6 +145,18 @@ internal static class ReplyProductionRows
         return true;
     }
 
+    /// <summary>Reads the rest of a <c>set_build_queue</c> row once its hex is known.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks that the unit type names an item that can be queued and that the count is a whole number in the allowed range.</para>
+    /// <para>When to use: By <c>ReadRow</c>, after the hex of the row resolved.</para>
+    /// <para>Expected outcome: True with a build order entry that keeps the item as written, or false with the reason the row is dropped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row as written.</param>
+    /// <param name="prefix">The row's place in the list, which starts every reason.</param>
+    /// <param name="hex">The hex that builds the item.</param>
+    /// <param name="entry">The entry that was read, or null when the row is dropped.</param>
+    /// <param name="reason">Why the row is dropped, or null when it is kept.</param>
     private static bool Build(JsonObject row, string prefix, Geometry.HexCell hex, out ProductionEntry? entry, out string? reason)
     {
         entry = null;
@@ -142,6 +178,14 @@ internal static class ReplyProductionRows
         return true;
     }
 
+    /// <summary>Reads the <c>count</c> field of a production row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shared by the build and raise rows, which allow the same counts.</para>
+    /// <para>When to use: When a row needs a count.</para>
+    /// <para>Expected outcome: The count when the field is a number with no fraction between the minimum and the maximum count of a mercenary order, otherwise null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="node">The field as written.</param>
     private static int? Count(JsonNode? node) =>
         JsValues.Number(node) is { } number && Math.Floor(number) == number && number >= MercenaryPrices.MinCount && number <= MercenaryPrices.MaxCount ? (int)number : null;
 }

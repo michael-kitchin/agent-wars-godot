@@ -23,10 +23,31 @@ namespace AgentWars.Core.Briefings.Mercenaries;
 /// </remarks>
 public static class MercenariesBriefing
 {
+    /// <summary>The whole text of the section when the seat has no credits, mercenaries or options.</summary>
+    /// <remarks>
+    /// <para>Purpose: Saves the seat a set of empty tables when there is nothing to hire or rehire.</para>
+    /// <para>When to use: By Build in place of the full section.</para>
+    /// <para>Expected outcome: A one line text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string NoOneToRehire = "Treasury: 0 credits. No one to rehire.";
 
+    /// <summary>The distance in hexes within which an enemy unit counts for a raise hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fixes the radius of the "Enemy Units Within" column and of its heading to one value.</para>
+    /// <para>When to use: By RaiseTable.</para>
+    /// <para>Expected outcome: The number 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int EnemyRadius = 2;
 
+    /// <summary>The text of an empty table cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives every table of the section the same placeholder.</para>
+    /// <para>When to use: By the table builders, as the text of a row with no value.</para>
+    /// <para>Expected outcome: A dash.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string EmptyDash = "—";
 
     /// <summary>Builds the section.</summary>
@@ -93,6 +114,15 @@ public static class MercenariesBriefing
         return string.Join('\n', lines);
     }
 
+    /// <summary>Writes the table of the seat's own mercenaries.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows each hireable mercenary with its hex and upkeep, using the advanced rate when tech bonuses are on and the unit started in an advanced hex.</para>
+    /// <para>When to use: By Build when the seat has mercenaries.</para>
+    /// <para>Expected outcome: A table cut to the row limit, with a line that counts the rows left out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="mercenaries">The seat's mercenary units.</param>
     private static string MercenaryTable(ConsultWorkspace workspace, MatchUnit[] mercenaries)
     {
         MatchState state = workspace.State;
@@ -108,6 +138,15 @@ public static class MercenariesBriefing
         return hidden > 0 ? string.Create(CultureInfo.InvariantCulture, $"{table}\n…and {hidden} more.") : table;
     }
 
+    /// <summary>Finds the Neutral units the seat could rehire.</summary>
+    /// <remarks>
+    /// <para>Purpose: Looks at each hex with Neutral units, asks the hire rules what the seat may rehire there, and leaves out units already ordered, aboard a carrier or carrying others.</para>
+    /// <para>When to use: By Build and RehireTable.</para>
+    /// <para>Expected outcome: The hex and candidate pairs, possibly none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="orderedRehires">The units the seat already ordered to rehire.</param>
     private static List<(HexCell Cell, RehireCandidate Candidate)> Rehires(ConsultWorkspace workspace, IReadOnlySet<UnitId> orderedRehires)
     {
         MatchState state = workspace.State;
@@ -126,9 +165,27 @@ public static class MercenariesBriefing
         return candidates;
     }
 
+    /// <summary>Tells whether a unit is aboard a carrier or carries units.</summary>
+    /// <remarks>
+    /// <para>Purpose: Excludes units that cannot be rehired in place because moving them would split a load.</para>
+    /// <para>When to use: By Rehires.</para>
+    /// <para>Expected outcome: True when the unit has a carrier or another unit has it as its carrier.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match state.</param>
+    /// <param name="unit">The unit to test.</param>
     private static bool IsLoadedOrCargo(MatchState state, UnitId unit) =>
         state.Units.Any(candidate => candidate.Id == unit && candidate.Carrier is not null) || state.Units.Any(candidate => candidate.Carrier == unit);
 
+    /// <summary>Writes the table of Neutral units the seat could rehire.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sorts the candidates by distance to the seat's nearest unit so the reachable ones come first.</para>
+    /// <para>When to use: By Build.</para>
+    /// <para>Expected outcome: A table cut to the row limit, or the line that says there is no candidate.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="orderedRehires">The units the seat already ordered to rehire.</param>
     private static string RehireTable(ConsultWorkspace workspace, IReadOnlySet<UnitId> orderedRehires)
     {
         List<(HexCell Cell, RehireCandidate Candidate)> candidates = Rehires(workspace, orderedRehires);
@@ -146,6 +203,15 @@ public static class MercenariesBriefing
         return string.Join('\n', MarkdownTables.Lines(["Unit ID", "Type", "Hex", "Fee", "Upkeep"], [.. shown.Select(row => (IReadOnlyList<object?>)[Storage.StoredText.Of(row.Candidate.Unit), Storage.StoredText.Of(row.Candidate.Type), workspace.View.Codes.Code(row.Cell), row.Candidate.Fee, row.Candidate.Upkeep])], [EmptyDash, EmptyDash, EmptyDash, EmptyDash, EmptyDash]));
     }
 
+    /// <summary>Writes the table of hexes where the seat could raise new mercenaries.</summary>
+    /// <remarks>
+    /// <para>Purpose: Adds to each raise row the distance to the campaign target, the enemy units close by and whether the hex is a chokepoint.</para>
+    /// <para>When to use: By Build.</para>
+    /// <para>Expected outcome: A table cut to the row limit, or the line that says there is no raise option.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="campaignTarget">The campaign's target hex, or null.</param>
     private static string RaiseTable(ConsultWorkspace workspace, HexCell? campaignTarget)
     {
         IReadOnlyList<RaiseOptionRow> rows = RaiseOptionRows.For(workspace, campaignTarget);

@@ -31,13 +31,6 @@ internal static class AiComparison
     /// </remarks>
     public static ImmutableArray<string> TurnTables { get; } = ["units", "control", "rubble", "fortified", "infrastructure", "queues", "progress", "credits", "hire_orders", "out", "turn"];
 
-    /// <summary>The tables and config values that hold what commanders remember.</summary>
-    /// <remarks>
-    /// <para>Purpose: Names what the round trip compares for the commander memory. The turn tests add them as the turn leaves its notes behind.</para>
-    /// <para>When to use: By the tests of <see cref="AiStates"/>.</para>
-    /// <para>Expected outcome: Notes, callbacks, combat, losses, turn notes, broadcasts and the commander config values.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
     /// <summary>The tables a turn changes when its seats are led by a model.</summary>
     /// <remarks>
     /// <para>Purpose: Adds the loss notes, loss events and new contacts to the tables of a turn.</para>
@@ -47,6 +40,13 @@ internal static class AiComparison
     /// </remarks>
     public static ImmutableArray<string> LedTurnTables { get; } = [.. TurnTables, "cargo", "standing_orders", "turn_notes", "ai_losses", "contacts", "commander_config"];
 
+    /// <summary>The tables and config values that hold what commanders remember.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names what the round trip compares for the commander memory. The turn tests add them as the turn leaves its notes behind.</para>
+    /// <para>When to use: By the tests of <see cref="AiStates"/>.</para>
+    /// <para>Expected outcome: Notes, callbacks, combat, losses, turn notes, broadcasts and the commander config values.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static ImmutableArray<string> MemoryTables { get; } = ["ai_memory", "ai_callbacks", "ai_combat", "ai_losses", "turn_notes", "propaganda", "commander_config"];
 
     /// <summary>Every table that a state can be rebuilt from.</summary>
@@ -130,17 +130,26 @@ internal static class AiComparison
         return text;
     }
 
-    /// <summary>Shortens a row for a failure message.</summary>
+    /// <summary>Writes a standing order as one text row.</summary>
     /// <remarks>
-    /// <para>Purpose: Keeps long JSON rows readable in a failure message.</para>
-    /// <para>When to use: Only when a difference is reported. The comparison itself uses whole rows.</para>
-    /// <para>Expected outcome: The first 900 characters.</para>
+    /// <para>Purpose: Gives the standing orders of the port and of the export one text form, so the two tables can be compared row by row.</para>
+    /// <para>When to use: By <see cref="Rows"/> for the standing orders table, once for each side.</para>
+    /// <para>Expected outcome: The unit, the owner's name, the type, the status, the origin, the created turn, the target, the target unit, the maximum distance, the avoid and engage flags and the waypoints, joined by bars, with a dash for what is missing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="row">The row.</param>
+    /// <param name="order">The standing order.</param>
+    /// <param name="name">Gives the name of an owner.</param>
     private static string OrderRow(StandingOrder order, Func<Owner, string> name) =>
         $"{order.Unit}|{name(order.Owner)}|{StoredText.Of(order.Type)}|{StoredText.Of(order.Status)}|{order.Origin}|{order.CreatedTurn}|{order.Target?.ToString() ?? "-"}|{order.TargetUnit?.ToString() ?? "-"}|{order.MaxDistance?.ToString(CultureInfo.InvariantCulture) ?? "-"}|{order.AvoidsEnemies}|{order.EngagesEnRoute}|{string.Join(",", order.Waypoints)}";
 
+    /// <summary>Shortens a row to 900 characters for a failure message.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps long rows readable when a difference is reported.</para>
+    /// <para>When to use: Only when a difference is reported. The comparison itself uses whole rows.</para>
+    /// <para>Expected outcome: The row itself when it has at most 900 characters, otherwise its first 900.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row.</param>
     private static string Cut(string row) => row.Length <= 900 ? row : row[..900];
 
     /// <summary>Writes the rows of one table from both sides.</summary>

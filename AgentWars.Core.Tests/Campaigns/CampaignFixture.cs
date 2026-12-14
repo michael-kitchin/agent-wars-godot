@@ -14,9 +14,37 @@ namespace AgentWars.Core.Tests.Campaigns;
 /// </remarks>
 internal sealed class CampaignFixture
 {
+    /// <summary>The hex given to each name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a name on one hex for the whole test.</para>
+    /// <para>When to use: Read and filled by <see cref="Cell"/>.</para>
+    /// <para>Expected outcome: One entry for each name used so far.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Dictionary<string, HexCell> _cells = [];
+    /// <summary>The name of each hex that was given out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the hop measure and <see cref="Name"/> turn a hex back into its grid name.</para>
+    /// <para>When to use: Filled by <see cref="Cell"/> when it gives out a new hex.</para>
+    /// <para>Expected outcome: The reverse of the name map, with one entry for each hex in use.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Dictionary<HexCell, string> _names = [];
+    /// <summary>The unused hexes around a fixed base cell, in sorted order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives each new name a real hex, and the same one on every run.</para>
+    /// <para>When to use: Dequeued by <see cref="Cell"/> the first time a name appears.</para>
+    /// <para>Expected outcome: The sorted hexes within eight rings of the base cell. A test that uses more names than that runs the queue dry.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Queue<HexCell> _free = new(HexGrid.Disk(HexCell.TryParse("831fa5fffffffff") ?? throw new InvalidOperationException("Bad base cell."), 8).Order());
+    /// <summary>The unit id given to each unit name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a unit name on one id for the whole test.</para>
+    /// <para>When to use: Read and filled by <see cref="Unit"/>.</para>
+    /// <para>Expected outcome: One entry for each unit name used so far.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Dictionary<string, UnitId> _units = [];
 
     /// <summary>The hop measure of the reference tests.</summary>
@@ -137,6 +165,14 @@ internal sealed class CampaignFixture
     /// <param name="steps">The names and their steps.</param>
     public Dictionary<HexCell, int> Steps(params (string Name, int Steps)[] steps) => steps.ToDictionary(pair => Cell(pair.Name), pair => pair.Steps);
 
+    /// <summary>Reads the two grid coordinates out of a hex name.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hop measure compares the coordinates of names such as <c>5:0</c>.</para>
+    /// <para>When to use: Called by the hop measure for both ends of a pair.</para>
+    /// <para>Expected outcome: The numbers before and after the colon.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">A name of the form <c>x:y</c>.</param>
     private static (int X, int Y) Parse(string name)
     {
         string[] parts = name.Split(':');

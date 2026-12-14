@@ -15,10 +15,40 @@ namespace AgentWars.Core.Tests.Campaigns;
 /// </remarks>
 public sealed class CampaignRulesTests
 {
+    /// <summary>Seat 1 of the made-up cases.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the seat that owns the units and the campaign in the cases.</para>
+    /// <para>When to use: Used where a case needs the seat itself, such as a control table.</para>
+    /// <para>Expected outcome: Seat id 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId One = new(1);
+    /// <summary>Seat 2 of the made-up cases.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names an enemy seat for the cases that need an opponent.</para>
+    /// <para>When to use: Used where a case needs an enemy's id.</para>
+    /// <para>Expected outcome: Seat id 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId Two = new(2);
+    /// <summary>Seat 3 of the made-up cases.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names a second enemy seat for the cases with two opponents.</para>
+    /// <para>When to use: Used where a case needs a second enemy's id.</para>
+    /// <para>Expected outcome: Seat id 3.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId Three = new(3);
 
+    /// <summary>Makes a line of ground units one hop apart.</summary>
+    /// <remarks>
+    /// <para>Purpose: The threshold and massing cases need a known number of units at known hops from each other.</para>
+    /// <para>When to use: Called with the case's grid and the number of units wanted.</para>
+    /// <para>Expected outcome: Units <c>a1</c> onward standing on the hexes named <c>0:0</c>, <c>1:0</c> and so on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="grid">The fixture that names the hexes and units.</param>
+    /// <param name="count">How many units to make.</param>
     private static CampaignUnit[] Row(CampaignFixture grid, int count) => [.. Enumerable.Range(0, count).Select(index => grid.At($"a{index + 1}", $"{index}:0"))];
 
     /// <summary>Checks which cities are known.</summary>

@@ -22,10 +22,33 @@ namespace AgentWars.Host.Tests.Sessions;
 /// </remarks>
 public sealed class HostSessionModelTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>A reply with a secret strategy and no orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the tests a valid plan, and a strategy text to search for in what clients receive.</para>
+    /// <para>When to use: As the content of a fake reply.</para>
+    /// <para>Expected outcome: A plan that says <c>A secret strategy.</c> and holds no rows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Orders = """{"strategy":"A secret strategy.","propaganda":"","orders":[]}""";
 
+    /// <summary>Wraps a result in a finished task.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a fake reply function return at once.</para>
+    /// <para>When to use: In the reply functions of the tests that need no gate.</para>
+    /// <para>Expected outcome: A completed task holding the result.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="result">The result to return.</param>
     private static Task<ChatResult> AnswerAsync(ChatResult result) => Task.FromResult(result);
 
+    /// <summary>Sends an empty ready request for turn 1 from each client.</summary>
+    /// <remarks>
+    /// <para>Purpose: The humans end their planning so the turn can run.</para>
+    /// <para>When to use: After the tests have set up their clients.</para>
+    /// <para>Expected outcome: Each client has sent its request.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="clients">The clients that ready.</param>
     private static async Task ReadyAllHumansAsync(params TestClient[] clients)
     {
         foreach (TestClient client in clients)
@@ -34,6 +57,13 @@ public sealed class HostSessionModelTests(MapFixture maps) : IClassFixture<MapFi
         }
     }
 
+    /// <summary>A seat led by a model is consulted, and the turn goes on after the humans ready.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the basic path of a model-led seat in the session.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The fake service was called, the match reaches turn 2, and the last saved state records a consultation on turn 1 for the seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task AModelsPlanIsPlayedAndTheMatchGoesOn()
     {
@@ -50,6 +80,13 @@ public sealed class HostSessionModelTests(MapFixture maps) : IClassFixture<MapFi
         Assert.Equal(1, harness.Store.States[^1].Seats[2].Memory.LastConsultationTurn);
     }
 
+    /// <summary>A model that answers with an error does not stop the turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the fallback to standing orders.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The match reaches turn 2 and the seat's memory records no consultation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task AFailedConsultationStillPlaysTheTurn()
     {
@@ -65,6 +102,13 @@ public sealed class HostSessionModelTests(MapFixture maps) : IClassFixture<MapFi
         Assert.Equal(0, harness.Store.States[^1].Seats[2].Memory.LastConsultationTurn);
     }
 
+    /// <summary>A build queue that a tool call set stays when the consultation then fails.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that what a tool changed is kept, even when the consultation does not end well.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The hex holds the two queued units and the memory records no consultation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task AQueueThatAToolSetSurvivesAFailedConsultation()
     {
@@ -82,6 +126,13 @@ public sealed class HostSessionModelTests(MapFixture maps) : IClassFixture<MapFi
         Assert.Equal(0, harness.Match.State.Seats[2].Memory.LastConsultationTurn);
     }
 
+    /// <summary>Humans can ready while the model is held, and the turn plays only after the model answers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that the model's thinking does not block the humans, and that their readiness does not skip the model.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: Both humans show as ready while the match is still on turn 1, and after the reply is released the view moves to turn 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task HumansReadyWhileTheModelThinksAndTheTurnWaitsForIt()
     {
@@ -101,6 +152,13 @@ public sealed class HostSessionModelTests(MapFixture maps) : IClassFixture<MapFi
         Assert.Equal(2, next.View.TurnNumber);
     }
 
+    /// <summary>Stopping the session ends it even though a model call is held.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that a hung model cannot keep the host from shutting down.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The running task finishes within 10 seconds of the stop.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task AStoppedSessionDoesNotWaitForTheModel()
     {
@@ -115,6 +173,13 @@ public sealed class HostSessionModelTests(MapFixture maps) : IClassFixture<MapFi
         Assert.Same(harness.Running, finished);
     }
 
+    /// <summary>A seat that is already knocked out makes no model call.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that a defeated seat costs no request.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: The match reaches turn 2 and the fake service was never called.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ASeatThatIsKnockedOutIsNotConsulted()
     {
@@ -130,6 +195,13 @@ public sealed class HostSessionModelTests(MapFixture maps) : IClassFixture<MapFi
         Assert.Equal(0, calls.Calls);
     }
 
+    /// <summary>No message to a client holds the commander's strategy, memory field or key.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the fog of the commander: only the host sees what a model says.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: Every encoded message that either client received lacks the strategy text, the key and the memory field name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task NoClientReceivesTheCommandersMemoryOrTextOrKey()
     {

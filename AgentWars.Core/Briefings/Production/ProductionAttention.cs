@@ -32,6 +32,13 @@ public static class ProductionAttention
     /// <summary>The queue item name of a fortification.</summary>
     public const string Fortification = "fortification";
 
+    /// <summary>The queue item names that are unit types.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells unit types apart from fortifications and credits in the names that query_production returns.</para>
+    /// <para>When to use: By <see cref="IsUnitType"/> only.</para>
+    /// <para>Expected outcome: A set of the five unit type names, compared by ordinal text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly HashSet<string> UnitTypes = new(StringComparer.Ordinal) { "infantry", "armor", "naval", "air", "missile" };
 
     /// <summary>Reports whether an item name is a unit type.</summary>

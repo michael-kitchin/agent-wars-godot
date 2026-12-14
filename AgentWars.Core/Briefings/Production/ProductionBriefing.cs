@@ -33,6 +33,13 @@ public sealed record ProductionBriefing(string Text, IReadOnlyList<IdleProductio
     /// <summary>The note for a list of types that are all at their caps.</summary>
     private const string AllAtCapNote = "all unit types at cap";
 
+    /// <summary>The column headers of the production table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the nine columns of the table of controlled hexes, from the hex to what is building.</para>
+    /// <para>When to use: By <see cref="For"/> when it writes the table lines.</para>
+    /// <para>Expected outcome: Nine header texts in column order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly string[] Headers = ["Hex", "Urban Hexes", "Fortified", "Exposed", "Airports", "Seaports", "Available Unit Types", "Current Queue", "Building"];
 
     /// <summary>Writes the section for a seat with no production tool answers to read.</summary>

@@ -39,8 +39,22 @@ public sealed class BestOptionsOdds
     /// </remarks>
     public const string Empty = "—";
 
+    /// <summary>The consultation's workspace that the combat estimate reads.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives each estimate the state, map and briefing hex codes of the seat's own view.</para>
+    /// <para>When to use: Set once by the constructor, read by <see cref="Resolve"/>.</para>
+    /// <para>Expected outcome: The same workspace for the life of the object.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ConsultWorkspace _workspace;
 
+    /// <summary>The cell text already worked out, by engagement, unit IDs and target.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rows with the same units and target are estimated once.</para>
+    /// <para>When to use: Looked up before and filled after each estimate in <see cref="Resolve"/>.</para>
+    /// <para>Expected outcome: One entry for each distinct engagement, unit set and target.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Dictionary<string, string> _cache = new(StringComparer.Ordinal);
 
     /// <summary>Starts the odds of one briefing.</summary>

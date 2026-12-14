@@ -33,6 +33,13 @@ public static class PausedProduction
     /// <summary>The remedy for a queue of fortifications with no cell left.</summary>
     public static readonly string FortificationRemedy = $"To clear \"{QueuePauseText.Of(QueuePauseReason.AllCellsFortified)}\", replace that cell's queue with set_build_queue.";
 
+    /// <summary>The pause reasons that this part of the briefing knows, in the order it names them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fixes the order of the reasons on a line and gives each reason an index for grouping hexes that share the same reasons.</para>
+    /// <para>When to use: By <c>ReasonOf</c> to read the reason texts of a row, and by the line writer to order and group the reasons.</para>
+    /// <para>Expected outcome: Occupation, all cells fortified and unit cap, in that order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly QueuePauseReason[] Order = [QueuePauseReason.Occupation, QueuePauseReason.AllCellsFortified, QueuePauseReason.UnitCap];
 
     /// <summary>Finds the hexes with a queue that waits for an occupier or has no cell to fortify.</summary>

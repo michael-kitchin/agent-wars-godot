@@ -12,6 +12,13 @@ namespace AgentWars.Core.Tests.Briefings.Orders;
 /// </remarks>
 public sealed class BroadcastsSectionTests
 {
+    /// <summary>The Broadcasts section equals the exported one in every situation that has broadcasts.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the text of the sides' last broadcasts, as one seat sees them, against the reference's prompts. A situation with none writes no section.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: No situation differs from the exported text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void BroadcastsIsEqual() =>
         SituationSections.AssertNone(SituationSections.Differences(SideSectionHeadings.Broadcasts, situation =>

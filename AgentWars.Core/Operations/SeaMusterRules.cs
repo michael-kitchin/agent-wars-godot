@@ -44,6 +44,15 @@ internal static class SeaMusterRules
         return presentTypes.Length == remainingUnitCount && shipsPresentCount >= Math.Min(remainingShipCount, LiftRules.ShipsNeeded(presentTypes));
     }
 
+    /// <summary>Counts the troops that a number of ships can carry.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fills ships one at a time with the lift rules' loading order, so the timeout check knows how many of the waiting troops could sail.</para>
+    /// <para>When to use: By <see cref="Ready"/> after the muster has timed out.</para>
+    /// <para>Expected outcome: The troops loaded on the ships. Loading stops at the first ship that takes nobody.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="types">The types of the waiting troops.</param>
+    /// <param name="shipCount">The ships at the muster hex.</param>
     private static int TroopsShipsCanCarry(ImmutableArray<UnitType> types, int shipCount)
     {
         SideCode side = new(SeatKind.Ai, 1);

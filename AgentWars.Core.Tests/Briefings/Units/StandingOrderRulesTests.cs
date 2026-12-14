@@ -17,8 +17,26 @@ namespace AgentWars.Core.Tests.Briefings.Units;
 /// </remarks>
 public sealed class StandingOrderRulesTests
 {
+    /// <summary>An empty set of unit IDs.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stands for "no unit is held by an operation" and "no unit has an air-strike row" in the calls under test.</para>
+    /// <para>When to use: As the argument of the table, mission count and attention flag calls that take a set of IDs.</para>
+    /// <para>Expected outcome: A set with no members. It is never changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly IReadOnlySet<string> NoIds = new HashSet<string>();
 
+    /// <summary>Builds the assessment of an infantry unit with one nearby enemy.</summary>
+    /// <remarks>
+    /// <para>Purpose: The receding rule reads only the unit's order and position and the nearest enemy's position, so the test needs nothing more.</para>
+    /// <para>When to use: By <see cref="AnEnRouteDefendStepThatIsFartherFromTheEnemyRecedes"/> to try several orders on the same two hexes.</para>
+    /// <para>Expected outcome: An assessment of "opp-inf-1" at the unit's hex, carrying the order, with enemy "hum-1" at the enemy's hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="order">The standing order of the unit, or null for none.</param>
+    /// <param name="codes">The hex codes of the map.</param>
+    /// <param name="unit">The code of the unit's hex.</param>
+    /// <param name="enemy">The code of the enemy's hex.</param>
     private static UnitAssessment Infantry(JsonObject? order, MapCodes codes, string unit, string enemy) => new("opp-inf-1", new JsonObject
     {
         ["status"] = "ok",
@@ -26,6 +44,13 @@ public sealed class StandingOrderRulesTests
         ["nearbyEnemies"] = new JsonArray(new JsonObject { ["unitId"] = "hum-1", ["position"] = enemy }),
     }, codes);
 
+    /// <summary>A defend or march order whose next step or destination lies farther from the nearest enemy is flagged as receding.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pins the receding rule on a test map with the unit one hex from the enemy and the step two hexes away.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: An en route defend order with a farther next step recedes. One with no next step does not, a holding defend order does not, and a march to the far hex does.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnEnRouteDefendStepThatIsFartherFromTheEnemyRecedes()
     {
@@ -42,6 +67,13 @@ public sealed class StandingOrderRulesTests
         Assert.True(StandingMarchReceding.Recedes(Infantry(new JsonObject { ["type"] = "march", ["status"] = "en_route", ["destination"] = codes.Code(far) }, codes, unit, target)));
     }
 
+    /// <summary>A unit with no standing order is marked "yes" in the status table only when it has a suggestion or a one-step move, and is counted for the attention flag the same way.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pins the orderless mission rule on four hand-made units: one with a suggested destination, one with a one-step move, one with neither, and one with an order in good standing.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The first two rows end in "yes", the third in "no" and the fourth in "no (quiet)". The mission count is 2, or 1 when one unit is held by an operation, and the attention flag reads "2 unit(s) have no standing order and can take a mission this turn".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnIdleUnitIsOnlyMarkedWhenAMissionCanBeTaken()
     {

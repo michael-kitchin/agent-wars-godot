@@ -74,6 +74,13 @@ internal static partial class ExplicitMoveMarch
         return first;
     }
 
+    /// <summary>Matches the reason a move is too long for one turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Detects the reference's <c>can move at most N hex(es)</c> refusal, so a model's over-budget move can be turned into a march.</para>
+    /// <para>When to use: By <see cref="IsOverBudget"/>, on the refusal text of a move row.</para>
+    /// <para>Expected outcome: A regular expression that matches that wording.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [GeneratedRegex(@"can move at most \d+ hex\(es\)", RegexOptions.CultureInvariant)]
     private static partial Regex OverBudget();
 }

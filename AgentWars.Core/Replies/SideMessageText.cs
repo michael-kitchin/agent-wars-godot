@@ -12,10 +12,24 @@ namespace AgentWars.Core.Replies;
 /// </remarks>
 public static partial class SideMessageText
 {
+    /// <summary>Matches the invisible direction and zero-width marks that <see cref="Clean"/> removes.</summary>
+    /// <remarks>
+    /// <para>Purpose: These marks can reorder or hide text shown to other seats, and the reference strips them.</para>
+    /// <para>When to use: First in <see cref="Clean"/>, before white space is collapsed.</para>
+    /// <para>Expected outcome: A compiled pattern that matches one such mark.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [GeneratedRegex("[؜​‎‏‪-‮⁠⁦-⁩]", RegexOptions.CultureInvariant)]
     private static partial Regex Invisible();
 
-    [GeneratedRegex(@"[\s﻿]+", RegexOptions.CultureInvariant)]
+    /// <summary>Matches a run of white space characters.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lists the characters that JavaScript counts as white space, so a run of them becomes one space exactly as in the reference.</para>
+    /// <para>When to use: In <see cref="Clean"/>, after the invisible marks are removed.</para>
+    /// <para>Expected outcome: A compiled pattern that matches one or more such characters.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [GeneratedRegex(@"[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+", RegexOptions.CultureInvariant)]
     private static partial Regex WhiteSpace();
 
     /// <summary>Cleans the text.</summary>
@@ -42,7 +56,7 @@ public static partial class SideMessageText
 
         StringBuilder output = new();
         int count = 0;
-        foreach (Rune rune in kept.ToString().Trim().EnumerateRunes())
+        foreach (Rune rune in ReplyJsonText.JsTrim(kept.ToString()).EnumerateRunes())
         {
             if (count++ >= Math.Max(0, maxChars))
             {

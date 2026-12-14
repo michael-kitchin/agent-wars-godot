@@ -16,12 +16,40 @@ namespace AgentWars.Core.Tests.Operations;
 /// </remarks>
 public sealed class CampaignLiftFlowTests
 {
+    /// <summary>Runs the operation flow for the seat on a turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Moves the match to the turn and lets the operation flow act, as the host does each turn.</para>
+    /// <para>When to use: Called once for each simulated turn.</para>
+    /// <para>Expected outcome: The state after the flow ran.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="arranged">The arrangement.</param>
+    /// <param name="state">The state to advance.</param>
+    /// <param name="turn">The turn number to set first.</param>
     private static MatchState Tick(LiftArrangement arranged, MatchState state, int turn) =>
         OperationTurnFlow.AdvanceForSeat(arranged.Map, state with { TurnNumber = turn }, arranged.Seat);
 
+    /// <summary>Lists the stored campaign lifts of the seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Cases count how many lifts the flow stored.</para>
+    /// <para>When to use: Called in assertions.</para>
+    /// <para>Expected outcome: The seat's operations whose purpose is a campaign.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="arranged">The arrangement.</param>
+    /// <param name="state">The state to read.</param>
     private static ImmutableArray<Operation> Lifts(LiftArrangement arranged, MatchState state) =>
         [.. state.Seats.First(seat => seat.Id == arranged.Seat).Memory.Operations.Where(operation => operation.PurposeOrRaid == OperationPurpose.Campaign)];
 
+    /// <summary>Reads the campaign stored in the seat's memory.</summary>
+    /// <remarks>
+    /// <para>Purpose: Cases check what the flow wrote on the campaign, such as the lift's turn.</para>
+    /// <para>When to use: Called in assertions.</para>
+    /// <para>Expected outcome: The campaign, or null when none is stored.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="arranged">The arrangement.</param>
+    /// <param name="state">The state to read.</param>
     private static Campaign? Stored(LiftArrangement arranged, MatchState state) => state.Seats.First(seat => seat.Id == arranged.Seat).Memory.Campaign;
 
     /// <summary>An undefended city gets a lift of four troops on one ship.</summary>

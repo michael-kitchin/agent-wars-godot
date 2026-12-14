@@ -15,8 +15,22 @@ namespace AgentWars.Core.Briefings.Units;
 /// </remarks>
 public static class ActiveCallbacksSection
 {
+    /// <summary>The header row of the callbacks table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the two columns, the event and its details.</para>
+    /// <para>When to use: By <see cref="Build"/> as the first line of the table.</para>
+    /// <para>Expected outcome: A markdown table row with the Event and Details columns.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Header = "| Event | Details |";
 
+    /// <summary>The separator row under the callbacks table header.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the lines a markdown table by giving each of the two columns its divider.</para>
+    /// <para>When to use: By <see cref="Build"/> as the second line of the table.</para>
+    /// <para>Expected outcome: A markdown separator row for two columns.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Separator = "| --- | --- |";
 
     /// <summary>Writes the table.</summary>

@@ -62,6 +62,18 @@ internal static class SeaOperationMuster
             OperationStepHelpers.Continue(operation, units, carriers, OperationPhase.Muster, operation.PhaseTurn), actions, released, "muster-gather");
     }
 
+    /// <summary>Decides whether a muster that lost all its troops or all its ships was lost or abandoned.</summary>
+    /// <remarks>
+    /// <para>Purpose: A side that is missing from the map without having been released was destroyed, which is a loss. Otherwise the commander took the units away.</para>
+    /// <para>When to use: When the muster has no troops or no ships left.</para>
+    /// <para>Expected outcome: Lost when the empty side had an unreleased unit that is gone from the map, otherwise abandoned.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="operation">The operation.</param>
+    /// <param name="facts">The facts of the step.</param>
+    /// <param name="units">The troops that remain.</param>
+    /// <param name="carriers">The ships that remain.</param>
+    /// <param name="released">The units that left the operation.</param>
     private static OperationOutcome EmptyOutcome(Operation operation, OperationFacts facts, ImmutableArray<UnitId> units, ImmutableArray<UnitId> carriers, ImmutableArray<UnitId> released)
     {
         bool LostFrom(IEnumerable<UnitId> ids) => ids.Any(id => !released.Contains(id) && !facts.UnitHex.ContainsKey(id));
@@ -70,6 +82,16 @@ internal static class SeaOperationMuster
         return groundLost || shipsLost ? OperationOutcome.Lost : OperationOutcome.Abandoned;
     }
 
+    /// <summary>Picks the order that brings a unit to the muster hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit on the muster hex defends it and a unit elsewhere marches to it, and a unit that already has that order is left alone.</para>
+    /// <para>When to use: For each remaining unit while the force is gathering.</para>
+    /// <para>Expected outcome: A defend or march action, or null when the stored order already matches.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The troop or ship.</param>
+    /// <param name="muster">The muster hex.</param>
+    /// <param name="facts">The facts of the step.</param>
     private static OperationAction? GatherAction(UnitId unit, HexCell muster, OperationFacts facts)
     {
         StoredOrderFact? order = facts.StoredOrders.GetValueOrDefault(unit);
@@ -81,6 +103,20 @@ internal static class SeaOperationMuster
         return order is { Type: Orders.StandingOrderType.March } && order.Hex == muster ? null : OperationAction.March(unit, muster);
     }
 
+    /// <summary>Loads the troops on the ships and sends the ships to the landing hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fills the ships in name order from the waiting troops, boards them, and sends each loaded ship to the landing. Ships and troops that got no place are cancelled and leave the operation.</para>
+    /// <para>When to use: When the muster is ready and a landing hex was found.</para>
+    /// <para>Expected outcome: A running step in the transit phase that holds the embarked troops and the loaded ships.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="operation">The operation.</param>
+    /// <param name="facts">The facts of the step.</param>
+    /// <param name="units">The troops that remain.</param>
+    /// <param name="carriers">The ships that remain.</param>
+    /// <param name="present">The troops on the muster hex.</param>
+    /// <param name="shipsPresent">The ships on the muster hex.</param>
+    /// <param name="landing">The landing hex.</param>
     private static OperationStep LoadAndSail(
         Operation operation, OperationFacts facts, ImmutableArray<UnitId> units, ImmutableArray<UnitId> carriers, UnitId[] present, UnitId[] shipsPresent, HexCell landing)
     {

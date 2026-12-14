@@ -169,5 +169,30 @@ public sealed class CampaignLiftLaunchTests
         Assert.All(landings, hex => Assert.True(hex == beachhead || own.Contains(hex)));
     }
 
+    /// <summary>Units that other rules withheld this turn are not shipped by the campaign lift.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that the withheld set keeps units out of the lift, as in the reference, where a unit freed from an operation by a new order of its own stays out of every launch of the same turn.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A lift when nothing is withheld, and none when every ground unit of the seat is withheld.</para>
+    /// <para>Exceptions: An assertion failure.</para>
+    /// </remarks>
+    [Fact]
+    public void WithheldUnitsAreNotShippedByTheCampaignLift()
+    {
+        LiftArrangement arranged = LiftArrangement.Build().WithCampaign();
+        HashSet<UnitId> everyGroundUnit = [.. arranged.State.Units.Where(unit => unit.Owner.Seat == arranged.Seat && LiftRules.IsGround(unit.Type)).Select(unit => unit.Id)];
+
+        Assert.NotNull(CampaignLiftLaunch.ForSeat(arranged.View, [], new HashSet<UnitId>()));
+        Assert.Null(CampaignLiftLaunch.ForSeat(arranged.View, [], everyGroundUnit));
+    }
+
+    /// <summary>Asks for a campaign lift with no operations active and nothing withheld.</summary>
+    /// <remarks>
+    /// <para>Purpose: Most cases only need the launch result for the plain arrangement.</para>
+    /// <para>When to use: Called by the cases.</para>
+    /// <para>Expected outcome: The lift operation, or null when none is launched.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="arranged">The arrangement to launch from.</param>
     private static Operation? Launch(LiftArrangement arranged) => CampaignLiftLaunch.ForSeat(arranged.View, [], new HashSet<UnitId>());
 }

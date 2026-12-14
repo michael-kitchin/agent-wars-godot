@@ -18,8 +18,22 @@ namespace AgentWars.Core.Tests.Operations;
 /// </remarks>
 public sealed class LiftRulesTests
 {
+    /// <summary>The seat that lifts troops in the cases.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the owner of the units and ships.</para>
+    /// <para>When to use: Used when a case builds units or control.</para>
+    /// <para>Expected outcome: Seat id 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId Own = new(1);
 
+    /// <summary>The seat on the other side in the cases.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the owner of enemy units and cities.</para>
+    /// <para>When to use: Used when a case builds enemy units or control.</para>
+    /// <para>Expected outcome: Seat id 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId Enemy = new(2);
 
     /// <summary>The ground cap follows the share and never goes negative.</summary>

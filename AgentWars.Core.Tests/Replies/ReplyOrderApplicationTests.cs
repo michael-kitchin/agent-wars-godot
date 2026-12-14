@@ -18,8 +18,25 @@ namespace AgentWars.Core.Tests.Replies;
 /// </remarks>
 public sealed class ReplyOrderApplicationTests
 {
+    /// <summary>Gives the text a reply uses to name a unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reply rows and refusal texts carry the unit ID as a string.</para>
+    /// <para>When to use: When a test builds a row or an expected reason.</para>
+    /// <para>Expected outcome: The unit's ID as text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The unit to name.</param>
     private static string Id(MatchUnit unit) => unit.Id.ToString();
 
+    /// <summary>Opens a workspace and a reply context on the lift arrangement of four infantry and two ships.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives each test a seat with land units and ships on a port, and lets a test change the state before the workspace is made.</para>
+    /// <para>When to use: At the start of a test, and again when the test needs a workspace with edited units or operations.</para>
+    /// <para>Expected outcome: The arrangement, a workspace for its seat, and a context of the workspace's codes and units with production off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="prepare">Builds the state from the arrangement, or null to use the arrangement's own state.</param>
+    /// <param name="tactical">True to read the replies as battle replies.</param>
     private static (LiftArrangement Arranged, ConsultWorkspace Workspace, ReplyContext Context) Open(Func<LiftArrangement, MatchState>? prepare = null, bool tactical = false)
     {
         LiftArrangement arranged = LiftArrangement.Build(4, 2, null);
@@ -28,17 +45,59 @@ public sealed class ReplyOrderApplicationTests
         return (arranged, workspace, new ReplyContext(workspace.View.Codes, workspace.View.Units, tactical, false));
     }
 
+    /// <summary>Reads a reply that holds the given order rows and applies its rows to the workspace.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test state only the rows it is about.</para>
+    /// <para>When to use: Once for each row under test.</para>
+    /// <para>Expected outcome: What applying the rows gave: the moves, embarks, refusal reasons and the count of standing orders applied.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The workspace the rows are applied to.</param>
+    /// <param name="context">The context the reply is read with.</param>
+    /// <param name="rows">JSON text of the entries of the orders list, separated by commas.</param>
     private static ReplyRowEffects Apply(ConsultWorkspace workspace, ReplyContext context, string rows)
     {
         ParsedReply reply = ReplyReader.Read($"{{\"strategy\":\"x\",\"orders\":[{rows}]}}", context)!;
         return ReplyApplication.ApplyRows(workspace, reply, context);
     }
 
+    /// <summary>Finds a unit of the seat by its type and its place in ID order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The arrangement has several units of a type and the tests need the same one each time.</para>
+    /// <para>When to use: To pick the passengers and ships of a test.</para>
+    /// <para>Expected outcome: The seat's unit of that type at the given place after sorting by ID.</para>
+    /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> when the seat has fewer units of the type.</para>
+    /// </remarks>
+    /// <param name="workspace">The workspace that holds the units.</param>
+    /// <param name="type">The type of unit.</param>
+    /// <param name="index">The place in ID order, counted from 0.</param>
     private static MatchUnit Own(ConsultWorkspace workspace, UnitType type, int index) =>
         workspace.State.Units.Where(unit => unit.Owner.Seat == workspace.Seat && unit.Type == type).OrderBy(unit => unit.Id).ElementAt(index);
 
+    /// <summary>Gives a unit as the state holds it, aboard a carrier.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tests put passengers aboard by editing the unit's carrier.</para>
+    /// <para>When to use: In the function that edits the state in Open.</para>
+    /// <para>Expected outcome: A copy of the passenger with its carrier set.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the state does not hold the passenger.</para>
+    /// </remarks>
+    /// <param name="state">The state that holds the passenger.</param>
+    /// <param name="passenger">The passenger to find in the state.</param>
+    /// <param name="carrier">The carrier it is aboard.</param>
     private static MatchUnit WithCargo(MatchState state, MatchUnit passenger, MatchUnit carrier) => state.Units.First(unit => unit.Id == passenger.Id) with { Carrier = carrier.Id };
 
+    /// <summary>Builds an operation in transit that carries one unit with one carrier.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reply must refuse orders for cargo that belongs to a stored operation, so the tests need such operations in the seat's memory.</para>
+    /// <para>When to use: In the edit of the seat's memory in a test.</para>
+    /// <para>Expected outcome: An engine-launched operation of the given method, bound for the arrangement's city from its port, with the unit and carrier given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="id">The operation's ID.</param>
+    /// <param name="method">The method of the operation.</param>
+    /// <param name="arranged">The arrangement whose city, port and landing hex it uses.</param>
+    /// <param name="unit">The unit that is lifted.</param>
+    /// <param name="carrier">The unit that carries it.</param>
     private static Operation Stored(string id, OperationMethod method, LiftArrangement arranged, UnitId unit, UnitId carrier) => new()
     {
         Id = id,
@@ -54,6 +113,13 @@ public sealed class ReplyOrderApplicationTests
         PhaseTurn = 1,
     };
 
+    /// <summary>Orders for a unit aboard a carrier of a stored operation are refused with its reason, and an embarked unit outside any operation is left alone.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that a commander cannot take cargo out of a sea or air operation by giving it orders, as in the reference.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: One infantry is aboard a ship of a sea operation, one aboard an aircraft of an air operation and one aboard a ship of no operation. A standing order, an explicit move, a cancel, an embark and a transport move for the first give the operation reason, store, move and embark nothing, and leave it aboard. A disembark of the second gives a reason that ends with the advice to cancel the air operation, and leaves it aboard. An explicit move of the third gives no such reason and one move.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void OrdersForOperationCargoAreRefusedAndOtherEmbarkedUnitsAreLeftAlone()
     {
@@ -111,6 +177,13 @@ public sealed class ReplyOrderApplicationTests
         Assert.Equal(s1.Id, workspace.State.Units.First(unit => unit.Id == u1.Id).Carrier);
     }
 
+    /// <summary>In a battle the order rows are applied without the check for operation cargo.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that the operation check, which only a strategic consultation has, is not run in a battle.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: A standing order for a unit that is aboard a ship of a stored operation, in a battle context, gives no operation refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ABattleDoesNotLookUpCargo()
     {
@@ -127,6 +200,13 @@ public sealed class ReplyOrderApplicationTests
         Assert.DoesNotContain(effects.DropReasons, reason => reason.StartsWith("operations order dropped", StringComparison.Ordinal));
     }
 
+    /// <summary>A disembark takes the unit off its carrier and orders its move.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the one row that both unloads a unit and moves it.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The unit has no carrier afterwards, one move to the destination hex is recorded for it, and no reason is given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ADisembarkClearsTheCargoAndGivesAMove()
     {
@@ -145,6 +225,13 @@ public sealed class ReplyOrderApplicationTests
         Assert.Empty(effects.DropReasons);
     }
 
+    /// <summary>An explicit move of a unit that is aboard a carrier of no operation unloads it first.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that a move for embarked cargo is not refused but starts by taking the unit off the carrier.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The unit has no carrier afterwards and one move is recorded for it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AnExplicitMoveOfEmbarkedCargoDebarksItFirst()
     {
@@ -160,6 +247,13 @@ public sealed class ReplyOrderApplicationTests
         Assert.Equal(Id(land), Assert.Single(effects.Moves).Unit);
     }
 
+    /// <summary>A disembark of a unit that is not aboard is refused.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the reason a commander is given when it unloads a unit that is already on land.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: One reason says the unit is not embarked, and no move is recorded.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ADisembarkOfAUnitThatIsNotAboardIsRefused()
     {
@@ -173,6 +267,13 @@ public sealed class ReplyOrderApplicationTests
         Assert.Empty(effects.Moves);
     }
 
+    /// <summary>A transport move orders the ship, and a code that is not on the map is refused after the checks of the carrier.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the order of the checks of a transport move: the ship, then the destination.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: A move to a hex of the map records one move for the ship. A move to an unknown code gives a reason that the destination is not on the map. A move that names a land unit as the ship gives the reason that it is not a naval unit, though its destination is also unknown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ATransportMoveMovesTheShipAndRefusesACodeThatIsNotOnTheMapAfterTheCarrierChecks()
     {

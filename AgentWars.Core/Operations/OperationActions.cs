@@ -49,6 +49,17 @@ public static class OperationActions
         return (current, succeeded);
     }
 
+    /// <summary>Applies one action to the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns each kind of action into the right edit: a march with en-route engagement, a defend, a hold fire, a cancel, a boarding, or an unload that clears the unit's carrier.</para>
+    /// <para>When to use: By <see cref="Apply"/> for each action in turn.</para>
+    /// <para>Expected outcome: The state after the action and whether it worked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="seat">The seat that leads the operation.</param>
+    /// <param name="action">The action.</param>
     private static (MatchState State, bool Worked) ApplyOne(GameMap map, MatchState state, SeatId seat, OperationAction action)
     {
         switch (action.Kind)
@@ -68,6 +79,18 @@ public static class OperationActions
         }
     }
 
+    /// <summary>Applies a standing order edit for an action.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs the seat edit and logs a refusal. Cancelling a unit that has no order is not a failure, because the unit is already as the operation wants.</para>
+    /// <para>When to use: By <see cref="ApplyOne"/> for the march, defend, hold fire and cancel actions.</para>
+    /// <para>Expected outcome: The state of the edit result and whether the edit worked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="seat">The seat that leads the operation.</param>
+    /// <param name="edit">The edit to apply.</param>
+    /// <param name="action">The action that the edit stands for, used for the log line.</param>
     private static (MatchState State, bool Worked) Edit(GameMap map, MatchState state, SeatId seat, SeatEdit edit, OperationAction action)
     {
         EditResult result = SeatEdits.Apply(map, state, seat, edit);
@@ -85,6 +108,17 @@ public static class OperationActions
         return (result.State, false);
     }
 
+    /// <summary>Boards a unit on its carrier.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks the boarding with the boarding rules and boards only when the check passes, then confirms from the state that the unit really sits on the carrier.</para>
+    /// <para>When to use: By <see cref="ApplyOne"/> for an embark action.</para>
+    /// <para>Expected outcome: The state after the boarding and whether the unit ended up aboard. An action with no carrier fails and leaves the state alone.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="seat">The seat that leads the operation.</param>
+    /// <param name="action">The embark action.</param>
     private static (MatchState State, bool Worked) Embark(GameMap map, MatchState state, SeatId seat, OperationAction action)
     {
         if (action.Carrier is not { } carrier)

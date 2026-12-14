@@ -20,6 +20,13 @@ namespace AgentWars.Core.Tests.Briefings.Options;
 /// </remarks>
 public sealed class OptionRowsTests
 {
+    /// <summary>Checks that each unit, action and hex in an exported Best Options table is among the options the port collects.</summary>
+    /// <remarks>
+    /// <para>Purpose: The table shows only five rows for each unit, so this checks the other direction of the table test: whatever the reference lists, the port must be able to produce.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: All 140 consultations are visited, more than 100 table rows are compared, and every unit in a row has an option for that hex with the row's action.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void EveryExportedTableRowIsAnOption()
     {
@@ -62,8 +69,24 @@ public sealed class OptionRowsTests
         Assert.True(differences.Count == 0, $"{differences.Count} differences. First:\n" + string.Join("\n", differences.Take(8)));
     }
 
+    /// <summary>Maps a table label to the action name that the option rows use.</summary>
+    /// <remarks>
+    /// <para>Purpose: The table calls the ranged attack "ranged", while the option rows use the longer name of <see cref="OptionRows.Ranged"/>.</para>
+    /// <para>When to use: By <see cref="EveryExportedTableRowIsAnOption"/> before it looks for a matching option.</para>
+    /// <para>Expected outcome: The row name for "ranged", and the label itself for every other action.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="label">The action label of an exported table row.</param>
     private static string ActionName(string label) => label == "ranged" ? OptionRows.Ranged : label;
 
+    /// <summary>Reads the rows of the exported Best Options table of one consultation.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns the markdown table of the prompt back into units, action and hex code.</para>
+    /// <para>When to use: By <see cref="EveryExportedTableRowIsAnOption"/>, once for each consultation.</para>
+    /// <para>Expected outcome: One tuple for each table row after the header and the divider, with the units split at commas. Nothing is returned when the prompt has no table.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="step">The exported consultation.</param>
     private static IEnumerable<(string[] Units, string Action, string Code)> ExportedTable(ExportedAiStep step)
     {
         string? text = Enumerable.Range(0, step.Json.GetProperty("prompt").GetArrayLength())

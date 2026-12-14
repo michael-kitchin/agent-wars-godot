@@ -13,5 +13,12 @@ namespace AgentWars.Core.Consultations;
 /// <param name="Error">The reason to stop, or null.</param>
 internal sealed record MalformedStep(bool Retry, int RetryCount, string? Corrective, string? Error)
 {
+    /// <summary>The step for a reply that can be used.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the round go on.</para>
+    /// <para>When to use: For nearly every reply.</para>
+    /// <para>Expected outcome: No retry, no message and no error.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static readonly MalformedStep Usable = new(false, 0, null, null);
 }

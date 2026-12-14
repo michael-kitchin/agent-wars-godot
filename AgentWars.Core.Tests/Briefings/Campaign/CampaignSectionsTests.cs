@@ -15,6 +15,13 @@ namespace AgentWars.Core.Tests.Briefings.Campaign;
 /// </remarks>
 public sealed class CampaignSectionsTests
 {
+    /// <summary>The Campaign Objective section equals the exported one in every situation that has a plan.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the wording of the campaign objective against the reference's prompts. A situation without a plan writes no section, as the reference does.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: More than 100 situations are compared and none differs from the exported text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void CampaignObjectiveIsEqual()
     {
@@ -23,6 +30,13 @@ public sealed class CampaignSectionsTests
         SituationSections.AssertNone(differences);
     }
 
+    /// <summary>The Posture section, with the fit lines, equals the exported one when orders are enabled.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the stored posture text and the fit lines that <see cref="PostureFit"/> adds from the seat's view.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: No situation differs from the exported text. Situations with orders off write no section.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void PostureIsEqual()
     {
@@ -40,6 +54,13 @@ public sealed class CampaignSectionsTests
         SituationSections.AssertNone(differences);
     }
 
+    /// <summary>The Scenario Progress section equals the exported one in every situation.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the scenario progress text, which every briefing carries, against the reference's prompts.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: No situation differs from the exported text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ScenarioProgressIsEqual()
     {

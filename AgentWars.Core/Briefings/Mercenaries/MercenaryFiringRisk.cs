@@ -24,6 +24,13 @@ public static class MercenaryFiringRisk
     /// <summary>The mercenary rows shown in a table of the section.</summary>
     public const int MaxRows = 10;
 
+    /// <summary>The most unit IDs written in one table cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a hex with many mercenaries from making the table too wide.</para>
+    /// <para>When to use: By IdsCell.</para>
+    /// <para>Expected outcome: The number 4.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int MaxIdsPerCell = 4;
 
     /// <summary>Builds the block.</summary>
@@ -93,6 +100,16 @@ public static class MercenaryFiringRisk
         return $"{HeadingText.Sub("Firing Risk")}\n\n{Opening(workspace, own, neutral)}\n\n{body}";
     }
 
+    /// <summary>Writes the paragraph above the Firing Risk table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Explains what a fired mercenary does to a home hex and how close the seat is to a knockout, counting hexes Neutral units already stand in.</para>
+    /// <para>When to use: By Build.</para>
+    /// <para>Expected outcome: The paragraph, worded for the every-hex rule or for the urban cell rule of the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="own">The seat.</param>
+    /// <param name="neutral">The hexes that hold Neutral units.</param>
     private static string Opening(ConsultWorkspace workspace, MatchSeat own, HashSet<HexCell> neutral)
     {
         HomeLossProgress loss = FireRisk.Progress(workspace.Map, workspace.State, own, neutral);
@@ -102,6 +119,14 @@ public static class MercenaryFiringRisk
             : string.Create(CultureInfo.InvariantCulture, $"{Lead} Other sides and Neutral hold {loss.LostUrbanCells} of your home's {loss.TotalUrbanCells} original urban cells, counting home hexes Neutral units already stand in. You are knocked out if they reach {loss.NeededUrbanCells}.");
     }
 
+    /// <summary>Writes the mercenary IDs of one hex for a table cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shortens a long list so the table stays readable.</para>
+    /// <para>When to use: By Build.</para>
+    /// <para>Expected outcome: The first IDs in the order given, with "+N more" when there are more than the limit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ids">The IDs of the hex, in order.</param>
     private static string IdsCell(string[] ids)
     {
         string shown = string.Join(", ", ids.Take(MaxIdsPerCell));

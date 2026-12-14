@@ -84,5 +84,13 @@ internal static class HexPartition
         return string.CompareOrdinal(left.ToString(), right.ToString());
     }
 
+    /// <summary>Sorts hexes by their text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the three groups of <see cref="Split"/> a stable order that does not depend on the order the hexes came in.</para>
+    /// <para>When to use: By <see cref="Split"/> for each group it returns.</para>
+    /// <para>Expected outcome: A new list in ordinal order of the hex names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The hexes to sort.</param>
     private static List<HexCell> Sorted(IEnumerable<HexCell> cells) => [.. cells.OrderBy(cell => cell.ToString(), StringComparer.Ordinal)];
 }

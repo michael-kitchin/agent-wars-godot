@@ -15,6 +15,13 @@ namespace AgentWars.Core.Replies;
 /// </remarks>
 internal static class OrderRowApplication
 {
+    /// <summary>The row actions that a unit aboard an operation's carrier may not take.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each of these would take the unit out of the operation that carries it, so the row is refused before its own checks.</para>
+    /// <para>When to use: By <see cref="Apply"/>, for rows outside a battle.</para>
+    /// <para>Expected outcome: The six action names the reference lists.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly string[] CargoRefusedActions = ["assign_order", "cancel_order", "explicit_move", "disembark", "embark", "transport_move"];
 
     /// <summary>Applies the rows.</summary>
@@ -104,6 +111,14 @@ internal static class OrderRowApplication
         };
     }
 
+    /// <summary>Gets the action name and unit text of a row.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cargo check needs the action and unit of every row kind, including a dropped row, which keeps what the model wrote.</para>
+    /// <para>When to use: By <see cref="Apply"/>, once for each row, before the cargo check.</para>
+    /// <para>Expected outcome: The action and unit, or two nulls for a row kind that has neither, such as a ranged attack.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row as read.</param>
     private static (string? Action, string? Unit) Named(OrderEntry row) => row switch
     {
         OrderEntry.Dropped dropped => (dropped.Action, dropped.Unit),
@@ -116,6 +131,16 @@ internal static class OrderRowApplication
         _ => (null, null),
     };
 
+    /// <summary>Gives the reason a unit aboard an operation's carrier takes no order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The text tells the model how to free the unit: cancel the air operation, or give the ship a standing order of its own.</para>
+    /// <para>When to use: By <see cref="Apply"/>, for rows whose action is in the refused list.</para>
+    /// <para>Expected outcome: The reason, or null when the text names no unit or the unit is not cargo of an operation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match as the consultation sees it.</param>
+    /// <param name="operations">The seat's operations.</param>
+    /// <param name="unitText">The unit as written.</param>
     private static string? CargoRefusal(MatchState state, ImmutableArray<Operation> operations, string unitText)
     {
         if (RowUnits.Find(state, unitText) is not { } unit || OperationForce.CarryingUnit(operations, unit.Id, unit.Carrier) is not { } cargo)
@@ -127,6 +152,15 @@ internal static class OrderRowApplication
         return cargo.Method == OperationMethod.Air ? $"{aboard} To take it out, cancel {cargo.OperationId}." : $"{aboard} To take it out, give {cargo.Carrier} a standing order of your own.";
     }
 
+    /// <summary>Takes a unit off its carrier.</summary>
+    /// <remarks>
+    /// <para>Purpose: A move order from a ship's hex is the way to land a unit, so an explicit move clears the unit's carrier before the move is checked.</para>
+    /// <para>When to use: By <see cref="Apply"/> for an explicit move, and by <c>Disembark</c>.</para>
+    /// <para>Expected outcome: True when the unit was aboard and the workspace now shows it with no carrier. False when the text names no unit or the unit is not aboard.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="unitText">The unit as written.</param>
     private static bool Debark(ConsultWorkspace workspace, string unitText)
     {
         if (RowUnits.Find(workspace.State, unitText) is not { Carrier: not null } unit)
@@ -138,6 +172,17 @@ internal static class OrderRowApplication
         return true;
     }
 
+    /// <summary>Applies a disembark row.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit must be aboard and the destination must be on the map. Then it leaves its carrier and a move to the destination is queued.</para>
+    /// <para>When to use: By <see cref="Apply"/> for each disembark row.</para>
+    /// <para>Expected outcome: Either a reason is added, or the unit is landed and its move added to the list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="workspace">The consultation's workspace.</param>
+    /// <param name="row">The disembark row.</param>
+    /// <param name="moves">The moves collected so far, which receives the landing move.</param>
+    /// <param name="reasons">The reasons collected so far, which receives a refusal.</param>
     private static void Disembark(ConsultWorkspace workspace, OrderEntry.Disembark row, ImmutableArray<UnitCellRow>.Builder moves, ImmutableArray<string>.Builder reasons)
     {
         if (RowUnits.Find(workspace.State, row.Unit) is not { Carrier: not null })

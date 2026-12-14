@@ -16,13 +16,49 @@ namespace AgentWars.Core.Tests.Operations;
 /// </remarks>
 public sealed class SeaOperationAdvanceTests
 {
+    /// <summary>Makes a sea operation in its transit phase.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every transit case starts from an operation that is sailing to a landing.</para>
+    /// <para>When to use: Called to build the operation that the step advances.</para>
+    /// <para>Expected outcome: A transit operation with the landing and phase turn given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="units">The names of the ground units.</param>
+    /// <param name="ships">The names of the ships.</param>
+    /// <param name="landing">The landing hex's name.</param>
+    /// <param name="phaseTurn">The turn the phase started.</param>
     private static Operation Transit(string[] units, string[] ships, string landing = Beach, int phaseTurn = 1) =>
         Operation(OperationPhase.Transit, units, ships) with { Landing = Hex(landing), PhaseTurn = phaseTurn };
 
+    /// <summary>Turns unit ids into text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Assertions compare the ids the step returned with the named units.</para>
+    /// <para>When to use: Called with the units of an outcome.</para>
+    /// <para>Expected outcome: The text of each id.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ids">The ids.</param>
     private static string[] Ids(IEnumerable<UnitId> ids) => [.. ids.Select(id => id.ToString())];
 
+    /// <summary>Turns unit names into the text of their ids.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the expected side of an assertion on the ids a step returned.</para>
+    /// <para>When to use: Called in assertions.</para>
+    /// <para>Expected outcome: The text of the id of each name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="names">The unit names.</param>
     private static string[] Ids(params string[] names) => [.. names.Select(name => Unit(name).ToString())];
 
+    /// <summary>Tells whether no action touches a unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Some cases prove that a unit is left alone.</para>
+    /// <para>When to use: Called inside assertions.</para>
+    /// <para>Expected outcome: True when no action names the unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="actions">The actions the step returned.</param>
+    /// <param name="unit">The unit's name.</param>
     private static bool Spares(IEnumerable<OperationAction> actions, string unit) => actions.All(action => action.Unit != Unit(unit));
 
     /// <summary>A ship at the landing unloads and the operation assaults.</summary>
@@ -346,6 +382,16 @@ public sealed class SeaOperationAdvanceTests
         Assert.DoesNotContain(Unit("inf-b"), second.ReleasedIds);
     }
 
+    /// <summary>Builds a scene with infantry aboard a ship on a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The stall cases start from cargo on a ship at a place and turn.</para>
+    /// <para>When to use: Called by the stall cases.</para>
+    /// <para>Expected outcome: A scene with <c>inf-a</c> aboard <c>ship-1</c> on the hex, on the turn, after the optional change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hex">The hex the ship is on.</param>
+    /// <param name="turn">The turn of the facts.</param>
+    /// <param name="change">A change to apply to the scene, or null.</param>
     private static StepScene Aboard(string hex, int turn, Action<StepScene>? change = null)
     {
         StepScene scene = new StepScene().Place(hex, "inf-a", "ship-1").Carry("inf-a", "ship-1");
@@ -354,6 +400,15 @@ public sealed class SeaOperationAdvanceTests
         return scene;
     }
 
+    /// <summary>Makes the sail watch of <c>ship-1</c> on a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The expected watch is written the way the step stores it.</para>
+    /// <para>When to use: Called in assertions.</para>
+    /// <para>Expected outcome: A watch keyed on the ship and hex, since the turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hex">The hex's name.</param>
+    /// <param name="since">The turn the ship was first seen there.</param>
     private static SailWatch Watch(string hex, int since) => new(Unit("ship-1") + "@" + Hex(hex), since);
 
     /// <summary>A sailing transit stores where its ships stand.</summary>

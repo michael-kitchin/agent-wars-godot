@@ -41,8 +41,22 @@ public static class OptionRows
     /// <summary>The action name of a ferry.</summary>
     public const string Ferry = "ferry";
 
+    /// <summary>The distance written for a target that has no measurable distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: A row needs a distance for sorting even when the hex line between origin and target cannot be measured, so it sorts last.</para>
+    /// <para>When to use: By <see cref="Append"/> when <see cref="HexLines.Distance"/> returns no value.</para>
+    /// <para>Expected outcome: A number larger than any real distance on the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int Unmeasurable = 999;
 
+    /// <summary>The rank of an action name that the ranking does not know.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sends unknown actions to the end of a merged row's action list.</para>
+    /// <para>When to use: By <see cref="ActionRank"/> as the default case.</para>
+    /// <para>Expected outcome: A number larger than the ranks of the known actions.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int ActionOrderFallback = 999;
 
     /// <summary>Collects the merged rows of the seat's units.</summary>
@@ -103,6 +117,14 @@ public static class OptionRows
 
 
 
+    /// <summary>Finds the hexes whose own units stay where they are this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit with a standing order to move elsewhere does not hold its hex, so other units may step there. A hex counts as held when at least one of its units has no such order.</para>
+    /// <para>When to use: By <see cref="Collect"/> before it filters moves, and by other code that needs the same set.</para>
+    /// <para>Expected outcome: The hexes that keep at least one of the seat's units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="index">The index of the view.</param>
     internal static HashSet<HexCell> StayPut(ActionIndex index)
     {
         Owner own = Owner.Of(index.Seat);
@@ -129,6 +151,17 @@ public static class OptionRows
         return stay;
     }
 
+    /// <summary>Lists where an air unit may ferry to.</summary>
+    /// <remarks>
+    /// <para>Purpose: An air unit moves only between airports that the seat holds, and only from a base that still works.</para>
+    /// <para>When to use: By <see cref="Collect"/> in place of ground movement for air units.</para>
+    /// <para>Expected outcome: The reachable held airports other than the unit's own hex, or nothing when the unit's base is damaged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="index">The index of the view.</param>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="unit">The air unit.</param>
+    /// <param name="held">The hexes with an intact airport that the seat controls.</param>
     private static ImmutableArray<HexCell> FerryDestinations(ActionIndex index, CommanderView view, MatchUnit unit, HashSet<HexCell> held)
     {
         if (!index.AirBaseIntact(unit.Cell))
@@ -139,6 +172,18 @@ public static class OptionRows
         return [.. FerryRoutes.Reachable(view.Map, view.State, unit, held).Where(cell => cell != unit.Cell && held.Contains(cell))];
     }
 
+    /// <summary>Adds the air strike and air drop rows of an air unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lists the hexes within strike range that hold an enemy or enemy infrastructure, and the hexes where infantry could drop, which are enemies or cities not held by the seat that land units can occupy.</para>
+    /// <para>When to use: By <see cref="Collect"/> for each air unit, after its ferry row.</para>
+    /// <para>Expected outcome: Rows added to the list. Nothing is added when the unit's airport is damaged, and no drop rows are added when no infantry can be carried or the unit sits on a neutral border hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rows">The rows found so far, which this method adds to.</param>
+    /// <param name="index">The index of the view.</param>
+    /// <param name="homeland">The cells of the enemy home regions.</param>
+    /// <param name="unit">The air unit.</param>
+    /// <param name="id">The unit's ID as text.</param>
     private static void AppendAir(List<RawOptionRow> rows, ActionIndex index, HashSet<HexCell> homeland, MatchUnit unit, string id)
     {
         if (!index.AirBaseIntact(unit.Cell))
@@ -160,12 +205,37 @@ public static class OptionRows
         Append(rows, index, homeland, id, unit.Cell, AirDrop, drops, strike: false, null);
     }
 
+    /// <summary>Tells whether an air unit has infantry that it could drop.</summary>
+    /// <remarks>
+    /// <para>Purpose: Drop rows are only worth listing when the seat has infantry aboard the air unit or on its hex.</para>
+    /// <para>When to use: By <see cref="AppendAir"/> before it builds drop rows.</para>
+    /// <para>Expected outcome: True when one of the seat's infantry units is carried by the air unit or stands uncarried on its hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="index">The index of the view.</param>
+    /// <param name="air">The air unit.</param>
     private static bool CanListDrop(ActionIndex index, MatchUnit air)
     {
         Owner own = Owner.Of(index.Seat);
         return index.View.Units.Any(unit => unit.Type == UnitType.Infantry && unit.Owner == own && (unit.Carrier == air.Id || unit.Carrier is null && unit.Cell == air.Cell));
     }
 
+    /// <summary>Adds one row for each target hex of one action.</summary>
+    /// <remarks>
+    /// <para>Purpose: Groups the targets into homeland, nearest and other buckets, sorts each by location and fills the distance, the enemy text and the features of every row.</para>
+    /// <para>When to use: By <see cref="Collect"/> and <see cref="AppendAir"/> once for each unit and action.</para>
+    /// <para>Expected outcome: Rows added to the list in bucket order. Nothing is added when there are no hexes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rows">The rows found so far, which this method adds to.</param>
+    /// <param name="index">The index of the view.</param>
+    /// <param name="homeland">The cells of the enemy home regions.</param>
+    /// <param name="id">The unit's ID as text.</param>
+    /// <param name="origin">The unit's hex.</param>
+    /// <param name="action">The action name.</param>
+    /// <param name="hexes">The target hexes.</param>
+    /// <param name="strike">True to describe the targets as strike targets.</param>
+    /// <param name="enemyOverride">The Target Units text that replaces the hex's own, or null.</param>
     private static void Append(List<RawOptionRow> rows, ActionIndex index, HashSet<HexCell> homeland, string id, HexCell origin, string action, List<HexCell> hexes, bool strike, string? enemyOverride)
     {
         if (hexes.Count == 0)
@@ -192,12 +262,28 @@ public static class OptionRows
         }
     }
 
+    /// <summary>Drops the ferry rows of air units that have a strike row.</summary>
+    /// <remarks>
+    /// <para>Purpose: An air unit that can strike this turn is shown striking, so its ferry options would only add noise.</para>
+    /// <para>When to use: By <see cref="Collect"/> before the rows are merged.</para>
+    /// <para>Expected outcome: The rows without the ferry rows of units that strike, or the same list when no unit strikes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rows">The rows found.</param>
     private static List<RawOptionRow> OmitStrikingFerries(List<RawOptionRow> rows)
     {
         HashSet<string> striking = [.. rows.Where(row => row.Action == AirStrike).Select(row => row.UnitId)];
         return striking.Count == 0 ? rows : [.. rows.Where(row => !(row.Action == Ferry && striking.Contains(row.UnitId)))];
     }
 
+    /// <summary>Merges the rows of one unit and one target hex into a single row.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit may reach a hex by several actions, and the table shows one row with all of them. The merge keeps the best bucket, the longer enemy and feature texts and the largest counts.</para>
+    /// <para>When to use: By <see cref="Collect"/> after the ferry rows are filtered.</para>
+    /// <para>Expected outcome: One row for each unit and hex, in the order the pairs first appeared, with the actions ranked and joined by commas.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rows">The raw rows.</param>
     private static ImmutableArray<OptionTableRow> Merge(List<RawOptionRow> rows)
     {
         Dictionary<(string, HexCell), (RawOptionRow First, OptionBucket Bucket, string Enemy, string Features, int Enemies, int Urban, List<string> Actions)> byKey = [];
@@ -228,6 +314,15 @@ public static class OptionRows
         })];
     }
 
+    /// <summary>Picks the more informative of two cell texts.</summary>
+    /// <remarks>
+    /// <para>Purpose: When two rows for the same hex disagree, a dash means nothing is known, so the other text wins, and otherwise the longer text wins.</para>
+    /// <para>When to use: By <see cref="Merge"/> for the enemy and feature texts.</para>
+    /// <para>Expected outcome: One of the two texts. The left text wins a tie.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="left">The text kept so far.</param>
+    /// <param name="right">The text of the new row.</param>
     private static string Preferred(string left, string right)
     {
         if (left == ActionIndex.Dash)
@@ -243,6 +338,14 @@ public static class OptionRows
         return right.Length > left.Length ? right : left;
     }
 
+    /// <summary>Ranks an action name for listing in a merged row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fixes the order of the actions that one row names: approach and advance, ferry, move or melee, ranged attack, air strike, air drop.</para>
+    /// <para>When to use: By <see cref="Merge"/> when it joins a row's actions.</para>
+    /// <para>Expected outcome: A small number for a known action, or <see cref="ActionOrderFallback"/> for any other.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="action">The action name.</param>
     private static int ActionRank(string action) => action switch
     {
         Approach or Advance => 0,

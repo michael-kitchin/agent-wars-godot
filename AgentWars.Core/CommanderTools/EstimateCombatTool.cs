@@ -20,6 +20,13 @@ namespace AgentWars.Core.CommanderTools;
 /// </remarks>
 public static class EstimateCombatTool
 {
+    /// <summary>The error text for a call with missing or malformed arguments.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the reference's usage message word for word, so a model sees the same correction as with the reference.</para>
+    /// <para>When to use: Returned by <see cref="Run"/> when the engagement type, attackers or target hex cannot be read.</para>
+    /// <para>Expected outcome: A text naming the three required arguments.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Usage = "estimate_combat requires engagementType (\"ranged\"|\"melee\"), attackers, and targetHex (briefing hex code).";
 
     /// <summary>Answers a call of estimate_combat.</summary>

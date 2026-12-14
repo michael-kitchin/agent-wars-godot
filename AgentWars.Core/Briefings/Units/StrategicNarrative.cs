@@ -15,6 +15,13 @@ namespace AgentWars.Core.Briefings.Units;
 /// </remarks>
 public static class StrategicNarrative
 {
+    /// <summary>The most sentences the paragraph holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the narrative to a short paragraph even when every optional sentence applies.</para>
+    /// <para>When to use: By <see cref="Build"/> when it joins the sentences.</para>
+    /// <para>Expected outcome: The paragraph keeps its first five sentences.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int SentenceLimit = 5;
 
     /// <summary>Writes the paragraph.</summary>
@@ -67,6 +74,13 @@ public static class StrategicNarrative
         return string.Join(' ', sentences.Take(SentenceLimit));
     }
 
+    /// <summary>An empty set of unit IDs.</summary>
+    /// <remarks>
+    /// <para>Purpose: The critical threat count asks whether a unit needs action and passes no air strike rows, because the narrative has none.</para>
+    /// <para>When to use: By <see cref="Build"/> as the air strike row IDs of that check.</para>
+    /// <para>Expected outcome: A set with no members, compared by ordinal text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly IReadOnlySet<string> EmptyIds = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>Reads a true flag of an object.</summary>

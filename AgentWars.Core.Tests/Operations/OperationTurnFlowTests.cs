@@ -17,11 +17,38 @@ namespace AgentWars.Core.Tests.Operations;
 /// </remarks>
 public sealed class OperationTurnFlowTests
 {
+    /// <summary>Runs the operation flow for the seat on a turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Moves the match to the turn and lets the flow act, as the host does each turn.</para>
+    /// <para>When to use: Called once for each simulated turn.</para>
+    /// <para>Expected outcome: The state after the flow ran.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="arranged">The arrangement.</param>
+    /// <param name="state">The state to advance.</param>
+    /// <param name="turn">The turn number to set first.</param>
     private static MatchState Tick(LiftArrangement arranged, MatchState state, int turn) =>
         OperationTurnFlow.AdvanceForSeat(arranged.Map, state with { TurnNumber = turn }, arranged.Seat);
 
+    /// <summary>Reads the seat's commander memory.</summary>
+    /// <remarks>
+    /// <para>Purpose: Cases check the stored operations, the offer and the event turn.</para>
+    /// <para>When to use: Called in assertions.</para>
+    /// <para>Expected outcome: The memory of the arranged seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="arranged">The arrangement.</param>
+    /// <param name="state">The state to read.</param>
     private static AgentWars.Core.Memories.CommanderMemory Memory(LiftArrangement arranged, MatchState state) => state.Seats.First(seat => seat.Id == arranged.Seat).Memory;
 
+    /// <summary>Arranges four infantry and one ship with a given posture.</summary>
+    /// <remarks>
+    /// <para>Purpose: The flow cases need a small force that one ship can carry.</para>
+    /// <para>When to use: Called at the start of each case.</para>
+    /// <para>Expected outcome: An arrangement with the posture stored, or none when null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="posture">The posture to store, or null.</param>
     private static LiftArrangement Arranged(Posture? posture = null) => LiftArrangement.Build(4, 1, posture);
 
     /// <summary>One call stores a muster and the next call does not store another.</summary>

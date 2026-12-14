@@ -21,28 +21,89 @@ namespace AgentWars.Core.Tests.Commanders;
 /// </remarks>
 public sealed class ModelCommanderTests
 {
+    /// <summary>A final reply with a strategy and no orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reply that most tests give when the model should simply finish.</para>
+    /// <para>When to use: As the text of a scripted reply.</para>
+    /// <para>Expected outcome: The JSON text of an answer that holds the line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Orders = """{"strategy":"Hold the line.","propaganda":"","orders":[]}""";
 
+    /// <summary>The model of the seat in every test.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat model that needs no real key or service.</para>
+    /// <para>When to use: As the model of the commander.</para>
+    /// <para>Expected outcome: The model test/model with a fake key, no effort and the throughput provider sort.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatModel Model = new(new ApiKey("test-key-not-real"), "test/model", null, ProviderSort.Throughput);
 
+    /// <summary>The facts of a model that supports tools and tool choice.</summary>
+    /// <remarks>
+    /// <para>Purpose: What the scripted service says about the model.</para>
+    /// <para>When to use: As the facts of the scripted model service.</para>
+    /// <para>Expected outcome: The baseline request profile, with no joined opening message and no earlier refusal of structured output.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly ModelFacts Baseline = new(RequestProfile.Baseline, false, false);
 
+    /// <summary>Starts the Europe match and picks its first seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives every test the same position to consult in.</para>
+    /// <para>When to use: At the start of each test.</para>
+    /// <para>Expected outcome: The map, the state at the opening and the first seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static (GameMap Map, MatchState State, SeatId Seat) Opening()
     {
         (GameMap map, MatchState start) = AiStates.Start(ExportedAi.Match("europe"));
         return (map, start, start.Seats[0].Id);
     }
 
+    /// <summary>Opens a consultation of a seat and wraps it as the request that the commander takes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host gives a commander the workspace and the decision that opening made.</para>
+    /// <para>When to use: In the tests, before they ask the commander for a plan.</para>
+    /// <para>Expected outcome: A request that holds the workspace and the decision of the opening.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The state.</param>
+    /// <param name="seat">The seat that is consulted.</param>
     private static ConsultRequest Request(GameMap map, MatchState state, SeatId seat)
     {
         ConsultOpened opened = ConsultOpening.Open(map, state, seat, null, ConsultMode.Events, new ConsultSettings());
         return new ConsultRequest(opened.Workspace!, opened.Decision);
     }
 
+    /// <summary>Makes a successful reply that holds text and no tool call.</summary>
+    /// <remarks>
+    /// <para>Purpose: The usual way to script a final answer.</para>
+    /// <para>When to use: In the reply functions of the tests.</para>
+    /// <para>Expected outcome: A successful result with that content.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="content">The text of the reply.</param>
     private static ChatResult Text(string content) => ChatResult.Success(new ChatCompletion { Content = content, HasMessage = true });
 
+    /// <summary>Makes a model commander that gets its replies from a function.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps each test free of the wiring of the scripted service.</para>
+    /// <para>When to use: In the tests of the commander.</para>
+    /// <para>Expected outcome: A commander with the baseline scripted service, the test model and default settings.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="reply">Makes the reply from the zero-based number of the call and the request.</param>
     private static ModelCommander CommanderOf(Func<int, ChatRequest, ChatResult> reply) => new(new ScriptedModelCalls(Baseline, reply), Model, new ConsultSettings());
 
+    /// <summary>A consultation that finishes gives its orders and the changes that it made for the seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the plan that reaches the host after a good consultation.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The plan holds orders, the consultation turn is stored in its memory and it is the plan of the consulted seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task AFinishedConsultationGivesItsOrdersAndTheSeatsChanges()
     {
@@ -56,6 +117,13 @@ public sealed class ModelCommanderTests
         Assert.Equal(seat, plan.Planning.Seat);
     }
 
+    /// <summary>A consultation that fails after a tool changed the state gives no orders but keeps the change.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that work done by tools is not lost when a later call fails.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The plan has no orders, and the production of the home hex holds the two units that the build queue tool queued.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task AFailedConsultationGivesNoOrdersButKeepsWhatAToolChanged()
     {
@@ -74,6 +142,13 @@ public sealed class ModelCommanderTests
         Assert.Equal(2, plan.Planning.Production[home].Queue.Sum(entry => entry.Count));
     }
 
+    /// <summary>A model that uses all its rounds gives an empty set of orders and a tool limit note.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that running out of rounds is not a failure.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The plan holds an empty set of orders and its memory says the tool limit was exceeded.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ARunOutBudgetGivesAnEmptySetOfOrders()
     {
@@ -87,6 +162,13 @@ public sealed class ModelCommanderTests
         Assert.True(plan.Planning.Memory.ToolLimitExceeded);
     }
 
+    /// <summary>When a commander does not finish by the deadline, the pool returns the plan so far with no orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the deadline of a model consultation.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The plan has no orders and holds the credits that a tool set during the consultation. The workspace refuses further changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task APoolReturnsThePlanSoFarWithNoOrdersAtTheDeadline()
     {
@@ -101,6 +183,13 @@ public sealed class ModelCommanderTests
         Assert.False(request.Workspace.TryApply(current => current));
     }
 
+    /// <summary>When a commander throws, the pool returns the plan so far with no orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that a fault in one commander does not stop the turn.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The plan has no orders and belongs to the consulted seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task APoolReturnsThePlanSoFarWithNoOrdersWhenTheCommanderThrows()
     {
@@ -113,6 +202,13 @@ public sealed class ModelCommanderTests
         Assert.Equal(seat, plan.Planning.Seat);
     }
 
+    /// <summary>A canceled caller gets an operation canceled exception from the pool.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that the pool honors the caller's cancellation and does not make a plan out of it.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The consultation task ends with an OperationCanceledException.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ACanceledCallerGetsACancellation()
     {
@@ -126,12 +222,26 @@ public sealed class ModelCommanderTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => consulting);
     }
 
+    /// <summary>The deadline of a model consultation is 675,000 milliseconds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards the sum of the reference's own limits.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The deadline equals 675,000 milliseconds.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void TheModelDeadlineIsTheReferencesSum()
     {
         Assert.Equal(TimeSpan.FromMilliseconds(675_000), CommanderPool.ModelDeadline);
     }
 
+    /// <summary>A seat that the events do not call for is not opened, and only the evaluation's changes remain.</summary>
+    /// <remarks>
+    /// <para>Purpose: Guards that a skipped seat costs no workspace and keeps its memory.</para>
+    /// <para>When to use: Run with the Core tests.</para>
+    /// <para>Expected outcome: The opening has no workspace and its decision does not consult, and the planning's last consultation turn is still 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ASeatThatIsNotConsultedKeepsOnlyWhatTheEvaluationChanged()
     {
@@ -155,6 +265,15 @@ public sealed class ModelCommanderTests
         Assert.Equal(2, opened.Planning.Memory.LastConsultationTurn);
     }
 
+    /// <summary>Gives every unit of a seat that has no standing order one to defend where it stands.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat whose units all hold orders is not idle, so the idle gate stays shut.</para>
+    /// <para>When to use: By the test of a seat that is not consulted.</para>
+    /// <para>Expected outcome: The state with one Defend order added for each unit of the seat that had none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state to change.</param>
+    /// <param name="seat">The seat whose units get orders.</param>
     private static MatchState AllOrdered(MatchState state, SeatId seat) => state with
     {
         StandingOrders = state.StandingOrders.AddRange(state.Units.Where(unit => unit.Owner == Owner.Of(seat) && !state.StandingOrders.ContainsKey(unit.Id)).Select(unit => new KeyValuePair<AgentWars.Core.Units.UnitId, AgentWars.Core.Orders.StandingOrder>(unit.Id, new AgentWars.Core.Orders.StandingOrder
@@ -177,13 +296,45 @@ public sealed class ModelCommanderTests
         }))),
     };
 
+    /// <summary>A commander whose plan never completes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the pool tests reach the deadline and the cancellation.</para>
+    /// <para>When to use: As the commander of the pool tests that wait.</para>
+    /// <para>Expected outcome: A commander whose task stays open for good.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private sealed class NeverFinishing : IModelCommander
     {
+        /// <summary>Returns a task that never completes.</summary>
+        /// <remarks>
+        /// <para>Purpose: Stands in for a model that does not answer.</para>
+        /// <para>When to use: By the pool.</para>
+        /// <para>Expected outcome: A task that is never completed, even when the token is canceled.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        /// <param name="request">The request, which is not used.</param>
+        /// <param name="cancellationToken">The token, which is not used.</param>
         public Task<ModelPlan> PlanAsync(ConsultRequest request, CancellationToken cancellationToken) => new TaskCompletionSource<ModelPlan>().Task;
     }
 
+    /// <summary>A commander that throws when asked for a plan.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the pool test show what happens to a fault.</para>
+    /// <para>When to use: As the commander of the pool test of a fault.</para>
+    /// <para>Expected outcome: A commander whose plan call throws an invalid operation exception.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private sealed class Throwing : IModelCommander
     {
+        /// <summary>Throws an invalid operation exception.</summary>
+        /// <remarks>
+        /// <para>Purpose: Stands in for a commander that fails.</para>
+        /// <para>When to use: By the pool.</para>
+        /// <para>Expected outcome: Never returns a plan.</para>
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">Always, with the text fault.</exception>
+        /// <param name="request">The request, which is not used.</param>
+        /// <param name="cancellationToken">The token, which is not used.</param>
         public Task<ModelPlan> PlanAsync(ConsultRequest request, CancellationToken cancellationToken) => throw new InvalidOperationException("fault");
     }
 }

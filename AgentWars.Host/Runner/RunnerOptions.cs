@@ -25,13 +25,6 @@ public sealed record RunnerOptions
     /// </remarks>
     public const string UsageText = "Usage: AgentWars.Host local|host [--seats human,ai] [--turns 10] [--seed 1] [--map global] [--data <pack folder>] [--matches <folder>] [--log-level info] [--ai-models scripted] [--ai-efforts default] [--ai-sorts throughput] [--ai-doctrines random] [--consult events] (host also takes [--port 47800]), or AgentWars.Host join --seat 2 [--port 47800] [--data <pack folder>] [--log-level info]";
 
-    /// <summary>The port used when none is given.</summary>
-    /// <remarks>
-    /// <para>Purpose: Lets two programs find each other without options.</para>
-    /// <para>When to use: When a host or join command line has no <c>--port</c>.</para>
-    /// <para>Expected outcome: 47800.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
     /// <summary>The environment variable that holds the key of the model service.</summary>
     /// <remarks>
     /// <para>Purpose: The only place the key is read from. There is no option for it, so it never shows in a process list.</para>
@@ -41,6 +34,13 @@ public sealed record RunnerOptions
     /// </remarks>
     public const string KeyVariable = "AGENT_WARS_OPENROUTER_KEY";
 
+    /// <summary>The port used when none is given.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets two programs find each other without options.</para>
+    /// <para>When to use: When a host or join command line has no <c>--port</c>.</para>
+    /// <para>Expected outcome: 47800.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int DefaultPort = 47800;
 
     /// <summary>The largest port number.</summary>
@@ -261,14 +261,14 @@ public sealed record RunnerOptions
         return values;
     }
 
-    /// <summary>Parses a comma-separated list of human and ai.</summary>
+    /// <summary>Reads the key of the model service.</summary>
     /// <remarks>
-    /// <para>Purpose: Accepts only those exact names, because Enum.Parse also accepts numbers.</para>
-    /// <para>When to use: Called by <see cref="Parse"/>.</para>
-    /// <para>Expected outcome: The seat kinds in order.</para>
+    /// <para>Purpose: Turns a missing or unusable key into a one-line reason that names the variable and never its value.</para>
+    /// <para>When to use: Only when an option names a model.</para>
+    /// <para>Expected outcome: The key, which prints as a placeholder.</para>
     /// </remarks>
-    /// <param name="text">The option value.</param>
-    /// <exception cref="FormatException">A name is not human or ai, or the seat count is not supported.</exception>
+    /// <param name="environment">Reads an environment variable, or returns null.</param>
+    /// <exception cref="FormatException">The variable is missing, blank or holds no usable key.</exception>
     private static ApiKey ReadKey(Func<string, string?> environment)
     {
         string? text = environment(KeyVariable);
@@ -283,10 +283,19 @@ public sealed record RunnerOptions
         }
         catch (ArgumentException)
         {
+            // The caught exception is neither logged nor passed on, so nothing about the key's text can leave this method.
             throw new FormatException($"The environment variable {KeyVariable} does not hold a usable key.");
         }
     }
 
+    /// <summary>Parses a comma-separated list of human and ai.</summary>
+    /// <remarks>
+    /// <para>Purpose: Accepts only those exact names, because Enum.Parse also accepts numbers.</para>
+    /// <para>When to use: Called by <see cref="Parse"/>.</para>
+    /// <para>Expected outcome: The seat kinds in order.</para>
+    /// </remarks>
+    /// <param name="text">The option value.</param>
+    /// <exception cref="FormatException">A name is not human or ai, or the seat count is not supported.</exception>
     private static ImmutableArray<SeatKind> ParseSeats(string text)
     {
         ImmutableArray<SeatKind> kinds = [.. text.Split(',').Select(name => name switch

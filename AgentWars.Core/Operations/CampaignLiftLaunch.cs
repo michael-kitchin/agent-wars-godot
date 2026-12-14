@@ -65,7 +65,7 @@ public static class CampaignLiftLaunch
 
         var terrain = new LiftTerrain(view, state.Units);
         CampaignPlan? plan = CampaignObjectiveFlow.PlanFor(view);
-        HashSet<UnitId> protectedIds = LiftRules.ProtectedUnitIds(state.Units, seat, terrain.EnemyUnitsWithin, plan?.Defenders ?? []);
+        HashSet<UnitId> protectedIds = LiftRules.ProtectedUnitIds(state.Units, seat, terrain.EnemyUnitsWithin, [.. plan?.Defenders ?? [], .. withheld]);
         IReadOnlySet<UnitId> eligible = CampaignStrandedUnits.StrandedUnitIds(view.Map, state.Units, seat, objective, active, protectedIds);
         ImmutableArray<HexCell> landings = Landings(view, terrain, objective.Target);
         if (eligible.Count < OperationRules.MinGroundUnits || landings.IsEmpty)

@@ -98,6 +98,15 @@ public sealed class OperationActionsTests
         Assert.Null(result.Units.First(unit => unit.Id == infantry).Carrier);
     }
 
+    /// <summary>Adds an infantry unit on the port and a ship on a chosen hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The embark cases need a ship at the port and a ship elsewhere.</para>
+    /// <para>When to use: Called by the embark cases.</para>
+    /// <para>Expected outcome: The state with both units, and their ids.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="arranged">The arrangement.</param>
+    /// <param name="shipAt">The hex the ship stands on.</param>
     private static (MatchState State, UnitId Infantry, UnitId Ship) OnThePort(LiftArrangement arranged, HexCell shipAt)
     {
         MatchSeat own = arranged.State.Seats.First(seat => seat.Id == arranged.Seat);

@@ -40,6 +40,16 @@ internal static class ConsultationMarks
         }));
     }
 
+    /// <summary>Stores the strategy text in the note of one turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps one note for each turn, so a second consultation in the same turn replaces the text and a new turn adds a note.</para>
+    /// <para>When to use: By <see cref="Mark"/> when the reply has a strategy.</para>
+    /// <para>Expected outcome: A new array in which the note of that turn holds the strategy, added when none existed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="notes">The seat's notes so far. May be the default array.</param>
+    /// <param name="turn">The turn number of the consultation.</param>
+    /// <param name="strategy">The strategy text of the reply.</param>
     private static ImmutableArray<TurnNote> WithStrategy(ImmutableArray<TurnNote> notes, int turn, string strategy)
     {
         List<TurnNote> list = notes.IsDefault ? [] : [.. notes];
@@ -56,6 +66,16 @@ internal static class ConsultationMarks
         return [.. list];
     }
 
+    /// <summary>Stores the broadcast of one turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps one broadcast for each turn, so a second one for the same turn replaces the first.</para>
+    /// <para>When to use: By <see cref="Mark"/> when the cleaned broadcast is not empty.</para>
+    /// <para>Expected outcome: A new array in which the broadcast of that turn holds the body, added when none existed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="broadcasts">The seat's broadcasts so far. May be the default array.</param>
+    /// <param name="turn">The turn number of the consultation.</param>
+    /// <param name="body">The cleaned broadcast text.</param>
     private static ImmutableArray<Broadcast> WithBroadcast(ImmutableArray<Broadcast> broadcasts, int turn, string body)
     {
         List<Broadcast> list = broadcasts.IsDefault ? [] : [.. broadcasts];

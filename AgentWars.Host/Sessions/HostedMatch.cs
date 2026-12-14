@@ -115,6 +115,24 @@ internal sealed class HostedMatch
         return MatchSetup.Create(map, request, random);
     }
 
+    /// <summary>The orders of this turn's consultations.</summary>
+    /// <remarks>
+    /// <para>Purpose: A consultation can settle long before the turn resolves, so its orders wait here. Null means that the consultation gave none, and the seat plays its standing orders.</para>
+    /// <para>When to use: Filled when a model's plan is applied, and read and emptied when the turn resolves.</para>
+    /// <para>Expected outcome: At most one entry for each led seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Dictionary<SeatId, OrderSet?> _modelPlans = [];
+
+    /// <summary>The seats that a model leads.</summary>
+    /// <remarks>
+    /// <para>Purpose: Their orders are gathered when the turn resolves, in place of a committed order set.</para>
+    /// <para>When to use: Set once when the session opens.</para>
+    /// <para>Expected outcome: Empty when every AI seat is scripted. It has no order of its own, so code that draws random numbers or changes the state goes through the match's seats in seat order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ImmutableHashSet<SeatId> _ledSeats = [];
+
     /// <summary>The match's map.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the session hand the map to commanders.</para>
@@ -122,10 +140,6 @@ internal sealed class HostedMatch
     /// <para>Expected outcome: The map of the match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Dictionary<SeatId, OrderSet?> _modelPlans = [];
-
-    private ImmutableHashSet<SeatId> _ledSeats = [];
-
     public GameMap Map => _map;
 
     /// <summary>What the last turn left behind for the commanders, or null before the first turn is resolved.</summary>
@@ -312,7 +326,7 @@ internal sealed class HostedMatch
 
         Dictionary<SeatId, OrderSet> complete = new(orders);
         MatchState gathered = State;
-        foreach (SeatId seat in _ledSeats.Where(IsActive))
+        foreach (SeatId seat in State.Seats.Where(candidate => candidate.IsActive && _ledSeats.Contains(candidate.Id)).Select(candidate => candidate.Id))
         {
             (gathered, OrderSet own) = TurnOrders.Gather(_map, gathered, seat, _modelPlans.GetValueOrDefault(seat));
             complete[seat] = own;

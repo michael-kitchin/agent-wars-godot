@@ -20,8 +20,22 @@ namespace AgentWars.Core.Briefings.Orders;
 /// </remarks>
 public static class StandingOrderStatusSection
 {
+    /// <summary>The text for an empty table cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fills a cell that has no value, and the whole row of a table that has no rows.</para>
+    /// <para>When to use: Wherever this section writes a table or a suggested destination.</para>
+    /// <para>Expected outcome: An em dash.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Dash = "—";
 
+    /// <summary>The column headers of the standing orders table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the eight columns that <see cref="Row"/> fills, from unit ID to attention.</para>
+    /// <para>When to use: By <see cref="Build"/> when it writes the table of orders.</para>
+    /// <para>Expected outcome: Eight header texts in column order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly string[] OrderHeaders = ["Unit ID", "Unit Type", "Order Type", "Destination / Target", "Status", "Next Move", "Turns Remaining", "Attention"];
 
     /// <summary>Writes the section.</summary>

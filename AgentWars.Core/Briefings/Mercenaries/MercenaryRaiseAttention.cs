@@ -36,6 +36,13 @@ public static class MercenaryRaiseAttention
     /// <summary>The hexes named in the bullet.</summary>
     public const int MaxCells = 6;
 
+    /// <summary>The order that breaks ties between raise options of the same fee.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the choice of the cheapest option stable, in the order infantry, armor, naval, air.</para>
+    /// <para>When to use: By Plan when it picks the cheapest option of a hex.</para>
+    /// <para>Expected outcome: The four hireable types in tie-break order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly UnitType[] HireableOrder = [UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Air];
 
     /// <summary>Plans the raises.</summary>

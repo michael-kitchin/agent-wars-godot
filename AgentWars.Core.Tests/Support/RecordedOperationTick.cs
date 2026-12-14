@@ -95,6 +95,14 @@ internal static class RecordedOperationTick
     public static string Describe(Operation operation) =>
         $"{operation.Id}|{operation.Phase}|{operation.Landing?.ToString() ?? "-"}|{string.Join(",", operation.Units)}|{string.Join(",", operation.Carriers)}";
 
+    /// <summary>Reads the recorded operations of every seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The recording keeps, for each seat, its name and its operations.</para>
+    /// <para>When to use: By Replay and Recorded, once for the before rows and once for the after rows.</para>
+    /// <para>Expected outcome: A dictionary from the seat name to its operations.</para>
+    /// </remarks>
+    /// <exception cref="InvalidDataException">An operation in the rows cannot be read.</exception>
+    /// <param name="seats">The recorded rows, each a seat name and a list of operations.</param>
     private static Dictionary<string, ImmutableArray<Operation>> Stored(JsonElement seats)
     {
         Dictionary<string, ImmutableArray<Operation>> stored = [];
@@ -106,6 +114,14 @@ internal static class RecordedOperationTick
         return stored;
     }
 
+    /// <summary>Reads one recorded operation.</summary>
+    /// <remarks>
+    /// <para>Purpose: The recording names some properties differently from the operation reader, so they are renamed and nulls are left out before it is read.</para>
+    /// <para>When to use: By Stored for each operation.</para>
+    /// <para>Expected outcome: The operation, with the landing kept even when it is null.</para>
+    /// </remarks>
+    /// <exception cref="InvalidDataException">The operation cannot be read.</exception>
+    /// <param name="operation">The recorded operation.</param>
     private static Operation Read(JsonElement operation)
     {
         JsonObject renamed = [];
@@ -124,6 +140,15 @@ internal static class RecordedOperationTick
         return CommanderJson.ReadOperation(document.RootElement) ?? throw new InvalidDataException("A recorded operation cannot be read.");
     }
 
+    /// <summary>Puts the standing orders that the recording held before the turn into the state.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tick steps operations that depend on the orders the units had.</para>
+    /// <para>When to use: By Replay, first.</para>
+    /// <para>Expected outcome: The state with a standing order for each recorded row whose unit exists, except a march whose unit is already at its target.</para>
+    /// </remarks>
+    /// <exception cref="InvalidDataException">A row names a unit id that cannot be read.</exception>
+    /// <param name="state">The state after the turn.</param>
+    /// <param name="rows">The recorded orders, each a unit, a type, a target and a status.</param>
     private static MatchState WithOrders(MatchState state, JsonElement rows)
     {
         ImmutableSortedDictionary<UnitId, StandingOrder>.Builder orders = state.StandingOrders.ToBuilder();

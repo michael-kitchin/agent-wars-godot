@@ -13,12 +13,40 @@ namespace AgentWars.Core.CommanderTools;
 /// </remarks>
 public static class ToolCatalog
 {
+    /// <summary>The JSON schema pattern of a briefing hex code.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the model that a hex argument is a two character code, as the briefing prints them.</para>
+    /// <para>When to use: By <c>Hex</c> for every hex parameter of every tool.</para>
+    /// <para>Expected outcome: The pattern <c>^[A-Z0-9]{2}$</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string HexPattern = "^[A-Z0-9]{2}$";
 
+    /// <summary>The unit types that can be named as a perspective in assess_hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lists the values the reference accepts for <c>forUnitType</c>.</para>
+    /// <para>When to use: As the enum of that parameter.</para>
+    /// <para>Expected outcome: Five unit type names, in the reference's order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly ImmutableArray<string> BuildUnitTypes = ["infantry", "armor", "naval", "air", "missile"];
 
+    /// <summary>The things a build queue can hold.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lists the values the reference accepts for the <c>unitType</c> of set_build_queue: the unit types, fortifications and credits.</para>
+    /// <para>When to use: As the enum of that parameter.</para>
+    /// <para>Expected outcome: Seven names, in the reference's order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly ImmutableArray<string> BuildQueueItems = ["infantry", "armor", "naval", "air", "missile", "fortification", "credits"];
 
+    /// <summary>The unit types a seat can raise from mercenaries.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lists the values the reference accepts for the <c>unitType</c> of hire_mercenaries, which leaves out missiles.</para>
+    /// <para>When to use: As the enum of that parameter.</para>
+    /// <para>Expected outcome: Four unit type names, in the reference's order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly ImmutableArray<string> HireableTypes = ["infantry", "armor", "naval", "air"];
 
     /// <summary>Gives the definitions of the enabled tools.</summary>

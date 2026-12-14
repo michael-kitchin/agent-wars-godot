@@ -151,4 +151,25 @@ public sealed class MapToolRefusalTests
         JsonObject missile = DistanceTool.Run(JsonNode.Parse("{\"from\":\"" + code + "\",\"to\":\"" + code + "\",\"unitType\":\"missile\"}"), workspace);
         Assert.Equal(0, missile["estimatedTurns"]?.GetValue<int>());
     }
+
+    /// <summary>Checks tool arguments that name a key twice or hold half of a character.</summary>
+    /// <remarks>
+    /// <para>Purpose: The model writes the arguments. Such a text made .NET throw, which failed the whole consultation.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The last value counts, and a bad text gets an error answer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ArgumentsThatDotNetRefusesToReadStillGetAnAnswer()
+    {
+        ConsultWorkspace workspace = Workspace();
+        string code = workspace.View.Codes.Code(workspace.View.Units[0].Cell);
+        HashSet<string> enabled = ["get_map"];
+
+        string repeated = ToolRunner.Run(workspace, enabled, "get_map", "{\"center\":\"" + code + "\",\"radius\":9,\"radius\":0}");
+        string half = ToolRunner.Run(workspace, enabled, "get_map", "{\"center\":\"\\ud83d\",\"radius\":0}");
+
+        Assert.Equal(1, JsonNode.Parse(repeated)!["cellCount"]?.GetValue<int>());
+        Assert.Equal("error", JsonNode.Parse(half)!["status"]?.GetValue<string>());
+    }
 }
