@@ -72,7 +72,7 @@ The client reads as a professional operations view, not a toy.
 | Loss mark | `#E53935` with outline `#8E1C1A` | An X on a hex where a unit was lost, during playback |
 | Dice chip | `#1b2838` at 92% | A hit is `#86efac` and a miss is `#8aa0b8` |
 | Airplane glyph | `#E8EEF6` with outline `#1A1F28` | A hex with an airport |
-| Anchor glyph | `#6EB6F0` with outline `#0D1F35` | A hex with a seaport |
+| Anchor glyph | `#6EB6F0` with a pale outline `#E3EEFA` and a thin dark rim `#0D1F35` | A hex with a seaport |
 | City disk | `#F5CC00` with a translucent black rim | A city cell of the close view |
 
 Every button looks the same, whatever it does. A disabled control keeps its place and says why in its tip once tips exist.

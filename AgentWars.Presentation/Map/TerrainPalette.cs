@@ -25,19 +25,19 @@ public static class TerrainPalette
     /// <remarks>
     /// <para>Purpose: The reference's base map has a mid blue sea. On the lit, tilted 3D map that blue reads too close to the pale land, so the user asked for a deeper one, still lighter than the explored sea so that the three stay apart.</para>
     /// <para>When to use: For water of the neutral base-map look, in the shader and on the minimap.</para>
-    /// <para>Expected outcome: A medium blue whose contrast against <see cref="Unexplored"/> is at least 3 to 1.</para>
+    /// <para>Expected outcome: A dark blue whose contrast against <see cref="Unexplored"/> is at least 3 to 1.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static RgbColor UnexploredSea { get; } = RgbColor.FromHex("4478AA");
+    public static RgbColor UnexploredSea { get; } = RgbColor.FromHex("234870");
 
     /// <summary>The color of explored open water on the main map.</summary>
     /// <remarks>
-    /// <para>Purpose: The deep blue that the user accepted for sea that a seat has explored. The shader mixes it into the ground wherever the elevation pack says water.</para>
+    /// <para>Purpose: The deep navy that the user chose for sea that a seat has explored, so that dark seat colors and the home dashes show on it. The shader mixes it into the ground wherever the elevation pack says water.</para>
     /// <para>When to use: For the water of explored hexes.</para>
     /// <para>Expected outcome: Darker than <see cref="UnexploredSea"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static RgbColor ExploredSea { get; } = RgbColor.FromHex("24528A");
+    public static RgbColor ExploredSea { get; } = RgbColor.FromHex("15335A");
 
     /// <summary>The ground color of a hex that the seat has not explored.</summary>
     /// <remarks>

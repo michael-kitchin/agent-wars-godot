@@ -165,7 +165,7 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 
 **Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are thin lines with no jagged steps at any zoom: dark on explored hexes, and light gray on unexplored ones. A seat's map color shows on the screen as it is on its borders, home dashes and coins, whatever the lighting.
 
-**Explored and unexplored.** An explored hex has its full terrain color, whether or not this seat sees it now. An unexplored hex has a neutral pale land and a medium blue sea, and nothing that tells its terrain. There is no gray fog. Fog decides which units show, and last-seen coins fade by age. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration.
+**Explored and unexplored.** An explored hex has its full terrain color, whether or not this seat sees it now. An unexplored hex has a neutral pale land and a dark blue sea, and nothing that tells its terrain. There is no gray fog. Fog decides which units show, and last-seen coins fade by age. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration.
 
 **Territory.** Thick borders in the controlling seat's map color follow the raised ground, with a dashed inner line around home hexes, as in the reference. Hexes are not tinted, so the terrain keeps its own colors. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Territory.
 

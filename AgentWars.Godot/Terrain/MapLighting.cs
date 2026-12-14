@@ -5,7 +5,7 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>The environment and sun of the map.</summary>
 /// <remarks>
-/// <para>Purpose: A dark background that shows only beyond the north and south edges, a soft ambient light and a sun with orthogonal shadows. The user accepted the look.</para>
+/// <para>Purpose: A background in the color of the lit unexplored sea that shows beyond the edges of the map, a soft ambient light and a sun with orthogonal shadows. The user accepted the look.</para>
 /// <para>When to use: Call <see cref="AddTo"/> once when the map view starts.</para>
 /// <para>Expected outcome: A world environment and a sun under the node.</para>
 /// <para>Exceptions: None.</para>
@@ -27,7 +27,8 @@ internal static class MapLighting
             Environment = new Environment
             {
                 BackgroundMode = Environment.BGMode.Color,
-                BackgroundColor = new Color(0.278f, 0.494f, 0.722f),
+                // The unexplored sea as it looks under this light, so that the sea goes on beyond the edge of the map.
+                BackgroundColor = new Color(0.145f, 0.298f, 0.478f),
                 AmbientLightSource = Environment.AmbientSource.Color,
                 AmbientLightColor = new Color(0.72f, 0.76f, 0.85f),
                 AmbientLightEnergy = 0.55f,
