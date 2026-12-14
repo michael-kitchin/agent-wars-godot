@@ -168,7 +168,7 @@ public static class AssessHexTool
     /// <param name="map">The map.</param>
     /// <param name="cell">The hex.</param>
     /// <param name="forWater">True to count passability for ships, otherwise for land units.</param>
-    private static (int Land, int Water, int Open) CountNeighbors(GameMap map, HexCell cell, bool forWater)
+    internal static (int Land, int Water, int Open) CountNeighbors(GameMap map, HexCell cell, bool forWater)
     {
         int land = 0;
         int water = 0;
