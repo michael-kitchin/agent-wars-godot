@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Text.RegularExpressions;
 using AgentWars.Core.Briefings;
+using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Operations;
@@ -41,7 +42,7 @@ public sealed partial class OperationOptionsTests
             string[] names = AiStates.NamesOf(match);
             foreach (ExportedAiStep step in ExportedConsultations.Consultations(match))
             {
-                bool ordersEnabled = step.Json.GetProperty("groups").EnumerateArray().Any(group => group.GetString() == "orders");
+                bool ordersEnabled = ToolGroups.FlagsFor(ExportedPromptFacts.ListedTools(ExportedConsultations.SystemPrompt(step))).OrdersEnabled;
                 if (!ordersEnabled)
                 {
                     continue;

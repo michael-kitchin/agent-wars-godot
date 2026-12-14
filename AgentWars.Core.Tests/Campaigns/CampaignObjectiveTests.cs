@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.RegularExpressions;
 using AgentWars.Core.Briefings;
 using AgentWars.Core.Campaigns;
+using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -43,7 +44,7 @@ public sealed partial class CampaignObjectiveTests
                 string seatName = step.Json.GetProperty("seat").GetString() ?? string.Empty;
                 MatchState state = AiStates.Build(map, start, names, step.Before);
                 SeatId seat = state.Seats[Array.IndexOf(names, seatName)].Id;
-                bool ordersEnabled = step.Json.GetProperty("groups").EnumerateArray().Any(group => group.GetString() == "orders");
+                bool ordersEnabled = ToolGroups.FlagsFor(ExportedPromptFacts.ListedTools(ExportedConsultations.SystemPrompt(step))).OrdersEnabled;
                 string label = $"{name} turn {step.Json.GetProperty("turn").GetInt32()} {seatName}";
                 MatchState prepared = ConsultPreparation.Prepare(map, state, seat, ordersEnabled);
                 Campaign? campaign = prepared.Seats.First(candidate => candidate.Id == seat).Memory.Campaign;
