@@ -183,6 +183,15 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public bool ProofRequested { get; init; }
 
+    /// <summary>Whether the new-game screen is asked for by name.</summary>
+    /// <remarks>
+    /// <para>Purpose: <c>screenshot=</c> with <c>sides=</c> or <c>observe=</c> and no map option saves the new-game screen, as tools use it, and every other start without a match or a recording opens on the title screen.</para>
+    /// <para>When to use: At the start of the client.</para>
+    /// <para>Expected outcome: True only for those forms.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool NewGameScreenRequested { get; init; }
+
     /// <summary>Tells whether the program shows the map proof.</summary>
     /// <remarks>
     /// <para>Purpose: With no options, or only the match options, the program opens on the new-game screen instead.</para>
@@ -257,7 +266,7 @@ public sealed record MapLaunchOptions
 
         if (options.Match is null && given.Contains("screenshot") && (given.Contains("sides") || given.Contains("observe")) && !given.Overlaps(ProofOnly))
         {
-            options = options with { ProofRequested = false };
+            options = options with { ProofRequested = false, NewGameScreenRequested = true };
         }
 
         if (options.Busy is not null && options.Measure is null)

@@ -1,0 +1,66 @@
+# Title Screen
+
+The screen the client opens on, before any match exists.
+
+## Purpose
+
+Let the player choose what to do: start a game, watch a recording, change Settings, or leave.
+
+## Availability
+
+Shown when the client starts without `match=` or `recording=`, and when the new-game screen goes Back. It is a screen of its own, outside the match modes ([modes-and-transitions.md](modes-and-transitions.md)).
+
+## Information Displayed
+
+Board 1 of the mockups decides the look. On the dark ground, at the left:
+
+- The tagline "GRAND STRATEGY WITH LLM COMMANDERS" in the accent color.
+- The name "Agent Wars" in large bold type.
+- A column of four buttons, each a wide panel row with its caption dimmer at the right: **New game** ("Solo, against AI commanders"), **Watch a recording** ("Electron recordings"), **Settings** and **Quit**.
+- A footer, "Version {version} · Godot .NET". The version is the build's informational version without the part after a plus sign. A build with no version reads "Development build · Godot .NET".
+
+## Inputs and Responses
+
+- New game opens the [new-game screen](new-game-dialog.md), with its choices kept between visits.
+- Watch a recording opens the system's file dialog, as the new-game screen's button does ([replay-panel.md](replay-panel.md)).
+- Settings opens the Settings dialog, whose This computer tab works. Its Match tab says the options are not built yet.
+- Quit closes the program, with no question, because no match runs.
+- Up, Down and Enter work on the buttons. The first button has focus.
+
+## States
+
+One state. The launch options `match=` and `recording=` skip the screen. `screenshot=` with `sides=` or `observe=` and no map option saves the new-game screen, as tools used it before the title existed.
+
+## Invariants
+
+- No button leads to something that does not exist.
+- The footer never shows a made-up version.
+
+## Strategic and Tactical Differences
+
+None. The screen exists before any match.
+
+## Several Humans
+
+The mockup's Host multiplayer and Join multiplayer come with the multiplayer milestone.
+
+## Related Documents
+
+- [new-game-dialog.md](new-game-dialog.md)
+- [replay-panel.md](replay-panel.md)
+- [../ux-specification.md](../ux-specification.md), Title Screen
+
+## Known Deviations
+
+- **Not built yet.** Continue, Host multiplayer, Join multiplayer, Load game, the list of recent games and the faint map behind the screen. Load game and Continue wait for saving and loading (G3.8 and G4.3).
+- **The reference has no title screen,** only a startup setup panel. The mockup decides this screen.
+- **The buttons are always shown the same,** with the first one not highlighted until it has focus or the pointer.
+- **The footer says "Development build"** until the build tools give a version.
+
+## Open Questions
+
+None.
+
+## Code Entry Points
+
+`TitleModel`, `TitleEntry` and `TitleAction` in `AgentWars.Presentation/Panels`, `TitleScreen` in `AgentWars.Godot/Chrome`, and `GameClient` in `AgentWars.Godot/Play`.

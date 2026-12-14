@@ -46,6 +46,15 @@ internal sealed partial class RecordingPicker : Button
         _dialog.AddFilter("*.agentwars", "Agent Wars recording");
         _dialog.FileSelected += path => Chosen?.Invoke(path);
         AddChild(_dialog);
-        Pressed += () => _dialog.PopupCenteredRatio(0.6f);
+        Pressed += Open;
     }
+
+    /// <summary>Opens the file dialog.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets another screen open the same dialog as the button.</para>
+    /// <para>When to use: When a recording is asked for.</para>
+    /// <para>Expected outcome: The dialog shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Open() => _dialog.PopupCenteredRatio(0.6f);
 }

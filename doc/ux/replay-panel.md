@@ -10,7 +10,7 @@ The replay computes nothing. It shows the boards and turn results that the file 
 
 ## Availability
 
-Shown while a recording is open. The new-game screen's "Watch a recording…" button ([new-game-dialog.md](new-game-dialog.md)) and the `recording=` launch option ([AGENTS.md](../../AGENTS.md), Running the Map) open one. A recording opens on its last turn, or on the turn that `recording-turn=` names.
+Shown while a recording is open. The title screen's Watch a recording button ([title-screen.md](title-screen.md)), the new-game screen's "Watch a recording…" button ([new-game-dialog.md](new-game-dialog.md)) and the `recording=` launch option ([AGENTS.md](../../AGENTS.md), Running the Map) open one. A recording opens on its last turn, or on the turn that `recording-turn=` names.
 
 The panel is not part of a live match. The replay of the port's own matches uses the same controls later (G4.3).
 

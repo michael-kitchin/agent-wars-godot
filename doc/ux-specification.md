@@ -252,7 +252,7 @@ Both tabs show only this seat's hexes and units.
 
 ### Front Screen
 
-The title screen (board 1) replaces the reference's startup setup panel. It offers Continue (the latest save), New game (solo, against AI commanders), Host multiplayer, Join multiplayer, Load game, Watch a recording (replays and observer matches), Settings and Quit, plus a list of recent games with Rejoin or Join. It says that the host's machine runs the game and every AI seat, so joining needs no OpenRouter key.
+The title screen ([title-screen.md](ux/title-screen.md), board 1) replaces the reference's startup setup panel. It offers Continue (the latest save), New game (solo, against AI commanders), Host multiplayer, Join multiplayer, Load game, Watch a recording (replays and observer matches), Settings and Quit, plus a list of recent games with Rejoin or Join. It says that the host's machine runs the game and every AI seat, so joining needs no OpenRouter key.
 
 Solo New game and Observe reuse the lobby screen without the invite panel. Observe means every seat is AI.
 

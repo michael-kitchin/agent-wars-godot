@@ -147,7 +147,13 @@ internal sealed class MapInspection
         InspectionLayers layers = _modes.Layers with { Held = InspectionKey.IsHeld(viewport) };
         bool fill = layers.FillHidden != Layers.FillHidden || layers.Control != Layers.Control;
         bool changed = layers != Layers || !ReferenceEquals(_board, board);
+        bool holdChanged = layers.Held != Layers.Held;
         Layers = layers;
+        if (holdChanged)
+        {
+            HoldChanged(layers.Held);
+        }
+
         if (changed && board is not null && _view is not null)
         {
             if (!ReferenceEquals(_board, board))
@@ -170,6 +176,16 @@ internal sealed class MapInspection
         _layer.Update(viewport.GetCamera3D(), pose, aspect);
         return fill;
     }
+
+    /// <summary>Runs once each time the T key starts or stops being held.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that learns of the start and the end of holding T, lost window focus and a modifier key included, so what else hides while T is held connects here.</para>
+    /// <para>When to use: By <see cref="Follow"/>, when the held state changes.</para>
+    /// <para>Expected outcome: Nothing yet. The city names of the visual pass hide here through MapDetails.SetCityNamesShown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="held">True while the key is held.</param>
+    private static void HoldChanged(bool held) => GameLog.Debug("Terrain inspection key held: {0}", held);
 
     /// <summary>Gives the context that the overlays read.</summary>
     /// <remarks>

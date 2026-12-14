@@ -71,6 +71,8 @@ A dialog with the reference's heading and New game. The heading is "You placed {
 
 | From | To | When |
 |---|---|---|
+| Title screen | Lobby | New game |
+| Lobby | Title screen | Back |
 | Lobby | Loading, then Strategic planning or Observe | Start, when the first view arrives |
 | Lobby | Loading, then Replay of a recording | A recording is chosen, when its first turn is read |
 | Loading | Lobby | Cancel, or Back after an error |
@@ -126,7 +128,8 @@ The client plays one seat. A seat that is not Ready shows as Planning in every o
 - **Waiting and Un-ready** are new, because several humans can be in one match.
 - **Leave** takes the place of the reference's "End game", by the user's decision. The dialogs' other differences are in [notifications-and-feedback.md](notifications-and-feedback.md).
 - **The map behind the match-over dialog** stays this seat's last view, because the host stops serving requests when a match ends. For a seat that went out on the last turn that view is unexplored, where the reference shows every side.
-- **Not built yet.** The title screen comes with G4.2, the replay of the port's own matches and the charts overlay with G4.3, Battle offer, Battle and Annihilation with G5, and Join with G6.
+- **The title screen** is outside these modes ([title-screen.md](title-screen.md)): the client opens on it, and the lobby's Back returns to it.
+- **Not built yet.** The replay of the port's own matches and the charts overlay with G4.3, Battle offer, Battle and Annihilation with G5, and Join with G6.
 
 ## Open Questions
 

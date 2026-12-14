@@ -9,6 +9,7 @@ using AgentWars.Host.Runner;
 using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Panels;
 using Godot;
 
 namespace AgentWars.Godot.Play;
@@ -39,6 +40,12 @@ public sealed partial class GameClient : Node
 
     /// <summary>The loading screen.</summary>
     private LoadingScreen _loading = null!;
+
+    /// <summary>The screen the client opens on.</summary>
+    private TitleScreen _title = null!;
+
+    /// <summary>The Settings dialog that works without a match.</summary>
+    private SettingsDialog _settingsDialog = null!;
 
     /// <summary>The maps that are installed, once read.</summary>
     private ImmutableArray<MapSummary> _maps = [];
@@ -134,8 +141,20 @@ public sealed partial class GameClient : Node
                 _recordings.Open(path, RecordingSetupNow());
             }
         };
+        _title = new TitleScreen { Name = "Title" };
+        _title.Chosen += ChooseTitle;
+        _lobby.BackRequested += ShowTitle;
+        _lobby.SettingsRequested += () => _settingsDialog.Toggle();
+        bool titleFirst = _options.Match is null && _options.Recording is null && !_options.NewGameScreenRequested;
+        _lobby.Visible = !titleFirst;
+        _title.Visible = titleFirst;
+        root.AddChild(_title);
         root.AddChild(_lobby);
         root.AddChild(_loading);
+        _settingsDialog = new SettingsDialog { Name = "Settings", Preferences = _settings };
+        _settingsDialog.ReliefChosen += relief => _settings.Save(relief);
+        root.AddChild(_settingsDialog);
+        _settingsDialog.Show(_settings.Relief);
         layer.AddChild(root);
         AddChild(layer);
         _tips = new TooltipLayer { Name = "Tips" };
@@ -157,7 +176,7 @@ public sealed partial class GameClient : Node
 
         if (_options.Screenshot is string picture)
         {
-            AddChild(new MapScreenshot { Path = picture, IsReady = () => IsDrawn || (_options.Match is null && _options.Recording is null && _lobby.Visible && _maps.Length > 0), HasFailed = () => HasFailed });
+            AddChild(new MapScreenshot { Path = picture, IsReady = () => IsDrawn || (_options.Match is null && _options.Recording is null && (_lobby.Visible || _title.Visible) && _maps.Length > 0), HasFailed = () => HasFailed });
         }
     }
 
@@ -317,6 +336,47 @@ public sealed partial class GameClient : Node
     /// <para>Expected outcome: The new-game screen shows the model of the last start.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <summary>Does what a title button says.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leads from the title screen to the new-game screen, the recording dialog, Settings or the exit.</para>
+    /// <para>When to use: When the title screen raises a choice.</para>
+    /// <para>Expected outcome: The matching screen shows. Watch a recording opens the system's file dialog through the new-game screen's own button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="action">The button's action.</param>
+    private void ChooseTitle(TitleAction action)
+    {
+        switch (action)
+        {
+            case TitleAction.NewGame:
+                _title.Visible = false;
+                _lobby.Visible = true;
+                break;
+            case TitleAction.WatchRecording:
+                _lobby.PickRecording();
+                break;
+            case TitleAction.Settings:
+                _settingsDialog.Toggle();
+                break;
+            case TitleAction.Quit:
+                GetTree().Quit();
+                break;
+        }
+    }
+
+    /// <summary>Shows the title screen again.</summary>
+    /// <remarks>
+    /// <para>Purpose: The new-game screen's Back.</para>
+    /// <para>When to use: When Back is pressed.</para>
+    /// <para>Expected outcome: The title shows and the new-game screen hides with its choices kept.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void ShowTitle()
+    {
+        _lobby.Visible = false;
+        _title.Visible = true;
+    }
+
     private void ReturnToLobbyScreen()
     {
         _lobby.Visible = true;

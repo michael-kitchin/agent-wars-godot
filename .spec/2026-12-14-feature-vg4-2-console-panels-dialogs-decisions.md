@@ -112,3 +112,7 @@
 | Complete the plan | Agent (sonnet) | Offer tactical battles shows unchecked and disabled | No tactical battle is offered |
 | Complete the plan | Agent (sonnet) | The credits readout now shows the upkeep suffix and tip | A unit's birth cell is in the view, so the upkeep can be worked out there |
 | Complete the plan | Agent (sonnet) | The chip tip lists lines without unit tokens | A tip holds text runs only |
+| Complete the plan | User | City names on the map are hidden while T is held, and coastlines, borders, roads, railways and all other names stay; whichever of this milestone and the visual pass merges second connects `MapDetails.SetCityNamesShown` to the T key. | Hex codes and city names would compete for the same space; answered in the coordinating session with "yes, hide city names while T is held". |
+| Complete the plan | Agent (sonnet) | The new-game screen gets Back, Settings and a disabled Load game in its bar | The reference bar has them, and Load game waits for loading |
+| Complete the plan | Agent (sonnet) | The title screen shows only New game, Watch a recording, Settings and Quit | Continue, Host, Join and Load game have nothing behind them yet |
+| Complete the plan | Agent (sonnet) | T-key hold start and end go through MapInspection.HoldChanged | One place for the visual pass to hide city names with MapDetails.SetCityNamesShown |

@@ -1,0 +1,118 @@
+using System.Reflection;
+using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Style;
+using Godot;
+
+namespace AgentWars.Godot.Chrome;
+
+/// <summary>The screen the client opens on: the name of the game and a column of buttons.</summary>
+/// <remarks>
+/// <para>Purpose: Lets the player choose between a new game, a recording, Settings and Quit before any match exists.</para>
+/// <para>When to use: At the start of the client, and when the new-game screen goes Back.</para>
+/// <para>Expected outcome: Raises <see cref="Chosen"/> with the button's action. Up and Down move between the buttons and Enter chooses.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed partial class TitleScreen : Control
+{
+    /// <summary>Raised when a button is pressed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the client which button was chosen.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Carries the button's action.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<TitleAction>? Chosen;
+
+    /// <summary>Builds the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws the dark ground, the tagline, the name, the buttons and the footer.</para>
+    /// <para>When to use: Called by Godot when the node enters the tree.</para>
+    /// <para>Expected outcome: The first button has focus.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Ready()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var backdrop = new ColorRect { Color = ChromeTheme.ToColor(ChromeColors.Bar), MouseFilter = MouseFilterEnum.Ignore };
+        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(backdrop);
+        var column = new VBoxContainer { Position = new Vector2(96f, 96f), CustomMinimumSize = new Vector2(420f, 0f) };
+        column.AddThemeConstantOverride("separation", 10);
+        var tagline = new Label { Text = TitleModel.Tagline };
+        tagline.AddThemeFontSizeOverride("font_size", 13);
+        tagline.AddThemeFontOverride("font", ChromeTheme.Bold);
+        tagline.AddThemeColorOverride("font_color", new Color(0.45f, 0.8f, 0.75f));
+        column.AddChild(tagline);
+        var name = new Label { Text = TitleModel.Name };
+        name.AddThemeFontSizeOverride("font_size", 56);
+        name.AddThemeFontOverride("font", ChromeTheme.Bold);
+        column.AddChild(name);
+        column.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 14f) });
+        foreach (TitleEntry entry in TitleModel.Entries)
+        {
+            column.AddChild(EntryButton(entry));
+        }
+
+        AddChild(column);
+        var footer = new Label { Text = TitleModel.Footer(Version()), Position = new Vector2(96f, 0f) };
+        footer.AddThemeFontSizeOverride("font_size", 12);
+        footer.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        footer.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
+        footer.OffsetLeft = 96f;
+        footer.OffsetTop = -44f;
+        AddChild(footer);
+        (column.GetChild(4) as Button)?.GrabFocus();
+    }
+
+    /// <summary>Reads the assembly's informational version.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the footer its version.</para>
+    /// <para>When to use: When the screen is built.</para>
+    /// <para>Expected outcome: The attribute's text, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static string? Version() => typeof(TitleScreen).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+
+    /// <summary>Builds one button with its caption at the right.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes the wide row of the reference mockup.</para>
+    /// <para>When to use: Once for each entry.</para>
+    /// <para>Expected outcome: A button that raises <see cref="Chosen"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="entry">The entry.</param>
+    private Button EntryButton(TitleEntry entry)
+    {
+        var button = new Button { Name = entry.Action.ToString(), Text = entry.Label, Alignment = HorizontalAlignment.Left, CustomMinimumSize = new Vector2(0f, 48f) };
+        button.AddThemeFontSizeOverride("font_size", 17);
+        StyleBoxFlat Box(RgbColor fill, RgbColor border)
+        {
+            var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(fill), BorderColor = ChromeTheme.ToColor(border), ContentMarginLeft = 10f, ContentMarginRight = 14f };
+            box.SetBorderWidthAll(1);
+            box.SetCornerRadiusAll(5);
+            return box;
+        }
+
+        StyleBoxFlat calm = Box(ChromeColors.Panel, ChromeColors.Border);
+        StyleBoxFlat lit = Box(ChromeColors.ButtonFace, ChromeColors.ButtonBorder);
+        button.AddThemeStyleboxOverride("normal", calm);
+        button.AddThemeStyleboxOverride("hover", lit);
+        button.AddThemeStyleboxOverride("pressed", lit);
+        button.AddThemeStyleboxOverride("focus", lit);
+        button.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        if (entry.Caption.Length > 0)
+        {
+            var caption = new Label { Text = entry.Caption, HorizontalAlignment = HorizontalAlignment.Right, MouseFilter = MouseFilterEnum.Ignore };
+            caption.AddThemeFontSizeOverride("font_size", 12);
+            caption.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            caption.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            caption.OffsetRight = -14f;
+            caption.VerticalAlignment = VerticalAlignment.Center;
+            button.AddChild(caption);
+        }
+
+        button.Pressed += () => Chosen?.Invoke(entry.Action);
+        return button;
+    }
+}

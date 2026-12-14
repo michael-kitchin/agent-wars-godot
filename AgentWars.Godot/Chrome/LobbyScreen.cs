@@ -44,6 +44,17 @@ internal sealed partial class LobbyScreen : Control
     /// <summary>The regional map last chosen, so that the Regional tab returns to it.</summary>
     private string? _regionId;
 
+    private RecordingPicker? _picker;
+
+    /// <summary>Opens the file dialog for a recording.</summary>
+    /// <remarks>
+    /// <para>Purpose: The title screen's Watch a recording uses the new-game screen's picker, so one dialog serves both.</para>
+    /// <para>When to use: When the title screen chooses it.</para>
+    /// <para>Expected outcome: The system's file dialog opens.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void PickRecording() => _picker?.Open();
+
     /// <summary>Raised when the player starts a match.</summary>
     /// <remarks>
     /// <para>Purpose: The game client loads the map and starts the match.</para>
@@ -62,6 +73,24 @@ internal sealed partial class LobbyScreen : Control
     /// </remarks>
     public event Action<string>? RecordingChosen;
 
+    /// <summary>Raised when Back is pressed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes the player back to the title screen.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised on a press of Back.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? BackRequested;
+
+    /// <summary>Raised when Settings is pressed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opens Settings without a match.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised on a press of Settings.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? SettingsRequested;
+
     /// <summary>Builds the frame and shows that the maps are being read.</summary>
     /// <remarks>
     /// <para>Purpose: Centers a panel and shows one line until <see cref="Show"/> is called.</para>
@@ -79,14 +108,26 @@ internal sealed partial class LobbyScreen : Control
         bar.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
         var barBox = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1, ContentMarginLeft = 16f };
         bar.AddThemeStyleboxOverride("panel", barBox);
+        var back = new Button { Text = "Back", Name = "Back", FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        back.SetTip("Go back to the title screen.");
+        back.Pressed += () => BackRequested?.Invoke();
         var title = new Label { Text = "New game", VerticalAlignment = VerticalAlignment.Center };
         title.AddThemeFontSizeOverride("font_size", 15);
         title.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 12);
+        row.AddChild(back);
         row.AddChild(title);
+        var load = new Button { Text = "Load game…", Name = "LoadGame", Disabled = true, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        load.SetTip(ControlTips.Unavailable("Load game"));
+        row.AddChild(load);
+        var settings = new Button { Text = "Settings", Name = "SettingsButton", FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        settings.SetTip("Open Settings.");
+        settings.Pressed += () => SettingsRequested?.Invoke();
+        row.AddChild(settings);
         var picker = new RecordingPicker { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        _picker = picker;
         picker.Chosen += path => RecordingChosen?.Invoke(path);
         row.AddChild(picker);
         row.AddChild(new Control { CustomMinimumSize = new Vector2(4f, 0f) });

@@ -31,6 +31,7 @@ The setup panel floats over a preview of the chosen map, 12 px in from the map's
 - Randomize uses a cryptographic random number, because no match and so no match seed exists yet.
 - Start asks `LocalMatch` to start the match with the chosen seats and a fresh seed, and shows the loading screen. See [modes-and-transitions.md](modes-and-transitions.md).
 - Enter and Escape do nothing on the screen itself. A focused control still answers its own keys.
+- **Back** at the left of the bar returns to the [title screen](title-screen.md), and the choices stay. **Settings** at the right opens the same dialog as the title's. **Load game…** is shown disabled, with the tip "Load game… is not available in this version."
 - The map list is read on a worker thread, because it can hold 24 zips.
 - "Watch a recording…" opens the system's file dialog, and then the chosen recording of the Electron game ([replay-panel.md](replay-panel.md)). A refused file gives one sentence on the loading screen, with Back. The screen's choices are kept either way.
 
@@ -65,7 +66,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 - The numbered seat flags, and up to six sides.
 - Enter does not start a match, as in the reference.
-- "Watch a recording…" is new, because the reference replays only the match that is loaded. G4.2 moves the button to the title screen.
+- "Watch a recording…" is new, because the reference replays only the match that is loaded. The title screen has the same button ([title-screen.md](title-screen.md)).
 - The lobby's invitation and chat parts of board 2 are left out until the multiplayer milestone.
 
 ### Differences in the Choices
@@ -75,7 +76,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 ### Not Built Yet
 
-These come with the console and panels work (G4.2): the title screen, Load game and Settings in the bar, and the game menu on this bar, the map preview with the T key, the commander button with its settings and keys, the Forces section and Game Options. The client draws a plain dark ground where the map preview goes, and scripted commanders play every AI seat.
+These come with the console and panels work (G4.2): the game menu on this bar, the map preview with the T key, the commander button with its settings and keys, the Forces section and Game Options. The client draws a plain dark ground where the map preview goes, and scripted commanders play every AI seat.
 
 - **The options for messages and agreements.** AI-to-AI messages, the five agreement allowances, Knocked-out players can message and Reveal direct messages are match options ([../commander-messages.md](../commander-messages.md)). The dialog does not show them yet, and the console sets them with `--ai-messages`, `--agreements`, `--knocked-out-messages` and `--reveal-direct`.
 
