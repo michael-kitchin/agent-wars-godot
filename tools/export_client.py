@@ -51,6 +51,14 @@ REGION_MAP_FILES: Final[tuple[str, ...]] = (
     "terrain_res_s_weather.json.zip",
     "terrain_res_t_origin_units.json.zip",
 )
+# Packs of the lines over the ground and the names on it, which the client reads next to the map's own packs.
+# The borders and the place names are shared by every map, the roads and railways belong to one.
+SHARED_LINE_FILES: Final[tuple[str, ...]] = (
+    "basemap/vectors/admin_borders.json.zip",
+    "basemap/vectors/map_labels.json.zip",
+)
+GLOBAL_ROAD_RAIL_FILE: Final[str] = "terrain_res4_road_rail_vectors.json.zip"
+REGION_ROAD_RAIL_FILE: Final[str] = "terrain_res_t_road_rail_vectors.json.zip"
 
 
 def is_cleanable(folder: Path, dist_dir: Path = DIST_DIR) -> bool:
@@ -97,13 +105,14 @@ def map_files(map_id: str, generated: Path = GENERATED_DIR) -> list[Path]:
     When to use:
         Before copying a map's data.
     What to expect:
-        The metadata, naming and land mass packs (a region also its manifest and origin units) and every file of the
-        map's elevation folder. ``ValueError`` when the map has no elevation pack or a pack is missing.
+        The metadata, naming and land mass packs (a region also its manifest and origin units), the road and railway
+        pack, the shared border and place name packs, and every file of the map's elevation folder. ``ValueError`` when the map has no elevation pack or a pack is missing.
     """
     if map_id == GLOBAL_MAP_ID:
-        packs = [Path(name) for name in GLOBAL_MAP_FILES]
+        packs = [Path(name) for name in (*GLOBAL_MAP_FILES, GLOBAL_ROAD_RAIL_FILE)]
     else:
-        packs = [Path("regions") / map_id / name for name in REGION_MAP_FILES]
+        packs = [Path("regions") / map_id / name for name in (*REGION_MAP_FILES, REGION_ROAD_RAIL_FILE)]
+    packs.extend(Path(name) for name in SHARED_LINE_FILES)
     elevation = generated / "elevation" / map_id
     if not (elevation / "elevation_pack.json.zip").is_file():
         raise ValueError(f"The map '{map_id}' has no elevation pack at {elevation}.")

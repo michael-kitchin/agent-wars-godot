@@ -67,26 +67,28 @@ class MapDataTests(unittest.TestCase):
         self.addCleanup(holder.cleanup)
         root = Path(holder.name)
         (root / "SHA256SUMS").write_text("sums")
-        for name in export.GLOBAL_MAP_FILES + ("terrain_res4_road_rail_sides.json.zip",):
+        for name in export.GLOBAL_MAP_FILES + ("terrain_res4_road_rail_sides.json.zip", export.GLOBAL_ROAD_RAIL_FILE):
             (root / name).write_text("x")
         for map_id in map_ids:
             if map_id != export.GLOBAL_MAP_ID:
                 (root / "regions" / map_id).mkdir(parents=True)
-                for name in export.REGION_MAP_FILES + ("terrain_res_t_road_rail_sides.json.zip",):
+                for name in export.REGION_MAP_FILES + ("terrain_res_t_road_rail_sides.json.zip", export.REGION_ROAD_RAIL_FILE):
                     (root / "regions" / map_id / name).write_text("x")
             (root / "elevation" / map_id).mkdir(parents=True)
             (root / "elevation" / map_id / "elevation_pack.json.zip").write_text("x")
             (root / "elevation" / map_id / "z0_x0_y0.zip").write_text("x")
-        (root / "basemap").mkdir()
+        (root / "basemap" / "vectors").mkdir(parents=True)
         (root / "basemap" / "land.webp").write_text("x")
+        for name in export.SHARED_LINE_FILES:
+            (root / name).write_text("x")
         return root
 
     def test_global_map_files_are_its_packs_and_its_elevation(self) -> None:
-        """The global map needs the packs of its list and its elevation folder, and no road, rail or basemap."""
+        """The global map needs the packs of its list, its road and railway pack, the shared line packs and its elevation folder, and no road side pack or basemap picture."""
         root = self.make_generated(["global"])
         names = sorted(path.as_posix() for path in export.map_files("global", root))
         self.assertEqual(
-            sorted([*export.GLOBAL_MAP_FILES, "elevation/global/elevation_pack.json.zip", "elevation/global/z0_x0_y0.zip"]),
+            sorted([*export.GLOBAL_MAP_FILES, export.GLOBAL_ROAD_RAIL_FILE, *export.SHARED_LINE_FILES, "elevation/global/elevation_pack.json.zip", "elevation/global/z0_x0_y0.zip"]),
             names,
         )
 
@@ -96,7 +98,8 @@ class MapDataTests(unittest.TestCase):
         names = [path.as_posix() for path in export.map_files("western_europe", root)]
         self.assertIn("regions/western_europe/region_manifest.json.zip", names)
         self.assertIn("regions/western_europe/terrain_res_t_origin_units.json.zip", names)
-        self.assertEqual(len(export.REGION_MAP_FILES) + 2, len(names))
+        self.assertIn("regions/western_europe/terrain_res_t_road_rail_vectors.json.zip", names)
+        self.assertEqual(len(export.REGION_MAP_FILES) + 1 + len(export.SHARED_LINE_FILES) + 2, len(names))
         self.assertFalse(any(name.startswith("terrain_res1") for name in names))
 
     def test_map_without_an_elevation_pack_is_an_error(self) -> None:
@@ -121,7 +124,9 @@ class MapDataTests(unittest.TestCase):
         self.assertTrue((target / "SHA256SUMS").is_file())
         self.assertTrue((target / "terrain_res1_metadata.json.zip").is_file())
         self.assertTrue((target / "elevation" / "western_europe" / "z0_x0_y0.zip").is_file())
-        self.assertFalse((target / "basemap").exists())
+        self.assertTrue((target / "basemap" / "vectors" / "admin_borders.json.zip").is_file())
+        self.assertTrue((target / "basemap" / "vectors" / "map_labels.json.zip").is_file())
+        self.assertFalse((target / "basemap" / "land.webp").exists())
 
     def test_maps_argument_is_parsed(self) -> None:
         """The default lists both maps, none means no map, and duplicates are dropped."""

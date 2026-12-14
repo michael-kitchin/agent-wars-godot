@@ -45,6 +45,8 @@ Coastlines, the coast edge mask, borders and place names are `data/generated/bas
 
 The border document's groups are `country`, `country_disputed`, `state` and `state_disputed`. A `featurecla` that contains "disputed" or "indefinite" is stored in that level's disputed group.
 
+The client draws the borders, roads and railways over the ground from these packs (`AgentWars.Presentation/Lines`). It reads `admin_borders`, taking the first level of each group on the global map (the country level that serves zoom 4 and up, and the state level that serves zoom 0 and up) and the last level on a region (from zoom 7 and from zoom 9). It reads the display vectors, `terrain_res4_road_rail_vectors` for the global map and `regions/<id>/terrain_res_t_road_rail_vectors` for a region, and drops a row whose kind is not `road` or `rail` or that has fewer than two valid points. A pack that is missing gives no lines of its kind and one log line, and a pack that is damaged is an error that names it. The export copies these packs and `map_labels` with each map.
+
 How a client draws the tiles, their water color and the land recolor belong to the map surface in the UX documents ([ux-specification.md](ux-specification.md)).
 
 ## Elevation
