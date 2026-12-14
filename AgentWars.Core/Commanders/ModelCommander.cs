@@ -1,7 +1,11 @@
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Maps;
 using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Orders;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Talk;
 
 namespace AgentWars.Core.Commanders;
 
@@ -54,5 +58,41 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
         };
         request.Workspace.Close();
         return new ModelPlan(orders, SeatPlanning.Take(request.Workspace));
+    }
+
+    /// <summary>Lets the commander talk to the other sides.</summary>
+    /// <remarks>
+    /// <para>Purpose: Writes the prompt for this seat and sends one talk request. The prompt is built here, so a fault in it costs only this seat its talk.</para>
+    /// <para>When to use: By the host, once for each talking seat in a round, with the state the round is written from.</para>
+    /// <para>Expected outcome: What the talk gave. With messages off, abstained and nothing is sent. A fault while the prompt is built gives a failed result.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map being played.</param>
+    /// <param name="state">The state the talk is written from.</param>
+    /// <param name="seat">The seat that talks.</param>
+    /// <param name="cancellationToken">Stops the talk.</param>
+    public async Task<TalkResult> TalkAsync(GameMap map, MatchState state, SeatId seat, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(state);
+        if (!settings.Messages)
+        {
+            return TalkResult.Silent(TalkSilence.Abstained);
+        }
+
+        TalkPromptRead prompt;
+        try
+        {
+            prompt = TalkPromptReader.Read(map, state, seat);
+        }
+#pragma warning disable CA1031 // A fault while the prompt is built costs only this seat its talk.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            GameLog.Info("The talk prompt of {0} could not be built: {1}", seat, exception.GetType().Name);
+            return TalkResult.Silent(TalkSilence.Failed);
+        }
+
+        return await TalkRequest.RunAsync(prompt, model, calls, time ?? TimeProvider.System, cancellationToken).ConfigureAwait(false);
     }
 }

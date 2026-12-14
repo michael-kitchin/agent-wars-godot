@@ -57,7 +57,8 @@ public sealed record TalkPromptInput(
 /// <para>Expected outcome: The input, the seats the seat may write to in roster order, and their codes in the same order.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
+/// <param name="Seat">The seat that talks.</param>
 /// <param name="Input">The prompt input.</param>
 /// <param name="Addressable">The active seats that the seat may write to. Public is never one of them.</param>
 /// <param name="SideCodes">The codes of those seats.</param>
-public sealed record TalkPromptRead(TalkPromptInput Input, ImmutableArray<SeatId> Addressable, ImmutableArray<string> SideCodes);
+public sealed record TalkPromptRead(SeatId Seat, TalkPromptInput Input, ImmutableArray<SeatId> Addressable, ImmutableArray<string> SideCodes);

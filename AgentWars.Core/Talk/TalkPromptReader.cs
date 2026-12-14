@@ -64,7 +64,7 @@ public static class TalkPromptReader
             ScenarioProgressSection.StandingsBody(view),
             SideRecordsSection.HoldText(view, SideRecordsSection.Records(view, [])),
             BroadcastsSection.Build(state, seat, 2));
-        return new TalkPromptRead(input, addressable, codes);
+        return new TalkPromptRead(seat, input, addressable, codes);
     }
 
     /// <summary>Names a seat as the one partner.</summary>
