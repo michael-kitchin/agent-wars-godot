@@ -8,7 +8,7 @@ List the feedback channels, say which exist, and say what each is used for, so a
 
 ## Availability
 
-The map toast and the stack callout are built. The other channels come later.
+The map toast and the stack callout are built. The replay of a recording uses the map toast for "That turn could not be loaded." ([replay-panel.md](replay-panel.md)). The other channels come later.
 
 ## Information Displayed
 

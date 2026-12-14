@@ -88,9 +88,13 @@ One interaction mode at a time. A mode owns the keyboard and pointer until it en
 
 Charts and replay are overlays over planning, waiting, playback, observe and match over, as in the reference. The game menu, build popup, stack callout and tooltips are transient popups inside a mode, not modes.
 
+A recording of the Electron game is not an overlay. It is a screen of its own ([ux/replay-panel.md](ux/replay-panel.md)).
+
 ### Escape
 
 Escape closes one thing per press, in this order: the charts overlay, then a popup (game menu, build popup, stack callout, commander popover), then replay, then a watched battle (back to the player's own map). In the Battle offer it means "let dice decide". It never closes the lobby, the knocked-out dialog, the annihilation result or the match-over screen, which need an explicit choice. The reference's precedence rules (`modes-and-transitions.md`, `input-map.md`) still apply inside a mode.
+
+In a recording of the Electron game, Escape leaves the recording when no popup, dialog or turn field takes it first.
 
 ### Waiting Is Never Silent
 
@@ -144,7 +148,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 | New game dialog ([new-game-dialog.md](ux/new-game-dialog.md)) | The reference's setup panel over the map preview. Becomes the **Lobby** for the host (below) | Seats get a "Played by" column; Observe only stays for AI-only matches |
 | Save and load (`save-and-load.md`) | Native file dialogs | Load opens the lobby with each human seat vacant; the host maps old seats to people or AI |
 | Charts dialog (`charts-dialog.md`) | Modal overlay, 90% of the window (board 11) | Shows only what this seat could know until the match ends, then everything |
-| Replay panel (`replay-panel.md`) | Takes the selection panel's place (board 12) | Each seat replays its own view until the match ends, then every view |
+| Replay panel ([replay-panel.md](ux/replay-panel.md)) | Takes the selection panel's place (board 12). Built first for Electron recordings, with a Close recording button. G4.3 uses the same controls for the port's own matches | Each seat replays its own view until the match ends, then every view |
 | Resolution playback ([resolution-playback.md](ux/resolution-playback.md)) | Map viewport animation | Each client plays its own seat's view; nobody waits for anyone else's animation |
 | Tactical battles list (`tactical-battles-list.md`) | Becomes the **Battle offer** dialog | Names the humans who wait and can watch |
 | Tactical battle controls (`tactical-battle-controls.md`) | Battle header and annihilation dialog | Watchers get a "Watching" tag and "World map (view only)" instead of Exit Battle |
@@ -161,7 +165,7 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 
 **Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are thin lines with no jagged steps at any zoom: dark on explored hexes, and light gray on unexplored ones. A seat's map color shows on the screen as it is on its borders, home dashes and coins, whatever the lighting.
 
-**Explored and unexplored.** An explored hex has its full terrain color, whether or not this seat sees it now. An unexplored hex has a neutral pale land and a medium blue sea, and nothing that tells its terrain. There is no gray fog. Fog decides which units show, and last-seen coins fade by age. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration.
+**Explored and unexplored.** An explored hex has its full terrain color, whether or not this seat sees it now. An unexplored hex has a neutral pale land and a dark blue sea, and nothing that tells its terrain. There is no gray fog. Fog decides which units show, and last-seen coins fade by age. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration.
 
 **Territory.** Thick borders in the controlling seat's map color follow the raised ground, with a dashed inner line around home hexes, as in the reference. Hexes are not tinted, so the terrain keeps its own colors. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Territory.
 

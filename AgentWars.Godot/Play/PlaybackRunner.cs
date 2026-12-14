@@ -51,13 +51,10 @@ internal sealed class PlaybackRunner
     private MapBoard? _onScreen;
 
     /// <summary>The playback that is running, or null.</summary>
-    private PlaybackScript? _script;
+    private TurnAnimation? _animation;
 
     /// <summary>The view that follows the running playback.</summary>
     private PendingView? _next;
-
-    /// <summary>The time into the running playback, in milliseconds.</summary>
-    private double _elapsedMs;
 
     /// <summary>Creates a runner.</summary>
     /// <remarks>
@@ -98,30 +95,20 @@ internal sealed class PlaybackRunner
     /// <param name="delta">The seconds since the last frame.</param>
     public void Process(double delta)
     {
-        while (_script is null && _waiting.TryDequeue(out PendingView? pending))
+        while (_animation is null && _waiting.TryDequeue(out PendingView? pending))
         {
             Begin(pending);
         }
 
-        if (_script is null || _next is null)
+        if (_animation is null || _next is null || !_animation.Advance(delta))
         {
-            return;
-        }
-
-        _elapsedMs += delta * 1000.0;
-        PlaybackMoment moment = _script.At(_elapsedMs);
-        if (!moment.IsFinished)
-        {
-            _map.ShowMoment(_onScreen!, moment);
-            _chips.Show(moment.Chips, _map.ScreenOf, _map.IsMirrored);
             return;
         }
 
         PendingView finished = _next;
-        _script = null;
+        _animation.Stop();
+        _animation = null;
         _next = null;
-        _map.EndPlayback();
-        _chips.Clear();
         Show(finished);
         _changed(false, finished.View.TurnNumber);
     }
@@ -141,9 +128,8 @@ internal sealed class PlaybackRunner
             PlaybackScript script = PlaybackScript.Create(before, pending.Board, playback);
             if (script.HasContent)
             {
-                _script = script;
+                _animation = new TurnAnimation(_map, _chips, script, before);
                 _next = pending;
-                _elapsedMs = 0.0;
                 _changed(true, playback.TurnNumber);
                 return;
             }

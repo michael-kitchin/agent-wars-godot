@@ -12,6 +12,8 @@ This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars
 
 The Godot client opens on a new-game screen and plays a match in its own process. It draws the map as raised terrain from the seat's view, with territory borders, unit coins, marks and a minimap. A human can give every kind of order except loading and boarding. Each resolved turn plays back with its dice, and an all-AI match can be observed. Scripted commanders play the AI seats. The interface follows the reference's, and each element document in `doc/ux/` lists what still differs and why.
 
+The client also opens recordings of the Electron game and replays them turn by turn on the same map, with the sight lines and the result of a finished match. It cannot continue an Electron match.
+
 The client also keeps a proof of the 3D map, which draws any of the 24 maps with sample units and can open a battle on one hex.
 
 The rules and the sections below mostly describe the target. When a rule names a project, tool, or type that does not exist, create it only when your task calls for it.
@@ -109,7 +111,7 @@ When you add a project, script, or check, add its command to this section.
 
 `reference/strategic-rules/` holds the movement, route, production and whole-turn results of the running reference. Write it again the same way, with `node export-strategic-rules.cjs <output folder>` in the same compiled copy. It takes about six minutes. `reference/combat-rules/` holds crowded single turns, automatic fire and weather: run `node export-combat.cjs <output folder>` in the same copy, which takes about 12 minutes. `reference/sealift-rules/` holds boarding, cargo slot edits, landing hexes and Neutral transports: run `node export-sealift.cjs <output folder>` in the same copy, which takes about four minutes. `reference/ai-rules/` holds what AI commanders are told and answer in four scripted matches: run `node export-ai.cjs <output folder>` in the same copy, with `TEMP` and `TMP` set to a new folder, which takes about four minutes. `reference/talk-rules/` holds what AI commanders say to each other and agree on in four scripted matches: run `node export-talk.cjs <output folder>` in the same copy, with `TEMP` and `TMP` set to a new folder, which takes about two minutes.
 
-`reference/recordings/` holds extracts of two recorded matches. Copy the recorded `.agentwars` files into a scratch folder first, and run `node extract-recorded-turns.cjs <output folder> <name>=<copy> ...` with Node 24 on the copies. The extractor reads no prompt, reply or message, and the matches themselves are never committed. `reference/recordings/operations/` holds their operations: run `node extract-recorded-operations.cjs <output folder> <name>=<copy> ...` the same way. `reference/recordings/combat/` holds their combat facts: run `node extract-recorded-combat.cjs <output folder> <name>=<copy> ...` the same way. `reference/recordings/agreements/` holds their agreement facts, with no message, term or reason: run `node extract-recorded-agreements.cjs <output folder> <name>=<copy> ...` the same way.
+`reference/recordings/` holds extracts of two recorded matches. Copy the recorded `.agentwars` files into a scratch folder first, and run `node extract-recorded-turns.cjs <output folder> <name>=<copy> ...` with Node 24 on the copies. The extractor reads no prompt, reply or message, and the matches themselves are never committed. `reference/recordings/operations/` holds their operations: run `node extract-recorded-operations.cjs <output folder> <name>=<copy> ...` the same way. `reference/recordings/combat/` holds their combat facts: run `node extract-recorded-combat.cjs <output folder> <name>=<copy> ...` the same way. `reference/recordings/agreements/` holds their agreement facts, with no message, term or reason: run `node extract-recorded-agreements.cjs <output folder> <name>=<copy> ...` the same way. `reference/recordings/replay/` holds what the replay of a recording reads, cut to game facts: run `node extract-recorded-replay.cjs <output folder> <name>=<copy> ...` the same way. It refuses to write any text that is not a game fact, and `node extract-recorded-replay.cjs --self-check` tests that rule.
 
 ### Map Packs
 
@@ -148,6 +150,29 @@ With no options, or with only `sides`, `observe`, `seed` or `matches`, the Godot
 
 `match` also works with `screenshot`, `measure`, `view`, `look`, `turn` and `relief` from the table below, and is a problem together with `map`, `select`, `battle` or `busy`. `screenshot` then waits for the first view. `screenshot=<file>` with `sides=` or `observe=` and no map option saves the new-game screen.
 
+`recording=<file>` opens a recording of the Electron game at once, as the new-game screen's "Watch a recording…" button does through the system's file dialog ([doc/ux/replay-panel.md](doc/ux/replay-panel.md)). Put a path with spaces in quotes. A recording is a person's own data, so no message, log line or problem text holds its path.
+
+- `recording-turn=<number>` opens it on that turn. Without it, or when the recording has no such turn, it opens on the last one.
+- `screenshot`, `measure`, `view`, `look`, `turn` and `relief` work with it, and `turn` stays the camera's rotation. `screenshot` waits for the first picture, and exits with 1 when the recording is refused.
+- `match`, `map`, `select`, `battle`, `busy`, `sides`, `observe`, `seed` and `matches` are a problem together with it and are ignored.
+- `measure` times the replay while it plays by itself. It starts on the first turn, or on `recording-turn=`, and starts again from there after the last one.
+
+`AgentWars.Core.Tests` writes sample recordings from the committed extract when `AGENT_WARS_SAMPLE_RECORDINGS` names a folder. They include a finished match, one without a winner and several files that are refused:
+
+```powershell
+$env:AGENT_WARS_SAMPLE_RECORDINGS = "$SCRATCH/samples"
+dotnet test AgentWars.Core.Tests --filter "FullyQualifiedName~SampleRecordingTests"
+& $env:GODOT_PATH --path AgentWars.Godot -- recording=$SCRATCH/samples/fog-on.agentwars recording-turn=5 view=middle screenshot=$SCRATCH/turn5.png
+```
+
+To check the reader against whole recordings of your own, copy them into a scratch folder and run `WholeRecordingTests` with the copies named in two variables. A variable that is not set skips its recording. The test reads every turn of each copy and never prints a prompt, a reply, a message or a path:
+
+```powershell
+$env:AGENT_WARS_RECORDING_FOG_OFF = "$SCRATCH/copies/fog-off.agentwars"
+$env:AGENT_WARS_RECORDING_FOG_ON = "$SCRATCH/copies/fog-on.agentwars"
+dotnet test AgentWars.Core.Tests --filter "FullyQualifiedName~WholeRecordingTests"
+```
+
 Without a match option, the client opens the map proof, which draws the global map or a region as raised terrain. It reads the elevation packs in `data/generated/elevation`, which a fresh clone already has. Run it from the repository root after `dotnet build`, in PowerShell with `GODOT_PATH` set:
 
 ```powershell
@@ -163,8 +188,8 @@ Everything after `--` is an option as `name=value`:
 | `view` | `wide` (the default), `middle` or `close`. With `match=`, `wide` gives the match's own opening view |
 | `look`, `select`, `battle` | An H3 cell to look at, to select, or to open a battle on |
 | `turn` | The camera's rotation in degrees |
-| `screenshot` | A file. Saves a picture and quits. It needs a window, and exits with 1 when the map or battle cannot be loaded |
-| `measure` | A file. Measures three views at 1,920 by 1,080, writes JSON and quits. It also works with `match=`: the match's turns advance by themselves while it is measured, and the JSON names the match, its sides and whether it observed. When nothing could be measured it still exits with 0, so read `refusal` in the file |
+| `screenshot` | A file. Saves a picture and quits. It needs a window, and exits with 1 when the map, battle or recording cannot be loaded |
+| `measure` | A file. Measures three views at 1,920 by 1,080, writes JSON and quits. It also works with `match=`: the match's turns advance by themselves while it is measured, and the JSON names the match, its sides and whether it observed. With `recording=` it times the replay as it plays, and the JSON says `recording: true`. When nothing could be measured it still exits with 0, so read `refusal` in the file |
 | `busy` | A loopback `http` address, with `measure`. Runs model calls against a model server on this machine and saves a match file while the views are measured, and adds the finished calls, saves and failures of each view to the JSON. Any other address, or no `measure`, is a problem and is ignored |
 
 Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex. Escape closes a battle opened with `battle=`. The global map takes about 15 seconds from start to first picture.

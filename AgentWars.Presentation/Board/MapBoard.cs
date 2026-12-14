@@ -150,7 +150,8 @@ public sealed class MapBoard
     /// <param name="view">The view to read.</param>
     /// <param name="viewer">The viewing seat, or null for every side.</param>
     /// <param name="observing">Whether the viewer only watches.</param>
-    public static MapBoard Create(GameMap map, MatchView view, SeatId? viewer, bool observing = false)
+    /// <param name="mercenaries">The hired units of other owners, where the caller knows them. Null when nobody does, because a view does not say.</param>
+    public static MapBoard Create(GameMap map, MatchView view, SeatId? viewer, bool observing = false, IReadOnlySet<UnitId>? mercenaries = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(view);
@@ -166,7 +167,7 @@ public sealed class MapBoard
             units.AddRange(view.Own.Units.Select(unit => new BoardUnit(unit.Id, owner, unit.Cell, unit.DisplayOrder) { OriginCode = unit.OriginCode, IsMercenary = unit.IsMercenary, Carrier = unit.Carrier }));
         }
 
-        units.AddRange(view.OtherUnits.Select(unit => new BoardUnit(unit.Id, unit.Owner, unit.Cell, unit.DisplayOrder) { OriginCode = unit.OriginCode }));
+        units.AddRange(view.OtherUnits.Select(unit => new BoardUnit(unit.Id, unit.Owner, unit.Cell, unit.DisplayOrder) { OriginCode = unit.OriginCode, IsMercenary = mercenaries?.Contains(unit.Id) == true }));
         ImmutableArray<UnitPile> piles =
         [
             .. units.GroupBy(unit => unit.Cell)
@@ -188,6 +189,27 @@ public sealed class MapBoard
     /// <param name="viewer">The viewer, or null.</param>
     internal static UnitPile PileOf(HexCell cell, IEnumerable<BoardUnit> units, SeatId? viewer) =>
         new(cell, [.. units.OrderBy(unit => OwnerRank(unit.Owner, viewer)).ThenBy(unit => TypeRank(unit.Type)).ThenBy(unit => unit.DisplayOrder).ThenBy(unit => unit.Id)]);
+
+    /// <summary>Tells whether another board draws the same picture.</summary>
+    /// <remarks>
+    /// <para>Purpose: A replay builds the board before a turn and the board after the last turn from two reads, and they are mostly equal. Drawing the same picture again stops it for a moment.</para>
+    /// <para>When to use: Before a board is shown in place of another one.</para>
+    /// <para>Expected outcome: True when the map, the viewer, the territory, the homes, the sight, the units and the marks are equal.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null board.</para>
+    /// </remarks>
+    /// <param name="other">The other board.</param>
+    public bool LooksLike(MapBoard other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return ReferenceEquals(this, other) ||
+            (ReferenceEquals(_map, other._map) && Viewer == other.Viewer && IsObserving == other.IsObserving && _fog == other._fog &&
+            _visible.SetEquals(other._visible) && _explored.SetEquals(other._explored) && _aiSeats.SetEquals(other._aiSeats) &&
+            _controllers.Count == other._controllers.Count && _controllers.All(pair => other._controllers.TryGetValue(pair.Key, out Owner owner) && owner == pair.Value) &&
+            _homeSeats.Count == other._homeSeats.Count && _homeSeats.All(pair => other._homeSeats.TryGetValue(pair.Key, out ImmutableArray<SeatId> seats) && seats.SequenceEqual(pair.Value)) &&
+            Piles.Length == other.Piles.Length && Piles.Zip(other.Piles).All(pair => pair.First.Cell == pair.Second.Cell && pair.First.Units.SequenceEqual(pair.Second.Units)) &&
+            Marks.SequenceEqual(other.Marks) &&
+            LastSeen.Length == other.LastSeen.Length && LastSeen.Zip(other.LastSeen).All(pair => pair.First.Cell == pair.Second.Cell && pair.First.Opacity.Equals(pair.Second.Opacity) && pair.First.Units.SequenceEqual(pair.Second.Units)));
+    }
 
     /// <summary>Gives the pile of a hex.</summary>
     /// <remarks>

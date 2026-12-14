@@ -53,6 +53,8 @@ One thing closes per press:
 2. The stack callout, including one that is scheduled but not open yet.
 3. Nothing else.
 
+In a replay of a recording, Escape leaves it when nothing above is open. The replay's other keys, P among them, are in [replay-panel.md](replay-panel.md).
+
 Escape never closes the new-game screen, the knocked-out dialog or the match-over dialog, which need an explicit choice. It also leaves an aim, a selection and a loading screen alone. Right-click clears an aim and a selection, and the loading screen has a Cancel button.
 
 ## States
@@ -92,7 +94,7 @@ Keys and clicks act on this client's seat only. No input is ever sent to another
 - **Q, E and Home** are new, for the camera that the user chose.
 - **The keys zoom on the middle of the view.** Only the wheel zooms toward the pointer, as the reference's map does.
 - **One zoom step** is 1.15 times, for the keys and the wheel. The reference uses its map's zoom delta.
-- **Not built yet.** The T key (hex codes and production labels), the C, P, N and next-idle keys and the chat keys come with the panels that they act on, in G4.2 or later. Escape for Ignore on the battles list comes with G5.
+- **Not built yet.** The T key (hex codes and production labels), the C, N and next-idle keys, P in a match, and the chat keys come with the panels that they act on, in G4.2 or later. Escape for Ignore on the battles list comes with G5.
 - **In the map proof,** Escape closes a battle.
 
 ## Open Questions

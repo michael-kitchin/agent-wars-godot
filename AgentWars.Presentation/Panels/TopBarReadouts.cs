@@ -35,7 +35,8 @@ public static class TopBarReadouts
     /// <param name="map">The map.</param>
     /// <param name="view">The view.</param>
     /// <param name="viewer">The seat whose numbers to show, or null for every side still playing.</param>
-    public static ImmutableArray<TopBarReadout> Create(GameMap map, MatchView view, SeatId? viewer)
+    /// <param name="mercenaries">The hired units of other owners, where the caller knows them. They do not count toward Forces. Null when nobody does.</param>
+    public static ImmutableArray<TopBarReadout> Create(GameMap map, MatchView view, SeatId? viewer, IReadOnlySet<UnitId>? mercenaries = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(view);
@@ -50,7 +51,7 @@ public static class TopBarReadouts
             .Sum(cell => Math.Max(0, damaged.TryGetValue(cell, out HexInfrastructure infra) ? infra.UrbanCells : map.Hexes[cell].Infrastructure.UrbanCells));
         UnitCaps caps = UnitCaps.ForSize(view.Settings.Size);
         int cap = (caps.Infantry + caps.Armor + caps.Naval + caps.Air + caps.Missile) * (viewer is null ? Math.Max(1, sideIds.Count) : 1);
-        int fielded = FieldedBy(view, sideIds);
+        int fielded = FieldedBy(view, sideIds, mercenaries);
         List<TopBarReadout> readouts = [new("Production", ProductionSign + Count(production), "/turn")];
         if (viewer is not null)
         {
@@ -79,14 +80,15 @@ public static class TopBarReadouts
     /// <remarks>
     /// <para>Purpose: The Forces numerator.</para>
     /// <para>When to use: By <see cref="Create"/>.</para>
-    /// <para>Expected outcome: Own units that are not mercenaries, and other seats' units that the view lists. A seen unit does not say whether it was hired, so another seat's mercenaries count here.</para>
+    /// <para>Expected outcome: Own units that are not mercenaries, and other seats' units that the view lists and that are not among the named mercenaries. A seen unit does not say whether it was hired, so without names another seat's mercenaries count here.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="view">The view.</param>
     /// <param name="sideIds">The sides to count.</param>
-    private static int FieldedBy(MatchView view, FrozenSet<SeatId> sideIds) =>
+    /// <param name="mercenaries">The hired units of other owners, or null when nobody knows them.</param>
+    private static int FieldedBy(MatchView view, FrozenSet<SeatId> sideIds, IReadOnlySet<UnitId>? mercenaries) =>
         (sideIds.Contains(view.Seat) ? view.Own.Units.Count(unit => !unit.IsMercenary) : 0)
-        + view.OtherUnits.Count(unit => unit.Owner.Seat is { } owner && sideIds.Contains(owner));
+        + view.OtherUnits.Count(unit => unit.Owner.Seat is { } owner && sideIds.Contains(owner) && mercenaries?.Contains(unit.Id) != true);
 
     /// <summary>Lists the home hexes of some seats.</summary>
     /// <remarks>

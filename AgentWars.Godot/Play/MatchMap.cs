@@ -58,6 +58,9 @@ internal sealed partial class MatchMap : Node3D
     /// <summary>The layer that draws the lines and marks of a playback.</summary>
     private PlaybackLayer _playback = null!;
 
+    /// <summary>The sight lines of a recorded turn.</summary>
+    private SightLayer _sights = null!;
+
     /// <summary>The input that turns clicks into a selection.</summary>
     private MapInput _input = null!;
 
@@ -118,6 +121,8 @@ internal sealed partial class MatchMap : Node3D
         _scene.AddLayer(_orders);
         _playback = new PlaybackLayer(_scene.Terrain);
         _scene.AddLayer(_playback);
+        _sights = new SightLayer(_scene.Terrain);
+        _scene.AddLayer(_sights);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, view, (0.0, 0.0), turn);
         _view = string.Equals(view, "wide", StringComparison.Ordinal) ? "start" : view;
@@ -139,6 +144,8 @@ internal sealed partial class MatchMap : Node3D
         {
             _input.Changed -= OnSelectionChanged;
         }
+
+        _sights?.Dispose();
     }
 
     /// <summary>Keeps the ground columns under the camera.</summary>
@@ -157,6 +164,7 @@ internal sealed partial class MatchMap : Node3D
         }
 
         FollowConsole();
+        _sights.Poll();
         _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
         _sun.DirectionalShadowMaxDistance = (float)(_rig.Pose.Distance * 1.5);
         _scene.Terrain.SetPixelWorld(UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y)));
@@ -202,6 +210,7 @@ internal sealed partial class MatchMap : Node3D
     {
         _units.ShowMoment(before, moment);
         _playback.Show(moment);
+        _sights.Show(moment.SightMs);
     }
 
     /// <summary>Tells whether an owner's symbols are drawn mirrored.</summary>
@@ -310,7 +319,31 @@ internal sealed partial class MatchMap : Node3D
     /// <para>Expected outcome: The playback layer is empty.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void EndPlayback() => _playback.Clear();
+    public void EndPlayback()
+    {
+        _playback.Clear();
+        _sights.Clear();
+    }
+
+    /// <summary>Gives the lines and marks of a playback to the map before it plays.</summary>
+    /// <remarks>
+    /// <para>Purpose: They are built a few in each frame, so no stage starts with a stutter.</para>
+    /// <para>When to use: Once, when a playback starts.</para>
+    /// <para>Expected outcome: Nothing shows yet.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="script">The script of the playback.</param>
+    public void PreparePlayback(PlaybackScript script) => _playback.Prepare(script.Lines, script.Marks);
+
+    /// <summary>Starts to make the geometry of a recorded turn's sight lines.</summary>
+    /// <remarks>
+    /// <para>Purpose: The work runs on a worker while the turn is held, so the sight stage has its lines when it starts.</para>
+    /// <para>When to use: When a turn with sight lines is loaded or its animation starts.</para>
+    /// <para>Expected outcome: The lines show in the sight stage of the moments that follow.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="lines">The lines.</param>
+    public void PrepareSights(AgentWars.Presentation.Playback.SightLines lines) => _sights.Prepare(lines);
 
     /// <summary>Gives where a hex is on the screen.</summary>
     /// <remarks>

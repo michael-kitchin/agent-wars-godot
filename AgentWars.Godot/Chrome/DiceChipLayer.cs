@@ -165,6 +165,8 @@ internal sealed partial class DiceChipLayer : Control
 
         private DiceChip? _chip;
 
+        private Vector2 _boxSize;
+
         /// <summary>Makes the panel.</summary>
         /// <remarks>
         /// <para>Purpose: Lets every click through.</para>
@@ -187,7 +189,16 @@ internal sealed partial class DiceChipLayer : Control
         /// <para>Expected outcome: The widest line plus the padding, by the rows plus the padding.</para>
         /// <para>Exceptions: None.</para>
         /// </remarks>
-        public Vector2 BoxSize()
+        public Vector2 BoxSize() => _boxSize;
+
+        /// <summary>Measures the chip's box.</summary>
+        /// <remarks>
+        /// <para>Purpose: Measuring text is too slow to do for every chip in every frame.</para>
+        /// <para>When to use: By <see cref="Set"/>, when the rows change.</para>
+        /// <para>Expected outcome: The size that <see cref="BoxSize"/> gives.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        private Vector2 Measure()
         {
             float width = 0f;
             foreach (List<Piece> line in _lines)
@@ -241,6 +252,7 @@ internal sealed partial class DiceChipLayer : Control
                 _lines.Add([new Piece("+" + chip.HiddenRowCount.ToString(CultureInfo.InvariantCulture) + " more", Tag, null, null, false)]);
             }
 
+            _boxSize = Measure();
             QueueRedraw();
         }
 

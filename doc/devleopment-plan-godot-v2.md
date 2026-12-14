@@ -99,9 +99,9 @@ Milestone names stay the same, because other documents refer to them.
 | Step | Milestones | Starts when | Ends when |
 |---|---|---|---|
 | Groundwork | G0, G1 and G2.1 | Built | Two recorded matches stand in for the three finished reference matches, and the mockups are playtested, or the user skips that test. Neither holds up later work |
-| 1. Port the core | G2.2, G2.3 and G3 | Started. Built up to G3.3, with G2.3 | The core parity gate passes. G3.7 and G3.8 come after the preview |
+| 1. Port the core | G2.2, G2.3 and G3 | Started. Built up to G3.6, with G2.3 | The core parity gate passes. G3.7 and G3.8 come after the preview |
 | 2. Prove the map | G2.4 | G2.2 is done, then alongside the rest of step 1 | The map check passes, including the user's acceptance. It passed on December 12, 2026 |
-| 3. Build the client and release it | G4 to G8 | Step 2 has ended and the check that joins the map with the host has passed, both on December 12, 2026. G4.1 is built, and the rest goes on beside step 1 | The preview is out first, then the first release, which has passed its playtest (G8) |
+| 3. Build the client and release it | G4 to G8 | Step 2 has ended and the check that joins the map with the host has passed, both on December 12, 2026. G4.1 and G4.5 are built, and the rest goes on beside step 1 | The preview is out first, then the first release, which has passed its playtest (G8) |
 
 The Preview Release, below, gives the order of work across steps 1 and 3.
 
@@ -501,7 +501,7 @@ What was built and checked:
 - **What the situation says about messages.** With messages on, the Messages section replaces Side Records: the threads of the last eight lines with the new mark, the stances, the records with the stance conflict, the agreements with their evidence, the contact lines for pacts and the stored hold fire list, then the caution. A consultation gets back the numbers of the lines it showed as new, which it marks as seen when it succeeds. All 106 situation texts of the four exported talk matches are equal as text. A defender that belongs to Neutral gets no fortification soak from a hex that another side controls, as in the reference: the odds in Best Options had it wrong after a knockout.
 - **What an orders reply decides.** While agreements are in play, an orders reply may carry `agreementDecisions`: a list of at most 15 entries with a number, keep or break, and a reason of up to 160 characters. A bad entry, a repeated number and every entry past the limit each give a drop reason, and the rest of the reply is applied as before. A decision counts only for an agreement of the seat that is active now, and is stored after the posture, whatever tool groups are on. A consultation marks the messages it showed as seen when it succeeds and when its budget runs out. Its plan carries to the live state only those marks and the decisions it made: a decision on an agreement that ended meanwhile is dropped, and messages stored meanwhile stay new. All 106 consultations of the four exported talk matches ask, answer and store as the reference does. The port numbers hire orders for each seat, where the reference numbers them across the match, so the replay sets the seat's next number from the stored result. A reply that moves a ship that cannot reach its hex gets the one text of the AI check, and not the seaport text of the check for a human's order.
 - **What the talk prompt says.** A talk is written from one input record that `TalkPromptReader` fills from the seat's view, its memory and the diplomacy gates: the sides with the seat's stances and the records of the war, the standings, the agreements with their limits, the held fire paragraph, the last plan, the recent turn notes, the broadcasts and the message threads. The sides the seat may write to are the active seats that the mode lets it exchange messages with, and Public is never one of them. In the human-only mode the system text names the human, or each of several humans. The system and situation texts of all 98 talks of the four exported matches are equal as text. The events that a talk step evaluates first change only callbacks and overrides, which no talk prompt reads, so the tests build the state from the tables before the step.
-- **What a talk asks and gets back.** A talk is one call with no tools. The schema goes only to a model that supports it, an unreadable reply is silent with no second try, and the reply is read from the first opening brace to the last closing brace. A bad message, stance or agreement entry drops only itself and is counted. A talk ends as spoke, or silent with one of six reasons: abstained, failed, timed out, unparsed, cancelled and no recipients. One call has 60 seconds, the caller's token cancels it, and every exception becomes a failure that is logged by type only, because a transport error can hold a piece of the reply. One info line for each talk holds the seat, the turn, the counts, the cost and the time, and no message. `ModelCommander.TalkAsync` builds the prompt itself and abstains with messages off. The requests and results of all 98 talks of the four exported matches are equal: 85 spoken, 7 unread and 6 failed. The port counts the dropped agreement entries and does not name the rule of each, and it does not write the log lines of the call that the reference's observer shows.
+- **What a talk asks and gets back.** A talk is one call with no tools. The schema goes only to a model that supports it, an unreadable reply is silent with no second try, and the reply is read from the first opening brace to the last closing brace. A bad message, stance or agreement entry drops only itself and is counted. A talk ends as spoke, or silent with one of six reasons: abstained, failed, timed out, unparsed, cancelled and no recipients. One call has 60 seconds, the caller's token cancels it, and every exception becomes a failure that is logged by type only, because a transport error can hold a piece of the reply. One info line for each talk holds the seat, the turn, the counts, the cost and the time, and no message. `ModelCommander.TalkAsync` builds the prompt itself and abstains with messages off. The requests and results of all 98 talks of the four exported matches are equal: 85 spoken, 7 unread and 6 failed. The port counts the dropped agreement entries and does not name the rule of each, and it does not write the log lines of the call that the reference's observer shows.
 - **How a round of talks is run and stored.** `TalkRound` starts every seat's talk together on the thread pool and waits for all of them or for 75 seconds, whichever is first. A seat that is not done then counts as timed out, its token is cancelled, and a late answer is dropped. A seat whose talk throws is failed. `TalkResults.Store` then writes each seat that spoke, in seat order: messages first, then stances, then agreements and the limit note. A recipient who is out, or whom the mode does not allow, is skipped, and with AI messages off no agreement is stored. The 36 exported talk steps stored with the exported draws give the 119 messages, 132 stances and 134 agreement entries of the reference, with the same tables and no draw left over.
 
 ### How the Core Is Checked
@@ -657,7 +657,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 | G4.2 Console, panels and dialogs | What G4.1 leaves of each: the other console tabs, build popups, the Transport tab of the stack callout, the title screen, the new-game screen's commander settings, keys and map preview, the full Settings (its Match tab with the match's options, and the rest of its This computer tab), the game menu, tooltips, the rest of the notifications, turn summaries, production labels, weather and tech icons on the map, the minimap's tabs, the legend, and the two chimes |
 | G4.3 Charts, replay and results | After the preview: the charts dialog and relationship graph, replay, the full end-of-match screen, save and load screens |
 | G4.4 Build and Forces tabs | New work, not reference parity, started after G4.1 to G4.3, G4.5 and G4.6: the side-wide Build tab and the Forces order of battle ([ux-specification.md](ux-specification.md)) |
-| G4.5 Electron match replay | Built right after G4.1, for the video: open an Electron `.agentwars` recording and replay its turns on the 3D map, below |
+| G4.5 Electron match replay | **Built,** right after G4.1, for the video: open an Electron `.agentwars` recording and replay its turns on the 3D map. What was checked and what is left over is below |
 | G4.6 Chat panel and simple results | Built before the preview, once G3.6 is merged: the chat panel, and a plain end-of-match screen that G4.3 later replaces with the full one |
 
 **What was checked in G4.1:**
@@ -681,6 +681,8 @@ The phases below run in order, except for the parts that The Preview Release tak
 
 ### Milestone G4.5: Electron Match Replay
 
+**Built** (December 14, 2026). The client opens an Electron recording from the new-game screen or with `recording=`, and plays it with the panel described in [ux/replay-panel.md](ux/replay-panel.md). That document's Known Deviations list every difference from the Electron replay.
+
 The Electron build's replay computes nothing. Its file holds the state at the start of every turn and the result of each turn, and replay shows them. The port reads the same records and shows them on its own map.
 
 **What it covers:**
@@ -699,6 +701,27 @@ The Electron build's replay computes nothing. Its file holds the state at the st
 Recordings hold the prompts and replies of the commanders. The reader does not load or log them, and no recording is committed.
 
 **Done when** both recorded matches play from the first turn to the last, and on every turn the units, territory and damage match the file. A recording that reaches the end of its match shows who won.
+
+**What was checked:**
+
+- **Every turn of both recorded matches.** `WholeRecordingTests` compares the units, territory and infrastructure with the file's own tables, and the committed extracts of both do the same on every pull request. Both matches also play from the first turn to the last in the client.
+- **The end of a match.** Neither recorded match has an end, so sample recordings built from the extract show a winner and a match that no side won.
+- **Frame times.** The global map meets the 16.7 ms target in every view but one. Without fog its wide view has a 99th percentile of 22 to 24 ms, from about four of 360 frames where a turn changes ([architecture-v1.md](architecture-v1.md), Measured Frame Times).
+
+**What it leaves over, and where it goes:**
+
+- **To G4.2:** the "Watch a recording…" button moves to the title screen. No test drives the system's file dialog, so a person tries it there. In a live match, an observer's Forces number still counts other sides' mercenaries ([ux/top-bar.md](ux/top-bar.md)).
+- **To G4.3:** the standings under the result.
+- **To G7.1 and G7.2:** the slow frames where a turn changes.
+- **When one is available:** a real recording of a regional match or of one with six sides. Only built files were tried.
+
+**To film the same match in both games:**
+
+1. In the port, start the client with `recording=<file> recording-turn=1` ([AGENTS.md](../AGENTS.md), Running the Map), and press Play.
+2. In the Electron game, load the same file. Leave "Start the next turn when every commander is ready" unticked, and press neither Start on the Commanders tab nor Ready, because either one plays the match on and calls the models.
+3. A recording that stops inside a battle opens in that battle. Choose Exit Battle and then Ok, because replay inside a battle shows only its beats.
+4. Press P, then Rewind, then Play. Turn updates and the commanders' messages open while it plays, and the port has neither.
+5. Line the two films up again at the start of each turn. A turn of the Electron replay lasts 0.3 to 0.5 s longer.
 
 ---
 
@@ -933,4 +956,4 @@ Counted on December 12, 2026 from the repository, with G3.1 still under review a
 
 **What can move if time runs short:** G5 can follow G8, because the battle rules still run in the core. G7.1 and G7.2 can end early at the hypothesis test, or stop at a plainer 3D look. The short visual pass (G7.4) can't: the preview needs all of it. G6 can ship after G8 as an update. G8 cannot be dropped: a distributable build is the endpoint.
 
-**What comes next** is G3.7 in the core and G4.5 and G4.6 in the client. **The next checkpoint that matters** is the preview. If it runs late, the Linux and macOS downloads are the first things to drop. The short visual pass (G7.4) stays.
+**What comes next** is G4.2 in the client, and then the rest of its column in Order of Work. G4.6 no longer waits for the core, because G3.6 is done. The core's next milestone is G3.7, and the preview does not wait for it. **The next checkpoint that matters** is the preview. If it runs late, the Linux and macOS downloads are the first things to drop. The short visual pass (G7.4) stays.

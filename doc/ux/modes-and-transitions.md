@@ -8,7 +8,7 @@ Name the modes this client has, what starts and ends each one, and what planning
 
 ## Availability
 
-These modes are built: Lobby (this client's own matches only), Strategic planning, Waiting, Resolving, Playback, Knocked out, Observe and Match over. Join, Battle offer, Battle and Annihilation arrive with later milestones.
+These modes are built: Lobby (this client's own matches only), Strategic planning, Waiting, Resolving, Playback, Knocked out, Observe and Match over. The replay of an Electron recording is a screen of its own, described below. Join, Battle offer, Battle and Annihilation arrive with later milestones.
 
 ## Information Displayed
 
@@ -55,6 +55,12 @@ The button reads "Ready", as in the reference. It is enabled when every commande
 
 The host allows observing only when no human seat is still playing. See [../multiplayer-v1.md](../multiplayer-v1.md).
 
+### Replay of a Recording
+
+A recording of the Electron game, opened from the new-game screen or with a launch option. The client shows the map and the interface as an observer of every side sees them, with the replay panel at the bottom left. Ready is disabled. No host runs, and no order can be given.
+
+The replay is not part of a match, so it has no Playback, Waiting or Match over mode of its own. [replay-panel.md](replay-panel.md) describes its controls, its result panel and how it is left.
+
 ### Match Over
 
 A dialog with the reference's heading and New game. The heading is "You placed {ordinal} of {n}." when this client played a seat, "{Winner} wins." with the winner's numbered seat flag when it only watched, or "No side won." It opens after the last turn's playback. New game returns to the lobby.
@@ -66,6 +72,7 @@ A dialog with the reference's heading and New game. The heading is "You placed {
 | From | To | When |
 |---|---|---|
 | Lobby | Loading, then Strategic planning or Observe | Start, when the first view arrives |
+| Lobby | Loading, then Replay of a recording | A recording is chosen, when its first turn is read |
 | Loading | Lobby | Cancel, or Back after an error |
 | Strategic planning | Waiting | Ready |
 | Waiting | Strategic planning | Un-ready |
@@ -76,6 +83,7 @@ A dialog with the reference's heading and New game. The heading is "You placed {
 | Playback | Match over | The last stage ended and the match ended |
 | Knocked out | Observe | Watch the rest |
 | Knocked out, Match over, Observe | Lobby | Leave, New game |
+| Replay of a recording | Lobby | Close recording, P or Escape |
 
 ### Carried Across a Transition
 
@@ -99,7 +107,7 @@ Ready's states and the checkbox are described in [console-command-bar.md](consol
 
 ## Strategic and Tactical Differences
 
-Strategic only. Tactical battles, the battle offer, annihilation, replay and the charts overlay come with later milestones.
+Strategic only. Tactical battles, the battle offer, annihilation, the replay of this client's own matches and the charts overlay come with later milestones.
 
 ## Several Humans
 
@@ -118,7 +126,7 @@ The client plays one seat. A seat that is not Ready shows as Planning in every o
 - **Waiting and Un-ready** are new, because several humans can be in one match.
 - **Leave** takes the place of the reference's "End game", by the user's decision. The dialogs' other differences are in [notifications-and-feedback.md](notifications-and-feedback.md).
 - **The map behind the match-over dialog** stays this seat's last view, because the host stops serving requests when a match ends. For a seat that went out on the last turn that view is unexplored, where the reference shows every side.
-- **Not built yet.** The title screen and the game menu come with G4.2, replay and the charts overlay with G4.3, Battle offer, Battle and Annihilation with G5, and Join with G6.
+- **Not built yet.** The title screen and the game menu come with G4.2, the replay of the port's own matches and the charts overlay with G4.3, Battle offer, Battle and Annihilation with G5, and Join with G6.
 
 ## Open Questions
 

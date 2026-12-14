@@ -18,11 +18,17 @@ The playback is built from the host's playback message for this seat, the board 
 
 In this order, skipping any stage with nothing to show:
 
-1. Missile launches fly to the target on a dotted crimson line. The missile is gone, so it does not return. Infrastructure and based air lost to the launch are part of that strike.
-2. Air units fly out on the dashed crimson arrow, then air combat, air casualties, and the air units return on a movement line in their seat's color. An air drop plays here: the air unit flies to the target and back when it survives, and each infantry unit it carried lands on the target. Units aboard are not drawn while their air unit is away, also on a strike.
+1. Sight lines, only in a replay of an Electron recording ([replay-panel.md](replay-panel.md)).
+2. Air units fly out on the dashed crimson arrow, and missile launches fly with them on a dotted crimson line. Then come air combat and air casualties, and last the air units return on a movement line in their seat's color.
+   - **A missile's own coin** flies with its line, stands on the target until the strike's losses have shown, and is then gone. Its target is marked in air combat like a strike's, and the infrastructure and based air lost to it are part of that strike and stand until the air casualties end. A launch whose start is not known has no flight and begins with its mark.
+   - **An air drop** plays here. The air unit flies to the target, and back when it survives, and each infantry unit it carried lands on the target.
+   - **Units aboard** are not drawn while their air unit is away, also on a strike.
 3. Ranged combat draws the solid crimson arrow for ground fire and the dashed one for the return fire of air units, then ranged casualties.
+   - In a turn with melee but no ranged fire, the ranged combat stage still plays and marks the hexes of the melee dice.
+   - In a turn with air or melee losses but no ranged loss, the ranged casualty stage still plays and marks the hexes of those losses.
+   - Both are one bug of the reference that the port copies ([../combat-rules-v4.md](../combat-rules-v4.md), Reference Bugs Kept Until the End of the Port).
 4. Movement: every resolved march and ferry of every side glides along its path, and so does a unit that goes ashore by its move. This seat's cargo travels inside its carrier, so only the carrier glides, also when the cargo boarded this turn. The same holds for every side's cargo when an observer watches every side. Another side's cargo glides on the same path as its carrier, because this seat is not told who is aboard.
-5. Melee combat, then melee casualties. A loss after the last combat step, such as an air unit that lost its base, is shown with melee.
+5. Melee combat, then melee casualties. In a replay, melee combat also marks the hexes that a person lost without a fight. A loss after the last combat step, such as an air unit that lost its base, is shown with melee.
 
 Each stage lasts 1,500 ms. Units appear, change and go at these times:
 
@@ -63,7 +69,7 @@ A shot or flight with no known origin draws no line and marks only its target he
 
 ## Inputs and Responses
 
-- Playback has no controls. It cannot be skipped or paused.
+- Playback has no controls. It cannot be skipped or paused. In a replay, the replay panel's Pause stops after the turn that runs.
 - Map gestures that change orders or the selection are ignored. Pan, zoom, right-click and the selection panel's close control still work.
 - The Ready button reads "Ready" and is disabled, as in the reference. No order can be given.
 - Updates that arrive during playback wait in order. When the view that arrives is for a different viewer than the board on the screen, such as after a watched seat's knockout, the new view shows at once without playback.
@@ -95,13 +101,15 @@ Each client plays only its own seat's playback, and nobody waits for another cli
 ## Related Documents
 
 - [modes-and-transitions.md](modes-and-transitions.md)
+- [replay-panel.md](replay-panel.md)
 - [notifications-and-feedback.md](notifications-and-feedback.md)
 - [map-overlays.md](map-overlays.md)
 - [../multiplayer-v1.md](../multiplayer-v1.md)
 
 ## Known Deviations
 
-- **Sight cue lines** are left out. The reference draws them only for observers of matches with that option, and the host has no match options yet.
+- **Sight lines** are left out of live matches. The reference draws them for observers of matches with that option, and the host has no such option yet. How a replay draws them differently is in [replay-panel.md](replay-panel.md).
+- **Hexes lost without a fight** are not marked in live matches, because the host does not name them. The reference marks them in the melee combat stage (`controlLossLightningHexes`), and so does a replay.
 - **The turn-update toast,** the Reports tab entry and the sentence about unseen combat come with the console and panels work (G4.2).
 - **A unit that leaves sight** during playback is covered by tests of the timeline. Nobody has watched one on the screen yet.
 
@@ -111,4 +119,4 @@ None.
 
 ## Code Entry Points
 
-`PlaybackScript`, `PlaybackPhase`, `DiceChips` and `HeldOrders` in `AgentWars.Presentation/Playback`, `TurnPlaybacks` in `AgentWars.Core/Turns`. `PlaybackRunner` in `AgentWars.Godot/Play` queues the views and plays each turn, `PlaybackLayer` and `UnitLayer` in `AgentWars.Godot/Terrain` draw it, `DiceChipLayer` in `AgentWars.Godot/Chrome` draws the chips, and `MoverGroups` in `AgentWars.Presentation/Playback` joins movers that share a path.
+`PlaybackScript`, `PlaybackPhase`, `DiceChips` and `HeldOrders` in `AgentWars.Presentation/Playback`, `TurnPlaybacks` in `AgentWars.Core/Turns`. `PlaybackRunner` in `AgentWars.Godot/Play` queues the views and plays each turn, `PlaybackLayer` and `UnitLayer` in `AgentWars.Godot/Terrain` draw it, `DiceChipLayer` in `AgentWars.Godot/Chrome` draws the chips, and `MoverGroups` in `AgentWars.Presentation/Playback` joins movers that share a path. In the same folder, `MissileFlights` finds the missile of each launch, and `CoinOrder` keeps each pile on the coin that drew it last. `TurnAnimation` in `AgentWars.Godot/Play` runs one turn's script for live matches and replays.

@@ -68,6 +68,9 @@ internal sealed class CoinStack
     /// <summary>The Euler angles that turn the coins to the camera.</summary>
     private Vector3 _rotation;
 
+    /// <summary>The look that the parts show, so a frame that changes nothing writes nothing.</summary>
+    private CoinLook? _look;
+
     /// <summary>How many coins show.</summary>
     private int _coinCount = 1;
 
@@ -132,12 +135,17 @@ internal sealed class CoinStack
     /// <remarks>
     /// <para>Purpose: Keeps the label, the credits sign and the selection ring where they are.</para>
     /// <para>When to use: When the stack is placed and when the camera turns.</para>
-    /// <para>Expected outcome: The bodies, rims and symbol are rotated.</para>
+    /// <para>Expected outcome: The bodies, rims and symbol are rotated. Nothing is written when they already are.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="rotation">The Euler angles.</param>
     public void Face(Vector3 rotation)
     {
+        if (rotation == _rotation)
+        {
+            return;
+        }
+
         _rotation = rotation;
         foreach ((MeshInstance3D body, MeshInstance3D rim) in _coins)
         {
@@ -247,7 +255,7 @@ internal sealed class CoinStack
     /// <remarks>
     /// <para>Purpose: Copies a pile's facts into the shared parts without making any resource.</para>
     /// <para>When to use: When a view arrives.</para>
-    /// <para>Expected outcome: The coins, symbol and badge show the pile.</para>
+    /// <para>Expected outcome: The coins, symbol and badge show the pile. Nothing is written when they already do.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="kit">The shared materials.</param>
@@ -256,6 +264,12 @@ internal sealed class CoinStack
     public void Set(UnitCoinKit kit, CoinLook look, bool ghost)
     {
         IsGhost = ghost;
+        if (look == _look)
+        {
+            return;
+        }
+
+        _look = look;
         (RgbColor body, RgbColor rim, string symbol, RgbColor glyph, bool mirror, float alpha, int coins, int count, bool hired) = look;
         for (int index = 0; index < MaxCoins; index++)
         {

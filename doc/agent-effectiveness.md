@@ -246,3 +246,15 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Observe, knocked out and the end of a match | 4 | 0 | 0 | 0 | |
 | Removing the map proof's test panel and measuring a real match | 4 | 0 | 0 | 0 | |
 | The playable client in the documents | 0 | 0 | 0 | 0 | |
+
+## G4.5 Electron Match Replay
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Reading a recording as views, playback and sight lines | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Missiles with the air strikes, and the ranged stages as the reference plays them | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Playing a recording turn by turn, with its panel | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The slider, the turn field and the keys | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Sight lines on the map | 1 | 0 | Not recorded | 0 | |
+| The result of a finished recording | 1 | 0 | 0 | 0 | |
+| Measuring a playing recording, and the documents | 0 | 0 | 2 | 0 | |

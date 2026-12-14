@@ -21,7 +21,7 @@ As in the reference, only an explored hex has its terrain color. A hex is unexpl
 | Hex | What shows |
 |---|---|
 | Explored | Its full terrain color, whether or not this seat sees it now. There is no gray fog |
-| Unexplored | A neutral pale land and a medium blue sea, with the relief on both, and nothing else that tells its terrain: no trees, no airport, seaport, city or rubble marks, no fortification ticks, and no terrain chip in the selection panel |
+| Unexplored | A neutral pale land and a dark blue sea, lighter than the explored one, with the relief on both, and nothing else that tells its terrain: no trees, no airport, seaport, city or rubble marks, no fortification ticks, and no terrain chip in the selection panel |
 | Both | The thin hex edge, the territory borders and home lines that this seat may know, and the selection outline |
 
 With fog off, and while observing every side, every hex is explored. The shape of the water comes from the elevation data's water mask and not from the terrain classes, so it shows on unexplored hexes as a base map's does.
@@ -44,7 +44,7 @@ Each unit is a coin in its seat's map color, with a white rim and a white type s
 - **A pile.** A hex with two or more units shows two overlapping coins, however many units there are. The second coin is a third of a coin's radius to the right of the first and a sixth above it, the reference's 6 and 3 px on the screen, and the second coin and the count keep those places when the camera turns. A bold black number with a white halo at the upper right counts the units that this seat can see in the hex.
 - **The symbol.** A pile shows the symbol of its top unit. A pile of two or more unit types shows the reference's mixed symbol at half size. A pile of two or more owners is gray (`#b0b0b0`) with a `#222222` symbol.
 - **The order of a pile.** Units are ordered by owner (this seat, then the other seats in seat order, then Neutral), then by type (naval, air, armor, infantry, missile), then by name. The first unit is on top.
-- **Hired units.** A pile that holds a hired unit also shows `¤`. A view tells a seat only about its own hired units.
+- **Hired units.** A pile that holds a hired unit also shows `¤`. A view tells a seat only about its own hired units. A replay of an Electron recording marks those of every side, as the reference does for an observer.
 - **Units aboard.** A unit aboard a carrier counts in its hex but has no coin of its own.
 - **Last seen.** An enemy that this seat saw earlier and cannot see now is a see-through coin at its last known hex: 50% opaque one turn after it was seen, 30% after two turns, and gone after that. It also goes when the hex is seen again.
 
@@ -52,7 +52,7 @@ The symbols are the reference's `static/units/*.svg`. A human seat's symbols are
 
 ### Airports, Seaports and Cities
 
-**Normal view.** Each explored hex that has any airport shows one airplane (`#E8EEF6`, outline `#1A1F28`), and each that has any seaport shows one anchor (`#6EB6F0`, outline `#0D1F35`). There are no counts and no city mark. The airplane is 22% of the hex's width, and the anchor 1.03 times that. A lone glyph has 1.2 times the area. A pair is shifted a tenth of the width along the diagonal, the airplane to the upper left. The glyphs face the camera, with their center 14% of the width above the hex's center.
+**Normal view.** Each explored hex that has any airport shows one airplane (`#E8EEF6`, outline `#1A1F28`), and each that has any seaport shows one anchor (`#6EB6F0`, with a pale outline `#E3EEFA` and a thin dark rim `#0D1F35`). There are no counts and no city mark. The airplane is 22% of the hex's width, and the anchor 1.03 times that. A lone glyph has 1.2 times the area. A pair is shifted a tenth of the width along the diagonal, the airplane to the upper left. The glyphs face the camera, with their center 14% of the width above the hex's center.
 
 **Close view.** When one hex fills 80% of the view, until it falls to 70%, the marks move to their own cells at 1.2 times the area. An airplane or anchor stands on its cell, a yellow disk (`#F5CC00`, translucent black rim) on each other city cell, and rubble on the cells that were lost. Where the camera cannot zoom in that far, the limits are 90% and 79% of the largest fill that it reaches (`CloseViewGate`). On a regional map a hex fills at most about 43%.
 
@@ -126,7 +126,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 - **The 3D map itself.** The tilted relief, the terrain colors and dark edges, the terrain hints, the coins and the camera replace the reference's flat map, its paler fills and its flat markers.
 - **Camera keys.** Q, E and Home are new. The zoom keys zoom on the middle of the view, and the wheel toward the pointer.
-- **Darker water.** The reference's unexplored sea (`#A3C8E0`) is hard to tell from its land (`#F3F1EC`) on the lit map. Here unexplored sea, the ground outside the hexes and the minimap's sea are `#4478AA`, explored sea is `#24528A`, and unexplored land is `#E8E4D8`. On the screen, lit pale land against unexplored sea measures 3.2 to 3.7 to 1. `TerrainPaletteTests` checks the contrast of the colors.
+- **Darker water.** The reference's unexplored sea (`#A3C8E0`) is hard to tell from its land (`#F3F1EC`) on the lit map. Here unexplored sea, the ground outside the hexes and the minimap's sea are `#234870`, explored sea is `#15335A`, and unexplored land is `#E8E4D8`. On the screen, lit pale land against unexplored sea measures about 7.6 to 1. The explored sea is dark enough that the darkest seat colors show on it. `TerrainPaletteTests` checks the contrast of the colors.
 - **The direction of symbols.** With several humans, all of them face the human way, and a match with only AI seats mirrors side 1 too. The reference has one human and mirrors every other owner.
 - **Known controllers.** Every seat knows the current controller of each hex that it has explored, so borders also show out of sight. The reference shows its human only the hexes in sight and the homes ([../multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views).
 
@@ -134,7 +134,8 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 - **Colors that tell a seat are not lit.** Borders, home dashes, the selection outline, the selection ring and the coins are drawn without the sun and sky. Lit, the teal `#115E59` showed as about `#3F8580`.
 - **Borders are 85% opaque,** where the reference has 75%, so the seat's color holds on bright ground.
-- **Home dashes are wider.** They are 0.6 of the border's width with dashes of 3.8 and gaps of 1.7 times their own width, where the reference has 0.5, 2.6 and 1.8. A faint white casing (0.4 px on each side, 25% opaque) keeps a dark seat color readable on dark sea.
+- **Home dashes are wider.** They are 0.6 of the border's width with dashes of 3.8 and gaps of 1.7 times their own width, where the reference has 0.5, 2.6 and 1.8. They have no casing, as in the reference: a white one broke up into specks on the sea.
+- **Anchors have a pale outline inside a thin dark rim.** The reference's dark outline alone vanished on the dark sea.
 - **Unexplored hexes have a light gray edge.** A dark edge vanished on pale land under the lighting.
 - **Land inside a hex of the Water class** has its own color. The sea is drawn from the elevation data, which has land in some of those hexes, and the Water class's blue made Antarctica look like sea. Equatorward of 58 degrees that land takes the Coastal color (`#A3BB86`), and poleward of it a pale gray-blue (`#A9BCCD`).
 - **Coins face the camera.** They are tipped by the camera's tilt, so they read as round disks. A coin is 0.6 of a hex wide and grows with the zoom, with its rim, count and `¤`, where the reference's marker is 36 px at every zoom.
@@ -146,6 +147,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 - The client does not load city names, which the reference needs to place its yellow disks, so the close view marks every city cell.
 - A view says how many cells of a hex were lost and not which, so rubble takes the first cells of its kind in cell order.
+- A live view does not say which units of another side are hired, so an observer of a live match sees no `¤` on them. The reference shows it for every side, and so does a replay.
 
 ### Not Built Yet
 

@@ -144,6 +144,36 @@ public sealed class MapBoardTests
         Assert.Null(board.Viewer);
     }
 
+    /// <summary>Two boards of the same view look alike, and any visible change is told.</summary>
+    /// <remarks>
+    /// <para>Purpose: A replay does not draw a board that looks like the one on the map, so a missed change would stay off the map.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Equal for a second board of the view. Different after a unit moves or is named a mercenary, a hex changes hands, damage or a fortification.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void BoardsLookAlikeOnlyWithoutAVisibleChange()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MatchView view = AllSidesView.For(map, OpeningMatch.Start(map, false, SeatKind.Ai, SeatKind.Ai, SeatKind.Ai));
+        MapBoard board = MapBoard.Create(map, view, null);
+        SeenUnit unit = view.OtherUnits[0];
+        HexCell elsewhere = map.Hexes.Keys.First(cell => cell != unit.Cell);
+        StrategicHex city = map.Hexes.Values.First(hex => hex.Infrastructure.UrbanCells > 0);
+        MatchView[] changed =
+        [
+            view with { OtherUnits = [unit with { Cell = elsewhere }, .. view.OtherUnits.Skip(1)] },
+            view with { OtherUnits = [.. view.OtherUnits.Skip(1)] },
+            view with { Controllers = [view.Controllers[0] with { Owner = Owner.Neutral }, .. view.Controllers.Skip(1)] },
+            view with { Controllers = [.. view.Controllers.Skip(1)] },
+            view with { Damage = [new HexDamage(city.Cell, default)] },
+            view with { Fortifications = [new HexFortification(city.Cell, 2)] },
+        ];
+        Assert.True(board.LooksLike(MapBoard.Create(map, view, null)));
+        Assert.All(changed, other => Assert.False(board.LooksLike(MapBoard.Create(map, other, null))));
+        Assert.False(board.LooksLike(MapBoard.Create(map, view, null, mercenaries: new HashSet<UnitId> { unit.Id })));
+    }
+
     /// <summary>A viewer that is not the view's seat is refused.</summary>
     /// <remarks>
     /// <para>Purpose: Reading another seat's private data as one's own would be a leak.</para>

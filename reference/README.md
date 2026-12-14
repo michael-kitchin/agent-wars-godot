@@ -187,3 +187,19 @@ Each file is gzip-compressed JSON lines, one for each recorded state (24 for `fo
 The operations that the AI commanders stored in the two full-detail recordings, written by `extract-recorded-operations.cjs` the same way as `recordings/`: copy the two `.agentwars` files into a scratch folder and run `node extract-recorded-operations.cjs <output folder> fog-off=<copy> fog-on=<copy>` in a compiled copy of the reference, which holds `h3-js`. The files hold only units, ships, hexes, turns and stages. They hold no prompt, reply, message, posture, agreement or campaign target.
 
 Each file is gzip-compressed JSON lines, one for each resolved turn (14 for `fog-off`, 13 for `fog-on`). `args` is `{"turn": n}`, and `result` has `before` and `after` (`[seat, operations]`, where an operation has `id`, `method`, `purpose`, `phase`, `source`, `objective`, `muster`, `landing`, `units`, `carriers`, `launchedTurn`, `phaseTurn`, `minGroundUnits`, `sailWatch` and `landingRepicked`), `ordersBefore` and `ordersAfter` (`[unit, type, hex, engagement]` of the units that an operation uses) and `cargoBefore` and `cargoAfter` (`[unit, ship]`). `RecordedOperationsFileTests` checks the totals.
+
+## `recordings/replay/`
+
+What the replay of an Electron recording reads, written by `extract-recorded-replay.cjs` from the same two recordings: copy the two `.agentwars` files into a scratch folder and run `node extract-recorded-replay.cjs <output folder> fog-off=<copy> fog-on=<copy>` with Node 24. Two runs give the same hashes.
+
+The exporter reads only the record types `view_snapshot`, `resolution_view`, `match_started` and `state`, and from the state frames only the tables `units`, `res_s_control` and `res_s_infrastructure`. It reads no prompt, reply or message. Nicknames, area names, country names and model names are left out, not emptied.
+
+Before it writes anything, it walks every value of its output. Every property name must be on a fixed list, and every string must be an H3 index, a unit ID, a seat ID, a map ID, a home ID of the global map, an area code or a word of a fixed list of enum texts. Otherwise it throws, naming the property and the turn but never the value. `node extract-recorded-replay.cjs --self-check` tests that rule on built-in samples.
+
+Each file is gzip-compressed JSON lines of `{ args: [kind, turn, position], result }`, where `position` numbers the rows of a kind in file order. `fog-off` holds 15 turns and `fog-on` 14, and each file is about 200 KB. The kinds:
+
+- **`view`** is a snapshot cut to the members that `AgentWars.Core/Recordings` reads.
+- **`resolution`** is a result cut to the members of the playback, plus the hex lists that decide Electron's stages (`airStrikeHexes`, `airStrikeCasualtyHexes`, `rangedCombatHexes`, `rangedCasualtyHexes`, `meleeCombatHexes`, `meleeCasualtyHexes`, `combatHexes` and `casualtyHexes`).
+- **`expected`** is read from the first state frame of the turn, or the newest for the last turn, so it does not depend on the snapshots. It has `units` (`[id, owner, hex]`), `control` (`[hex, owner]`) and `infrastructure` (`[hex, urban, airports, seaports, fortified]`).
+
+`RecordedReplayFileTests` checks the turns and that no text is in the files, and `RecordedReplayTests` compares both matches with what the port reads on every turn.

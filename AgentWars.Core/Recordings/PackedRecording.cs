@@ -1,0 +1,37 @@
+using System.Collections.Immutable;
+
+namespace AgentWars.Core.Recordings;
+
+/// <summary>One row's compressed payload, as it lies in the file.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps the bytes of a snapshot or a result in memory, still packed, so that the file can be closed and each turn unpacked only when it is needed.</para>
+/// <para>When to use: In <see cref="PackedTurn"/>.</para>
+/// <para>Expected outcome: An immutable pair.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="RecordId">The row's ID, which orders rows in file order.</param>
+/// <param name="Bytes">The zlib-compressed JSON.</param>
+internal sealed record PackedRow(long RecordId, byte[] Bytes);
+
+/// <summary>What a recording holds for one strategic turn.</summary>
+/// <remarks>
+/// <para>Purpose: A turn with a battle has two or more snapshots. The first shows the turn as it began, and the newest shows it as it ended.</para>
+/// <para>When to use: In <see cref="PackedRecording.Turns"/>.</para>
+/// <para>Expected outcome: Both snapshots are the same row for a turn with one snapshot. <see cref="Results"/> are the strategic results recorded after this turn, in file order, which lead into the next turn.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="TurnNumber">The turn number of the rows.</param>
+/// <param name="First">The first snapshot of the turn.</param>
+/// <param name="Newest">The newest snapshot of the turn.</param>
+/// <param name="Results">The strategic results of the turn.</param>
+internal sealed record PackedTurn(int TurnNumber, PackedRow First, PackedRow Newest, ImmutableArray<PackedRow> Results);
+
+/// <summary>The wanted rows of a recording, in memory.</summary>
+/// <remarks>
+/// <para>Purpose: The whole result of reading a recording file, which is closed by then.</para>
+/// <para>When to use: By <c>MatchRecording</c>.</para>
+/// <para>Expected outcome: At least one turn, in turn order.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Turns">The recorded strategic turns, oldest first.</param>
+internal sealed record PackedRecording(ImmutableArray<PackedTurn> Turns);

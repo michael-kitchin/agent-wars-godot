@@ -12,11 +12,8 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class MatchOverDialog : ModalDialog
 {
-    /// <summary>The seat flag of the winner.</summary>
-    private readonly SeatBadge _badge = new() { Visible = false };
-
-    /// <summary>The sentence.</summary>
-    private readonly Label _heading = Copy();
+    /// <summary>The winner's flag and the sentence.</summary>
+    private readonly MatchOverLine _line = new(300f);
 
     /// <summary>Raised by New game.</summary>
     /// <remarks>
@@ -37,11 +34,7 @@ internal sealed partial class MatchOverDialog : ModalDialog
     public MatchOverDialog()
     {
         Body.AddChild(Heading("Match over"));
-        var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        row.AddThemeConstantOverride("separation", 10);
-        row.AddChild(_badge);
-        row.AddChild(_heading);
-        Body.AddChild(row);
+        Body.AddChild(_line);
         var again = DialogButton("New game", "NewGame");
         again.Pressed += () =>
         {
@@ -61,13 +54,7 @@ internal sealed partial class MatchOverDialog : ModalDialog
     /// <param name="text">The words.</param>
     public void Show(MatchOverText text)
     {
-        _heading.Text = text.Heading;
-        _badge.Visible = text.Winner is not null;
-        if (text.Winner is { } seat)
-        {
-            _badge.Show(seat.Number);
-        }
-
+        _line.Show(text);
         Open();
     }
 }

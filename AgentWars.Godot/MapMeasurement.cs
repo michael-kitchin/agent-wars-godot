@@ -408,6 +408,7 @@ public sealed partial class MapMeasurement : Node
             refusal = _refusal,
             map = Options.MapId,
             match = Options.Match is not null,
+            recording = Options.Recording is not null,
             sides = Options.Match is not null ? Options.Sides : (int?)null,
             observe = Options.Match is not null ? Options.Observe : (bool?)null,
             projection = "miller",
