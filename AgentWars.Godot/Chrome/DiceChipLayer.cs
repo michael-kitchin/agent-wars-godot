@@ -108,6 +108,15 @@ internal sealed partial class DiceChipLayer : Control
     /// <para>Expected outcome: No chip shows.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <summary>Whether a chip is on show.</summary>
+    /// <remarks>
+    /// <para>Purpose: The build markers hide while chips show, so they do not cover them.</para>
+    /// <para>When to use: Each frame that the markers are placed.</para>
+    /// <para>Expected outcome: True while any chip is visible.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Showing => _pool.Any(panel => panel.Visible);
+
     public void Clear()
     {
         foreach (ChipPanel panel in _pool)

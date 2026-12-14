@@ -56,6 +56,9 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
     /// <summary>The pooled text nodes.</summary>
     private readonly List<Label3D> _labels = [];
 
+    /// <summary>The hexes whose production label a build marker replaces.</summary>
+    private HashSet<HexCell> _covered = [];
+
     /// <summary>The pooled picture nodes.</summary>
     private readonly List<Sprite3D> _icons = [];
 
@@ -131,6 +134,25 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
     /// </remarks>
     /// <param name="ground">The ground.</param>
     public void Refresh(DrawnGround ground) => _version++;
+
+    /// <summary>Sets the hexes whose production text a build marker replaces.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference draws no text under a marker.</para>
+    /// <para>When to use: When the markers change.</para>
+    /// <para>Expected outcome: Those hexes show no production label, and the layer lays out again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The hexes with a marker.</param>
+    public void SetCoveredLabels(IReadOnlySet<HexCell> cells)
+    {
+        if (_covered.SetEquals(cells))
+        {
+            return;
+        }
+
+        _covered = [.. cells];
+        _version++;
+    }
 
     /// <summary>Lays the nodes out for the camera.</summary>
     /// <remarks>
@@ -218,7 +240,7 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
             SetLabel(labels++, code, px, false, at, view);
         }
 
-        if (overlay.Label is { } label)
+        if (overlay.Label is { } label && !_covered.Contains(overlay.Cell))
         {
             SetLabel(labels++, label.Text, overlay.TextPx, label.Bold, label.Lowered ? at - (view.Up * band) : at, view);
         }

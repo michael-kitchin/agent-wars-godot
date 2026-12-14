@@ -1,0 +1,221 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
+using AgentWars.Presentation.Build;
+using AgentWars.Presentation.Style;
+using Godot;
+
+namespace AgentWars.Godot.Chrome;
+
+/// <summary>The buttons over the map that open a hex's build popup.</summary>
+/// <remarks>
+/// <para>Purpose: Draws each <see cref="BuildMarker"/> as a small teal button with the hex's production text, as <c>.build-entry-btn</c> does: 10 px bold text, a 1 px light teal edge, a 2 px radius, and a brighter teal with a white edge while its popup is the open one. The buttons are pooled controls that follow their hex on the screen, so they read and click well at every camera angle.</para>
+/// <para>When to use: The chrome adds one over the map and feeds it the markers each time the view, the selection or the zoom changes.</para>
+/// <para>Expected outcome: A press raises <see cref="Pressed"/> with the hex and whether Shift was held. The layer itself ignores the mouse.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed partial class BuildMarkerLayer : Control
+{
+    /// <summary>How far down a marker sits on a hex that a unit or glyph shares, as a share of the hex's width on the screen.</summary>
+    private const float BandShare = 0.24f;
+
+    /// <summary>The font size of a marker, in pixels.</summary>
+    private const int FontSize = 10;
+
+    /// <summary>The markers' buttons, in use first.</summary>
+    private readonly List<Button> _pool = [];
+
+    /// <summary>The markers on show.</summary>
+    private ImmutableArray<BuildMarker> _markers = [];
+
+    /// <summary>The hex of each button in use.</summary>
+    private readonly Dictionary<Button, HexCell> _cells = [];
+
+    /// <summary>Where a hex is on the screen, or null when it is behind the camera.</summary>
+    public Func<HexCell, Vector2?>? ScreenOf { get; set; }
+
+    /// <summary>Whether the text lowers on every hex, as while T is held.</summary>
+    public bool Lowered { get; set; }
+
+    /// <summary>The right edge of the map, where the console begins.</summary>
+    public Func<float>? RightEdge { get; set; }
+
+    /// <summary>Raised when a marker is pressed, with its hex and whether Shift was held.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client applies the click rules of the build selection.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised once for each press.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<HexCell, bool>? Pressed;
+
+    /// <summary>Lays the layer over the whole window and lets the mouse pass.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only the buttons take clicks.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: A full-window layer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Ready()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    /// <summary>Sets the markers to show.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds the button text and edge, and hides the buttons that are no longer needed.</para>
+    /// <para>When to use: When the view, the selection or the zoom changes.</para>
+    /// <para>Expected outcome: One button for each marker, in place at the next frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="markers">The markers.</param>
+    public void SetMarkers(ImmutableArray<BuildMarker> markers)
+    {
+        _markers = markers;
+        _cells.Clear();
+        for (int index = 0; index < markers.Length; index++)
+        {
+            if (index == _pool.Count)
+            {
+                _pool.Add(NewButton());
+            }
+
+            Button button = _pool[index];
+            BuildMarker marker = markers[index];
+            _cells[button] = marker.Cell;
+            button.Text = marker.Text;
+            button.SetTip(marker.Tip);
+            Look(button, marker.Selected);
+        }
+
+        for (int index = markers.Length; index < _pool.Count; index++)
+        {
+            _pool[index].Visible = false;
+        }
+
+        Follow();
+    }
+
+    /// <summary>Tells whether a point is on a marker.</summary>
+    /// <remarks>
+    /// <para>Purpose: A press on a marker must not close the open popup, as <c>isBuildPopupOrEntryTarget</c> allows.</para>
+    /// <para>When to use: By the popup layer before it closes on an outside press.</para>
+    /// <para>Expected outcome: True when a visible marker holds the point.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="point">The point in the window.</param>
+    public bool HoldsPoint(Vector2 point) => _pool.Any(button => button.Visible && button.GetGlobalRect().HasPoint(point));
+
+    /// <summary>Moves the buttons with the camera.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each marker stays on its hex.</para>
+    /// <para>When to use: Called by the engine each frame.</para>
+    /// <para>Expected outcome: Positions are current.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public override void _Process(double delta)
+    {
+        if (!_markers.IsEmpty)
+        {
+            Follow();
+        }
+    }
+
+    /// <summary>Puts each button over its hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Centers the button on the hex, lower when a unit or glyph shares the hex or T is held, and hides it when the hex is behind the camera, under the console or off the window.</para>
+    /// <para>When to use: By <see cref="SetMarkers"/> and each frame.</para>
+    /// <para>Expected outcome: Buttons in place.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void Follow()
+    {
+        if (ScreenOf is null)
+        {
+            return;
+        }
+
+        Vector2 window = Size;
+        float right = RightEdge?.Invoke() ?? window.X;
+        for (int index = 0; index < _markers.Length; index++)
+        {
+            Button button = _pool[index];
+            BuildMarker marker = _markers[index];
+            if (ScreenOf(marker.Cell) is not { } at)
+            {
+                button.Visible = false;
+                continue;
+            }
+
+            if (marker.Crowded || Lowered)
+            {
+                at += new Vector2(0f, BandShare * Span(marker.Cell, at));
+            }
+
+            Vector2 size = button.GetCombinedMinimumSize();
+            button.Size = size;
+            button.Position = at - (size / 2f);
+            button.Visible = at.X > 0f && at.X < right && at.Y > TopBar.BarHeight && at.Y < window.Y;
+        }
+    }
+
+    /// <summary>Estimates how wide a hex is on the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lowered text moves by a share of it.</para>
+    /// <para>When to use: By <see cref="Follow"/> for a crowded hex.</para>
+    /// <para>Expected outcome: The distance to a neighbouring hex's center, or 40 when none shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    /// <param name="at">The hex's center on the screen.</param>
+    private float Span(HexCell cell, Vector2 at)
+    {
+        HexCell neighbour = HexGrid.Disk(cell, 1).First(candidate => candidate != cell);
+        return ScreenOf!(neighbour) is { } other ? at.DistanceTo(other) : 40f;
+    }
+
+    /// <summary>Makes a marker's button.</summary>
+    /// <remarks>
+    /// <para>Purpose: The button takes clicks, has no focus, and carries the press.</para>
+    /// <para>When to use: When the pool needs another.</para>
+    /// <para>Expected outcome: A button added to the layer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private Button NewButton()
+    {
+        var button = new Button { FocusMode = FocusModeEnum.None, MouseFilter = MouseFilterEnum.Stop, Visible = false, Name = "BuildMarker" };
+        button.AddThemeFontSizeOverride("font_size", FontSize);
+        button.AddThemeFontOverride("font", ChromeTheme.Bold);
+        button.Pressed += () => Pressed?.Invoke(_cells[button], global::Godot.Input.IsKeyPressed(global::Godot.Key.Shift));
+        AddChild(button);
+        return button;
+    }
+
+    /// <summary>Gives a button its face.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's teal button, brighter and white-edged while selected.</para>
+    /// <para>When to use: By <see cref="SetMarkers"/>.</para>
+    /// <para>Expected outcome: The button reads as the reference's.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="button">The button.</param>
+    /// <param name="selected">Whether its popup is the open one.</param>
+    private static void Look(Button button, bool selected)
+    {
+        Color face = selected ? new Color("1D8A82") : ChromeTheme.ToColor(ChromeColors.ButtonFace);
+        Color edge = selected ? Colors.White : ChromeTheme.ToColor(ChromeColors.ButtonBorder);
+        foreach (string state in new[] { "normal", "pressed", "focus", "hover" })
+        {
+            Color shown = state == "hover" ? face.Lightened(0.15f) : face;
+            var box = new StyleBoxFlat { BgColor = shown, BorderColor = edge, ContentMarginLeft = 4.5f, ContentMarginRight = 4.5f, ContentMarginTop = 1f, ContentMarginBottom = 1f, ShadowColor = new Color(0f, 0f, 0f, 0.18f), ShadowSize = 2 };
+            box.SetBorderWidthAll(1);
+            box.SetCornerRadiusAll(2);
+            button.AddThemeStyleboxOverride(state, box);
+        }
+
+        button.AddThemeColorOverride("font_color", Colors.White);
+        button.AddThemeColorOverride("font_hover_color", Colors.White);
+        button.AddThemeColorOverride("font_pressed_color", Colors.White);
+    }
+}

@@ -50,6 +50,15 @@ internal sealed partial class PopupLayer : Control
     /// </remarks>
     public bool IsOpen => _popup is not null;
 
+    /// <summary>Says whether a press at a point belongs to the popup's own opener, so it does not close the popup.</summary>
+    /// <remarks>
+    /// <para>Purpose: A press on a build marker must not close the build popup that it toggles, as the reference allows.</para>
+    /// <para>When to use: Set it once when the popups are wired.</para>
+    /// <para>Expected outcome: A press for which it answers true leaves the popup open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<Vector2, bool>? KeepsOpenAt { get; set; }
+
     /// <summary>Makes the layer ignore the mouse.</summary>
     /// <remarks>
     /// <para>Purpose: Only the popup itself takes clicks.</para>
@@ -130,7 +139,7 @@ internal sealed partial class PopupLayer : Control
             case InputEventKey { Pressed: false, Keycode: Key.Shift } when _openedByShift:
                 Close();
                 break;
-            case InputEventMouseButton { Pressed: true } press when _popup is { } popup && !popup.GetGlobalRect().HasPoint(press.Position) && !IsOpeningSpot(press.Position):
+            case InputEventMouseButton { Pressed: true } press when _popup is { } popup && !popup.GetGlobalRect().HasPoint(press.Position) && !IsOpeningSpot(press.Position) && KeepsOpenAt?.Invoke(press.Position) != true:
                 Close();
                 break;
             default:

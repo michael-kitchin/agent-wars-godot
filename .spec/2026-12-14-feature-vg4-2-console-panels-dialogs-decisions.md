@@ -87,3 +87,7 @@
 | Complete the plan | Agent (sonnet) | The callout with tabs is 240 px wide and the tab bar is a shared PopupTabBar | Electron allows 280 px; 240 fits the lists, and the build popup reuses the bar |
 | Complete the plan | Agent (sonnet) | The build queue changes have no move up or move down edit | Electron's single-hex popup has none, and the interface matches Electron |
 | Complete the plan | Agent (sonnet) | BuildQueueMessages is public so the popup shows the host's own no-production sentence | The model reads the sentence the host refuses with instead of copying it |
+| Complete the plan | Agent (sonnet) | Build markers show from half the opening camera distance and replace the production text of their hex | Electron shows them one zoom level past its default, which is a factor of two, and the reference draws no text under a marker |
+| Complete the plan | Agent (sonnet) | A build popup count is sent on Enter or on losing focus, not on each key | Electron's per-key request redraws the popup and drops the focus |
+| Complete the plan | Agent (sonnet) | Shift on a build marker acts as a plain click until the multi-hex popup exists | The selection rules are built and tested, and the multi-hex popup is the next piece |
+| Complete the plan | Agent (sonnet) | The build popup's hex name shows as text without country flags | The caption runs are joined as plain text in a Godot rich text label |

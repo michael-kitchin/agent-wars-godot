@@ -123,6 +123,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.ReadyChosen += OnReadyChosen;
         InterfaceRoot.AddChild(_chrome);
         _chrome.Attach(_map.Input);
+        _chrome.Builds.Attach(_map.ScreenOf, () => (_map.Rig.Pose.Distance, _map.Rig.OpeningDistance));
         _tips = new HexTips(() => _map.Input.PointerHex, () => new OrderAiming(_map.Input.Selection.Units, _map.Input.Aim, _chrome.StrikeTarget), () => (_chrome.PopupOpen, _chrome.Playing), () => _map.Input.LoneCoin);
         if (Tips is not null)
         {
@@ -190,6 +191,11 @@ internal sealed partial class PlayedMatch : Node
 
         ReadUpdates();
         _runner?.Process(delta);
+        if (_chrome is not null)
+        {
+            _chrome.Markers.Lowered = _map!.Inspection.Layers.Held;
+            _map!.Inspection.CoverLabels(_chrome.Builds.Covered);
+        }
     }
 
     /// <summary>Frees the interface, closes the session and frees the pack.</summary>

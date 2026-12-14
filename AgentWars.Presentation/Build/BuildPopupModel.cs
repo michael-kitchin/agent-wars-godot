@@ -4,7 +4,9 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Bonuses;
 using AgentWars.Core.Units;
+using AgentWars.Presentation.Tooltips;
 
 namespace AgentWars.Presentation.Build;
 
@@ -36,6 +38,12 @@ public sealed class BuildPopupModel
 
     /// <summary>The line that names the place, or null.</summary>
     public string? Naming { get; private init; }
+
+    /// <summary>The tier of units the hex produces, "Basic" or "Advanced", or null when the tech bonus is off or the hex makes no units.</summary>
+    public string? TechText { get; private init; }
+
+    /// <summary>The icon of <see cref="TechText"/>.</summary>
+    public TipIcon? TechIcon { get; private init; }
 
     /// <summary>The production line, such as the mark, the points and "/ turn", or "(none)".</summary>
     public string ProductionText { get; private init; } = string.Empty;
@@ -104,11 +112,14 @@ public sealed class BuildPopupModel
             queueText = $"{BuildPopupTexts.Production(QueueMath.TotalCost(rules, queue))} / {shown} {(turns == 1 ? "turn" : "turns")}";
         }
 
+        bool? tech = state.Settings.Bonuses.Tech != BonusLevel.Off && strategic.Infrastructure.UrbanCells > 0 ? strategic.Infrastructure.UrbanCells >= rules.AdvancedMinUrbanCells : null;
         return new BuildPopupModel
         {
             Cell = cell,
             Code = code,
             Naming = naming,
+            TechText = tech is null ? null : tech.Value ? "Advanced" : "Basic",
+            TechIcon = tech is null ? null : tech.Value ? TipIcon.TechAdvanced : TipIcon.TechBasic,
             ProductionText = capacity > 0 ? $"{BuildPopupTexts.Production(capacity)} / turn" : "(none)",
             QueueText = queueText,
             PausedNote = controlled ? PausedNoteOf(map, state, seat, cell, strategic, production, queue) : null,

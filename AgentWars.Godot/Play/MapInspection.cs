@@ -120,6 +120,16 @@ internal sealed class MapInspection
         _overlays.Clear();
     }
 
+    /// <summary>Sets the hexes whose production text a build marker replaces.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference draws no production text under a marker.</para>
+    /// <para>When to use: When the markers change.</para>
+    /// <para>Expected outcome: Those hexes show no production label.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The hexes with a marker.</param>
+    public void CoverLabels(IReadOnlySet<HexCell> cells) => _layer.SetCoveredLabels(cells);
+
     /// <summary>Follows the held key and keeps the layer current.</summary>
     /// <remarks>
     /// <para>Purpose: A change of layers or of board makes the overlays again, and the layer lays itself out for the camera.</para>

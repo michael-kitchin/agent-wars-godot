@@ -81,6 +81,12 @@ internal sealed partial class MatchChrome : Control
     /// <summary>The stack callout's host.</summary>
     private CalloutHost _callouts = null!;
 
+    /// <summary>The build markers over the map.</summary>
+    private readonly BuildMarkerLayer _markers = new() { Name = "BuildMarkers" };
+
+    /// <summary>The build markers and the build popup.</summary>
+    private BuildHost _builds = null!;
+
     /// <summary>The view on screen.</summary>
     private MatchView? _view;
 
@@ -212,11 +218,14 @@ internal sealed partial class MatchChrome : Control
         _chimes = new ChimePlayer(Preferences, IsReplay) { Name = "Chimes" };
         AddChild(_chimes);
         _callouts = new CalloutHost(_popups);
+        _builds = new BuildHost(_popups, _markers, () => _playing, () => _chips.Showing);
+        _markers.RightEdge = ConsoleLeft;
         _panels = new PanelHost(_panel, _console, Context);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
         _chips.RightEdge = ConsoleLeft;
         AddChild(_chips);
+        AddChild(_markers);
         AddChild(_minimap);
         _minimap.Modes = Preferences.MapModes;
         _minimap.MapRight = ConsoleLeft;
@@ -233,6 +242,7 @@ internal sealed partial class MatchChrome : Control
         _settings.ReliefChosen += relief => ReliefChosen?.Invoke(relief);
         _panels.EditChosen += (edit, turn) => EditChosen?.Invoke(edit, turn);
         _callouts.EditChosen += (edit, turn) => EditChosen?.Invoke(edit, turn);
+        _builds.EditChosen += (edit, turn) => EditChosen?.Invoke(edit, turn);
         _panels.OrderCancelled += (unit, isDraft) => OrderCancelled?.Invoke(unit, isDraft);
         _console.Orders.CancelPressed += row => OrderCancelled?.Invoke(row.Unit, row.IsDraft);
         _console.Orders.RowPressed += (unit, shift) => _input?.Select(_input.Selection.PressRow(unit, shift));
@@ -271,6 +281,7 @@ internal sealed partial class MatchChrome : Control
     public override void _Process(double delta)
     {
         _waited += delta;
+        _builds.Tick();
         if (_toast.Visible)
         {
             _toast.Place(ConsoleLeft(), Size);
@@ -335,6 +346,7 @@ internal sealed partial class MatchChrome : Control
         _viewAs = board.IsObserving ? viewer : null;
         _flags = new UnitFlags(_atlas, new UnitBonusTips(map, view));
         _callouts.Use(map, view, board, _flags, _viewer);
+        _builds.Use(map, view, board, _viewer);
         if (IsReplay)
         {
             _playing = true;
@@ -411,6 +423,24 @@ internal sealed partial class MatchChrome : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool Playing => _playing;
+
+    /// <summary>The build markers and the build popup.</summary>
+    /// <remarks>
+    /// <para>Purpose: The game client connects them to the map's camera.</para>
+    /// <para>When to use: Once after the map is built, and each frame for the covered hexes.</para>
+    /// <para>Expected outcome: The host.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal BuildHost Builds => _builds;
+
+    /// <summary>The marker layer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The game client lowers the markers while T is held.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: The layer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal BuildMarkerLayer Markers => _markers;
 
     /// <summary>Tells the chrome that a playback began or ended.</summary>
     /// <remarks>

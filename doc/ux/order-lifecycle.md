@@ -98,7 +98,7 @@ Another human's orders and drafts are never drawn. Un-ready is the only way to c
 ## Known Deviations
 
 - **Boarding orders.** A unit is loaded from the Transport tab of the stack callout, not by a boarding order. The client sends no boarding order.
-- **Build and hire** orders come with the console and panels work (G4.2).
+- **Build queues** are not drafts: each change from the build popup applies at once ([build-popup.md](build-popup.md)). Hire orders come with hiring.
 - **Tactical orders and beats** come with the battle milestone (G5).
 
 ## Open Questions

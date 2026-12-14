@@ -446,10 +446,19 @@ public sealed partial class CameraRig : Node3D
         return new GroundRayStart(origin.X, origin.Y, origin.Z, direction.X, direction.Y, direction.Z);
     }
 
+    /// <summary>The distance of the opening view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The build markers show once the camera is a zoom level closer than the opening view.</para>
+    /// <para>When to use: Each frame that the markers are placed.</para>
+    /// <para>Expected outcome: The opening distance, or the largest number before the map is set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double OpeningDistance => _limits is null ? double.MaxValue : CameraFit.Opening(_limits);
+
     /// <summary>Gives where a world point is on the screen.</summary>
     /// <remarks>
-    /// <para>Purpose: Dice chips follow their hex on the screen.</para>
-    /// <para>When to use: Each frame that a chip shows.</para>
+    /// <para>Purpose: Dice chips and markers follow their hex on the screen.</para>
+    /// <para>When to use: Each frame that a chip or marker shows.</para>
     /// <para>Expected outcome: The viewport position, or null when the point is behind the camera.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

@@ -1,0 +1,335 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Edits;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Views;
+using AgentWars.Godot.Chrome;
+using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Build;
+using AgentWars.Presentation.Orders;
+using AgentWars.Presentation.Selection;
+using AgentWars.Presentation.Tooltips;
+using Godot;
+
+namespace AgentWars.Godot.Play;
+
+/// <summary>Runs the build markers and the build popup.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps the markers current for the view, the selection and the zoom, applies the click rules of <see cref="BuildSelection"/>, opens a <see cref="BuildPopup"/> in the popup layer, and sends each change to the host at once. A new view redraws an open popup in place, and closes it when the seat no longer has the hex or can no longer play.</para>
+/// <para>When to use: The chrome builds one beside its callout host and tells it of each view.</para>
+/// <para>Expected outcome: A click on a marker opens the hex's queue. While playback runs, clicks and edits are ignored, and an open popup stays as it is.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed class BuildHost
+{
+    /// <summary>The layer that holds the open popup.</summary>
+    private readonly PopupLayer _popups;
+
+    /// <summary>The marker buttons.</summary>
+    private readonly BuildMarkerLayer _markers;
+
+    /// <summary>The click rules.</summary>
+    private readonly BuildSelection _selection = new();
+
+    /// <summary>Whether the playback of a turn is running.</summary>
+    private readonly Func<bool> _playing;
+
+    /// <summary>Whether dice chips are on show.</summary>
+    private readonly Func<bool> _chipsShowing;
+
+    /// <summary>The view of the seat's map, with its planned state.</summary>
+    private HexTooltipContext? _context;
+
+    /// <summary>The map.</summary>
+    private GameMap? _map;
+
+    /// <summary>The view.</summary>
+    private MatchView? _view;
+
+    /// <summary>The board.</summary>
+    private MapBoard? _board;
+
+    /// <summary>Where the camera is, as a distance and the distance of the opening view.</summary>
+    private Func<(double Distance, double Opening)>? _camera;
+
+    /// <summary>The hex that the open popup shows.</summary>
+    private HexCell? _shown;
+
+    /// <summary>Where the popup was opened on the screen.</summary>
+    private Vector2 _at;
+
+    /// <summary>Whether this host is replacing its own popup, so a close it causes is not a close by the player.</summary>
+    private bool _replacing;
+
+    /// <summary>The last state of the markers' visibility.</summary>
+    private bool _hidden = true;
+
+    /// <summary>Makes the host.</summary>
+    /// <remarks>
+    /// <para>Purpose: Connects the marker layer, the popup layer and the playback state.</para>
+    /// <para>When to use: Once, when the chrome is built.</para>
+    /// <para>Expected outcome: Presses on markers reach <see cref="Press"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="popups">The popup layer.</param>
+    /// <param name="markers">The marker layer.</param>
+    /// <param name="playing">Whether playback runs.</param>
+    /// <param name="chipsShowing">Whether dice chips show.</param>
+    public BuildHost(PopupLayer popups, BuildMarkerLayer markers, Func<bool> playing, Func<bool> chipsShowing)
+    {
+        _popups = popups;
+        _markers = markers;
+        _playing = playing;
+        _chipsShowing = chipsShowing;
+        _markers.Pressed += Press;
+        _popups.KeepsOpenAt = _markers.HoldsPoint;
+        _popups.Closed += OnClosed;
+    }
+
+    /// <summary>Raised when a change is made in the popup.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host applies the edit at once.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the edit and the turn it was made on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<SeatEdit, int>? EditChosen;
+
+    /// <summary>Tells the host where the camera is and where hexes are on the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Markers show from a zoom, and follow their hexes.</para>
+    /// <para>When to use: Once, after the map is built.</para>
+    /// <para>Expected outcome: The markers can be placed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="screenOf">Where a hex is on the screen.</param>
+    /// <param name="camera">The camera's distance and the opening distance.</param>
+    public void Attach(Func<HexCell, Vector2?> screenOf, Func<(double Distance, double Opening)> camera)
+    {
+        _markers.ScreenOf = screenOf;
+        _camera = camera;
+    }
+
+    /// <summary>Takes a new view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rebuilds the seat's context, drops hexes the seat lost, and draws an open popup again.</para>
+    /// <para>When to use: Each time a view is shown.</para>
+    /// <para>Expected outcome: The markers and the popup match the view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="board">The board read from the view.</param>
+    /// <param name="viewer">The viewing seat, or null for an observer.</param>
+    public void Use(GameMap map, MatchView view, MapBoard board, SeatId? viewer)
+    {
+        _map = map;
+        _view = view;
+        _board = board;
+        _context = new HexTooltipContext(map, PlanningState.From(map, view), viewer, HexCodes.For(map));
+        bool closes = _selection.Prune(cell => BuildMarkers.IsBuildHex(_context, cell));
+        if (closes || view.Phase != MatchPhase.Planning && _shown is not null && !_playing())
+        {
+            CloseOwn();
+        }
+        else if (_shown is { } shown)
+        {
+            ShowOne(shown, _at);
+        }
+
+        Refresh(true);
+    }
+
+    /// <summary>Follows the camera.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows or hides the markers as the zoom changes and as dice chips come and go.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: The markers are current.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Tick() => Refresh(false);
+
+    /// <summary>Closes the popup when it is the build popup.</summary>
+    /// <remarks>
+    /// <para>Purpose: Other popups and the end of planning close it.</para>
+    /// <para>When to use: When something else takes the popup layer.</para>
+    /// <para>Expected outcome: The popup is closed and nothing is selected.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsOpen => _shown is not null;
+
+    /// <summary>Handles a press on a marker.</summary>
+    /// <remarks>
+    /// <para>Purpose: Applies the click rules. A shift press acts as a plain click until the multi-hex popup exists.</para>
+    /// <para>When to use: When a marker is pressed.</para>
+    /// <para>Expected outcome: The popup opens, moves or closes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The marker's hex.</param>
+    /// <param name="shift">Whether Shift was held.</param>
+    private void Press(HexCell cell, bool shift)
+    {
+        if (_context is null || _playing())
+        {
+            return;
+        }
+
+        BuildStep step = _selection.Click(cell, false, _shown is not null, hex => BuildMarkers.IsBuildHex(_context, hex));
+        if (step.Kind == BuildStepKind.Close)
+        {
+            CloseOwn();
+        }
+        else if (step.Anchor is { } anchor)
+        {
+            _at = _markers.ScreenOf?.Invoke(anchor) ?? _at;
+            ShowOne(anchor, _at);
+        }
+
+        Refresh(true);
+    }
+
+    /// <summary>Opens or redraws the single-hex popup.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds the model of the hex and shows it in the popup layer.</para>
+    /// <para>When to use: When a marker opens it and when a new view arrives.</para>
+    /// <para>Expected outcome: The popup shows the hex, or closes when the seat cannot build there.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    /// <param name="at">Where to open it.</param>
+    private void ShowOne(HexCell cell, Vector2 at)
+    {
+        if (_map is null || _context is null || _view is null)
+        {
+            return;
+        }
+
+        string? naming = SelectionPlaceName(cell);
+        BuildPopupModel? model = BuildPopupModel.Create(_map, _context.State, _context.Viewer, cell, _context.Codes.GetValueOrDefault(cell), naming);
+        if (model is null)
+        {
+            CloseOwn();
+            return;
+        }
+
+        var popup = new BuildPopup(model);
+        int turn = _view.TurnNumber;
+        popup.CloseRequested += CloseOwn;
+        popup.AddPressed += () => Send(BuildQueueChange.Add(model), turn);
+        popup.ItemChosen += (row, item) => Send(BuildQueueChange.SetItem(model, row, item), turn);
+        popup.CountEntered += (row, text) => Send(BuildQueueChange.SetCount(model, row, text), turn);
+        popup.RemovePressed += row => Send(BuildQueueChange.Remove(model, row), turn);
+        popup.KeepChanged += on => Send(BuildQueueChange.Keep(model, on), turn);
+        _replacing = true;
+        _popups.Open(popup, at, false);
+        _replacing = false;
+        _shown = cell;
+    }
+
+    /// <summary>Names a hex for the popup's first line.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference shows the hex's name under its code.</para>
+    /// <para>When to use: By <see cref="ShowOne"/>.</para>
+    /// <para>Expected outcome: The place line, or null when the hex has no name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    private string? SelectionPlaceName(HexCell cell) =>
+        _context is null ? null : string.Concat(AgentWars.Presentation.Panels.SelectionPlace.Caption(_context, cell).Select(run => run.Text)) is { Length: > 0 } text ? text : null;
+
+    /// <summary>Sends an edit to the host.</summary>
+    /// <remarks>
+    /// <para>Purpose: A change applies at once, outside the drafts. Playback ignores it.</para>
+    /// <para>When to use: By the popup's events.</para>
+    /// <para>Expected outcome: The edit is raised, or nothing when there is no change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="edit">The edit, or null for no change.</param>
+    /// <param name="turn">The turn of the view.</param>
+    private void Send(SeatEdit? edit, int turn)
+    {
+        if (edit is null || _playing())
+        {
+            return;
+        }
+
+        EditChosen?.Invoke(edit, turn);
+    }
+
+    /// <summary>Closes the popup and clears the selection.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one way that the host closes its own popup.</para>
+    /// <para>When to use: On the close control, a second press on the marker, and a lost hex.</para>
+    /// <para>Expected outcome: The popup layer is empty and the markers show no selection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void CloseOwn()
+    {
+        _selection.Clear();
+        if (_shown is not null)
+        {
+            _shown = null;
+            _popups.Close();
+        }
+
+        Refresh(true);
+    }
+
+    /// <summary>Notes that the popup layer closed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Escape, a press outside and another popup all close the build popup, which clears the selection.</para>
+    /// <para>When to use: When the popup layer raises its closed event.</para>
+    /// <para>Expected outcome: Nothing is selected when the close was not this host's own replacement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void OnClosed()
+    {
+        if (_replacing || _shown is null)
+        {
+            return;
+        }
+
+        _shown = null;
+        _selection.Clear();
+        Refresh(true);
+    }
+
+    /// <summary>Sets the markers from the state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Markers show from the zoom, never while chips show, and carry the selection.</para>
+    /// <para>When to use: By every method that changes what shows.</para>
+    /// <para>Expected outcome: The marker layer and the label cover are current.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="force">Whether to set them even when the visibility did not change.</param>
+    private void Refresh(bool force)
+    {
+        if (_context is null || _board is null || _camera is null)
+        {
+            return;
+        }
+
+        (double distance, double opening) = _camera();
+        bool hidden = !BuildMarkers.ZoomShown(distance, opening) || _chipsShowing();
+        if (!force && hidden == _hidden)
+        {
+            return;
+        }
+
+        _hidden = hidden;
+        ImmutableArray<BuildMarker> markers = BuildMarkers.Of(_context, _board, _selection.Hexes.ToHashSet(), hidden);
+        _markers.SetMarkers(markers);
+        Covered = new HashSet<HexCell>(markers.Select(marker => marker.Cell));
+    }
+
+    /// <summary>The hexes whose production text a marker replaces.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map hides the text under a marker.</para>
+    /// <para>When to use: By the chrome after each refresh.</para>
+    /// <para>Expected outcome: The hexes of the shown markers.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlySet<HexCell> Covered { get; private set; } = new HashSet<HexCell>();
+}

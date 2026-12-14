@@ -34,6 +34,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/map-overlays.md](ux/map-overlays.md) | Order lines, reach outlines and the marks of a resolved turn | **Current.** Built, except what its Known Deviations list |
 | [ux/replay-panel.md](ux/replay-panel.md) | The replay of a recording of the Electron game: its controls, the sight lines, the result and the files that are refused | **Current.** Built, except what its Known Deviations list. The replay of the port's own matches comes with G4.3 |
 | [ux/minimap.md](ux/minimap.md) | The top-down picture with the camera outline, and the map-mode tabs | **Current.** Built, except what its Known Deviations list |
+| [ux/build-popup.md](ux/build-popup.md) | The build markers on the map and the queue of one hex | **Current.** Built, except what its Known Deviations list |
 | [ux/terrain-legend.md](ux/terrain-legend.md) | The key to the map's colors that the minimap's Legend tab opens | **Current.** Built, except what its Known Deviations list |
 | [ux/resolution-playback.md](ux/resolution-playback.md) | The stages and dice of a resolved turn, and what an unseen part shows | **Current.** Built, except what its Known Deviations list |
 | [ux/stack-callout.md](ux/stack-callout.md) | The list of units in a hex, with origin flags | **Current.** Built, except what its Known Deviations list |

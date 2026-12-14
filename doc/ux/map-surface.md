@@ -169,7 +169,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 ### Not Built Yet
 
 - With the short visual pass (G7.4), which the preview requires: the coins' visible, shaded edge and their stem down to the hex ([../ux-specification.md](../ux-specification.md), Map Look), place and city names, the coastline, national and state borders, roads and railways.
-- With the console and panels work (G4.2): the map preview behind the new-game panel, the legend and the build markers. The hex tooltip is built ([hex-tooltips.md](hex-tooltips.md)).
+- With the console and panels work (G4.2): the map preview behind the new-game panel. The legend and the build markers are built ([terrain-legend.md](terrain-legend.md), [build-popup.md](build-popup.md)). The hex tooltip is built ([hex-tooltips.md](hex-tooltips.md)).
 - With the battle milestone (G5): tactical entry markers and the battle map of a match.
 - The terrain hints other than trees.
 

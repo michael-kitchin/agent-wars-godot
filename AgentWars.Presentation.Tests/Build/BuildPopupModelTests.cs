@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Bonuses;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -286,5 +287,24 @@ public sealed class BuildPopupModelTests
         Assert.Null(BuildQueueChange.SetCount(model, 0, "2"));
         Assert.Equal([new QueueEntry(QueueItem.Credits, 1)], BuildQueueChange.Remove(model, 0).Entries);
         Assert.Equal(new KeepBuildingEdit(cell, true), BuildQueueChange.Keep(model, true));
+    }
+
+    /// <summary>The popup names the tier of units a hex makes when the match awards tech.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference shows Basic or Advanced under the name, and nothing when the bonus is off.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Null with the bonus off, and a tier with its icon when it is on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheTechLineNamesTheTierOnlyWhileTheBonusIsOn()
+    {
+        (GameMap map, MatchState state, HexCell cell) = Start();
+        MatchState off = state with { Settings = state.Settings with { Bonuses = MatchBonuses.Default with { Tech = BonusLevel.Off } } };
+        MatchState on = state with { Settings = state.Settings with { Bonuses = MatchBonuses.Default with { Tech = BonusLevel.Low } } };
+        Assert.Null(BuildPopupModel.Create(map, off, new SeatId(1), cell, null, null)!.TechText);
+        BuildPopupModel model = BuildPopupModel.Create(map, on, new SeatId(1), cell, null, null)!;
+        Assert.True(model.TechText is "Basic" or "Advanced");
+        Assert.NotNull(model.TechIcon);
     }
 }
