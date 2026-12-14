@@ -154,6 +154,8 @@ The options:
 - `--map` is a map ID and defaults to `global`, which takes a few seconds to load. The global map takes two to six seats. Each region has its own maximum, from three to six ([doc/multiplayer-v1.md](doc/multiplayer-v1.md), How Many Sides).
 - `--data` names the folder of the map packs, and defaults to `data/generated` beside `AgentWars.slnx`. The loader reads the committed zips, so there is nothing to unpack.
 - `--turns` and `--seed` set the length and the seed.
+- `--ai-models`, `--ai-efforts`, `--ai-sorts` and `--ai-doctrines` give one entry for each AI seat, or one entry for all of them, and `--consult` is `events` (the default) or `every-turn`. A model is an OpenRouter ID such as `openai/gpt-4o`, and `scripted` keeps a scripted commander. Efforts are `default` or a reasoning effort, sorts are `throughput`, `price` or `latency`, and doctrines are `aggressive`, `balanced`, `cautious` or `random`. A seat led by a model gets a random doctrine unless one is given. They work in `local` and `host` mode.
+- The key for the models is read only from the environment variable `AGENT_WARS_OPENROUTER_KEY`, and only when `--ai-models` names a model. A missing or empty key exits with 2 and the usage line, and the key is never logged or saved. With no model option, nothing reads a key or calls a model. Tests play models only against a server on this machine.
 
 The scripted players march infantry toward hexes they do not hold and keep one hex building. They also fire, strike and launch missiles.
 

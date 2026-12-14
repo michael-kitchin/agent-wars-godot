@@ -80,12 +80,13 @@ public static class MatchRunner
     /// <param name="seats">The seat list made from the options.</param>
     /// <param name="map">The map of the match.</param>
     /// <param name="store">Keeps the opening state and each resolved turn.</param>
+    /// <param name="wiring">The model-led seats and the doctrines, or null when every seat is scripted.</param>
     /// <exception cref="ArgumentOutOfRangeException">The options hold a turn count below 1.</exception>
-    internal static HostSession CreateSession(RunnerOptions options, SeatList seats, GameMap map, IMatchStore store)
+    internal static HostSession CreateSession(RunnerOptions options, SeatList seats, GameMap map, IMatchStore store, ModelWiring? wiring = null)
     {
         var pool = new CommanderPool(new ScriptedCommander(ThinkingTime), ConsultationDeadline);
         var random = new SeededRandomSources();
-        return new HostSession(seats, options.Turns, pool, new HostedMatch(map, seats, options.Seed, random), store);
+        return new HostSession(seats, options.Turns, pool, new HostedMatch(map, seats, options.Seed, random, wiring?.Doctrines ?? default), store, wiring?.Led);
     }
 
     /// <summary>Creates the file of a match.</summary>
@@ -160,6 +161,7 @@ public static class MatchRunner
         GameMap map = await PackFolders.LoadAsync(options, options.MapId).ConfigureAwait(false);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         await using MatchDatabase database = await CreateDatabaseAsync(options, map, cancellationToken).ConfigureAwait(false);
-        return await PlayAsync(CreateSession(options, seats, map, database), seats.Seats.Where(seat => seat.Kind == SeatKind.Human), map, stop).ConfigureAwait(false);
+        using ModelWiring wiring = await ModelWiring.CreateAsync(options, seats, cancellationToken).ConfigureAwait(false);
+        return await PlayAsync(CreateSession(options, seats, map, database, wiring), seats.Seats.Where(seat => seat.Kind == SeatKind.Human), map, stop).ConfigureAwait(false);
     }
 }

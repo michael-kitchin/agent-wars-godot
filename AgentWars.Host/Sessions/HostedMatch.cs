@@ -67,9 +67,10 @@ internal sealed class HostedMatch
     /// <param name="seats">The seats, whose kinds and nicknames the match takes.</param>
     /// <param name="seed">The seed of the match.</param>
     /// <param name="random">The random sources.</param>
+    /// <param name="doctrines">The doctrine choice of each seat in seat order, or none for balanced seats.</param>
     /// <exception cref="ArgumentException">The map does not take that many seats.</exception>
-    public HostedMatch(GameMap map, SeatList seats, uint seed, IRandomSources random)
-        : this(map, OpeningState(map, seats, seed, random), random)
+    public HostedMatch(GameMap map, SeatList seats, uint seed, IRandomSources random, ImmutableArray<DoctrineChoice> doctrines = default)
+        : this(map, OpeningState(map, seats, seed, random, doctrines), random)
     {
     }
 
@@ -103,13 +104,14 @@ internal sealed class HostedMatch
     /// <param name="seats">The seats, whose kinds and nicknames the match takes.</param>
     /// <param name="seed">The seed of the match.</param>
     /// <param name="random">The random sources.</param>
+    /// <param name="doctrines">The doctrine choice of each seat in seat order, or empty for balanced seats.</param>
     /// <exception cref="ArgumentException">The map does not take that many seats.</exception>
-    private static MatchState OpeningState(GameMap map, SeatList seats, uint seed, IRandomSources random)
+    private static MatchState OpeningState(GameMap map, SeatList seats, uint seed, IRandomSources random, ImmutableArray<DoctrineChoice> doctrines)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(seats);
         GameLog.Debug("Opening a match on {0} with {1} seats", map.Profile.Id, seats.Seats.Length);
-        var request = new NewMatchRequest(Settings, [.. seats.Seats.Select(seat => new SeatRequest(seat.Kind, Nickname: seat.Nickname))], seed);
+        var request = new NewMatchRequest(Settings, [.. seats.Seats.Select(seat => new SeatRequest(seat.Kind, Doctrine: doctrines.IsDefaultOrEmpty ? DoctrineChoice.Balanced : doctrines[seat.Id.Number - 1], Nickname: seat.Nickname))], seed);
         return MatchSetup.Create(map, request, random);
     }
 

@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\AgentWars.Core.Tests\Support\ScriptedModelServer.cs" Link="Support\ScriptedModelServer.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\AgentWars.Host\AgentWars.Host.csproj" />
   </ItemGroup>
 

@@ -63,7 +63,7 @@ internal static class TurnMemoryWrites
         {
             LossEvents = WithLossEvents(memory.LossEvents, turn, owner, loss),
             TurnNotes = WithNote(memory.TurnNotes, turn, LossSummaryJson.Write(own), LossSummaryJson.Write(others)),
-            NewContacts = contacts.IsEmpty ? default : contacts,
+            NewContacts = contacts,
         };
     }
 
