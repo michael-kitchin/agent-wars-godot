@@ -35,6 +35,9 @@ internal sealed partial class ReplayScreen : Node
     /// <summary>Whether Follow units is on, kept until the program closes and across recordings.</summary>
     private static bool _follow;
 
+    /// <summary>How far the player moved the panel from its home at the bottom left, kept until the program closes and not saved.</summary>
+    private static Vector2 _shift;
+
     /// <summary>The replay panel.</summary>
     private ReplayPanel _panel = null!;
 
@@ -110,6 +113,12 @@ internal sealed partial class ReplayScreen : Node
         _panel.StepForwardPressed += () => _player.GoTo(_player.Position.Index + 1);
         _panel.FastForwardPressed += () => _player.GoTo(_player.Position.StepCount - 1);
         _panel.PlayPressed += _player.TogglePlay;
+        _panel.SliderPressed += _ => _player.SliderPressed();
+        _panel.SliderMoved += _player.SliderMoved;
+        _panel.SliderReleased += _player.SliderReleased;
+        _panel.SliderKeyed += _player.SliderKeyed;
+        _panel.TurnEntered += _player.GoTo;
+        _panel.GripDragged += delta => _shift += delta;
         _panel.FollowToggled += on => _player.Follow = _follow = on;
         _player.Changed += ShowPanel;
         HexCell? look = Options.Look is string text ? HexCell.TryParse(text) : null;
@@ -141,7 +150,7 @@ internal sealed partial class ReplayScreen : Node
     /// <para>Expected outcome: The panel matches the position.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private void ShowPanel() => _panel.Apply(ReplayPanelModel.Of(_player.Position, Opened.Recording.Turns, false));
+    private void ShowPanel() => _panel.Apply(_player.Position, Opened.Recording.Turns);
 
     /// <summary>Moves the player on.</summary>
     /// <remarks>
@@ -156,20 +165,38 @@ internal sealed partial class ReplayScreen : Node
         if (!_closed)
         {
             _player.Process(delta);
+            PlaceCorner();
         }
+    }
+
+    /// <summary>Puts the corner box at its home, moved by the player's shift and kept inside the map's area.</summary>
+    /// <remarks>
+    /// <para>Purpose: The box holds the Close recording button and the panel. Its home is 12 px from the left and the bottom. The shift is clamped each frame with <see cref="PanelShift"/>, so a resize, the console unfolding or the slider's row opening cannot leave it outside.</para>
+    /// <para>When to use: Every frame.</para>
+    /// <para>Expected outcome: The box is inside the area between the top bar, the console and the window's edges.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void PlaceCorner()
+    {
+        Vector2 size = _corner.GetCombinedMinimumSize();
+        Vector2 window = InterfaceRoot.Size;
+        float homeX = Margin;
+        float homeY = window.Y - Margin - size.Y;
+        _shift = new Vector2((float)PanelShift.Clamp(_shift.X, homeX, size.X, 0.0, _chrome.ConsoleLeft()), (float)PanelShift.Clamp(_shift.Y, homeY, size.Y, TopBar.BarHeight, window.Y));
+        _corner.Size = size;
+        _corner.Position = new Vector2(homeX, homeY) + _shift;
     }
 
     /// <summary>Adds the Close recording button at the map's bottom left.</summary>
     /// <remarks>
-    /// <para>Purpose: A corner box 12 px from the left and the bottom, with the replay panel below the button.</para>
+    /// <para>Purpose: A corner box with the replay panel below the button. <see cref="PlaceCorner"/> keeps it 12 px from the left and the bottom unless the player moved it.</para>
     /// <para>When to use: By <see cref="_Ready"/>.</para>
     /// <para>Expected outcome: The box lets every click through except those on its button.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private void AddCorner()
     {
-        _corner = new VBoxContainer { Name = "ReplayCorner", MouseFilter = Control.MouseFilterEnum.Ignore, GrowVertical = Control.GrowDirection.Begin };
-        _corner.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, (int)Margin);
+        _corner = new VBoxContainer { Name = "ReplayCorner", MouseFilter = Control.MouseFilterEnum.Ignore };
         var close = new Button { Name = "CloseRecording", Text = "Close recording", FocusMode = Control.FocusModeEnum.None, SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
         close.Pressed += () => LeaveRequested?.Invoke();
         _corner.AddChild(close);

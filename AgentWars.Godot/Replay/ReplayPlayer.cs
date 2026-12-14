@@ -57,6 +57,15 @@ internal sealed class ReplayPlayer
     /// <summary>Whether Follow units is on.</summary>
     private bool _follow;
 
+    /// <summary>The schedule of the slider's previews.</summary>
+    private readonly SliderPreview _preview = new();
+
+    /// <summary>The step that a released drag chose and that waits for the running preview, or null.</summary>
+    private int? _chosen;
+
+    /// <summary>The time since the player started, in milliseconds, which the preview schedule reads.</summary>
+    private double _nowMs;
+
     /// <summary>Creates a player.</summary>
     /// <remarks>
     /// <para>Purpose: Joins the parts. The first frame is shown with <see cref="ShowFirst"/>.</para>
@@ -141,6 +150,54 @@ internal sealed class ReplayPlayer
         Announce();
     }
 
+    /// <summary>Starts a drag of the slider.</summary>
+    /// <remarks>
+    /// <para>Purpose: The drag previews each turn it passes, at most one start every 250 ms.</para>
+    /// <para>When to use: When the thumb is pressed.</para>
+    /// <para>Expected outcome: The drag is known, with the turn on screen as its origin.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void SliderPressed()
+    {
+        _chosen = null;
+        _preview.Press(_sequence.Position.Index);
+    }
+
+    /// <summary>Moves the thumb of a drag.</summary>
+    /// <remarks>
+    /// <para>Purpose: The latest position is the one the preview schedule heads for.</para>
+    /// <para>When to use: When the thumb moves during a drag.</para>
+    /// <para>Expected outcome: A preview of the step starts when the schedule allows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="step">The step under the thumb.</param>
+    public void SliderMoved(int step) => _preview.Move(step);
+
+    /// <summary>Lets go of the thumb.</summary>
+    /// <remarks>
+    /// <para>Purpose: A press without a move changes nothing. Otherwise the chosen turn is shown after a preview that is still loading, and the one that waits behind it is dropped. That holds also for the turn where the drag began.</para>
+    /// <para>When to use: When the thumb is released.</para>
+    /// <para>Expected outcome: The chosen turn is on screen once the loads are over.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void SliderReleased()
+    {
+        SliderRelease release = _preview.Release();
+        _chosen = release.Step;
+        ShowChosenWhenFree();
+        Announce();
+    }
+
+    /// <summary>Goes to the turn that the slider's keys chose.</summary>
+    /// <remarks>
+    /// <para>Purpose: Arrow keys, Home, End, Page Up and Page Down move the focused slider directly, with no previews.</para>
+    /// <para>When to use: When a key changed the slider's value.</para>
+    /// <para>Expected outcome: The step loads and is shown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="step">The step.</param>
+    public void SliderKeyed(int step) => GoTo(step);
+
     /// <summary>Starts playing, or asks playing to stop after this turn.</summary>
     /// <remarks>
     /// <para>Purpose: The one button is Play, and Pause while playing.</para>
@@ -172,7 +229,18 @@ internal sealed class ReplayPlayer
     /// <param name="delta">The seconds since the last frame.</param>
     public void Process(double delta)
     {
+        _nowMs += delta * 1000.0;
         PollRead();
+        if (_preview.IsDragging && _preview.Next(_nowMs) is { } previewed)
+        {
+            _sequence.Preview(previewed);
+            if (_sequence.WantedStep != previewed)
+            {
+                _preview.Finished();
+            }
+        }
+
+        ShowChosenWhenFree();
         if (_animation is not null && _animated is { } leadingTo && _animation.Advance(delta))
         {
             EndAnimation(leadingTo);
@@ -224,12 +292,45 @@ internal sealed class ReplayPlayer
             }
 
             _sequence.StepFailed(step);
+            FinishPreview();
             return;
         }
 
         ReplayFrame frame = read.Result;
         _ready = (step, frame);
         Handle(_sequence.StepLoaded(step, frame.Script is not null && frame.StartBoard is not null));
+        FinishPreview();
+    }
+
+    /// <summary>Tells the preview schedule that the preview it started has ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: The next preview may start once nothing is wanted any more.</para>
+    /// <para>When to use: After a read finished, with or without success.</para>
+    /// <para>Expected outcome: The schedule is free again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void FinishPreview()
+    {
+        if (_preview.IsRunning && _sequence.WantedStep is null)
+        {
+            _preview.Finished();
+        }
+    }
+
+    /// <summary>Shows the turn that a released drag chose, once no preview is loading.</summary>
+    /// <remarks>
+    /// <para>Purpose: Letting go waits for a preview that is still loading and then shows the chosen turn.</para>
+    /// <para>When to use: After a release and every frame.</para>
+    /// <para>Expected outcome: The chosen step is wanted, or already on screen.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void ShowChosenWhenFree()
+    {
+        if (_chosen is { } chosen && !_preview.IsRunning && _sequence.WantedStep is null)
+        {
+            _chosen = null;
+            _sequence.Preview(chosen);
+        }
     }
 
     /// <summary>Starts a read when the sequence wants a step that is neither loaded nor loading.</summary>

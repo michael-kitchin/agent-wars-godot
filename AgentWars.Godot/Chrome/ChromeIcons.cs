@@ -307,6 +307,40 @@ internal static class ChromeIcons
         return texture;
     }
 
+    /// <summary>The round thumb of a slider.</summary>
+    /// <remarks>
+    /// <para>Purpose: The replay slider's thumb, in the accent color of the reference's style sheet.</para>
+    /// <para>When to use: In the theme of a slider.</para>
+    /// <para>Expected outcome: A filled circle with a soft edge, 16 by 16 pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="lit">Whether the thumb is brighter, for hover and drag.</param>
+    public static ImageTexture Grabber(bool lit)
+    {
+        string name = lit ? "grabber-lit" : "grabber";
+        if (Made.TryGetValue(name, out ImageTexture? known))
+        {
+            return known;
+        }
+
+        const int side = 16;
+        Color color = ChromeTheme.ToColor(ChromeColors.Accent);
+        color = lit ? color.Lerp(Colors.White, 0.35f) : color;
+        Image image = Image.CreateEmpty(side, side, false, Image.Format.Rgba8);
+        for (int y = 0; y < side; y++)
+        {
+            for (int x = 0; x < side; x++)
+            {
+                float distance = MathF.Sqrt(MathF.Pow(x + 0.5f - (side / 2f), 2f) + MathF.Pow(y + 0.5f - (side / 2f), 2f));
+                image.SetPixel(x, y, color with { A = Math.Clamp(7.5f - distance, 0f, 1f) });
+            }
+        }
+
+        var texture = ImageTexture.CreateFromImage(image);
+        Made[name] = texture;
+        return texture;
+    }
+
     /// <summary>Makes an icon, or returns the one made earlier.</summary>
     /// <remarks>
     /// <para>Purpose: Draws the reference's own icon paths with its line style: 1.5 wide, round caps and joins, in a 16 by 16 view box.</para>

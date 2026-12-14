@@ -337,13 +337,15 @@ public sealed partial class CameraRig : Node3D
             pose = pose.WithDistance(pose.Distance, _limits).ClampedTo(_limits);
         }
 
-        double turn = (Input.IsKeyPressed(Key.E) ? 1.0 : 0.0) - (Input.IsKeyPressed(Key.Q) ? 1.0 : 0.0);
+        Control? focus = GetViewport().GuiGetFocusOwner();
+        bool typing = focus is LineEdit or TextEdit;
+        double turn = typing ? 0.0 : (Input.IsKeyPressed(Key.E) ? 1.0 : 0.0) - (Input.IsKeyPressed(Key.Q) ? 1.0 : 0.0);
         if (turn != 0.0)
         {
             pose = pose.Rotated(turn * TurnSpeed * delta);
         }
 
-        pose = GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit ? pose : KeyPan.Step(pose, _limits, delta);
+        pose = typing ? pose : KeyPan.Step(pose, _limits, delta, focus is not global::Godot.Range);
         if (pose != Pose || Math.Abs(previous - _aspect) > 1e-9)
         {
             Apply(pose);

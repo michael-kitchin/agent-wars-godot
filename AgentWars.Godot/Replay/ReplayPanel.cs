@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Replay;
@@ -10,10 +11,10 @@ namespace AgentWars.Godot.Replay;
 /// <remarks>
 /// <para>Purpose: Copies the Electron build's panel: a 50 px bar with the expand button, Follow units, the label, and the buttons Rewind, Step back, Step forward, Play or Pause, and Fast forward. It holds no rule: every name, tip and enabled state comes from a <see cref="ReplayPanelModel"/>.</para>
 /// <para>When to use: The replay screen adds one beside the Close recording button and calls <see cref="Apply"/> after each change of the position.</para>
-/// <para>Expected outcome: A panel that is 440 px wide, or as wide as the map allows, and raises an event for each press.</para>
+/// <para>Expected outcome: A panel that is 440 px wide, or as wide as the map allows, with the slider's row above the bar when it is open, and a grip at its top right corner. It raises an event for each press.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed partial class ReplayPanel : PanelContainer
+internal sealed partial class ReplayPanel : Container
 {
     /// <summary>The panel's width in pixels, as in the reference's style sheet.</summary>
     private const float Width = 440f;
@@ -27,11 +28,26 @@ internal sealed partial class ReplayPanel : PanelContainer
     /// <summary>The side of a bar button.</summary>
     private const float ButtonSide = 28f;
 
+    /// <summary>The time that the slider's row takes to open, as in the selection panel.</summary>
+    private const double SlideSeconds = 0.15;
+
     /// <summary>The gap between the parts of the bar.</summary>
     private const int Gap = 10;
 
     /// <summary>The Follow units toggle.</summary>
     private readonly Button _follow;
+
+    /// <summary>The slider's row.</summary>
+    private readonly ReplaySeekRow _seek = new();
+
+    /// <summary>Clips the slider's row while it slides.</summary>
+    private readonly Control _seekClip = new() { Name = "ReplaySeekClip", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
+
+    /// <summary>The grip at the top right corner.</summary>
+    private readonly ReplayGrip _grip = new();
+
+    /// <summary>The panel's box.</summary>
+    private readonly StyleBoxFlat _box = PanelBox();
 
     /// <summary>The label of the shown turn.</summary>
     private readonly Label _label = new() { Name = "ReplayLabel", ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter, CustomMinimumSize = new Vector2(0f, 0f), MouseFilter = MouseFilterEnum.Ignore };
@@ -53,6 +69,18 @@ internal sealed partial class ReplayPanel : PanelContainer
 
     /// <summary>The Fast forward button.</summary>
     private readonly Button _fastForward;
+
+    /// <summary>Whether the slider's row is open.</summary>
+    private bool _expanded;
+
+    /// <summary>The slide of the slider's row, or null.</summary>
+    private Tween? _slide;
+
+    /// <summary>The position that was last applied.</summary>
+    private ReplayPosition _position;
+
+    /// <summary>The recorded turn numbers.</summary>
+    private ImmutableArray<int> _turns = [];
 
     /// <summary>The buttons of the bar that can lose focus when they become disabled, in the order that focus moves on.</summary>
     private readonly Button[] _focusOrder;
@@ -87,13 +115,11 @@ internal sealed partial class ReplayPanel : PanelContainer
         _forward.Pressed += () => StepForwardPressed?.Invoke();
         _play.Pressed += () => PlayPressed?.Invoke();
         _fastForward.Pressed += () => FastForwardPressed?.Invoke();
-        _expand.Pressed += () => ExpandPressed?.Invoke();
         _follow.AddThemeStyleboxOverride("pressed", FollowOnBox());
         _follow.AddThemeStyleboxOverride("hover_pressed", FollowOnBox());
         _follow.AddThemeColorOverride("icon_pressed_color", Colors.White);
         _follow.AddThemeColorOverride("icon_hover_pressed_color", Colors.White);
 
-        AddThemeStyleboxOverride("panel", PanelBox());
         ClipContents = true;
         SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         CustomMinimumSize = new Vector2(Width, 0f);
@@ -108,10 +134,24 @@ internal sealed partial class ReplayPanel : PanelContainer
         }
 
         bar.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 0f), MouseFilter = MouseFilterEnum.Ignore });
+        _seek.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
+        _seek.Visible = false;
+        _seekClip.CustomMinimumSize = new Vector2(0f, 0f);
+        _seekClip.AddChild(_seek);
         Content = new VBoxContainer { Name = "ReplayRows", MouseFilter = MouseFilterEnum.Ignore };
         Content.AddThemeConstantOverride("separation", 0);
+        Content.AddChild(_seekClip);
         Content.AddChild(bar);
         AddChild(Content);
+        AddChild(_grip);
+        _grip.Dragged += delta => GripDragged?.Invoke(delta);
+        _expand.Disabled = false;
+        _expand.Pressed += Toggle;
+        _seek.Pressed += step => SliderPressed?.Invoke(step);
+        _seek.Moved += step => SliderMoved?.Invoke(step);
+        _seek.Released += () => SliderReleased?.Invoke();
+        _seek.Keyed += step => SliderKeyed?.Invoke(step);
+        _seek.TurnEntered += step => TurnEntered?.Invoke(step);
     }
 
     /// <summary>The column that holds the rows of the panel, with the bar as its last row.</summary>
@@ -132,8 +172,23 @@ internal sealed partial class ReplayPanel : PanelContainer
     /// <summary>Raised when Play or Pause is pressed.</summary>
     public event Action? PlayPressed;
 
-    /// <summary>Raised when the expand button is pressed.</summary>
-    public event Action? ExpandPressed;
+    /// <summary>Raised when the thumb is pressed, with the step under it.</summary>
+    public event Action<int>? SliderPressed;
+
+    /// <summary>Raised when the thumb moves during a drag.</summary>
+    public event Action<int>? SliderMoved;
+
+    /// <summary>Raised when the thumb is let go.</summary>
+    public event Action? SliderReleased;
+
+    /// <summary>Raised when a key moves the slider.</summary>
+    public event Action<int>? SliderKeyed;
+
+    /// <summary>Raised when a valid turn was entered in the field.</summary>
+    public event Action<int>? TurnEntered;
+
+    /// <summary>Raised with the pointer's movement while the grip is dragged.</summary>
+    public event Action<Vector2>? GripDragged;
 
     /// <summary>Raised when Follow units is switched, with its new state.</summary>
     public event Action<bool>? FollowToggled;
@@ -145,8 +200,11 @@ internal sealed partial class ReplayPanel : PanelContainer
         set => _follow.SetPressedNoSignal(value);
     }
 
-    /// <summary>The expand button, which the slider's row uses.</summary>
-    public Button Expand => _expand;
+    /// <summary>Whether the slider's row is open or opening.</summary>
+    public bool IsExpanded => _expanded;
+
+    /// <summary>The slider's row, for keys and tests.</summary>
+    public ReplaySeekRow Seek => _seek;
 
     /// <summary>Keeps the panel as wide as the map allows.</summary>
     /// <remarks>
@@ -172,9 +230,13 @@ internal sealed partial class ReplayPanel : PanelContainer
     /// <para>Expected outcome: The bar matches the model.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="model">The model.</param>
-    public void Apply(ReplayPanelModel model)
+    /// <param name="position">The position.</param>
+    /// <param name="turns">The recorded turn numbers.</param>
+    public void Apply(ReplayPosition position, ImmutableArray<int> turns)
     {
+        _position = position;
+        _turns = turns;
+        ReplayPanelModel model = ReplayPanelModel.Of(position, turns, _expanded);
         Control? focused = GetViewport()?.GuiGetFocusOwner();
         _label.Text = model.Label;
         _label.TooltipText = model.Label;
@@ -186,12 +248,14 @@ internal sealed partial class ReplayPanel : PanelContainer
         _play.Icon = model.ShowsPause ? ChromeIcons.Pause : ChromeIcons.Play;
         _play.TooltipText = model.PlayTip;
         _expand.TooltipText = model.ExpandTip;
+        _expand.Icon = _expanded ? ChromeIcons.ChevronDown : ChromeIcons.ChevronUp;
+        _seek.Apply(model, turns);
         KeepFocus(focused);
     }
 
     /// <summary>Moves the focus off a button that is now disabled.</summary>
     /// <remarks>
-    /// <para>Purpose: As <c>keepFocusInPanel</c> does in the reference: the first enabled button of the bar, or else the expand control. Nothing moves otherwise, so a redraw never takes focus from elsewhere.</para>
+    /// <para>Purpose: As <c>keepFocusInPanel</c> does in the reference: the slider when the row is open and enabled, else the first enabled button of the bar, else the expand control. Nothing moves otherwise, so a redraw never takes focus from elsewhere.</para>
     /// <para>When to use: At the end of <see cref="Apply"/>.</para>
     /// <para>Expected outcome: Focus is on an enabled control of the panel when it was on a button that is now disabled.</para>
     /// <para>Exceptions: None.</para>
@@ -204,11 +268,66 @@ internal sealed partial class ReplayPanel : PanelContainer
             return;
         }
 
+        if (_expanded && _seek.Slider.Editable)
+        {
+            _seek.Slider.GrabFocus();
+            return;
+        }
+
         foreach (Button candidate in ((Button[])[.. _focusOrder, _expand]).Where(button => !button.Disabled))
         {
             candidate.GrabFocus();
             return;
         }
+    }
+
+    /// <summary>Lays out the content and the grip.</summary>
+    /// <remarks>
+    /// <para>Purpose: The content fills the panel inside its border, and the grip sits over the top right corner.</para>
+    /// <para>When to use: Called by the engine when the panel's children must be placed.</para>
+    /// <para>Expected outcome: Both children are placed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="what">The notification.</param>
+    public override void _Notification(int what)
+    {
+        if (what == NotificationSortChildren)
+        {
+            FitChildInRect(Content, new Rect2(new Vector2(1f, 1f), Size - new Vector2(2f, 2f)));
+            FitChildInRect(_grip, new Rect2(new Vector2(Size.X - ReplayGrip.Side - 1f, 1f), new Vector2(ReplayGrip.Side, ReplayGrip.Side)));
+        }
+        else if (what == NotificationDraw)
+        {
+            DrawStyleBox(_box, new Rect2(Vector2.Zero, Size));
+        }
+    }
+
+    /// <summary>Gives the size that the content needs.</summary>
+    /// <remarks>
+    /// <para>Purpose: The panel is as tall as its rows and as wide as the width that was asked for.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: The content's minimum size plus the border.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override Vector2 _GetMinimumSize() => Content.GetCombinedMinimumSize() + new Vector2(2f, 2f);
+
+    /// <summary>Opens or closes the slider's row with a slide.</summary>
+    /// <remarks>
+    /// <para>Purpose: The expand button slides the row open upward over 150 ms, the time of the selection panel, and turns its arrow. A press during the slide sends it back from where it is.</para>
+    /// <para>When to use: When the expand button is pressed.</para>
+    /// <para>Expected outcome: The row's height tweens to open or shut.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void Toggle()
+    {
+        _expanded = !_expanded;
+        _seek.Visible = true;
+        _slide?.Kill();
+        _slide = CreateTween();
+        float target = _expanded ? _seek.GetCombinedMinimumSize().Y : 0f;
+        _slide.TweenMethod(Callable.From<float>(height => _seekClip.CustomMinimumSize = new Vector2(0f, height)), _seekClip.CustomMinimumSize.Y, target, SlideSeconds);
+        _slide.TweenCallback(Callable.From(() => _seek.Visible = _expanded));
+        Apply(_position, _turns);
     }
 
     /// <summary>Makes the panel's box.</summary>
@@ -294,7 +413,7 @@ internal sealed partial class ReplayPanel : PanelContainer
     /// </remarks>
     private static Button ExpandButton()
     {
-        var button = new Button { Name = "ReplayExpand", Icon = ChromeIcons.ChevronUp, CustomMinimumSize = new Vector2(32f, 0f), SizeFlagsVertical = SizeFlags.Fill, IconAlignment = HorizontalAlignment.Center, ExpandIcon = false, FocusMode = FocusModeEnum.All, Disabled = true };
+        var button = new Button { Name = "ReplayExpand", Icon = ChromeIcons.ChevronUp, CustomMinimumSize = new Vector2(32f, 0f), SizeFlagsVertical = SizeFlags.Fill, IconAlignment = HorizontalAlignment.Center, ExpandIcon = false, FocusMode = FocusModeEnum.All };
         var flat = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider) };
         flat.SetBorderWidth(Side.Right, 1);
         flat.SetContentMarginAll(0f);
