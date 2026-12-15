@@ -34,6 +34,22 @@ public static partial class ShippedPackages
     [GeneratedRegex(@"Godot\.NET\.Sdk/(?<version>[^\s""]+)")]
     private static partial Regex GodotSdk();
 
+    private static string ClientProjectFile(string root) => Path.Combine(root, "AgentWars.Godot", "AgentWars.Godot.csproj");
+
+    /// <summary>Reads the Godot SDK version of the client project.</summary>
+    /// <remarks>
+    /// <para>Purpose: One reading of the version for the package list and for the check of the vendored engine notices.</para>
+    /// <para>When to use: From <see cref="Find"/> and from the vendored notices check.</para>
+    /// <para>Expected outcome: A version such as <c>4.7.2</c>.</para>
+    /// </remarks>
+    /// <exception cref="InvalidDataException">The client's project file names no Godot SDK version.</exception>
+    public static string GodotSdkVersion()
+    {
+        string clientFile = ClientProjectFile(RepositoryFiles.Root());
+        Match sdk = GodotSdk().Match(File.ReadAllText(clientFile));
+        return sdk.Success ? sdk.Groups["version"].Value : throw new InvalidDataException($"{clientFile} names no Godot.NET.Sdk version.");
+    }
+
     /// <summary>Lists the shipped packages of the repository.</summary>
     /// <remarks>
     /// <para>Purpose: The input of the notices check.</para>
@@ -60,15 +76,8 @@ public static partial class ShippedPackages
             }
         }
 
-        string clientFile = Path.Combine(root, "AgentWars.Godot", "AgentWars.Godot.csproj");
-        string clientText = File.ReadAllText(clientFile);
-        Match sdk = GodotSdk().Match(clientText);
-        if (!sdk.Success)
-        {
-            throw new InvalidDataException($"{clientFile} names no Godot.NET.Sdk version.");
-        }
-
-        packages.Add(("GodotSharp", sdk.Groups["version"].Value));
+        string clientText = File.ReadAllText(ClientProjectFile(root));
+        packages.Add(("GodotSharp", GodotSdkVersion()));
         foreach (XElement reference in XDocument.Parse(clientText).Descendants("PackageReference"))
         {
             packages.Add((reference.Attribute("Include")?.Value ?? string.Empty, reference.Attribute("Version")?.Value ?? string.Empty));

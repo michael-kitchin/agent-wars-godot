@@ -599,6 +599,6 @@ PostGIS is GPL-2.0-or-later. https://postgis.net/ The terrain pipeline README re
 
 The terrain pipeline README also names a PostgreSQL extension called h3. That extension is not the Python package h3 and not h3-js. This repository does not name the extension's distribution. It is not included in the application.
 
-## Still Required in a Release
+## The Engine's and the Runtime's Own Notices
 
-A release must also carry the engine's own `COPYRIGHT.txt` for the exact version used, which lists the components bundled in the engine under their own terms, and the .NET runtime's third-party notices. [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md) says what a release must carry.
+Every export carries the folder `licenses/`. It holds the engine's own `COPYRIGHT.txt` and `LICENSE.txt` for the exact Godot version used, which list the components bundled in the engine under their own terms, and the .NET runtime's `THIRD-PARTY-NOTICES.TXT` and `LICENSE.TXT` for the exact runtime version shipped. [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md) says what a release must carry.

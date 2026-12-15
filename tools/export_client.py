@@ -7,6 +7,7 @@ Run it as ``python -m tools.export_client``. It needs ``GODOT_PATH`` and the
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -64,6 +65,11 @@ NOTICE_FILES: Final[tuple[str, ...]] = (
     "THIRD-PARTY-NOTICES.md",
     "AgentWars.Godot/Assets/Fonts/OFL.txt",
 )
+# The folder of vendored engine and runtime notices, relative to the repository root, copied whole into every export.
+LICENSES_DIR_NAME: Final[str] = "licenses"
+RUNTIME_NOTICES_PREFIX: Final[str] = "dotnet-runtime-"
+CLIENT_RUNTIME_CONFIG_NAME: Final[str] = "AgentWars.Godot.runtimeconfig.json"
+RUNTIME_FRAMEWORK_NAME: Final[str] = "Microsoft.NETCore.App"
 GLOBAL_ROAD_RAIL_FILE: Final[str] = "terrain_res4_road_rail_vectors.json.zip"
 REGION_ROAD_RAIL_FILE: Final[str] = "terrain_res_t_road_rail_vectors.json.zip"
 
@@ -158,11 +164,52 @@ def copy_notices(output: Path, root: Path = REPO_ROOT) -> None:
     When to use:
         After a good export, before the program is started.
     What to expect:
-        Each file of ``NOTICE_FILES`` next to the program, under its own name. ``FileNotFoundError`` when one is missing.
+        Each file of ``NOTICE_FILES`` next to the program, under its own name, and the whole ``licenses`` folder
+        of the engine's and the runtime's notices, subfolders kept. ``FileNotFoundError`` when one is missing.
     """
     output.mkdir(parents=True, exist_ok=True)
     for relative in NOTICE_FILES:
         shutil.copy2(root / relative, output / Path(relative).name)
+    licenses = root / LICENSES_DIR_NAME
+    if not licenses.is_dir():
+        raise FileNotFoundError(f"The folder {licenses} is missing.")
+    shutil.copytree(licenses, output / LICENSES_DIR_NAME, dirs_exist_ok=True)
+
+
+def find_notice_problems(output: Path, root: Path = REPO_ROOT) -> list[str]:
+    """
+    Why this exists:
+        The runtime that an export ships depends on the build machine's SDK, so only the export can say which
+        runtime's notices it needs. A stale copy in ``licenses`` must fail the export.
+    When to use:
+        After a good export, once ``copy_notices`` has run.
+    What to expect:
+        A list of reasons, empty when ``licenses`` holds exactly one ``dotnet-runtime-<version>`` folder for the
+        version in the client's runtime configuration and that configuration includes no other framework.
+    """
+    configs = sorted(output.glob(f"data_*/{CLIENT_RUNTIME_CONFIG_NAME}"))
+    if len(configs) != 1:
+        return [f"The export holds {len(configs)} copies of {CLIENT_RUNTIME_CONFIG_NAME}, not one."]
+    try:
+        frameworks = json.loads(configs[0].read_text(encoding="utf-8"))["runtimeOptions"]["includedFrameworks"]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return [f"{CLIENT_RUNTIME_CONFIG_NAME} could not be read: {type(error).__name__}."]
+    problems = [
+        f"The export ships the framework {framework.get('name')}, whose notices licenses/ does not hold."
+        for framework in frameworks
+        if framework.get("name") != RUNTIME_FRAMEWORK_NAME
+    ]
+    versions = [framework.get("version") for framework in frameworks if framework.get("name") == RUNTIME_FRAMEWORK_NAME]
+    if len(versions) != 1:
+        return [*problems, f"{CLIENT_RUNTIME_CONFIG_NAME} names {len(versions)} versions of {RUNTIME_FRAMEWORK_NAME}."]
+    folders = sorted(path.name for path in (root / LICENSES_DIR_NAME).glob(f"{RUNTIME_NOTICES_PREFIX}*") if path.is_dir())
+    expected = f"{RUNTIME_NOTICES_PREFIX}{versions[0]}"
+    if folders != [expected]:
+        problems.append(
+            f"The export ships the .NET runtime {versions[0]}, but licenses/ holds {folders or 'no runtime notices'}. "
+            f"Update licenses/{expected} from the files of that version's runtime pack."
+        )
+    return problems
 
 
 def parse_maps(text: str) -> list[str]:
@@ -323,6 +370,8 @@ def main() -> int:
     if not problems:
         copy_map_data(maps, output)
         copy_notices(output)
+        problems = find_notice_problems(output)
+    if not problems:
         problems = start_exported_program(output)
     if not problems and maps:
         problems = take_picture(output, maps[0])

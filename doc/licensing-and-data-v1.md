@@ -68,8 +68,8 @@ pocketken.H3 depends on NetTopologySuite (BSD-3-Clause), so NetTopologySuite shi
 
 ## What a Release Must Carry
 
-- **Godot's license and its bundled third-party notices.** Godot ships components such as FreeType and mbedTLS under their own terms. The engine's `COPYRIGHT.txt` lists them for the exact version used.
-- **The .NET runtime notices.** A C# export ships parts of the .NET runtime, which has its own third-party notices file.
+- **Godot's license and its bundled third-party notices.** Godot ships components such as FreeType and mbedTLS under their own terms. The engine's `COPYRIGHT.txt` lists them for the exact version used. The repository vendors it, with `LICENSE.txt`, under `licenses/`, and every export carries the folder.
+- **The .NET runtime notices.** A C# export ships parts of the .NET runtime, which has its own third-party notices file. `licenses/` holds it and the runtime's license, copied from the runtime pack that the export ships.
 - **Every NuGet package that ships,** with its license text and copyright line.
 - **Every dataset above,** with its credit, citation and terms.
 - **Fonts,** with the OFL text.
@@ -88,9 +88,10 @@ The golden files are used only by tests. Those in `reference/h3/` are output of 
 
 ## Checks
 
-The notices check is built. The release check is not.
+The notices check and the checks of the vendored notices are built. The release check is not.
 
 - **Notices check.** **Built:** `dotnet test AgentWars.Guardrails.Tests`. It reads `obj/project.assets.json` of the core, host and presentation projects (indirect packages included) and the client's Godot SDK version, and requires a section in `THIRD-PARTY-NOTICES.md` for each shipped package, with its version and the word `Copyright`. It also requires the fixed credits of the datasets and the data-generation tools. It replaces the reference's npm-based `notices:check`, which cannot find a new dataset on its own either: datasets get fixed entries in the test. Build first, so that the assets files exist. A vendored file or a new dataset needs a new entry in the test, because it cannot be found by itself.
+- **Vendored notices check.** **Built:** the same project's `VendoredNoticesTests`. `licenses/` must hold one `godot-<version>` folder for the client's Godot SDK version and one `dotnet-runtime-<version>` folder whose major and minor version match the client's target framework, each with its two files filled. The runtime's patch version depends on the build machine's SDK, so `tools/export_client.py` checks it against the export's own runtime configuration and fails the export when `licenses/` is for another version.
 - **Release check.** Before each release, the preview included, confirm that the export folder holds Godot's notices and the .NET notices for the exact versions shipped.
 
 ---
