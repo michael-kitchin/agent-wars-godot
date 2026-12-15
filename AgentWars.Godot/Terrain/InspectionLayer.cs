@@ -44,6 +44,9 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
     /// <summary>The font size that the labels are made at, in pixels. They are scaled to their size on the screen.</summary>
     private const int FontPx = 24;
 
+    /// <summary>The white edge of a label, in font pixels. The reference strokes its labels 1.25 px wide on a 10 to 11 px font, so its edge outside the glyph is about a twentieth of the text's height, and a thicker edge washes the black fill out to grey on snow.</summary>
+    private const int OutlineFontPx = 2;
+
     /// <summary>The most nodes of each kind in the pool.</summary>
     private const int PoolLimit = 600;
 
@@ -277,7 +280,7 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
             var made = new Label3D
             {
                 FontSize = FontPx,
-                OutlineSize = 4,
+                OutlineSize = OutlineFontPx,
                 Modulate = Colors.Black,
                 OutlineModulate = Colors.White,
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
