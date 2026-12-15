@@ -17,6 +17,7 @@ using AgentWars.Core.Talk;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
+using AgentWars.Host.Runner;
 
 namespace AgentWars.Host.Sessions;
 
@@ -29,17 +30,14 @@ namespace AgentWars.Host.Sessions;
 /// </remarks>
 internal sealed class HostedMatch
 {
-    /// <summary>The settings every hosted match has.</summary>
+    /// <summary>The settings a hosted match has when no opening names others.</summary>
     /// <remarks>
-    /// <para>Purpose: The session takes no settings, so every match is Default size, has fog of war and ends when one side is left or the host's turn limit passes.</para>
+    /// <para>Purpose: A start that chooses no settings gets these, so every such match is Default size, has fog of war and ends when one side is left or the host's turn limit passes.</para>
     /// <para>When to use: When the opening state is built.</para>
     /// <para>Expected outcome: Medium size (the reference's Default, which doubles the Small caps), last side standing, fog on, and every bonus low from January.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly MatchSettings Settings = new(GameSize.Medium, new VictorySettings(VictoryRule.LastSideStanding, null), true)
-    {
-        Bonuses = MatchBonuses.Default,
-    };
+    private static readonly MatchSettings Settings = MatchOpening.DefaultSettings;
 
     /// <summary>The match's map.</summary>
     /// <remarks>
@@ -101,8 +99,25 @@ internal sealed class HostedMatch
     /// <param name="seed">The seed of the match.</param>
     /// <param name="random">The random sources of the match.</param>
     internal HostedMatch(GameMap map, ImmutableArray<SeatRequest> requests, uint seed, IRandomSources random)
-        : this(map, OpeningState(map, requests, seed, random), random)
+        : this(map, OpeningState(map, new MatchOpening(requests, Settings, seed), random), random)
     {
+    }
+
+    /// <summary>Opens a match from a checked opening.</summary>
+    /// <remarks>
+    /// <para>Purpose: The seats, settings and seed arrive as one value, and the settings are checked before anything is created.</para>
+    /// <para>When to use: By the local match, and by tests that choose settings.</para>
+    /// <para>Expected outcome: A match whose state and views carry those settings. With the default settings the opening is the one the other constructors make.</para>
+    /// <para>Exceptions: <see cref="ArgumentException"/> for a setting that is not offered, naming the option and not its value.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="opening">The seats, settings and seed.</param>
+    /// <param name="random">The random sources.</param>
+    /// <returns>The match.</returns>
+    internal static HostedMatch Create(GameMap map, MatchOpening opening, IRandomSources random)
+    {
+        ArgumentNullException.ThrowIfNull(opening);
+        return new HostedMatch(map, OpeningState(map, opening.Checked(), random), random);
     }
 
     /// <summary>Continues a match from a state that is already set up.</summary>
@@ -154,11 +169,24 @@ internal sealed class HostedMatch
     /// <param name="requests">What each seat asks for.</param>
     /// <param name="seed">The seed of the match.</param>
     /// <param name="random">The random sources of the match.</param>
-    private static MatchState OpeningState(GameMap map, ImmutableArray<SeatRequest> requests, uint seed, IRandomSources random)
+    private static MatchState OpeningState(GameMap map, ImmutableArray<SeatRequest> requests, uint seed, IRandomSources random) =>
+        OpeningState(map, new MatchOpening(requests, Settings, seed), random);
+
+    /// <summary>Makes the opening state of a match from an opening.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that builds the request, whatever the settings.</para>
+    /// <para>When to use: By the constructors and by <see cref="Create"/>.</para>
+    /// <para>Expected outcome: The opening state, with the random numbers drawn in the reference's order.</para>
+    /// <para>Exceptions: Whatever <see cref="MatchSetup.Create"/> raises for a request it refuses.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="opening">The seats, settings and seed.</param>
+    /// <param name="random">The random sources of the match.</param>
+    private static MatchState OpeningState(GameMap map, MatchOpening opening, IRandomSources random)
     {
         ArgumentNullException.ThrowIfNull(map);
-        GameLog.Debug("Opening a match on {0} with {1} seats", map.Profile.Id, requests.Length);
-        return MatchSetup.Create(map, new NewMatchRequest(Settings, requests, seed), random);
+        GameLog.Debug("Opening a match on {0} with {1} seats", map.Profile.Id, opening.Seats.Length);
+        return MatchSetup.Create(map, new NewMatchRequest(opening.Settings, opening.Seats, opening.Seed), random);
     }
 
     /// <summary>The orders of this turn's consultations.</summary>

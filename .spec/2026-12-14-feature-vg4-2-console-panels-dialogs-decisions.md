@@ -123,3 +123,5 @@
 | Complete the plan | Agent (sonnet) | The preview is freed whenever the new-game screen hides, and over a running match there is none | Two terrains need too much memory |
 | Complete the plan | Agent (sonnet) | Start hands the preview's map to the match and makes the terrain images again | A scene spends its images, and the surface, the map and the pack can be kept |
 | Complete the plan | Agent (sonnet) | The preview has no weather icons, no T key and no camera shift for the panel | Weather needs the month's control from the Forces section, and the rest is polish that the first pass leaves out |
+| Complete the plan | Agent (sonnet) | A chosen size is tested through the caps, because the opening units are the same on every size | The rules give each seat five or six opening units whatever the size, and the size scales only the caps |
+| Complete the plan | Agent (sonnet) | MatchOpening refuses a turn limit that ForRequest would change | A request cannot store a limit that is not offered, and the message names the option and not its value |

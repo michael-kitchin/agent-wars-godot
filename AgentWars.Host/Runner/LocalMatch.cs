@@ -4,6 +4,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
+using AgentWars.Core.State;
 using AgentWars.Core.Storage;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Sessions;
@@ -21,7 +22,17 @@ namespace AgentWars.Host.Runner;
 /// <param name="Seats">What each seat asks for, in seat order. At most one is human.</param>
 /// <param name="Seed">The seed of the match.</param>
 /// <param name="MatchesFolder">The folder for the match file, or null for the default folder.</param>
-public sealed record LocalMatchRequest(ImmutableArray<SeatRequest> Seats, uint Seed, string? MatchesFolder);
+public sealed record LocalMatchRequest(ImmutableArray<SeatRequest> Seats, uint Seed, string? MatchesFolder)
+{
+    /// <summary>The match settings, or null for the host's defaults.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the new-game screen choose the size, the victory rule, the fog and the bonuses.</para>
+    /// <para>When to use: When the start asks for anything but the defaults.</para>
+    /// <para>Expected outcome: Null keeps today's values, so the console program and every test stay as they are.</para>
+    /// <para>Exceptions: A start with a setting that is not offered throws <see cref="ArgumentException"/>.</para>
+    /// </remarks>
+    public MatchSettings? Settings { get; init; }
+}
 
 /// <summary>A match that runs inside the client's process, and the one connection to it.</summary>
 /// <remarks>
@@ -108,7 +119,7 @@ public sealed class LocalMatch : IAsyncDisposable
         }
 
         SeatList seats = SeatList.Create(request.Seats.Select(seat => seat.Kind));
-        var match = new HostedMatch(map, request.Seats, request.Seed, new SeededRandomSources());
+        HostedMatch match = HostedMatch.Create(map, new MatchOpening(request.Seats, request.Settings ?? MatchOpening.DefaultSettings, request.Seed), new SeededRandomSources());
         MatchDatabase database = await MatchDatabase.CreateAsync(request.MatchesFolder ?? MatchesFolder.Default(), map, cancellationToken).ConfigureAwait(false);
         var stop = new CancellationTokenSource();
         try
