@@ -27,6 +27,8 @@ A popup under the button, 250 px wide, in the panel colors with a 1 px border, i
 - **Leave match**
 - **Quit**
 
+New game…, Save game…, Load game…, How to play and Quit have a 16 px icon of the reference's own paths before the label, 10 px from it, in the label's color, and dimmed with the label when the entry is disabled. Leave match is new and has none, and the checkboxes show their box.
+
 Each entry has its tip ([control-tooltips.md](control-tooltips.md)). New game…, Leave match and Quit work. The other entries are shown in their place and are disabled, and their tip reads "{name} is not available in this version."
 
 ## Inputs and Responses
@@ -78,7 +80,6 @@ Leave match leaves for this client only. The question's sentence will change wit
 - **Not built yet.** Save game, Load game, Playback, Charts, Offer tactical battles and How to play are disabled. Offer tactical battles shows unchecked, because no battle is offered.
 - **Escape leaves no focus on the button.** The reference gives focus back to the button. The top bar's buttons take no focus here, so that the arrow keys keep panning the map.
 - **No menu on the new-game screen.** The reference's menu opens there too, with New game… disabled. Here that screen's bar has Back in the menu button's place, and every entry that would work there, Settings and Watch a recording…, has its own button on the bar.
-- **The entries have no icons.** The reference draws a small icon before New game…, Save game…, Load game…, How to play and Quit. The chrome's icon set has none of those yet, so they are left for a later pass rather than drawn from other icons.
 
 ## Open Questions
 

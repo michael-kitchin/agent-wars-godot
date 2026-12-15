@@ -207,6 +207,24 @@ internal sealed partial class GameMenu : PanelContainer
         }
     }
 
+    /// <summary>Gives the icon that the reference draws before an entry.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's menu shows an icon before New game, Save game, Load game, How to play and Quit, and none before the others.</para>
+    /// <para>When to use: By <see cref="Entry"/>.</para>
+    /// <para>Expected outcome: The icon, or null for an entry that has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="action">The entry's action.</param>
+    private static ImageTexture? IconOf(GameMenuAction action) => action switch
+    {
+        GameMenuAction.NewGame => ChromeIcons.Plus,
+        GameMenuAction.SaveGame => ChromeIcons.Save,
+        GameMenuAction.LoadGame => ChromeIcons.Load,
+        GameMenuAction.HowToPlay => ChromeIcons.Guide,
+        GameMenuAction.Quit => ChromeIcons.Power,
+        _ => null,
+    };
+
     /// <summary>Builds the button of one entry.</summary>
     /// <remarks>
     /// <para>Purpose: A left-aligned flat button, with a box for a checkbox, the key at the right, and the tip of the entry.</para>
@@ -234,6 +252,19 @@ internal sealed partial class GameMenu : PanelContainer
         {
             button.Icon = item.IsChecked ? ChromeIcons.CheckBoxOn : ChromeIcons.CheckBoxOff;
             button.AddThemeConstantOverride("h_separation", 8);
+        }
+
+        if (!item.IsCheckbox && IconOf(item.Action) is { } icon)
+        {
+            button.Icon = icon;
+            button.AddThemeConstantOverride("h_separation", 10);
+            Color text = ChromeTheme.ToColor(ChromeColors.Text);
+            foreach (string state in new[] { "icon_normal_color", "icon_focus_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color" })
+            {
+                button.AddThemeColorOverride(state, text);
+            }
+
+            button.AddThemeColorOverride("icon_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));
         }
 
         if (item.Key is { } key)

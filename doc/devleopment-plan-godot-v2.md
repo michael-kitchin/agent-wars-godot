@@ -691,7 +691,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 - **Place names on the map,** to the short visual pass (G7.4), done. Since the merge the names keep clear of the hex codes, production labels and status icons, holding T hides the city names, and a dice chip hangs under its coin's lower rim.
 - **Sight cues and loading,** to G3.8 and G4.3.
 - **The console's Build and Forces tabs,** to G4.4, and its **Players tab,** to G6.1. Until then the three are shown disabled with their tip ([ux/console.md](ux/console.md)).
-- **The game menu's entry icons,** to the visual pass after the preview (G7.1 and G7.2), because the chrome's icon set has none for those entries yet ([ux/game-menu.md](ux/game-menu.md)).
+- **The game menu's entry icons,** done in G7.1 ([ux/game-menu.md](ux/game-menu.md)).
 - **What a person must try,** because an agent cannot: whether the two chimes sound pleasant and loud enough, a real model with a real key, the key file after signing in as another Windows user or after an administrator resets the password, the system's file dialog behind "Watch a recording…", and the look of each new panel beside the running Electron game where no copy was at hand.
 
 **Known issues.** These are known in the built client, and the preview's README lists the ones a player can notice:
