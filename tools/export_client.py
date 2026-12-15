@@ -365,36 +365,23 @@ def take_picture(output: Path, map_id: str) -> list[str]:
     return problems
 
 
-def main() -> int:
-    """Export, check the files, start the program, and return the exit code."""
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--clean", action="store_true")
-    parser.add_argument(
-        "--maps",
-        default=DEFAULT_MAPS,
-        help="Comma separated map IDs whose packs are copied next to the program, 'all' for every map, or 'none'. Default: %(default)s.",
-    )
-    options = parser.parse_args()
-
-    try:
-        maps = parse_maps(options.maps)
-        for map_id in maps:
-            map_files(map_id)
-    except ValueError as error:
-        print(error)
-        return 1
+def export_client(output: Path, maps: list[str], clean: bool, draw_picture: bool = True) -> list[str]:
+    """
+    Why this exists:
+        Run the whole export so that the command line and the release package share one path.
+    When to use:
+        From ``main`` and from ``tools.release_package``.
+    What to expect:
+        The problems, an empty list when the export passed. ``draw_picture=False`` skips the window check, for
+        a machine with no GPU. The export's own text is printed as it goes.
+    """
     godot_path = os.environ.get("GODOT_PATH")
     if not godot_path:
-        print("GODOT_PATH is not set. Point it at the Godot console program.")
-        return 1
-    output = options.output.resolve()
-    refusal = prepare_output(output, options.clean)
+        return ["GODOT_PATH is not set. Point it at the Godot console program."]
+    output = output.resolve()
+    refusal = prepare_output(output, clean)
     if refusal:
-        print(refusal)
-        return 1
-
+        return [refusal]
     text, code = run_godot(
         godot_path,
         ["--headless", "--path", str(CLIENT_DIR), "--export-release", "Windows", str(output / PROGRAM_NAME)],
@@ -408,14 +395,39 @@ def main() -> int:
         problems = find_notice_problems(output)
     if not problems:
         problems = start_exported_program(output)
-    if not problems and maps:
+    if not problems and maps and draw_picture:
         problems = take_picture(output, maps[0])
+    return problems
+
+
+def main() -> int:
+    """Export, check the files, start the program, and return the exit code."""
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--clean", action="store_true")
+    parser.add_argument(
+        "--maps",
+        default=DEFAULT_MAPS,
+        help="Comma separated map IDs whose packs are copied next to the program, 'all' for every map, or 'none'. Default: %(default)s.",
+    )
+    parser.add_argument("--no-picture", action="store_true", help="Skip the window check, for a machine with no GPU.")
+    options = parser.parse_args()
+
+    try:
+        maps = parse_maps(options.maps)
+        for map_id in maps:
+            map_files(map_id)
+    except ValueError as error:
+        print(error)
+        return 1
+    problems = export_client(options.output, maps, options.clean, not options.no_picture)
     if problems:
         print("EXPORT FAILED")
         for problem in problems:
             print(f"- {problem}")
         return 1
-    print(f"Export passed: {output}")
+    print(f"Export passed: {options.output.resolve()}")
     return 0
 
 
