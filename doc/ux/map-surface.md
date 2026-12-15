@@ -56,7 +56,7 @@ The symbols are the reference's `static/units/*.svg`. A human seat's symbols are
 
 **Normal view.** Each explored hex that has any airport shows one airplane (`#E8EEF6`, outline `#1A1F28`), and each that has any seaport shows one anchor (`#6EB6F0`, with a pale outline `#E3EEFA` and a thin dark rim `#0D1F35`). There are no counts and no city mark. The airplane is 22% of the hex's width, and the anchor 1.03 times that. A lone glyph has 1.2 times the area. A pair is shifted a tenth of the width along the diagonal, the airplane to the upper left. The glyphs face the camera, with their center 14% of the width above the hex's center.
 
-**Close view.** When the hex in the middle of the view fills 80% of the view, until it falls to 70%, the marks move to their own cells at 1.2 times the area. An airplane or anchor stands on its cell, a yellow disk (`#F5CC00`, translucent black rim) on each other city cell, and rubble on the cells that were lost. Where the camera cannot zoom in that far, the limits are 90% and 79% of the largest fill that it reaches (`CloseViewGate`). On a regional map a hex fills at most about 43%. The gate measures the hex in the middle of the view, as the reference does, and uses a span of at most 26.5 units for it, because the map stretches hexes near the poles up to 30 times. For an ordinary hex this means on at camera distance 22.2 or nearer and off at 25.3 or farther, so the wheel always ends in the close view. `view=closest` opens the camera at its nearest distance. The same switch will show state borders, roads, railways and city names.
+**Close view.** When the hex in the middle of the view fills 80% of the view, until it falls to 70%, the marks move to their own cells at 1.2 times the area. An airplane or anchor stands on its cell, a yellow disk (`#F5CC00`, translucent black rim) on each other cell that has a city name, urban or not, and rubble on the cells that were lost. Where the camera cannot zoom in that far, the limits are 90% and 79% of the largest fill that it reaches (`CloseViewGate`). On a regional map a hex fills at most about 43%. The gate measures the hex in the middle of the view, as the reference does, and uses a span of at most 26.5 units for it, because the map stretches hexes near the poles up to 30 times. For an ordinary hex this means on at camera distance 22.2 or nearer and off at 25.3 or farther, so the wheel always ends in the close view. `view=closest` opens the camera at its nearest distance. The same switch will show state borders, roads, railways and city names.
 
 ### Fortification Ticks
 
@@ -150,7 +150,6 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 ### What the Data Does Not Hold
 
-- The client does not load city names, which the reference needs to place its yellow disks, so the close view marks every city cell.
 - A view says how many cells of a hex were lost and not which, so rubble takes the first cells of its kind in cell order.
 - A live view does not say which units of another side are hired, so an observer of a live match sees no `¤` on them. The reference shows it for every side, and so does a replay.
 

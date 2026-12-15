@@ -118,6 +118,8 @@ A regional map has one for each side group of its manifest, made of that group's
 
 ### Birth Countries and Origin Areas
 
+`CityNames` reduces the tactical cities of a cell to the text that the close view shows: of the cities with a scalerank from 0 to the map's city label limit, those with the best rank win, and ties are joined with " / ", larger population first, then by name (`GameMap.CityNames`; 2,407 cells on the global map, 277 in Western Europe). The yellow disks of the close view stand on these cells, not on urban cells.
+
 `BirthCountries` picks a tactical cell's country by the rule in Hex Naming Data above, and a row with no scalerank sorts last. The name is replaced by the name that the code has most often in the strategic naming pack, and an equal count goes to the first name in ordinal order. Equal countries share one object.
 
 A regional map also has origin areas from its origin units pack, joined with the manifest's catalog.

@@ -61,4 +61,13 @@ public sealed record GameMap(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public FrozenDictionary<HexCell, ImmutableArray<HexCell>> FeatureCells { get; init; } = FrozenDictionary<HexCell, ImmutableArray<HexCell>>.Empty;
+
+    /// <summary>The name that each tactical cell with a labeled city shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the close view draw a yellow disk and the city's name on a cell. Tied cities are joined with " / ".</para>
+    /// <para>When to use: By the close view's marks and names.</para>
+    /// <para>Expected outcome: One entry for each tactical cell with a city of the map's label limit or better, and none for the rest.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public FrozenDictionary<HexCell, string> CityNames { get; init; } = FrozenDictionary<HexCell, string>.Empty;
 }

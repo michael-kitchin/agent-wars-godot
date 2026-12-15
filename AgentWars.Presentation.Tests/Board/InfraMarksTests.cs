@@ -108,6 +108,51 @@ public sealed class InfraMarksTests
         Assert.DoesNotContain(whole, mark => mark.Kind == InfraKind.City && (map.TacticalCells[mark.Cell].IsAirport || map.TacticalCells[mark.Cell].IsSeaport));
     }
 
+    /// <summary>The name alone decides where a yellow disk goes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference draws a disk on every named cell that has neither an airport nor a seaport. A named cell that is not urban gets one, also in a hex without any infrastructure, and an urban cell with no name gets none.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: The disks are exactly the named cells of explored hexes that carry no airport or seaport.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheNameAloneDecidesTheYellowDisk()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MapBoard board = BoardOf(map, false);
+
+        HashSet<HexCell> disks = [.. InfraMarks.Close(board).Where(mark => mark.Kind == InfraKind.City).Select(mark => mark.Cell)];
+        HashSet<HexCell> expected = [.. map.CityNames.Keys.Where(cell => map.TacticalCells.ContainsKey(cell) && !map.TacticalCells[cell].IsAirport && !map.TacticalCells[cell].IsSeaport && map.Hexes.ContainsKey(HexGrid.Parent(cell, map.Profile.Resolutions.Strategic)) && board.IsExplored(HexGrid.Parent(cell, map.Profile.Resolutions.Strategic)))];
+
+        Assert.Equal(expected, disks);
+        Assert.Contains(disks, cell => !map.TacticalCells[cell].IsUrban);
+        Assert.Contains(disks, cell => map.Hexes[HexGrid.Parent(cell, map.Profile.Resolutions.Strategic)].Infrastructure is { Airports: 0, Seaports: 0, UrbanCells: 0 });
+    }
+
+    /// <summary>A lost city shows rubble and no disk, and unexplored ground shows neither.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rubble keeps its rule of counting the lost urban cells in cell order, and fog hides disks.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: One lost city makes one rubble mark, on a cell that has no disk, and a foggy board has fewer disks, all in explored hexes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALostCityShowsRubbleAndFogHidesDisks()
+    {
+        GameMap map = _maps.Map("western_europe");
+        StrategicHex cityHex = map.Hexes.Values.First(hex => hex.Infrastructure.UrbanCells > 0);
+        HexInfrastructure after = cityHex.Infrastructure with { UrbanCells = cityHex.Infrastructure.UrbanCells - 1 };
+
+        ImmutableArray<InfraMark> hit = InfraMarks.Close(BoardOf(map, false, new HexDamage(cityHex.Cell, after)));
+        MapBoard foggy = BoardOf(map, true);
+        ImmutableArray<InfraMark> hidden = InfraMarks.Close(foggy);
+
+        InfraMark rubble = Assert.Single(hit, mark => mark.Kind == InfraKind.Rubble && mark.Hex == cityHex.Cell);
+        Assert.DoesNotContain(hit, mark => mark.Cell == rubble.Cell && mark.Kind == InfraKind.City);
+        Assert.All(hidden, mark => Assert.True(foggy.IsExplored(mark.Hex)));
+        Assert.True(hidden.Count(mark => mark.Kind == InfraKind.City) < InfraMarks.Close(BoardOf(map, false)).Count(mark => mark.Kind == InfraKind.City));
+    }
+
     /// <summary>The glyph layout has the reference's sizes and offsets.</summary>
     /// <remarks>
     /// <para>Purpose: A lone airplane is 22 percent of the span times 1.2, lifted 14 percent of the span. A pair sits a tenth of the span apart.</para>
