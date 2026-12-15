@@ -119,7 +119,7 @@ Automatic fire has 15 exported cases of its own, and weather has 18.
 
 ## Phase 1: Combat Facts of the Two Recorded Matches
 
-The recordings are `C:\Users\mcoyo\Documents\global-4x-gfl35-med-v3.10.3.agentwars` (fog off) and `...-v3.10.3+fow.agentwars` (fog on). They are read-only. Copies may already be in the scratchpad as `match\m.db` and `match2\m.db`. Otherwise copy them there first. Never commit a copy.
+The recordings are `<home>\Documents\global-4x-gfl35-med-v3.10.3.agentwars` (fog off) and `...-v3.10.3+fow.agentwars` (fog on). They are read-only. Copies may already be in the scratchpad as `match\m.db` and `match2\m.db`. Otherwise copy them there first. Never commit a copy.
 
 ### Steps
 

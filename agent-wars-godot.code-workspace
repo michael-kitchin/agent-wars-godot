@@ -15,10 +15,6 @@
 		{
 			"name": "Data",
 			"path": "../../../Data"
-		},
-		{
-			"name": "Documents",
-			"path": "C:/Users/mcoyo/Documents"
 		}
 	],
 	"settings": {}

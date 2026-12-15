@@ -3,3 +3,8 @@
 # A path glob uses fnmatch rules and is matched against the finding's real path ("(commit message)" for a message).
 # An entry needs a reason. An entry that matches no finding is reported as stale. Never allow a real secret here.
 openai-key	AgentWars.Core.Tests/Talk/TalkRequestTests.cs	A test key that spells out that it is made up, used to prove that a model key is redacted.
+home-folder-path	AgentWars.Presentation.Tests/Map/MapLaunchOptionsTests.cs	Windows home-folder path accepted as public by the owner with the history; today's file no longer carries it.
+home-folder-path	.spec/2026-12-12-feature-vg3-3-combat-and-air-execution-plan.md	Windows home-folder path accepted as public by the owner with the history; today's file no longer carries it.
+home-folder-path	agent-wars-godot.code-workspace	Windows home-folder path accepted as public by the owner with the history; today's file no longer carries it.
+home-folder-path	.spec/completed/2026-12/2026-12-14-feature-vg3-6-commander-messages-execution-plan.md	Windows home-folder path accepted as public by the owner with the history; today's file no longer carries it.
+home-folder-path	.spec/completed/2026-12/2026-12-13-feature-vg3-5-hybrid-ai-execution-plan.md	Windows home-folder path accepted as public by the owner with the history; today's file no longer carries it.
