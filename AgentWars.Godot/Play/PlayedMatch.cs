@@ -194,8 +194,10 @@ internal sealed partial class PlayedMatch : Node
             _chrome.RefreshPanel();
         };
         _chrome.OrderCancelled += (unit, isDraft) => _orders.Cancel(unit, isDraft);
+        _chrome.Options.Send = (draft, rules, talk) => _session?.ChangeOptions(draft, rules, talk);
+        _chrome.Options.Planning = () => _session?.PlanningOn == true;
         _chrome.ShowRelief(MapLoader.ParseRelief(Relief));
-        _chrome.ReliefChosen += relief =>
+        _chrome.Options.Dialog.ReliefChosen += relief =>
         {
             _map.SetRelief(relief);
             if (!Options.ReliefGiven)
@@ -312,7 +314,7 @@ internal sealed partial class PlayedMatch : Node
             {
                 case ViewArrived arrived:
                     _queuedSeats = arrived.Seats;
-                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births });
+                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births, CanChangeOptions = arrived.CanChangeOptions });
                     break;
                 case MatchFinished finished:
                     _matchEnded = true;
@@ -320,7 +322,11 @@ internal sealed partial class PlayedMatch : Node
                     break;
                 case RequestRefused refused:
                     GameLog.Info("A request was refused: {0}", refused.Detail);
-                    _chrome?.Toast(refused.Detail);
+                    if (_chrome?.Options.Refused(refused.Detail) != true)
+                    {
+                        _chrome?.Toast(refused.Detail);
+                    }
+
                     break;
                 case ConnectionClosed:
                     GameLog.Info("The match connection closed");
@@ -362,6 +368,11 @@ internal sealed partial class PlayedMatch : Node
         _map.Inspection.SetView(Start.Loaded.Map, view.View, player);
         _orders?.SetView(view.View, view.Board, player);
         _tips?.SetView(Start.Loaded.Map, view.View, player, view.Births);
+        if (_chrome is not null)
+        {
+            _chrome.Options.CanChange = view.CanChangeOptions;
+        }
+
         _chrome?.Update(Start.Loaded.Map, view.View, view.Board, view.Seats, view.Viewer, view.Births);
         _reports?.OnView(Start.Loaded.Map, view.View, player, view.Playback, view.Reports);
         _commanders?.OnView(Start.Loaded.Map, view.View, view.Board.IsObserving);

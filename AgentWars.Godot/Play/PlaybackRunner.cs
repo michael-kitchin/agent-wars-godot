@@ -37,6 +37,9 @@ internal sealed class PlaybackRunner
 
         /// <summary>The birth records of the units in the view.</summary>
         public ImmutableArray<UnitBirth> Births { get; init; } = [];
+
+        /// <summary>Whether this client may change the match's options in this view.</summary>
+        public bool CanChangeOptions { get; init; }
     }
 
     /// <summary>The views that wait, oldest first.</summary>

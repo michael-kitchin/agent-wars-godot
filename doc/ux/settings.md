@@ -24,14 +24,23 @@ The file also keeps the player's nickname under `[player]`, which the new-game s
 
 ## The Match Tab
 
-The first tab shows the options of the match in play, locked, in the words and with the tips of the new-game screen's Forces and Game Options ([new-game-dialog.md](new-game-dialog.md)). Under the tabs it reads "These are the settings in force." Then four groups, each a rule, a muted title and disabled controls:
+The first tab shows the options of the match in play, in the words and with the tips of the new-game screen's Forces and Game Options ([new-game-dialog.md](new-game-dialog.md)). The host seat changes them here while it plans a turn, as the reference's Game Options dialog does. Five groups, each a rule, a muted title and controls:
 
-- **FORCES:** Game size and Starting month.
-- **VICTORY:** Rule and Turn limit (Unlimited under Deathmatch), and AI-only battles and Beat limit, which carry the tip that they are not available in this version.
+- **FORCES:** Game size and Starting month, always locked.
+- **VICTORY:** Rule and Turn limit (Unlimited and locked under Deathmatch), and AI-only battles and Beat limit, which carry the tip that they are not available in this version.
 - **RULES:** Origin, Tech, Terrain and Weather bonus, each Off, Default or High.
-- **OTHER:** Fog of war, and Sight cues, which is unavailable.
+- **AGREEMENTS:** the five lists, Non-aggression, Ceasefire in place, No-entry zone, Joint action and Information sharing, each Off, Exclusive, Default or Unlimited, with the reference's tips. Default is the allowance that the code calls limited.
+- **OTHER:** Fog of war and Sight cues (unavailable), always locked. AI-to-AI messages, which can change. Knocked-out players can message and Reveal direct messages after the match, which the match's start sets and which are read-only for everyone, with the sentences of [../multiplayer-v1.md](../multiplayer-v1.md). Auto-start AI, locked, showing whether planning is on, with the tip "Use the Commanders Start/Stop button to turn planning on or off during a match."
 
-Close at the bottom right closes the dialog, as the cross and Escape do. The values come from the match's settings in the latest view, so an observer sees the same as a player. In a replay they are the recording's own: the recording holds the size, the rule, the turn limit, the fog, the bonuses and the starting month, and nothing else is shown. The page is made again only when a value changes. With no match it says that no match is in play.
+**Who can change what.** The rows that can change are open for the host seat, and for the observer of a match with no human seat, while a turn is planned. There is no note, and the buttons are Cancel and Apply. During a playback, while a turn resolves and after the match, everything is locked, with the reference's note "These are the settings in force. They can be changed while you plan a turn on the world map." Every other player sees everything locked, with the note "These are the settings in force. Only the host seat can change them." and Close. The size, the month, the fog, the nickname and Auto-start AI are locked for everyone, and a replay is locked and shows no row of AI-to-AI messages, the agreements or the options of knocked-out and revealed messages, because a recording does not carry them.
+
+**Choices.** The turn limits that are before the current turn are listed and cannot be chosen, as the reference offers only 20, 30, 40, 50 and 100 that are not earlier than the turn. Choosing the second rule when the chosen limit has passed picks the first one that has not. With no limit left, that rule cannot be chosen. While AI-to-AI messages are unticked the five lists are disabled, and their tip is "Agreements need AI-to-AI messages. Check AI-to-AI messages to use them."
+
+**Apply.** It sends only what changed: the rules (rule, limit and the four bonuses) in one request, the options for messages and agreements in another, both, or nothing, in which case it just closes. The buttons lock until the host answers. The dialog closes when a view holds the new values, and the new values count from the resolution of the turn in progress. When the host refuses, the reason shows in the note line in place of a toast, or "The settings could not be saved." when it gave none, and every field goes back to the value in force. Cancel, the cross, Escape and a press on the backdrop close the dialog and drop the edits, and the next opening starts from the values in force at the top of the list.
+
+**A view that arrives while the player edits** leaves what the player picked and takes the new value for every field they have not touched. A field they picked whose value in force changed meanwhile gets its label in amber and says in its tip that the value in force changed to the new one. Picking the field again, or the value coming to equal the pick, takes the mark away.
+
+The values come from the match's settings in the latest view, so an observer sees the same as a player. In a replay they are the recording's own: the recording holds the size, the rule, the turn limit, the fog, the bonuses and the starting month. The page is made again only when something shown changes, so an open list is not closed by a view. Its rows scroll when the dialog would be taller than the window. With no match it says that no match is in play. While the dialog is open the hex tips stay hidden.
 
 ## Inputs and Responses
 
@@ -65,9 +74,11 @@ Every player has their own file. Nothing is shared.
 ## Known Deviations
 
 - **The Electron game has no such tab.** Board 13 decides what it holds, without tilt (the user's decision) and without hex codes.
-- **The Match tab cannot change an option yet.** The reference's options are chosen before a match, and here a change during one comes later, so the controls are disabled.
-- **No nickname and no Auto-start AI rows.** The nickname is the seat's own and Auto-start AI is the Commanders tab's Start, so neither is an option of the match.
-- **No message or agreement options yet.** They join the tab with the options of AI-to-AI messages and agreements.
+- **Only the host seat changes options.** The reference has one human, who does. With several humans the options hold for everyone, so every other player sees them locked, with a note that names the host seat ([../multiplayer-v1.md](../multiplayer-v1.md)). The observer of a match with no human counts as the host.
+- **Knocked-out players can message and Reveal direct messages are read-only.** The reference has neither. Nothing changes them during a match, and the new-game screen does not offer them yet.
+- **No nickname row.** The nickname is the seat's own, kept by the new-game screen and shown in the seat's name. Auto-start AI is a locked row, as in the reference.
+- **A value in force that changed while the player edited is marked.** The reference has no second player who can change an option, so it does not mark one. The mark is the label's colour and a sentence in the tip, quiet on the lit map.
+- **The dialog is Settings and not Game Options.** The reference's Game Options popover serves the new-game screen and, with Apply and Cancel, the match. Here the new-game screen keeps the popover and a match has this tab, with the same rows.
 
 ## Open Questions
 
@@ -75,4 +86,4 @@ None.
 
 ## Code Entry Points
 
-`ClientPreferences`, `PreferenceTexts` and `RotationSteps`, and `MatchTabModel`, `MatchTabSection` and `MatchTabRow` for the Match tab, in `AgentWars.Presentation/Settings`; `ClientSettings`, `WindowModes` and `PreferenceEffects` in `AgentWars.Godot/Play`; `ThisComputerPage`, `MatchOptionsPage` and `SettingsDialog` in `AgentWars.Godot/Chrome`.
+`ClientPreferences`, `PreferenceTexts` and `RotationSteps`, and `MatchOptionsEdit`, `MatchOptionsDraft`, `MatchField`, `MatchChoice`, `MatchTabInput`, `MatchTabModel`, `MatchTabSection` and `MatchTabRow` for the Match tab, in `AgentWars.Presentation/Settings`, and `AgreementTexts` in `AgentWars.Presentation/Lobby`; `ClientSettings`, `WindowModes` and `PreferenceEffects` in `AgentWars.Godot/Play`; `MatchOptionsEditor` in `AgentWars.Godot/Play`; `ThisComputerPage`, `MatchOptionsPage` and `SettingsDialog` in `AgentWars.Godot/Chrome`.

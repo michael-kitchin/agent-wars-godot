@@ -239,7 +239,7 @@ internal sealed partial class MatchChrome : Control
         AddChild(Ends);
         _bar.ViewAs.Chosen += seat => ViewAsChosen?.Invoke(seat);
         _bar.SettingsButton.Pressed += _settings.Toggle;
-        _settings.ReliefChosen += relief => ReliefChosen?.Invoke(relief);
+        Options = new MatchOptionsEditor(_settings, !IsReplay);
         _panels.EditChosen += (edit, turn) => EditChosen?.Invoke(edit, turn);
         _callouts.EditChosen += (edit, turn) => EditChosen?.Invoke(edit, turn);
         _builds.EditChosen += (edit, turn) => EditChosen?.Invoke(edit, turn);
@@ -360,14 +360,14 @@ internal sealed partial class MatchChrome : Control
         RefreshPanel();
     }
 
-    /// <summary>Raised when the player picks a relief value in Settings.</summary>
+    /// <summary>The editor of the Match tab of Settings.</summary>
     /// <remarks>
-    /// <para>Purpose: The game client applies it to the map and keeps it.</para>
-    /// <para>When to use: Subscribe once.</para>
-    /// <para>Expected outcome: Raised for each pick.</para>
+    /// <para>Purpose: The client gives it the right to change options and the way to send them, and reaches the Settings dialog through it.</para>
+    /// <para>When to use: After the chrome is in the tree.</para>
+    /// <para>Expected outcome: The chrome's one editor.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public event Action<AgentWars.Presentation.Surface.ReliefExaggeration>? ReliefChosen;
+    public MatchOptionsEditor Options { get; private set; } = null!;
 
     /// <summary>The minimap.</summary>
     /// <remarks>
@@ -433,14 +433,14 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     public DiceChipLayer Chips => _chips;
 
-    /// <summary>Tells whether a popup, such as the stack callout or the build popup, is open.</summary>
+    /// <summary>Tells whether a popup, such as the stack callout or the build popup, or the Settings dialog is open.</summary>
     /// <remarks>
     /// <para>Purpose: The hex tooltip hides while a popup is open.</para>
     /// <para>When to use: Read each frame by the hex tips.</para>
-    /// <para>Expected outcome: True while any popup shows.</para>
+    /// <para>Expected outcome: True while any popup or the Settings dialog shows.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool PopupOpen => _popups.IsOpen;
+    public bool PopupOpen => _popups.IsOpen || _settings.Visible;
 
     /// <summary>Tells whether a resolved turn plays back.</summary>
     /// <remarks>
@@ -524,7 +524,7 @@ internal sealed partial class MatchChrome : Control
         _chimes.Feed(ready);
         TopBarModel bar = TopBarModel.Create(_map, _view, readiness, _viewer, wait, _viewAs);
         _bar.Show(Mercenaries is null ? bar : bar.WithMercenaries(_map, _view, Mercenaries));
-        _settings.ShowMatch(AgentWars.Presentation.Settings.MatchTabModel.Of(_view.Settings));
+        Options.Show(_view, _playing);
         _console.ReadyControl.Show(ready);
         if (_input is not null)
         {

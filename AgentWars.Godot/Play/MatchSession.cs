@@ -2,10 +2,13 @@ using AgentWars.Core.Edits;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
+using AgentWars.Core.Outcomes;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Commanders;
+using AgentWars.Host.Protocol;
 using AgentWars.Host.Runner;
+using AgentWars.Presentation.Settings;
 
 namespace AgentWars.Godot.Play;
 
@@ -157,6 +160,29 @@ internal sealed class MatchSession
     /// <param name="doctrine">The new doctrine, or null to keep it.</param>
     /// <param name="nickname">The seat's nickname, which the host cleans.</param>
     public void DescribeCommander(SeatId seat, AgentWars.Core.State.SeatDoctrine? doctrine, string? nickname) => _match.Commanders.Describe(seat, doctrine, nickname);
+
+    /// <summary>Sends the options that the player changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Apply on the Match tab sends only what changed: the rules, the options for messages and agreements, or both, one after the other.</para>
+    /// <para>When to use: When the host seat presses Apply.</para>
+    /// <para>Expected outcome: The host answers with new views, or with a refusal that the session reports as a refused request.</para>
+    /// <para>Exceptions: None. A failure is logged.</para>
+    /// </remarks>
+    /// <param name="draft">The values the player chose.</param>
+    /// <param name="rules">Whether the rule, the limit or a bonus changed.</param>
+    /// <param name="talk">Whether the messages option or an allowance changed.</param>
+    public void ChangeOptions(MatchOptionsDraft draft, bool rules, bool talk) => Send(async () =>
+    {
+        if (rules)
+        {
+            await _client.ChangeRulesAsync(draft.Rule, draft.Rule == VictoryRule.MostCityHexesAtTurnLimit ? draft.TurnLimit : null, new MatchBonusLevels(draft.Origin, draft.Terrain, draft.Weather, draft.Tech)).ConfigureAwait(false);
+        }
+
+        if (talk)
+        {
+            await _client.ChangeOptionsAsync(draft.AiMessages, draft.Agreements).ConfigureAwait(false);
+        }
+    });
 
     /// <summary>Reads the next report about a commander.</summary>
     /// <remarks>

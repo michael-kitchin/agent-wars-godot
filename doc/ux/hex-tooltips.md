@@ -11,7 +11,7 @@ Tell the player what a hex contains, and why a hovered order is blocked or chang
 The hex tooltip shows in a match and in a replay while the pointer rests on a hex, in planning and during a turn's playback. It does not show:
 
 - over a panel, the console, the top bar or a dialog;
-- while the stack callout or the build popup is open;
+- while the stack callout, the build popup or the Settings dialog is open;
 - while a button is held, so a drag or a turn of the camera never shows it;
 - while a unit is selected and no turn plays back, unless Shift is held, because the pointer is then aiming and the order tips take the hex;
 - while a control tip shows.

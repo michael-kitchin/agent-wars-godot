@@ -3,6 +3,7 @@ using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Orders;
+using AgentWars.Core.Outcomes;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Transports;
@@ -164,6 +165,18 @@ public sealed class SeatClient : IAsyncDisposable
     /// <param name="aiMessages">Whether AI commanders talk to each other.</param>
     /// <param name="agreements">The allowance for each kind of agreement.</param>
     public Task ChangeOptionsAsync(bool aiMessages, AgreementOptions agreements) => SendAsync(new ChangeOptionsRequest(aiMessages, agreements));
+
+    /// <summary>Changes the victory rule, the turn limit and the bonuses.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host seat edit the rules while it plans a turn.</para>
+    /// <para>When to use: Only from the client that holds the host seat, or the local observer of a match with no human, which a view says with its flag for changing options.</para>
+    /// <para>Expected outcome: Every client gets a new view, or the request is refused as not from the host seat or as invalid options.</para>
+    /// <para>Exceptions: An object disposed exception when the client has been disposed.</para>
+    /// </remarks>
+    /// <param name="rule">The victory rule.</param>
+    /// <param name="turnLimit">The turn limit under the limit rule, otherwise ignored.</param>
+    /// <param name="bonuses">The four bonus levels.</param>
+    public Task ChangeRulesAsync(VictoryRule rule, int? turnLimit, MatchBonusLevels bonuses) => SendAsync(new ChangeRulesRequest(rule, turnLimit, bonuses));
 
     /// <summary>Stops reading and closes the connection.</summary>
     /// <remarks>

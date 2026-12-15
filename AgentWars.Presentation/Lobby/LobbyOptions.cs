@@ -1,4 +1,5 @@
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -114,6 +115,24 @@ public sealed record LobbyOptions
     /// </remarks>
     public BonusLevel Tech { get; init; } = BonusLevel.Low;
 
+    /// <summary>Whether AI commanders write to each other and make agreements.</summary>
+    /// <remarks>
+    /// <para>Purpose: The new-game choice of the AI-to-AI messages check, which the match can change later.</para>
+    /// <para>When to use: When the match starts.</para>
+    /// <para>Expected outcome: On unless the player unchecks it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AiMessages { get; init; } = true;
+
+    /// <summary>The allowance for each kind of agreement.</summary>
+    /// <remarks>
+    /// <para>Purpose: The new-game choice of the five agreement lists.</para>
+    /// <para>When to use: When the match starts.</para>
+    /// <para>Expected outcome: Default for every kind unless the player picks another.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public AgreementOptions Agreements { get; init; } = AgreementOptions.Default;
+
     /// <summary>The human's nickname as typed.</summary>
     /// <remarks>
     /// <para>Purpose: Names the player's side. Empty means the reference's "Human".</para>
@@ -135,6 +154,7 @@ public sealed record LobbyOptions
         new(Size, VictorySettings.ForRequest(Rule, TurnLimit), FogOfWar)
         {
             Bonuses = new MatchBonuses(Origin, Terrain, Weather, Tech, StartMonth),
+            Diplomacy = DiplomacySettings.Default with { AiMessages = AiMessages, Agreements = Agreements },
         };
 
     /// <summary>Gives the nickname for the human seat.</summary>

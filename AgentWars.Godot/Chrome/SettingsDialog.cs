@@ -48,6 +48,33 @@ internal sealed partial class SettingsDialog : Control
     /// </remarks>
     public event Action<ReliefExaggeration>? ReliefChosen;
 
+    /// <summary>Raised when the player picks on an open row of the Match tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The edit of the match options takes the value.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised for each pick with the option and its value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<MatchField, int>? MatchChosen;
+
+    /// <summary>Raised when Apply is pressed on the Match tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client sends what changed.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised once for each press.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? MatchApplied;
+
+    /// <summary>Raised when the dialog opens.</summary>
+    /// <remarks>
+    /// <para>Purpose: The edit of the match options starts afresh, as the reference's dialog does.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised before the dialog shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? Opened;
+
     /// <summary>Builds the dialog, closed.</summary>
     /// <remarks>
     /// <para>Purpose: Lays out the title, the choice and the close control.</para>
@@ -73,7 +100,7 @@ internal sealed partial class SettingsDialog : Control
         var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(center);
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(380f, 0f) };
+        var panel = new PanelContainer { CustomMinimumSize = new Vector2(440f, 0f) };
         var frame = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 18f, ContentMarginRight = 18f, ContentMarginTop = 14f, ContentMarginBottom = 18f };
         frame.SetBorderWidthAll(1);
         frame.SetCornerRadiusAll(6);
@@ -97,6 +124,8 @@ internal sealed partial class SettingsDialog : Control
         _matchPage = new VBoxContainer { Visible = false };
         _matchPage.AddChild(_matchOptions);
         _matchOptions.CloseRequested += () => Visible = false;
+        _matchOptions.Chosen += (field, value) => MatchChosen?.Invoke(field, value);
+        _matchOptions.ApplyRequested += () => MatchApplied?.Invoke();
         _computerPage = new VBoxContainer();
         _matchTab = TabButton("Match");
         _computerTab = TabButton("This computer");
@@ -155,11 +184,22 @@ internal sealed partial class SettingsDialog : Control
     {
         if (!Visible)
         {
+            Opened?.Invoke();
+            _matchOptions.ScrollToTop();
             Choose(_hasMatch);
         }
 
         Visible = !Visible;
     }
+
+    /// <summary>Closes the dialog.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client closes it when the host has accepted an Apply.</para>
+    /// <para>When to use: When the options were applied.</para>
+    /// <para>Expected outcome: The dialog is hidden. Nothing happens when it is.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Close() => Visible = false;
 
     /// <summary>Shows the options of the match in play on the Match tab.</summary>
     /// <remarks>

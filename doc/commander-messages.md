@@ -139,7 +139,7 @@ A match has eight options, in `DiplomacySettings`: AI messages, one allowance fo
 | `KnockedOutMayMessage` | `--knocked-out-messages` | Off | A knocked-out human may keep writing to the humans |
 | `RevealDirectMessages` | `--reveal-direct` | Off | The direct messages between humans are readable by everyone after the match |
 
-AI messages and the five allowances can change during a match, by the host seat only (`changeOptions`, see [multiplayer-v1.md](multiplayer-v1.md), Match Options and Commanders). The other two are fixed when the match starts. `DiplomacyOptionChange.Apply` applies a change, and closes the agreements that the new allowances no longer allow.
+AI messages and the five allowances can change during a match, by the host seat only (`changeOptions`, see [multiplayer-v1.md](multiplayer-v1.md), Match Options and Commanders). The other two are fixed when the match starts. The new-game screen's Game Options sets AI messages and the five allowances before a match, the Match tab of Settings changes them during one, and the tab shows the other two read-only ([ux/settings.md](ux/settings.md)). `DiplomacyOptionChange.Apply` applies a change, and closes the agreements that the new allowances no longer allow.
 
 No option turns every message off. `ConsultSettings.Messages` does that for one commander, and only tests set it. It stands for the reference's environment flag, which the port does not read.
 

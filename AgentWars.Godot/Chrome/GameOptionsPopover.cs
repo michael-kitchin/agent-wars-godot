@@ -1,4 +1,5 @@
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Seats;
 using AgentWars.Presentation.Lobby;
@@ -56,6 +57,12 @@ internal sealed partial class GameOptionsPopover : PanelContainer
 
     /// <summary>The four bonus pickers by name.</summary>
     private readonly Dictionary<string, OptionPick<BonusLevel>> _levels = [];
+
+    /// <summary>The five agreement lists.</summary>
+    private readonly Dictionary<AgreementKind, OptionPick<AgreementAllowance>> _allowances = [];
+
+    /// <summary>The AI-to-AI messages check.</summary>
+    private CheckBox _aiMessages = null!;
 
     /// <summary>Raised when the nickname is kept, on submit, on losing focus and on closing.</summary>
     /// <remarks>
@@ -142,6 +149,13 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         _levels["Tech"].Set(options.Tech);
         _levels["Terrain"].Set(options.Terrain);
         _levels["Weather"].Set(options.Weather);
+        _aiMessages.SetPressedNoSignal(options.AiMessages);
+        foreach ((AgreementKind kind, OptionPick<AgreementAllowance> pick) in _allowances)
+        {
+            pick.Set(options.Agreements.For(kind));
+            pick.Button.Disabled = !options.AiMessages;
+        }
+
         _limit.Clear();
         bool limited = options.Rule == VictoryRule.MostCityHexesAtTurnLimit;
         if (limited)
@@ -198,6 +212,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         _body.AddChild(NicknameRow());
         _body.AddChild(Part("VICTORY", Victory()));
         _body.AddChild(Part("RULES", Rules()));
+        _body.AddChild(Part("AGREEMENTS", Agreements()));
         _body.AddChild(Part("OTHER", Other(), last: true));
         Sync(_options);
     }
@@ -376,6 +391,34 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         grid.AddChild(pick.Button);
     }
 
+    /// <summary>Builds the five agreement lists.</summary>
+    /// <remarks>
+    /// <para>Purpose: Off, Exclusive, Default and Unlimited for each kind, as the reference's new-game screen has them. They are disabled while AI-to-AI messages are off, with the reference's sentence as the tip.</para>
+    /// <para>When to use: When the popover is built.</para>
+    /// <para>Expected outcome: A grid of the five lists.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <returns>The grid.</returns>
+    private GridContainer Agreements()
+    {
+        var grid = new GridContainer { Columns = 4 };
+        grid.AddThemeConstantOverride("h_separation", 6);
+        grid.AddThemeConstantOverride("v_separation", 8);
+        foreach (AgreementKind kind in AgreementTexts.Kinds)
+        {
+            AgreementKind own = kind;
+            grid.AddChild(new Label { Text = AgreementNames.Label(own) });
+            var pick = new OptionPick<AgreementAllowance>(AgreementTexts.Allowances, _options.Agreements.For(own), AgreementTexts.AllowanceLabel, allowance => _change(_options with { Agreements = _options.Agreements.With(own, allowance) }));
+            pick.Button.Name = "Agreement" + own;
+            pick.Button.Disabled = !_options.AiMessages;
+            pick.Button.SetTip(() => _options.AiMessages ? AgreementTexts.Tip(own) : AgreementTexts.NeedMessagesTip);
+            _allowances[own] = pick;
+            grid.AddChild(pick.Button);
+        }
+
+        return grid;
+    }
+
     /// <summary>Builds the Other section.</summary>
     /// <remarks>
     /// <para>Purpose: Builds the Other section.</para>
@@ -393,6 +436,10 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         var cues = new CheckBox { Text = "Sight cues", Disabled = true, ButtonPressed = false, Name = "SightCues" };
         cues.SetTip(ControlTips.Unavailable("Sight cues"));
         box.AddChild(cues);
+        _aiMessages = new CheckBox { Text = AgreementTexts.AiMessagesLabel, ButtonPressed = _options.AiMessages, Name = "AiMessages" };
+        _aiMessages.Toggled += on => _change(_options with { AiMessages = on });
+        _aiMessages.SetTip(AgreementTexts.AiMessagesTip);
+        box.AddChild(_aiMessages);
         var autoStart = new CheckBox { Text = "Auto-start AI", ButtonPressed = _options.AutoStartAi, Name = "AutoStartAi" };
         autoStart.Toggled += on => _change(_options with { AutoStartAi = on });
         autoStart.SetTip(LobbyOptionTexts.AutoStartTip);
