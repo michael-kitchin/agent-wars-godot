@@ -465,6 +465,15 @@ public sealed partial class CameraRig : Node3D
     /// <param name="world">The point in world space.</param>
     public Vector2? ScreenOf(Vector3 world) => _camera.IsPositionBehind(world) ? null : _camera.UnprojectPosition(world);
 
+    /// <summary>The camera's up direction in world space.</summary>
+    /// <remarks>
+    /// <para>Purpose: A coin faces the camera, so its lower rim on the screen lies one radius from its middle along this direction.</para>
+    /// <para>When to use: When something is placed under a coin.</para>
+    /// <para>Expected outcome: A unit vector.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Vector3 Up => _camera.GlobalTransform.Basis.Y;
+
     /// <summary>Starts or ends a press of the left button.</summary>
     /// <remarks>
     /// <para>Purpose: Remembers the grabbed ground point, and raises <see cref="Clicked"/> on a release that did not move.</para>

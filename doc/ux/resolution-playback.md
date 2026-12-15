@@ -43,7 +43,7 @@ Each stage lasts 1,500 ms. Units appear, change and go at these times:
 
 A chip shows every die rolled in one combat phase of one hex. It appears with its phase and stays for twice the time from the combat mark through its casualties, and it can outlast later stages. Chips follow their hex on the screen and are pulled back inside the map near the edges.
 
-A chip hangs just below the stack it belongs to: ranged and return fire under the stack that fired, air strikes, anti-air and infrastructure counter-fire under the struck hex, and melee under the contested hex. Its face is `#1b2838` at 92%, its border `#5a7090`, and its text 10 px and bold.
+A chip hangs 6 px below the lower rim of the coin of the stack it belongs to, which rises on its stem: ranged and return fire under the stack that fired, air strikes, anti-air and infrastructure counter-fire under the struck hex, and melee under the contested hex. Its face is `#1b2838` at 92%, its border `#5a7090`, and its text 10 px and bold.
 
 - Each row shows a tag, then the roller's token, then the faces, then the hit number. The tags are ATK, DEF, RET (return fire) and AA (anti-air and infrastructure counter-fire). The hit number reads `≤N`. A face at or below it is a hit, drawn in `#86efac`, and a miss is `#8aa0b8`.
 - The token is a small disk in the roller's map color with a white type symbol and a ring in its text color. The symbol is mirrored by the same rule as a coin's (see [map-surface.md](map-surface.md)). Infrastructure reads City, Airport or Port instead.

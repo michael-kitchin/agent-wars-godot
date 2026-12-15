@@ -139,10 +139,10 @@ internal sealed partial class MatchMap : Node3D
         _scene.AddLayer(_playback);
         _sights = new SightLayer(_scene.Terrain);
         _scene.AddLayer(_sights);
-        var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection" };
+        var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection", Reserved = _details.SetReserved };
         AddChild(inspection);
         _scene.AddLayer(inspection);
-        Inspection = new MapInspection(inspection);
+        Inspection = new MapInspection(inspection, _details.SetCityNamesShown);
         SurfaceFrame frame = _scene.Ground.Surface.Frame;
         _rig.Configure(frame.WorldWidth, frame.WorldDepth, frame.Wraps, view, (0.0, 0.0), turn);
         _view = string.Equals(view, "wide", StringComparison.Ordinal) ? "start" : view;
@@ -375,8 +375,8 @@ internal sealed partial class MatchMap : Node3D
 
     /// <summary>Gives where a hex is on the screen.</summary>
     /// <remarks>
-    /// <para>Purpose: Dice chips follow their hex. The point is on the copy of the terrain that is nearest the camera.</para>
-    /// <para>When to use: Each frame that a chip shows.</para>
+    /// <para>Purpose: Build markers follow their hex. The point is on the copy of the terrain that is nearest the camera.</para>
+    /// <para>When to use: Each frame that a marker shows.</para>
     /// <para>Expected outcome: A viewport position, or null when the hex is behind the camera.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -388,6 +388,23 @@ internal sealed partial class MatchMap : Node3D
         Node3D column = _scene.Terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X));
         var local = new Vector3((float)at.X, (float)_scene.Ground.HeightAt(at.X, at.Z), (float)at.Z);
         return _rig.ScreenOf(column.ToGlobal(local));
+    }
+
+    /// <summary>Gives where the lower rim of a hex's coin is on the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Dice chips hang just below the stack they belong to. A coin rises on a stem, so the hex's center on the ground is not under it on the screen. The coin's height and size come from the coin code.</para>
+    /// <para>When to use: Each frame that a chip shows.</para>
+    /// <para>Expected outcome: A viewport position, or null when the coin is behind the camera. The point is the same whether or not the hex holds a coin.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    public Vector2? CoinBottomOf(HexCell cell)
+    {
+        SurfaceFrame frame = _scene.Ground.Surface.Frame;
+        WorldPoint at = frame.WorldAt(HexGrid.Center(cell));
+        Node3D column = _scene.Terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X));
+        var middle = new Vector3((float)at.X, (float)TokenStem.MiddleHeight(_scene.Ground, at.X, at.Z), (float)at.Z);
+        return _rig.ScreenOf(column.ToGlobal(middle) - (_rig.Up * (float)TokenStem.DrawnRadius));
     }
 
     /// <summary>The camera rig.</summary>

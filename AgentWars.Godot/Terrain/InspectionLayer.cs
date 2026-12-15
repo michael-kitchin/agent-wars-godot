@@ -2,6 +2,8 @@ using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Names;
 using AgentWars.Presentation.Surface;
 using AgentWars.Presentation.Tooltips;
 using Godot;
@@ -10,16 +12,13 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>Writes the hex codes, production labels and status icons on the map.</summary>
 /// <remarks>
-/// <para>Purpose: Draws what <see cref="HexOverlays"/> lists for the hexes that the camera sees, as text and pictures that keep their size on the screen, as the reference's canvas text does. A pool of nodes serves every view, so the global map never gets a node for each hex. Everything is drawn above the ground and the grid and below the order lines, the coins and the playback.</para>
+/// <para>Purpose: Draws what <see cref="HexOverlays"/> lists for the hexes that the camera sees, as text and pictures that keep their size on the screen, as the reference's canvas text does. A pool of nodes serves every view, so the global map never gets a node for each hex. Everything is drawn above the ground, the grid and the place names and below the coins, the order lines and the playback (<see cref="MapDrawOrder"/>), and the screen boxes of what it draws go to <see cref="Reserved"/> so that place names keep clear of them.</para>
 /// <para>When to use: The match map adds one, gives it the overlays with <see cref="SetOverlays"/>, and calls <see cref="Update"/> every frame. It lays the nodes out again only when the camera, the overlays or the relief change.</para>
 /// <para>Expected outcome: Each visible hex shows its code, its label and its icons. A hex that is too small on the screen to hold them shows nothing, and a code under the size that the reference skips is not drawn.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed partial class InspectionLayer : Node3D, IGroundLayer
 {
-    /// <summary>The order in which the layer draws among the map's marks: above the ground, below order lines (2), coins (3) and the playback (4).</summary>
-    public const int DrawPriority = 1;
-
     /// <summary>The height of a label above the ground, in world units.</summary>
     public const double LabelLift = 0.5;
 
@@ -73,6 +72,24 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
 
     /// <summary>The pooled picture nodes.</summary>
     private readonly List<Sprite3D> _icons = [];
+
+    /// <summary>The screen boxes of what this layout draws.</summary>
+    /// <remarks>
+    /// <para>Purpose: Place names keep clear of the hex codes, the labels and the icons.</para>
+    /// <para>When to use: Filled by <see cref="SetLabel"/> and <see cref="SetIcon"/>, and handed on at the end of <see cref="Update"/>.</para>
+    /// <para>Expected outcome: One box for each label and icon on show.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly List<PlaceNameBox> _boxes = [];
+
+    /// <summary>The boxes handed on last.</summary>
+    private PlaceNameBox[] _sentBoxes = [];
+
+    /// <summary>The size of each text at the font size the labels are made at, by text and face.</summary>
+    private readonly Dictionary<(string Text, bool Bold), Vector2> _textSizes = [];
+
+    /// <summary>The camera of the layout in progress.</summary>
+    private Camera3D? _camera;
 
     /// <summary>The new nodes this layout may still make.</summary>
     /// <remarks>
@@ -159,6 +176,15 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
     /// <param name="terrain">The built terrain.</param>
     public InspectionLayer(TerrainView terrain) => _terrain = terrain;
 
+    /// <summary>Takes the screen boxes of everything the layer draws.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match map gives them to the place names, which keep clear of them.</para>
+    /// <para>When to use: Set once, by the match map.</para>
+    /// <para>Expected outcome: Called after a layout whose boxes differ from the last ones, in screen pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Action<IReadOnlyList<PlaceNameBox>>? Reserved { get; set; }
+
     /// <summary>Takes the overlays to draw.</summary>
     /// <remarks>
     /// <para>Purpose: Finds each hex's place once, so a camera move only filters them.</para>
@@ -238,6 +264,8 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
         _newNodes = NewNodesPerFrame;
         _labelsUsed.Clear();
         _iconsUsed.Clear();
+        _boxes.Clear();
+        _camera = camera;
         ImmutableArray<(double X, double Z)> corners = CameraFootprint.Corners(pose, aspect);
         double margin = pose.Distance * 0.1;
         (double minX, double maxX) = (corners.Min(corner => corner.X) - margin, corners.Max(corner => corner.X) + margin);
@@ -263,6 +291,32 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
 
         Park(_labels, _labelsUsed);
         Park(_icons, _iconsUsed);
+        _camera = null;
+        if (!_boxes.SequenceEqual(_sentBoxes))
+        {
+            _sentBoxes = [.. _boxes];
+            Reserved?.Invoke(_sentBoxes);
+        }
+    }
+
+    /// <summary>Notes the screen box of a label or an icon.</summary>
+    /// <remarks>
+    /// <para>Purpose: See <see cref="_boxes"/>.</para>
+    /// <para>When to use: By <see cref="SetLabel"/> and <see cref="SetIcon"/>, for a node on show.</para>
+    /// <para>Expected outcome: A box centered on the node's place on the screen.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="at">The node's center in the world.</param>
+    /// <param name="size">The node's size on the screen, in pixels.</param>
+    private void Reserve(Vector3 at, Vector2 size)
+    {
+        if (_camera is null || _camera.IsPositionBehind(at))
+        {
+            return;
+        }
+
+        Vector2 center = _camera.UnprojectPosition(at);
+        _boxes.Add(new PlaceNameBox(center.X, center.Y, size.X, size.Y));
     }
 
     /// <summary>Gives one hex its text and icons.</summary>
@@ -350,8 +404,8 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
                 FixedSize = true,
                 NoDepthTest = true,
-                RenderPriority = DrawPriority,
-                OutlineRenderPriority = DrawPriority - 1,
+                RenderPriority = MapDrawOrder.InspectionLabels,
+                OutlineRenderPriority = MapDrawOrder.InspectionHalos,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
             };
             AddChild(made);
@@ -385,6 +439,29 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
         {
             node.Visible = true;
         }
+
+        Reserve(at, TextSize(text, bold, face) * (float)(px / FontPx));
+    }
+
+    /// <summary>Gives the size of a text at the font size the labels are made at.</summary>
+    /// <remarks>
+    /// <para>Purpose: The boxes that place names keep clear of. Each text is measured once.</para>
+    /// <para>When to use: By <see cref="SetLabel"/>.</para>
+    /// <para>Expected outcome: The text's width and line height, with its edge, in font pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text.</param>
+    /// <param name="bold">Whether it is bold.</param>
+    /// <param name="face">The face, or null for the fallback font.</param>
+    private Vector2 TextSize(string text, bool bold, Font? face)
+    {
+        if (!_textSizes.TryGetValue((text, bold), out Vector2 size))
+        {
+            size = (face ?? ThemeDB.FallbackFont).GetStringSize(text, HorizontalAlignment.Left, -1f, FontPx) + new Vector2(OutlineFontPx * 2, OutlineFontPx * 2);
+            _textSizes[(text, bold)] = size;
+        }
+
+        return size;
     }
 
     /// <summary>Sets one picture node of the pool.</summary>
@@ -420,7 +497,7 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
                 FixedSize = true,
                 NoDepthTest = true,
-                RenderPriority = DrawPriority,
+                RenderPriority = MapDrawOrder.InspectionLabels,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
             };
             AddChild(made);
@@ -448,6 +525,8 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
         {
             node.Visible = true;
         }
+
+        Reserve(at, new Vector2((float)px, (float)px));
     }
 
     /// <summary>Finds the node that a label or an icon keeps.</summary>

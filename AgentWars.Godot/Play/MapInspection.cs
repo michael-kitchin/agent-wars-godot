@@ -29,6 +29,9 @@ internal sealed class MapInspection
     /// <summary>The layer that writes on the hexes.</summary>
     private readonly InspectionLayer _layer;
 
+    /// <summary>Shows or hides the city names, which give way to the hex codes while T is held.</summary>
+    private readonly Action<bool> _cityNamesShown;
+
     /// <summary>The overlays made for the board and view, by the layers that made them.</summary>
     private readonly Dictionary<InspectionLayers, ImmutableArray<HexOverlay>> _overlays = [];
 
@@ -58,13 +61,18 @@ internal sealed class MapInspection
 
     /// <summary>Makes the inspection of a map.</summary>
     /// <remarks>
-    /// <para>Purpose: Holds the layer that it feeds.</para>
+    /// <para>Purpose: Holds the layer that it feeds and the switch of the city names.</para>
     /// <para>When to use: Once, by the match map, after the layer is made.</para>
     /// <para>Expected outcome: An inspection with the default layers.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="layer">The layer.</param>
-    public MapInspection(InspectionLayer layer) => _layer = layer;
+    /// <param name="cityNamesShown">Shows the city names on true and hides them on false.</param>
+    public MapInspection(InspectionLayer layer, Action<bool> cityNamesShown)
+    {
+        _layer = layer;
+        _cityNamesShown = cityNamesShown;
+    }
 
     /// <summary>The layers that show now: the tabs and the held key.</summary>
     /// <remarks>
@@ -181,11 +189,15 @@ internal sealed class MapInspection
     /// <remarks>
     /// <para>Purpose: The one place that learns of the start and the end of holding T, lost window focus and a modifier key included, so what else hides while T is held connects here.</para>
     /// <para>When to use: By <see cref="Follow"/>, when the held state changes.</para>
-    /// <para>Expected outcome: Nothing yet. The city names of the visual pass hide here through MapDetails.SetCityNamesShown.</para>
+    /// <para>Expected outcome: The city names hide while T is held and show again when it is let go, through <see cref="MapDetails.SetCityNamesShown"/>. The other names and the lines stay.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="held">True while the key is held.</param>
-    private static void HoldChanged(bool held) => GameLog.Debug("Terrain inspection key held: {0}", held);
+    private void HoldChanged(bool held)
+    {
+        GameLog.Debug("Terrain inspection key held: {0}", held);
+        _cityNamesShown(!held);
+    }
 
     /// <summary>Gives the context that the overlays read.</summary>
     /// <remarks>

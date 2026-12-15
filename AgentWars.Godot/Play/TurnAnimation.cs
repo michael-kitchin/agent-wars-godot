@@ -73,7 +73,7 @@ internal sealed class TurnAnimation
         }
 
         _map.ShowMoment(_start, moment);
-        _chips.Show(moment.Chips, _map.ScreenOf, _map.IsMirrored);
+        _chips.Show(moment.Chips, _map.CoinBottomOf, _map.IsMirrored);
         return false;
     }
 
