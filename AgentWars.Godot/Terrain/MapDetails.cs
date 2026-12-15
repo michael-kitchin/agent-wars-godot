@@ -165,7 +165,7 @@ internal sealed partial class MapDetails : Node
 
         ImmutableArray<(double X, double Z)> corners = CameraFootprint.Corners(pose, aspect);
         var footprint = new GroundRect(corners.Min(corner => corner.X), corners.Min(corner => corner.Z), corners.Max(corner => corner.X), corners.Max(corner => corner.Z));
-        bool complete = _lines.Update(level, footprint);
+        bool complete = _lines.Update(level, footprint, pose.Distance, (pose.TargetX, pose.TargetZ));
         if (complete && IsInGroup(MapMeasurement.LoadingGroup))
         {
             RemoveFromGroup(MapMeasurement.LoadingGroup);
@@ -186,7 +186,7 @@ internal sealed partial class MapDetails : Node
     public override void _ExitTree()
     {
         _cancel.Cancel();
-        _lines?.Free();
+        _lines?.Dispose();
     }
 
     /// <summary>Takes the worker's result, or logs why there is none.</summary>

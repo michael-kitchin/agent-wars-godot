@@ -12,7 +12,7 @@ namespace AgentWars.Godot.Terrain;
 /// <para>Expected outcome: Lines under the hex marks, since the line shader fades out where a mark covers its pixel.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed class GroundLineLayer : IGroundLayer
+internal sealed class GroundLineLayer : IGroundLayer, IDisposable
 {
     /// <summary>The most meshes that one frame may make.</summary>
     /// <remarks>
@@ -50,6 +50,42 @@ internal sealed class GroundLineLayer : IGroundLayer
     /// </remarks>
     private readonly GroundLineSet _set;
 
+    /// <summary>Decides which tiles of the detail kinds to build and to drop.</summary>
+    /// <remarks>
+    /// <para>Purpose: State borders, roads and railways are built on request, near the camera.</para>
+    /// <para>When to use: By <see cref="Update"/>.</para>
+    /// <para>Expected outcome: A scheduler for the set's tiles.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly LineTileScheduler _scheduler;
+
+    /// <summary>The ground that the ribbons of the detail kinds are placed on when they are made.</summary>
+    /// <remarks>
+    /// <para>Purpose: The worker needs a ground to place the ribbons on. The shader sets the height itself, so the first ground serves for every relief.</para>
+    /// <para>When to use: By the worker jobs.</para>
+    /// <para>Expected outcome: The ground given at the start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly DrawnGround _ground;
+
+    /// <summary>The ribbons that a worker is making, by kind, column and row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each is turned into a mesh on the main thread when it is done.</para>
+    /// <para>When to use: By <see cref="Update"/>.</para>
+    /// <para>Expected outcome: One entry for each tile that the scheduler asked for and that has no mesh yet.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Dictionary<(GroundLineKind Kind, int Column, int Row), (LineTile Tile, Task<GroundLineArrays> Job)> _jobs = [];
+
+    /// <summary>Stops the jobs when the layer is freed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match that is left must not keep workers busy.</para>
+    /// <para>When to use: By <see cref="Dispose"/>.</para>
+    /// <para>Expected outcome: Cancelled by <see cref="Dispose"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly CancellationTokenSource _cancel = new();
+
     /// <summary>The material of each kind that has a ribbon.</summary>
     /// <remarks>
     /// <para>Purpose: One material for each kind, with its style and draw order.</para>
@@ -62,7 +98,7 @@ internal sealed class GroundLineLayer : IGroundLayer
     /// <summary>The meshes made so far.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a mesh be shown again without being made again.</para>
-    /// <para>When to use: By <see cref="Update"/> and <see cref="Free"/>.</para>
+    /// <para>When to use: By <see cref="Update"/> and <see cref="Dispose"/>.</para>
     /// <para>Expected outcome: One entry for each mesh that was made.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -127,11 +163,8 @@ internal sealed class GroundLineLayer : IGroundLayer
     {
         _terrain = terrain;
         _set = set;
-        foreach (GroundLineKind kind in set.Arrays.Keys.Select(key => key.Kind).Distinct())
-        {
-            _materials[kind] = GroundLineMaterials.Create(terrain, kind);
-        }
-
+        _ground = ground;
+        _scheduler = new LineTileScheduler(set.Tiles, ground.Surface.Frame);
         Refresh(ground);
     }
 
@@ -168,16 +201,18 @@ internal sealed class GroundLineLayer : IGroundLayer
 
     /// <summary>Shows the meshes that the view wants, and makes the ones that are missing.</summary>
     /// <remarks>
-    /// <para>Purpose: A kind shows when the level says so, and only the tiles near the footprint are wanted. At most <see cref="MeshesPerFrame"/> meshes are made in one frame.</para>
+    /// <para>Purpose: A kind shows when the level says so, and only the tiles near the footprint are wanted. National borders are made from ribbons that are ready. The detail kinds are built on request by a worker, as the scheduler decides, and a finished ribbon becomes a mesh here. At most <see cref="MeshesPerFrame"/> meshes are made in one frame.</para>
     /// <para>When to use: Each frame, with the camera's view.</para>
     /// <para>Expected outcome: True when every wanted mesh is made.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="level">What the zoom shows.</param>
     /// <param name="footprint">The ground in view.</param>
-    public bool Update(MapDetailLevel level, GroundRect footprint)
+    /// <param name="distance">The camera's distance.</param>
+    /// <param name="middle">The middle of the view on the ground.</param>
+    public bool Update(MapDetailLevel level, GroundRect footprint, double distance, (double X, double Z) middle)
     {
-        if (_complete && level == _level && footprint == _footprint)
+        if (_complete && _jobs.Count == 0 && level == _level && footprint == _footprint)
         {
             return true;
         }
@@ -185,30 +220,71 @@ internal sealed class GroundLineLayer : IGroundLayer
         _level = level;
         _footprint = footprint;
         _complete = true;
-        HashSet<(GroundLineKind, int, int)> wanted = [];
         int made = 0;
-        foreach (NearTile near in _set.Tiles.Near(footprint))
+        LineTileStep step = _scheduler.Plan(level, footprint, distance, middle.X, middle.Z);
+        foreach (LineTile tile in step.Drop)
         {
-            LineTile tile = near.Tile;
-            var key = (tile.Kind, tile.Column, tile.Row);
-            if (!_shown || !level.ShowsKind(tile.Kind) || !_set.Arrays.TryGetValue(key, out GroundLineArrays? arrays))
+            if (_instances.Remove((tile.Kind, tile.Column, tile.Row), out (MeshInstance3D Node, LineTile Tile) gone) && GodotObject.IsInstanceValid(gone.Node))
+            {
+                gone.Node.QueueFree();
+            }
+        }
+
+        CancellationToken token = _cancel.Token;
+        foreach (LineTile tile in step.Build)
+        {
+            _jobs[(tile.Kind, tile.Column, tile.Row)] = (tile, Task.Run(() => GroundLineArrays.From(LineMesh.Build(_ground, tile)), token));
+        }
+
+        foreach (((GroundLineKind, int, int) key, (LineTile tile, Task<GroundLineArrays> job)) in _jobs.ToArray())
+        {
+            if (!job.IsCompleted)
             {
                 continue;
             }
 
-            wanted.Add(key);
+            if (made >= MeshesPerFrame)
+            {
+                _complete = false;
+                continue;
+            }
+
+            _jobs.Remove(key);
+            _scheduler.Built(tile);
+            if (job.IsCompletedSuccessfully && job.Result.Indices.Length > 0)
+            {
+                _instances[key] = (Make(tile, job.Result), tile);
+                made++;
+            }
+        }
+
+        HashSet<(GroundLineKind, int, int)> wanted = [];
+        foreach (NearTile near in _set.Tiles.Near(footprint))
+        {
+            LineTile tile = near.Tile;
+            var key = (tile.Kind, tile.Column, tile.Row);
+            if (!_shown || !level.ShowsKind(tile.Kind))
+            {
+                continue;
+            }
+
             if (_instances.TryGetValue(key, out (MeshInstance3D Node, LineTile Tile) existing))
             {
                 existing.Node.Visible = true;
+                wanted.Add(key);
             }
-            else if (made < MeshesPerFrame)
+            else if (_set.Arrays.TryGetValue(key, out GroundLineArrays? arrays))
             {
-                _instances[key] = (Make(tile, arrays), tile);
-                made++;
-            }
-            else
-            {
-                _complete = false;
+                if (made < MeshesPerFrame)
+                {
+                    _instances[key] = (Make(tile, arrays), tile);
+                    wanted.Add(key);
+                    made++;
+                }
+                else
+                {
+                    _complete = false;
+                }
             }
         }
 
@@ -220,7 +296,7 @@ internal sealed class GroundLineLayer : IGroundLayer
             }
         }
 
-        return _complete;
+        return _complete && !(step.Missing && _shown);
     }
 
     /// <summary>Frees every mesh.</summary>
@@ -230,8 +306,9 @@ internal sealed class GroundLineLayer : IGroundLayer
     /// <para>Expected outcome: Every mesh is queued to be freed, and the layer holds none.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void Free()
+    public void Dispose()
     {
+        _cancel.Cancel();
         foreach ((MeshInstance3D node, _) in _instances.Values)
         {
             if (GodotObject.IsInstanceValid(node))
@@ -241,6 +318,7 @@ internal sealed class GroundLineLayer : IGroundLayer
         }
 
         _instances.Clear();
+        _cancel.Dispose();
     }
 
     /// <summary>Makes the mesh of one tile and kind.</summary>
@@ -258,12 +336,30 @@ internal sealed class GroundLineLayer : IGroundLayer
         {
             Name = $"{tile.Kind}{tile.Column}_{tile.Row}",
             Mesh = arrays.ToMesh(),
-            MaterialOverride = _materials[tile.Kind],
+            MaterialOverride = MaterialOf(tile.Kind),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             CustomAabb = BoxOf(tile),
         };
         _terrain.ColumnAt(tile.Column).AddChild(node);
         return node;
+    }
+
+    /// <summary>Gives the material of a kind, making it on first use.</summary>
+    /// <remarks>
+    /// <para>Purpose: A material copies the terrain's textures and numbers when it is made, so it is made when the first mesh of its kind is.</para>
+    /// <para>When to use: By <see cref="Make"/>.</para>
+    /// <para>Expected outcome: The kind's one material.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The kind of line.</param>
+    private ShaderMaterial MaterialOf(GroundLineKind kind)
+    {
+        if (!_materials.TryGetValue(kind, out ShaderMaterial? material))
+        {
+            _materials[kind] = material = GroundLineMaterials.Create(_terrain, kind);
+        }
+
+        return material;
     }
 
     /// <summary>Gives the box of a tile's mesh.</summary>
