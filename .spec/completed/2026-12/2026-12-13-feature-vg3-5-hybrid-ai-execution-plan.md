@@ -196,7 +196,7 @@ internal sealed record AiTables(ImmutableDictionary<string, ImmutableArray<JsonE
 
 ### Tests
 
-`Support/ExportedAiFileTests.cs`: the manifest hashes, the counts in **Facts Checked While Planning**, every step kind, all 13 tools, and that no line or row holds `sk-or-`, `openrouter_api_key`, a drive path or `/Users/`.
+`Support/ExportedAiFileTests.cs`: the manifest hashes, the counts in **Facts Checked While Planning**, every step kind, all 13 tools, and that no line or row holds `sk-or-`, `openrouter_api_key`, a drive path or a home-folder prefix.
 
 ### Docs
 

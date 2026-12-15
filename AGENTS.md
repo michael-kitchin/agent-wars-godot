@@ -62,6 +62,10 @@ Run these from the repository root:
 
 It needs no model key, no Godot program and no raw map sources. It does not run the Godot load check, so run that by hand when you change `AgentWars.Godot`.
 
+A guardrail check keeps secrets out of every workflow that a pull request can start. The command `python -m tools.godot_download` downloads about 1 GiB and is meant for the release workflow, so a machine that already has Godot does not need it.
+
+`.github/workflows/release.yml` is not a pull request check. It builds the Windows download on a `v*` tag, or by hand, and keeps it as a workflow artifact for 14 days. It signs nothing and publishes nothing. Its actions are pinned to full commit ids, and [doc/release-checklist.md](doc/release-checklist.md) says how to update one.
+
 A new test project or check must work on both systems: build paths with `Path.Combine`, match file name case exactly, and do not compare text that holds `\r\n`.
 
 ### .NET SDK Version
@@ -85,6 +89,12 @@ dotnet test learning/HexToy/HexToy.Logic.Tests
 & $env:GODOT_PATH --headless --path AgentWars.Godot --import
 python tools/check_scene.py
 python -m tools.export_client --clean --maps global,western_europe
+python -m tools.release_package --untagged <commit sha> --output <folder>
+python -m unittest tools.tests.test_release_package
+python -m tools.history_scan
+python -m unittest tools.tests.test_history_scan tools.tests.test_history_scan_kinds
+python -m unittest tools.tests.test_godot_download
+python -m tools.godot_download --dest <empty folder outside the repository>
 python -m tools.chimes.build --check
 python -m unittest tools.tests.test_chimes
 python -m tools.measure_busy_map
@@ -200,7 +210,7 @@ Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex.
 
 `python -m tools.measure_busy_map` measures the global map and Western Europe while a model server of its own, on a loopback port, answers calls and the client saves a match file. It fails when a view has a frame over 100 ms, or no finished call or save. It needs a window, and `--program` runs an exported client.
 
-To export the client with its data, run `python -m tools.export_client --clean`. It copies the packs of the global map and Western Europe next to the program, with the border and place name packs and the road and railway pack of each map, with the license, the notices and the fonts' license, and proves that it draws a picture. `--maps` takes a comma separated list of other map IDs, or `none`. The packs of all 24 maps add about 560 MiB.
+To export the client with its data, run `python -m tools.export_client --clean`. It copies the packs of the global map and Western Europe next to the program, with the border and place name packs and the road and railway pack of each map, with the license, the notices and the fonts' license, and proves that it draws a picture. `--maps` takes a comma separated list of other map IDs, or `none`, which fails the program's own start check because the program finds no map. `--maps all` copies all 24 maps. The packs of all 24 maps add about 560 MiB. `python -m tools.release_package` exports the client with all 24 maps, checks the folder for every required file, forbidden file and damaged pack, and writes the Windows download as one zip of about 618 MiB with a `SHA256SUMS.txt`. It needs `--tag v<project version>` or `--untagged <commit sha>`, so that no download is unnamed. `python -m tools.history_scan` reads the whole history, commit messages and annotated tag messages included, for keys, private files and personal data, and prints each finding by commit, path and kind only. It reads personal patterns from `.history-scan-personal.txt` at the repository root, or from the file that `AGENT_WARS_PERSONAL_PATTERNS_FILE` names, and that file's contents must never be committed. The tool refuses a tracked personal file. Reviewed exceptions go in `tools/history_scan/allowed.tsv`, one tab-separated line each: the kind, a path glob, the reason, and optionally the commits the entry is limited to.
 
 ### Playing a Match
 

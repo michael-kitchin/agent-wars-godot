@@ -3,3 +3,6 @@ data/generated/**/*.zip binary -delta
 data/generated/**/*.webp binary -delta
 reference/**/*.gz binary
 data/generated/SHA256SUMS text eol=lf
+
+# Vendored notices keep their own line endings, so that they stay the files of the engine and the runtime.
+licenses/** -text

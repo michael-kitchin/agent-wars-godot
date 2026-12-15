@@ -2,7 +2,7 @@ namespace AgentWars.Host.Transports;
 
 /// <summary>One end of a connection that carries whole messages.</summary>
 /// <remarks>
-/// <para>Contract: One task sends and one task receives at a time. <see cref="ReceiveAsync"/> returns null when the other side has closed, after everything it sent has been read. Disposing either end closes both directions.</para>
+/// <para>Contract: One task sends and one task receives at a time. <see cref="ReceiveAsync"/> returns null when the other side has closed, after everything it sent has been read. Disposing either end closes both directions, and may run while that end's receive waits: that receive, and any later one, then ends without an error, at the latest with null.</para>
 /// <para>When to use: The host and every client talk only through this interface, so a transport can change without changing either.</para>
 /// <para>Expected outcome: Messages arrive whole and in order.</para>
 /// <para>Exceptions: None.</para>

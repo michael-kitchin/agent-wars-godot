@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import tempfile
 import unittest
@@ -134,8 +135,39 @@ class MapDataTests(unittest.TestCase):
         self.addCleanup(holder.cleanup)
         output = Path(holder.name)
         export.copy_notices(output)
-        self.assertEqual(["LICENSE", "OFL.txt", "THIRD-PARTY-NOTICES.md"], sorted(path.name for path in output.iterdir()))
+        self.assertEqual(
+            ["LICENSE", "OFL.txt", "THIRD-PARTY-NOTICES.md", "licenses"], sorted(path.name for path in output.iterdir())
+        )
         self.assertIn("SIL OPEN FONT LICENSE", (output / "OFL.txt").read_text(encoding="utf-8"))
+
+    def test_licenses_folder_is_copied_with_its_subfolders(self) -> None:
+        """A fake root's licenses tree arrives whole under the output."""
+        root = self.make_root()
+        (root / "licenses" / "godot-1.0").mkdir(parents=True)
+        (root / "licenses" / "godot-1.0" / "COPYRIGHT.txt").write_text("x", encoding="utf-8")
+        output = self.make_folder()
+        export.copy_notices(output, root)
+        self.assertTrue((output / "licenses" / "godot-1.0" / "COPYRIGHT.txt").is_file())
+
+    def test_missing_licenses_folder_is_an_error(self) -> None:
+        """An export without the vendored notices cannot be made."""
+        root = self.make_root()
+        with self.assertRaises(FileNotFoundError):
+            export.copy_notices(self.make_folder(), root)
+
+    def make_folder(self) -> Path:
+        """Makes an empty temporary folder."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        return Path(holder.name)
+
+    def make_root(self) -> Path:
+        """Makes a fake repository root that holds only the notice files."""
+        root = self.make_folder()
+        for relative in export.NOTICE_FILES:
+            (root / relative).parent.mkdir(parents=True, exist_ok=True)
+            (root / relative).write_text("x", encoding="utf-8")
+        return root
 
     def test_maps_argument_is_parsed(self) -> None:
         """The default lists both maps, none means no map, and duplicates are dropped."""
@@ -207,6 +239,104 @@ class PrepareTests(unittest.TestCase):
             with mock.patch.object(Path, "open", side_effect=PermissionError("in use")):
                 self.assertIn("still open", export.prepare_output(target, clean=True) or "")
             self.assertTrue((target / "a.txt").exists())
+
+
+
+
+class NoticeProblemTests(unittest.TestCase):
+    """Whether the vendored runtime notices match the runtime that an export ships."""
+
+    def make_case(self, frameworks: list[dict[str, str]] | None, folders: list[str]) -> tuple[Path, Path]:
+        """Makes an export folder with a runtime configuration (or none) and a root whose licenses hold ``folders``."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        base = Path(holder.name)
+        output, root = base / "out", base / "root"
+        (output / "data_AgentWars.Godot_windows_x86_64").mkdir(parents=True)
+        if frameworks is not None:
+            config = {"runtimeOptions": {"includedFrameworks": frameworks}}
+            (output / "data_AgentWars.Godot_windows_x86_64" / export.CLIENT_RUNTIME_CONFIG_NAME).write_text(
+                json.dumps(config), encoding="utf-8"
+            )
+            (output / "data_AgentWars.Godot_windows_x86_64" / "AgentWars.Host.runtimeconfig.json").write_text(
+                "{}", encoding="utf-8"
+            )
+        for name in folders:
+            (root / "licenses" / name).mkdir(parents=True)
+        (root / "licenses").mkdir(parents=True, exist_ok=True)
+        return output, root
+
+    def test_matching_version_passes(self) -> None:
+        """The folder of the shipped version is enough."""
+        output, root = self.make_case([{"name": "Microsoft.NETCore.App", "version": "10.0.2"}], ["dotnet-runtime-10.0.2", "godot-4.7.2"])
+        self.assertEqual([], export.find_notice_problems(output, root))
+
+    def test_missing_version_folder_is_reported(self) -> None:
+        """A runtime of another version leaves its notices missing."""
+        output, root = self.make_case([{"name": "Microsoft.NETCore.App", "version": "10.0.3"}], ["dotnet-runtime-10.0.2"])
+        problems = export.find_notice_problems(output, root)
+        self.assertEqual(1, len(problems))
+        self.assertIn("10.0.3", problems[0])
+
+    def test_two_runtime_folders_are_reported(self) -> None:
+        """An old folder left beside the new one fails the check."""
+        output, root = self.make_case(
+            [{"name": "Microsoft.NETCore.App", "version": "10.0.2"}], ["dotnet-runtime-10.0.2", "dotnet-runtime-10.0.1"]
+        )
+        self.assertEqual(1, len(export.find_notice_problems(output, root)))
+
+    def test_missing_runtime_config_is_reported(self) -> None:
+        """No runtime configuration means the version is unknown."""
+        output, root = self.make_case(None, ["dotnet-runtime-10.0.2"])
+        self.assertEqual(1, len(export.find_notice_problems(output, root)))
+
+    def test_second_framework_is_reported(self) -> None:
+        """A framework other than the base runtime has notices that licenses/ does not hold."""
+        output, root = self.make_case(
+            [{"name": "Microsoft.NETCore.App", "version": "10.0.2"}, {"name": "Microsoft.WindowsDesktop.App", "version": "10.0.2"}],
+            ["dotnet-runtime-10.0.2"],
+        )
+        problems = export.find_notice_problems(output, root)
+        self.assertEqual(1, len(problems))
+        self.assertIn("WindowsDesktop", problems[0])
+
+
+class AllMapsTests(unittest.TestCase):
+    """What ``--maps all`` names."""
+
+    def make_generated(self, regions: list[str], elevations: list[str]) -> Path:
+        """Makes a generated tree with the region folders and elevation packs given."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        generated = Path(holder.name)
+        for region in regions:
+            (generated / "regions" / region).mkdir(parents=True)
+        for map_id in elevations:
+            (generated / "elevation" / map_id).mkdir(parents=True)
+            (generated / "elevation" / map_id / "elevation_pack.json.zip").write_bytes(b"x")
+        return generated
+
+    def test_global_comes_first_then_regions_in_order_without_qa(self) -> None:
+        """The fixture folder qa is left out."""
+        generated = self.make_generated(["western_europe", "alaska", "qa"], ["global", "alaska", "western_europe"])
+        self.assertEqual(["global", "alaska", "western_europe"], export.parse_maps("all", generated))
+
+    def test_region_without_elevation_is_refused(self) -> None:
+        """A pack added without its elevation fails loudly."""
+        generated = self.make_generated(["alaska"], ["global"])
+        with self.assertRaises(ValueError):
+            export.all_map_ids(generated)
+
+    def test_elevation_folder_without_a_map_is_refused(self) -> None:
+        """An elevation folder that no map owns is a mistake."""
+        generated = self.make_generated([], ["global", "ghost"])
+        with self.assertRaises(ValueError):
+            export.all_map_ids(generated)
+
+    def test_all_mixed_with_names_is_refused(self) -> None:
+        """All stands alone."""
+        with self.assertRaises(ValueError):
+            export.parse_maps("all,global", self.make_generated([], ["global"]))
 
 
 if __name__ == "__main__":

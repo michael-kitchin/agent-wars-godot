@@ -7,6 +7,7 @@ Run it as ``python -m tools.export_client``. It needs ``GODOT_PATH`` and the
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -16,6 +17,7 @@ from pathlib import Path
 from typing import Final
 
 from tools.check_scene import QUIT_AFTER_FRAMES, find_problems
+from tools.generated_packs import region_ids
 
 REPO_ROOT: Final[Path] = Path(__file__).resolve().parent.parent
 CLIENT_DIR: Final[Path] = REPO_ROOT / "AgentWars.Godot"
@@ -64,6 +66,11 @@ NOTICE_FILES: Final[tuple[str, ...]] = (
     "THIRD-PARTY-NOTICES.md",
     "AgentWars.Godot/Assets/Fonts/OFL.txt",
 )
+# The folder of vendored engine and runtime notices, relative to the repository root, copied whole into every export.
+LICENSES_DIR_NAME: Final[str] = "licenses"
+RUNTIME_NOTICES_PREFIX: Final[str] = "dotnet-runtime-"
+CLIENT_RUNTIME_CONFIG_NAME: Final[str] = "AgentWars.Godot.runtimeconfig.json"
+RUNTIME_FRAMEWORK_NAME: Final[str] = "Microsoft.NETCore.App"
 GLOBAL_ROAD_RAIL_FILE: Final[str] = "terrain_res4_road_rail_vectors.json.zip"
 REGION_ROAD_RAIL_FILE: Final[str] = "terrain_res_t_road_rail_vectors.json.zip"
 
@@ -158,25 +165,100 @@ def copy_notices(output: Path, root: Path = REPO_ROOT) -> None:
     When to use:
         After a good export, before the program is started.
     What to expect:
-        Each file of ``NOTICE_FILES`` next to the program, under its own name. ``FileNotFoundError`` when one is missing.
+        Each file of ``NOTICE_FILES`` next to the program, under its own name, and the whole ``licenses`` folder
+        of the engine's and the runtime's notices, subfolders kept. ``FileNotFoundError`` when one is missing.
     """
     output.mkdir(parents=True, exist_ok=True)
     for relative in NOTICE_FILES:
         shutil.copy2(root / relative, output / Path(relative).name)
+    licenses = root / LICENSES_DIR_NAME
+    if not licenses.is_dir():
+        raise FileNotFoundError(f"The folder {licenses} is missing.")
+    shutil.copytree(licenses, output / LICENSES_DIR_NAME, dirs_exist_ok=True)
 
 
-def parse_maps(text: str) -> list[str]:
+def find_notice_problems(output: Path, root: Path = REPO_ROOT) -> list[str]:
     """
     Why this exists:
-        Read ``--maps``, where ``none`` means no map.
+        The runtime that an export ships depends on the build machine's SDK, so only the export can say which
+        runtime's notices it needs. A stale copy in ``licenses`` must fail the export.
+    When to use:
+        After a good export, once ``copy_notices`` has run.
+    What to expect:
+        A list of reasons, empty when ``licenses`` holds exactly one ``dotnet-runtime-<version>`` folder for the
+        version in the client's runtime configuration and that configuration includes no other framework.
+    """
+    configs = sorted(output.glob(f"data_*/{CLIENT_RUNTIME_CONFIG_NAME}"))
+    if len(configs) != 1:
+        return [f"The export holds {len(configs)} copies of {CLIENT_RUNTIME_CONFIG_NAME}, not one."]
+    try:
+        frameworks = json.loads(configs[0].read_text(encoding="utf-8"))["runtimeOptions"]["includedFrameworks"]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return [f"{CLIENT_RUNTIME_CONFIG_NAME} could not be read: {type(error).__name__}."]
+    problems = [
+        f"The export ships the framework {framework.get('name')}, whose notices licenses/ does not hold."
+        for framework in frameworks
+        if framework.get("name") != RUNTIME_FRAMEWORK_NAME
+    ]
+    versions = [framework.get("version") for framework in frameworks if framework.get("name") == RUNTIME_FRAMEWORK_NAME]
+    if len(versions) != 1:
+        return [*problems, f"{CLIENT_RUNTIME_CONFIG_NAME} names {len(versions)} versions of {RUNTIME_FRAMEWORK_NAME}."]
+    folders = sorted(path.name for path in (root / LICENSES_DIR_NAME).glob(f"{RUNTIME_NOTICES_PREFIX}*") if path.is_dir())
+    expected = f"{RUNTIME_NOTICES_PREFIX}{versions[0]}"
+    if folders != [expected]:
+        problems.append(
+            f"The export ships the .NET runtime {versions[0]}, but licenses/ holds {folders or 'no runtime notices'}. "
+            f"Update licenses/{expected} from the files of that version's runtime pack."
+        )
+    return problems
+
+
+def all_map_ids(generated: Path = GENERATED_DIR) -> list[str]:
+    """
+    Why this exists:
+        Let ``--maps all`` export every map that has an elevation pack, without a list that goes stale.
+    When to use:
+        When ``--maps`` is ``all``.
+    What to expect:
+        ``global`` first, then every region in ordinal order. The ``qa`` fixture folder is left out, because
+        ``region_ids`` leaves it out. ``ValueError`` when a region has no elevation pack, or when an
+        elevation folder names a map that is neither the global map nor a region.
+    """
+    regions = region_ids(generated)
+    known = {GLOBAL_MAP_ID, *regions}
+    elevation = generated / "elevation"
+    problems = [
+        f"The map '{map_id}' has no elevation pack at {elevation / map_id}."
+        for map_id in [GLOBAL_MAP_ID, *regions]
+        if not (elevation / map_id / "elevation_pack.json.zip").is_file()
+    ]
+    if elevation.is_dir():
+        problems.extend(
+            f"The elevation folder '{path.name}' belongs to no map."
+            for path in sorted(elevation.iterdir())
+            if path.is_dir() and path.name not in known
+        )
+    if problems:
+        raise ValueError(" ".join(problems))
+    return [GLOBAL_MAP_ID, *regions]
+
+
+def parse_maps(text: str, generated: Path = GENERATED_DIR) -> list[str]:
+    """
+    Why this exists:
+        Read ``--maps``, where ``none`` means no map and ``all`` means every map.
     When to use:
         On the argument's text.
     What to expect:
-        A list of IDs without duplicates, in the given order.
+        A list of IDs without duplicates, in the given order. ``ValueError`` when ``all`` is mixed with other names.
     """
     names = [name.strip() for name in text.split(",") if name.strip()]
     if names == ["none"]:
         return []
+    if "all" in names:
+        if names != ["all"]:
+            raise ValueError("--maps all cannot be combined with other names.")
+        return all_map_ids(generated)
     return list(dict.fromkeys(names))
 
 
@@ -283,36 +365,23 @@ def take_picture(output: Path, map_id: str) -> list[str]:
     return problems
 
 
-def main() -> int:
-    """Export, check the files, start the program, and return the exit code."""
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--clean", action="store_true")
-    parser.add_argument(
-        "--maps",
-        default=DEFAULT_MAPS,
-        help="Comma separated map IDs whose packs are copied next to the program, or 'none'. Default: %(default)s.",
-    )
-    options = parser.parse_args()
-
-    try:
-        maps = parse_maps(options.maps)
-        for map_id in maps:
-            map_files(map_id)
-    except ValueError as error:
-        print(error)
-        return 1
+def export_client(output: Path, maps: list[str], clean: bool, draw_picture: bool = True) -> list[str]:
+    """
+    Why this exists:
+        Run the whole export so that the command line and the release package share one path.
+    When to use:
+        From ``main`` and from ``tools.release_package``.
+    What to expect:
+        The problems, an empty list when the export passed. ``draw_picture=False`` skips the window check, for
+        a machine with no GPU. The export's own text is printed as it goes.
+    """
     godot_path = os.environ.get("GODOT_PATH")
     if not godot_path:
-        print("GODOT_PATH is not set. Point it at the Godot console program.")
-        return 1
-    output = options.output.resolve()
-    refusal = prepare_output(output, options.clean)
+        return ["GODOT_PATH is not set. Point it at the Godot console program."]
+    output = output.resolve()
+    refusal = prepare_output(output, clean)
     if refusal:
-        print(refusal)
-        return 1
-
+        return [refusal]
     text, code = run_godot(
         godot_path,
         ["--headless", "--path", str(CLIENT_DIR), "--export-release", "Windows", str(output / PROGRAM_NAME)],
@@ -323,15 +392,42 @@ def main() -> int:
     if not problems:
         copy_map_data(maps, output)
         copy_notices(output)
+        problems = find_notice_problems(output)
+    if not problems:
         problems = start_exported_program(output)
-    if not problems and maps:
+    if not problems and maps and draw_picture:
         problems = take_picture(output, maps[0])
+    return problems
+
+
+def main() -> int:
+    """Export, check the files, start the program, and return the exit code."""
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--clean", action="store_true")
+    parser.add_argument(
+        "--maps",
+        default=DEFAULT_MAPS,
+        help="Comma separated map IDs whose packs are copied next to the program, 'all' for every map, or 'none'. Default: %(default)s.",
+    )
+    parser.add_argument("--no-picture", action="store_true", help="Skip the window check, for a machine with no GPU.")
+    options = parser.parse_args()
+
+    try:
+        maps = parse_maps(options.maps)
+        for map_id in maps:
+            map_files(map_id)
+    except ValueError as error:
+        print(error)
+        return 1
+    problems = export_client(options.output, maps, options.clean, not options.no_picture)
     if problems:
         print("EXPORT FAILED")
         for problem in problems:
             print(f"- {problem}")
         return 1
-    print(f"Export passed: {output}")
+    print(f"Export passed: {options.output.resolve()}")
     return 0
 
 
