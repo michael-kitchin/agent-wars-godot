@@ -187,10 +187,22 @@ public sealed class ManySidesDiplomacyTests
 
             Assert.Equal(JsonSerializer.Serialize(MatchViewProjection.For(map, before, seat.Id), ViewJson.Options), JsonSerializer.Serialize(MatchViewProjection.For(map, after, seat.Id), ViewJson.Options));
             Assert.Equal(
-                MessageVisibility.VisibleTo(before, MessageReader.Player, seat.Id).Select(message => (message.Id, message.Text)),
-                MessageVisibility.VisibleTo(after, MessageReader.Player, seat.Id).Select(message => (message.Id, message.Text)));
+                Readable(before, seat.Id).Where(message => message.To is null || message.From == seat.Id || message.To == seat.Id).Select(message => (message.Id, message.Text)),
+                Readable(after, seat.Id).Where(message => message.To is null || message.From == seat.Id || message.To == seat.Id).Select(message => (message.Id, message.Text)));
+            Assert.All(Readable(before, seat.Id).Where(message => message.To is not null && message.From != seat.Id && message.To != seat.Id), message => Assert.True(before.Seats.Single(candidate => candidate.Id == message.From).Kind == SeatKind.Ai && before.Seats.Single(candidate => candidate.Id == message.To).Kind == SeatKind.Ai));
         }
     }
+
+    /// <summary>Lists the messages that a player reads.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the case above short.</para>
+    /// <para>When to use: By <see cref="ChangingWhatASeatMayNotKnowChangesNothingItIsGiven"/>.</para>
+    /// <para>Expected outcome: Public, the seat's own lines and the lines between two AI seats.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The state.</param>
+    /// <param name="seat">The reader's seat.</param>
+    private static ImmutableArray<SideMessage> Readable(MatchState state, SeatId seat) => MessageVisibility.VisibleTo(state, MessageReader.Player, seat);
 
     /// <summary>Changes every fact that a seat may not know.</summary>
     /// <remarks>

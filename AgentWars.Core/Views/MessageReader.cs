@@ -9,7 +9,7 @@ namespace AgentWars.Core.Views;
 /// </remarks>
 public enum MessageReader
 {
-    /// <summary>A human seat during the match, in it or out of it, fog on or off.</summary>
+    /// <summary>A human seat during the match, in it or out of it, fog on or off. It reads Public, its own lines and every line between two AI seats.</summary>
     Player,
 
     /// <summary>A client that observes, which the host allows only when no human plays.</summary>

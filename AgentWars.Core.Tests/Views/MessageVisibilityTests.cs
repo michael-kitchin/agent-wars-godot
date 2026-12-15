@@ -50,11 +50,11 @@ public sealed class MessageVisibilityTests
     private static string[] Read(MatchState state, MessageReader reader, int? own) =>
         [.. MessageVisibility.VisibleTo(state, reader, own is { } number ? new SeatId(number) : null).Select(message => message.Text)];
 
-    /// <summary>A human seat reads Public and what it wrote or was sent, and nothing else.</summary>
+    /// <summary>A human seat reads Public, what it wrote or was sent, and every line between two AI seats.</summary>
     /// <remarks>
     /// <para>Purpose: The first row of the table, with two humans and two AI seats.</para>
     /// <para>When to use: Part of the suite.</para>
-    /// <para>Expected outcome: Each human reads only its own lines and Public. An AI's message to another AI and a direct message between two other humans stay hidden.</para>
+    /// <para>Expected outcome: Each human reads its own lines, Public and the line between the two AI seats. A direct message between two other humans and a line between another human and an AI stay hidden.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -62,9 +62,8 @@ public sealed class MessageVisibilityTests
     {
         MatchState state = Match(false, SeatKind.Human, SeatKind.Human, SeatKind.Ai, SeatKind.Ai);
 
-        Assert.Equal(["public", "one-to-two", "one-to-three", "three-to-one"], Read(state, MessageReader.Player, 1));
-        Assert.Equal(["public", "one-to-two"], Read(state, MessageReader.Player, 2));
-        Assert.Equal(["public"], Read(state, MessageReader.Player, 4).Take(1));
+        Assert.Equal(["public", "one-to-two", "one-to-three", "three-to-one", "three-to-four"], Read(state, MessageReader.Player, 1));
+        Assert.Equal(["public", "one-to-two", "three-to-four"], Read(state, MessageReader.Player, 2));
         Assert.Equal(["public", "three-to-four"], Read(state, MessageReader.Player, 4));
     }
 
@@ -135,11 +134,66 @@ public sealed class MessageVisibilityTests
         MatchState fallen = DiplomacyMatches.KnockOut(state, new SeatId(1));
         MatchState ended = state with { Phase = MatchPhase.Ended };
 
-        Assert.Equal(["public", "one-to-two", "one-to-three", "three-to-one"], Read(state, MessageReader.Player, 1));
+        Assert.Equal(["public", "one-to-two", "one-to-three", "three-to-one", "three-to-four"], Read(state, MessageReader.Player, 1));
         Assert.Equal(MessageReader.Player, MessageVisibility.ReaderFor(fallen, false));
         Assert.Equal(MessageReader.Watcher, MessageVisibility.ReaderFor(fallen, true));
         Assert.Equal(MessageReader.Everyone, MessageVisibility.ReaderFor(ended, false));
         Assert.Equal(MessageReader.Everyone, MessageVisibility.ReaderFor(ended, true));
-        Assert.Equal(["public", "one-to-two", "one-to-three", "three-to-one"], Read(fallen, MessageReader.Player, 1));
+        Assert.Equal(["public", "one-to-two", "one-to-three", "three-to-one", "three-to-four"], Read(fallen, MessageReader.Player, 1));
+    }
+
+    /// <summary>Every cell of the table: four kinds of reader and five kinds of line, with one human and with two.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fixes the whole table, so a change to one cell is seen.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: Each reader reads exactly the lines that the table names. A player who is out reads as a player, and a direct message between two humans is read only after the match and only when it is revealed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="humans">How many human seats the match has, seats 1 and up.</param>
+    /// <param name="readerName">The reader: player, fallen, watcher or ended.</param>
+    /// <param name="own">The seat the reader holds, or 0 for none.</param>
+    /// <param name="expected">The texts it reads, joined by a comma.</param>
+    [Theory]
+    [InlineData(1, "player", 1, "public,one-to-two,one-to-three,three-to-one,three-to-four")]
+    [InlineData(1, "fallen", 1, "public,one-to-two,one-to-three,three-to-one,three-to-four")]
+    [InlineData(1, "watcher", 0, "public,one-to-two,one-to-three,three-to-one,three-to-four")]
+    [InlineData(1, "ended", 0, "public,one-to-two,one-to-three,three-to-one,three-to-four")]
+    [InlineData(2, "player", 1, "public,one-to-two,one-to-three,three-to-one,three-to-four")]
+    [InlineData(2, "player", 2, "public,one-to-two,three-to-four")]
+    [InlineData(2, "fallen", 2, "public,one-to-two,three-to-four")]
+    [InlineData(2, "watcher", 0, "public,one-to-three,three-to-one,three-to-four")]
+    [InlineData(2, "ended", 0, "public,one-to-three,three-to-one,three-to-four")]
+    public void TheWholeTableHoldsForOneHumanAndForTwo(int humans, string readerName, int own, string expected)
+    {
+        SeatKind[] kinds = [.. Enumerable.Range(1, 4).Select(seat => seat <= humans ? SeatKind.Human : SeatKind.Ai)];
+        MatchState state = Match(false, kinds);
+        if (readerName == "fallen")
+        {
+            state = DiplomacyMatches.KnockOut(state, new SeatId(own));
+        }
+
+        MessageReader reader = readerName switch { "watcher" => MessageReader.Watcher, "ended" => MessageReader.Everyone, _ => MessageReader.Player };
+
+        Assert.Equal(expected.Split(','), Read(state, reader, own == 0 ? null : own));
+    }
+
+    /// <summary>With two humans, a line between one human and an AI side is hidden from the other human while the match runs.</summary>
+    /// <remarks>
+    /// <para>Purpose: The privacy of a human's talk with an AI side, which is not part of what every human reads.</para>
+    /// <para>When to use: Part of the suite.</para>
+    /// <para>Expected outcome: Human 2 does not read the line from human 1 to AI 3 and back, also when human 2 is out. A watcher reads it, and everyone reads it once the match has ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALineBetweenOneHumanAndAnAiSideIsHiddenFromTheOtherHumanUntilTheMatchEnds()
+    {
+        MatchState state = Match(false, SeatKind.Human, SeatKind.Human, SeatKind.Ai, SeatKind.Ai);
+        MatchState fallen = DiplomacyMatches.KnockOut(state, new SeatId(2));
+
+        Assert.DoesNotContain("one-to-three", Read(state, MessageReader.Player, 2));
+        Assert.DoesNotContain("three-to-one", Read(state, MessageReader.Player, 2));
+        Assert.DoesNotContain("one-to-three", Read(fallen, MessageReader.Player, 2));
+        Assert.Contains("one-to-three", Read(state, MessageReader.Watcher, null));
+        Assert.Contains("one-to-three", Read(state with { Phase = MatchPhase.Ended }, MessageReader.Everyone, 2));
     }
 }

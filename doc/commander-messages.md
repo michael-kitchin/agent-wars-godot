@@ -27,11 +27,11 @@ A commander reads only the lines it sent or received. Fog does not widen that. `
 
 | Reader | Reads |
 |---|---|
-| A player | Public and the lines it sent or received |
+| A player | Public, the lines it sent or received, and every line between two AI seats |
 | A watcher | Also every line that involves an AI seat |
 | Anyone, after the match | The same as a watcher, and every direct message between humans when the reveal option is on |
 
-A watcher is a client that observes, which the host allows only once no human is playing. A knocked-out human reads as a player until it asks to observe. A watcher never reads a direct message between two other humans.
+A watcher is a client that observes, which the host allows only once no human is playing. A knocked-out human reads as a player until it asks to observe. A watcher never reads a direct message between two other humans. A player never reads a line between another human and an AI seat while the match runs, whether that human is in or out. A commander still reads only its own lines: what an AI reads goes through `CommanderDiplomacy` and the prompts, never through this table.
 
 Lines are listed in the order they were delivered: within a delivery by the sender's seat, and then by the order of writing.
 
@@ -163,7 +163,7 @@ The host writes the file at the start and after each resolved turn, so a draft o
 ## Differences From the Reference
 
 - **Seats, not "the player".** See What Changes With Several Humans.
-- **What a human reads.** The reference's chat history lists every message between every side. Here a player reads only Public and its own lines until the match ends or it observes, because an open history would tell one human what the others arrange.
+- **What a human reads.** The reference's chat history lists every message between every side. Here every player reads Public, its own lines and every line between two AI seats, also while it plays, as the reference's one human does. A line between another human and an AI seat stays hidden until the match ends or the reader observes, because it would tell one human what another arranges.
 - **What a human sees of agreements.** The reference shows its one human every commander's agreements in the charts, with their terms. Here a human sees only the state of those with its own side, because the terms and the reasons are the commander's own notes.
 - **Delivery at the start of the resolution.** The reference sends a player's messages right after the resolution, so a message to a side that falls in the same turn is dropped there. The port delivers them first, so such a message arrives. Decided December 14, 2026: a message goes out when the turn resolves, and its sender can change it until then. Nothing in the resolution reads messages, so nothing else differs.
 - **Public.** The channel is new. The reference has no second human to share it with.

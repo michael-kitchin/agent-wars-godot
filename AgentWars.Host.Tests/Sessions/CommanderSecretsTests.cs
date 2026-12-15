@@ -3,6 +3,7 @@ using System.Text;
 using AgentWars.Core.Briefings;
 using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Consultations;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Memories;
 using AgentWars.Core.Outcomes;
@@ -53,6 +54,15 @@ public sealed class CommanderSecretsTests
     /// </remarks>
     private const string Marker = "ZEBRA-PLAN-7f3a9c-ATTACK-THE-NORTH";
 
+    /// <summary>The text of a line between two AI sides.</summary>
+    /// <remarks>
+    /// <para>Purpose: A marker for the second secret: what two AI sides write to each other, which every human reads and no third AI side does.</para>
+    /// <para>When to use: In the line from seat 3 to seat 4.</para>
+    /// <para>Expected outcome: A fixed text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string Whisper = "OTTER-WHISPER-51bd-HOLD-THE-BRIDGE";
+
     /// <summary>The AI seat that holds the marker.</summary>
     /// <remarks>
     /// <para>Purpose: Names the seat whose note must stay its own.</para>
@@ -66,14 +76,15 @@ public sealed class CommanderSecretsTests
     /// <remarks>
     /// <para>Purpose: The state that every check reads from.</para>
     /// <para>When to use: By the tests below.</para>
-    /// <para>Expected outcome: A state on turn 2 in which the seat holds the marker in its strategy note of turn 1.</para>
+    /// <para>Expected outcome: A state on turn 2 in which the seat holds the marker in its strategy note of turn 1 and has written a line to seat 4.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seatCode">The seats, H for human and A for AI.</param>
     private static MatchState Secret(string seatCode)
     {
         MatchState opening = new HostedMatch(Map, SessionTestHarness.SeatsFor(seatCode), 1, new SeededRandomSources()).State;
-        return opening.WithSeat(Owner, seat => seat with { Memory = seat.Memory with { TurnNotes = [new TurnNote(1, "Plan: " + Marker) { MessageText = "note " + Marker }] } }) with { TurnNumber = 2 };
+        MatchState written = opening.WithSeat(Owner, seat => seat with { Memory = seat.Memory with { TurnNotes = [new TurnNote(1, "Plan: " + Marker) { MessageText = "note " + Marker }] } });
+    return written with { TurnNumber = 2, Diplomacy = MessageRules.AddSent(written.Diplomacy, Owner, new SeatId(4), Whisper, 1).Diplomacy };
     }
 
     /// <summary>Makes the arguments that each tool is called with.</summary>
@@ -160,6 +171,7 @@ public sealed class CommanderSecretsTests
             foreach ((string label, string text) in Everything(state, seat.Id))
             {
                 Assert.False(text.Contains(Marker, StringComparison.Ordinal), $"{seat.Id}: {label} holds another side's strategy note");
+            Assert.False(seat.Id.Number != 4 && text.Contains(Whisper, StringComparison.Ordinal), $"{seat.Id}: {label} holds a line between two other sides");
             }
         }
 
@@ -168,10 +180,14 @@ public sealed class CommanderSecretsTests
         foreach (MatchSeat seat in state.Seats)
         {
             MatchView view = MatchViewProjection.For(Map, state, seat.Id);
-            Assert.DoesNotContain(Marker, Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(new SeatViewUpdate(view, []))), StringComparison.Ordinal);
+            string json = Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(new SeatViewUpdate(view, [])));
+        Assert.DoesNotContain(Marker, json, StringComparison.Ordinal);
+        Assert.DoesNotContain(Whisper, json, StringComparison.Ordinal);
         }
 
-        Assert.DoesNotContain(Marker, Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(new ObserverViewUpdate(AllSidesView.For(Map, state), null, []))), StringComparison.Ordinal);
+        string everySide = Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(new ObserverViewUpdate(AllSidesView.For(Map, state), null, [])));
+        Assert.DoesNotContain(Marker, everySide, StringComparison.Ordinal);
+        Assert.DoesNotContain(Whisper, everySide, StringComparison.Ordinal);
     }
 
     /// <summary>Waits until the host has answered everything sent so far.</summary>
@@ -267,6 +283,8 @@ public sealed class CommanderSecretsTests
         {
             CommanderWords line = Assert.Single(client.Received.OfType<CommanderWordsUpdate>().SelectMany(update => update.Lines));
             Assert.Equal(("Plan: " + Marker, Owner), (line.Strategy, line.From));
+            Assert.Contains(Whisper, client.Received.OfType<MessagesUpdate>().SelectMany(update => update.Messages).Select(message => message.Text));
+        Assert.Contains(Whisper, client.Received.OfType<MessagesUpdate>().SelectMany(update => update.Messages).Select(message => message.Text));
             Assert.DoesNotContain(Marker, string.Join('\n', client.Received.OfType<SeatViewUpdate>().Select(update => Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(update)))), StringComparison.Ordinal);
         }
     }

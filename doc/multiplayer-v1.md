@@ -242,7 +242,7 @@ In the reference, the human reads every message between every side, with fog on 
 - **Public:** one channel shared by every human seat. AI commanders never see it.
 - **Direct:** a message to one other human or to one AI commander. Only the sender and the recipient see it.
 
-Each human sees only Public and their own direct messages, with fog on or off. The host sends them in a separate `messages` update, once: a whole history when a player first holds a seat, and then only new lines. AI commanders still see only their own messages. The lobby has its own chat, which doesn't carry over into the match.
+Each human sees Public, their own direct messages and every message between two AI sides, with fog on or off. A message between another human and an AI side stays hidden until the match ends. The host sends them in a separate `messages` update, once: a whole history when a player first holds a seat, and then only new lines. AI commanders still see only their own messages. The lobby has its own chat, which doesn't carry over into the match.
 
 **When a message goes out.** Human messages use the same chat panel, length limit and delivery rule as messages to commanders. **Decided (December 14, 2026):** a message is delivered when the turn resolves, not when the sender presses Ready. Until then the sender can change or cancel it, after taking Ready back. The messages of a seat that is not Ready wait for the next turn.
 
