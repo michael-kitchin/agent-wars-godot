@@ -113,7 +113,7 @@ A human's view lists the agreements that AI commanders recorded with that human'
 
 ### The Message Window
 
-A human's client shows what the commanders say in a window ([ux/notifications-and-feedback.md](ux/notifications-and-feedback.md)). `CommanderSpeech` in `AgentWars.Presentation/Messages` puts the broadcast and the strategy note (from `CommanderWordsUpdate`) and the lines (from `MessagesUpdate`) back together for each commander and turn, and `MessageWindowModel` decides when the window opens and what its tabs say. The client filters nothing: it shows what the host sent, which is every broadcast and strategy note, the lines to the player's own side and the lines between two AI sides. A restart of either feed replaces what the store holds and opens nothing. The client cannot write a message yet: its chat panel comes with G4.6.
+A human's client shows what the commanders say in a window ([ux/notifications-and-feedback.md](ux/notifications-and-feedback.md)). `CommanderSpeech` in `AgentWars.Presentation/Messages` puts the broadcast and the strategy note (from `CommanderWordsUpdate`) and the lines (from `MessagesUpdate`) back together for each commander and turn, and `MessageWindowModel` decides when the window opens and what its tabs say. The client filters nothing: it shows what the host sent, which is every broadcast and strategy note, the lines to the player's own side and the lines between two AI sides. A restart of either feed replaces what the store holds and opens nothing. A player writes from the chat panel ([ux/chat-panel.md](ux/chat-panel.md)).
 
 ### The Reports Tab
 

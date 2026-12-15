@@ -2,7 +2,7 @@ using AgentWars.Core.Seats;
 
 namespace AgentWars.Presentation.Panels;
 
-/// <summary>The words of the match-over dialog.</summary>
+/// <summary>The heading of the result screen.</summary>
 /// <remarks>
 /// <para>Purpose: Names the winner, with the seat's number for its flag, or says that no side won.</para>
 /// <para>When to use: Returned by <see cref="EndDialogs.MatchOver"/>.</para>

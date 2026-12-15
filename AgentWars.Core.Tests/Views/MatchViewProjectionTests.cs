@@ -243,21 +243,23 @@ public sealed class MatchViewProjectionTests
         Assert.DoesNotContain("Sevastopol", row, StringComparison.Ordinal);
     }
 
-    /// <summary>City counts show only in a match with a turn limit.</summary>
+    /// <summary>City counts show with a turn limit and once a match has ended, and not otherwise.</summary>
     /// <remarks>
-    /// <para>Purpose: The counts are public in that kind of match and absent in any other.</para>
+    /// <para>Purpose: The counts are public in a match with a limit and in any finished match, and absent while a match without a limit goes on.</para>
     /// <para>When to use: Runs with the core tests.</para>
-    /// <para>Expected outcome: Null without a limit, one count for each seat with one.</para>
+    /// <para>Expected outcome: Null without a limit while it goes on, one count for each seat with a limit or after the end.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void CityCountsAppearOnlyWithATurnLimit()
+    public void CityCountsAppearWithATurnLimitOrAfterTheEnd()
     {
         MatchState state = Start(3, SeatKind.Human);
         Assert.Null(MatchViewProjection.For(FogFixture.Map, state, new SeatId(1)).CityCounts);
         MatchState limited = state with { Settings = state.Settings with { Victory = new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30) } };
         ImmutableArray<SeatCityCount>? counts = MatchViewProjection.For(FogFixture.Map, limited, new SeatId(1)).CityCounts;
         Assert.Equal(3, counts?.Length);
+        MatchState ended = state with { Phase = MatchPhase.Ended, Result = new MatchResult(GameEndReason.MutualElimination, null) };
+        Assert.Equal(3, MatchViewProjection.For(FogFixture.Map, ended, new SeatId(1)).CityCounts?.Length);
     }
 
     /// <summary>A knocked-out seat has the same projection as any other seat.</summary>

@@ -44,6 +44,8 @@ A press on a panel never starts a pan. A drag that began on the map keeps pannin
 | `=`, `+`, `-`, numpad plus and minus | Zoom one step | [map-surface.md](map-surface.md) |
 | T, held | Hides the terrain's fill, and shows the hex codes, the tech icons and every production label. Letting go, a lost window focus, a modifier key or a text field that has focus ends it | [map-surface.md](map-surface.md) |
 | Escape | Closes one thing per press, in the order below | below |
+| Enter | In the chat panel's field: stages the text. A blank field stages nothing | [chat-panel.md](chat-panel.md) |
+| Shift+Enter | In the chat panel's field: starts a new line | [chat-panel.md](chat-panel.md) |
 
 Keys not listed here do nothing. A text field that has focus keeps its own keys, and the pan keys do not act while it has focus.
 
@@ -54,13 +56,13 @@ One thing closes per press:
 1. A question, when one is open, which it cancels.
 2. The game menu, when it is open.
 3. Settings, when it is open.
-4. The new-game panel when it floats over a match, which returns to the match.
+4. The new-game panel when it floats over a match, which returns to the match. The panel in its result state is not closed: it needs New game.
 5. The stack callout, including one that is scheduled but not open yet.
 6. Nothing else.
 
 In a replay of a recording, Escape leaves it when nothing above is open. The replay's other keys, P among them, are in [replay-panel.md](replay-panel.md).
 
-Escape never closes the new-game screen unless it floats over a match, and never closes the knocked-out dialog or the match-over dialog, which need an explicit choice. It also leaves an aim, a selection and a loading screen alone. Right-click clears an aim and a selection, and the loading screen has a Cancel button.
+Escape never closes the new-game screen unless it floats over a match, and never closes the knocked-out dialog or the result screen, which need an explicit choice. It also leaves an aim, a selection and a loading screen alone. Right-click clears an aim and a selection, and the loading screen has a Cancel button.
 
 ## States
 
@@ -100,7 +102,7 @@ Keys and clicks act on this client's seat only. No input is ever sent to another
 - **The keys zoom on the middle of the view.** Only the wheel zooms toward the pointer, as the reference's map does.
 - **One zoom step** is 1.15 times, for the keys and the wheel. The reference uses its map's zoom delta.
 - **T is polled,** so a release can never be missed. It works with no modifier key down and while no line or text editor has the focus.
-- **Not built yet.** The chat keys come with the chat panel, and Escape for Ignore on the battles list comes with G5.
+- **Not built yet.** Escape for Ignore on the battles list comes with G5.
 - **In the map proof,** Escape closes a battle.
 
 ## Open Questions

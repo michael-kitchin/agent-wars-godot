@@ -5,7 +5,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>The winner's numbered seat flag and the sentence beside it.</summary>
 /// <remarks>
-/// <para>Purpose: The match-over dialog of a live match and the result panel of a replay show the same line, so it is one control. The flag shows for a winner that the sentence names, and is left out when the sentence says how the viewer placed.</para>
+/// <para>Purpose: The result panel of a replay shows the same heading as the live match's result screen, but with the winner's flag beside it. The flag shows for a winner that the sentence names, and is left out when the sentence says how the viewer placed.</para>
 /// <para>When to use: Inside a dialog body or a panel.</para>
 /// <para>Expected outcome: The line shows the <see cref="MatchOverText"/> that <see cref="Show"/> was given.</para>
 /// <para>Exceptions: None.</para>

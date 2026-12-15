@@ -45,7 +45,7 @@ When a turn knocks this seat out and the match goes on, a dialog titled "You're 
 - **Watch the rest** closes the dialog and observes every side, with the checkbox "Start the next turn when every commander is ready" ticked.
 - **Leave** ends the match and returns to the lobby. So does the game menu's Leave match, after a question while the match runs ([game-menu.md](game-menu.md)). The game menu's New game… opens the lobby's panel over the match without leaving it: the match stays in its mode and goes on, and the panel's Start asks before it replaces the match ([new-game-dialog.md](new-game-dialog.md)).
 
-The map, bar and console take no input while the dialog is open. A seat that is out loses its knowledge of the map, so when no other human still plays the client starts to observe as the dialog opens, and the map behind it shows every side. A match that ends in the same turn shows only the match-over dialog.
+The map, bar and console take no input while the dialog is open. A seat that is out loses its knowledge of the map, so when no other human still plays the client starts to observe as the dialog opens, and the map behind it shows every side. A match that ends in the same turn shows only the result screen.
 
 ### Observe
 
@@ -63,7 +63,7 @@ The replay is not part of a match, so it has no Playback, Waiting or Match over 
 
 ### Match Over
 
-A dialog with the reference's heading and New game. The heading is "You placed {ordinal} of {n}." when this client played a seat, "{Winner} wins." with the winner's numbered seat flag when it only watched, or "No side won." It opens after the last turn's playback. New game returns to the lobby.
+The new-game screen opens over the finished match in its result state ([new-game-dialog.md](new-game-dialog.md)): the heading "You placed {ordinal} of {n}." when this client played a seat, "{Winner} wins." when it only watched, or "No side won.", then the Result section with the date and the result line. It opens after the last turn's playback, with a chime, and has no close button. New game starts a match with the screen's choices. A match that ends while the screen is open over it switches that screen to the result.
 
 ## Inputs and Responses
 
@@ -86,7 +86,8 @@ A dialog with the reference's heading and New game. The heading is "You placed {
 | Playback | Knocked out | The last stage ended and this seat was knocked out |
 | Playback | Match over | The last stage ended and the match ended |
 | Knocked out | Observe | Watch the rest |
-| Knocked out, Match over, Observe | Lobby | Leave, New game |
+| Knocked out, Observe | Lobby | Leave |
+| Match over | Loading | New game |
 | Replay of a recording | Lobby | Close recording, P or Escape |
 
 ### Carried Across a Transition
@@ -107,7 +108,7 @@ Ready's states and the checkbox are described in [console-command-bar.md](consol
 - Ready never ends the turn while the match is over, while a Ready request is in flight, or while playback runs.
 - Observe never selects a unit and never queues an order.
 - Closing the window or leaving a match never freezes the window, and nothing writes to the engine's log after the match is gone.
-- The knocked-out and match-over dialogs close only by an explicit choice.
+- The knocked-out dialog and the result screen close only by an explicit choice.
 
 ## Strategic and Tactical Differences
 
@@ -129,7 +130,7 @@ The client plays one seat. A seat that is not Ready shows as Planning in every o
 
 - **Waiting and Un-ready** are new, because several humans can be in one match.
 - **Leave** takes the place of the reference's "End game", by the user's decision. The dialogs' other differences are in [notifications-and-feedback.md](notifications-and-feedback.md).
-- **The map behind the match-over dialog** stays this seat's last view, because the host stops serving requests when a match ends. For a seat that went out on the last turn that view is unexplored, where the reference shows every side.
+- **The map behind the result screen** stays this seat's last view, because the host stops serving requests when a match ends. For a seat that went out on the last turn that view is unexplored, where the reference shows every side.
 - **The title screen** is outside these modes ([title-screen.md](title-screen.md)): the client opens on it, and the lobby's Back returns to it.
 - **Not built yet.** The replay of the port's own matches and the charts overlay with G4.3, Battle offer, Battle and Annihilation with G5, and Join with G6.
 
@@ -139,4 +140,4 @@ None.
 
 ## Code Entry Points
 
-`GameClient`, `PlayedMatch`, `MatchStarter` and `MatchSession` in `AgentWars.Godot/Play`, `EndDialogLayer`, `KnockedOutDialog` and `MatchOverDialog` in `AgentWars.Godot/Chrome`, `EndDialogs` and `AutoAdvance` in `AgentWars.Presentation/Panels`, `ReadyState` and `ConsoleState` in `AgentWars.Presentation/Panels`.
+`GameClient`, `PlayedMatch`, `MatchStarter` and `MatchSession` in `AgentWars.Godot/Play`, `EndDialogLayer`, `KnockedOutDialog`, `LobbyScreen` and `LobbyResult` in `AgentWars.Godot/Chrome`, `NewGameOverMatch` in `AgentWars.Godot/Play`, `MatchResults` in `AgentWars.Presentation/Panels`, `EndDialogs` and `AutoAdvance` in `AgentWars.Presentation/Panels`, `ReadyState` and `ConsoleState` in `AgentWars.Presentation/Panels`.

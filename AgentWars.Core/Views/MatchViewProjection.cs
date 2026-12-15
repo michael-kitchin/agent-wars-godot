@@ -58,17 +58,17 @@ public static class MatchViewProjection
         };
     }
 
-    /// <summary>Counts each seat's city hexes in a match with a turn limit.</summary>
+    /// <summary>Counts each seat's city hexes in a match with a turn limit, and in every match that has ended.</summary>
     /// <remarks>
-    /// <para>Purpose: The counts are public in that kind of match, and a match without a limit does not use them.</para>
+    /// <para>Purpose: The counts are public in that kind of match. A match without a limit that has ended still ranks its sides by city hexes after a mutual wipe, so the result screen needs the numbers.</para>
     /// <para>When to use: By <see cref="For"/>.</para>
-    /// <para>Expected outcome: One count for each seat in seat order, or null when the match has no turn limit.</para>
+    /// <para>Expected outcome: One count for each seat in seat order, or null when the match has no turn limit and goes on.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="state">The match.</param>
     private static ImmutableArray<SeatCityCount>? CityCounts(MatchState state)
     {
-        if (state.Settings.Victory.TurnLimit is null)
+        if (state.Settings.Victory.TurnLimit is null && state.Phase != MatchPhase.Ended)
         {
             return null;
         }
