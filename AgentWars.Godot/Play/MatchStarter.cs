@@ -27,7 +27,7 @@ internal sealed record Started(LoadedMap Loaded, MatchSession Session);
 /// <param name="Options">The launch options, with the map and relief set.</param>
 /// <param name="Request">The match's seats, seed and folder.</param>
 /// <param name="Observe">Whether every seat is played by the host.</param>
-internal sealed record StartPlan(string Packs, MapLaunchOptions Options, LocalMatchRequest Request, bool Observe);
+internal sealed record StartPlan(string Packs, MapLaunchOptions Options, LocalMatchRequest Request, bool Observe, PreviewTake? Preview = null);
 
 /// <summary>Loads a map and starts a match on it, on a worker.</summary>
 /// <remarks>
@@ -51,8 +51,7 @@ internal static class MatchStarter
     /// <param name="token">Cancels the start.</param>
     internal static async Task<Started> RunAsync(StartPlan plan, EngineGate gate, Action<string> step, CancellationToken token)
     {
-        LoadedMap loaded = MapLoader.Load(plan.Packs, plan.Options, gate, token, proof: false, step: step)
-            ?? throw new OperationCanceledException(token);
+        LoadedMap loaded = await LoadAsync(plan, gate, step, token).ConfigureAwait(false) ?? throw new OperationCanceledException(token);
         try
         {
             step("Starting the match");
@@ -64,5 +63,40 @@ internal static class MatchStarter
             loaded.Pack.Dispose();
             throw;
         }
+    }
+
+    /// <summary>Takes the preview's map, or loads the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Start reuses the loaded map, or the load that still runs, and loads only when the preview has nothing.</para>
+    /// <para>When to use: By <see cref="RunAsync"/>.</para>
+    /// <para>Expected outcome: The map, or null when the start was cancelled. A map that fails to arrive disposes nothing twice.</para>
+    /// <para>Exceptions: Whatever the preview's load threw.</para>
+    /// </remarks>
+    /// <param name="plan">The plan.</param>
+    /// <param name="gate">The engine gate.</param>
+    /// <param name="step">Where the step's name goes.</param>
+    /// <param name="token">The start's cancellation.</param>
+    /// <returns>The map, or null.</returns>
+    private static async Task<LoadedMap?> LoadAsync(StartPlan plan, EngineGate gate, Action<string> step, CancellationToken token)
+    {
+        if (plan.Preview is not { } taken)
+        {
+            return MapLoader.Load(plan.Packs, plan.Options, gate, token, proof: false, step: step);
+        }
+
+        step("Building the terrain");
+        LoadedMap? loaded = await taken.Load.ConfigureAwait(false);
+        if (loaded is null)
+        {
+            return null;
+        }
+
+        if (token.IsCancellationRequested)
+        {
+            loaded.Pack.Dispose();
+            return null;
+        }
+
+        return taken.NeedsImages ? PreviewMaps.Remake(loaded, gate, token) : loaded;
     }
 }

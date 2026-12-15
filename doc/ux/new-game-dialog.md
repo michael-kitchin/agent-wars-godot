@@ -16,7 +16,7 @@ The window opens centered at three quarters of the desktop's work area, and is n
 
 ## Information Displayed
 
-The setup panel floats over a preview of the chosen map, 12 px in from the map's top-left corner and 432 px wide, and is as high as its content up to the map's height minus 24 px. The bar above it is the new-game bar ([top-bar.md](top-bar.md)), with the button "Watch a recording…" at its right end. From top to bottom the panel holds:
+The setup panel floats over a preview of the chosen map, 12 px in from the map's top-left corner and 432 px wide, and is as high as its content up to the map's height minus 24 px. The preview shows the terrain of the whole map as raised terrain. Each chosen home is outlined in its side's color and filled quietly with it (22 percent of the way from the terrain's color), and it shows no units, hex codes or labels. A choice of map waits 400 ms to settle, then loads on a worker; choosing another map cancels the load, so ten quick changes load once. A dark ground and the map's name show until the map is there. Changing a home or a side changes only the looks, never the terrain, and two sides can't share a home, so the reference's gray rings are not needed. Dragging and the wheel move the camera over the preview. Over a running match there is no preview. The bar above it is the new-game bar ([top-bar.md](top-bar.md)), with the button "Watch a recording…" at its right end. From top to bottom the panel holds:
 
 - **Header,** 50 px high: a chevron that hides and shows the choices, and the message "Start the global game when ready." or "Start the regional game when ready." Over a running match the message reads "Start a new global game when ready." and a close button ends the header. While the choices are hidden, the start button takes the message's place. The choices hide and show with a 150 ms slide of the panel's height, from its top edge, with the reference's ease-out curve.
 - **Grip,** 14 px, on the panel's top right corner, drawn as two diagonal lines. Dragging it moves the panel, which stays 12 px inside the map under the bar. The panel is back at its corner each time the screen opens.
@@ -36,6 +36,7 @@ The setup panel floats over a preview of the chosen map, 12 px in from the map's
 - Randomize uses a cryptographic random number, because no match and so no match seed exists yet.
 - Start asks `LocalMatch` to start the match with the chosen seats and a fresh seed, and shows the loading screen. See [modes-and-transitions.md](modes-and-transitions.md).
 - Enter and Escape do nothing on the screen itself. A focused control still answers its own keys.
+- **Start reuses the loaded map,** or the load that still runs, so a map is read once. The preview owns the loaded map and its elevation pack until Start takes them, and the start owns them after that. The preview's scene is freed first, and the terrain's images, which a scene spends, are made again from the kept surface. The preview is also freed whenever the screen hides, so two terrains are never held.
 - **Back** at the left of the bar returns to the [title screen](title-screen.md), and the choices stay. **Settings** at the right opens the same dialog as the title's. **Load game…** is shown disabled, with the tip "Load game… is not available in this version."
 - The map list is read on a worker thread, because it can hold 24 zips.
 - "Watch a recording…" opens the system's file dialog, and then the chosen recording of the Electron game ([replay-panel.md](replay-panel.md)). A refused file gives one sentence on the loading screen, with Back. The screen's choices are kept either way.
@@ -70,7 +71,8 @@ The lobby for several humans, with invitations, ports, seats for other players a
 ### The User's Decisions
 
 - **Start over a match asks, which the reference does not.** Its matches can be loaded again, and ours cannot until saving and loading exist (G3.8 and G4.3). The reference's question, Start with no models, comes with the commanders' models.
-- **The map behind the panel takes no pan or zoom,** because the screen covers the whole window to keep its clicks off the match. The reference lets the map pan and zoom under an open panel.
+- **The preview has no weather icons, no T key and no sight of the panel.** The reference draws the weather of the starting month, and T adds the grid and the tech icons. Here the weather needs the month's control, which comes with the Forces section, and T shows nothing on the preview yet. The camera does not shift to keep the map clear of the panel, as it does in a match.
+- **The map behind the panel takes no pan or zoom over a match,** because the screen covers the whole window to keep its clicks off the match. The reference lets the map pan and zoom under an open panel.
 
 - The numbered seat flags, and up to six sides.
 - Enter does not start a match, as in the reference.
@@ -84,7 +86,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 ### Not Built Yet
 
-These come with the console and panels work (G4.2): the game menu on this bar, the map preview with the T key, the commander button with its settings and keys, the Forces section and Game Options. The client draws a plain dark ground where the map preview goes, and scripted commanders play every AI seat.
+These come with the console and panels work (G4.2): the game menu on this bar, the commander button with its settings and keys, the Forces section and Game Options. Scripted commanders play every AI seat.
 
 - **The options for messages and agreements.** AI-to-AI messages, the five agreement allowances, Knocked-out players can message and Reveal direct messages are match options ([../commander-messages.md](../commander-messages.md)). The dialog does not show them yet, and the console sets them with `--ai-messages`, `--agreements`, `--knocked-out-messages` and `--reveal-direct`.
 

@@ -32,6 +32,10 @@ internal sealed partial class LobbyScreen : Control
 
     private ColorRect _backdrop = null!;
 
+    private readonly Label _previewName = new() { Visible = false, HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+
+    private bool _previewDrawn;
+
     private PanelContainer _bar = null!;
 
     /// <summary>Whether the panel is folded to its header, which then holds Start in place of the sentence.</summary>
@@ -102,6 +106,60 @@ internal sealed partial class LobbyScreen : Control
     /// </remarks>
     public bool OverMatch { get; private set; }
 
+    /// <summary>The choices on the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client gives them to the map preview when the screen shows.</para>
+    /// <para>When to use: Read by the client.</para>
+    /// <para>Expected outcome: Null before the maps are read.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LobbyModel? Model => _model;
+
+    /// <summary>Raised each time the choices change.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map preview follows the map and the homes.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised with the new model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<LobbyModel>? ModelChanged;
+
+    /// <summary>Shows or clears the dark ground and the map's name that wait for the preview.</summary>
+    /// <remarks>
+    /// <para>Purpose: A dark ground and the map's name show until the preview's map is there, and then the map shows around the panel.</para>
+    /// <para>When to use: When the preview's status changes.</para>
+    /// <para>Expected outcome: The ground is clear and lets the camera have the mouse while the map is drawn, and dark with the name before.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="loading">The name of the map that is not drawn yet, or null.</param>
+    /// <param name="drawn">Whether the preview's map is drawn.</param>
+    public void SetPreviewStatus(string? loading, bool drawn)
+    {
+        _previewDrawn = drawn;
+        _previewName.Text = loading ?? string.Empty;
+        _previewName.Visible = IsNodeReady() && loading is not null && !OverMatch;
+        ApplyGround();
+    }
+
+    /// <summary>Sets the ground's color and whether it takes the mouse.</summary>
+    /// <remarks>
+    /// <para>Purpose: Over a match the ground is clear and takes every click, so the match stays put. Over the preview it is clear and lets the camera pan and zoom. Otherwise it is the dark bar color.</para>
+    /// <para>When to use: When either state changes.</para>
+    /// <para>Expected outcome: One consistent ground.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void ApplyGround()
+    {
+        if (!IsNodeReady())
+        {
+            return;
+        }
+
+        bool clear = OverMatch || _previewDrawn;
+        _backdrop.Color = clear ? new Color(0f, 0f, 0f, 0f) : ChromeTheme.ToColor(ChromeColors.Bar);
+        _backdrop.MouseFilter = OverMatch || !_previewDrawn ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
+    }
+
     /// <summary>Switches between the full screen and the panel over a match.</summary>
     /// <remarks>
     /// <para>Purpose: The reference opens the same panel over the match that goes on underneath.</para>
@@ -113,7 +171,8 @@ internal sealed partial class LobbyScreen : Control
     public void SetOverMatch(bool over)
     {
         OverMatch = over;
-        _backdrop.Color = over ? new Color(0f, 0f, 0f, 0f) : ChromeTheme.ToColor(ChromeColors.Bar);
+        _previewName.Visible = !over && _previewName.Text.Length > 0;
+        ApplyGround();
         _bar.Visible = !over;
         _collapsed = false;
         _panel.PlaceAtCorner();
@@ -159,6 +218,13 @@ internal sealed partial class LobbyScreen : Control
         _backdrop = new ColorRect { Color = ChromeTheme.ToColor(ChromeColors.Bar) };
         _backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_backdrop);
+        MouseFilter = MouseFilterEnum.Ignore;
+        _previewName.AddThemeFontSizeOverride("font_size", 22);
+        _previewName.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        _previewName.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
+        _previewName.OffsetLeft = 160f;
+        _previewName.OffsetRight = 460f;
+        AddChild(_previewName);
         PanelContainer bar = _bar = new PanelContainer { CustomMinimumSize = new Vector2(0f, TopBar.BarHeight) };
         bar.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
         var barBox = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1, ContentMarginLeft = 16f };
@@ -252,6 +318,7 @@ internal sealed partial class LobbyScreen : Control
     {
         _model = model;
         Render();
+        ModelChanged?.Invoke(model);
     }
 
     /// <summary>Scrolls a new body to where the last one was.</summary>

@@ -120,3 +120,6 @@
 | Complete the plan | Agent (sonnet) | Start over a running match asks Start a new game, and a finished match is replaced without a question | The reference's only start question is Start with no models, and our matches cannot be reopened |
 | Complete the plan | Agent (sonnet) | The game menu's New game works while a turn resolves | The match goes on under the panel, so nothing needs to wait |
 | Complete the plan | Agent (sonnet) | A failed or cancelled start leaves the loading screen with Back to the new-game screen | The old match is already freed, and the loading screen already shows the sentence |
+| Complete the plan | Agent (sonnet) | The preview is freed whenever the new-game screen hides, and over a running match there is none | Two terrains need too much memory |
+| Complete the plan | Agent (sonnet) | Start hands the preview's map to the match and makes the terrain images again | A scene spends its images, and the surface, the map and the pack can be kept |
+| Complete the plan | Agent (sonnet) | The preview has no weather icons, no T key and no camera shift for the panel | Weather needs the month's control from the Forces section, and the rest is polish that the first pass leaves out |

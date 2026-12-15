@@ -44,6 +44,9 @@ public sealed partial class GameClient : Node
     /// <summary>The screen the client opens on.</summary>
     private TitleScreen _title = null!;
 
+    /// <summary>The map behind the new-game screen.</summary>
+    private LobbyPreview _preview = null!;
+
     /// <summary>The question asked before a new match replaces a running one.</summary>
     private readonly ConfirmDialog _startConfirm = new();
 
@@ -157,6 +160,11 @@ public sealed partial class GameClient : Node
         _title.Chosen += ChooseTitle;
         _lobby.BackRequested += ShowTitle;
         _lobby.CloseRequested += CloseNewGameOverMatch;
+        _preview = new LobbyPreview { Name = "Preview", Gate = _gate, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) } };
+        _preview.StatusChanged += _lobby.SetPreviewStatus;
+        AddChild(_preview);
+        _lobby.ModelChanged += _ => SyncPreview();
+        _lobby.VisibilityChanged += SyncPreview;
         _lobby.SettingsRequested += () => _settingsDialog.Toggle();
         bool titleFirst = _options.Match is null && _options.Recording is null && !_options.NewGameScreenRequested;
         _lobby.Visible = !titleFirst;
@@ -187,6 +195,7 @@ public sealed partial class GameClient : Node
         try
         {
             _packs = PackFolderLocator.Find(starts);
+            _preview.Packs = _packs;
             string packs = _packs;
             _reading = Task.Run(() => InstalledMaps.Read(packs));
         }
@@ -364,13 +373,14 @@ public sealed partial class GameClient : Node
         }
 
         _lobby.SetOverMatch(false);
+        PreviewTake? take = _preview.Take(summary.Id);
         _chosen = model;
         _lobby.Visible = false;
         _loading.Visible = true;
         _loading.Begin(summary.DisplayName);
         MapLaunchOptions options = _options with { MapId = summary.Id, Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) };
         var request = new LocalMatchRequest(model.ToSeatRequests(), _options.Seed ?? (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue), _options.Matches);
-        var plan = new StartPlan(_packs, options, request, model.ObserveOnly);
+        var plan = new StartPlan(_packs, options, request, model.ObserveOnly, take);
         EngineGate gate = _gate;
         _start.Begin("Reading the map data", (token, step) => MatchStarter.RunAsync(plan, gate, step, token));
     }
@@ -448,6 +458,25 @@ public sealed partial class GameClient : Node
     {
         _lobby.Visible = false;
         _lobby.SetOverMatch(false);
+    }
+
+    /// <summary>Shows the map preview while the new-game screen shows without a match, and frees it otherwise.</summary>
+    /// <remarks>
+    /// <para>Purpose: Two terrains need too much memory, so the preview exists only behind the bare new-game screen.</para>
+    /// <para>When to use: When the screen's choices or its visibility change.</para>
+    /// <para>Expected outcome: The preview follows the choices, or is closed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void SyncPreview()
+    {
+        if (_lobby.IsVisibleInTree() && !_lobby.OverMatch && _lobby.Model is { } model)
+        {
+            _preview.Use(model);
+        }
+        else
+        {
+            _preview.Close();
+        }
     }
 
     /// <summary>Shows the title screen again.</summary>
