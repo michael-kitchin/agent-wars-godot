@@ -697,7 +697,6 @@ The phases below run in order, except for the parts that The Preview Release tak
 **Known issues.** These are known in the built client, and the preview's README lists the ones a player can notice:
 
 - **The Production layer on the wide global view** is about 1 ms over the 16.7 ms target, and the first time the layer is shown one frame stalls for about 200 ms while its labels are made ([architecture-v1.md](architecture-v1.md), Measured Frame Times). No milestone has it yet.
-- **The gold selection ring is drawn above the coin bodies,** so it covers the lower half of a selected coin. It was found after G7.4, and no milestone has it yet.
 - **Ferry routes are drawn as roads,** also across the sea, because the road pack keeps them as roads. Electron draws the same rows, so this is kept as it is ([ux/map-surface.md](ux/map-surface.md)).
 
 **Hypothesis:** A playtester who knew the reference build finds every function they used, and nobody reports modal lock-in.
