@@ -133,3 +133,6 @@
 | Complete the plan | Agent (sonnet) | The key store uses System.Security.Cryptography.ProtectedData 10.0.16 | The plan says the newest 10.0 version, and 10.0.16 matches the SQLite package already in use |
 | Complete the plan | Agent (sonnet) | ApiKey.DecryptWith refuses bytes outside printable ASCII before decoding | ASCII decoding turns damaged bytes into question marks, which would pass as a key |
 | Complete the plan | Agent (sonnet) | KeyFile.Save returns a bool instead of throwing | The key stays in memory when encrypting fails, and the caller needs to know to say so |
+| Complete the plan | Agent (sonnet) | A new side copies the last AI row's model, effort, sort and doctrine, and leaves its nickname empty for the screen to fill | The reference does this and sets the nickname to the new home's short name |
+| Complete the plan | Agent (sonnet) | LastGameCommanders keeps the model picked last in the same text as the rows | One value for the settings file keeps the copy source and the new-row model together |
+| Complete the plan | Agent (sonnet) | ModelShelf redacts the key from a model list error and logs only a fixed line | The core's list errors name no body today, and the shelf keeps that true if they ever do |
