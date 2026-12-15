@@ -25,7 +25,7 @@ namespace AgentWars.Core.Views;
 /// <param name="Settings">The match settings, which say whether fog is on and whether the match has a turn limit.</param>
 /// <param name="Seats">Every seat, in seat order.</param>
 /// <param name="Result">The result, or null while the match goes on.</param>
-/// <param name="CityCounts">Each seat's count of city hexes in a match with a turn limit, or null in any other match.</param>
+/// <param name="CityCounts">Each seat's count of city hexes in a match with a turn limit and in every match that has ended, or null in any other match.</param>
 /// <param name="Own">The seat's private data.</param>
 /// <param name="Controllers">The current controller of each hex that the seat knows, home-region hexes included. A hex that nobody controls has no entry, and neither has a hex that the seat may not know.</param>
 /// <param name="Fortifications">The current fortified count of each fortified hex that the seat knows.</param>

@@ -65,7 +65,7 @@ public static class TopBarReadouts
         if (viewer is { } seat)
         {
             readouts.Add(Hold("Your home", controllers, HomeHexes(map, view, [seat]), seat, ReadoutTips.YourHome));
-            if (view.CityCounts is { } counts)
+            if (view.CityCounts is { } counts && view.Settings.Victory.TurnLimit is not null)
             {
                 readouts.Add(Cities(map, view, counts, seat));
             }
