@@ -91,6 +91,15 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// </remarks>
     public event Action? PlanningTogglePressed;
 
+    /// <summary>Raised when the player presses a commander's button on the Commanders tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The console does not know the popover.</para>
+    /// <para>When to use: Subscribed once, by the match's commanders.</para>
+    /// <para>Expected outcome: Raised with the seat and the button to anchor the popover to.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<AgentWars.Core.Seats.SeatId, Control>? CommanderButtonPressed;
+
     /// <summary>The checkbox that starts each turn by itself, shown only while observing.</summary>
     /// <remarks>
     /// <para>Purpose: With it ticked, the next turn starts once every commander is ready and playback is over.</para>
@@ -162,6 +171,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         _orders.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         scroll.AddChild(_orders);
         _commandersTab.TogglePressed += () => PlanningTogglePressed?.Invoke();
+        _commandersTab.SummaryPressed += (seat, anchor) => CommanderButtonPressed?.Invoke(seat, anchor);
         _footer.AddThemeConstantOverride("separation", 6);
         _footer.AddChild(StatusLine);
         _footer.AddChild(AutoAdvance);

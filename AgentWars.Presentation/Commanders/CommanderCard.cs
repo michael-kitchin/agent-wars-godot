@@ -16,6 +16,15 @@ namespace AgentWars.Presentation.Commanders;
 /// <param name="Phase">What the commander is doing.</param>
 public sealed record CommanderCard(SeatId Seat, string Name, CommanderPhase Phase)
 {
+    /// <summary>The words of the card's button: the model, the reasoning effort and the doctrine.</summary>
+    /// <remarks>
+    /// <para>Purpose: The button shows the same label as the new-game rows, "Select Model" when the seat has no model.</para>
+    /// <para>When to use: Set by <see cref="CommandersModel.WithSummary"/> when the client knows the seat's choices.</para>
+    /// <para>Expected outcome: "Select Model" until then.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string Summary { get; init; } = CommanderTexts.NoModelButton;
+
     /// <summary>The identifier of the model that leads the seat, or null for the built-in commander.</summary>
     /// <remarks>
     /// <para>Purpose: Names the model in the footer's status line.</para>

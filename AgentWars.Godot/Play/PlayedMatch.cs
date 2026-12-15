@@ -43,6 +43,15 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>The first-view target of the <c>look</c> option.</summary>
     public HexCell? Look { get; init; }
 
+    /// <summary>The client's keys and model list, which a commander's popover uses.</summary>
+    public CommanderDesk? Desk { get; init; }
+
+    /// <summary>What each AI seat started with, from the new-game screen.</summary>
+    public System.Collections.Immutable.ImmutableArray<CommanderSeed> CommanderSeeds { get; init; }
+
+    /// <summary>Remembers the commanders for the next game after a change during the match.</summary>
+    public Action<AgentWars.Presentation.Commanders.LastGameCommanders, AgentWars.Core.ModelCalls.ApiKey?>? RememberCommanders { get; init; }
+
     /// <summary>The layer that shows tips, or null.</summary>
     /// <remarks>
     /// <para>Purpose: The match gives it the hex tooltip's source.</para>
@@ -157,7 +166,16 @@ internal sealed partial class PlayedMatch : Node
         _chrome.ReadyChosen += OnReadyChosen;
         InterfaceRoot.AddChild(_chrome);
         _reports = new MatchReports(_chrome);
-        _commanders = new MatchCommanders(_session, _chrome.Console);
+        MatchCommanderSettings? settings = null;
+        if (Desk is not null)
+        {
+            var popover = new AgentWars.Godot.Chrome.CommanderPopover();
+            _chrome.AddChild(popover);
+            settings = new MatchCommanderSettings(_session, Desk, popover, (last, key) => RememberCommanders?.Invoke(last, key));
+        }
+
+        _commanders = new MatchCommanders(_session, _chrome.Console, settings);
+        settings?.Seed(CommanderSeeds);
         _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => GetTree().Quit(), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen())));
         _chrome.Attach(_map.Input);
         _chrome.Builds.Attach(_map.ScreenOf, () => (_map.Rig.Pose.Distance, _map.Rig.OpeningDistance));

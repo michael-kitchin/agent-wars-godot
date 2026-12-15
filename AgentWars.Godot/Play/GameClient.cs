@@ -546,6 +546,9 @@ public sealed partial class GameClient : Node
             Settings = _settings,
             InterfaceRoot = _lobbyRoot,
             Look = _options.Look is string look ? HexCell.TryParse(look) : null,
+            Desk = _commanders,
+            CommanderSeeds = _chosen is not null && _options.Match is null ? _commanders.SeedsOf(_chosen) : default,
+            RememberCommanders = (last, key) => _commanders.Remember(last, key, _lobby),
             Tips = _tips,
             NewGameIsOpen = () => _lobby.Visible && _lobby.OverMatch,
         };

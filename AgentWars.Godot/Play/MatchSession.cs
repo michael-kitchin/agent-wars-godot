@@ -96,6 +96,15 @@ internal sealed class MatchSession
     /// </remarks>
     public bool PlanningOn => _match.Commanders.PlanningOn;
 
+    /// <summary>Whether a seat has a model and a key, as the host counts them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Start is on as soon as a change gives a seat both, before the seat's card shows it.</para>
+    /// <para>When to use: Each frame, from the main thread.</para>
+    /// <para>Expected outcome: The host's value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AnySideHasModel => _match.Commanders.AnySideHasModel;
+
     /// <summary>Turns planning on when it is off, and off when it is on.</summary>
     /// <remarks>
     /// <para>Purpose: The Start and Stop button. Stopping cancels every running model call and leaves the turn to resolve.</para>
@@ -114,6 +123,29 @@ internal sealed class MatchSession
             _match.Commanders.Start();
         }
     }
+
+    /// <summary>Gives a seat another model, key, effort or provider.</summary>
+    /// <remarks>
+    /// <para>Purpose: The commander's popover during a match. The host stops that seat's running call and plans again when planning is on and the seat has a model and a key. Other seats go on.</para>
+    /// <para>When to use: When the player changed one of those fields.</para>
+    /// <para>Expected outcome: The request is queued on the host and never blocks a frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="setup">The seat's new setup.</param>
+    public void ChangeCommander(SeatId seat, CommanderSetup setup) => _match.Commanders.Change(seat, setup);
+
+    /// <summary>Gives a seat another doctrine or nickname.</summary>
+    /// <remarks>
+    /// <para>Purpose: Describes the seat without cancelling its planning, as the reference does for a nickname.</para>
+    /// <para>When to use: When the player changed one of those fields.</para>
+    /// <para>Expected outcome: The request is queued on the host.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="doctrine">The new doctrine, or null to keep it.</param>
+    /// <param name="nickname">The seat's nickname, which the host cleans.</param>
+    public void DescribeCommander(SeatId seat, AgentWars.Core.State.SeatDoctrine? doctrine, string? nickname) => _match.Commanders.Describe(seat, doctrine, nickname);
 
     /// <summary>Reads the next report about a commander.</summary>
     /// <remarks>

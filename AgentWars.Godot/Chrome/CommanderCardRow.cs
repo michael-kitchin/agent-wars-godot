@@ -29,8 +29,20 @@ internal sealed partial class CommanderCardRow : PanelContainer
     /// <summary>The line under a timed-out card.</summary>
     private readonly Label _detail = new() { Name = "CardDetail", AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false, MouseFilter = MouseFilterEnum.Ignore };
 
+    /// <summary>The button that opens the commander's popover.</summary>
+    private readonly Button _summary = new() { Name = "CardSummary", FocusMode = FocusModeEnum.None, ClipText = true, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0f, 28f) };
+
     /// <summary>The seat that the row shows.</summary>
     private SeatId _seat;
+
+    /// <summary>Raised when the player presses the card's button.</summary>
+    /// <remarks>
+    /// <para>Purpose: The row does not know the popover. It gives the seat and the button, which the popover anchors to.</para>
+    /// <para>When to use: Subscribed by <see cref="CommandersTab"/>.</para>
+    /// <para>Expected outcome: Raised for each press of an enabled button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<SeatId, Control>? SummaryPressed;
 
     /// <summary>The seat that the row shows.</summary>
     /// <remarks>
@@ -83,6 +95,22 @@ internal sealed partial class CommanderCardRow : PanelContainer
         row._detail.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         detailRow.AddChild(row._detail);
         column.AddChild(detailRow);
+        row._summary.AddThemeFontSizeOverride("font_size", 12);
+        foreach (string state in new[] { "normal", "hover", "pressed", "focus", "disabled" })
+        {
+            var box = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(state == "hover" ? ChromeColors.Accent : ChromeColors.Border), ContentMarginLeft = 8f, ContentMarginRight = 8f };
+            box.SetBorderWidthAll(1);
+            box.SetCornerRadiusAll(4);
+            row._summary.AddThemeStyleboxOverride(state, box);
+        }
+
+        row._summary.Pressed += () => row.SummaryPressed?.Invoke(seat, row._summary);
+        var buttonRow = new HBoxContainer();
+        buttonRow.AddThemeConstantOverride("separation", 8);
+        buttonRow.AddChild(new Control { CustomMinimumSize = new Vector2(10f, 0f), MouseFilter = MouseFilterEnum.Ignore });
+        buttonRow.AddChild(row._summary);
+        row._summary.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        column.AddChild(buttonRow);
         row.AddChild(column);
         return row;
     }
@@ -110,6 +138,8 @@ internal sealed partial class CommanderCardRow : PanelContainer
         SetText(_cost, card.CostText);
         SetText(_detail, text.Detail ?? string.Empty);
         _detail.Visible = text.Detail is not null;
+        SetText(_summary, card.Summary);
+        _summary.Disabled = text.SummaryDisabled;
         Modulate = text.Dimmed ? new Color(1f, 1f, 1f, 0.55f) : Colors.White;
     }
 
@@ -127,6 +157,23 @@ internal sealed partial class CommanderCardRow : PanelContainer
         if (label.Text != text)
         {
             label.Text = text;
+        }
+    }
+
+    /// <summary>Sets a button's text only when it changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Spares the layout a pass for every frame that brings the same words.</para>
+    /// <para>When to use: By <see cref="Show"/>.</para>
+    /// <para>Expected outcome: The button shows the text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="button">The button.</param>
+    /// <param name="text">The text.</param>
+    private static void SetText(Button button, string text)
+    {
+        if (button.Text != text)
+        {
+            button.Text = text;
         }
     }
 }

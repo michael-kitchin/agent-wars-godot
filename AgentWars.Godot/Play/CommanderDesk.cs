@@ -1,3 +1,6 @@
+using System.Collections.Immutable;
+using AgentWars.Core.ModelCalls;
+using AgentWars.Core.Seats;
 using AgentWars.Godot.Chrome;
 using AgentWars.Host.Commanders;
 using AgentWars.Host.Keys;
@@ -85,6 +88,41 @@ internal sealed class CommanderDesk : IDisposable
         ArgumentNullException.ThrowIfNull(lobby);
         Keys.RememberAfterStart(model);
         LastGameCommanders last = LastGameCommanders.From(model);
+        _settings.SaveLastGame(last.ToText());
+        lobby.Commanders.LastGame = last;
+    }
+
+    /// <summary>Gives the choices that a match started with, by seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Commanders tab edits a seat from what it started with.</para>
+    /// <para>When to use: When a match has started from the new-game screen.</para>
+    /// <para>Expected outcome: One seed for each AI row. Seat numbers follow the rows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The choices the match started with.</param>
+    public ImmutableArray<CommanderSeed> SeedsOf(LobbyModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return [.. Enumerable.Range(0, model.Rows.Length)
+            .Where(row => model.Rows[row].Kind == SeatKind.Ai)
+            .Select(row => new CommanderSeed(new SeatId(row + 1), model.CommanderAt(row) with { HasKey = Keys.KeyOf(row) is not null }, Keys.KeyOf(row)))];
+    }
+
+    /// <summary>Remembers a change made during a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: A change also updates what the next game copies: the commanders of the last game and the first AI side's key.</para>
+    /// <para>When to use: After a commander's popover applied a change.</para>
+    /// <para>Expected outcome: The key file and the settings file are up to date, and the new-game screen offers the new commanders.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="last">The commanders as they now are.</param>
+    /// <param name="firstKey">The first AI side's key, or null.</param>
+    /// <param name="lobby">The new-game screen.</param>
+    public void Remember(LastGameCommanders last, ApiKey? firstKey, LobbyScreen lobby)
+    {
+        ArgumentNullException.ThrowIfNull(last);
+        ArgumentNullException.ThrowIfNull(lobby);
+        Keys.RememberKey(firstKey);
         _settings.SaveLastGame(last.ToText());
         lobby.Commanders.LastGame = last;
     }

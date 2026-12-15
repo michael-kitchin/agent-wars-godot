@@ -1,6 +1,6 @@
 # Commander Popover
 
-The Commanders tab of the console, with Start or Stop and one card for each AI commander, and the popover under an AI row's commander button on the new-game screen: nickname, API key, model, reasoning, provider and doctrine, with a copy button. The reference's document of the tab is [opponent-tab-commander.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/opponent-tab-commander.md). The tool groups and the activity log of the tab are not built yet.
+The Commanders tab of the console, with Start or Stop and one card for each AI commander, and the popover under an AI row's commander button on the new-game screen: nickname, API key, model, reasoning, provider and doctrine, with a copy button. The reference's document of the tab is [opponent-tab-commander.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/opponent-tab-commander.md). The tool groups and the activity log of the tab are not built yet. A card's summary button opens the same popover during a match.
 
 ## Purpose
 
@@ -19,7 +19,7 @@ The tab is shown while the console's Command tab is selected and the console is 
 - **Start or Stop and a sentence.** The button is 46 px high and reads "Start" while planning is off and "Stop" while it is on. The sentence reads "Planning is on for all {n} commanders." while the button reads Stop, and "Planning is off." otherwise. {n} counts the seats that a model leads. The button is off, with the reference's tip, until a seat that still plays is led by a model: a model-led seat always has a key, because the host leads a seat by a model only when it has one.
 - **The list.** The heading "Commanders" with "cost this match" at its right, then one card for each AI seat in seat order: the seat's colour as a dot, its name in bold (cut with an ellipsis when narrow, and the full name is the tip), the seat's cost at the right as "$0.00", and under the name a status chip. The chip reads "Planning {m:ss}", "Ready", "Standing orders", "Timed out", "Out, turn {N}", or "Built-in". A timed-out card adds "No reply in {m:ss} of {m:ss} on turn {N}. Its standing orders ran instead." A knocked-out card is dimmed. The built-in commander's card shows no cost. The clock of a planning card counts from the true start of the consultation and moves four times a second without new nodes.
 - **The status line** in the console's footer is in [console.md](console.md).
-- The summary button of each card, and the popover that it opens during a match, are not built yet.
+- **The summary button.** Under the status chip each card has an outlined 28 px button with the words of the new-game row: the model's name, the reasoning effort when set, and the doctrine, or "Select Model". It opens the popover of [The Popover](#the-popover), titled "{name} commander" and without the copy button, and a second press closes it. The button is off for a seat that is out. Each field applies when it is left: a new model, key, reasoning or provider replaces that seat's model, and a doctrine or nickname only describes the seat and cancels nothing. Typing a key or choosing a model in the last missing field makes the seat plan when planning is on. The other seats go on while one is changed. A change also updates what the next game starts with: the commanders of the last game, and for the first AI side the key file, which an emptied key field forgets. A change to a seat that already posted its orders for the turn counts from the next turn.
 
 ### The Popover
 
@@ -89,7 +89,8 @@ Only the host's player has this screen. The host seat is the only one that sets 
 - **The reference logs the model list's failures in the AI activity log.** That log is not built yet, so the popover shows one line under the list.
 - **The question at Start is reworded.** The reference asks "Start the game with no models set?" only when no side has a model. Here a side with no model or no key is played by the built-in commander, so the question counts the sides.
 - **Provider and Reasoning show cut-off words** in their half of the popover ("Highest Th"). The list in full is one click away, and the label is the same width as the reference's.
-- **No change during a match.** The cards have no summary button yet, and the popover cannot be opened from them during a match.
+- **A change waits for the next turn once the seat has posted its orders.** The reference starts planning after the player's playback ends, so a change made while a card shows "Planning" restarts it. The host here starts the consultation at once, because several humans share a match, so the cards show "Planning" only after the playback while their clock counts from the true start.
+- **Choosing Random during a match keeps the doctrine the seat drew.** The draw is made once, at the start, and the host has no request to draw again.
 - **The built-in commander is new.** The reference has no such commander. Its card reads "Built-in" and shows no cost, and Start does not count it.
 - **The seat's colour is the card's dot,** as the top bar's side badges are. The reference's cards have the same dot.
 - **A status before the first view waits.** The host reports each commander's state before any view arrives, so the tab keeps the latest report of a seat that no view has named, and a view makes its card.

@@ -35,6 +35,9 @@ internal sealed class MatchCommanders
     /// <summary>Whether the model changed since it was last drawn.</summary>
     private bool _changed = true;
 
+    /// <summary>Changes a commander during the match, or null when there is no desk.</summary>
+    private readonly MatchCommanderSettings? _settings;
+
     /// <summary>Wires the console's button to the session.</summary>
     /// <remarks>
     /// <para>Purpose: Start and Stop reach the host through the session.</para>
@@ -44,11 +47,22 @@ internal sealed class MatchCommanders
     /// </remarks>
     /// <param name="session">The match's session.</param>
     /// <param name="console">The console.</param>
-    public MatchCommanders(MatchSession session, ConsoleFrame console)
+    /// <param name="settings">The settings of the commanders during the match, or null.</param>
+    public MatchCommanders(MatchSession session, ConsoleFrame console, MatchCommanderSettings? settings = null)
     {
         _session = session;
         _console = console;
+        _settings = settings;
         console.PlanningTogglePressed += OnToggle;
+        if (settings is not null)
+        {
+            console.CommanderButtonPressed += settings.Toggle;
+            settings.SummaryChanged += (seat, text) =>
+            {
+                _model = _model.WithSummary(seat, text);
+                _changed = true;
+            };
+        }
     }
 
     /// <summary>Takes the AI seats of a view.</summary>
@@ -65,6 +79,10 @@ internal sealed class MatchCommanders
     {
         _model = _model.Seated(view.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => (seat.Id, SideNames.Of(map, seat), seat.Knockout is null)), observing, view.TurnNumber);
         _changed = true;
+        foreach (SeatSummary seat in view.Seats.Where(seat => seat.Kind == SeatKind.Ai))
+        {
+            _settings?.Name(seat.Id, SideNames.Of(map, seat), SideNames.Of(map, seat with { Nickname = null }));
+        }
     }
 
     /// <summary>Reads the host's reports and draws.</summary>
@@ -86,7 +104,7 @@ internal sealed class MatchCommanders
             }
         }
 
-        CommandersModel planning = _model.WithPlanning(_session.PlanningOn);
+        CommandersModel planning = _model.WithPlanning(_session.PlanningOn).WithModelWanted(_session.AnySideHasModel);
         _changed |= !ReferenceEquals(planning, _model);
         _model = planning;
         _sinceDrawn += delta;
@@ -109,7 +127,7 @@ internal sealed class MatchCommanders
     {
         bool starting = !_session.PlanningOn;
         _session.TogglePlanning();
-        if (starting && _model.AnyModel)
+        if (starting && _model.CanStart)
         {
             _console.FoldKeepingTab();
         }

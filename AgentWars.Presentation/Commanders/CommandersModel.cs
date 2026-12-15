@@ -70,6 +70,24 @@ public sealed record CommandersModel
     /// </remarks>
     public bool AnyModel => Cards.Any(card => card.ModelLed && card.Active);
 
+    /// <summary>Whether the host holds a setup that can plan, even if no card shows a model yet.</summary>
+    /// <remarks>
+    /// <para>Purpose: A change made after a seat's orders for the turn are in counts from the next turn, so its card keeps its old chip until then, but Start must not stay off.</para>
+    /// <para>When to use: Read from the host each frame.</para>
+    /// <para>Expected outcome: False until a model and a key are set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool WantsModel { get; init; }
+
+    /// <summary>Whether Start can be used.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference leaves Start off until a commander has a key and a model.</para>
+    /// <para>When to use: By the Start button.</para>
+    /// <para>Expected outcome: True when a seat that plays shows a model, or the host holds a setup that can plan.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CanStart => AnyModel || WantsModel;
+
     /// <summary>The label of the planning button.</summary>
     /// <remarks>
     /// <para>Purpose: Ports <c>planningToggleLabel</c>.</para>
@@ -143,7 +161,7 @@ public sealed record CommandersModel
     /// <para>Expected outcome: True when planning is off and a model leads a seat that plays.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool IsOff => !PlanningOn && AnyModel;
+    public bool IsOff => !PlanningOn && CanStart;
 
     /// <summary>The footer's label.</summary>
     /// <remarks>
@@ -189,6 +207,11 @@ public sealed record CommandersModel
         {
             CommanderCard? known = Cards.FirstOrDefault(old => old.Seat == id);
             CommanderCard card = (known ?? new CommanderCard(id, name, CommanderPhase.BuiltIn)) with { Name = name };
+            if (known is null && Summaries.TryGetValue(id, out string? summary))
+            {
+                card = card with { Summary = summary };
+            }
+
             if (known is null && Waiting.TryGetValue(id, out CommanderReport? waiting))
             {
                 card = Reported(card, waiting);
@@ -258,6 +281,32 @@ public sealed record CommandersModel
         CostUsd = report.CostUsd,
     };
 
+    /// <summary>Sets the words of a card's button.</summary>
+    /// <remarks>
+    /// <para>Purpose: The button names what the seat is set to, and follows each change.</para>
+    /// <para>When to use: When the match starts, and after each change of a commander.</para>
+    /// <para>Expected outcome: The card of the seat shows the text. A seat with no card is left alone, and the text is kept until the card exists.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="text">The button's words.</param>
+    /// <returns>The model.</returns>
+    public CommandersModel WithSummary(SeatId seat, string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ImmutableArray<CommanderCard> cards = [.. Cards.Select(card => card.Seat == seat ? card with { Summary = text } : card)];
+        return this with { Cards = cards, Summaries = Summaries.SetItem(seat, text) };
+    }
+
+    /// <summary>The button words given before a seat had a card.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client knows a seat's choices before the first view makes its card.</para>
+    /// <para>When to use: Read only by <see cref="Seated"/>.</para>
+    /// <para>Expected outcome: One entry for each seat given a summary.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableDictionary<SeatId, string> Summaries { get; init; } = ImmutableDictionary<SeatId, string>.Empty;
+
     /// <summary>Says whether planning is on.</summary>
     /// <remarks>
     /// <para>Purpose: The host owns the switch, and the client reads it.</para>
@@ -268,6 +317,17 @@ public sealed record CommandersModel
     /// <param name="on">Whether planning is on.</param>
     /// <returns>The model.</returns>
     public CommandersModel WithPlanning(bool on) => on == PlanningOn ? this : this with { PlanningOn = on };
+
+    /// <summary>Says whether the host holds a setup that can plan.</summary>
+    /// <remarks>
+    /// <para>Purpose: Start follows the host's own count of models, which a change takes at once.</para>
+    /// <para>When to use: Each frame, with the host's value.</para>
+    /// <para>Expected outcome: The same model when nothing changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="wanted">Whether a seat has a model and a key.</param>
+    /// <returns>The model.</returns>
+    public CommandersModel WithModelWanted(bool wanted) => wanted == WantsModel ? this : this with { WantsModel = wanted };
 
     /// <summary>Marks a card as out, from the turn that it was first found out.</summary>
     /// <remarks>

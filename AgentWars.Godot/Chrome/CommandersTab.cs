@@ -38,6 +38,15 @@ internal sealed partial class CommandersTab : VBoxContainer
     /// </remarks>
     public event Action? TogglePressed;
 
+    /// <summary>Raised when the player presses a card's button.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tab does not know the popover.</para>
+    /// <para>When to use: Subscribed once, by the match's commanders.</para>
+    /// <para>Expected outcome: Raised with the seat and the button to anchor the popover to.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<SeatId, Control>? SummaryPressed;
+
     /// <summary>Builds the tab.</summary>
     /// <remarks>
     /// <para>Purpose: Lays out the button row, the heading with "cost this match", and the card list.</para>
@@ -91,7 +100,7 @@ internal sealed partial class CommandersTab : VBoxContainer
             _toggle.Text = model.ToggleLabel;
         }
 
-        _toggle.Disabled = !(model.AnyModel || model.PlanningOn);
+        _toggle.Disabled = !(model.CanStart || model.PlanningOn);
         if (_sentence.Text != model.Sentence)
         {
             _sentence.Text = model.Sentence;
@@ -109,6 +118,7 @@ internal sealed partial class CommandersTab : VBoxContainer
             if (!_rows.TryGetValue(card.Seat, out CommanderCardRow? row))
             {
                 row = CommanderCardRow.Build(card.Seat);
+                row.SummaryPressed += (seat, anchor) => SummaryPressed?.Invoke(seat, anchor);
                 _rows[card.Seat] = row;
                 _cards.AddChild(row);
             }

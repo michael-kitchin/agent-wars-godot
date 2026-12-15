@@ -211,6 +211,28 @@ internal sealed class CommanderKeys
         }
     }
 
+    /// <summary>Remembers or forgets the first AI side's key after a change during a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: As at a start, the first AI side's key is the one kept, and an emptied field forgets it.</para>
+    /// <para>When to use: When the key of the first AI side changes during a match.</para>
+    /// <para>Expected outcome: The key file holds the key, or is emptied.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="key">The first AI side's key, or null.</param>
+    public void RememberKey(ApiKey? key)
+    {
+        if (KeyMemoryRule.AfterStart(true, key is not null) == KeyMemoryAction.Save)
+        {
+            _file.Save(key!);
+            _remembered = key;
+        }
+        else
+        {
+            _file.Forget();
+            _remembered = null;
+        }
+    }
+
     /// <summary>Makes the setup of each seat for the host.</summary>
     /// <remarks>
     /// <para>Purpose: Joins each row's choice with its key. A human row has none.</para>
