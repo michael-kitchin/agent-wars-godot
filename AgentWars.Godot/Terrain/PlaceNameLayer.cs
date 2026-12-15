@@ -25,6 +25,15 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
     /// </remarks>
     private const int FramesBetween = 6;
 
+    /// <summary>The most labels that one frame makes or takes from the pool.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shaping the text of a new label is the costly part of showing a name, so a result with many new names is shown over a few frames.</para>
+    /// <para>When to use: By <see cref="Apply"/>.</para>
+    /// <para>Expected outcome: 16.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int NewLabelsPerFrame = 16;
+
     /// <summary>The terrain that holds the labels.</summary>
     /// <remarks>
     /// <para>Purpose: Labels are children of its columns.</para>
@@ -105,6 +114,15 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private FrameKey _jobKey;
+
+    /// <summary>The result that is being shown over several frames, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the names, the key and how far the showing has come.</para>
+    /// <para>When to use: By <see cref="Update"/> and <see cref="Apply"/>.</para>
+    /// <para>Expected outcome: Null when every name of the last result is shown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private PendingNames? _pending;
 
     /// <summary>What the labels now on show were made for.</summary>
     /// <remarks>
@@ -233,6 +251,7 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
     public void SetShown(bool shown)
     {
         _shown = shown;
+        _pending = null;
         _version++;
         if (!shown)
         {
@@ -316,6 +335,11 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
 
         var key = new FrameKey(pose, viewport.X, viewport.Y, level, _version, level.ShowsCityNames(_cityNamesShown));
         _framesSince++;
+        if (_pending is not null)
+        {
+            Apply(_pending);
+        }
+
         if (_job is { IsCompleted: true })
         {
             Take();
@@ -414,7 +438,7 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
         if (job.IsCompletedSuccessfully)
         {
             _memory = job.Result.Memory;
-            Apply(job.Result.Names, _jobKey);
+            Apply(new PendingNames(job.Result.Names, _jobKey));
         }
         else if (job.IsFaulted)
         {
@@ -422,29 +446,32 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
         }
     }
 
-    /// <summary>Makes the labels follow a result.</summary>
+    /// <summary>Makes the labels follow a result, a part of it in each frame.</summary>
     /// <remarks>
-    /// <para>Purpose: Reuses the label of each name by its key, makes new ones from the pool, and hides the others.</para>
-    /// <para>When to use: By <see cref="Take"/>.</para>
-    /// <para>Expected outcome: One visible label for each name.</para>
+    /// <para>Purpose: Reuses the label of each name by its key, makes new ones from the pool, and hides the others once every name is shown. At most <see cref="NewLabelsPerFrame"/> labels are new in a call, and the rest wait for the next frame.</para>
+    /// <para>When to use: By <see cref="Take"/> and <see cref="Update"/>.</para>
+    /// <para>Expected outcome: One visible label for each name, when <see cref="_pending"/> is null again.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="names">The names to draw.</param>
-    /// <param name="key">What the result was made for.</param>
-    private void Apply(IReadOnlyList<DrawnPlaceName> names, FrameKey key)
+    /// <param name="pending">The result and how far it is shown.</param>
+    private void Apply(PendingNames pending)
     {
+        _pending = pending;
+        FrameKey key = pending.Key;
         double pixelSize = NameTextSize.PixelSize(CameraPose.FieldOfViewDegrees, key.Height);
         bool resized = Math.Abs(pixelSize - _pixelSize) > 1e-12;
         _pixelSize = pixelSize;
-        var used = new HashSet<string>(StringComparer.Ordinal);
         SurfaceFrame frame = _ground.Surface.Frame;
-        foreach (DrawnPlaceName name in names)
+        int made = 0;
+        while (pending.Next < pending.Names.Count && made < NewLabelsPerFrame)
         {
-            if (!ShowAt(name, frame, out double x, out double z, out int column) || !used.Add(name.Key))
+            DrawnPlaceName name = pending.Names[pending.Next++];
+            if (!ShowAt(name, frame, out double x, out double z, out int column) || !pending.Used.Add(name.Key))
             {
                 continue;
             }
 
+            made += _labels.ContainsKey(name.Key) ? 0 : 1;
             Label3D label = LabelFor(name.Key);
             Style(label, name);
             if (resized)
@@ -464,7 +491,13 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
             label.Visible = true;
         }
 
-        Release([.. _labels.Keys.Where(labelKey => !used.Contains(labelKey))]);
+        if (pending.Next < pending.Names.Count)
+        {
+            return;
+        }
+
+        _pending = null;
+        Release([.. _labels.Keys.Where(labelKey => !pending.Used.Contains(labelKey))]);
         if (resized)
         {
             foreach (Label3D spare in _spare)
@@ -619,6 +652,36 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
     /// <param name="color">The color.</param>
     /// <param name="opacity">The opacity.</param>
     private static Color Rgba(RgbColor color, double opacity) => new(color.R / 255f, color.G / 255f, color.B / 255f, (float)opacity);
+
+    /// <summary>A result that is shown over several frames.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the names, the key they were made for, the next name to show and the keys shown so far.</para>
+    /// <para>When to use: By <see cref="Apply"/>.</para>
+    /// <para>Expected outcome: One for each result.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Names">The names of the result.</param>
+    /// <param name="Key">What the result was made for.</param>
+    private sealed record PendingNames(IReadOnlyList<DrawnPlaceName> Names, FrameKey Key)
+    {
+        /// <summary>The index of the next name to show.</summary>
+        /// <remarks>
+        /// <para>Purpose: Where the next frame goes on.</para>
+        /// <para>When to use: By <see cref="Apply"/>.</para>
+        /// <para>Expected outcome: Grows to the number of names.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public int Next { get; set; }
+
+        /// <summary>The keys of the names shown so far.</summary>
+        /// <remarks>
+        /// <para>Purpose: The labels of other keys are released at the end.</para>
+        /// <para>When to use: By <see cref="Apply"/>.</para>
+        /// <para>Expected outcome: One key for each shown name.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        public HashSet<string> Used { get; } = new(StringComparer.Ordinal);
+    }
 
     /// <summary>What a working-out is made for.</summary>
     /// <remarks>
