@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The render priorities of everything the map draws over its terrain.</summary>
 /// <remarks>
-/// <para>Purpose: One list that says what lies over what, from the ground lines up to the playback marks. Terrain and water come first, and the coastline and the hex marks have no number because the terrain's shader draws them in order. Lines come under the hex marks by a cover test in their shader, not by a priority. Place names lie over lines and marks, and coins over names.</para>
+/// <para>Purpose: One list that says what lies over what, from the ground lines up to the playback marks. Terrain and water come first, and the coastline and the hex marks have no number because the terrain's shader draws them in order. Lines come under the hex marks by a cover test in their shader, not by a priority, except that national borders lie over the territory border (<see cref="LiesOverTerritoryBorders"/>). Place names lie over lines and marks, and coins over names.</para>
 /// <para>When to use: Whenever a material or a label needs a render priority.</para>
 /// <para>Expected outcome: Constants that rise strictly in the order that <see cref="All"/> lists.</para>
 /// <para>Exceptions: None.</para>
@@ -81,6 +81,17 @@ public static class MapDrawOrder
         GroundLineKind.Railway => Railways,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The coastline has no draw order number."),
     };
+
+    /// <summary>Tells whether a kind of ground line lies over the territory border.</summary>
+    /// <remarks>
+    /// <para>Purpose: The user's choice: where a national border meets a side's territory border, the national border stays over it, while the hex edge, the home dashes and the selection ring stay over the national border. Every other line lies under all the hex marks.</para>
+    /// <para>When to use: When a line material is made, to pick its cover test.</para>
+    /// <para>Expected outcome: True for national and disputed national borders.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The kind of line.</param>
+    public static bool LiesOverTerritoryBorders(GroundLineKind kind) =>
+        kind is GroundLineKind.NationalBorder or GroundLineKind.DisputedNationalBorder;
 
     /// <summary>Gives every priority from the lowest to the highest.</summary>
     /// <remarks>

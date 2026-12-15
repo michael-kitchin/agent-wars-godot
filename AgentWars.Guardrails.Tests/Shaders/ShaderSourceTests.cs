@@ -12,15 +12,6 @@ namespace AgentWars.Guardrails.Tests.Shaders;
 /// </remarks>
 public sealed partial class ShaderSourceTests
 {
-    /// <summary>The folder of the map's shaders, from the repository root.</summary>
-    /// <remarks>
-    /// <para>Purpose: The one place the shader files are read from.</para>
-    /// <para>When to use: By the tests below.</para>
-    /// <para>Expected outcome: A relative path with no trailing slash.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private const string TerrainFolder = "AgentWars.Godot/Terrain";
-
     /// <summary>The include line that the shaders of the map use.</summary>
     /// <remarks>
     /// <para>Purpose: Names the shared file as Godot reads it.</para>
@@ -59,7 +50,7 @@ public sealed partial class ShaderSourceTests
     /// <para>Exceptions: The file is missing.</para>
     /// </remarks>
     /// <param name="name">The file's name.</param>
-    private static string Read(string name) => File.ReadAllText(Path.Combine(RepositoryFiles.Root(), TerrainFolder, name));
+    private static string Read(string name) => File.ReadAllText(Path.Combine(RepositoryFiles.Root(), "AgentWars.Godot", "Terrain", name));
 
     /// <summary>The terrain shader includes the shared file and does not define its functions again.</summary>
     /// <remarks>
@@ -97,5 +88,23 @@ public sealed partial class ShaderSourceTests
         Assert.Contains(IncludeLine, line, StringComparison.Ordinal);
         Assert.Empty(Functions(line).Intersect(sharedFunctions, StringComparer.Ordinal));
         Assert.Matches(@"ALPHA\s*=\s*[^;]*\*\s*\(\s*1\.0\s*-\s*hex_mark_cover\(", line);
+    }
+
+    /// <summary>A line over the territory border still fades under the other marks and paints the hex edge over itself.</summary>
+    /// <remarks>
+    /// <para>Purpose: National borders lie over the territory border and under the hex edge, the home dashes and the selection ring, and the shared file and the terrain must agree on the hex edge's color.</para>
+    /// <para>When to use: Run with the guardrail tests.</para>
+    /// <para>Expected outcome: The line shader uses the shared cover without the territory border and the shared hex edge, and the terrain uses the same hex edge.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheLineOverTheTerritoryBorderKeepsTheOtherMarksOverIt()
+    {
+        string line = Read("ground_line.gdshader");
+        string terrain = Read("terrain.gdshader");
+
+        Assert.Matches(@"ALPHA\s*=\s*[^;]*\*\s*\(\s*1\.0\s*-\s*hex_mark_cover_above_territory\(", line);
+        Assert.Contains("hex_edge_color(marks.neutral), hex_grid_cover(marks)", line, StringComparison.Ordinal);
+        Assert.Contains("hex_edge_color(neutral), hex_grid_cover(marks)", terrain, StringComparison.Ordinal);
     }
 }

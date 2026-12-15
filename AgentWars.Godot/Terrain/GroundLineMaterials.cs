@@ -55,6 +55,7 @@ internal static class GroundLineMaterials
         material.SetShaderParameter("core_color", TerrainView.ShaderColor(style.Core, style.CoreOpacity));
         material.SetShaderParameter("outline_color", TerrainView.ShaderColor(style.Outline, style.OutlineOpacity));
         material.SetShaderParameter("widths", new Vector2((float)style.CoreWidth, (float)style.FullWidth));
+        material.SetShaderParameter("over_territory", MapDrawOrder.LiesOverTerritoryBorders(kind));
         material.SetShaderParameter("dash_px", new Vector2((float)style.DashOn, (float)style.DashOff));
         terrain.RegisterLineMaterial(material);
         return material;

@@ -16,6 +16,8 @@ uniform vec4 outline_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform vec2 widths = vec2(2.0, 4.0);
 // The dash and the gap of the core in pixels, or 0 for a solid line.
 uniform vec2 dash_px = vec2(0.0);
+// True for a national border, which lies over the territory border and under the hex edge, home dashes and selection ring.
+uniform bool over_territory = false;
 // How far toward the camera the line's depth is moved, in world units, so that it does not sink into the ground.
 uniform float depth_lift = 0.4;
 
@@ -67,5 +69,11 @@ void fragment() {
 	ALBEDO = alpha > 0.0 ? (core_color.rgb * core_alpha + outline_color.rgb * outline_alpha * (1.0 - core_alpha)) / alpha : core_color.rgb;
 	HexMarks marks;
 	hex_marks_at(map_uv, texture(cover, on_map(map_uv)).rg, -VERTEX.z, PROJECTION_MATRIX[1][1], VIEWPORT_SIZE.y, marks);
-	ALPHA = alpha * (1.0 - hex_mark_cover(marks));
+	if (over_territory) {
+		// The terrain has already drawn the hex edge under this line, so it is painted over it again here.
+		ALBEDO = mix(ALBEDO, hex_edge_color(marks.neutral), hex_grid_cover(marks));
+		ALPHA = alpha * (1.0 - hex_mark_cover_above_territory(marks));
+	} else {
+		ALPHA = alpha * (1.0 - hex_mark_cover(marks));
+	}
 }

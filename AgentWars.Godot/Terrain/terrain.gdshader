@@ -68,8 +68,7 @@ void fragment() {
 		}
 	}
 	// The reference draws a thin light-gray edge on its base map and the dark edge only over terrain.
-	vec3 edge_color = mix(vec3(0.04, 0.05, 0.07), vec3(0.4, 0.43, 0.48), neutral);
-	color = mix(color, edge_color, marks.grid * mix(GRID_OPACITY, GRID_OPACITY_UNEXPLORED, neutral));
+	color = mix(color, hex_edge_color(neutral), hex_grid_cover(marks));
 	// The marks that tell a seat's color are drawn by emission, over the lit ground, so the sun and the sky do not wash
 	// them out: each layer is composited over the one before it, and the lit ground shows through what is left.
 	vec3 mark = vec3(0.0);

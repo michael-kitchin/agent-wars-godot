@@ -22,6 +22,7 @@ public sealed class MapDrawOrderTests
     public void TheWholeOrderRisesStrictly()
     {
         IReadOnlyList<int> all = MapDrawOrder.All;
+        Assert.True(all.Count > 10, $"Only {all.Count} priorities are listed.");
         for (int index = 1; index < all.Count; index++)
         {
             Assert.True(all[index] > all[index - 1], $"Priority {index} ({all[index]}) is not above {all[index - 1]}.");
@@ -62,5 +63,20 @@ public sealed class MapDrawOrderTests
 
         Assert.Equal(order.Select(MapDrawOrder.Of).Order(), order.Select(MapDrawOrder.Of));
         Assert.Throws<ArgumentOutOfRangeException>(() => MapDrawOrder.Of(GroundLineKind.Coastline));
+    }
+
+    /// <summary>Only national borders lie over the territory border.</summary>
+    /// <remarks>
+    /// <para>Purpose: The user chose that a national border stays over a side's territory border, while the coastline, state borders, roads and railways stay under it.</para>
+    /// <para>When to use: Run with the presentation tests.</para>
+    /// <para>Expected outcome: True for the two national kinds and false for every other kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyNationalBordersLieOverTheTerritoryBorder()
+    {
+        GroundLineKind[] over = [.. Enum.GetValues<GroundLineKind>().Where(MapDrawOrder.LiesOverTerritoryBorders)];
+
+        Assert.Equal([GroundLineKind.NationalBorder, GroundLineKind.DisputedNationalBorder], over.Order());
     }
 }

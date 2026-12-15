@@ -2,7 +2,8 @@
 // Why this exists: the terrain's shader paints these itself, and the lines that lie over the ground (coastline, borders,
 // roads, railways) must lie under them and so need to know how much of a pixel they cover. Two copies would drift apart.
 // What to expect: hex_marks_at() finds the strength of each mark at a ground point, and hex_mark_cover() turns them
-// into one number, the share of the pixel that the marks hide.
+// into one number, the share of the pixel that the marks hide. National borders lie over the territory border and
+// under the rest: they ask hex_mark_cover_above_territory() and paint the hex edge over themselves with hex_grid_cover().
 
 uniform sampler2D heights : filter_linear_mipmap, repeat_enable;
 uniform sampler2D cover : filter_linear_mipmap, repeat_enable;
@@ -273,6 +274,21 @@ void hex_marks_at(vec2 at, vec2 surface, float view_depth, float projection_y, f
 	marks.neutral = max(flags.r, 1.0 - flags.b);
 	marks.side = side;
 	marks.home = home;
+}
+
+// The color of the thin hex edge: dark over explored terrain and light gray over unexplored ground, as the reference's base map.
+vec3 hex_edge_color(float neutral) {
+	return mix(vec3(0.04, 0.05, 0.07), vec3(0.4, 0.43, 0.48), neutral);
+}
+
+// How strongly the thin hex edge covers a pixel, with the opacity that the terrain composites it with.
+float hex_grid_cover(HexMarks marks) {
+	return marks.grid * mix(GRID_OPACITY, GRID_OPACITY_UNEXPLORED, marks.neutral);
+}
+
+// The share of a pixel that the home dashes and the selection ring hide, for a line that lies over the territory border.
+float hex_mark_cover_above_territory(HexMarks marks) {
+	return 1.0 - (1.0 - marks.dash * DASH_OPACITY) * (1.0 - marks.ring * RING_OPACITY);
 }
 
 // The share of a pixel that the hex marks hide, with the opacities that the terrain composites them with.
