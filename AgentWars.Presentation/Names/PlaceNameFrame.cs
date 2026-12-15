@@ -61,7 +61,8 @@ public static class PlaceNameFrame
             WaterShifts = settled.ToDictionary(label => label.FeatureId, label => label.Shift, StringComparer.Ordinal),
             ClearanceShifts = clearance,
         };
-        IEnumerable<DrawnPlaceName> drawn = clear.Select(name => Drawn(name, level));
+        Dictionary<string, PlaceNameFeature> byId = landCandidates.Concat(waterCandidates).GroupBy(feature => feature.Id, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        IEnumerable<DrawnPlaceName> drawn = clear.Select(name => Drawn(name, byId[name.FeatureId], level));
         return new PlaceNameFrameResult([.. drawn, .. cities], memory);
     }
 
@@ -142,9 +143,15 @@ public static class PlaceNameFrame
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="name">The placed name.</param>
+    /// <param name="feature">The feature it names.</param>
     /// <param name="level">The level of the frame.</param>
-    private static DrawnPlaceName Drawn(PlacedPlaceName name, MapDetailLevel level) => new(
+    private static DrawnPlaceName Drawn(PlacedPlaceName name, PlaceNameFeature feature, MapDetailLevel level) => new(
         name.FeatureId, name.Kind, name.Text, name.X, name.Y, name.Width, name.Height,
         PlaceNameRules.StyleForView(name.Kind, level.Zoom, level.IsDetail),
-        PlaceNameRules.KindOpacity(name.Kind, level.Zoom, level.IsDetail));
+        PlaceNameRules.KindOpacity(name.Kind, level.Zoom, level.IsDetail))
+    {
+        Anchor = feature.Anchors[name.AnchorIndex],
+        OriginX = name.OriginX,
+        OriginY = name.OriginY,
+    };
 }

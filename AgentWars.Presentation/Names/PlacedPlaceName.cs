@@ -15,9 +15,32 @@ namespace AgentWars.Presentation.Names;
 /// <param name="Width">The text's width in pixels.</param>
 /// <param name="Height">The text's height in pixels.</param>
 /// <param name="AnchorIndex">The anchor that the name is written at.</param>
-/// <param name="Shift">How far the name was moved from the anchor.</param>
-public sealed record PlacedPlaceName(string FeatureId, PlaceNameKind Kind, string Text, double X, double Y, double Width, double Height, int AnchorIndex, PlaceNameShift Shift = default)
+public sealed record PlacedPlaceName(string FeatureId, PlaceNameKind Kind, string Text, double X, double Y, double Width, double Height, int AnchorIndex)
 {
+    /// <summary>How far the name was moved from its anchor by the nudge.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>nudge</c>; the memory of the next frame keeps it.</para>
+    /// <para>When to use: Read after <see cref="PlaceNameNudge"/> and <see cref="WaterNamePlacement"/>.</para>
+    /// <para>Expected outcome: Zero until the name is moved.</para>
+    /// </remarks>
+    public PlaceNameShift Shift { get; init; }
+
+    /// <summary>The screen x of the anchor, before any shift.</summary>
+    /// <remarks>
+    /// <para>Purpose: The label is attached to the anchor in the world and shifted on the screen by the difference of its place and this.</para>
+    /// <para>When to use: By the layer that draws the names.</para>
+    /// <para>Expected outcome: The projected anchor, in pixels.</para>
+    /// </remarks>
+    public double OriginX { get; init; }
+
+    /// <summary>The screen y of the anchor, before any shift.</summary>
+    /// <remarks>
+    /// <para>Purpose: See <see cref="OriginX"/>.</para>
+    /// <para>When to use: By the layer that draws the names.</para>
+    /// <para>Expected outcome: The projected anchor, in pixels.</para>
+    /// </remarks>
+    public double OriginY { get; init; }
+
     /// <summary>The name's box.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the overlap tests treat a name as a box.</para>

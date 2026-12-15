@@ -63,11 +63,11 @@ public static class CityNamePlacement
         var jobs = spots.Select(spot =>
         {
             double lift = ((spot.Span * 0.155) + (18.0 * scale)) * 0.5;
-            return (spot.Key, spot.Text, X: spot.X, Y: spot.Y - lift, Size: FontSize(spot.Span));
+            return (spot.Key, spot.Text, X: spot.X, Y: spot.Y - lift, Size: FontSize(spot.Span), CellY: spot.Y);
         }).OrderBy(job => job.Y).ThenBy(job => job.X).ToList();
         var placed = new List<(double Left, double Right, double Top, double Bottom)>();
         var names = new List<DrawnPlaceName>(jobs.Count);
-        foreach ((string key, string text, double x, double jobY, double size) in jobs)
+        foreach ((string key, string text, double x, double jobY, double size, double cellY) in jobs)
         {
             var style = new PlaceNameStyle(size, 600, false, 0, 2, false);
             double width = measure(text, style);
@@ -86,7 +86,7 @@ public static class CityNamePlacement
                 y += CollisionStepPx;
             }
 
-            names.Add(new DrawnPlaceName($"city:{key}", null, text, x, y, width, size, style, 1.0));
+            names.Add(new DrawnPlaceName($"city:{key}", null, text, x, y, width, size, style, 1.0) { OriginX = x, OriginY = cellY });
             placed.Add((x - (width * 0.5) - 1, x + (width * 0.5) + 1, y - (size * 0.5) - 2, y + (size * 0.5) + 2));
         }
 

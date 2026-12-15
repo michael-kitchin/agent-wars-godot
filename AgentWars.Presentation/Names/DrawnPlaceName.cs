@@ -18,6 +18,30 @@ namespace AgentWars.Presentation.Names;
 /// <param name="Opacity">The ink's opacity.</param>
 public sealed record DrawnPlaceName(string Key, PlaceNameKind? Kind, string Text, double X, double Y, double Width, double Height, PlaceNameStyle Style, double Opacity)
 {
+    /// <summary>The anchor that the name is written at, or null for a city name.</summary>
+    /// <remarks>
+    /// <para>Purpose: The layer puts the label at this place on the ground.</para>
+    /// <para>When to use: By the layer that draws the names.</para>
+    /// <para>Expected outcome: The anchor of the feature.</para>
+    /// </remarks>
+    public PlaceNameAnchor? Anchor { get; init; }
+
+    /// <summary>The screen x of the thing that the name is attached to.</summary>
+    /// <remarks>
+    /// <para>Purpose: The anchor for a place name and the cell's middle for a city name. The label is shifted on the screen by <see cref="X"/> less this.</para>
+    /// <para>When to use: By the layer that draws the names.</para>
+    /// <para>Expected outcome: Pixels from the view's left.</para>
+    /// </remarks>
+    public double OriginX { get; init; }
+
+    /// <summary>The screen y of the thing that the name is attached to.</summary>
+    /// <remarks>
+    /// <para>Purpose: See <see cref="OriginX"/>.</para>
+    /// <para>When to use: By the layer that draws the names.</para>
+    /// <para>Expected outcome: Pixels from the view's top.</para>
+    /// </remarks>
+    public double OriginY { get; init; }
+
     /// <summary>The name's box.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the tests and the last step treat a name as a box.</para>
