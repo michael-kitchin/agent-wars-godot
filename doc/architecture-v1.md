@@ -87,7 +87,7 @@ Anything in the table above that is not listed here is target design.
   - **The replay,** with `Replay/RecordingHost` as the root's child. It opens a recording on a worker, shows its loading screen, and makes a `ReplayScreen`, which builds a `MatchMap` and a `MatchChrome` in replay mode and plays the recording through `ReplayPlayer`. A worker reads each turn and builds its frame, and the main thread only draws it. `ReplayPanel`, `ReplaySeekRow` and `ReplayResultPanel` are the interface, and `Terrain/SightLayer` draws the sight lines from the geometry that a worker made. `MeasuredMatch` lets `measure=` time it while it plays.
   - **The map proof,** with `MapView` as its root. It draws any map as raised terrain with made-up units and territory, and needs no host.
 
-  Both use `Terrain/`, which holds the terrain, the shader (`terrain.gdshader`, with the hex edge, territory border, home dashes and selection ring in the shared `hex_marks.gdshaderinc`, which the shaders of lines over the ground include to lie under those marks), the camera, the layers for cell looks, coins, marks, lines and trees, `MapDetails`, which reads a map's borders on a worker and draws the lines that lie over the ground as ribbons (`ground_line.gdshader`) under the hex marks, and the loader that builds a map or a battle on a worker thread. `MapMeasurement` measures the frame times of either screen through `IMeasuredScreen`, and `MapBusyLoad` runs model calls and saves during a measurement (see Measured Frame Times).
+  Both use `Terrain/`, which holds the terrain, the shader, the camera, the layers for cell looks, coins, marks, lines and trees, and the loader that builds a map or a battle on a worker thread. The terrain shader `terrain.gdshader` draws the coastline, and takes the hex edge, territory border, home dashes and selection ring from the shared `hex_marks.gdshaderinc`. `MapDetails` reads a map's borders, roads, railways and names on a worker. Its `GroundLineLayer` draws the other lines as ribbons on the ground (`ground_line.gdshader`), which include the same file to lie under those marks, except that national borders lie over the territory border. Its `PlaceNameLayer` draws the names as labels. `MapMeasurement` measures the frame times of either screen through `IMeasuredScreen`, and `MapBusyLoad` runs model calls and saves during a measurement (see Measured Frame Times).
 - **`tools/`:** `generated_packs.py` checks, unpacks and zips the map packs. The five pipelines are `terrain_pipeline`, `weather_pipeline`, `regional_pipeline`, `basemap_pipeline` and `naming_pipeline`, each with its own tests and README, and [terrain-pipeline.md](terrain-pipeline.md) describes what they build. `check_scene.py` is the load check of the Godot client: it runs the client headless and fails on an error line, a nonzero exit code or a missing ready line. `export_client.py` exports the client for Windows, copies the packs of the maps you name next to the program, starts it without a window, and then has it draw the first of those maps. `measure_busy_map.py` measures the map while the client makes model calls and saves.
 
 ### Project Boundaries
@@ -300,7 +300,7 @@ Godot's scene tree is not thread-safe. Nothing off the main thread touches a nod
 ## Map and Data
 
 - **Packs.** The port reads the reference's generated packs from `data/generated/`. They are committed here as zips, byte for byte as at `v3.10.3`. The elevation packs are the port's own and sit beside them. `data/generated/SHA256SUMS` lists the checksum of every pack, of both kinds. `GameMapLoader` reads the zips directly, and [terrain-pipeline.md](terrain-pipeline.md) says how. `python -m tools.generated_packs verify` checks them, and `unpack` extracts the JSON, which git ignores (decided December 12, 2026). The reference's packs are terrain, regional manifests, weather, naming, road and rail, landmasses and the hillshade basemap. Formats change only when a pack is regenerated on purpose.
-- **A loaded map is a value.** `GameMapLoader.Load` returns an immutable `GameMap`, and code receives the map as a parameter. Nothing holds a current map, because several matches can share one process. The weather pack is read into `GameMap.Weather`. The road and rail packs and the hillshade are not read yet.
+- **A loaded map is a value.** `GameMapLoader.Load` returns an immutable `GameMap`, and code receives the map as a parameter. Nothing holds a current map, because several matches can share one process. The weather pack is read into `GameMap.Weather`. `GameMapLoader` reads neither the road and rail packs nor the hillshade, and the client reads the road and rail display vectors itself (`AgentWars.Presentation/Lines`).
 - **H3.** pocketken.H3 replaces h3-js, behind the port's own types. See Hex Geometry as Built below.
 - **One new pack: elevation.** The hillshade basemap is a set of shaded pictures with no heights in it, so the 3D map has elevation packs of its own, built for all 24 maps (see Map Rendering below).
 - **Rendering.** A tilted 3D map with real relief, decided December 11, 2026, built as a proof in G2.4 and accepted by the user ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md)). See Map Rendering below.
@@ -358,7 +358,7 @@ The raw data behind the packs is kept on the owner's machine in `F:\Data`, outsi
 
 *The terrain was built in G2.4 and accepted by the user on December 12, 2026. A match draws on it since G4.1. What the user accepted is listed in [devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2. The look is in [ux-specification.md](ux-specification.md), Map Look and Camera.*
 
-Relief needs geometry. A shaded picture under a tilted camera has no silhouettes, and nothing for a token to hover over. The port ships heights, not meshes, and raises a plain grid when it draws. The code is in `AgentWars.Presentation/Surface` and `Elevation`, which hold the math and no Godot types, and `AgentWars.Godot/Terrain`, which holds the nodes, the shader and the camera.
+Relief needs geometry. A shaded picture under a tilted camera has no silhouettes, and nothing for a token to hover over. The port ships heights, not meshes, and raises a plain grid when it draws. The code is in `AgentWars.Presentation/Surface`, `Elevation`, `Map`, `Lines` and `Names`, which hold the math and no Godot types, and `AgentWars.Godot/Terrain`, which holds the nodes, the shader and the camera.
 
 ### Elevation Tiles
 
@@ -490,20 +490,22 @@ The target is a 99th percentile of at most 16.7 ms. Every value meets it on this
 
 This table was measured before territory, coins and marks got the look of a match. One run of each map at Default on December 13, 2026 stayed within 1.3 ms of it, and the highest 99th percentile was 12.8 ms.
 
-**The visual pass.** On December 15, 2026 `measure=` timed the four views of a six-seat global match and a two-seat Western Europe match with the place names on and off, three runs each, run in turn on the same machine and window with no other Godot running. The 99th percentile is the median of three runs:
+**The visual pass.** On December 14, 2026 `measure=` timed the four views of a six-seat global match and a two-seat Western Europe match, three runs each, run in turn on the same machine and window with no other Godot running. The first two columns compare the place names off and on. The last column is the finished pass, after the national border was put over the territory border and the anchor's outline was thinned, measured later the same way with the names on. Each value is the median 99th percentile of three runs:
 
-| Map | View | Names off | Names on |
-|---|---|---|---|
-| Global | Wide | 17.0 ms | 18.2 ms |
-| Global | Middle | 20.2 ms | 16.0 ms |
-| Global | Close | 14.7 ms | 15.6 ms |
-| Global | Closest | 8.2 ms | 8.1 ms |
-| Western Europe | Wide | 12.0 ms | 11.6 ms |
-| Western Europe | Middle | 14.3 ms | 13.8 ms |
-| Western Europe | Close | 10.0 ms | 9.8 ms |
-| Western Europe | Closest | 13.0 ms | 12.7 ms |
+| Map | View | Names off | Names on | Finished |
+|---|---|---|---|---|
+| Global | Wide | 17.0 ms | 18.2 ms | 16.3 ms |
+| Global | Middle | 20.2 ms | 16.0 ms | 15.9 ms |
+| Global | Close | 14.7 ms | 15.6 ms | 14.0 ms |
+| Global | Closest | 8.2 ms | 8.1 ms | 7.6 ms |
+| Western Europe | Wide | 12.0 ms | 11.6 ms | 11.6 ms |
+| Western Europe | Middle | 14.3 ms | 13.8 ms | 13.9 ms |
+| Western Europe | Close | 10.0 ms | 9.8 ms | 9.8 ms |
+| Western Europe | Closest | 13.0 ms | 12.7 ms | 13.0 ms |
 
-The names add under 1 ms to the average of every view. The global map misses the 16.7 ms target at its wide and middle views with the names off as well, because six sides' marks and lines are drawn; the table above is of the match, not of the bare map, and one run in three of the global middle and close views is disturbed by other programs (the three values of a view differed by up to 10 ms). An earlier version of the names had a 99th percentile of 24 to 27 ms at the global closest view. The engine builds a label's mesh again each time the label's offset or colors are set, even to an equal value, and the offsets of names that stay put differ by rounding each time the camera moves. The layer now sets them only when they changed (a quarter of a screen pixel for the offset), which brought that view back to 8 ms. Drawing the letters of the city names once while loading, a longer wait between workings-out and a smaller budget of new labels for each frame did not help.
+The names add under 1 ms to the average of every view. These are matches, not the bare map: six sides' marks and lines are drawn, which is why the global wide and middle views are near the 16.7 ms target with the names off as well. The three runs of a view differ by up to 10 ms when other programs disturb one of them, which explains most of the spread between the columns. The finished pass meets the target in every view, though one run in three of the global wide and middle views was 17.2 ms. Measured in turn with it, the build before the last changes was within 0.8 ms of it in every view.
+
+An earlier version of the names had a 99th percentile of 24 to 27 ms at the global closest view. The engine builds a label's mesh again each time the label's offset or colors are set, even to an equal value, and the offsets of names that stay put differ by rounding each time the camera moves. The layer now sets them only when they changed (a quarter of a screen pixel for the offset), which brought that view back to 8 ms. Drawing the letters of the city names once while loading, a longer wait between workings-out and a smaller budget of new labels for each frame did not help.
 
 The first picture of the global map took 15.2 s with the names on and 15.1 s with them off, and its working set was 1,779 and 1,757 MB. Western Europe took 8.3 and 7.9 s and 881 and 847 MB. So the names cost under 0.5 s and 35 MB, below the limits of 1 s and 300 MB.
 

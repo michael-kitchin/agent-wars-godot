@@ -374,7 +374,7 @@ https://www.usgs.gov/coastal-changes-and-impacts/gmted2010
 
 ## Natural Earth
 
-Map names, coasts, lakes, urban areas, airports, and ports are derived from Natural Earth. So is the water mask of the elevation packs. The packs also hold coastlines, lake shores, national borders, state borders, and place names derived from the 1:10m ocean, lakes, geography marine polygons, admin 0 countries, admin 0 land boundaries, admin 1 states and provinces, admin 1 boundary lines, and geography regions. All versions of Natural Earth raster and vector map data are in the public domain. No permission is needed to use Natural Earth. Crediting the authors is unnecessary.
+Map names, coasts, lakes, urban areas, airports, and ports are derived from Natural Earth. So is the water mask of the elevation packs. The packs also hold coastlines, lake shores, national borders, state borders, and place names derived from the 1:10m ocean, lakes, geography marine polygons, admin 0 countries, admin 0 land boundaries, admin 1 states and provinces, admin 1 boundary lines, and geography regions. The road and rail packs hold roads and railways derived from the 1:10m roads and railroads, and the naming packs hold city names derived from the 1:10m populated places. All versions of Natural Earth raster and vector map data are in the public domain. No permission is needed to use Natural Earth. Crediting the authors is unnecessary.
 
 The maintainers offer this citation for people who want one: Made with Natural Earth.
 
@@ -483,8 +483,6 @@ Copyright Google LLC. The icon is licensed under the Apache License, Version 2.0
 Place names use Noto Sans, version 5.3.0 of the `@fontsource/noto-sans` package. The files are `AgentWars.Godot/Assets/Fonts/noto-sans-latin-400-normal.woff2`, `AgentWars.Godot/Assets/Fonts/noto-sans-latin-400-italic.woff2`, `AgentWars.Godot/Assets/Fonts/noto-sans-latin-600-normal.woff2`, `AgentWars.Godot/Assets/Fonts/noto-sans-latin-ext-400-normal.woff2`, `AgentWars.Godot/Assets/Fonts/noto-sans-latin-ext-400-italic.woff2`, `AgentWars.Godot/Assets/Fonts/noto-sans-latin-ext-600-normal.woff2`, copied unchanged from the reference build. Noto Serif, which the reference also ships, is not included. The license text is also in `AgentWars.Godot/Assets/Fonts/OFL.txt`.
 
 Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic) NotoSans-Italic[wdth,wght].ttf: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
-
-Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic) NotoSerif-Italic[wdth,wght].ttf: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

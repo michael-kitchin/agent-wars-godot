@@ -51,6 +51,7 @@ None. The picture is the same for every seat.
 
 - **Colors.** The sea is the main map's darker blue ([map-surface.md](map-surface.md), The User's Decisions).
 - **Shading.** A simple shade from the slope replaces the reference's hillshade picture.
+- **No coastline.** The reference draws its coarsest coastline at 1 px. The user decided that the minimap shows none of the main map's lines or names, and its pale land and dark sea already show where the coast is.
 - **The outline's shape.** It is the footprint of a tilted camera that turns, so it is not a rectangle.
 - **Tabs and legend.** The five tabs, the button that shows them and the terrain legend come with the console and panels work (G4.2).
 

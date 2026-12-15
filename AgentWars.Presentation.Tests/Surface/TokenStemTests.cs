@@ -45,6 +45,7 @@ public sealed class TokenStemTests
         var baseGround = new DrawnGround(surface, 1.0);
         int resolution = map.Profile.Resolutions.Strategic;
         List<string> failures = [];
+        int checkedCells = 0;
         foreach (ReliefExaggeration setting in new[] { ReliefExaggeration.Default, ReliefExaggeration.High })
         {
             DrawnGround ground = baseGround.WithExaggeration(ExaggerationTable.Factor(setting, resolution, battle: false));
@@ -57,6 +58,7 @@ public sealed class TokenStemTests
                 }
 
                 WorldPoint at = surface.Frame.WorldAt(center);
+                checkedCells++;
                 for (int turn = 0; turn < 12; turn++)
                 {
                     TokenStemPlace stem = TokenStem.Of(ground, at.X, at.Z, turn * 30.0);
@@ -73,6 +75,7 @@ public sealed class TokenStemTests
             }
         }
 
+        Assert.True(checkedCells > 0, "No hex was checked.");
         Assert.Empty(failures.Take(10));
     }
 

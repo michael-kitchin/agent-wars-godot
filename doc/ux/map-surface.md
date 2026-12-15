@@ -26,7 +26,7 @@ As in the reference, only an explored hex has its terrain color. A hex is unexpl
 
 With fog off, and while observing every side, every hex is explored. The shape of the water comes from the elevation data's water mask and not from the terrain classes, so it shows on unexplored hexes as a base map's does.
 
-Faint ripples move over the sea at the nearer views (`SeaRipples`): the shader reads one gray noise texture twice, at two scales that drift in opposite directions, and varies the sea's brightness by up to 14% with it. They run at full strength up to 60% of the map's largest camera distance and fade to nothing at 75%, so the global map's wide view has none, because it has no drawing time to spare, and every region opens with them. The minimap has none. The reference has no ripples. They are a decision of the visual pass.
+Faint ripples move over the sea at the nearer views (`SeaRipples`): the shader reads one gray noise texture twice, at two scales that drift in opposite directions, and varies the sea's brightness by up to 14% with it. They run at full strength up to 60% of the map's largest camera distance and fade to nothing at 75%, so the global map's wide view has none, because it has no drawing time to spare, and every region opens with them. The minimap has none. The reference has no ripples. They are the user's decision (see Known Deviations).
 
 ### Territory
 
@@ -54,7 +54,7 @@ The symbols are the reference's `static/units/*.svg`. A human seat's symbols are
 
 ### Airports, Seaports and Cities
 
-**Normal view.** Each explored hex that has any airport shows one airplane (`#E8EEF6`, outline `#1A1F28`), and each that has any seaport shows one anchor (`#6EB6F0`, with a pale outline `#E3EEFA` and a thin dark rim `#0D1F35`). There are no counts and no city mark. The airplane is 22% of the hex's width, and the anchor 1.03 times that. A lone glyph has 1.2 times the area. A pair is shifted a tenth of the width along the diagonal, the airplane to the upper left. The glyphs face the camera, with their center 14% of the width above the hex's center.
+**Normal view.** Each explored hex that has any airport shows one airplane (`#E8EEF6`, outline `#1A1F28`), and each that has any seaport shows one anchor (`#6EB6F0`, with a thin pale outline `#E3EEFA` outside its fill and a thin dark rim `#0D1F35`). There are no counts and no city mark. The airplane is 22% of the hex's width, and the anchor 1.03 times that. A lone glyph has 1.2 times the area. A pair is shifted a tenth of the width along the diagonal, the airplane to the upper left. The glyphs face the camera, with their center 14% of the width above the hex's center.
 
 **Close view.** When the hex in the middle of the view fills 80% of the view, until it falls to 70%, the marks move to their own cells at 1.2 times the area. An airplane or anchor stands on its cell, a yellow disk (`#F5CC00`, translucent black rim) on each other cell that has a city name, urban or not, and rubble on the cells that were lost. Where the camera cannot zoom in that far, the limits are 90% and 79% of the largest fill that it reaches (`CloseViewGate`). On a regional map a hex fills at most about 43%. The gate measures the hex in the middle of the view, as the reference does, and uses a span of at most 26.5 units for it, because the map stretches hexes near the poles up to 30 times. For an ordinary hex this means on at camera distance 22.2 or nearer and off at 25.3 or farther, so the wheel always ends in the close view. `view=closest` opens the camera at its nearest distance. The same switch shows state borders, roads, railways and city names.
 
@@ -67,9 +67,49 @@ A fortified hex shows inward ticks on every edge, in the controller's map color,
 - **Hex edges.** A thin line of about 1.6 px, equally wide everywhere on the screen and at every zoom but the closest, where it grows with the hexes.
 - **Selection.** A gold ring lies on the ground under every selected stack. The selected hex has an outline in this seat's map color, 2 px wide on each side of the border, and wider close to the ground.
 - **Scale.** A scale in metric and imperial units sits at the middle of the map's bottom edge, 12 px in.
-- **Names and lines.** Place names, city names, the coastline, national and state borders, roads and railways, as in the reference's `map-surface.md`. The coastline is built: a pale blue core of 1.5 px over a dark blue outline of 3.4 px, drawn by the terrain shader where land meets sea at every zoom, under every hex mark. National borders are built too: a dark plum core of 2.2 px over a cream outline of 4.8 px, drawn as a ribbon of constant width on the ground, solid for a border and dashed for a disputed one, under every hex mark. They show from zoom 4 (distance 141 and nearer on the global map, always on a region) and in the detail view. State borders (a 1.1 px plum core over a 2.6 px cream outline, dashed 4 and 3), roads (a cream core of 2 px over a brown outline of 3.6 px) and railways (white dashes of 5 and 6 over a black line of 3 px) show only in the detail view, over the last two wheel steps. Their tiles are made on a worker when the camera is within distance 36, nearest first, at most 60 are kept, and the map waits in its loading state while a tile that the view shows is missing. From the bottom the lines lie in the order of the coastline, state borders, disputed state borders, national borders, disputed national borders, roads and railways, all under the hex marks. A battle's map has no coastline and no borders.
-- **Names.** Continents, countries, states, oceans and seas are written as the reference writes them, from the name pack (`basemap/vectors/map_labels.json.zip`) with its zoom table, styles, 150-name limit, placement, nudging and water settling ported. In the detail view the names of the cities of explored hexes join them, 14 to 23 px by the hex's width. Each name is a billboarded label of fixed screen size on the ground, in Noto Sans (the reference's font), drawn at twice its size with a halo of the same width, so it stays sharp. They are placed on a worker, at most once in six frames while the camera moves, and keep their anchor from update to update so that they do not jump. A name that would touch a city name or a hex's own label moves or is dropped. Contrast of ink over ground is checked in the tests, and was measured on the screen at 6.2 to 7.1 for the dark names on land.
+- **Names and lines.** Place and city names, the coastline, national and state borders, roads and railways, as in the reference's `map-surface.md`. What shows at each zoom, the lines and the names are described below.
 - **Orders and playback.** Lines, reach outlines, flights, shots, marks and dice chips are described in [map-overlays.md](map-overlays.md) and [resolution-playback.md](resolution-playback.md).
+
+### What Shows at Each Zoom
+
+The reference decides what to draw by its zoom level. The 3D map has no such level, so the camera's distance is turned into one for a map 1,000 px high (`MapZoom`), and the size of the window changes nothing. The close view is the switch described under Airports, Seaports and Cities above, which the code calls the detail view (`MapDetailLevel`).
+
+| View | Lines | Names | Marks |
+|---|---|---|---|
+| Below zoom 4 | The coastline | Continents and oceans | An airplane or anchor on each hex |
+| Zoom 4 and nearer | The coastline and national borders | Continents, countries, oceans and large seas | An airplane or anchor on each hex |
+| Close view | The coastline, national and state borders, roads and railways | Countries, states, large seas, small waters and the cities of explored hexes | Marks on their own cells, yellow disks and rubble |
+
+Zoom 4 is distance 141 or nearer on the global map. Most regions are at zoom 4 at every distance, and the widest, such as South America and Eastern Europe, reach it a wheel step or two in. The close view takes the last two wheel steps. Disputed borders show with their own kind.
+
+### Lines on the Ground
+
+Each kind of line has a narrow core over a wider outline of a contrasting color, so that it reads on every ground and can't pass for the grid or a territory border. Widths and dashes are screen pixels at every zoom, the width is that of the whole line, and a dash cuts only the core (`GroundLineStyles`).
+
+| Line | Core | Outline and width | Dashes of the core |
+|---|---|---|---|
+| Coastline | Pale blue `#A8D4EA`, 1.5 px | Dark blue `#0C2740`, 3.4 px | None |
+| National border | Dark plum `#2A2140`, 2.2 px | Cream `#FFF6DC` at 80%, 4.8 px | None. A disputed one has dashes of 2 and gaps of 4 |
+| State border | Dark plum at 95%, 1.1 px | Cream at 45%, 2.6 px | Dashes of 4 and gaps of 3, disputed or not |
+| Road | Cream `#FFF3C8`, 2 px | Dark brown `#3A2410` at 90%, 3.6 px | None |
+| Railway | White, 1.3 px | Near-black `#15171A`, 3 px | Dashes of 5 and gaps of 6 |
+
+The terrain shader draws the coastline where its own sea meets land, at every zoom. The other lines are ribbons that follow the relief. National borders are made for the whole map when it loads. State borders, roads and railways are cut into tiles that a worker makes when the camera is within distance 36, nearest first. At most 60 tiles are kept, and the map stays in its loading state while a tile that the view shows is missing.
+
+The road pack keeps Natural Earth's ferry routes as roads, because its rows carry only a kind and points, so a road also crosses the sea, such as the straight line from Le Havre across the Channel. The reference reads the same pack and draws those rows too.
+
+From the bottom, the lines lie in the order of the coastline, state borders, disputed state borders, national borders, disputed national borders, roads and railways. All of them lie under the hex edges, the territory borders, the home dashes and the selection outline, with one exception: where a national border meets a side's territory border, the national border lies over it (`MapDrawOrder.LiesOverTerritoryBorders`). The hex edge, the home dashes and the selected hex's outline still lie over the national border.
+
+The minimap shows none of these lines, and a battle's map has no coastline and no borders.
+
+### Names
+
+Continents, countries, states, oceans, seas and small waters are written as the reference writes them, from the name pack (`basemap/vectors/map_labels.json.zip`). Its zoom table, styles, limit of 150 land names, placement, nudging and water settling are ported (`PlaceNameRules`, `PlaceNamePlacement`, `PlaceNameNudge`, `WaterNamePlacement`). In the close view, the names of the cities of explored hexes join them, at 14 to 23 px by the hex's width (`CityNamePlacement`).
+
+- **Look.** Each name is a label of fixed screen size that stands on the ground and faces the camera, in Noto Sans, the reference's font. It is drawn at twice its size with a halo of the same width, so it stays sharp. Land names are dark, and sea names are light on a dark halo. Measured on the screen, the dark names on land have a contrast of 6.2 to 7.1.
+- **What lies over what.** Names lie over every line and every airport, seaport and city mark. Only unit coins cover them.
+- **Placement.** A worker places the names, at most once in six frames while the camera moves. A name keeps its anchor from one placement to the next, so it does not jump. A place name that would touch a city name moves by the reference's steps, or is left out when no place is free.
+- **The T key.** While T is held, the city names hide so that the hex codes can show, as the reference swaps them. The lines, the yellow disks and every other name stay.
 
 ### Camera
 
@@ -131,6 +171,11 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **Camera keys.** Q, E and Home are new. The zoom keys zoom on the middle of the view, and the wheel toward the pointer.
 - **Darker water.** The reference's unexplored sea (`#A3C8E0`) is hard to tell from its land (`#F3F1EC`) on the lit map. Here unexplored sea, the ground outside the hexes and the minimap's sea are `#234870`, explored sea is `#15335A`, and unexplored land is `#E8E4D8`. On the screen, lit pale land against unexplored sea measures about 7.6 to 1. The explored sea is dark enough that the darkest seat colors show on it. `TerrainPaletteTests` checks the contrast of the colors.
 - **The direction of symbols.** With several humans, all of them face the human way, and a match with only AI seats mirrors side 1 too. The reference has one human and mirrors every other owner.
+- **Coins are solid and have a stem.** The reference's marker is a flat circle. Here the coin has a shaded edge and a stem from its lower rim to the ground of its own hex, because a coin that hovers over a tilted map would otherwise look like it stands on the hex behind it.
+- **Light and water.** The sun is a little lower and warmer than before, and faint ripples move over the sea at the nearer views. The reference has neither.
+- **Lines under the hex marks, names over the lines.** Coastlines, state borders, roads and railways lie under the hex edges and territory borders. National borders lie over the territory border where the two meet and under the hex edge, because on the Rhine the national border was hard to see under a crimson territory border. Every name lies over every line. Each kind of line has a light and a dark part of its own, with the reference's styles only as a guide (see Readability below).
+- **A thin anchor outline, and an airplane of the same size.** The anchor's pale outline lies outside its blue fill and is thin, because a thick one made the anchor look white. Its picture has a smaller margin, so that the anchor shows at about the airplane's apparent size. The airplane keeps its own thin dark outline.
+- **What shows depends on the size of a hex, not on the window.** The reference's zoom table is used for a map 1,000 px high (`MapZoom.ReferenceHeightPixels`), and the close view switches by the size of the hex in the middle of the view (see Airports, Seaports and Cities), so the same camera distance shows the same lines and names in any window.
 - **Known controllers.** Every seat knows the current controller of each hex that it has explored, so borders also show out of sight. The reference shows its human only the hexes in sight and the homes ([../multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views).
 
 ### Readability on the Tilted, Lit Map
@@ -138,10 +183,9 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **Colors that tell a seat are not lit.** Borders, home dashes, the selection outline, the selection ring and the coins are drawn without the sun and sky. Lit, the teal `#115E59` showed as about `#3F8580`.
 - **Borders are 85% opaque,** where the reference has 75%, so the seat's color holds on bright ground.
 - **Home dashes are wider.** They are 0.6 of the border's width with dashes of 3.8 and gaps of 1.7 times their own width, where the reference has 0.5, 2.6 and 1.8. They have no casing, as in the reference: a white one broke up into specks on the sea.
-- **Anchors have a pale outline inside a thin dark rim.** The reference's dark outline alone vanished on the dark sea.
+- **Anchors have a thin pale outline inside a thin dark rim.** The reference's dark outline alone vanished on the dark sea. Its thickness is the user's decision, listed above.
 - **Unexplored hexes have a light gray edge.** A dark edge vanished on pale land under the lighting.
 - **Land inside a hex of the Water class** has its own color. The sea is drawn from the elevation data, which has land in some of those hexes, and the Water class's blue made Antarctica look like sea. Equatorward of 58 degrees that land takes the Coastal color (`#A3BB86`), and poleward of it a pale gray-blue (`#A9BCCD`).
-- **Coins are solid and have a stem.** The reference's marker is a flat circle. Here the coin has a shaded edge and a stem to the ground, because a coin that hovers over a tilted map would otherwise look like it stands on the hex behind it. This is a decision of the visual pass.
 - **Coins face the camera.** They are tipped by the camera's tilt, so they read as round disks. A coin is 0.6 of a hex wide and grows with the zoom, with its rim, count and `¤`, where the reference's marker is 36 px at every zoom.
 - **The coastline has its own colors and a dark outline.** The reference draws `6D8EA6` at 1.5 px, which has a contrast of 1.17 with the sea and the pale land here. The line follows the sea as the map draws it, so it can't disagree with it, where the reference draws its own coast data. Its colors and widths are tested to read on all eleven ground colors (`GroundLineStylesTests`).
 - **National borders have their own colors and are wider.** The reference draws `4E6273` at 80% and 1.25 px, which has a contrast of 1.37 with the land here. The border is a dark plum core over a cream outline, so that it reads on every ground, and a ribbon on the relief keeps its width at any slope (`GroundLineStyles`). The global map uses the coarse border level and a region the fine one, as the reference's zoom bands do.
@@ -149,9 +193,11 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **The gold ring lies on the ground,** because a coin hovers above it and has a rim of its own.
 - **The selected hex's outline** follows the border on both sides of it and is wider than the reference's.
 - **The scale** measures the ground at the middle of the view, because the map is tilted.
-- **Names are labels of the engine, not canvas text.** Each name is a billboarded label of fixed screen size with the engine's outline as its halo, drawn at twice its size for sharpness, so its edges differ slightly from the browser's text. The font, sizes, spacing, colors, zoom table and placement are the reference's.
+- **Names are labels of the engine, not canvas text.** Each name is a billboarded label of fixed screen size with the engine's outline as its halo, drawn at twice its size for sharpness, so its edges differ slightly from the browser's text. The font, spacing and placement rules are the reference's, with the differences below.
+- **Names have darker ink, and light names on the sea.** The reference's `3B3F46` and its sea blue `2A5676` with a 0.55 halo read at about 2.6 to 1 beside other names on this map, and its dark sea names vanish on the dark sea. Land names are `1B1E23` and sea names `C9E1F0` on a `0F1A26` halo, the halos are 0.85 and 0.9 opaque, a name beside other names keeps 0.95 of its opacity, and state, large sea and small water names are 12, 11 and 10 px (`PlaceNameColors`, `PlaceNameRules`).
+- **A place name moves off a city name.** The reference lets the two overlap. Here the place name moves by the reference's own steps, or is left out when no place is free.
+- **Names lie over the city disks and the airport and seaport marks.** A mark over a name makes it unreadable. Only unit coins cover names.
 - **Names are placed off the main thread and appear a few frames late.** A name shows when the worker is done, at most once in six frames while the camera moves.
-- **Names do not yet keep clear of the hex labels and the inspection labels.** The placement takes a list of boxes to avoid, and nothing sets one yet.
 
 ### What the Data Does Not Hold
 
@@ -161,6 +207,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 ### Not Built Yet
 
 - With the console and panels work (G4.2): the map preview behind the new-game panel, production labels, weather and tech icons, the T inspection key, the legend, the build markers and the hex tooltips.
+- Also with that work, the place names and that work's labels have to be joined. Holding T hides the city names through `MapDetails.SetCityNamesShown`, not `SetShown`. The hex codes and inspection labels give their boxes to `MapDetails.SetReserved`, so that names keep clear of them, and take the priorities `MapDrawOrder.InspectionHalos` and `InspectionLabels`, so that they lie over the names and under the coins. Until then names can cover those labels.
 - With the battle milestone (G5): tactical entry markers and the battle map of a match.
 - The terrain hints other than trees.
 
@@ -171,5 +218,5 @@ None.
 ## Code Entry Points
 
 - `AgentWars.Godot/Play`: `MatchMap` and `MapInput`.
-- `AgentWars.Godot/Terrain`: `CameraRig`, `TerrainView` with `terrain.gdshader` (which draws the coastline) and the shared `hex_marks.gdshaderinc`, `CellLookLayer`, `UnitLayer`, `CoinStack`, `MarkLayer` and `InfraLayer`.
-- `AgentWars.Presentation`: `MapBoard`, `MapFraming`, `InfraMarks` and `InfraGlyphs` in `Board`, `TerrainPalette` in `Map`, `DetailView`, `CloseViewGate` and `CameraPose` in `Surface`, and `MapZoom`, `MapDetailLevel` and `MapDrawOrder` in `Map`.
+- `AgentWars.Godot/Terrain`: `CameraRig`, `TerrainView` with `terrain.gdshader` (which draws the coastline) and the shared `hex_marks.gdshaderinc`, `CellLookLayer`, `UnitLayer`, `CoinStack`, `MarkLayer` and `InfraLayer`, and `MapDetails` with `GroundLineLayer` (`ground_line.gdshader`) and `PlaceNameLayer` for the lines and names.
+- `AgentWars.Presentation`: `MapBoard`, `MapFraming`, `InfraMarks` and `InfraGlyphs` in `Board`, `TerrainPalette`, `MapZoom`, `MapDetailLevel`, `MapDrawOrder` and `GroundLineStyles` in `Map`, `DetailView`, `CloseViewGate`, `CameraPose`, `CoinEdge`, `TokenStem` and `SeaRipples` in `Surface`, the line tiles in `Lines` and the names in `Names`.

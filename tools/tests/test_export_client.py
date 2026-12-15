@@ -128,6 +128,15 @@ class MapDataTests(unittest.TestCase):
         self.assertTrue((target / "basemap" / "vectors" / "map_labels.json.zip").is_file())
         self.assertFalse((target / "basemap" / "land.webp").exists())
 
+    def test_notices_and_the_font_license_go_next_to_the_program(self) -> None:
+        """The license, the notices and the fonts' OFL text are copied by their own names, from the real repository."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        output = Path(holder.name)
+        export.copy_notices(output)
+        self.assertEqual(["LICENSE", "OFL.txt", "THIRD-PARTY-NOTICES.md"], sorted(path.name for path in output.iterdir()))
+        self.assertIn("SIL OPEN FONT LICENSE", (output / "OFL.txt").read_text(encoding="utf-8"))
+
     def test_maps_argument_is_parsed(self) -> None:
         """The default lists both maps, none means no map, and duplicates are dropped."""
         self.assertEqual(["global", "western_europe"], export.parse_maps(export.DEFAULT_MAPS))

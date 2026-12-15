@@ -1,3 +1,5 @@
+using AgentWars.Presentation.Surface;
+
 namespace AgentWars.Presentation.Map;
 
 /// <summary>Works out the reference's zoom level for the 3D map's camera.</summary>
@@ -35,7 +37,7 @@ public static class MapZoom
 
     /// <summary>Gives the zoom for a camera distance.</summary>
     /// <remarks>
-    /// <para>Purpose: <c>z = log2(W x 1000 / (2 x D x tan(22.5 degrees)) / 256)</c>, where <c>W</c> is the world width of 360 degrees of longitude and <c>D</c> the camera's distance. The camera's vertical field of view is 45 degrees.</para>
+    /// <para>Purpose: <c>z = log2(W x 1000 / (2 x D x tan(22.5 degrees)) / 256)</c>, where <c>W</c> is the world width of 360 degrees of longitude and <c>D</c> the camera's distance. The angle is half of the camera's vertical field of view, <see cref="CameraPose.FieldOfViewDegrees"/>.</para>
     /// <para>When to use: Once per frame, with the frame's units per meter.</para>
     /// <para>Expected outcome: A finite zoom for any positive distance.</para>
     /// <para>Exceptions: None.</para>
@@ -45,7 +47,7 @@ public static class MapZoom
     public static double Of(double distance, double unitsPerMeter)
     {
         double worldWidth = EquatorMeters * unitsPerMeter;
-        double tan = Math.Tan(22.5 * Math.PI / 180.0);
+        double tan = Math.Tan(CameraPose.FieldOfViewDegrees / 2.0 * Math.PI / 180.0);
         return Math.Log2(worldWidth * ReferenceHeightPixels / (2.0 * distance * tan) / TilePixels);
     }
 }

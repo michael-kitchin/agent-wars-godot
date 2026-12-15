@@ -4,7 +4,7 @@ namespace AgentWars.Presentation.Names;
 
 /// <summary>Works out which names to draw, where and in what style, for one frame.</summary>
 /// <remarks>
-/// <para>Purpose: Puts the ported rules together in the order the plan sets: city names first, then the land names as the reference places and nudges them, then the water names, and last a step of our own that moves a place name off a city name or a reserved box. The reference knows nothing of the last two, so the ported functions are not changed for them, and with no city names and no reserved boxes the result equals the port's.</para>
+/// <para>Purpose: Puts the ported rules together in this order: city names first, then the land names as the reference places and nudges them, then the water names, and last a step of our own that moves a place name off a city name or a reserved box. The reference knows nothing of the last two, so the ported functions are not changed for them, and with no city names and no reserved boxes the result equals the port's.</para>
 /// <para>When to use: By the names layer, on a worker or in the frame, whenever its input changes.</para>
 /// <para>Expected outcome: A pure function of its input.</para>
 /// <para>Exceptions: None.</para>

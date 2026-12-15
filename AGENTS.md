@@ -196,7 +196,7 @@ Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex.
 
 `python -m tools.measure_busy_map` measures the global map and Western Europe while a model server of its own, on a loopback port, answers calls and the client saves a match file. It fails when a view has a frame over 100 ms, or no finished call or save. It needs a window, and `--program` runs an exported client.
 
-To export the client with its data, run `python -m tools.export_client --clean`. It copies the packs of the global map and Western Europe next to the program, with the border and place name packs and the road and railway pack of each map, and proves that it draws a picture. `--maps` takes a comma separated list of other map IDs, or `none`. The packs of all 24 maps add about 457 MiB.
+To export the client with its data, run `python -m tools.export_client --clean`. It copies the packs of the global map and Western Europe next to the program, with the border and place name packs and the road and railway pack of each map, with the license, the notices and the fonts' license, and proves that it draws a picture. `--maps` takes a comma separated list of other map IDs, or `none`. The packs of all 24 maps add about 560 MiB.
 
 ### Playing a Match
 

@@ -91,13 +91,11 @@ public sealed class WaterNamePlacementTests
     public void TwoWaterNamesOnOneAnchorDoNotCoverEachOther()
     {
         IReadOnlyList<PlacedPlaceName> placed = WaterNamePlacement.Settle([Label("first", PlaceNameKind.MajorWater, 500, 400), Label("second", PlaceNameKind.MajorWater, 500, 400)], View, [], new Dictionary<string, PlaceNameShift>());
-        Assert.True(placed.Count >= 1);
+        Assert.Equal(2, placed.Count);
         Assert.Equal("first", placed[0].FeatureId);
         Assert.Equal(PlaceNameShift.None, placed[0].Shift);
-        if (placed.Count == 2)
-        {
-            Assert.False(placed[0].Box.Meets(placed[1].Box, PlaceNameRules.CollisionPaddingPx));
-        }
+        Assert.NotEqual(PlaceNameShift.None, placed[1].Shift);
+        Assert.False(placed[0].Box.Meets(placed[1].Box, PlaceNameRules.CollisionPaddingPx));
     }
 
     /// <summary>A clear previous water shift is kept</summary>

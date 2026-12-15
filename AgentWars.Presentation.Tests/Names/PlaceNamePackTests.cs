@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AgentWars.Core.Tests.Support;
 using AgentWars.Presentation.Names;
 
 namespace AgentWars.Presentation.Tests.Names;
@@ -128,7 +129,7 @@ public sealed class PlaceNamePackTests
     [Fact]
     public void ReadsTheCommittedPack()
     {
-        PlaceNamePack pack = PlaceNamePack.Read(Path.Combine(RepositoryRoot(), "data", "generated", "basemap", "vectors", "map_labels.json.zip"));
+        PlaceNamePack pack = PlaceNamePack.Read(Path.Combine(PackFolder.Root(), "basemap", "vectors", "map_labels.json.zip"));
         Dictionary<PlaceNameKind, int> counts = pack.Features.GroupBy(feature => feature.Kind).ToDictionary(group => group.Key, group => group.Count());
         Assert.Equal(7, counts[PlaceNameKind.Continent]);
         Assert.Equal(258, counts[PlaceNameKind.Country]);
@@ -136,23 +137,5 @@ public sealed class PlaceNamePackTests
         Assert.Equal(7, counts[PlaceNameKind.Ocean]);
         Assert.Equal(83, counts[PlaceNameKind.MajorWater]);
         Assert.Equal(493, counts[PlaceNameKind.MinorWater]);
-    }
-
-    /// <summary>Finds the repository's root folder.</summary>
-    /// <remarks>
-    /// <para>Purpose: The committed pack is read in place, as the map pack tests do.</para>
-    /// <para>When to use: By <see cref="ReadsTheCommittedPack"/>.</para>
-    /// <para>Expected outcome: The folder that holds <c>AgentWars.slnx</c>.</para>
-    /// <para>Exceptions: <see cref="DirectoryNotFoundException"/> when the tests run outside the repository.</para>
-    /// </remarks>
-    private static string RepositoryRoot()
-    {
-        string? folder = AppContext.BaseDirectory;
-        while (folder is not null && !File.Exists(Path.Combine(folder, "AgentWars.slnx")))
-        {
-            folder = Path.GetDirectoryName(folder);
-        }
-
-        return folder ?? throw new DirectoryNotFoundException("AgentWars.slnx was not found above the test folder.");
     }
 }

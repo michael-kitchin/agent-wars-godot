@@ -1,3 +1,4 @@
+using AgentWars.Core.Logging;
 using AgentWars.Presentation.Lines;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
@@ -251,6 +252,11 @@ internal sealed class GroundLineLayer : IGroundLayer, IDisposable
 
             _jobs.Remove(key);
             _scheduler.Built(tile);
+            if (job.IsFaulted)
+            {
+                GameLog.Error(job.Exception!.GetBaseException(), "A tile of the map's lines could not be built, so it shows none.");
+            }
+
             if (job.IsCompletedSuccessfully && job.Result.Indices.Length > 0)
             {
                 _instances[key] = (Make(tile, job.Result), tile);

@@ -25,7 +25,7 @@ The client reads as a professional operations view, not a toy.
 - Panels are `PanelContainer` nodes with a `StyleBoxFlat`. Borders are 1 px, in the steel blue below. Corners are 2 px on buttons, fields, popups, toasts and the minimap, 4 px on dialogs and on Ready, 6 px on the selection panel, the new-game panel, Settings and the commander popover, and 10 px on chips.
 - All interface sits on `CanvasLayer` nodes above the map. Popups share one popup layer. The map is its own viewport and draws nothing of the interface.
 - A panel stops mouse input (`MouseFilter.Stop`), so a click on it never reaches the map. A label or an icon that only shows something ignores the mouse.
-- Type is the operating system's own interface font, as `system-ui` is in the reference: Segoe UI on Windows, and Godot's `SystemFont` finds it. Nothing is bundled for it. Monospace is only for technical text, such as the AI activity log. Map names use the Noto fonts in [licensing-and-data-v1.md](licensing-and-data-v1.md).
+- Type is the operating system's own interface font, as `system-ui` is in the reference: Segoe UI on Windows, and Godot's `SystemFont` finds it. Nothing is bundled for it. Monospace is only for technical text, such as the AI activity log. Map names use Noto Sans, which ships with the client ([licensing-and-data-v1.md](licensing-and-data-v1.md)).
 
 ### Type Sizes
 
@@ -72,7 +72,7 @@ The client reads as a professional operations view, not a toy.
 | Loss mark | `#E53935` with outline `#8E1C1A` | An X on a hex where a unit was lost, during playback |
 | Dice chip | `#1b2838` at 92% | A hit is `#86efac` and a miss is `#8aa0b8` |
 | Airplane glyph | `#E8EEF6` with outline `#1A1F28` | A hex with an airport |
-| Anchor glyph | `#6EB6F0` with a pale outline `#E3EEFA` and a thin dark rim `#0D1F35` | A hex with a seaport |
+| Anchor glyph | `#6EB6F0` with a thin pale outline `#E3EEFA` outside the fill and a thin dark rim `#0D1F35` | A hex with a seaport |
 | City disk | `#F5CC00` with a translucent black rim | A city cell of the close view |
 
 Every button looks the same, whatever it does. A disabled control keeps its place and says why in its tip once tips exist.

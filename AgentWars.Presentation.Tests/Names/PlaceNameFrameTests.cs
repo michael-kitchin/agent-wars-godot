@@ -1,3 +1,4 @@
+using System.Globalization;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Names;
 using static AgentWars.Presentation.Tests.Names.PlaceNameTestData;
@@ -207,8 +208,8 @@ public sealed class PlaceNameFrameTests
         };
         IReadOnlyList<PlacedPlaceName> nudged = PlaceNameNudge.NudgeBroad(PlaceNamePlacement.Place(land), view, new Dictionary<string, PlaceNameShift>());
         IReadOnlyList<PlacedPlaceName> water = WaterNamePlacement.Settle(PlaceNamePlacement.ChooseAnchors(land with { Kinds = [.. PlaceNameRules.VisibleWaterKinds(level.Zoom, false)] }), view, [.. nudged.Select(label => label.Box)], new Dictionary<string, PlaceNameShift>());
-        string[] expected = [.. nudged.Concat(water).Select(label => $"{label.FeatureId}@{label.X},{label.Y}")];
-        string[] actual = [.. PlaceNameFrame.Work(input).Names.Select(name => $"{name.Key}@{name.X},{name.Y}")];
+        string[] expected = [.. nudged.Concat(water).Select(label => string.Create(CultureInfo.InvariantCulture, $"{label.FeatureId}@{label.X};{label.Y}"))];
+        string[] actual = [.. PlaceNameFrame.Work(input).Names.Select(name => string.Create(CultureInfo.InvariantCulture, $"{name.Key}@{name.X};{name.Y}"))];
         Assert.Equal(expected.Order(StringComparer.Ordinal), actual.Order(StringComparer.Ordinal));
     }
 
