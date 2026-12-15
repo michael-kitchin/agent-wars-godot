@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The render priorities of everything the map draws over its terrain.</summary>
 /// <remarks>
-/// <para>Purpose: One list that says what lies over what, from the ground lines up to the playback marks. Terrain and water come first, and the coastline and the hex marks have no number because the terrain's shader draws them in order. Lines come under the hex marks by a cover test in their shader, not by a priority, except that national borders lie over the territory border (<see cref="LiesOverTerritoryBorders"/>). Place names lie over lines and marks, and coins over names.</para>
+/// <para>Purpose: One list that says what lies over what, from the ground lines up to the playback marks. Terrain and water come first, and the coastline and the hex marks have no number because the terrain's shader draws them in order. Lines come under the hex marks by a cover test in their shader, not by a priority, except that national borders lie over the territory border (<see cref="LiesOverTerritoryBorders"/>). The gold selection ring lies on the ground with the hex marks, over the lines and under the airport, seaport and city marks, the names and the coins. Place names lie over lines and marks, and coins over names.</para>
 /// <para>When to use: Whenever a material or a label needs a render priority.</para>
 /// <para>Expected outcome: Constants that rise strictly in the order that <see cref="All"/> lists.</para>
 /// <para>Exceptions: None.</para>
@@ -26,6 +26,15 @@ public static class MapDrawOrder
 
     /// <summary>Railways.</summary>
     public const int Railways = -15;
+
+    /// <summary>The gold selection ring on the ground under a selected stack.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ring is drawn without a depth test so that hills do not hide it, which leaves its priority alone to decide what it covers. Below the coin bodies, the coins cover it, and above the railways, it covers every line, as the hex marks of the terrain do.</para>
+    /// <para>When to use: The material of the ring.</para>
+    /// <para>Expected outcome: The ring shows around a coin and never across it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int SelectionRings = -13;
 
     /// <summary>The glyphs and the rims of the airport, seaport and city marks.</summary>
     public const int InfraMarks = -11;
@@ -57,8 +66,8 @@ public static class MapDrawOrder
     /// <summary>Order lines.</summary>
     public const int OrderLines = 5;
 
-    /// <summary>The selection ring of a coin and the colored sight line.</summary>
-    public const int CoinSelection = 6;
+    /// <summary>The colored sight line.</summary>
+    public const int SightLines = 6;
 
     /// <summary>The sprites and rings of a playback.</summary>
     public const int Playback = 7;
@@ -103,7 +112,7 @@ public static class MapDrawOrder
     public static IReadOnlyList<int> All { get; } =
     [
         StateBorders, DisputedStateBorders, NationalBorders, DisputedNationalBorders, Roads, Railways,
-        InfraMarks, NameHalos, Names, InspectionHalos, InspectionLabels,
-        CoinBodies, CoinSymbols, CoinBadgeHalos, CoinBadges, OrderLines, CoinSelection, Playback,
+        SelectionRings, InfraMarks, NameHalos, Names, InspectionHalos, InspectionLabels,
+        CoinBodies, CoinSymbols, CoinBadgeHalos, CoinBadges, OrderLines, SightLines, Playback,
     ];
 }
