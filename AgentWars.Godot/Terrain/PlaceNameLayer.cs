@@ -34,6 +34,15 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
     /// </remarks>
     private const int NewLabelsPerFrame = 16;
 
+    /// <summary>The shift, in the engine's doubled pixels, below which a label's offset is left as it is.</summary>
+    /// <remarks>
+    /// <para>Purpose: The engine builds a label's mesh again on every change of its offset, and a name that stays put gets an offset that differs by rounding each time the camera moves. A quarter of a screen pixel is not seen.</para>
+    /// <para>When to use: By <see cref="Apply"/>.</para>
+    /// <para>Expected outcome: 0.5.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const float OffsetTolerance = 0.5f;
+
     /// <summary>The terrain that holds the labels.</summary>
     /// <remarks>
     /// <para>Purpose: Labels are children of its columns.</para>
@@ -487,7 +496,12 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
             }
 
             label.Position = new Vector3((float)x, (float)_ground.HeightAt(x, z), (float)z);
-            label.Offset = new Vector2((float)NameTextSize.Offset(name.X - name.OriginX), (float)NameTextSize.Offset(-(name.Y - name.OriginY)));
+            var offset = new Vector2((float)NameTextSize.Offset(name.X - name.OriginX), (float)NameTextSize.Offset(-(name.Y - name.OriginY)));
+            if (label.Offset.DistanceTo(offset) > OffsetTolerance)
+            {
+                label.Offset = offset;
+            }
+
             label.Visible = true;
         }
 
@@ -619,8 +633,17 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
         }
 
         PlaceNameInk ink = name.Ink;
-        label.Modulate = Rgba(ink.Ink, name.Opacity);
-        label.OutlineModulate = Rgba(ink.Halo, ink.HaloOpacity * name.Opacity);
+        Color fill = Rgba(ink.Ink, name.Opacity);
+        if (label.Modulate != fill)
+        {
+            label.Modulate = fill;
+        }
+
+        Color halo = Rgba(ink.Halo, ink.HaloOpacity * name.Opacity);
+        if (label.OutlineModulate != halo)
+        {
+            label.OutlineModulate = halo;
+        }
     }
 
     /// <summary>Hides labels and puts them back in the pool.</summary>
