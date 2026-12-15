@@ -236,6 +236,29 @@ internal sealed class MatchSession
     /// <param name="edit">The edit.</param>
     public void Edit(int turnNumber, SeatEdit edit) => Send(() => _client.EditAsync(turnNumber, edit));
 
+    /// <summary>Stages a message to a side or to Public.</summary>
+    /// <remarks>
+    /// <para>Purpose: A message waits at the host until the turn resolves, and the host answers with a new view that holds the draft.</para>
+    /// <para>When to use: When the player stages the text of the chat field.</para>
+    /// <para>Expected outcome: The request is on its way.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn.</param>
+    /// <param name="to">The recipient, or null for Public.</param>
+    /// <param name="text">The text.</param>
+    public void StageMessage(int turnNumber, SeatId? to, string text) => Send(() => _client.StageMessageAsync(turnNumber, to, text));
+
+    /// <summary>Takes back a staged message.</summary>
+    /// <remarks>
+    /// <para>Purpose: Cancel and Edit discard the draft that waits for a recipient.</para>
+    /// <para>When to use: When the player cancels a staged line or edits it.</para>
+    /// <para>Expected outcome: The request is on its way.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turnNumber">The turn.</param>
+    /// <param name="to">The recipient, or null for Public.</param>
+    public void CancelMessage(int turnNumber, SeatId? to) => Send(() => _client.CancelMessageAsync(turnNumber, to));
+
     /// <summary>Asks to observe, from every side or from one seat.</summary>
     /// <remarks>
     /// <para>Purpose: View as in the top bar, and Watch the rest after a knockout.</para>

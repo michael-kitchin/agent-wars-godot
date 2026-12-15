@@ -18,6 +18,7 @@ A tip shows whenever the pointer rests on the control, or keyboard focus arrives
 - The top bar's readouts and the player's own chip show tips too, though they are not controls ([top-bar.md](top-bar.md)). An observer's AI chips show them as well.
 - Add another opponent shows "Up to N sides" while it is disabled, where N is the map's own limit, and Start game shows "At least 2 sides", "Each side needs a home" or "Two sides share a home".
 - The aim buttons give Aim while off and Stop while on. A greyed reticle gives its reason, and none when it has no reason.
+- The chat panel's controls take the reference's sentences, with its delivery wording changed: the field says "It is sent when the turn resolves.", and so do the send arrow's and the staged lines'. A tab says "Show the messages of this side, and write to it." and the Public tab "Public reaches every human. AI commanders never see it.". While the seat is Ready, the send arrow, Edit and cancel give "Withdraw your Ready before you write." ([chat-panel.md](chat-panel.md)).
 - The replay panel keeps the tips of its model.
 
 ## Inputs and Responses
@@ -48,7 +49,7 @@ Each client shows its own tips.
 
 ## Related Documents
 
-[console.md](console.md), [selection-panel.md](selection-panel.md), [stack-callout.md](stack-callout.md), [replay-panel.md](replay-panel.md), [new-game-dialog.md](new-game-dialog.md).
+[console.md](console.md), [selection-panel.md](selection-panel.md), [chat-panel.md](chat-panel.md), [stack-callout.md](stack-callout.md), [replay-panel.md](replay-panel.md), [new-game-dialog.md](new-game-dialog.md).
 
 ## Known Deviations
 

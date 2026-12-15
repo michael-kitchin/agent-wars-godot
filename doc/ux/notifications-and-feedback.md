@@ -32,7 +32,7 @@ An AI commander's words show in a window at the top of the map, left of the cons
 
 - The window opens when words arrive, stays 24 seconds from the newest words, and each new words restart that time and choose their tab. A click on an enabled tab does the same. The close button, or the time, shuts it, and the next words build the tabs again.
 - It never opens while a turn is played back, and waits for the end. A replay has none.
-- It has no field to write in. Writing is the chat panel.
+- It has no field to write in. Writing is the chat panel ([chat-panel.md](chat-panel.md)).
 - Every text is plain text: BBCode, HTML and placeholders show as typed. A side code such as `h1` or `a2` that stands alone becomes the side's name, and a unit ID or a hex code is left alone (`SideCodeText`).
 - A long note scrolls inside the window, which is never more than 40 percent of the map high, and nothing is cut.
 
@@ -40,7 +40,7 @@ An AI commander's words show in a window at the top of the map, left of the cons
 
 It sits at the lower right of the map beside the console, 12 px in from the right and bottom edges, as in the reference. It is a third of that map wide, at least 62 px high and at most 40% of the window's height, past which it scrolls. It uses the panel color and the normal text color of [../ui-style-guide.md](../ui-style-guide.md), at 12 px. An error has a light-red border (`#f0a8a8`), and any other message the normal one. The body is the message text with a dismiss control (×).
 
-The chat panel, which uses the same corner, hides while the toast shows.
+The chat panel ([chat-panel.md](chat-panel.md)), which uses the same corner, hides while the toast shows.
 
 The band at the top of the map is the place of the commander message toast, not of this one.
 

@@ -27,6 +27,15 @@ internal sealed partial class EndDialogLayer : Control
     /// <summary>The dialog that was opened last.</summary>
     private EndDialog _shown;
 
+    /// <summary>Whether any end dialog is open.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chat panel hides while the knocked-out, match-over or stopped dialog shows.</para>
+    /// <para>When to use: Read each frame.</para>
+    /// <para>Expected outcome: True while one of them is visible.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsOpen => _knockedOut.Visible || _matchOver.Visible || _stopped.Visible;
+
     /// <summary>Raised by Watch the rest.</summary>
     /// <remarks>
     /// <para>Purpose: The client observes every side, with the automatic advance on.</para>

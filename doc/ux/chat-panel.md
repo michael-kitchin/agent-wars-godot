@@ -1,0 +1,90 @@
+# Chat Panel
+
+The panel at the map's bottom right where the player reads messages and writes one.
+
+## Purpose
+
+Show the messages the host has sent this seat, and let a player stage a message to one side or to Public. A staged message goes out when the turn resolves. It follows Electron's [chat-panel.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/chat-panel.md), with tabs in place of the recipient drop-down.
+
+## Availability
+
+The panel shows while a match is on screen and all of these hold:
+
+- No playback runs and the map toast is hidden. A refusal shows on the toast, which hides the panel until the toast closes, and the typed text stays.
+- "Start the next turn when every commander is ready" is unticked.
+- The result screen and the knocked-out dialog are not showing.
+- Messaging is available: AI messages are on in the match options, or a human seat is still in the match.
+
+An observer has the panel, read-only. When the panel hides while its field has the focus, the field gives up the focus, so the map keys work again.
+
+## Information Displayed
+
+- **The tab row** sits at the top of the panel in both states. **Public** comes first while this seat may write to Public or the history holds a Public line. Then comes one tab for every other seat, human or AI, in seat order, including seats that are out. An observer gets one tab for each seat, and a Public tab once a Public line exists. A tab shows the seat's numbered flag and name, and a count chip when it has unread lines. The row wraps onto a second line when the tabs do not fit, so no tab and no count is hidden.
+- **What a tab holds.** Public holds the Public lines. A seat's tab holds every other line that the seat wrote or received, so a line between two AI sides shows in both of their tabs. The host decides which lines this seat receives, and the client shows all of them.
+- **Unread counts.** A tab counts the lines that arrived after it was last read, not counting lines this seat wrote. A tab is read while it is chosen and the panel is unfolded. A restart of the feed counts nothing.
+- **Two states.** Folded: the tab row, the staged lines when there are any, and the bar. Unfolded: the tab row, the chosen tab's history, the staged lines and the bar. The client opens folded. The state lasts until the client closes.
+- **The bar** is one 50 px row: the expand control (32 px, the chevron points up while folded and down while unfolded, with a divider), the message field, and the send arrow (32 px). The field is 38 px high, wraps its text, scrolls inside when the text is longer, and takes at most 280 characters. Its placeholder names the chosen tab: "Write to {name}" or "Write to Public". On a tab that cannot be written to, the field is disabled and says "That side is no longer in the match.". While this seat cannot send at all, as for an observer, a knocked-out player with nobody to write to, or a player with no recipient, the bar shows the chevron and the title "Messages", and the field, send arrow and staged lines are hidden.
+- **The staged lines** sit above the bar, one for each unsent draft of this seat, whatever the tab. Drafts to tabs that can be written to come first, in tab order, and a draft to a side that has left comes last. A row is the seat's flag and name, an arrow, the recipient's flag and name (Public has no flag), a colon and the text, cut with an ellipsis, with the full line as its tip, then Edit (a pencil) and cancel (a cross). A muted caption "Sent when the turn resolves." sits above the rows.
+- **The history** groups the chosen tab's lines by turn, oldest at the top, under "Turn N" headings. Within a turn the lines go by sender seat, then recipient seat with Public last, then the order of delivery. A row is the sender's flag and name, an arrow, the recipient's flag and name, a colon and the text, with this seat's own rows in semibold. A side code in a text shows as that side's name, and a changed row carries the original text as its tip. An empty tab reads "No messages yet." The history keeps its scroll place unless it was within 8 px of the bottom, the panel has just unfolded, or a different tab has just been chosen.
+- **Size and place.** Its right edge is 12 px in from the map's right edge (the console's left edge) and its bottom edge 12 px in from the map's bottom. It opens as wide as the reference's message band: the smaller of the space right of the minimap panel and a third of the map, never more than the map less 24 px. The history is at most half the map's height, rounded down. The panel lies over the minimap and the map scale and under the top bar, the console, the selection panel, the toast and the popups.
+- **A grip** at the top-left corner, in both states, with the diagonal cursor. A drag keeps the bottom-right corner in place, within 280 to 640 px wide and 140 px to the map's height less 24 px high. A dragged width replaces the band width in both states, and a dragged height applies while the panel is unfolded and replaces the half-the-map limit. When the staged lines do not fit, they scroll, so the bar stays in the panel. The size lasts until the client closes, also while the panel is hidden or folded.
+
+## Inputs and Responses
+
+- **The expand control** folds and unfolds the panel, sliding its height over 150 ms. Unfolding reads the chosen tab and scrolls the history to the latest line.
+- **A tab** chooses that tab as the recipient. While the panel is unfolded, choosing it reads it and scrolls the history to the latest line.
+- **Enter** in the field stages the text, and **Shift+Enter** starts a new line. The send arrow stages too. Both are disabled while the field holds only white space, while the chosen tab cannot be written to, and while this seat is Ready. A stage that the host takes clears the field when it still holds that text. A view whose drafts hold the cleaned text for that recipient proves that it did. Text typed meanwhile stays. Staging again to the same side replaces its draft.
+- **While this seat is Ready,** staging, Edit and cancel are disabled with the tip "Withdraw your Ready before you write.", because the host refuses them then. The field stays editable, so the text being typed is kept.
+- **Edit** chooses that draft's tab, puts its text in the field with the caret at the end, and discards the draft. **Cancel** discards the draft. The other drafts stay.
+- **Mouse.** A click, a drag or a wheel turn on the panel never reaches the map, and the pointer over the panel hides the hex tooltip. The wheel scrolls the history.
+- **Keys.** Map keys do nothing while the field has the focus.
+
+## States
+
+Folded, unfolded and the slide between them. Hidden. Can send, or read only. A tab that can be written to, or one that cannot. Resized: the panel keeps the size the player dragged it to.
+
+## Invariants
+
+- Message text is drawn as plain text and never read as markup.
+- The panel sends nothing itself except through the host's stage and cancel requests, and it holds no rule: the tabs, counts, history, drafts and visibility come from `ChatPanelState`.
+- A line is delivered when the turn resolves. The host answers an accepted stage or cancel with a new view for this seat alone.
+- A restart of the feed replaces the history and counts nothing as unread.
+
+## Strategic and Tactical Differences
+
+Strategic only. Tactical battles are not ported, so a message sent in a battle has no marker.
+
+## Several Humans
+
+Each client shows the lines that the host sent its own seat: Public, its own lines, and every line between two AI sides. A line between another human and an AI side stays hidden until the match ends or the reader observes ([commander-messages.md](../commander-messages.md)). Public reaches every human and no AI commander. The first human sees a tab for every other human. A knocked-out human may write only when the match option allows it, and then only to the humans still in the match.
+
+## Related Documents
+
+- [notifications-and-feedback.md](notifications-and-feedback.md)
+- [reports-tab.md](reports-tab.md)
+- [input-map.md](input-map.md)
+- [control-tooltips.md](control-tooltips.md)
+- [selection-panel.md](selection-panel.md)
+- [hex-tooltips.md](hex-tooltips.md)
+- [modes-and-transitions.md](modes-and-transitions.md)
+- [commander-messages.md](../commander-messages.md)
+
+## Known Deviations
+
+- **Tabs and unread counts in place of the recipient drop-down.** This is the user's decision. The reference has one sequential history with a drop-down of the AI sides.
+- **A Public tab.** Several humans can write to all humans at once, which the reference does not have.
+- **"Sent when the turn resolves."** The reference says a message is sent when the player presses Ready. Here a draft is delivered at the start of the resolution (the user's decision of December 14), so the tips and the caption say so.
+- **Disabled controls while Ready.** The reference's host accepts edits then. This host refuses them, so the panel disables the controls and says why.
+- **The history shows the lines the host sends this seat,** not every line of the match, so a line between another human and an AI side is not in it.
+- **Names carry the numbered flag,** also in the staged lines and the history. The reference's chat names only the human with a flag.
+- **No ` (battle)` marker** after the recipient, until tactical battles come with the fifth milestone.
+- **The default width ignores the terrain legend** beside the minimap. The reference starts the free space past the legend while it is open. Here the panel keeps one width when the legend opens.
+- **Keyboard order and input method composition** are not built. Enter stages even while an input method composes, and the controls take no focus ring.
+
+## Open Questions
+
+None.
+
+## Code Entry Points
+
+`ChatPanelState`, `ChatPanelContent`, `ChatThread`, `ChatSides`, `ChatTabKey`, `ChatVisibility`, `ChatPanelSize`, `ChatTexts` and `ChatDraftEcho` in `AgentWars.Presentation/Chat`. `ChatPanel`, `ChatTabRow`, `ChatTabButton`, `ChatHistoryView`, `ChatStagedList` and `FlagWords` in `AgentWars.Godot/Chrome`, and `MatchChat` in `AgentWars.Godot/Play`.

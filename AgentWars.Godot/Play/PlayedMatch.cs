@@ -113,6 +113,15 @@ internal sealed partial class PlayedMatch : Node
     /// </remarks>
     private MatchMessages? _messages;
 
+    /// <summary>The chat panel of this match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Players write to other sides from it.</para>
+    /// <para>When to use: Read by <see cref="ReadUpdates"/>, <see cref="ShowView"/> and each frame.</para>
+    /// <para>Expected outcome: Null until the match screen is built.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private MatchChat? _chat;
+
     /// <summary>The agreements, stances and postures of the AI commanders that the host has sent.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the records for the charts, which draw them turn by turn. No screen shows them yet.</para>
@@ -208,6 +217,7 @@ internal sealed partial class PlayedMatch : Node
         settings?.Seed(CommanderSeeds);
         _reports.Toasted += _commanders.NoteToast;
         _messages = new MatchMessages(_chrome, _commanders, _reports);
+        _chat = new MatchChat(_chrome, _session, () => _chrome.Ends.IsOpen || _resultShown);
         _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => GetTree().Quit(), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen())));
         _chrome.Attach(_map.Input);
         _chrome.Builds.Attach(_map.ScreenOf, () => (_map.Rig.Pose.Distance, _map.Rig.OpeningDistance));
@@ -282,6 +292,7 @@ internal sealed partial class PlayedMatch : Node
         _runner?.Process(delta);
         _commanders?.Process(delta);
         _messages?.Process(delta, _runner?.Busy == true);
+        _chat?.Process(_runner?.Busy == true);
         if (_chrome is not null)
         {
             _chrome.Markers.Lowered = _map!.Inspection.Layers.Held;
@@ -328,6 +339,8 @@ internal sealed partial class PlayedMatch : Node
         _commanders = null;
         _messages?.Dispose();
         _messages = null;
+        _chat?.Dispose();
+        _chat = null;
         _session?.Close();
         _session = null;
         Start.Loaded.Pack.Dispose();
@@ -375,6 +388,7 @@ internal sealed partial class PlayedMatch : Node
                     break;
                 default:
                     _messages?.Take(update);
+                    _chat?.Take(update);
                     break;
             }
         }
@@ -415,6 +429,7 @@ internal sealed partial class PlayedMatch : Node
         _reports?.OnView(Start.Loaded.Map, view.View, player, view.Playback, view.Reports);
         _commanders?.OnView(Start.Loaded.Map, view.View, view.Board.IsObserving);
         _messages?.OnView(Start.Loaded.Map, view.View, player);
+        _chat?.OnView(Start.Loaded.Map, view.View, player, view.Seats);
         _chrome?.ViewShown(view.View.Result is not null);
         _resultShown = view.View.Result is not null;
         var gate = new AutoFrameGate(view.Board.IsObserving, _chrome?.AutoAdvanceTicked == true, view.View.Phase, false, view.View.TurnNumber, _framedTurn);
