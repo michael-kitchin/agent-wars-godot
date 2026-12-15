@@ -285,4 +285,59 @@ public sealed class MapLaunchOptionsTests
         Assert.Null(options.Models);
         Assert.Single(options.Problems);
     }
+
+    /// <summary>The effects list is read.</summary>
+    /// <remarks>
+    /// <para>Purpose: One name, several names, a repeated name, and an empty value.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: The named effects, and no problem.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EffectsOffTakesNames()
+    {
+        Assert.Equal([LookEffect.Glint], MapLaunchOptions.Parse(["effects-off=glint"]).EffectsOff);
+        MapLaunchOptions several = MapLaunchOptions.Parse(["effects-off=hints,waves,hints,ssao"]);
+        Assert.Equal(3, several.EffectsOff.Count);
+        Assert.Contains(LookEffect.Waves, several.EffectsOff);
+        Assert.Empty(several.Problems);
+        MapLaunchOptions empty = MapLaunchOptions.Parse(["effects-off="]);
+        Assert.Empty(empty.EffectsOff);
+        Assert.Empty(empty.Problems);
+        Assert.Empty(MapLaunchOptions.Parse([]).EffectsOff);
+    }
+
+    /// <summary>An unknown effect is a problem and the known ones still count.</summary>
+    /// <remarks>
+    /// <para>Purpose: A typo never stops the program or drops the other names.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: One problem, and the known name switched off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnUnknownEffectIsAProblem()
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["effects-off=glint,fog,3"]);
+        Assert.Equal([LookEffect.Glint], options.EffectsOff);
+        Assert.Equal(2, options.Problems.Length);
+    }
+
+    /// <summary>The effects option never changes which screen opens.</summary>
+    /// <remarks>
+    /// <para>Purpose: It goes with a match, a recording and a map without a new problem, and alone it opens neither the proof nor the new-game screen.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: No problems, and the screens as without it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EffectsOffChangesNoScreen()
+    {
+        Assert.Empty(MapLaunchOptions.Parse(["match=western_europe", "effects-off=haze"]).Problems);
+        Assert.Empty(MapLaunchOptions.Parse(["recording=a.agentwars", "effects-off=haze"]).Problems);
+        Assert.Empty(MapLaunchOptions.Parse(["map=global", "effects-off=haze"]).Problems);
+        MapLaunchOptions alone = MapLaunchOptions.Parse(["effects-off=haze", "sides=3"]);
+        Assert.False(alone.OpensMapProof);
+        Assert.False(alone.NewGameScreenRequested);
+        Assert.True(MapLaunchOptions.Parse(["effects-off=haze", "screenshot=a.png", "sides=3"]).NewGameScreenRequested);
+    }
 }

@@ -5,7 +5,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The options that choose what the map screen shows at start.</summary>
 /// <remarks>
-/// <para>Purpose: Parses the arguments after <c>--</c> on the command line: <c>map=</c>, <c>relief=off|default|high</c>, <c>view=wide|middle|close|closest</c>, <c>look=&lt;cell&gt;</c>, <c>select=&lt;cell&gt;</c>, <c>battle=&lt;cell&gt;</c>, <c>turn=&lt;degrees&gt;</c>, <c>screenshot=&lt;file&gt;</c>, <c>recording=&lt;file&gt;</c> and <c>recording-turn=&lt;number&gt;</c>. A bad or unknown option is reported in <see cref="Problems"/> and its default is used, so a typo never stops the program.</para>
+/// <para>Purpose: Parses the arguments after <c>--</c> on the command line: <c>map=</c>, <c>relief=off|default|high</c>, <c>view=wide|middle|close|closest</c>, <c>look=&lt;cell&gt;</c>, <c>select=&lt;cell&gt;</c>, <c>battle=&lt;cell&gt;</c>, <c>turn=&lt;degrees&gt;</c>, <c>screenshot=&lt;file&gt;</c>, <c>recording=&lt;file&gt;</c> and <c>recording-turn=&lt;number&gt;</c> and <c>effects-off=&lt;names&gt;</c>, a comma-separated list of the effects to leave out for measuring (see <see cref="LookEffect"/>). A bad or unknown option is reported in <see cref="Problems"/> and its default is used, so a typo never stops the program.</para>
 /// <para>When to use: Once at start, with the arguments that follow <c>--</c>.</para>
 /// <para>Expected outcome: An immutable record. The defaults are the global map, Miller, Default relief and the wide view.</para>
 /// <para>Exceptions: None.</para>
@@ -210,6 +210,15 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public bool OpensMapProof => ProofRequested && Match is null && Recording is null;
 
+    /// <summary>The effects that <c>effects-off=</c> switched off.</summary>
+    /// <remarks>
+    /// <para>Purpose: Measures each effect against the same build. The option goes with every other option and never changes which screen opens.</para>
+    /// <para>When to use: Read once by the client's look switches.</para>
+    /// <para>Expected outcome: Empty by default, and with an empty value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableHashSet<LookEffect> EffectsOff { get; init; } = [];
+
     /// <summary>The messages about bad options.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the caller log each as an error.</para>
@@ -308,6 +317,34 @@ public sealed record MapLaunchOptions
     private static IEnumerable<string> Clashes(HashSet<string> given, string[] clashing) =>
         clashing.Where(given.Contains);
 
+    /// <summary>Reads the list of effects to switch off.</summary>
+    /// <remarks>
+    /// <para>Purpose: A name that is not an effect is a problem, and the known names in the list still count. An empty value switches nothing off, and a repeated name counts once.</para>
+    /// <para>When to use: By <see cref="Apply"/>.</para>
+    /// <para>Expected outcome: The set of known effects.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="value">The comma-separated names.</param>
+    /// <param name="problems">Receives a message for each unknown name.</param>
+    private static ImmutableHashSet<LookEffect> ParseEffects(string value, ImmutableArray<string>.Builder problems)
+    {
+        ImmutableHashSet<LookEffect>.Builder effects = ImmutableHashSet.CreateBuilder<LookEffect>();
+        foreach (string name in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            LookEffect? known = Enum.GetValues<LookEffect>().Cast<LookEffect?>().FirstOrDefault(effect => string.Equals(effect.ToString(), name, StringComparison.OrdinalIgnoreCase));
+            if (known is { } effect)
+            {
+                effects.Add(effect);
+            }
+            else
+            {
+                problems.Add($"Bad option 'effects-off={name}'. It is not an effect. It is ignored.");
+            }
+        }
+
+        return effects.ToImmutable();
+    }
+
     /// <summary>Applies one option.</summary>
     /// <remarks>
     /// <para>Purpose: Checks the value and keeps the old one with a problem when it is bad.</para>
@@ -357,6 +394,8 @@ public sealed record MapLaunchOptions
                 return options with { Screenshot = value, ProofRequested = true };
             case "busy" when Uri.TryCreate(value, UriKind.Absolute, out Uri? address) && address.Scheme == Uri.UriSchemeHttp && address.IsLoopback && address.UserInfo.Length == 0:
                 return options with { Busy = address, ProofRequested = true };
+            case "effects-off":
+                return options with { EffectsOff = ParseEffects(value, problems) };
             case "models" when Uri.TryCreate(value, UriKind.Absolute, out Uri? service) && service.Scheme == Uri.UriSchemeHttp && service.IsLoopback && service.UserInfo.Length == 0:
                 return options with { Models = service };
             default:
