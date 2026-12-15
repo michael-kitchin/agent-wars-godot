@@ -148,6 +148,28 @@ public sealed class CommanderControlsTests(MapFixture maps) : IClassFixture<MapF
         Assert.False(gates.Started.ContainsKey(3) || gates.Started.ContainsKey(4));
     }
 
+    /// <summary>A change of the tool groups leaves the running consultations alone.</summary>
+    /// <remarks>
+    /// <para>Purpose: The groups count from each seat's next consultation.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: No call is cancelled, and the three seats still finish their turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ChangingToolGroupsDoesNotCancelARunningConsultation()
+    {
+        var gates = new HeldModelCalls();
+        await using ModelSessionHarness harness = Start(gates);
+        TestClient human = await harness.ConnectSeatedClientAsync(1);
+        await WaitForCallsAsync(harness, gates, 1, 2, 3, 4);
+
+        harness.Session.Commanders.ChangeTools(["planning"], false);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+
+        Assert.Empty(gates.Cancelled);
+        Assert.True(harness.Session.Commanders.PlanningOn);
+    }
+
     /// <summary>Stop cancels the calls of all three seats while they wait.</summary>
     /// <remarks>
     /// <para>Purpose: Stop cancels every running model consultation.</para>

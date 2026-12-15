@@ -45,6 +45,8 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/console.md](ux/console.md) | The docked console, its rail and footer | **Current.** Built, except what its Known Deviations list |
 | [ux/console-command-bar.md](ux/console-command-bar.md) | Ready and its states, the aim buttons | **Current.** Built, except what its Known Deviations list |
 | [ux/reports-tab.md](ux/reports-tab.md) | The turn reports and notices of a match, and the toasts they come from | **Current.** Built, except what its Known Deviations list |
+| [ux/opponent-tab-tool-groups.md](ux/opponent-tab-tool-groups.md) | The tool group cells of the Commanders tab and the rule for when commanders are consulted | **Current.** Built, except what its Known Deviations list |
+| [ux/ai-activity-log.md](ux/ai-activity-log.md) | The log of the commanders' consultations at the bottom of the Commanders tab | **Current.** Built, except what its Known Deviations list |
 | [ux/orders-tab.md](ux/orders-tab.md) | The four groups of queued orders | **Current.** Built, except what its Known Deviations list |
 | [ux/top-bar.md](ux/top-bar.md) | Seat chips, View as, the date and Settings | **Current.** Built, except what its Known Deviations list |
 | [ux/hex-tooltips.md](ux/hex-tooltips.md) | The tooltip that follows a hovered hex | **Current.** The hex tooltip is built, and the order-feedback tips are not. See its Known Deviations |

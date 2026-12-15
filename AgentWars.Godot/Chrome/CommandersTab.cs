@@ -29,6 +29,10 @@ internal sealed partial class CommandersTab : VBoxContainer
     /// <summary>The rows by seat.</summary>
     private readonly Dictionary<SeatId, CommanderCardRow> _rows = [];
 
+    private readonly ToolGroupsView _tools = new() { Name = "ToolGroups" };
+
+    private readonly ActivityLogView _activity = new() { Name = "ActivityLog" };
+
     /// <summary>Raised when the player presses Start or Stop.</summary>
     /// <remarks>
     /// <para>Purpose: The tab does not know the host. Whoever owns the match starts or stops planning.</para>
@@ -46,6 +50,9 @@ internal sealed partial class CommandersTab : VBoxContainer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public event Action<SeatId, Control>? SummaryPressed;
+
+    /// <summary>Raised with a group's id when its cell is pressed.</summary>
+    public event Action<string>? ToolToggled;
 
     /// <summary>Builds the tab.</summary>
     /// <remarks>
@@ -80,6 +87,13 @@ internal sealed partial class CommandersTab : VBoxContainer
         AddChild(head);
         _cards.AddThemeConstantOverride("separation", 0);
         AddChild(_cards);
+        AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore });
+        _tools.Toggled += id => ToolToggled?.Invoke(id);
+        AddChild(_tools);
+        _tools.Show(ToolGroupsModel.Start);
+        AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore });
+        AddChild(_activity);
+        _activity.Show(ActivityLog.Empty, []);
         Show(CommandersModel.Empty, DateTimeOffset.UtcNow);
     }
 
@@ -92,6 +106,27 @@ internal sealed partial class CommandersTab : VBoxContainer
     /// </remarks>
     /// <param name="model">What the commanders are doing.</param>
     /// <param name="now">The time now.</param>
+    /// <summary>Draws the tool groups.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cells follow the model.</para>
+    /// <para>When to use: After a press and after a report.</para>
+    /// <para>Expected outcome: Counts and pressed states are current.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The tool groups.</param>
+    public void ShowTools(ToolGroupsModel model) => _tools.Show(model);
+
+    /// <summary>Draws the activity log.</summary>
+    /// <remarks>
+    /// <para>Purpose: The box follows the match's log.</para>
+    /// <para>When to use: When a line is added or the sides change.</para>
+    /// <para>Expected outcome: New lines are drawn at the end.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="log">The log.</param>
+    /// <param name="sides">The AI sides, for the filter.</param>
+    public void ShowActivity(ActivityLog log, System.Collections.Immutable.ImmutableArray<(SeatId Id, string Name)> sides) => _activity.Show(log, sides);
+
     public void Show(CommandersModel model, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(model);

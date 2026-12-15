@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
@@ -30,6 +31,21 @@ internal sealed class MatchCommanders
     private CommandersModel _model = CommandersModel.Empty;
 
     /// <summary>Seconds since the clock was last drawn.</summary>
+    /// <summary>The tool groups, as the player set them.</summary>
+    private ToolGroupsModel _tools = ToolGroupsModel.Start;
+
+    /// <summary>The activity log of this match.</summary>
+    private ActivityLog _activity = ActivityLog.Empty;
+
+    /// <summary>The name shown for each AI seat, from the latest view.</summary>
+    private ImmutableArray<(SeatId Id, string Name)> _sides = [];
+
+    /// <summary>The turn of the latest view, or 0 before the first.</summary>
+    private int _turn;
+
+    /// <summary>Whether the tool groups or the log must be drawn again.</summary>
+    private bool _toolsChanged = true;
+
     private double _sinceDrawn = ClockStep;
 
     /// <summary>Whether the model changed since it was last drawn.</summary>
@@ -54,6 +70,7 @@ internal sealed class MatchCommanders
         _console = console;
         _settings = settings;
         console.PlanningTogglePressed += OnToggle;
+        console.ToolToggled += OnToolToggled;
         if (settings is not null)
         {
             console.CommanderButtonPressed += settings.Toggle;
@@ -77,6 +94,9 @@ internal sealed class MatchCommanders
     /// <param name="observing">Whether no human plays.</param>
     public void OnView(GameMap map, MatchView view, bool observing)
     {
+        _turn = view.TurnNumber;
+        _sides = [.. view.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => (seat.Id, SideNames.Of(map, seat)))];
+        _toolsChanged = true;
         _model = _model.Seated(view.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => (seat.Id, SideNames.Of(map, seat), seat.Knockout is null)), observing, view.TurnNumber);
         _changed = true;
         foreach (SeatSummary seat in view.Seats.Where(seat => seat.Kind == SeatKind.Ai))
@@ -97,11 +117,17 @@ internal sealed class MatchCommanders
     {
         while (_session.TryReadNews(out CommanderNewsItem? item))
         {
-            if (item is { Kind: CommanderNewsKind.Status, Status: { } status })
+            if (item is not null)
             {
-                _model = _model.Report(Reported(status));
-                _changed = true;
+                Take(item);
             }
+        }
+
+        if (_toolsChanged)
+        {
+            _toolsChanged = false;
+            _console.ShowTools(_tools);
+            _console.ShowActivity(_activity, _sides);
         }
 
         CommandersModel planning = _model.WithPlanning(_session.PlanningOn).WithModelWanted(_session.AnySideHasModel);
@@ -114,6 +140,63 @@ internal sealed class MatchCommanders
             _sinceDrawn = 0d;
             _console.ShowCommanders(_model, DateTimeOffset.UtcNow);
         }
+    }
+
+    /// <summary>Takes one item of the host's news.</summary>
+    /// <remarks>
+    /// <para>Purpose: A status updates the cards and the tool counts, and a line or a stop goes to the activity log.</para>
+    /// <para>When to use: For each item that the host posted.</para>
+    /// <para>Expected outcome: The model, the counts or the log changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="item">The item.</param>
+    private void Take(CommanderNewsItem item)
+    {
+        switch (item)
+        {
+            case { Kind: CommanderNewsKind.Status, Status: { } status }:
+                _model = _model.Report(Reported(status));
+                _tools = _tools.Counted(status.Seat, status.ToolCounts);
+                _changed = true;
+                _toolsChanged = true;
+                break;
+            case { Kind: CommanderNewsKind.Line or CommanderNewsKind.Stopped, Text: { } text }:
+                string? name = item.Seat is { } seat ? _sides.FirstOrDefault(side => side.Id == seat).Name : null;
+                _activity = _activity.Add(new ActivityLine(item.At, item.Seat, _turn, name, text, item.IsError));
+                _toolsChanged = true;
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>Copies a turn summary into the log as one plain line.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference writes a one-line copy of each turn update toast into the log.</para>
+    /// <para>When to use: When the map's toast shows a summary.</para>
+    /// <para>Expected outcome: A line with no seat, and no flags or icons.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The summary, as plain text.</param>
+    public void NoteToast(string text)
+    {
+        _activity = _activity.Add(new ActivityLine(DateTimeOffset.UtcNow, null, _turn, null, text, false));
+        _toolsChanged = true;
+    }
+
+    /// <summary>Switches a group, or Events, and tells the host.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cells apply to every commander from its next consultation.</para>
+    /// <para>When to use: When a cell is pressed.</para>
+    /// <para>Expected outcome: The cell changes at once and the host gets the groups.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="id">The group's id, or the Events cell's.</param>
+    private void OnToolToggled(string id)
+    {
+        _tools = _tools.Toggle(id);
+        _toolsChanged = true;
+        _session.ChangeTools(_tools.Groups, _tools.EventsOn);
     }
 
     /// <summary>Handles a press of Start or Stop.</summary>

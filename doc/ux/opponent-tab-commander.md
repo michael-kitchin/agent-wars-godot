@@ -1,6 +1,6 @@
 # Commander Popover
 
-The Commanders tab of the console, with Start or Stop and one card for each AI commander, and the popover under an AI row's commander button on the new-game screen: nickname, API key, model, reasoning, provider and doctrine, with a copy button. The reference's document of the tab is [opponent-tab-commander.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/opponent-tab-commander.md). The tool groups and the activity log of the tab are not built yet. A card's summary button opens the same popover during a match.
+The Commanders tab of the console, with Start or Stop and one card for each AI commander, and the popover under an AI row's commander button on the new-game screen: nickname, API key, model, reasoning, provider and doctrine, with a copy button. The reference's document of the tab is [opponent-tab-commander.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/opponent-tab-commander.md). A card's summary button opens the same popover during a match. The tool groups and the activity log of the tab are in [opponent-tab-tool-groups.md](opponent-tab-tool-groups.md) and [ai-activity-log.md](ai-activity-log.md).
 
 ## Purpose
 
@@ -10,7 +10,7 @@ Let the player give each AI side a model and a key, and a nickname and a doctrin
 
 The popover is on the [new-game screen](new-game-dialog.md), under the commander button of every AI row. A human row has no commander button. Over a running match the same screen opens, and so does the popover. During a match no popover edits a commander yet.
 
-The tab is shown while the console's Command tab is selected and the console is open, in every match. Under it sit the tool groups and the activity log in the reference. While observing it is the tab that the console opens on, because Orders is off.
+The tab is shown while the console's Command tab is selected and the console is open, in every match. Under it sit the [tool groups](opponent-tab-tool-groups.md) and the [activity log](ai-activity-log.md). While observing it is the tab that the console opens on, because Orders is off.
 
 ## Information Displayed
 
@@ -86,7 +86,7 @@ Only the host's player has this screen. The host seat is the only one that sets 
 
 ## Known Deviations
 
-- **The reference logs the model list's failures in the AI activity log.** That log is not built yet, so the popover shows one line under the list.
+- **The reference logs the model list's failures in the AI activity log.** Here the popover shows one line under the list, and the log does not get them.
 - **The question at Start is reworded.** The reference asks "Start the game with no models set?" only when no side has a model. Here a side with no model or no key is played by the built-in commander, so the question counts the sides.
 - **Provider and Reasoning show cut-off words** in their half of the popover ("Highest Th"). The list in full is one click away, and the label is the same width as the reference's.
 - **A change waits for the next turn once the seat has posted its orders.** The reference starts planning after the player's playback ends, so a change made while a card shows "Planning" restarts it. The host here starts the consultation at once, because several humans share a match, so the cards show "Planning" only after the playback while their clock counts from the true start.

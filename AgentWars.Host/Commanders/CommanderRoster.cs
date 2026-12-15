@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Commanders;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Logging;
 using AgentWars.Core.ModelCalls;
@@ -19,7 +21,9 @@ internal sealed class CommanderRoster
 
     private readonly IModelCalls? _calls;
 
-    private readonly ConsultMode _mode;
+    private ConsultMode _mode;
+
+    private ImmutableArray<string>? _groups;
 
     private bool _planningOn;
 
@@ -211,6 +215,28 @@ internal sealed class CommanderRoster
 
         GameLog.Debug("{0} is now led by a model", seat);
         entry.Seat = SeatLeads.Lead(_calls, entry.Wanted, _mode, Board is null ? null : new SeatWatcher(seat, Board));
+        Retool(entry.Seat.Commander);
+    }
+
+    /// <summary>Sets the tool groups and the consultation rule of every model-led seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Commanders tab's cells apply to all commanders, from each one's next consultation. A running consultation is not touched.</para>
+    /// <para>When to use: On the host's loop, when the player changes a cell.</para>
+    /// <para>Expected outcome: Seats led now and seats led later use the groups, and the mode is Events or every turn.</para>
+    /// <para>Exceptions: An argument null exception when the groups are null.</para>
+    /// </remarks>
+    /// <param name="groups">The ids of the groups that are on.</param>
+    /// <param name="events">Whether a consultation follows events, instead of every turn.</param>
+    public void ChangeTools(ImmutableArray<string> groups, bool events)
+    {
+        _groups = groups;
+        _mode = events ? ConsultMode.Events : ConsultMode.EveryTurn;
+        foreach (Entry entry in _entries.Values.Where(entry => entry.Seat is not null))
+        {
+            ModelSeat seat = entry.Seat!;
+            Retool(seat.Commander);
+            entry.Seat = seat with { Mode = _mode };
+        }
     }
 
     /// <summary>Puts every change that waited into force.</summary>
@@ -226,5 +252,23 @@ internal sealed class CommanderRoster
         {
             Apply(seat);
         }
+    }
+
+    /// <summary>Gives a commander the tool groups that the player chose.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Precomputation cell is the rule that precomputed answers replace the assessment and estimation tools.</para>
+    /// <para>When to use: When a seat is made and when the groups change.</para>
+    /// <para>Expected outcome: Nothing changes before the player has chosen.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="commander">The commander.</param>
+    private void Retool(ModelCommander commander)
+    {
+        if (_groups is not { } groups)
+        {
+            return;
+        }
+
+        commander.Use(commander.Settings with { EnabledGroups = groups, UsePrecomputation = groups.Contains("precomputation", StringComparer.Ordinal) });
     }
 }

@@ -124,6 +124,17 @@ internal sealed class MatchSession
         }
     }
 
+    /// <summary>Sets the tool groups and the consultation rule for every commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cells of the Commanders tab. A consultation that is running goes on.</para>
+    /// <para>When to use: When the player presses a cell.</para>
+    /// <para>Expected outcome: The host applies them from each model-led seat's next consultation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="groups">The ids of the groups that are on.</param>
+    /// <param name="events">Whether a consultation follows events.</param>
+    public void ChangeTools(System.Collections.Immutable.ImmutableArray<string> groups, bool events) => _match.Commanders.ChangeTools(groups, events);
+
     /// <summary>Gives a seat another model, key, effort or provider.</summary>
     /// <remarks>
     /// <para>Purpose: The commander's popover during a match. The host stops that seat's running call and plans again when planning is on and the seat has a model and a key. Other seats go on.</para>

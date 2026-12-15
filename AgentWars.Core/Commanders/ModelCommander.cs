@@ -22,6 +22,8 @@ namespace AgentWars.Core.Commanders;
 /// <param name="time">The clock of the consultation's budget.</param>
 public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSettings settings, TimeProvider? time = null, IConsultWatcher? watcher = null) : IModelCommander
 {
+    private volatile ConsultSettings _settings = settings;
+
     private readonly IModelCalls _talkCalls = watcher is null ? calls : new WatchedModelCalls(calls, watcher);
 
     /// <summary>The tool groups this commander's consultations use.</summary>
@@ -31,7 +33,21 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
     /// <para>Expected outcome: The settings given at construction.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ConsultSettings Settings => settings;
+    public ConsultSettings Settings => _settings;
+
+    /// <summary>Replaces the settings from the next consultation on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The player changes the tool groups during a match, and a consultation that is running keeps the settings it started with.</para>
+    /// <para>When to use: When the host applies a change of tool groups.</para>
+    /// <para>Expected outcome: The next consultation and the next talk read the new settings.</para>
+    /// <para>Exceptions: An argument null exception when the settings are null.</para>
+    /// </remarks>
+    /// <param name="next">The new settings.</param>
+    public void Use(ConsultSettings next)
+    {
+        ArgumentNullException.ThrowIfNull(next);
+        _settings = next;
+    }
 
     /// <summary>The identifier of the model that leads the seat.</summary>
     /// <remarks>
@@ -55,7 +71,7 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
     {
         ArgumentNullException.ThrowIfNull(request);
         GameLog.Debug("Planning for {0}", request.Workspace.Seat);
-        ConsultResult result = await new Consultation(calls, time, null, watcher).RunAsync(request.Workspace, model, settings, cancellationToken).ConfigureAwait(false);
+        ConsultResult result = await new Consultation(calls, time, null, watcher).RunAsync(request.Workspace, model, _settings, cancellationToken).ConfigureAwait(false);
         if (result.Kind == ConsultOutcomeKind.Cancelled)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -86,7 +102,7 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
-        if (!settings.Messages)
+        if (!_settings.Messages)
         {
             return TalkResult.Silent(TalkSilence.Abstained);
         }

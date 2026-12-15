@@ -100,6 +100,9 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// </remarks>
     public event Action<AgentWars.Core.Seats.SeatId, Control>? CommanderButtonPressed;
 
+    /// <summary>Raised with a group's id when a cell of the tool groups is pressed.</summary>
+    public event Action<string>? ToolToggled;
+
     /// <summary>The checkbox that starts each turn by itself, shown only while observing.</summary>
     /// <remarks>
     /// <para>Purpose: With it ticked, the next turn starts once every commander is ready and playback is over.</para>
@@ -172,6 +175,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         scroll.AddChild(_orders);
         _commandersTab.TogglePressed += () => PlanningTogglePressed?.Invoke();
         _commandersTab.SummaryPressed += (seat, anchor) => CommanderButtonPressed?.Invoke(seat, anchor);
+        _commandersTab.ToolToggled += id => ToolToggled?.Invoke(id);
         _footer.AddThemeConstantOverride("separation", 6);
         _footer.AddChild(StatusLine);
         _footer.AddChild(AutoAdvance);
@@ -376,6 +380,27 @@ internal sealed partial class ConsoleFrame : HBoxContainer
             _subtitle.Text = model.Subtitle;
         }
     }
+
+    /// <summary>Draws the tool groups of the Commanders tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cells show the counts and which groups are on.</para>
+    /// <para>When to use: After a press and after a report.</para>
+    /// <para>Expected outcome: The tab follows the model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The tool groups.</param>
+    public void ShowTools(ToolGroupsModel model) => _commandersTab.ShowTools(model);
+
+    /// <summary>Draws the activity log of the Commanders tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The log follows the match.</para>
+    /// <para>When to use: When a line is added or the sides change.</para>
+    /// <para>Expected outcome: The log shows the lines that its filter allows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="log">The log.</param>
+    /// <param name="sides">The AI sides.</param>
+    public void ShowActivity(ActivityLog log, System.Collections.Immutable.ImmutableArray<(AgentWars.Core.Seats.SeatId Id, string Name)> sides) => _commandersTab.ShowActivity(log, sides);
 
     /// <summary>Folds the console and keeps its tab.</summary>
     /// <remarks>

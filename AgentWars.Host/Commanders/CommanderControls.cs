@@ -84,6 +84,25 @@ public sealed class CommanderControls
         _queue.TryPostNow(new CommanderChanged(seat, setup));
     }
 
+    /// <summary>Sets the tool groups and the consultation rule for every model-led seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Commanders tab's cells. A running consultation goes on with the groups it began with.</para>
+    /// <para>When to use: When the player presses a cell of the tab.</para>
+    /// <para>Expected outcome: Each model-led seat uses the groups from its next consultation. Events decides when a seat is consulted.</para>
+    /// <para>Exceptions: An argument null exception when the groups are default.</para>
+    /// </remarks>
+    /// <param name="groups">The ids of the groups that are on.</param>
+    /// <param name="events">True to consult when something happened, false to consult every turn.</param>
+    public void ChangeTools(System.Collections.Immutable.ImmutableArray<string> groups, bool events)
+    {
+        if (groups.IsDefault)
+        {
+            throw new ArgumentNullException(nameof(groups));
+        }
+
+        _queue.TryPostNow(new ToolsChanged(groups, events));
+    }
+
     /// <summary>Changes a seat's doctrine or nickname.</summary>
     /// <remarks>
     /// <para>Purpose: Neither ends a consultation. A doctrine takes effect from the next one.</para>

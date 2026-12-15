@@ -58,6 +58,10 @@ internal sealed class CommanderEvents(CommanderRoster roster, AiConsultations co
                 return true;
             case CommanderChanged changed:
                 return Change(changed, commitments);
+            case ToolsChanged tools:
+                GameLog.Info("The tool groups changed, with events {0}", tools.Events);
+                roster.ChangeTools(tools.Groups, tools.Events);
+                return false;
             case CommanderDescribed described when IsAiAndActive(described.Seat):
                 match.Describe(described.Seat, described.Doctrine, described.Nickname);
                 return true;

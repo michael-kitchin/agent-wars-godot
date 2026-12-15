@@ -52,6 +52,15 @@ internal sealed class MatchReports
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="chrome">The match's chrome.</param>
+    /// <summary>Raised with a one-line plain copy of each summary that goes on the toast.</summary>
+    /// <remarks>
+    /// <para>Purpose: The AI activity log copies each turn update.</para>
+    /// <para>When to use: Subscribed once, by the match.</para>
+    /// <para>Expected outcome: Raised once for each toast, with no flags or icons.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<string>? Toasted;
+
     public MatchReports(MatchChrome chrome)
     {
         _chrome = chrome;
@@ -102,6 +111,7 @@ internal sealed class MatchReports
         if (shown.Count > 0)
         {
             _chrome.ReportToast.ShowReport(new ReportText([.. shown]), _atlas);
+            Toasted?.Invoke(string.Join(" ", shown.SelectMany(section => (section.Title.Length > 0 ? new[] { section.Title } : []).Concat(section.Lines.Select(line => line.Text)))));
         }
     }
 

@@ -176,6 +176,7 @@ internal sealed partial class PlayedMatch : Node
 
         _commanders = new MatchCommanders(_session, _chrome.Console, settings);
         settings?.Seed(CommanderSeeds);
+        _reports.Toasted += _commanders.NoteToast;
         _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => GetTree().Quit(), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen())));
         _chrome.Attach(_map.Input);
         _chrome.Builds.Attach(_map.ScreenOf, () => (_map.Rig.Pose.Distance, _map.Rig.OpeningDistance));
