@@ -100,7 +100,7 @@ Keys and clicks act on this client's seat only. No input is ever sent to another
 - **The keys zoom on the middle of the view.** Only the wheel zooms toward the pointer, as the reference's map does.
 - **One zoom step** is 1.15 times, for the keys and the wheel. The reference uses its map's zoom delta.
 - **T is polled,** so a release can never be missed. It works with no modifier key down and while no line or text editor has the focus.
-- **Not built yet.** The C, N and next-idle keys, P in a match, and the chat keys come with the panels that they act on, in G4.2 or later. Escape for Ignore on the battles list comes with G5.
+- **Not built yet.** The chat keys come with the chat panel, and Escape for Ignore on the battles list comes with G5.
 - **In the map proof,** Escape closes a battle.
 
 ## Open Questions

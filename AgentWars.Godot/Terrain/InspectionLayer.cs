@@ -48,7 +48,16 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
     private const int OutlineFontPx = 2;
 
     /// <summary>The most nodes of each kind in the pool.</summary>
-    private const int PoolLimit = 600;
+    private const int PoolLimit = 2500;
+
+    /// <summary>The most nodes made in one layout.</summary>
+    /// <remarks>
+    /// <para>Purpose: Making a label costs about a millisecond, so a view with hundreds of new labels was a frame of over 100 ms. The rest are made in the next frames.</para>
+    /// <para>When to use: By <see cref="SetLabel"/> and <see cref="SetIcon"/>.</para>
+    /// <para>Expected outcome: 30.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const int NewNodesPerFrame = 30;
 
     /// <summary>The bold face of the labels of hexes that the viewer holds.</summary>
     private static readonly FontVariation BoldFont = new() { BaseFont = ThemeDB.FallbackFont, VariationEmbolden = 0.8f };
@@ -64,6 +73,51 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
 
     /// <summary>The pooled picture nodes.</summary>
     private readonly List<Sprite3D> _icons = [];
+
+    /// <summary>The new nodes this layout may still make.</summary>
+    /// <remarks>
+    /// <para>Purpose: See <see cref="NewNodesPerFrame"/>.</para>
+    /// <para>When to use: By <see cref="Update"/>.</para>
+    /// <para>Expected outcome: Set at the start of each layout.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private int _newNodes;
+
+    /// <summary>The node of each label.</summary>
+    /// <remarks>
+    /// <para>Purpose: A label keeps its node while the camera moves, so its text is shaped once and not on every frame. Handing out nodes in the order the hexes are met made each node change its text all the time, and cost over 100 ms a frame with the production layer on.</para>
+    /// <para>When to use: By <see cref="SlotFor"/>.</para>
+    /// <para>Expected outcome: Empty until a layout.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Dictionary<int, int> _labelSlots = [];
+
+    /// <summary>The node of each icon.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same, for the icons.</para>
+    /// <para>When to use: By <see cref="SlotFor"/>.</para>
+    /// <para>Expected outcome: Empty until a layout.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Dictionary<int, int> _iconSlots = [];
+
+    /// <summary>The label nodes this layout uses.</summary>
+    /// <remarks>
+    /// <para>Purpose: Nodes that it does not use are hidden.</para>
+    /// <para>When to use: By <see cref="Update"/>.</para>
+    /// <para>Expected outcome: Empty between layouts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly HashSet<int> _labelsUsed = [];
+
+    /// <summary>The icon nodes this layout uses.</summary>
+    /// <remarks>
+    /// <para>Purpose: Nodes that it does not use are hidden.</para>
+    /// <para>When to use: By <see cref="Update"/>.</para>
+    /// <para>Expected outcome: Empty between layouts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly HashSet<int> _iconsUsed = [];
 
     /// <summary>The overlays and where their hexes are.</summary>
     private ImmutableArray<Spot> _spots = [];
@@ -125,6 +179,8 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
             }),
         ];
         _spans = [.. Enumerable.Repeat(double.NaN, _spots.Length)];
+        _labelSlots.Clear();
+        _iconSlots.Clear();
         _version++;
     }
 
@@ -179,8 +235,9 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
         _laid = true;
         Transform3D transform = camera.GlobalTransform;
         var view = new View(transform.Origin, -transform.Basis.Z, transform.Basis.Y, transform.Basis.X, 2.0 * Math.Tan(Mathf.DegToRad(camera.Fov) / 2.0) / Math.Max(1.0, window.Y));
-        int labels = 0;
-        int icons = 0;
+        _newNodes = NewNodesPerFrame;
+        _labelsUsed.Clear();
+        _iconsUsed.Clear();
         ImmutableArray<(double X, double Z)> corners = CameraFootprint.Corners(pose, aspect);
         double margin = pose.Distance * 0.1;
         (double minX, double maxX) = (corners.Min(corner => corner.X) - margin, corners.Max(corner => corner.X) + margin);
@@ -201,11 +258,11 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
             }
 
             Vector3 at = _terrain.ColumnAt(spot.Column).ToGlobal(new Vector3((float)spot.X, (float)(_terrain.Ground!.HeightAt(spot.X, spot.Z) + LabelLift), (float)spot.Z));
-            Place(view, spot.Overlay, at, _spans[index], ref labels, ref icons);
+            Place(view, index, at, _spans[index]);
         }
 
-        Park(_labels, labels);
-        Park(_icons, icons);
+        Park(_labels, _labelsUsed);
+        Park(_icons, _iconsUsed);
     }
 
     /// <summary>Gives one hex its text and icons.</summary>
@@ -221,8 +278,9 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
     /// <param name="span">The hex's span in world units.</param>
     /// <param name="labels">The text nodes used so far.</param>
     /// <param name="icons">The picture nodes used so far.</param>
-    private void Place(View view, HexOverlay overlay, Vector3 at, double span, ref int labels, ref int icons)
+    private void Place(View view, int index, Vector3 at, double span)
     {
+        HexOverlay overlay = _spots[index].Overlay;
         double depth = (at - view.Position).Dot(view.Forward);
         if (depth <= 0.0)
         {
@@ -240,18 +298,18 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
         if (overlay.Code is { } code && spanPx * CodeSpanFraction >= CodeSkipPx)
         {
             double px = Math.Clamp(spanPx * CodeSpanFraction, CodeMinPx, CodeMaxPx) * CodeShare;
-            SetLabel(labels++, code, px, false, at, view);
+            SetLabel(SlotFor(_labelSlots, _labelsUsed, index * 4), code, px, false, at, view);
         }
 
         if (overlay.Label is { } label && !_covered.Contains(overlay.Cell))
         {
-            SetLabel(labels++, label.Text, overlay.TextPx, label.Bold, label.Lowered ? at - (view.Up * band) : at, view);
+            SetLabel(SlotFor(_labelSlots, _labelsUsed, (index * 4) + 1), label.Text, overlay.TextPx, label.Bold, label.Lowered ? at - (view.Up * band) : at, view);
         }
 
         ImmutableArray<double> centers = overlay.IconCenters();
-        for (int index = 0; index < overlay.Icons.Length; index++)
+        for (int icon = 0; icon < overlay.Icons.Length; icon++)
         {
-            SetIcon(icons++, overlay.Icons[index], overlay.IconPx, at + (view.Up * band) + (view.Right * (float)(centers[index] * perPixel)), view);
+            SetIcon(SlotFor(_iconSlots, _iconsUsed, (index * 16) + icon), overlay.Icons[icon], overlay.IconPx, at + (view.Up * band) + (view.Right * (float)(centers[icon] * perPixel)), view);
         }
     }
 
@@ -277,6 +335,12 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
 
         while (_labels.Count <= slot)
         {
+            if (_newNodes-- <= 0)
+            {
+                _laid = false;
+                return;
+            }
+
             var made = new Label3D
             {
                 FontSize = FontPx,
@@ -312,8 +376,15 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
             node.PixelSize = size;
         }
 
-        node.GlobalPosition = at;
-        node.Visible = true;
+        if (!node.GlobalPosition.IsEqualApprox(at))
+        {
+            node.GlobalPosition = at;
+        }
+
+        if (!node.Visible)
+        {
+            node.Visible = true;
+        }
     }
 
     /// <summary>Sets one picture node of the pool.</summary>
@@ -338,6 +409,12 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
 
         while (_icons.Count <= slot)
         {
+            if (_newNodes-- <= 0)
+            {
+                _laid = false;
+                return;
+            }
+
             var made = new Sprite3D
             {
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
@@ -362,26 +439,76 @@ internal sealed partial class InspectionLayer : Node3D, IGroundLayer
             node.PixelSize = size;
         }
 
-        node.GlobalPosition = at;
-        node.Visible = true;
+        if (!node.GlobalPosition.IsEqualApprox(at))
+        {
+            node.GlobalPosition = at;
+        }
+
+        if (!node.Visible)
+        {
+            node.Visible = true;
+        }
+    }
+
+    /// <summary>Finds the node that a label or an icon keeps.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same label or icon gets the same node on every layout, so its text or texture does not change while the camera moves. When all nodes are taken, one that this layout does not use is given over.</para>
+    /// <para>When to use: By <see cref="Place"/>.</para>
+    /// <para>Expected outcome: A node number, or the pool limit when none is free, which draws nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="slots">The nodes handed out so far, by key.</param>
+    /// <param name="used">The nodes this layout uses.</param>
+    /// <param name="key">The label or icon, as its hex and its part.</param>
+    /// <returns>The node number.</returns>
+    private static int SlotFor(Dictionary<int, int> slots, HashSet<int> used, int key)
+    {
+        if (slots.TryGetValue(key, out int slot))
+        {
+            used.Add(slot);
+            return slot;
+        }
+
+        if (slots.Count < PoolLimit)
+        {
+            slot = slots.Count;
+        }
+        else
+        {
+            KeyValuePair<int, int> free = slots.FirstOrDefault(pair => !used.Contains(pair.Value), new KeyValuePair<int, int>(-1, PoolLimit));
+            if (free.Key < 0)
+            {
+                return PoolLimit;
+            }
+
+            slots.Remove(free.Key);
+            slot = free.Value;
+        }
+
+        slots[key] = slot;
+        used.Add(slot);
+        return slot;
     }
 
     /// <summary>Hides the nodes of a pool that this layout does not use.</summary>
     /// <remarks>
     /// <para>Purpose: Nodes of earlier layouts must not stay on the screen.</para>
     /// <para>When to use: At the end of <see cref="Update"/>.</para>
-    /// <para>Expected outcome: Every node from the given number on is hidden.</para>
+    /// <para>Expected outcome: Every node that is not in the used set is hidden.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <typeparam name="T">The node type.</typeparam>
     /// <param name="pool">The pool.</param>
-    /// <param name="used">The number of nodes used.</param>
-    private static void Park<T>(List<T> pool, int used)
+    /// <param name="used">The nodes used.</param>
+    private static void Park<T>(List<T> pool, HashSet<int> used)
         where T : Node3D
     {
-        for (int index = used; index < pool.Count; index++)
+        for (int index = 0; index < pool.Count; index++)
         {
-            pool[index].Visible = false;
+            if (pool[index].Visible && !used.Contains(index))
+            {
+                pool[index].Visible = false;
+            }
         }
     }
 }

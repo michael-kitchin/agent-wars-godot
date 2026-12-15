@@ -258,3 +258,19 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Sight lines on the map | 1 | 0 | Not recorded | 0 | |
 | The result of a finished recording | 1 | 0 | 0 | 0 | |
 | Measuring a playing recording, and the documents | 0 | 0 | 2 | 0 | |
+
+## G4.2 Console, Panels and Dialogs
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Hex tooltips and the stack callout's Transport tab | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Build popups, mercenaries and several build queues | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The console's Reports, Players, Forces and Build tabs | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Settings, the game menu and the title screen | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The new-game screen, commander models and keys, and the map preview | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Commander state, cost, tool groups and the activity log | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The commanders' words, agreements, stances and postures for every human | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The minimap's tabs, the legend, and weather, tech and production on the map | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Frame times, documents and the record | Not recorded | Not recorded | Not recorded | Not recorded | |
+
+The agent runs that built this milestone did not keep the counts, so none is estimated here.

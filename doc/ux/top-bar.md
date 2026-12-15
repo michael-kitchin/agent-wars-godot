@@ -68,7 +68,7 @@ Every human seat has a chip with its own status. The first chip is always this s
 - **Settings has a second tab.** The reference's dialog holds only the match's options. The This computer tab is the user's decision.
 - **The chip tip has no unit tokens.** The reference draws a small token before each count. Here the lines are plain, with the word Total in bold.
 - **The game menu button** is missing on the new-game bar.
-- **With the console and panels work (G4.2):** Load game and Help. The Match tab of Settings shows the options in force, and the host seat changes them there while it plans a turn ([settings.md](settings.md)).
+- **With the save screens and the help work:** Load game and Help. The Match tab of Settings already shows the options in force, and the host seat changes them there while it plans a turn ([settings.md](settings.md)).
 - **With the multiplayer milestone (G6):** the statuses of seats that people left, and the turn-timer pill.
 
 ## Open Questions
