@@ -537,6 +537,8 @@ The first picture of the global map took 15.2 s with the names on and 15.1 s wit
 
 No frame took 100 ms or more. The fog-off recording's wide view is still above the 16.7 ms target, because about four of its 360 frames are slow ones at a turn's start or end, where a new board is drawn. Nearly all of the average is the drawing of the map.
 
+G7.1 timed the steps of a new board on the committed sample recordings (a replay of `fog-off` from turn 1 averaged 19 to 22 ms with every effect on and 19 ms with every effect off at the wide view, on a busier machine than the table above, so the two are not comparable). The costly steps were the first picture's units (about 250 ms once), the infrastructure glyphs (80 to 200 ms when a turn changed many of them, as at the restart of the replay), the marks (about 80 ms at the restart) and the urban blocks (20 to 60 ms). `InfraLayer` now makes again only the glyphs of the hexes that changed and drops the close view's disks only when the marks changed, which took an ordinary turn's step from 8 to 17 ms down to about 5 ms. The wide view's 99th percentile on that recording stayed above the target, because the replay's restart and each view's first frames dominate it, and the milestone's target for it is not reached. The marks and the first frames' units are the causes that remain.
+
 Four rules keep the playback's own work near 0.25 ms per frame:
 
 - `PlaybackScript` gives the same piles again while no resting unit changes.

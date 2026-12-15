@@ -736,7 +736,7 @@ Recordings hold the prompts and replies of the commanders. The reader does not l
 
 - **To G4.2, done:** the "Watch a recording…" button is on the title screen, and an observer's Forces number no longer counts other sides' mercenaries ([ux/top-bar.md](ux/top-bar.md)). No test drives the system's file dialog, so a person tries it there.
 - **To G4.3:** the standings under the result.
-- **To G7.1 and G7.2:** the slow frames where a turn changes.
+- **To G7.1 and G7.2:** the slow frames where a turn changes. G7.1 made the infrastructure glyphs change only where a hex changed, and left the target unreached: the marks and the first frames' units remain (see [architecture-v1.md](architecture-v1.md), A recording that plays).
 - **When one is available:** a real recording of a regional match or of one with six sides. Only built files were tried.
 
 **To film the same match in both games:**
