@@ -101,7 +101,7 @@ Milestone names stay the same, because other documents refer to them.
 | Groundwork | G0, G1 and G2.1 | Built | Two recorded matches stand in for the three finished reference matches, and the mockups are playtested, or the user skips that test. Neither holds up later work |
 | 1. Port the core | G2.2, G2.3 and G3 | Started. Built up to G3.6, with G2.3 | The core parity gate passes. G3.7 and G3.8 come after the preview |
 | 2. Prove the map | G2.4 | G2.2 is done, then alongside the rest of step 1 | The map check passes, including the user's acceptance. It passed on December 12, 2026 |
-| 3. Build the client and release it | G4 to G8 | Step 2 has ended and the check that joins the map with the host has passed, both on December 12, 2026. G4.1, G4.5, G4.2 and G7.4 are built, and the rest goes on beside step 1 | The preview is out first, then the first release, which has passed its playtest (G8) |
+| 3. Build the client and release it | G4 to G8 | Step 2 has ended and the check that joins the map with the host has passed, both on December 12, 2026. G4.1, G4.5, G4.2, G7.4 and G4.6 are built, and the rest goes on beside step 1 | The preview is out first, then the first release, which has passed its playtest (G8) |
 
 The Preview Release, below, gives the order of work across steps 1 and 3.
 
@@ -174,11 +174,11 @@ Each column runs from top to bottom, and the two run at the same time. A milesto
 | G3.5 The hybrid AI. Done | G4.5 Electron match replay. Done, so the side-by-side video can be filmed |
 | | G4.2 Console, panels and dialogs. Done. Then G8.4 Signed builds |
 | G3.6 Commander messages and agreements. Done | G7.4 Short visual pass. Done |
-| Review of the combined build | G4.6 Chat panel and simple results. Then G8.5 Public source and preview |
+| Review of the combined build | G4.6 Chat panel and simple results. Done. Then G8.5 Public source and preview |
 
 The new-game screen of G4.1 used scripted commanders, and only the console could name the models and key of the real ones that came with G3.5. G4.2 added the commander settings and keys that join them to this screen, and the stack callout's Transport tab, whose rules came with G3.4.
 
-The core's column of the preview is done, so G4.6 waits for nothing but its own work. G8.4 and the preparation in G8.5 can run beside it. Signing the Electron build needs nothing from the port, so it can start as soon as the Windows account is open.
+The core's column of the preview is done, and G4.6 is built, so G8.5 waits for G8.4 and its own work. Signing the Electron build needs nothing from the port, so it can start as soon as the Windows account is open.
 
 **After the preview:** G3.7, G3.8 and the core parity gate, then the rest of G4, G5, G6, the rest of G7, and last G8.1 to G8.3 in order.
 
@@ -490,7 +490,7 @@ What was built and checked:
 - **Messages after the match.** After the match every player may read Public and every line to or from an AI, and the direct messages between humans too when the reveal option is on. Watchers read every line that involves an AI.
 - **Changed for several humans.** Public, **Knocked-out players can message**, the reveal option, delivery at the start of the resolution, and the plural wording of the prompts. [multiplayer-v1.md](multiplayer-v1.md) lists them.
 - **Reference tests left out.** Those about battle talk and battle truces, those that read TypeScript source text, and the Electron screens. [commander-messages.md](commander-messages.md) names what differs.
-- **Left for later.** Tactical battles (G3.7), loading a saved match (G3.8), and the chat panel of the client (G4.6). The host has everything the panel needs.
+- **Left for later.** Tactical battles (G3.7), loading a saved match (G3.8), and the chat panel of the client, which G4.6 has built since. The host had everything the panel needed.
 
 ### Settled in G3.6
 
@@ -658,7 +658,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 | G4.3 Charts, replay and results | After the preview: the charts dialog and relationship graph, replay, the full end-of-match screen, save and load screens |
 | G4.4 Build and Forces tabs | New work, not reference parity, started after G4.1 to G4.3, G4.5 and G4.6: the side-wide Build tab and the Forces order of battle ([ux-specification.md](ux-specification.md)) |
 | G4.5 Electron match replay | **Built,** right after G4.1, for the video: open an Electron `.agentwars` recording and replay its turns on the 3D map. What was checked and what is left over is below |
-| G4.6 Chat panel and simple results | Built before the preview: the chat panel where a player writes messages, and a plain end-of-match screen that G4.3 later replaces with the full one. Its section is below |
+| G4.6 Chat panel and simple results | **Built** on December 15, 2026, before the preview: the chat panel where a player writes messages, and a plain end-of-match screen that G4.3 later replaces with the full one. Its section is below |
 
 **What was checked in G4.1:**
 
@@ -750,16 +750,28 @@ Recordings hold the prompts and replies of the commanders. The reader does not l
 
 ### Milestone G4.6: Chat Panel and Simple Results
 
-**Not started.** The last client milestone before the preview. G3.6 is merged, and the host already sends everything the panel needs ([Outcome of G3.6](#outcome-of-g36)), so it waits for nothing in the core.
+**Built** on December 15, 2026. The last client milestone before the preview. The host already sent everything the panel needs ([Outcome of G3.6](#outcome-of-g36)), so nothing changed in the host, and the core changed once: a finished match's view now carries each side's city-hex count in every match, so the shared-first-place line can name the number.
 
 **What it covers:**
 
-- **The chat panel,** bottom right, where a player writes messages ([ux-specification.md](ux-specification.md), Chrome). Public is the first tab while another human is in the match, then one direct-message tab for each other seat, human or AI, each with an unread count. A staged line reads "sent when the turn resolves", can be changed or cancelled until then after taking Ready back, and is refused with the texts of [commander-messages.md](commander-messages.md), Who May Write. The panel shows the lines the host sends and filters nothing, and it is read-only for an observer and for a knocked-out player unless Knocked-out players can message is on. Its document, `doc/ux/chat-panel.md`, is written with it.
+- **The chat panel,** bottom right, where a player writes messages ([ux-specification.md](ux-specification.md), Chrome). Public is the first tab while another human is in the match, then one direct-message tab for each other seat, human or AI, each with an unread count. A staged line reads "sent when the turn resolves", can be changed or cancelled until then after taking Ready back, and is refused with the texts of [commander-messages.md](commander-messages.md), Who May Write. The panel shows the lines the host sends and filters nothing, and it is read-only for an observer and for a knocked-out player unless Knocked-out players can message is on. Its document is [ux/chat-panel.md](ux/chat-panel.md).
 - **A simple end-of-match screen,** in place of the match-over dialog of G4.1: the reference's new-game panel with its Result section, heading and result line ([ux-specification.md](ux-specification.md), Match Over). The standings, charts and replay come with the full screen of G4.3.
 
 **What it leaves out:** the lobby's chat and the knocked-out options in the lobby (G6.1), and the standings, charts and replay (G4.3). The message window and the Message entries of the Reports tab are already built (G4.2).
 
 **Done when** a player writes to an AI commander in a played match and the line arrives when the turn resolves, the Public and human tabs pass their tests (the client cannot join another's match before G6.1), and a finished match shows the simple results screen.
+
+**What was checked in G4.6:**
+
+- **By tests.** The chat model has tests for the tabs and who may write to them, what each tab holds, unread counts (a line between two AI sides counts in both tabs, and a restart counts nothing), the order of the history and the staged lines, the size and band width, the visibility rules and the draft echo, with the cases for two humans and two AI sides. The result lines have tests for each ending, the shared first place and the date line, and the Core view test covers the city-hex counts of a finished match.
+- **Not yet by eye.** The panel and the result screen were built from the reference's documents and code. A played match with a line to an AI side and a match played to its end are the checks of the stages that follow the build, and the Electron screens were not compared side by side.
+
+**What it leaves over:**
+
+- **The seat rows and "Model cost this match"** of the result screen come with G4.3.
+- **The lobby's chat** comes with G6.1, and the panel cannot be tried with two humans before it.
+- **The ` (battle)` marker** on a message sent in a battle comes with G5.
+- **Known differences** from the reference's panel are listed in [ux/chat-panel.md](ux/chat-panel.md).
 
 ---
 
@@ -997,4 +1009,4 @@ Counted on December 12, 2026 from the repository, with G3.1 still under review a
 
 **What can move if time runs short:** G5 can follow G8, because the battle rules still run in the core. G7.1 and G7.2 can end early at the hypothesis test, or stop at a plainer 3D look. The short visual pass (G7.4) can't: the preview needs all of it. G6 can ship after G8 as an update. G8 cannot be dropped: a distributable build is the endpoint.
 
-**What comes next** is the rest of the client's column in Order of Work, after G4.2 and G7.4: G4.6, with G8.4 and G8.5 beside it. The core's next milestone is G3.7, and the preview does not wait for it. **The next checkpoint that matters** is the preview. If it runs late, the Linux and macOS downloads are the first things to drop. The short visual pass (G7.4) stays.
+**What comes next** is the rest of the client's column in Order of Work, after G4.2, G7.4 and G4.6: G8.4 and G8.5. The core's next milestone is G3.7, and the preview does not wait for it. **The next checkpoint that matters** is the preview. If it runs late, the Linux and macOS downloads are the first things to drop. The short visual pass (G7.4) stays.
