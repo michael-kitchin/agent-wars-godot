@@ -63,6 +63,15 @@ public sealed record ClientPreferences(
     int Volume = 70,
     WindowChoice Window = WindowChoice.Windowed)
 {
+    /// <summary>The nickname that the new-game screen starts with.</summary>
+    /// <remarks>
+    /// <para>Purpose: The player's name for their own side, kept between runs under the player section of the settings file.</para>
+    /// <para>When to use: Read when the new-game screen opens, and saved when the player keeps one.</para>
+    /// <para>Expected outcome: Empty when none was kept, which the game calls Human.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string Nickname { get; init; } = string.Empty;
+
     /// <summary>The volume of a new file.</summary>
     public const int DefaultVolume = 70;
 

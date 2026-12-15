@@ -166,6 +166,8 @@ public sealed partial class GameClient : Node
         _lobby.ModelChanged += _ => SyncPreview();
         _lobby.VisibilityChanged += SyncPreview;
         _lobby.SettingsRequested += () => _settingsDialog.Toggle();
+        _lobby.SavedNickname = _settings.Current.Nickname;
+        _lobby.NicknameKept += _settings.SaveNickname;
         bool titleFirst = _options.Match is null && _options.Recording is null && !_options.NewGameScreenRequested;
         _lobby.Visible = !titleFirst;
         _title.Visible = titleFirst;
@@ -379,7 +381,7 @@ public sealed partial class GameClient : Node
         _loading.Visible = true;
         _loading.Begin(summary.DisplayName);
         MapLaunchOptions options = _options with { MapId = summary.Id, Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) };
-        var request = new LocalMatchRequest(model.ToSeatRequests(), _options.Seed ?? (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue), _options.Matches);
+        var request = new LocalMatchRequest(model.ToSeatRequests(), _options.Seed ?? (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue), _options.Matches) { Settings = model.Options.ToMatchSettings() };
         var plan = new StartPlan(_packs, options, request, model.ObserveOnly, take);
         EngineGate gate = _gate;
         _start.Begin("Reading the map data", (token, step) => MatchStarter.RunAsync(plan, gate, step, token));
@@ -410,6 +412,7 @@ public sealed partial class GameClient : Node
             case TitleAction.NewGame:
                 _title.Visible = false;
                 _lobby.Visible = true;
+                _lobby.ResetOptions();
                 break;
             case TitleAction.WatchRecording:
                 _lobby.PickRecording();
@@ -438,10 +441,7 @@ public sealed partial class GameClient : Node
         }
 
         _lobby.SetOverMatch(true);
-        if (_chosen is not null)
-        {
-            _lobby.Use(_chosen);
-        }
+        _lobby.Reopen(_chosen);
 
         _lobby.Visible = true;
         _lobbyRoot.MoveChild(_lobby, -1);
@@ -590,9 +590,6 @@ public sealed partial class GameClient : Node
         _match = null;
         _lobby.SetOverMatch(false);
         _lobby.Visible = true;
-        if (_chosen is not null)
-        {
-            _lobby.Use(_chosen);
-        }
+        _lobby.Reopen(_chosen);
     }
 }

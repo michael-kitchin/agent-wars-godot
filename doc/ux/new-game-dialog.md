@@ -25,7 +25,8 @@ The setup panel floats over a preview of the chosen map, 12 px in from the map's
 - **A side's row** has its numbered seat flag, its name, its home and a randomize button. Every row except the human's also has a remove button and a commander button. The names are "You", "Opponent 1", "Opponent 2" and so on, or "Side 1", "Side 2" and so on while observing. Remove is disabled while two sides are left.
 - **Home.** A dropdown for each row. Two rows can't share a home, so a home that another row holds is disabled in the list and names that row. Randomize, a 30 px square button, picks a free home. The first homes, a new row and Randomize skip Antarctica, Micronesia and Polynesia, whose hexes hold no urban cell: a side that starts there is knocked out at the end of the first turn. The dropdown still lists them, and a player may choose one.
 - **"Add another opponent",** or "Add another side" while observing, across the panel's width under the rows. It is disabled at the map's maximum.
-- **Forces.** Game size, starting month, the caps and prices of the five unit types, and the button "Game Options", which opens the options of the match being set up. During a match the same options are on the Match tab of Settings ([../ux-specification.md](../ux-specification.md), Settings).
+- **Forces.** The title, with the Advanced line "Advanced tech: ⚒N+ hexes" at its right, which gives the chosen map's threshold of urban hexes. Then Game size (Small, Default or Large) and Starting month with a randomize button, and the row of the five unit types, each as a gray coin with its glyph, its cap at the chosen size in bold, a dot and its price. Default doubles the caps of Small and Large triples them, and nothing else changes: the map and the opening units stay the same. The prices and the threshold are the chosen map's own, read from its rules, so a regional map shows its own. Under them, the outlined button "Game Options" opens the popover below.
+- **Game Options,** a 400 px popover below its button (above it when there is no room). It holds the Nickname (16 characters, "Human" when empty, kept in the settings file under `[player]`), Victory (Rule, Deathmatch or Most city hexes at turn limit, and Turn limit 20, 30, 40, 50 or 100, which reads Unlimited and is disabled under Deathmatch; the limit chosen last comes back with the second rule), Rules (Origin, Tech, Terrain and Weather bonus, each Off, Default or High) and Other (Fog of war). AI-only battles, Beat limit and Sight cues are shown disabled, each with the tip that it is not available in this version. A press outside, Escape or the close button closes it. During a match the same options are on the Match tab of Settings ([../ux-specification.md](../ux-specification.md), Settings).
 - **Footer,** with "Start game" across its width. It is enabled when every row has a home.
 
 ## Inputs and Responses
@@ -43,7 +44,7 @@ The setup panel floats over a preview of the chosen map, 12 px in from the map's
 
 ## States
 
-Empty (no map), ready, and not ready (a row lacks a home).
+Empty (no map), ready, and not ready (a row lacks a home). Each time the screen opens, every choice of Forces and Game Options is back at the reference's default, except the game size, which lasts while the client is open, and the starting month, which is random. The nickname is the saved one. Cancelling a load and coming back from it keep the choices.
 
 ## Invariants
 
@@ -83,10 +84,14 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 - **Homes with no city.** The first homes, a new row and Randomize never pick Antarctica, Micronesia or Polynesia. The reference draws its first homes at random and may hand one out.
 - **Remove shows only on the last opponent,** because the model removes the last side.
+- **The Rule list is cut short.** In the popover's 400 px the list shows "Most city he…" for the second rule, as the reference's does at narrow widths. Its tip names the rule in full.
 
 ### Not Built Yet
 
-These come with the console and panels work (G4.2): the game menu on this bar, the commander button with its settings and keys, the Forces section and Game Options. Scripted commanders play every AI seat.
+These come with the console and panels work (G4.2): the commander button with its settings and keys. Scripted commanders play every AI seat.
+
+- **Game Options is smaller than the reference's.** The Agreements section, AI-to-AI messages and Auto-start AI wait for the commanders' work. AI-only battles, Beat limit and Sight cues are disabled until the tactical battles and the sight lines of G3.8 exist.
+- **The preview does not follow the starting month,** because it draws no weather yet.
 
 - **The options for messages and agreements.** AI-to-AI messages, the five agreement allowances, Knocked-out players can message and Reveal direct messages are match options ([../commander-messages.md](../commander-messages.md)). The dialog does not show them yet, and the console sets them with `--ai-messages`, `--agreements`, `--knocked-out-messages` and `--reveal-direct`.
 
@@ -96,4 +101,4 @@ None.
 
 ## Code Entry Points
 
-`LobbyModel` in `AgentWars.Presentation/Lobby`, `LobbyScreen` in `AgentWars.Godot/Chrome`, `RecordingPicker` in `AgentWars.Godot/Replay`, `LocalMatch` in `AgentWars.Host/Runner`.
+`LobbyModel`, `LobbyOptions`, `LobbyOptionTexts` and `ForcesSection` in `AgentWars.Presentation/Lobby`, `LobbyForces` and `GameOptionsPopover` in `AgentWars.Godot/Chrome`, `MatchOpening` in `AgentWars.Host/Runner`, `LobbyScreen` in `AgentWars.Godot/Chrome`, `RecordingPicker` in `AgentWars.Godot/Replay`, `LocalMatch` in `AgentWars.Host/Runner`.

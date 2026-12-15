@@ -69,6 +69,26 @@ public sealed record LobbyModel
     /// </remarks>
     public bool ObserveOnly { get; init; }
 
+    /// <summary>The choices of the Forces section and the Game Options popover.</summary>
+    /// <remarks>
+    /// <para>Purpose: The size, month, victory, bonuses, fog and nickname go with the match that Start makes.</para>
+    /// <para>When to use: Read when drawing the sections and when starting.</para>
+    /// <para>Expected outcome: The reference's defaults until the player chooses.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LobbyOptions Options { get; init; } = LobbyOptions.Default;
+
+    /// <summary>Gives the model other options.</summary>
+    /// <remarks>
+    /// <para>Purpose: A choice in the Forces section or the popover.</para>
+    /// <para>When to use: When a control changes.</para>
+    /// <para>Expected outcome: The same rows and map with the new options.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="options">The new options.</param>
+    /// <returns>The new model.</returns>
+    public LobbyModel WithOptions(LobbyOptions options) => this with { Options = options };
+
     /// <summary>Whether Start can be pressed.</summary>
     /// <remarks>
     /// <para>Purpose: Start needs a map and a home for every row.</para>
@@ -330,7 +350,7 @@ public sealed record LobbyModel
     /// <para>Expected outcome: One request per row in row order, each with its home.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ImmutableArray<SeatRequest> ToSeatRequests() => [.. Rows.Select(row => new SeatRequest(row.Kind, row.HomeId))];
+    public ImmutableArray<SeatRequest> ToSeatRequests() => [.. Rows.Select(row => new SeatRequest(row.Kind, row.HomeId, Nickname: row.Kind == SeatKind.Human ? Options.SeatNickname() : null))];
 
     /// <summary>Takes the first home that no row holds yet.</summary>
     /// <remarks>

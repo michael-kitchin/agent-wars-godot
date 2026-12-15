@@ -115,6 +115,55 @@ internal sealed partial class LobbyScreen : Control
     /// </remarks>
     public LobbyModel? Model => _model;
 
+    /// <summary>The Game Options popover and the choices that an opening resets.</summary>
+    private readonly LobbyOptionsHost _options;
+
+    /// <summary>Makes the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Binds the options host to this screen's model.</para>
+    /// <para>When to use: When the client builds its screens.</para>
+    /// <para>Expected outcome: A screen that is not in the tree yet.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LobbyScreen() => _options = new LobbyOptionsHost(() => _model, Use);
+
+    /// <summary>The nickname that the settings file holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: A screen that opens starts with it in the nickname field.</para>
+    /// <para>When to use: Set by the client before the screen opens.</para>
+    /// <para>Expected outcome: Empty when none was saved.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string SavedNickname { get => _options.SavedNickname; set => _options.SavedNickname = value; }
+
+    /// <summary>Raised when the player keeps a nickname.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client saves it in the settings file.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: The text as typed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<string>? NicknameKept { add => _options.NicknameKept += value; remove => _options.NicknameKept -= value; }
+
+    /// <summary>Shows a kept model again as a screen that opens.</summary>
+    /// <remarks>
+    /// <para>Purpose: The screen opens over a match, or comes back after a match ends, with its map and sides kept and its other choices reset.</para>
+    /// <para>When to use: When the screen opens and a model was chosen before.</para>
+    /// <para>Expected outcome: The model with new options, or nothing when none was chosen.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="chosen">The model chosen before, or null.</param>
+    public void Reopen(LobbyModel? chosen) => _options.Reopen(chosen);
+
+    /// <summary>Resets the choices as an opening does.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opening the screen from the title resets every choice except the size.</para>
+    /// <para>When to use: When the screen opens from the title.</para>
+    /// <para>Expected outcome: The same map and sides with new options.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ResetOptions() => _options.Reopen(_model);
+
     /// <summary>Raised each time the choices change.</summary>
     /// <remarks>
     /// <para>Purpose: The map preview follows the map and the homes.</para>
@@ -258,6 +307,14 @@ internal sealed partial class LobbyScreen : Control
         _panel = new LobbyFrame(_content) { AreaTop = TopBar.BarHeight };
         _panel.PlaceAtCorner();
         AddChild(_panel);
+        AddChild(_options.Popover);
+        VisibilityChanged += () =>
+        {
+            if (!IsVisibleInTree())
+            {
+                _options.Popover.Close();
+            }
+        };
         Render();
     }
 
@@ -303,6 +360,7 @@ internal sealed partial class LobbyScreen : Control
             model = model.AddSide();
         }
 
+        model = model.WithOptions(_options.Opened(model.Options));
         Use(observe ? model.WithObserveOnly(true) : model);
     }
 
@@ -318,6 +376,8 @@ internal sealed partial class LobbyScreen : Control
     {
         _model = model;
         Render();
+        _options.Follow(model);
+
         ModelChanged?.Invoke(model);
     }
 
@@ -370,6 +430,11 @@ internal sealed partial class LobbyScreen : Control
 
         _scroll = null;
         _scrolled = null;
+        if (_collapsed)
+        {
+            _options.Popover.Close();
+        }
+
         Button? foldedStart = null;
         if (_collapsed && _model is { Map: not null } folded)
         {
@@ -421,6 +486,8 @@ internal sealed partial class LobbyScreen : Control
         add.AddChild(IconAndText(ChromeIcons.Plus, _model.AddSideText, _model.Rows.Length < _model.Map.MaxSides));
         sides.AddChild(add);
         scrolled.AddChild(Padded(sides));
+        scrolled.AddChild(Rule());
+        scrolled.AddChild(Padded(LobbyForces.Build(_model, options => Use(_model.WithOptions(options)), _options.Toggle)));
         _content.AddChild(_scroll);
         _content.AddChild(Rule());
         var footer = new VBoxContainer();

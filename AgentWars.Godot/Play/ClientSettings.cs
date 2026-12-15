@@ -102,8 +102,28 @@ internal sealed class ClientSettings
             file.GetValue("sound", "ready_chime", true).AsBool(),
             file.GetValue("sound", "end_chime", true).AsBool(),
             Math.Clamp(file.GetValue("sound", "volume", ClientPreferences.DefaultVolume).AsInt32(), 0, 100),
-            window);
+            window)
+        {
+            Nickname = AgentWars.Core.Seats.Nicknames.Normalize(file.GetValue("player", "nickname", string.Empty).AsString()),
+        };
         return settings;
+    }
+
+    /// <summary>Saves the player's nickname.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps what the player typed in Game Options for the next run.</para>
+    /// <para>When to use: When the popover keeps a nickname.</para>
+    /// <para>Expected outcome: The core's cleaned nickname under the player section, and nothing logged of it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="nickname">The text as typed.</param>
+    public void SaveNickname(string nickname)
+    {
+        string cleaned = AgentWars.Core.Seats.Nicknames.Normalize(nickname);
+        if (!string.Equals(cleaned, Current.Nickname, StringComparison.Ordinal))
+        {
+            Save(Current with { Nickname = cleaned });
+        }
     }
 
     /// <summary>Keeps a relief choice.</summary>
@@ -141,6 +161,7 @@ internal sealed class ClientSettings
         file.SetValue("sound", "ready_chime", Current.ReadyChime);
         file.SetValue("sound", "end_chime", Current.EndChime);
         file.SetValue("sound", "volume", Current.Volume);
+        file.SetValue("player", "nickname", Current.Nickname);
         Error error = file.Save(Path);
         if (error != Error.Ok)
         {

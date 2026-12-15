@@ -1,0 +1,162 @@
+using AgentWars.Core.Bonuses;
+using AgentWars.Core.Outcomes;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Units;
+
+namespace AgentWars.Presentation.Lobby;
+
+/// <summary>The choices of the new-game screen that are not about sides.</summary>
+/// <remarks>
+/// <para>Purpose: The Forces section and the Game Options popover set these: the game size, the starting month, the victory rule and turn limit, the four bonuses and fog of war, and the player's nickname. The defaults are the reference's.</para>
+/// <para>When to use: Held by the new-game screen, and turned into match settings when Start is pressed.</para>
+/// <para>Expected outcome: An immutable value. Opening the screen resets it except the size, which lasts while the client is open.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed record LobbyOptions
+{
+    /// <summary>The choices a new client starts with.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's defaults: Default size, January, Deathmatch with a remembered limit of 50, fog on, and every bonus at its Default level.</para>
+    /// <para>When to use: When no screen has opened yet, and for a match that a launch option starts.</para>
+    /// <para>Expected outcome: The same value each time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static LobbyOptions Default { get; } = new();
+
+    /// <summary>How many units each side may field.</summary>
+    /// <remarks>
+    /// <para>Purpose: Scales the caps and nothing else.</para>
+    /// <para>When to use: Read by the Forces section.</para>
+    /// <para>Expected outcome: Medium, which the screen calls Default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public GameSize Size { get; init; } = GameSize.Medium;
+
+    /// <summary>The month the match starts in, from 1 to 12.</summary>
+    /// <remarks>
+    /// <para>Purpose: Weather and the date follow it.</para>
+    /// <para>When to use: Read by the Forces section.</para>
+    /// <para>Expected outcome: 1 for <see cref="Default"/>, and a random month each time the screen opens.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int StartMonth { get; init; } = 1;
+
+    /// <summary>The victory rule.</summary>
+    /// <remarks>
+    /// <para>Purpose: Deathmatch, or most city hexes at the turn limit.</para>
+    /// <para>When to use: Read by the Victory section.</para>
+    /// <para>Expected outcome: Deathmatch.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public VictoryRule Rule { get; init; } = VictoryRule.LastSideStanding;
+
+    /// <summary>The turn limit that the second rule uses.</summary>
+    /// <remarks>
+    /// <para>Purpose: Remembered while the first rule is chosen, so changing the rule back finds the same limit.</para>
+    /// <para>When to use: Read by the Victory section.</para>
+    /// <para>Expected outcome: One of 20, 30, 40, 50 and 100, with 50 at first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int TurnLimit { get; init; } = VictorySettings.DefaultTurnLimit;
+
+    /// <summary>Whether fog of war is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hides places and enemy units that the seat has not seen.</para>
+    /// <para>When to use: Read by the Other section.</para>
+    /// <para>Expected outcome: True.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool FogOfWar { get; init; } = true;
+
+    /// <summary>The origin bonus level.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit fighting where it was built gains attack.</para>
+    /// <para>When to use: Read by the Rules section.</para>
+    /// <para>Expected outcome: The reference's Default level.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BonusLevel Origin { get; init; } = BonusLevel.Low;
+
+    /// <summary>The terrain bonus level.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit fighting on the terrain it was built on gains attack.</para>
+    /// <para>When to use: Read by the Rules section.</para>
+    /// <para>Expected outcome: The reference's Default level.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BonusLevel Terrain { get; init; } = BonusLevel.Low;
+
+    /// <summary>The weather bonus level.</summary>
+    /// <remarks>
+    /// <para>Purpose: Weather slows movement and cuts some attacks.</para>
+    /// <para>When to use: Read by the Rules section.</para>
+    /// <para>Expected outcome: The reference's Default level.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BonusLevel Weather { get; init; } = BonusLevel.Low;
+
+    /// <summary>The tech bonus level.</summary>
+    /// <remarks>
+    /// <para>Purpose: Advanced units gain attack.</para>
+    /// <para>When to use: Read by the Rules section.</para>
+    /// <para>Expected outcome: The reference's Default level.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BonusLevel Tech { get; init; } = BonusLevel.Low;
+
+    /// <summary>The human's nickname as typed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the player's side. Empty means the reference's "Human".</para>
+    /// <para>When to use: Read by the Game Options popover and by the start.</para>
+    /// <para>Expected outcome: Up to 16 characters.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string Nickname { get; init; } = string.Empty;
+
+    /// <summary>Makes the match settings.</summary>
+    /// <remarks>
+    /// <para>Purpose: The choices as the host takes them. A turn limit goes with the second rule only, and Deathmatch has none.</para>
+    /// <para>When to use: When Start is pressed.</para>
+    /// <para>Expected outcome: Settings that <c>MatchOpening</c> accepts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <returns>The settings.</returns>
+    public MatchSettings ToMatchSettings() =>
+        new(Size, VictorySettings.ForRequest(Rule, TurnLimit), FogOfWar)
+        {
+            Bonuses = new MatchBonuses(Origin, Terrain, Weather, Tech, StartMonth),
+        };
+
+    /// <summary>Gives the nickname for the human seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The core cleans a nickname and an empty one means none.</para>
+    /// <para>When to use: When Start is pressed.</para>
+    /// <para>Expected outcome: The cleaned nickname, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <returns>The nickname, or null.</returns>
+    public string? SeatNickname()
+    {
+        string cleaned = Nicknames.Normalize(Nickname);
+        return cleaned.Length == 0 ? null : cleaned;
+    }
+
+    /// <summary>Makes the choices for a screen that is opening.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every opening resets the choices, except that the size lasts while the client is open. The starting month is random each time.</para>
+    /// <para>When to use: When the new-game screen opens.</para>
+    /// <para>Expected outcome: Defaults with the previous size, the saved nickname and a month from <paramref name="pick"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="previous">The choices of the last opening.</param>
+    /// <param name="nickname">The nickname saved in the settings file.</param>
+    /// <param name="pick">Gives a number from 0 to below its argument.</param>
+    /// <returns>The new choices.</returns>
+    public static LobbyOptions Opened(LobbyOptions previous, string nickname, Func<int, int> pick)
+    {
+        ArgumentNullException.ThrowIfNull(previous);
+        ArgumentNullException.ThrowIfNull(pick);
+        return new LobbyOptions { Size = previous.Size, StartMonth = pick(12) + 1, Nickname = nickname };
+    }
+}

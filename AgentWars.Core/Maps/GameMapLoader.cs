@@ -100,7 +100,7 @@ public static class GameMapLoader
     /// <param name="profile">The map's profile.</param>
     /// <param name="homes">The homes, in order.</param>
     private static MapSummary Summary(MapProfile profile, ImmutableArray<HomeRegion> homes) =>
-        new(profile.Id, profile.DisplayName, profile.MaxSides, [.. homes.Select(home => new HomeSummary(home.Id, home.DisplayName))]);
+        new(profile.Id, profile.DisplayName, profile.MaxSides, [.. homes.Select(home => new HomeSummary(home.Id, home.DisplayName))]) { Rules = profile.Rules };
 
     /// <summary>Loads a map by ID.</summary>
     /// <remarks>

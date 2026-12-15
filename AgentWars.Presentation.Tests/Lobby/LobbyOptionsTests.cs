@@ -1,0 +1,178 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Bonuses;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Scenarios;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Outcomes;
+using AgentWars.Core.State;
+using AgentWars.Core.Units;
+using AgentWars.Presentation.Lobby;
+
+namespace AgentWars.Presentation.Tests.Lobby;
+
+/// <summary>Checks the choices of the Forces section and the Game Options popover.</summary>
+/// <remarks>
+/// <para>Purpose: The choices have the reference defaults, become match settings and reset when the screen opens.</para>
+/// <para>When to use: Runs with the presentation tests.</para>
+/// <para>Expected outcome: Each choice reaches the settings, a turn limit goes only with the second rule, and the size lasts.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class LobbyOptionsTests
+{
+
+
+    /// <summary>A new client starts with the reference defaults.</summary>
+    /// <remarks>
+    /// <para>Purpose: Nothing may differ from the reference until the player chooses.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Default size, January, Deathmatch, fog on, every bonus at Default and no nickname.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheDefaultsAreTheReferencesDefaults()
+    {
+        LobbyOptions options = LobbyOptions.Default;
+        MatchSettings settings = options.ToMatchSettings();
+        Assert.Equal(GameSize.Medium, settings.Size);
+        Assert.Equal(new VictorySettings(VictoryRule.LastSideStanding, null), settings.Victory);
+        Assert.True(settings.FogOfWar);
+        Assert.Equal(MatchBonuses.Default, settings.Bonuses);
+        Assert.Null(options.SeatNickname());
+    }
+
+    /// <summary>Each choice is in the settings that Start sends.</summary>
+    /// <remarks>
+    /// <para>Purpose: The screen is only worth having if its choices take effect.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Size, month, rule, limit, fog and the four bonuses all arrive.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EachChoiceReachesTheMatchSettings()
+    {
+        var options = new LobbyOptions
+        {
+            Size = GameSize.Large,
+            StartMonth = 9,
+            Rule = VictoryRule.MostCityHexesAtTurnLimit,
+            TurnLimit = 30,
+            FogOfWar = false,
+            Origin = BonusLevel.High,
+            Terrain = BonusLevel.Off,
+            Weather = BonusLevel.High,
+            Tech = BonusLevel.Off,
+        };
+        MatchSettings settings = options.ToMatchSettings();
+        Assert.Equal(GameSize.Large, settings.Size);
+        Assert.Equal(new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), settings.Victory);
+        Assert.False(settings.FogOfWar);
+        Assert.Equal(new MatchBonuses(BonusLevel.High, BonusLevel.Off, BonusLevel.High, BonusLevel.Off, 9), settings.Bonuses);
+    }
+
+    /// <summary>Deathmatch has no turn limit, and the limit is remembered for the other rule.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference shows Unlimited under Deathmatch and keeps the last limit.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The settings carry no limit under Deathmatch, and the same limit comes back with the other rule.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ATurnLimitGoesOnlyWithTheSecondRule()
+    {
+        var options = new LobbyOptions { TurnLimit = 20 };
+        Assert.Null(options.ToMatchSettings().Victory.TurnLimit);
+        Assert.Equal(20, (options with { Rule = VictoryRule.MostCityHexesAtTurnLimit }).ToMatchSettings().Victory.TurnLimit);
+    }
+
+    /// <summary>Opening the screen resets the choices, keeps the size and picks a month.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference resets the controls on each open, and the size lasts while the client is open.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The defaults with the old size, the saved nickname and the picked month.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OpeningTheScreenResetsEverythingButTheSize()
+    {
+        var used = new LobbyOptions { Size = GameSize.Small, StartMonth = 3, Rule = VictoryRule.MostCityHexesAtTurnLimit, TurnLimit = 100, FogOfWar = false, Origin = BonusLevel.High, Nickname = "temp" };
+        LobbyOptions opened = LobbyOptions.Opened(used, "Halyard", limit => limit - 1);
+        Assert.Equal(GameSize.Small, opened.Size);
+        Assert.Equal(12, opened.StartMonth);
+        Assert.Equal("Halyard", opened.Nickname);
+        Assert.Equal(VictoryRule.LastSideStanding, opened.Rule);
+        Assert.Equal(50, opened.TurnLimit);
+        Assert.True(opened.FogOfWar);
+        Assert.Equal(BonusLevel.Low, opened.Origin);
+        Assert.Equal(1, LobbyOptions.Opened(used, string.Empty, _ => 0).StartMonth);
+    }
+
+    /// <summary>The nickname goes through the core cleaner, and an empty one is no nickname.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference says Human when the field is empty, and the core owns what a nickname may hold.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: A cleaned nickname, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheNicknameIsCleanedAndEmptyMeansNone()
+    {
+        Assert.Equal("Halyard", (LobbyOptions.Default with { Nickname = "  Halyard " }).SeatNickname());
+        Assert.Null((LobbyOptions.Default with { Nickname = "   " }).SeatNickname());
+        Assert.True((LobbyOptions.Default with { Nickname = new string('x', 40) }).SeatNickname()!.Length <= 16);
+    }
+
+    /// <summary>Labels and lists follow the reference.</summary>
+    /// <remarks>
+    /// <para>Purpose: The wording must not drift from the reference markup.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The middle size and the low level are called Default, and the limits are the five offered.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheChoicesReadAsTheReferenceReadsThem()
+    {
+        Assert.Equal(["Small", "Default", "Large"], LobbyOptionTexts.Sizes.Select(LobbyOptionTexts.SizeLabel));
+        Assert.Equal(["Off", "Default", "High"], LobbyOptionTexts.Levels.Select(LobbyOptionTexts.LevelLabel));
+        Assert.Equal([20, 30, 40, 50, 100], LobbyOptionTexts.TurnLimits);
+        Assert.Equal("50 turns", LobbyOptionTexts.TurnLimitLabel(50));
+        Assert.Equal("Deathmatch", LobbyOptionTexts.RuleLabel(VictoryRule.LastSideStanding));
+        Assert.Equal("Most city hexes at turn limit", LobbyOptionTexts.RuleLabel(VictoryRule.MostCityHexesAtTurnLimit));
+        Assert.Equal(12, LobbyOptionTexts.Months.Length);
+    }
+
+    /// <summary>The nickname goes to the human seat and not to an AI seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: An AI seat names itself from its home.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The human request holds the cleaned nickname, the AI request none, and none is typed means null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyTheHumanSeatCarriesTheNickname()
+    {
+        ImmutableArray<MapSummary> maps = [new("global", "Global", 6, [new("Brazil", "Brazil"), new("Chile", "Chile"), new("Peru", "Peru")])];
+        LobbyModel model = LobbyModel.Create(maps).WithOptions(LobbyOptions.Default with { Nickname = " Halyard " });
+        ImmutableArray<SeatRequest> seats = model.ToSeatRequests();
+        Assert.Equal("Halyard", seats[0].Nickname);
+        Assert.Null(seats[1].Nickname);
+        Assert.All(LobbyModel.Create(maps).ToSeatRequests(), seat => Assert.Null(seat.Nickname));
+    }
+
+    /// <summary>Options change without touching the rest of the model.</summary>
+    /// <remarks>
+    /// <para>Purpose: A choice in Forces must not reset the sides.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The same map and rows with the new options.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ChangingTheOptionsKeepsTheMapAndTheSides()
+    {
+        ImmutableArray<MapSummary> maps = [new("global", "Global", 6, [new("Brazil", "Brazil"), new("Chile", "Chile"), new("Peru", "Peru")])];
+        LobbyModel model = LobbyModel.Create(maps).AddSide();
+        LobbyModel changed = model.WithOptions(model.Options with { Size = GameSize.Large });
+        Assert.Equal(model.Rows, changed.Rows);
+        Assert.Equal(model.Map, changed.Map);
+        Assert.Equal(GameSize.Large, changed.Options.ToMatchSettings().Size);
+    }
+}
