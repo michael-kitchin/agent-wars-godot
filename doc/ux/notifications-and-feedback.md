@@ -8,7 +8,7 @@ List the feedback channels, say which exist, and say what each is used for, so a
 
 ## Availability
 
-The map toast, the Reports tab and the stack callout are built. A turn's summary (with the sentence about fights the seat did not see, and, for an observer of every side, one summary of the whole map) and a knockout notice are informational toasts, and each is also filed in the Reports tab ([reports-tab.md](reports-tab.md)). The replay of a recording uses the map toast for "That turn could not be loaded." ([replay-panel.md](replay-panel.md)). The other channels come later.
+The map toast, the Reports tab and the stack callout are built. A turn's summary (with the sentence about fights the seat did not see, and, for an observer of every side, one summary of the whole map) and a knockout notice are informational toasts, and each is also filed in the Reports tab ([reports-tab.md](reports-tab.md)). The replay of a recording uses the map toast for "That turn could not be loaded." ([replay-panel.md](replay-panel.md)). The commander message window is built too ([Commander Message Window](#commander-message-window)). The other channels come later.
 
 ## Information Displayed
 
@@ -17,14 +17,24 @@ The map toast, the Reports tab and the stack callout are built. A turn's summary
 | Channel | Used for | Lifetime | Built |
 |---|---|---|---|
 | Map toast | Refused orders and errors, and the informational toasts: a turn's summary and a knockout notice | Until dismissed, or 24 seconds (the reference's `TOAST_DURATION_MS`). A new toast replaces the old one and restarts the time | Yes |
-| Reports tab | A copy of every informational toast and one entry per commander dispatch | The match | Yes, for the toasts. Messages wait for the chat panel |
-| Commander message toast | A commander's messages and strategy, one tab per seat | Until dismissed | No |
+| Reports tab | A copy of every informational toast and one entry per commander dispatch | The match | Yes, for the toasts. The commanders' messages follow in the Reports tab |
+| Commander message toast | A commander's messages and strategy, one tab per seat | 24 seconds from the newest words, or until dismissed | No |
 | Banner | Connection and waiting events of a match with several humans | While the condition lasts | No |
 | Hex tooltip | The hex readout | While the pointer rests | No |
 | Control tip | Why a control exists and what it takes | While the pointer rests | No |
 | Bonuses tooltip | A unit's birth bonuses | While the pointer rests | No |
 | Stack callout | The units in a hex | Until closed | Yes. See [stack-callout.md](stack-callout.md) |
 | Chimes | One when Ready becomes usable and two at the end of a match | Instant | No |
+
+### Commander Message Window
+
+An AI commander's words show in a window at the top of the map, left of the console, as Electron's AI strategy toast does (`commanderMessageTabsUi.ts`). It has one tab for each AI side in side order, each with the side's number flag and name. A tab is off until its commander says something or the reason that it said nothing is known. The chosen tab shows Messages, then Strategy. Messages holds the broadcast in italics after the megaphone, then one line for each message the commander wrote, with an arrow, the recipient's flag and name, in side order. Strategy holds the note. A silent tab shows one line, such as "Knocked out on turn 5.", "No reply in time on turn 4, so its standing orders ran instead." or "No new consult was required, so its standing orders still apply."
+
+- The window opens when words arrive, stays 24 seconds from the newest words, and each new words restart that time and choose their tab. A click on an enabled tab does the same. The close button, or the time, shuts it, and the next words build the tabs again.
+- It never opens while a turn is played back, and waits for the end. A replay has none.
+- It has no field to write in. Writing is the chat panel.
+- Every text is plain text: BBCode, HTML and placeholders show as typed. A side code such as `h1` or `a2` that stands alone becomes the side's name, and a unit ID or a hex code is left alone (`SideCodeText`).
+- A long note scrolls inside the window, which is never more than 40 percent of the map high, and nothing is cut.
 
 ### The Map Toast
 
@@ -94,6 +104,12 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 - **Banners and the chimes are new.** Banners are for several humans, and the user chose the chimes.
 - **Informational toasts.** A turn's summary shows on the toast after its playback ends, with a steel border, and is filed once for each turn. It is built from the viewing seat's own report, so it has the lines that report holds ([reports-tab.md](reports-tab.md), Known Deviations). A turn that changed nothing shows nothing. A knockout notice and a summary share one toast.
 - **Other channels.** The others come later.
+- **The message window closes only by its button or its timer.** The reference also hides it when the player selects a unit, opens the build popup, arms a target or enters a battle. The port has no such hook yet, and the window sits in the band over the map where those actions seldom need the pointer.
+- **A built-in commander's tab stays off.** The reference's no-model line, "No commander model is set.", is ported but never produced, because the host does not say that a seat was meant to have a model. The line for a failed consult is the same: the host has no such state. The sentences for a knocked-out side, a time-out and standing orders are used.
+- **Not in this battle and no units left in this battle** are not ported, because tactical battles are not.
+- **The window opens only after a turn has been played back,** so words that arrive during a playback wait for it to end. Words that arrive again with a restart of the feed, as for a client that connects late, never open it.
+- **The tabs say what a player may read.** A player sees every commander's broadcast and strategy note, the lines to their own side, and the lines between two AI sides, and the window filters nothing of what the host sent. Hovering a text in which a side code was replaced by a name shows the original.
+- **The flag is the seat's number badge** (`SeatBadge`), as on the top bar, and the megaphone is the system font's glyph.
 
 ## Open Questions
 
@@ -101,4 +117,4 @@ None.
 
 ## Code Entry Points
 
-`MapToast` and `ReportBody` in `AgentWars.Godot/Chrome`, and `MatchReports` in `AgentWars.Godot/Play`.
+`MapToast`, `ReportBody` and `MessageWindow` in `AgentWars.Godot/Chrome`, `MatchReports` and `MatchMessages` in `AgentWars.Godot/Play`, and `MessageWindowModel`, `MessageTabs`, `CommanderSpeech`, `MessageSections`, `AbsenceText` and `SideCodeText` in `AgentWars.Presentation/Messages`.

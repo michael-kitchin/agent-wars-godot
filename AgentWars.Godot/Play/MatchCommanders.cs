@@ -82,6 +82,15 @@ internal sealed class MatchCommanders
         }
     }
 
+    /// <summary>The commanders' cards.</summary>
+    /// <remarks>
+    /// <para>Purpose: The message window gives a silent commander its reason from its card.</para>
+    /// <para>When to use: By the message window's model.</para>
+    /// <para>Expected outcome: One card for each AI side.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<CommanderCard> Cards => _model.Cards;
+
     /// <summary>Takes the AI seats of a view.</summary>
     /// <remarks>
     /// <para>Purpose: Sets the names and order of the cards, and marks a seat that was knocked out.</para>

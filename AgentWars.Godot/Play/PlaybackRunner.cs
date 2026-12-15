@@ -95,6 +95,15 @@ internal sealed class PlaybackRunner
     /// <param name="view">The view.</param>
     public void Enqueue(PendingView view) => _waiting.Enqueue(view);
 
+    /// <summary>Whether a turn is played back, or a view waits to be.</summary>
+    /// <remarks>
+    /// <para>Purpose: The message window opens only while the map is at rest.</para>
+    /// <para>When to use: Each frame, by the match screen.</para>
+    /// <para>Expected outcome: True from the moment a view is queued until it is shown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Busy => _animation is not null || _waiting.Count > 0;
+
     /// <summary>Advances the playback by a frame, and starts the next view when idle.</summary>
     /// <remarks>
     /// <para>Purpose: Runs the timeline and hands each moment to the layers.</para>
