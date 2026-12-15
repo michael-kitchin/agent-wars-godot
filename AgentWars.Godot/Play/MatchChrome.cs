@@ -106,7 +106,7 @@ internal sealed partial class MatchChrome : Control
     /// <summary>The turn that the automatic advance last asked for.</summary>
     private int _askedTurn;
 
-    /// <summary>The knocked-out and match-over dialogs.</summary>
+    /// <summary>The knocked-out and stopped dialogs.</summary>
     /// <remarks>
     /// <para>Purpose: The client opens them after a turn's playback and listens to their choices.</para>
     /// <para>When to use: Read by the client.</para>

@@ -74,6 +74,15 @@ internal sealed partial class PlayedMatch : Node
     /// </remarks>
     public event Action? NewGameRequested;
 
+    /// <summary>Raised once, when the last view of a finished match has been shown.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client opens the new-game screen over the finished match with this result.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised with the heading, the date line and the result line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<MatchResultText>? ResultReady;
+
     /// <summary>Tells whether the new-game screen is open over this match.</summary>
     /// <remarks>
     /// <para>Purpose: The game menu disables New game while the screen is open.</para>
@@ -439,9 +448,17 @@ internal sealed partial class PlayedMatch : Node
             _map.FrameUnits(view.Board);
         }
 
-        if (_chrome?.Ends.Show(Start.Loaded.Map, view.View, player) == true && EndDialogs.ShowsEverySide(view.View, player))
+        if (_chrome?.Ends.Show(Start.Loaded.Map, view.View, player) == true)
         {
-            _session?.Observe(null);
+            if (view.View.Result is not null)
+            {
+                ResultReady?.Invoke(MatchResults.Build(Start.Loaded.Map, view.View, player));
+            }
+
+            if (EndDialogs.ShowsEverySide(view.View, player))
+            {
+                _session?.Observe(null);
+            }
         }
     }
 

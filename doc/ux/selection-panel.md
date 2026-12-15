@@ -8,7 +8,7 @@ Show what the player has selected, where it stands and what it was told to do, a
 
 ## Availability
 
-Shown in Strategic planning, Waiting and Playback while at least one of this seat's units is selected. Hidden when nothing is selected, in the lobby, and while a knocked-out or match-over dialog is open. In Observe a clicked hex shows without units, as in the reference.
+Shown in Strategic planning, Waiting and Playback while at least one of this seat's units is selected. Hidden when nothing is selected, in the lobby, and while a knocked-out or result screen is open. In Observe a clicked hex shows without units, as in the reference.
 
 ## Information Displayed
 

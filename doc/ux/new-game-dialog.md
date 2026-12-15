@@ -12,6 +12,8 @@ The client opens on it when started without launch options for the map proof, a 
 
 The game menu's New game… opens the same panel over a running match, which goes on underneath ([game-menu.md](game-menu.md)).
 
+When a match ends, the panel opens over the finished match in a **result** state, in place of a dialog. A match that ends while the panel is open over it switches that panel to the result state without opening it again, and the player's choices on it are kept.
+
 The window opens centered at three quarters of the desktop's work area, and is never smaller than 800 by 600, as in the reference.
 
 ## Information Displayed
@@ -28,9 +30,11 @@ The setup panel floats over a preview of the chosen map, 12 px in from the map's
 - **Forces.** The title, with the Advanced line "Advanced tech: ⚒N+ hexes" at its right, which gives the chosen map's threshold of urban hexes. Then Game size (Small, Default or Large) and Starting month with a randomize button, and the row of the five unit types, each as a gray coin with its glyph, its cap at the chosen size in bold, a dot and its price. Default doubles the caps of Small and Large triples them, and nothing else changes: the map and the opening units stay the same. The prices and the threshold are the chosen map's own, read from its rules, so a regional map shows its own. Under them, the outlined button "Game Options" opens the popover below.
 - **Game Options,** a 400 px popover below its button (above it when there is no room). It holds the Nickname (16 characters, "Human" when empty, kept in the settings file under `[player]`), Victory (Rule, Deathmatch or Most city hexes at turn limit, and Turn limit 20, 30, 40, 50 or 100, which reads Unlimited and is disabled under Deathmatch; the limit chosen last comes back with the second rule), Rules (Origin, Tech, Terrain and Weather bonus, each Off, Default or High), Agreements (the five lists, Non-aggression, Ceasefire in place, No-entry zone, Joint action and Information sharing, each Off, Exclusive, Default or Unlimited, disabled with the reference's sentence while AI-to-AI messages are unticked) and Other (Fog of war, AI-to-AI messages, which is ticked at first, and Auto-start AI, which is ticked at first and turns planning on when the match starts, if a side has a model and a key). AI-only battles, Beat limit and Sight cues are shown disabled, each with the tip that it is not available in this version. A press outside, Escape or the close button closes it. During a match the same options are on the Match tab of Settings ([../ux-specification.md](../ux-specification.md), Settings).
 - **Footer,** with "Start game" across its width. It is enabled when every row has a home.
+- **Result state,** over a finished match. The header's message is the heading of the result: "You placed {ordinal} of {n}." when this client played a seat, "{Winner} wins." when it only watched, or "No side won.", as plain text, and the close button is gone. A **RESULT** section comes first, above MAP, with a muted line "Turn {N} · {date}" (just "Turn {N}" when there is no date) and then one result line, and a rule under it. The result line is, in the reference's order of checks: "{A} and {B} share first place with {n} city hexes each." (three or more names read "{A}, {B}, and {C}", and one hex reads "1 city hex") under the turn limit or a mutual wipe; "You ended the match on turn {N}."; nothing when first place is not one side; "{Winner} holds the most city hexes." after a mutual wipe; "{Winner} holds the most city hexes at the end of turn {N}." at the turn limit; and "{Winner} is the last side standing. It knocked out {Side} on turn {N}.", naming the side the winner knocked out last (the latest turn, then the lower seat), and leaving the second sentence out when it knocked out none. Each name in it has its numbered flag. The footer and the folded button read "New game". The chime plays once when the result first shows.
 
 ## Inputs and Responses
 
+- **On the result state,** Escape does nothing, and New game starts a match with the screen's choices. A finished match is replaced without the question that a running one asks. The game menu is under the screen, so there is no Leave: New game is the way on.
 - Choosing a map reloads the rows. Choices that still fit are kept.
 - **Over a match,** the screen has no bar of its own, because the match's top bar stays, and its ground is clear, so the map shows around the panel. The close button and Escape return to the match, and the choices stay for the next time. Without a match there is no close button, and Escape does nothing. The match goes on underneath: turns resolve and its views arrive. Clicks, wheel and keys on the panel do not reach the match, and neither does anything else on the screen.
 - Start asks "No models set" first when an AI side has no model or no key, and the built-in commander plays those sides ([opponent-tab-commander.md](opponent-tab-commander.md)). Start over a running match asks "Start a new game?" with "The match that is running ends and cannot be opened again in this version." and the buttons "Start new game" and "Cancel". Start then stops the old match and frees its map before the new one loads, so two matches' maps are never held together. A match that has ended, or whose result shows, is replaced without the question. When the new start fails or is cancelled, the old match is already gone, and the loading screen's Back returns to this screen.
@@ -45,7 +49,7 @@ The setup panel floats over a preview of the chosen map, 12 px in from the map's
 
 ## States
 
-Empty (no map), ready, and not ready (a row lacks a home). Each time the screen opens, every choice of Forces and Game Options is back at the reference's default, except the game size, which lasts while the client is open, and the starting month, which is random. The nickname is the saved one. Cancelling a load and coming back from it keep the choices.
+Empty (no map), ready, and not ready (a row lacks a home). The result state is a mode of any of these over a finished match. Each time the screen opens, every choice of Forces and Game Options is back at the reference's default, except the game size, which lasts while the client is open, and the starting month, which is random. The nickname is the saved one. Cancelling a load and coming back from it keep the choices.
 
 ## Invariants
 
@@ -90,6 +94,8 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 ### Not Built Yet
 
+- **The result state is the simple one.** The seat rows (place, name, status, commander and cost) and "Model cost this match" come with the full results screen of G4.3.
+- **The heading is plain text,** so a winner's flag shows in the result line and not in the header.
 - **Game Options is smaller than the reference's.** AI-only battles, Beat limit and Sight cues are disabled until the tactical battles and the sight lines of G3.8 exist.
 - **The preview does not follow the starting month,** because it draws no weather yet.
 
@@ -101,4 +107,4 @@ None.
 
 ## Code Entry Points
 
-`LobbyModel`, `LobbyCommanders`, `CommanderPopover`, `LobbyOptions`, `LobbyOptionTexts` and `ForcesSection` in `AgentWars.Presentation/Lobby`, `LobbyForces` and `GameOptionsPopover` in `AgentWars.Godot/Chrome`, `MatchOpening` in `AgentWars.Host/Runner`, `LobbyScreen` in `AgentWars.Godot/Chrome`, `RecordingPicker` in `AgentWars.Godot/Replay`, `LocalMatch` in `AgentWars.Host/Runner`.
+`LobbyModel`, `LobbyCommanders`, `CommanderPopover`, `LobbyOptions`, `LobbyOptionTexts` and `ForcesSection` in `AgentWars.Presentation/Lobby`, `LobbyForces` and `GameOptionsPopover` in `AgentWars.Godot/Chrome`, `MatchOpening` in `AgentWars.Host/Runner`, `LobbyScreen`, `LobbyResult` and `LobbyMapTabs` in `AgentWars.Godot/Chrome`, `MatchResults` in `AgentWars.Presentation/Panels`, `NewGameOverMatch` in `AgentWars.Godot/Play`, `RecordingPicker` in `AgentWars.Godot/Replay`, `LocalMatch` in `AgentWars.Host/Runner`.

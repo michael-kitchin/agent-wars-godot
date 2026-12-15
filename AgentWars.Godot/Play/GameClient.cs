@@ -68,6 +68,15 @@ public sealed partial class GameClient : Node
     /// <summary>The model of the screen at the time of Start, kept for Cancel.</summary>
     private LobbyModel? _chosen;
 
+    /// <summary>Opens and closes the new-game screen over a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the file short and holds the rules of the screen over a running or finished match.</para>
+    /// <para>When to use: When the game menu, the close control or a finished match asks for the screen.</para>
+    /// <para>Expected outcome: Set at creation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private NewGameOverMatch _overMatch = null!;
+
     /// <summary>The running start of a match.</summary>
     private readonly BackgroundLoad<Started> _start = new(started =>
     {
@@ -154,7 +163,8 @@ public sealed partial class GameClient : Node
         _title = new TitleScreen { Name = "Title" };
         _title.Chosen += ChooseTitle;
         _lobby.BackRequested += ShowTitle;
-        _lobby.CloseRequested += CloseNewGameOverMatch;
+        _overMatch = new NewGameOverMatch(_lobby, _lobbyRoot, () => _chosen);
+        _lobby.CloseRequested += () => _overMatch.Close();
         _preview = new LobbyPreview { Name = "Preview", Gate = _gate, Options = () => _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) } };
         _preview.StatusChanged += _lobby.SetPreviewStatus;
         AddChild(_preview);
@@ -406,40 +416,6 @@ public sealed partial class GameClient : Node
         }
     }
 
-    /// <summary>Opens the new-game screen over the running match.</summary>
-    /// <remarks>
-    /// <para>Purpose: New game in the game menu sets up a game while this match goes on.</para>
-    /// <para>When to use: When the match raises its new-game request.</para>
-    /// <para>Expected outcome: The panel shows at the corner, expanded, above the match, with its choices kept.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void OpenNewGameOverMatch()
-    {
-        if (_match is null)
-        {
-            return;
-        }
-
-        _lobby.SetOverMatch(true);
-        _lobby.Reopen(_chosen);
-
-        _lobby.Visible = true;
-        _lobbyRoot.MoveChild(_lobby, -1);
-    }
-
-    /// <summary>Closes the new-game screen and returns to the match.</summary>
-    /// <remarks>
-    /// <para>Purpose: The close button and Escape of the screen over a match.</para>
-    /// <para>When to use: When the screen raises its close request.</para>
-    /// <para>Expected outcome: The screen hides and its choices stay.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void CloseNewGameOverMatch()
-    {
-        _lobby.Visible = false;
-        _lobby.SetOverMatch(false);
-    }
-
     /// <summary>Shows the map preview while the new-game screen shows without a match, and frees it otherwise.</summary>
     /// <remarks>
     /// <para>Purpose: Two terrains need too much memory, so the preview exists only behind the bare new-game screen.</para>
@@ -553,7 +529,8 @@ public sealed partial class GameClient : Node
             NewGameIsOpen = () => _lobby.Visible && _lobby.OverMatch,
         };
         played.LeaveChosen += ReturnToLobby;
-        played.NewGameRequested += OpenNewGameOverMatch;
+        played.NewGameRequested += () => _overMatch.Open(_match is not null);
+        played.ResultReady += result => _overMatch.ShowResult(_match is not null, result);
         _match = played;
         AddChild(played);
         if (_options.Measure is string file)
@@ -567,7 +544,7 @@ public sealed partial class GameClient : Node
 
     /// <summary>Ends the match and returns to the new-game screen.</summary>
     /// <remarks>
-    /// <para>Purpose: Leave of the knocked-out dialog and New game of the match-over dialog free the match, its map and its interface, and show the screen with its choices kept.</para>
+    /// <para>Purpose: Leave of the knocked-out dialog frees the match, its map and its interface, and shows the screen with its choices kept.</para>
     /// <para>When to use: When one of those buttons is pressed.</para>
     /// <para>Expected outcome: The terrain, the interface and the match are freed, and the new-game screen shows.</para>
     /// <para>Exceptions: None.</para>

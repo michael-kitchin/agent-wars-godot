@@ -48,7 +48,7 @@ The text of a refused order is the reason that the core's rules or the host gave
 
 ### Dialogs
 
-The knocked-out dialog and the match-over dialog ([modes-and-transitions.md](modes-and-transitions.md)) have the reference's modal measures, which [../ui-style-guide.md](../ui-style-guide.md) lists under Dialogs.
+The knocked-out dialog ([modes-and-transitions.md](modes-and-transitions.md)) has the reference's modal measures, which [../ui-style-guide.md](../ui-style-guide.md) lists under Dialogs.
 
 ## Inputs and Responses
 
@@ -98,8 +98,7 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 
 - **After an error ends the match,** the client opens a dialog, "The match stopped", with the text "An error ended this match, and it cannot go on." and one button, "New game", which returns to the new-game screen. The reference has no such dialog, and the game menu that would offer the way back is not built.
 - **The knocked-out dialog says "Leave"** where the reference says "End game", by the user's decision, because the match may go on for others.
-- **The match-over dialog is a dialog of its own.** The reference opens its new-game panel with a Result section. G4.6 makes this a simple results screen, and G4.3 the full one ([../ux-specification.md](../ux-specification.md), Match Over).
-- **How these were checked.** The toast and the two dialogs were compared with the reference's style sheets, and not side by side with the running Electron game.
+- **How these were checked.** The toast and the knocked-out dialog were compared with the reference's style sheets, and not side by side with the running Electron game.
 - **Chimes.** `ReadyChime` in `AgentWars.Presentation` decides, `ChimePlayer` plays at the saved volume. A player who takes Ready back hears nothing when Ready is usable again. An agent cannot hear them, so the sound itself was never judged by ear.
 - **Banners and the chimes are new.** Banners are for several humans, and the user chose the chimes.
 - **Informational toasts.** A turn's summary shows on the toast after its playback ends, with a steel border, and is filed once for each turn. It is built from the viewing seat's own report, so it has the lines that report holds ([reports-tab.md](reports-tab.md), Known Deviations). A turn that changed nothing shows nothing. A knockout notice and a summary share one toast.

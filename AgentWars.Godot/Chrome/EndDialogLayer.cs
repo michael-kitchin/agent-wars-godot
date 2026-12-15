@@ -6,7 +6,7 @@ using Godot;
 
 namespace AgentWars.Godot.Chrome;
 
-/// <summary>Holds the knocked-out and match-over dialogs and opens the right one.</summary>
+/// <summary>Holds the knocked-out and stopped dialogs and opens the right one.</summary>
 /// <remarks>
 /// <para>Purpose: A seat that is out is told after the turn's playback, and a finished match is announced. A match that ends in the same turn shows only its own dialog, and each dialog opens once.</para>
 /// <para>When to use: The match chrome owns one. The client calls <see cref="Show"/> after each view is shown for good.</para>
@@ -18,9 +18,6 @@ internal sealed partial class EndDialogLayer : Control
     /// <summary>The dialog for a seat that is out.</summary>
     private readonly KnockedOutDialog _knockedOut = new() { Name = "KnockedOut" };
 
-    /// <summary>The dialog for the end of the match.</summary>
-    private readonly MatchOverDialog _matchOver = new() { Name = "MatchOver" };
-
     /// <summary>The dialog of a match that ended in an error.</summary>
     private readonly MatchStoppedDialog _stopped = new() { Name = "MatchStopped" };
 
@@ -29,12 +26,12 @@ internal sealed partial class EndDialogLayer : Control
 
     /// <summary>Whether any end dialog is open.</summary>
     /// <remarks>
-    /// <para>Purpose: The chat panel hides while the knocked-out, match-over or stopped dialog shows.</para>
+    /// <para>Purpose: The chat panel hides while the knocked-out or stopped dialog shows.</para>
     /// <para>When to use: Read each frame.</para>
     /// <para>Expected outcome: True while one of them is visible.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool IsOpen => _knockedOut.Visible || _matchOver.Visible || _stopped.Visible;
+    public bool IsOpen => _knockedOut.Visible || _stopped.Visible;
 
     /// <summary>Raised by Watch the rest.</summary>
     /// <remarks>
@@ -79,11 +76,9 @@ internal sealed partial class EndDialogLayer : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_knockedOut);
-        AddChild(_matchOver);
         AddChild(_stopped);
         _knockedOut.WatchRequested += () => WatchRequested?.Invoke();
         _knockedOut.LeaveRequested += () => LeaveRequested?.Invoke();
-        _matchOver.NewGameRequested += () => LeaveRequested?.Invoke();
         _stopped.LeaveRequested += () => LeaveRequested?.Invoke();
     }
 
@@ -91,7 +86,7 @@ internal sealed partial class EndDialogLayer : Control
     /// <remarks>
     /// <para>Purpose: Decides with <see cref="EndDialogs.Which"/> and words the dialog with the map's side names.</para>
     /// <para>When to use: After a view has been shown for good.</para>
-    /// <para>Expected outcome: A dialog opens the first time a view calls for it, and the result is true that time only.</para>
+    /// <para>Expected outcome: A dialog opens the first time a view calls for it, and the result is true that time only. A finished match opens no dialog, because the new-game screen shows its result, but it still counts as shown once.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The match's map.</param>
@@ -109,7 +104,6 @@ internal sealed partial class EndDialogLayer : Control
         if (which == EndDialog.MatchOver)
         {
             _knockedOut.Close();
-            _matchOver.Show(EndDialogs.MatchOver(map, view, viewer));
         }
         else if (viewer is { } seat)
         {

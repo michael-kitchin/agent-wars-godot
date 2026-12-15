@@ -4,6 +4,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Godot.Replay;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
 using Godot;
@@ -226,6 +227,43 @@ internal sealed partial class LobbyScreen : Control
         _backdrop.MouseFilter = OverMatch || !_previewDrawn ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
     }
 
+    /// <summary>The words of the Result section, while a finished match shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: A result turns the screen into the match's result screen: the heading as the message, no close control, RESULT above MAP and New game on the button.</para>
+    /// <para>When to use: Read by <see cref="Render"/>.</para>
+    /// <para>Expected outcome: Null except over a finished match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private MatchResultText? _result;
+
+    /// <summary>The words of the start button.</summary>
+    /// <remarks>
+    /// <para>Purpose: A finished match is replaced by the next one, so the button reads New game.</para>
+    /// <para>When to use: By <see cref="Render"/>.</para>
+    /// <para>Expected outcome: Start game, or New game on the result screen.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private string StartText => _result is null ? "Start game" : "New game";
+
+    /// <summary>Shows the screen as the result of a finished match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The screen the player chose from stays as it is, with the choices kept, and gains the Result section. The body scrolls to the top so the result shows.</para>
+    /// <para>When to use: When a match ends, with the screen open over it or just opened.</para>
+    /// <para>Expected outcome: The screen renders again with the result, or without one for null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="result">The words of the result, or null to clear it.</param>
+    public void ShowResult(MatchResultText? result)
+    {
+        _result = result;
+        _collapsed = false;
+        Render();
+        if (_scroll is not null)
+        {
+            _scroll.ScrollVertical = 0;
+        }
+    }
+
     /// <summary>Switches between the full screen and the panel over a match.</summary>
     /// <remarks>
     /// <para>Purpose: The reference opens the same panel over the match that goes on underneath.</para>
@@ -237,6 +275,7 @@ internal sealed partial class LobbyScreen : Control
     public void SetOverMatch(bool over)
     {
         OverMatch = over;
+        _result = null;
         _previewName.Visible = !over && _previewName.Text.Length > 0;
         ApplyGround();
         _bar.Visible = !over;
@@ -255,7 +294,7 @@ internal sealed partial class LobbyScreen : Control
     /// <param name="event">The input event.</param>
     public override void _Input(InputEvent @event)
     {
-        if (OverMatch && Visible && @event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+        if (OverMatch && _result is null && Visible && @event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
         {
             CloseRequested?.Invoke();
             GetViewport().SetInputAsHandled();
@@ -459,18 +498,18 @@ internal sealed partial class LobbyScreen : Control
         Button? foldedStart = null;
         if (_collapsed && _model is { Map: not null } folded)
         {
-            foldedStart = Action("Start game", folded.CanStart, () => StartRequested?.Invoke(folded));
+            foldedStart = Action(StartText, folded.CanStart, () => StartRequested?.Invoke(folded));
             foldedStart.SetTip(folded.StartBlockedReason ?? ControlTips.Text(ControlTipKind.StartGame));
             foldedStart.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             foldedStart.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         }
 
-        _content.AddChild(Header(_model is null ? "Looking for maps." : _model.Map is null ? LobbyModel.NoMapsText : _model.CaptionFor(OverMatch), _model?.Map is not null, _collapsed, () =>
+        _content.AddChild(Header(_result?.Heading ?? (_model is null ? "Looking for maps." : _model.Map is null ? LobbyModel.NoMapsText : _model.CaptionFor(OverMatch)), _model?.Map is not null, _collapsed, () =>
         {
             _collapsed = !_collapsed;
             _panel.StartSlide();
             Render();
-        }, foldedStart, OverMatch ? () => CloseRequested?.Invoke() : null));
+        }, foldedStart, OverMatch && _result is null ? () => CloseRequested?.Invoke() : null));
         if (_model?.Map is null || _collapsed)
         {
             return;
@@ -482,8 +521,13 @@ internal sealed partial class LobbyScreen : Control
         _scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, Name = "Body" };
         _scroll.AddChild(scrolled);
         KeepScroll(_scroll, scrolled, scrolledTo);
+        if (_result is not null)
+        {
+            scrolled.AddChild(LobbyResult.Build(_result));
+        }
+
         var body = Section("MAP");
-        AddTabs(body, _model);
+        _regionId = LobbyMapTabs.Add(body, _model, _regionId, Use);
         scrolled.AddChild(Padded(body));
         scrolled.AddChild(Rule());
         var sides = Section("SIDES");
@@ -511,73 +555,6 @@ internal sealed partial class LobbyScreen : Control
         scrolled.AddChild(Padded(LobbyForces.Build(_model, options => Use(_model.WithOptions(options)), _options.Toggle)));
         _content.AddChild(_scroll);
         _content.AddChild(Rule());
-        var footer = new VBoxContainer();
-        Button start = Action("Start game", _model.CanStart, () => StartRequested?.Invoke(_model));
-        start.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        start.CustomMinimumSize = new Vector2(0f, 42f);
-        start.SetTip(_model.StartBlockedReason ?? ControlTips.Text(ControlTipKind.StartGame));
-        start.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        footer.AddChild(start);
-        _content.AddChild(Padded(footer));
-    }
-
-    /// <summary>Adds the Global and Regional tabs, and the region choice.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference chooses the global map or a region on two tabs. Global is the global map, and Regional lists every other map.</para>
-    /// <para>When to use: By <see cref="Render"/>.</para>
-    /// <para>Expected outcome: The tabs, with the chosen one in the on color and a line under it, and under Regional the Region dropdown.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="body">The Map section.</param>
-    /// <param name="model">The model.</param>
-    private void AddTabs(VBoxContainer body, LobbyModel model)
-    {
-        bool global = string.Equals(model.Map!.Id, MapCatalog.GlobalId, StringComparison.Ordinal);
-        MapSummary[] regions = [.. model.Maps.Where(map => !string.Equals(map.Id, MapCatalog.GlobalId, StringComparison.Ordinal))];
-        if (!global)
-        {
-            _regionId = model.Map.Id;
-        }
-
-        var tabs = new HBoxContainer();
-        tabs.AddThemeConstantOverride("separation", 0);
-        MapSummary? globalMap = model.Maps.FirstOrDefault(map => string.Equals(map.Id, MapCatalog.GlobalId, StringComparison.Ordinal));
-        Button globalTab = Tab("Global", global, globalMap is not null, () => Use(model.ChooseMap(MapCatalog.GlobalId)));
-        globalTab.SetTip(ControlTipKind.GlobalTab);
-        tabs.AddChild(globalTab);
-        string? target = regions.FirstOrDefault(map => string.Equals(map.Id, _regionId, StringComparison.Ordinal))?.Id ?? regions.FirstOrDefault()?.Id;
-        Button regionalTab = Tab("Regional", !global, target is not null, () => Use(model.ChooseMap(target!)));
-        regionalTab.SetTip(ControlTipKind.RegionalTab);
-        tabs.AddChild(regionalTab);
-        body.AddChild(tabs);
-        body.AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Border) });
-        body.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 12f) });
-        if (global)
-        {
-            return;
-        }
-
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 12);
-        row.AddChild(new Label { Text = "Region", CustomMinimumSize = new Vector2(60f, 0f) });
-        var picker = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        for (int index = 0; index < regions.Length; index++)
-        {
-            picker.AddItem(regions[index].DisplayName, index);
-            if (string.Equals(regions[index].Id, model.Map.Id, StringComparison.Ordinal))
-            {
-                picker.Selected = index;
-            }
-        }
-
-        picker.ItemSelected += index => Use(model.ChooseMap(regions[(int)index].Id));
-        picker.SetTip(ControlTipKind.RegionSelect);
-        row.AddChild(picker);
-        Button randomRegion = Action("\u21bb", true, () => Use(model.RandomRegion(count => System.Security.Cryptography.RandomNumberGenerator.GetInt32(count))));
-        randomRegion.CustomMinimumSize = new Vector2(30f, 30f);
-        randomRegion.SetTip(ControlTipKind.RandomizeRegion);
-        randomRegion.Name = "RandomRegion";
-        row.AddChild(randomRegion);
-        body.AddChild(row);
+        _content.AddChild(Footer(_model, StartText, () => StartRequested?.Invoke(_model)));
     }
 }

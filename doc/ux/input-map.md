@@ -56,13 +56,13 @@ One thing closes per press:
 1. A question, when one is open, which it cancels.
 2. The game menu, when it is open.
 3. Settings, when it is open.
-4. The new-game panel when it floats over a match, which returns to the match.
+4. The new-game panel when it floats over a match, which returns to the match. The panel in its result state is not closed: it needs New game.
 5. The stack callout, including one that is scheduled but not open yet.
 6. Nothing else.
 
 In a replay of a recording, Escape leaves it when nothing above is open. The replay's other keys, P among them, are in [replay-panel.md](replay-panel.md).
 
-Escape never closes the new-game screen unless it floats over a match, and never closes the knocked-out dialog or the match-over dialog, which need an explicit choice. It also leaves an aim, a selection and a loading screen alone. Right-click clears an aim and a selection, and the loading screen has a Cancel button.
+Escape never closes the new-game screen unless it floats over a match, and never closes the knocked-out dialog or the result screen, which need an explicit choice. It also leaves an aim, a selection and a loading screen alone. Right-click clears an aim and a selection, and the loading screen has a Cancel button.
 
 ## States
 
