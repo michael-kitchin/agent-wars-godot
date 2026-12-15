@@ -28,6 +28,21 @@ public sealed class MapLookBandsTests
         Assert.False(MapLookBands.AmbientOcclusionOn(edge + 1.0, 400.0));
     }
 
+    /// <summary>The materials are on up to 60 percent of the largest distance and off beyond.</summary>
+    /// <remarks>
+    /// <para>Purpose: The widest views average the pattern to its mean anyway.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: On at the edge and nearer, off beyond.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheMaterialsBandHasEnds()
+    {
+        Assert.True(MapLookBands.MaterialsOn(10.0, 400.0));
+        Assert.True(MapLookBands.MaterialsOn(400.0 * MapLookBands.MaterialsUntil, 400.0));
+        Assert.False(MapLookBands.MaterialsOn((400.0 * MapLookBands.MaterialsUntil) + 1.0, 400.0));
+    }
+
     /// <summary>The fade-out lies beyond the farthest ground of every view in the band.</summary>
     /// <remarks>
     /// <para>Purpose: A fade inside the picture would hide the occlusion in the far part of the view.</para>

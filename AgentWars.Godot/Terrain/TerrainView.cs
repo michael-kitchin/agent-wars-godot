@@ -197,6 +197,19 @@ public sealed partial class TerrainView : Node3D
     /// <param name="unitsPerPixel">World units per pixel at the camera's target.</param>
     public void SetPixelWorld(double unitsPerPixel) => SetShared("pixel_world", (float)unitsPerPixel);
 
+    /// <summary>Whether <c>effects-off=materials</c> leaves the materials on.</summary>
+    private bool _materialsAllowed = true;
+
+    /// <summary>Switches the ground's materials on or off for the camera's distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: At the widest views the pattern averages to its mean anyway, so it is left out and its noise reads are saved. <c>effects-off=materials</c> keeps it off everywhere.</para>
+    /// <para>When to use: When the answer of <see cref="MapLookBands.MaterialsOn"/> changes.</para>
+    /// <para>Expected outcome: The shader draws the patterns or the flat colors.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="on">Whether the band allows the materials.</param>
+    public void SetMaterialsOn(bool on) => _material?.SetShaderParameter("materials_on", on && _materialsAllowed ? 1f : 0f);
+
     /// <summary>Gives the shader the ground's noise and the materials' numbers.</summary>
     /// <remarks>
     /// <para>Purpose: The cell texture's alpha holds a material code, and the shader reads the pattern, strength and tile lengths for it from arrays. On a map that wraps each tile length is rounded so that the world's width holds a whole number of them. <c>effects-off=materials</c> sets <c>materials_on</c> to 0.</para>
@@ -210,7 +223,8 @@ public sealed partial class TerrainView : Node3D
         var image = Image.CreateFromData(GroundDetail.Size, GroundDetail.Size, false, Image.Format.L8, GroundDetail.NoiseTexture());
         image.GenerateMipmaps();
         _material!.SetShaderParameter("ground_detail", ImageTexture.CreateFromImage(image));
-        _material.SetShaderParameter("materials_on", LookSwitches.IsOn(LookEffect.Materials) ? 1f : 0f);
+        _materialsAllowed = LookSwitches.IsOn(LookEffect.Materials);
+        SetMaterialsOn(_materialsAllowed);
         var parameters = new Vector4[9];
         var strengths = new float[9];
         for (int index = 0; index < TerrainMaterials.All.Length; index++)

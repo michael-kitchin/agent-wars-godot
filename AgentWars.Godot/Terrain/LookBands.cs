@@ -63,6 +63,13 @@ internal sealed class LookBands
             terrain.SetGlintStrength(strength);
         }
 
+        bool materials = MapLookBands.MaterialsOn(distance, maxDistance);
+        if (materials != _materials)
+        {
+            _materials = materials;
+            terrain.SetMaterialsOn(materials);
+        }
+
         double haze = LookSwitches.IsOn(LookEffect.Haze) ? MapHaze.Strength(distance, maxDistance) : 0.0;
         if (Math.Abs(haze - _haze) > 0.002 || Math.Abs(distance - _hazePose) > distance * 0.002)
         {
@@ -78,6 +85,9 @@ internal sealed class LookBands
             terrain.SetWaveStrength(waves);
         }
     }
+
+    /// <summary>Whether the materials were on when last set.</summary>
+    private bool _materials = true;
 
     /// <summary>The haze's strength and the pose distance when they were last set.</summary>
     private double _haze = -1.0;

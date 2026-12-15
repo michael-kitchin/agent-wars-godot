@@ -524,6 +524,21 @@ An earlier version of the names had a 99th percentile of 24 to 27 ms at the glob
 
 The first picture of the global map took 15.2 s with the names on and 15.1 s with them off, and its working set was 1,779 and 1,757 MB. Western Europe took 8.3 and 7.9 s and 881 and 847 MB. So the names cost under 0.5 s and 35 MB, below the limits of 1 s and 300 MB.
 
+**The G7.1 look.** On December 15, 2026 `measure=` timed the same two matches (global with six sides, Western Europe with two, seed 1, observing) with the milestone's effects off and on, three runs each, and `python -m tools.measure_busy_map` timed them with the model server and saves. The first column is the build before the milestone's effects (`effects-off=` naming all nine), the second the finished look, and the third the finished look with the ground materials left out beyond 60 percent of the map's largest camera distance (`MapLookBands.MaterialsOn`). Each value is the median 99th percentile of three runs, with the average in brackets:
+
+| Map | View | No effects | Finished look | Materials band (global only) |
+|---|---|---|---|---|
+| Global | Wide | 19.6 ms (15.1) | 21.5 ms (16.1) | 20.8 ms (15.9) |
+| Global | Middle | 62.0 ms (15.3) | 71.5 ms (16.7) | 56.0 ms (16.4) |
+| Global | Close | 13.1 ms (10.8) | 46.6 ms (12.6) | 48.1 ms (12.7) |
+| Global | Closest | 12.0 ms (7.2) | 13.0 ms (9.4) | 14.7 ms (9.6) |
+| Western Europe | Wide | 16.0 ms (11.0) | 15.2 ms (12.2) | |
+| Western Europe | Middle | 24.5 ms (13.4) | 25.5 ms (16.0) | |
+| Western Europe | Close | 12.5 ms (10.0) | 14.4 ms (11.9) | |
+| Western Europe | Closest | 17.4 ms (11.7) | 24.0 ms (14.8) | |
+
+The effects add about 1 to 2 ms to the average of every view, and the busy-map check (model calls and saves running) passes. The 99th percentiles are not reliable in this run: the three runs of a view differ by up to 80 ms (global middle was 38 to 122 ms with no effects at all, which no effect of this milestone can explain), because the machine ran other programs and the graphics card is a GTX 1060. The averages are the better evidence: the wide views of both maps stay under 17 ms on average, and the global wide view's 99th percentile of 20 to 22 ms was already 19.6 ms before the milestone's effects. The materials band saved little (about 0.2 ms of the average at the global wide view), and stays because it costs nothing in looks. The effects at the wide views are limited by their bands already: ambient occlusion and the wave and shadow work are on only at the near views. A user's machine with a newer card should have room to spare, but this one passes the 16.7 ms target on average and not at the 99th percentile on the global map's wide and middle views.
+
 **A recording that plays.** On December 14, 2026 `measure=` with `recording=` timed the global map while a recorded match played by itself with the animation of each turn, three runs for each recording, on the same machine and window. The fog-on recording started on turn 10, where the animations into turns 11 and 12 hold 62 and 104 sight lines, and the fog-off one on turn 1. The table gives the lowest and the highest value of the three runs.
 
 | Recording | View | Frames | Average | 99th percentile | Worst frame |

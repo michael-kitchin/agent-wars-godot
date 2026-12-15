@@ -4,7 +4,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The camera distances at which the map's lighting effects are on, and their numbers.</summary>
 /// <remarks>
-/// <para>Purpose: Each effect is measured and, where a view goes over the frame budget, limited to the views where it passes. The band of each effect and its settings are decided here, with no Godot type, so they can be tested. This holds screen-space ambient occlusion.</para>
+/// <para>Purpose: Each effect is measured and, where a view goes over the frame budget, limited to the views where it passes. The band of each effect and its settings are decided here, with no Godot type, so they can be tested. This holds screen-space ambient occlusion and the ground's materials.</para>
 /// <para>When to use: By the client's look bands each frame, and by the lighting once.</para>
 /// <para>Expected outcome: The numbers and the answers below.</para>
 /// <para>Exceptions: None.</para>
@@ -37,6 +37,27 @@ public static class MapLookBands
 
     /// <summary>The sharpness of the occlusion.</summary>
     public const double AmbientOcclusionSharpness = 0.98;
+
+    /// <summary>The share of the map's largest camera distance up to which the ground's materials are drawn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The materials' patterns are a few feature sizes of 1 to 6 units, so at the widest views the texture's mipmaps average each pattern to its mean anyway. Leaving the pattern out there costs nothing in looks and saves its noise reads on every pixel of a view that has no frame time to spare.</para>
+    /// <para>When to use: By <see cref="MaterialsOn"/>.</para>
+    /// <para>Expected outcome: 0.6.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const double MaterialsUntil = 0.6;
+
+    /// <summary>Tells whether the ground's materials are drawn at a camera distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: On up to <see cref="MaterialsUntil"/> times the map's largest distance.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: True at or nearer than the edge of the band, false beyond it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="distance">The camera's distance.</param>
+    /// <param name="maxDistance">The map's largest camera distance.</param>
+    public static bool MaterialsOn(double distance, double maxDistance) =>
+        distance <= (maxDistance * MaterialsUntil) + 1e-9;
 
     /// <summary>Tells whether ambient occlusion is on at a camera distance.</summary>
     /// <remarks>

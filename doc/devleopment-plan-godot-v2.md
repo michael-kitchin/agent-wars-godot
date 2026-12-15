@@ -815,7 +815,7 @@ Playtesters used tactical battles in the reference build (confirmed December 12,
 
 | Milestone | Scope |
 |---|---|
-| G7.1 Terrain, lighting and camera | Materials, water, lighting, camera feel, national and state borders, fog styling, and the terrain hints for each terrain class |
+| G7.1 Terrain, lighting and camera | Materials, water, lighting, camera feel, fog styling, and the terrain hints for each terrain class. **Built** on December 15, 2026: the camera glides, hints for every class and blocks on a match's urban cells, ground materials with a rebalanced palette, a shallow band, glint and waves on the sea, softer shadows with ambient occlusion at the close views, and a faint distance haze, with the slow frames of a turn change only partly fixed (see the notes below). National and state borders were built in the short visual pass (G7.4). The user's one review round for G7.1 follows |
 | G7.2 Units and feedback | Final coin tokens with raised unit symbols, stacks, selection, routes, combat and destruction markers, the battle view |
 | G7.3 Playtester comparison | The same players, the same match, both builds |
 | G7.4 Short visual pass | Built before the preview, and required for it: a first version of the light, water and unit tokens (a visible, shaded edge that makes each token a solid piece, and a short stem from the token down to its hex), and place and city names, coastlines, national and state borders, roads and railways on the map. **Built** on December 14, 2026, with its one review round by the user. What differs from the reference, and why, is in [ux/map-surface.md](ux/map-surface.md), and the frame times are in [architecture-v1.md](architecture-v1.md), Measured Frame Times. G7.1 and G7.2 finish the rest after the preview |
