@@ -34,7 +34,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// <param name="Seat">The seat.</param>
     /// <param name="Led">The commander that leads it.</param>
     /// <param name="Decision">What the policy decided.</param>
-    private sealed record Waiting(SeatId Seat, ModelSeat Led, ConsultDecision Decision);
+    private sealed record Waiting(SeatId Seat, ModelSeat Led, ConsultDecision Decision, int Attempt, CancellationToken Token);
 
     /// <summary>The round of talks of the turn.</summary>
     /// <remarks>
@@ -44,6 +44,10 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly TalkRounds _rounds = new(match, post, time);
+
+    private readonly SeatAttempts _attempts = new();
+
+    private ImmutableArray<SeatId> _cancelledTalking = [];
 
     /// <summary>The seats that wait for the round of talks to end.</summary>
     /// <remarks>
@@ -86,6 +90,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         _running.RemoveAll(task => task.IsCompleted);
         _stop = stop;
         _waiting = [];
+        _cancelledTalking = [];
         List<Waiting> led = [];
         foreach (Seat seat in seats.Seats.Where(seat => seat.Kind == SeatKind.Ai && match.IsActive(seat.Id)))
         {
@@ -93,7 +98,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
             {
                 _running.Add(ConsultAsync(seat.Id, match.State.TurnNumber, match.ViewFor(seat.Id), stop));
             }
-            else if (Evaluate(seat.Id, model) is { } waiting)
+            else if (Evaluate(seat.Id, model, _attempts.Begin(seat.Id, stop)) is { } waiting)
             {
                 led.Add(waiting);
             }
@@ -103,7 +108,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         ImmutableArray<TalkJob> talks = DiplomacyGates.Mode(snapshot, true) == SideMessageMode.Off
             ? []
             : [.. led.Where(waiting => waiting.Decision.Consult && waiting.Led.Commander.Settings.Messages)
-                .Select(waiting => new TalkJob(waiting.Seat, token => waiting.Led.Commander.TalkAsync(match.Map, snapshot, waiting.Seat, token)))];
+                .Select(waiting => new TalkJob(waiting.Seat, token => TalkUntilCancelledAsync(waiting, snapshot, token)))];
         if (talks.IsEmpty)
         {
             _rounds.Clear();
@@ -132,6 +137,12 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
 
         ImmutableArray<Waiting> waiting = _waiting;
         _waiting = [];
+        foreach (SeatId seat in _cancelledTalking)
+        {
+            _running.Add(PostModelAsync(seat, match.State.TurnNumber, new ModelPlan(null, SeatPlanning.Of(match.State, match.State, seat)), 0));
+        }
+
+        _cancelledTalking = [];
         OpenAll(waiting);
         return true;
     }
@@ -145,18 +156,18 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// </remarks>
     /// <param name="seat">The seat.</param>
     /// <param name="led">The commander that leads it.</param>
-    private Waiting? Evaluate(SeatId seat, ModelSeat led)
+    private Waiting? Evaluate(SeatId seat, ModelSeat led, (int Number, CancellationToken Token) attempt)
     {
         try
         {
-            return new Waiting(seat, led, match.EvaluateConsultation(seat, led));
+            return new Waiting(seat, led, match.EvaluateConsultation(seat, led), attempt.Number, attempt.Token);
         }
 #pragma warning disable CA1031 // One seat's fault must not stop the match for the others, whatever went wrong.
         catch (Exception exception)
 #pragma warning restore CA1031
         {
             GameLog.Error(exception, "The consultation of {0} on turn {1} could not be evaluated", seat, match.State.TurnNumber);
-            _running.Add(PostModelAsync(seat, match.State.TurnNumber, new ModelPlan(null, SeatPlanning.Of(match.State, match.State, seat))));
+            _running.Add(PostModelAsync(seat, match.State.TurnNumber, new ModelPlan(null, SeatPlanning.Of(match.State, match.State, seat)), attempt.Number));
             return null;
         }
     }
@@ -172,7 +183,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     private void OpenAll(ImmutableArray<Waiting> waiting)
     {
         TimeSpan deadline = TimeSpan.FromMilliseconds(Math.Max(1, (CommanderPool.ModelDeadline - _rounds.Elapsed).TotalMilliseconds));
-        _running.AddRange(waiting.Select(seat => ConsultModelAsync(seat, deadline, _stop)));
+        _running.AddRange(waiting.Select(seat => ConsultModelAsync(seat, deadline)));
     }
 
     /// <summary>Waits for every consultation to settle.</summary>
@@ -185,6 +196,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     {
         GameLog.Debug("Waiting for {0} consultations", _running.Count);
         await Task.WhenAll(_running).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        _attempts.ReleaseAll();
     }
 
     /// <summary>Consults one commander and posts its answer.</summary>
@@ -214,22 +226,22 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// <param name="waiting">The seat, its commander and its decision.</param>
     /// <param name="deadline">How long the model has.</param>
     /// <param name="stop">Cancels the consultation.</param>
-    private Task ConsultModelAsync(Waiting waiting, TimeSpan deadline, CancellationToken stop)
+    private Task ConsultModelAsync(Waiting waiting, TimeSpan deadline)
     {
         int turnNumber = match.State.TurnNumber;
         try
         {
             ConsultOpened opened = match.BeginConsultation(waiting.Seat, waiting.Led, waiting.Decision);
             return opened.Workspace is { } workspace
-                ? SettleModelAsync(waiting.Seat, turnNumber, waiting.Led, new ConsultRequest(workspace, opened.Decision), deadline, stop)
-                : PostModelAsync(waiting.Seat, turnNumber, new ModelPlan(null, opened.Planning));
+                ? SettleModelAsync(waiting, turnNumber, new ConsultRequest(workspace, opened.Decision), deadline)
+                : PostModelAsync(waiting.Seat, turnNumber, new ModelPlan(null, opened.Planning), waiting.Attempt);
         }
 #pragma warning disable CA1031 // One seat's fault must not stop the match for the others, whatever went wrong.
         catch (Exception exception)
 #pragma warning restore CA1031
         {
             GameLog.Error(exception, "The consultation of {0} on turn {1} could not be opened", waiting.Seat, turnNumber);
-            return PostModelAsync(waiting.Seat, turnNumber, new ModelPlan(null, SeatPlanning.Of(match.State, match.State, waiting.Seat)));
+            return PostModelAsync(waiting.Seat, turnNumber, new ModelPlan(null, SeatPlanning.Of(match.State, match.State, waiting.Seat)), waiting.Attempt);
         }
     }
 
@@ -246,10 +258,122 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// <param name="deadline">How long the model has.</param>
     /// <param name="stop">Cancels the consultation.</param>
     /// <exception cref="OperationCanceledException">The match ended first, which the session ignores.</exception>
-    private async Task SettleModelAsync(SeatId seat, int turnNumber, ModelSeat led, ConsultRequest request, TimeSpan deadline, CancellationToken stop)
+    private async Task SettleModelAsync(Waiting waiting, int turnNumber, ConsultRequest request, TimeSpan deadline)
     {
-        ModelPlan plan = await CommanderPool.ConsultModelAsync(led.Commander, request, deadline, stop).ConfigureAwait(false);
-        await PostModelAsync(seat, turnNumber, plan).ConfigureAwait(false);
+        ModelPlan plan;
+        try
+        {
+            plan = await CommanderPool.ConsultModelAsync(waiting.Led.Commander, request, deadline, waiting.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!_stop.IsCancellationRequested)
+        {
+            // The seat's own attempt was cancelled. Its stand-in plan was committed when it was cancelled.
+            GameLog.Debug("The consultation of {0} on turn {1} was cancelled", waiting.Seat, turnNumber);
+            request.Workspace.Close();
+            return;
+        }
+
+        await PostModelAsync(waiting.Seat, turnNumber, plan, waiting.Attempt).ConfigureAwait(false);
+    }
+
+    /// <summary>Works out what a consultation event commits.</summary>
+    /// <remarks>
+    /// <para>Purpose: One place decides which answers count: the current attempt's answer, a scripted seat's answer, and the stand-in plan of a seat that was stopped. A late answer of a cancelled attempt gives nothing.</para>
+    /// <para>When to use: On the session loop, for each <see cref="ConsultationSettled"/> and <see cref="CommanderCancelRequested"/>.</para>
+    /// <para>Expected outcome: The settlement to commit, or null when the event changes nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="sessionEvent">The event.</param>
+    public ConsultationSettled? Take(SessionEvent sessionEvent) => sessionEvent switch
+    {
+        ConsultationSettled settled => Accept(settled) ? settled : null,
+        CommanderCancelRequested cancel => Cancel(cancel.Seat),
+        _ => null,
+    };
+
+    /// <summary>Asks the session to stop one seat's consultation.</summary>
+    /// <remarks>
+    /// <para>Purpose: Cancelling changes what the match waits for, so it is posted to the session loop.</para>
+    /// <para>When to use: By <see cref="HostSession.CancelCommanderAsync"/>.</para>
+    /// <para>Expected outcome: The request is queued, or dropped when the session has ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat whose commander stops.</param>
+    public Task CancelAsync(SeatId seat) => post(new CommanderCancelRequested(seat));
+
+    /// <summary>Stops one seat's consultation.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Stop of one commander. The seat's attempt ends and its standing orders run, and no other seat is touched.</para>
+    /// <para>When to use: By <see cref="Take"/>, for a <see cref="CommanderCancelRequested"/>.</para>
+    /// <para>Expected outcome: While the seat's orders run, the stand-in plan to commit at once. While the round of talks is open, null: the seat leaves the wait, its talk ends, and its plan is committed when the round has settled, so the turn cannot resolve before the talks that finished are stored. Null too when the seat has nothing running.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat whose commander stops.</param>
+    private ConsultationSettled? Cancel(SeatId seat)
+    {
+        if (!_attempts.Cancel(seat))
+        {
+            GameLog.Debug("Nothing to cancel for {0}", seat);
+            return null;
+        }
+
+        GameLog.Info("The commander of {0} was stopped", seat);
+        if (_waiting.Any(waiting => waiting.Seat == seat))
+        {
+            _waiting = [.. _waiting.Where(waiting => waiting.Seat != seat)];
+            _cancelledTalking = _cancelledTalking.Add(seat);
+            return null;
+        }
+
+        return new ConsultationSettled(seat, match.State.TurnNumber, CommanderPlan.Empty)
+        {
+            Model = new ModelPlan(null, SeatPlanning.Of(match.State, match.State, seat)),
+        };
+    }
+
+    /// <summary>Tells whether an answer is the seat's current one, and takes it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A cancelled attempt may answer late, and its answer must change nothing: no orders, no memory, no notes.</para>
+    /// <para>When to use: By <see cref="Take"/>, for each <see cref="ConsultationSettled"/>.</para>
+    /// <para>Expected outcome: True for a scripted seat's answer, and for the current attempt of a led seat once. False otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="settled">The answer.</param>
+    private bool Accept(ConsultationSettled settled)
+    {
+        ArgumentNullException.ThrowIfNull(settled);
+        if (settled.Attempt == 0 || _attempts.Settle(settled.Seat, settled.Attempt))
+        {
+            return true;
+        }
+
+        GameLog.Debug("Dropped a late answer of {0} for turn {1}", settled.Seat, settled.TurnNumber);
+        return false;
+    }
+
+    /// <summary>Runs a seat's talk and ends it when the seat is cancelled.</summary>
+    /// <remarks>
+    /// <para>Purpose: The round must not stay open for up to 75 seconds because one seat was stopped, also when the call ignores its token.</para>
+    /// <para>When to use: As the function of the seat's talk job.</para>
+    /// <para>Expected outcome: The talk's result, or a silent result when the seat's attempt was cancelled first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="waiting">The seat's consultation.</param>
+    /// <param name="snapshot">The state the talk reads.</param>
+    /// <param name="round">The round's token.</param>
+    private async Task<TalkResult> TalkUntilCancelledAsync(Waiting waiting, MatchState snapshot, CancellationToken round)
+    {
+        using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(round, waiting.Token);
+        CancellationToken token = linked.Token;
+        Task<TalkResult> talk = Task.Run(() => waiting.Led.Commander.TalkAsync(match.Map, snapshot, waiting.Seat, token), CancellationToken.None);
+        Task cancelled = Task.Delay(Timeout.Infinite, waiting.Token);
+        if (await Task.WhenAny(talk, cancelled).ConfigureAwait(false) == talk)
+        {
+            return await talk.ConfigureAwait(false);
+        }
+
+        await linked.CancelAsync().ConfigureAwait(false);
+        return TalkResult.Silent(TalkSilence.Cancelled);
     }
 
     /// <summary>Posts the plan of a seat that a model leads.</summary>
@@ -262,6 +386,6 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// <param name="seat">The AI seat.</param>
     /// <param name="turnNumber">The turn the plan is for.</param>
     /// <param name="plan">The orders, or none, and the seat's own part of the state.</param>
-    private Task PostModelAsync(SeatId seat, int turnNumber, ModelPlan plan) =>
-        post(new ConsultationSettled(seat, turnNumber, CommanderPlan.Empty) { Model = plan });
+    private Task PostModelAsync(SeatId seat, int turnNumber, ModelPlan plan, int attempt) =>
+        post(new ConsultationSettled(seat, turnNumber, CommanderPlan.Empty) { Model = plan, Attempt = attempt });
 }

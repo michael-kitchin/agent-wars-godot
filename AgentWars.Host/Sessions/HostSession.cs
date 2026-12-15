@@ -390,6 +390,16 @@ public sealed class HostSession
         SendViews();
     }
 
+    /// <summary>Stops one commander's consultation.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Stop of one AI seat's commander. The seat's standing orders run and the others' calls go on.</para>
+    /// <para>When to use: By the host's own code, from any thread.</para>
+    /// <para>Expected outcome: The request is queued and the loop applies it. A seat with nothing running is left alone.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat whose commander stops.</param>
+    internal Task CancelCommanderAsync(SeatId seat) => _consultations.CancelAsync(seat);
+
     /// <summary>Posts an event and logs it if the session has already ended.</summary>
     /// <remarks>
     /// <para>Purpose: Lets clients and consultations report without caring about the end.</para>
@@ -450,9 +460,13 @@ public sealed class HostSession
             case ClientDropped dropped:
                 await DropAsync(dropped.Client).ConfigureAwait(false);
                 break;
-            case ConsultationSettled settled:
-                _seatRequests.CommitPlan(settled, _commitments);
-                SendViews();
+            case ConsultationSettled or CommanderCancelRequested:
+                if (_consultations.Take(sessionEvent) is { } plan)
+                {
+                    _seatRequests.CommitPlan(plan, _commitments);
+                    SendViews();
+                }
+
                 break;
             case TalkRoundSettled talked:
                 if (_consultations.Settle(talked))
