@@ -37,6 +37,15 @@ public sealed record ViewArrived(MatchView View, SeatId? Viewer, bool IsObservin
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool CanChangeOptions { get; init; }
+
+    /// <summary>Every seat's last report, when the view is of every side.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client that watches every side has no seat of its own, so no last report. The host sends each seat's last report instead, so the turn summary can name what every side did.</para>
+    /// <para>When to use: Read it when the view is of every side.</para>
+    /// <para>Expected outcome: One report for each seat that has one, in seat order, only when the observer sees every side. Empty for a player and for an observer who views as one seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<TurnReport> Reports { get; init; } = [];
 }
 
 /// <summary>The match has ended.</summary>
@@ -50,7 +59,17 @@ public sealed record ViewArrived(MatchView View, SeatId? Viewer, bool IsObservin
 /// <param name="Viewer">The seat the view belongs to, or null for every side.</param>
 /// <param name="IsObserving">Whether the view is an observer's.</param>
 /// <param name="Playback">What happened in the last turn, or null.</param>
-public sealed record MatchFinished(MatchView View, SeatId? Viewer, bool IsObserving, TurnPlayback? Playback) : ClientUpdate;
+public sealed record MatchFinished(MatchView View, SeatId? Viewer, bool IsObserving, TurnPlayback? Playback) : ClientUpdate
+{
+    /// <summary>Every seat's last report, when the view is of every side.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client that watches every side has no seat of its own, so no last report. The host sends each seat's last report instead, so the turn summary can name what every side did.</para>
+    /// <para>When to use: Read it when the view is of every side.</para>
+    /// <para>Expected outcome: One report for each seat that has one, in seat order, only when the observer sees every side. Empty for a player and for an observer who views as one seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<TurnReport> Reports { get; init; } = [];
+}
 
 /// <summary>Messages that the client may read.</summary>
 /// <remarks>

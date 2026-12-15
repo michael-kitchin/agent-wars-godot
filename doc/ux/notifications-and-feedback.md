@@ -8,7 +8,7 @@ List the feedback channels, say which exist, and say what each is used for, so a
 
 ## Availability
 
-The map toast, the Reports tab and the stack callout are built. A turn's summary and a knockout notice are informational toasts, and each is also filed in the Reports tab ([reports-tab.md](reports-tab.md)). The replay of a recording uses the map toast for "That turn could not be loaded." ([replay-panel.md](replay-panel.md)). The other channels come later.
+The map toast, the Reports tab and the stack callout are built. A turn's summary (with the sentence about fights the seat did not see, and, for an observer of every side, one summary of the whole map) and a knockout notice are informational toasts, and each is also filed in the Reports tab ([reports-tab.md](reports-tab.md)). The replay of a recording uses the map toast for "That turn could not be loaded." ([replay-panel.md](replay-panel.md)). The other channels come later.
 
 ## Information Displayed
 

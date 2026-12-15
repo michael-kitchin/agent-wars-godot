@@ -93,7 +93,7 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
 
         foreach ((ClientConnection client, SeatId? viewAs) in observers.Watching)
         {
-            client.Send(new MatchEnded(ObserverView(viewAs)) { IsObserver = true, ViewAs = viewAs });
+            client.Send(new MatchEnded(ObserverView(viewAs)) { IsObserver = true, ViewAs = viewAs, Reports = ReportsFor(viewAs) });
         }
     }
 
@@ -120,7 +120,17 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
     /// <param name="viewAs">The side it watches as, or null for every side.</param>
     /// <param name="statuses">The public status of each seat.</param>
     public ObserverViewUpdate ObserverViewFor(ClientConnection client, SeatId? viewAs, ImmutableArray<SeatStatus> statuses) =>
-        new(ObserverView(viewAs), viewAs, statuses) { CanChangeOptions = options.MayChange(claims.SeatOf(client)) };
+        new(ObserverView(viewAs), viewAs, statuses) { CanChangeOptions = options.MayChange(claims.SeatOf(client)), Reports = ReportsFor(viewAs) };
+
+    /// <summary>Lists each seat's last report for an observer of every side.</summary>
+    /// <remarks>
+    /// <para>Purpose: An observer of every side has no seat, so the view carries no last report.</para>
+    /// <para>When to use: When an observer's update or the end of the match is made.</para>
+    /// <para>Expected outcome: The reports in seat order when the observer sees every side, otherwise none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="viewAs">The seat watched as, or null for every side.</param>
+    public ImmutableArray<TurnReport> ReportsFor(SeatId? viewAs) => viewAs is null ? [.. match.State.Seats.Select(seat => seat.LastTurn).OfType<TurnReport>()] : [];
 
     /// <summary>Builds the view that an observer looks at.</summary>
     /// <remarks>

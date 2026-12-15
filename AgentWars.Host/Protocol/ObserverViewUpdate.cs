@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
 
 namespace AgentWars.Host.Protocol;
@@ -24,4 +25,13 @@ public sealed record ObserverViewUpdate(MatchView View, SeatId? ViewAs, Immutabl
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool CanChangeOptions { get; init; }
+
+    /// <summary>Every seat's last report.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client that watches every side has no seat of its own, so no last report. The host sends each seat's last report instead, so the turn summary can name what every side did.</para>
+    /// <para>When to use: Read it when the view is of every side.</para>
+    /// <para>Expected outcome: One report for each seat that has one, in seat order, only when the observer sees every side. Empty for a player and for an observer who views as one seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<TurnReport> Reports { get; init; } = [];
 }

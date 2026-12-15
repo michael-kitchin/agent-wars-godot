@@ -30,7 +30,11 @@ internal sealed class PlaybackRunner
     /// <param name="Seats">The seats' status for this view.</param>
     /// <param name="Viewer">The viewer, or null for every side.</param>
     /// <param name="Playback">What happened in the turn before, or null.</param>
-    internal sealed record PendingView(MapBoard Board, MatchView View, ImmutableArray<SeatStatus> Seats, SeatId? Viewer, TurnPlayback? Playback);
+    internal sealed record PendingView(MapBoard Board, MatchView View, ImmutableArray<SeatStatus> Seats, SeatId? Viewer, TurnPlayback? Playback)
+    {
+        /// <summary>Every seat's last report, when an observer sees every side.</summary>
+        public ImmutableArray<TurnReport> Reports { get; init; } = [];
+    }
 
     /// <summary>The views that wait, oldest first.</summary>
     private readonly Queue<PendingView> _waiting = new();

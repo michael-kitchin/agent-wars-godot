@@ -59,6 +59,7 @@ internal static class TurnPlaybacks
             AirDice = [.. ledger.AirDice.Where((die, index) => AirDieShown(die, index, me, Seen, shownDice))],
             RangedDice = [.. ledger.RangedDice.Where(die => die.Owner == me || SeenBefore(die.Cell))],
             MeleeDice = [.. ledger.MeleeDice.Where(die => die.Owner == me || Seen(die.Cell))],
+            UnseenBattles = UnseenBattles.For(map, ledger, Seen, me),
         };
     }
 

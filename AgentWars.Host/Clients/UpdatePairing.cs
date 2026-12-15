@@ -55,7 +55,7 @@ internal sealed class UpdatePairing
         return message switch
         {
             SeatViewUpdate seat => OnView(new ViewArrived(seat.View, seat.View.Seat, false, seat.Seats, null) { CanChangeOptions = seat.CanChangeOptions }),
-            ObserverViewUpdate observer => OnView(new ViewArrived(observer.View, observer.ViewAs, true, observer.Seats, null) { CanChangeOptions = observer.CanChangeOptions }),
+            ObserverViewUpdate observer => OnView(new ViewArrived(observer.View, observer.ViewAs, true, observer.Seats, null) { CanChangeOptions = observer.CanChangeOptions, Reports = observer.Reports }),
             TurnPlayed played => OnPlayback(played.Playback),
             MatchEnded ended => OnEnd(ended),
             MessagesUpdate messages => new MessagesArrived(messages.IsRestart, messages.Messages),
@@ -125,7 +125,7 @@ internal sealed class UpdatePairing
         TurnPlayback? playback = _playback;
         _playback = null;
         _held = null;
-        return new MatchFinished(ended.FinalView, ended.IsObserver ? ended.ViewAs : ended.FinalView.Seat, ended.IsObserver, playback);
+        return new MatchFinished(ended.FinalView, ended.IsObserver ? ended.ViewAs : ended.FinalView.Seat, ended.IsObserver, playback) { Reports = ended.Reports };
     }
 
     /// <summary>Delivers a view with a playback.</summary>

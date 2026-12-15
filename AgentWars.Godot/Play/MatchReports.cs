@@ -70,7 +70,7 @@ internal sealed class MatchReports
     /// <param name="map">The map.</param>
     /// <param name="view">The view that is shown now.</param>
     /// <param name="viewer">The seat that plays, or null for an observer.</param>
-    public void OnView(GameMap map, MatchView view, SeatId? viewer)
+    public void OnView(GameMap map, MatchView view, SeatId? viewer, TurnPlayback? playback = null, ImmutableArray<TurnReport> reports = default)
     {
         _map = map;
         _atlas ??= FlagAtlas.Load(map);
@@ -79,10 +79,12 @@ internal sealed class MatchReports
         Remember(before);
         Remember(view);
         List<ReportSection> shown = [];
-        if (view.Own.LastTurn is { } report && view.TurnNumber > _reportedTurn && before is not null)
+        TurnReport? report = view.Own.LastTurn;
+        if ((report is not null || !reports.IsDefaultOrEmpty) && view.TurnNumber > _reportedTurn && before is not null)
         {
             _reportedTurn = view.TurnNumber;
-            ReportText? summary = TurnSummary.Build(report, Context(map, view, viewer))?.WithOrigins(unit => _origins.GetValueOrDefault(unit));
+            TurnSummaryContext context = Context(map, view, viewer) with { UnseenBattles = UnknownBattleSentence.Of(playback?.UnseenBattles ?? []) };
+            ReportText? summary = (report is not null ? TurnSummary.Build(report, context) : ObserverTurnSummary.Build(reports, context))?.WithOrigins(unit => _origins.GetValueOrDefault(unit));
             if (summary is not null)
             {
                 _log = _log.File(ReportKind.Turn, ReportLog.Tag(view.TurnNumber - 1), summary);

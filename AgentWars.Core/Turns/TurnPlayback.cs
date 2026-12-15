@@ -13,6 +13,15 @@ namespace AgentWars.Core.Turns;
 /// <param name="TurnNumber">The turn that was resolved. The next planning view has the number after it.</param>
 public sealed record TurnPlayback(int TurnNumber)
 {
+    /// <summary>The continents where fighting happened that this seat did not see.</summary>
+    /// <remarks>
+    /// <para>Purpose: The turn summary tells the player "Unknown battle observed in ..." as Electron does.</para>
+    /// <para>When to use: By the client when it writes the summary of a turn.</para>
+    /// <para>Expected outcome: Sorted continent names and nothing else: never a hex, a side or a count. One empty text stands for a fight on a hex with no continent. Empty for the full playback and when fog of war is off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<string> UnseenBattles { get; init; } = [];
+
     /// <summary>The missile launches.</summary>
     /// <remarks>
     /// <para>Purpose: The first stage.</para>

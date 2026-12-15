@@ -287,11 +287,11 @@ internal sealed partial class PlayedMatch : Node
             {
                 case ViewArrived arrived:
                     _queuedSeats = arrived.Seats;
-                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, arrived.View, arrived.Viewer, arrived.IsObserving), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback));
+                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, arrived.View, arrived.Viewer, arrived.IsObserving), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports });
                     break;
                 case MatchFinished finished:
                     _matchEnded = true;
-                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, finished.View, finished.Viewer, finished.IsObserving), finished.View, _queuedSeats, finished.Viewer, finished.Playback));
+                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, finished.View, finished.Viewer, finished.IsObserving), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports });
                     break;
                 case RequestRefused refused:
                     GameLog.Info("A request was refused: {0}", refused.Detail);
@@ -327,7 +327,7 @@ internal sealed partial class PlayedMatch : Node
         _orders?.SetView(view.View, view.Board, player);
         _tips?.SetView(Start.Loaded.Map, view.View, player);
         _chrome?.Update(Start.Loaded.Map, view.View, view.Board, view.Seats, view.Viewer);
-        _reports?.OnView(Start.Loaded.Map, view.View, player);
+        _reports?.OnView(Start.Loaded.Map, view.View, player, view.Playback, view.Reports);
         _chrome?.ViewShown(view.View.Result is not null);
         _resultShown = view.View.Result is not null;
         var gate = new AutoFrameGate(view.Board.IsObserving, _chrome?.AutoAdvanceTicked == true, view.View.Phase, false, view.View.TurnNumber, _framedTurn);
