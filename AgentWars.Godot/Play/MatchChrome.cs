@@ -524,6 +524,7 @@ internal sealed partial class MatchChrome : Control
         _chimes.Feed(ready);
         TopBarModel bar = TopBarModel.Create(_map, _view, readiness, _viewer, wait, _viewAs);
         _bar.Show(Mercenaries is null ? bar : bar.WithMercenaries(_map, _view, Mercenaries));
+        _settings.ShowMatch(AgentWars.Presentation.Settings.MatchTabModel.Of(_view.Settings));
         _console.ReadyControl.Show(ready);
         if (_input is not null)
         {

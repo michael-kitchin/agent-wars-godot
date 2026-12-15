@@ -1,4 +1,5 @@
 using AgentWars.Godot.Play;
+using AgentWars.Presentation.Settings;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
 using Godot;
@@ -16,6 +17,18 @@ internal sealed partial class SettingsDialog : Control
 {
     /// <summary>The This computer tab's controls, once built.</summary>
     private ThisComputerPage? _page;
+
+    private readonly MatchOptionsPage _matchOptions = new() { Name = "MatchOptions" };
+
+    private VBoxContainer _matchPage = null!;
+
+    private VBoxContainer _computerPage = null!;
+
+    private Button _matchTab = null!;
+
+    private Button _computerTab = null!;
+
+    private bool _hasMatch;
 
     /// <summary>The saved choices that the This computer tab changes.</summary>
     /// <remarks>
@@ -81,30 +94,23 @@ internal sealed partial class SettingsDialog : Control
         content.AddChild(head);
         var tabs = new HBoxContainer();
         tabs.AddThemeConstantOverride("separation", 0);
-        var matchPage = new VBoxContainer { Visible = false };
-        matchPage.AddChild(new Label { Text = "The match's options are not built yet." });
-        var computerPage = new VBoxContainer();
-        var matchTab = TabButton("Match");
-        var computerTab = TabButton("This computer");
-        void Choose(bool match)
-        {
-            matchPage.Visible = match;
-            computerPage.Visible = !match;
-            StyleTab(matchTab, match);
-            StyleTab(computerTab, !match);
-        }
-
-        matchTab.Pressed += () => Choose(true);
-        computerTab.Pressed += () => Choose(false);
-        tabs.AddChild(matchTab);
-        tabs.AddChild(computerTab);
+        _matchPage = new VBoxContainer { Visible = false };
+        _matchPage.AddChild(_matchOptions);
+        _matchOptions.CloseRequested += () => Visible = false;
+        _computerPage = new VBoxContainer();
+        _matchTab = TabButton("Match");
+        _computerTab = TabButton("This computer");
+        _matchTab.Pressed += () => Choose(true);
+        _computerTab.Pressed += () => Choose(false);
+        tabs.AddChild(_matchTab);
+        tabs.AddChild(_computerTab);
         content.AddChild(tabs);
-        content.AddChild(matchPage);
-        content.AddChild(computerPage);
+        content.AddChild(_matchPage);
+        content.AddChild(_computerPage);
         Choose(false);
         _page = new ThisComputerPage(Preferences);
         _page.ReliefChosen += relief => ReliefChosen?.Invoke(relief);
-        computerPage.AddChild(_page);
+        _computerPage.AddChild(_page);
         panel.AddChild(content);
     }
 
@@ -138,7 +144,52 @@ internal sealed partial class SettingsDialog : Control
     /// <para>Expected outcome: The visibility flips.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void Toggle() => Visible = !Visible;
+    /// <summary>Opens the dialog on the tab that fits, or closes it.</summary>
+    /// <remarks>
+    /// <para>Purpose: In a match Settings opens on the Match tab, and without one on This computer.</para>
+    /// <para>When to use: When Settings is pressed.</para>
+    /// <para>Expected outcome: The dialog toggles. An opening picks the tab.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Toggle()
+    {
+        if (!Visible)
+        {
+            Choose(_hasMatch);
+        }
+
+        Visible = !Visible;
+    }
+
+    /// <summary>Shows the options of the match in play on the Match tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tab reads the settings of the latest view.</para>
+    /// <para>When to use: When a view arrives, and null when no match is in play.</para>
+    /// <para>Expected outcome: The tab follows the settings and is rebuilt only when they change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The model, or null.</param>
+    public void ShowMatch(MatchTabModel? model)
+    {
+        _hasMatch = model is not null;
+        _matchOptions.Show(model);
+    }
+
+    /// <summary>Chooses the tab that shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Both the tab buttons and the opening use it.</para>
+    /// <para>When to use: On a press of a tab and on opening.</para>
+    /// <para>Expected outcome: One page shows and its tab is marked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="match">True for the Match tab.</param>
+    private void Choose(bool match)
+    {
+        _matchPage.Visible = match;
+        _computerPage.Visible = !match;
+        StyleTab(_matchTab, match);
+        StyleTab(_computerTab, !match);
+    }
 
     /// <summary>Closes the dialog on Escape.</summary>
     /// <remarks>

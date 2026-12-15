@@ -223,7 +223,7 @@ With no match in play, only This computer can be used. The options of a match th
 
 The key and model of an AI commander are in that commander's own settings, as in the reference, and not in this dialog. Board 13 shows four other tabs, and this section wins over it.
 
-**Built so far:** the dialog with both tabs, and on This computer the rows of board 13 except tilt and hex codes: Rotation, Rotation speed, the two chimes and Volume, Window and Relief exaggeration ([ux/settings.md](ux/settings.md)). Each control saves when it changes. The Match tab holds one sentence that says that its options are not built, so for now the dialog opens on This computer at first and then on the tab last chosen. The match's options come with the console and panels work (G4.2).
+**Built so far:** the dialog with both tabs, and on This computer the rows of board 13 except tilt and hex codes: Rotation, Rotation speed, the two chimes and Volume, Window and Relief exaggeration ([ux/settings.md](ux/settings.md)). Each control saves when it changes. The Match tab shows the options of the match in play, locked: Game size, Starting month, the victory rule and turn limit, the four bonuses and Fog of war, with AI-only battles, Beat limit and Sight cues as unavailable, under the line "These are the settings in force.", and a Close button. The dialog opens on Match in a match, and on This computer without one. The tab cannot change an option yet, and the message and agreement options are not on it yet.
 
 ### Build Tab
 

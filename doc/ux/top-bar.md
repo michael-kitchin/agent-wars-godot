@@ -32,7 +32,7 @@ Below a 1,360 px window the readouts lose their captions. A name is at most 220 
 ## Inputs and Responses
 
 - Choosing a side in View as asks the host to change the observer's view. The board changes when the host's view arrives.
-- Settings opens the dialog. A second click closes it.
+- Settings opens the dialog on the Match tab, which shows the options of the match in force. A second click closes it.
 - A chip takes no click. The player's own chip, and each AI chip while observing, shows a tip with that side's units by type, cheapest first, and a bold total. Another side's chip shows a player no counts, not even of the units in sight.
 
 ## States
@@ -68,7 +68,7 @@ Every human seat has a chip with its own status. The first chip is always this s
 - **Settings has a second tab.** The reference's dialog holds only the match's options. The This computer tab is the user's decision.
 - **The chip tip has no unit tokens.** The reference draws a small token before each count. Here the lines are plain, with the word Total in bold.
 - **The game menu button** is missing on the new-game bar.
-- **With the console and panels work (G4.2):** Load game, the Match tab of Settings and Help.
+- **With the console and panels work (G4.2):** Load game and Help. The Match tab of Settings shows the options in force, and cannot change them yet ([settings.md](settings.md)).
 - **With the multiplayer milestone (G6):** the statuses of seats that people left, and the turn-timer pill.
 
 ## Open Questions
