@@ -244,4 +244,49 @@ public sealed class ConsultWatcherTests
 
         Assert.Equal([0.07], watcher.Costs.ToArray());
     }
+
+    /// <summary>A talk that failed is noted with a fixed sentence.</summary>
+    /// <remarks>
+    /// <para>Purpose: A paid call that came to nothing shows in the log, without the text of any reply.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: An error line that names no key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AFailedTalkWritesAnErrorLine()
+    {
+        (GameMap map, MatchState start) = AiStates.Start(ExportedAi.Match("europe"));
+        SeatId seat = start.Seats[0].Id;
+        var watcher = new RecordingConsultWatcher();
+        var calls = new ScriptedModelCalls(new ModelFacts(RequestProfile.Baseline, false, false), (_, _) => ChatResult.Failure($"API error: the key {Key} was refused", 401));
+        var commander = new ModelCommander(calls, Model, new ConsultSettings(Messages: true), null, watcher);
+
+        await commander.TalkAsync(map, start, seat, TestContext.Current.CancellationToken);
+
+        Assert.Contains(watcher.Lines, entry => entry.IsError && entry.Line.StartsWith("Talk ", StringComparison.Ordinal));
+        Assert.All(watcher.Lines, entry => Assert.DoesNotContain(Key, entry.Line, StringComparison.Ordinal));
+    }
+
+    /// <summary>A talk that was cancelled is noted.</summary>
+    /// <remarks>
+    /// <para>Purpose: The log says that the commander was stopped.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: An error line that says the talk was stopped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ACancelledTalkWritesItsLine()
+    {
+        (GameMap map, MatchState start) = AiStates.Start(ExportedAi.Match("europe"));
+        SeatId seat = start.Seats[0].Id;
+        var watcher = new RecordingConsultWatcher();
+        var calls = new ScriptedModelCalls(new ModelFacts(RequestProfile.Baseline, false, false), (_, _) => Costing("""{"messages":[],"stances":[]}""", 0.01));
+        var commander = new ModelCommander(calls, Model, new ConsultSettings(Messages: true), null, watcher);
+        using var cancel = new CancellationTokenSource();
+        await cancel.CancelAsync();
+
+        await commander.TalkAsync(map, start, seat, cancel.Token);
+
+        Assert.Contains(watcher.Lines, entry => entry.Line == "Talk was stopped; no messages this turn.");
+    }
 }

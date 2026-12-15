@@ -95,6 +95,29 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
             return TalkResult.Silent(TalkSilence.Failed);
         }
 
-        return await TalkRequest.RunAsync(prompt, model, _talkCalls, time ?? TimeProvider.System, cancellationToken).ConfigureAwait(false);
+        TalkResult result = await TalkRequest.RunAsync(prompt, model, _talkCalls, time ?? TimeProvider.System, cancellationToken).ConfigureAwait(false);
+        if (watcher is not null && SilenceLine(result) is { } line)
+        {
+            watcher.LineWritten(line, true);
+        }
+
+        return result;
     }
+
+    /// <summary>Finds the activity line for a talk that ended without a say.</summary>
+    /// <remarks>
+    /// <para>Purpose: A paid call that came to nothing should show in the activity log, with a fixed sentence and no text of the reply.</para>
+    /// <para>When to use: After a talk, when a watcher listens.</para>
+    /// <para>Expected outcome: A sentence for a talk that failed, ran out of time, could not be read or was cancelled, and null for the others.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="result">The talk's result.</param>
+    private static string? SilenceLine(TalkResult result) => result.Silence switch
+    {
+        TalkSilence.Failed => "Talk failed; no messages this turn.",
+        TalkSilence.TimedOut => "Talk timed out; no messages this turn.",
+        TalkSilence.Unparsed => "Talk reply could not be read; no messages this turn.",
+        TalkSilence.Cancelled => "Talk was stopped; no messages this turn.",
+        _ => null,
+    };
 }

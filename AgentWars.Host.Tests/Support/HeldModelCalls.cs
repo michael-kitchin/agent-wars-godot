@@ -147,6 +147,53 @@ internal sealed class HeldModelCalls
         return new ModelSessionHarness(map, seatCode, calls, chosen);
     }
 
+    /// <summary>The seats whose talk says one thing to the next AI seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A test of a talk that was kept or dropped needs a talk that writes a message.</para>
+    /// <para>When to use: Set it in such a test.</para>
+    /// <para>Expected outcome: Other seats talk quietly.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlySet<int> TalkSays { get; init; } = new HashSet<int>();
+
+    /// <summary>What each answered talk call costs, in US dollars.</summary>
+    /// <remarks>
+    /// <para>Purpose: A test of the cost of a talk needs answers that cost something.</para>
+    /// <para>When to use: Set it in such a test.</para>
+    /// <para>Expected outcome: Zero means that no cost is reported.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double TalkCost { get; init; }
+
+    /// <summary>How many talk calls each seat has made.</summary>
+    /// <remarks>
+    /// <para>Purpose: A test can tell a seat that talked again from one that did not.</para>
+    /// <para>When to use: Read it after the calls were made.</para>
+    /// <para>Expected outcome: A seat that never talked is missing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ConcurrentDictionary<int, int> TalkCounts { get; } = [];
+
+    /// <summary>Makes the answer of a talk call.</summary>
+    /// <remarks>
+    /// <para>Purpose: A quiet talk, or one message to the next AI seat, with the cost.</para>
+    /// <para>When to use: When a talk call is answered.</para>
+    /// <para>Expected outcome: A completion with the usage.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat that talks.</param>
+    private ChatResult TalkReply(int seat)
+    {
+        string content = Quiet;
+        if (TalkSays.Contains(seat))
+        {
+            int to = seat == 4 ? 2 : seat + 1;
+            content = $$"""{"messages":[{"to":"{{State!.Seats[to - 1].Code}}","text":"Greetings from {{seat}}."}],"stances":[]}""";
+        }
+
+        return ChatResult.Success(new ChatCompletion { Content = content, HasMessage = true, Usage = TalkCost > 0 ? new ChatUsage(TalkCost, 10, 5, null, null) : null });
+    }
+
     /// <summary>Answers one call.</summary>
     /// <remarks>
     /// <para>Purpose: The function of the fake model.</para>
@@ -162,7 +209,8 @@ internal sealed class HeldModelCalls
         if (IsTalk(request))
         {
             Talking[seat] = true;
-            return seat == HangingTalk ? new TaskCompletionSource<ChatResult>().Task : Task.FromResult(FakeModelCalls.Text(Quiet));
+            TalkCounts.AddOrUpdate(seat, 1, (_, count) => count + 1);
+            return seat == HangingTalk ? new TaskCompletionSource<ChatResult>().Task : Task.FromResult(TalkReply(seat));
         }
 
         Started[seat] = true;
