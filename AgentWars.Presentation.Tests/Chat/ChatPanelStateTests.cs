@@ -163,6 +163,26 @@ public sealed class ChatPanelStateTests
         Assert.True(state.Choose(ChatTabKey.Of(Two)).History().Single().Rows.Single().IsOwn);
     }
 
+    /// <summary>Another human's Public line and direct line land in Public and in that human's tab, and count there.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host's scripted players write a Public line and a line to the next side every third turn, and a second human writes the same way.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: Public holds the Public line, the sender's tab holds the direct line, both count one, and no other tab counts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnotherHumansPublicAndDirectLinesLandInTheirTabs()
+    {
+        ChatPanelState state = Start().Take(false, [Line(Two, null, 3, "Public word"), Line(Two, One, 3, "A word for one")]);
+
+        Assert.Equal(1, state.Tabs().Single(tab => tab.Key == ChatTabKey.Public).Unread);
+        Assert.Equal(1, Unread(state, Two));
+        Assert.Equal(0, Unread(state, Three));
+        Assert.Equal(0, Unread(state, Four));
+        Assert.Equal(["Public word"], Texts(state.Choose(ChatTabKey.Public)));
+        Assert.Equal(["A word for one"], Texts(state.Choose(ChatTabKey.Of(Two))));
+    }
+
     /// <summary>History is grouped by turn and sorted by sender, then recipient with Public last, then delivery.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the grouping of the reference.</para>

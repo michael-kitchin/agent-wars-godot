@@ -55,7 +55,7 @@ public sealed record ChatSides(SeatId? Viewer, ImmutableArray<ChatSide> Seats, b
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(view);
         ImmutableArray<ChatSide> seats = [.. view.Seats.Select(seat => new ChatSide(seat.Id, SideNames.Of(map, seat)))];
-        return new ChatSides(viewer, seats, view.Diplomacy.CanWritePublic, view.Diplomacy.Recipients)
+        return new ChatSides(viewer, seats, view.Diplomacy.CanWritePublic, view.Diplomacy.Recipients.IsDefault ? [] : view.Diplomacy.Recipients)
         {
             Codes = SideCodeText.Names([.. view.Seats.Select(seat => (seat.Kind, SideNames.Of(map, seat)))]),
         };

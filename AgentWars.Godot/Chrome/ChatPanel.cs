@@ -372,13 +372,13 @@ internal sealed partial class ChatPanel : PanelContainer
     /// <remarks>
     /// <para>Purpose: The reference's field keys.</para>
     /// <para>When to use: Called by the field for each input event.</para>
-    /// <para>Expected outcome: Enter without Shift stages and inserts nothing.</para>
+    /// <para>Expected outcome: Enter without Shift stages and inserts nothing. While an input method composes, Enter is left to it, as in the reference.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="event">The input event.</param>
     private void OnFieldInput(InputEvent @event)
     {
-        if (@event is InputEventKey { Pressed: true, Keycode: Key.Enter or Key.KpEnter, ShiftPressed: false })
+        if (@event is InputEventKey { Pressed: true, Keycode: Key.Enter or Key.KpEnter, ShiftPressed: false } && !_field.HasImeText())
         {
             _field.AcceptEvent();
             Stage();

@@ -27,13 +27,13 @@ An observer has the panel, read-only. When the panel hides while its field has t
 - **The staged lines** sit above the bar, one for each unsent draft of this seat, whatever the tab. Drafts to tabs that can be written to come first, in tab order, and a draft to a side that has left comes last. A row is the seat's flag and name, an arrow, the recipient's flag and name (Public has no flag), a colon and the text, cut with an ellipsis, with the full line as its tip, then Edit (a pencil) and cancel (a cross). A muted caption "Sent when the turn resolves." sits above the rows.
 - **The history** groups the chosen tab's lines by turn, oldest at the top, under "Turn N" headings. Within a turn the lines go by sender seat, then recipient seat with Public last, then the order of delivery. A row is the sender's flag and name, an arrow, the recipient's flag and name, a colon and the text, with this seat's own rows in semibold. A side code in a text shows as that side's name, and a changed row carries the original text as its tip. An empty tab reads "No messages yet." The history keeps its scroll place unless it was within 8 px of the bottom, the panel has just unfolded, or a different tab has just been chosen.
 - **Size and place.** Its right edge is 12 px in from the map's right edge (the console's left edge) and its bottom edge 12 px in from the map's bottom. It opens as wide as the reference's message band: the smaller of the space right of the minimap panel and a third of the map, never more than the map less 24 px. The history is at most half the map's height, rounded down. The panel lies over the minimap and the map scale and under the top bar, the console, the selection panel, the toast and the popups.
-- **A grip** at the top-left corner, in both states, with the diagonal cursor. A drag keeps the bottom-right corner in place, within 280 to 640 px wide and 140 px to the map's height less 24 px high. A dragged width replaces the band width in both states, and a dragged height applies while the panel is unfolded and replaces the half-the-map limit. When the staged lines do not fit, they scroll, so the bar stays in the panel. The size lasts until the client closes, also while the panel is hidden or folded.
+- **A grip** at the top-left corner, in both states, with the diagonal cursor. A drag keeps the bottom-right corner in place, within 280 to 640 px wide and 140 px to the map's height less 24 px high. A dragged width replaces the band width in both states, and a dragged height applies while the panel is unfolded and replaces the half-the-map limit. When the staged lines do not fit, or pass 120 px, they scroll, so the bar stays in the panel. The size lasts until the client closes, also while the panel is hidden or folded.
 
 ## Inputs and Responses
 
 - **The expand control** folds and unfolds the panel, sliding its height over 150 ms. Unfolding reads the chosen tab and scrolls the history to the latest line.
 - **A tab** chooses that tab as the recipient. While the panel is unfolded, choosing it reads it and scrolls the history to the latest line.
-- **Enter** in the field stages the text, and **Shift+Enter** starts a new line. The send arrow stages too. Both are disabled while the field holds only white space, while the chosen tab cannot be written to, and while this seat is Ready. A stage that the host takes clears the field when it still holds that text. A view whose drafts hold the cleaned text for that recipient proves that it did. Text typed meanwhile stays. Staging again to the same side replaces its draft.
+- **Enter** in the field stages the text, unless an input method is composing, and **Shift+Enter** starts a new line. The send arrow stages too. Both are disabled while the field holds only white space, while the chosen tab cannot be written to, and while this seat is Ready. A stage that the host takes clears the field when it still holds that text. A view whose drafts hold the cleaned text for that recipient proves that it did. Text typed meanwhile stays. Staging again to the same side replaces its draft.
 - **While this seat is Ready,** staging, Edit and cancel are disabled with the tip "Withdraw your Ready before you write.", because the host refuses them then. The field stays editable, so the text being typed is kept.
 - **Edit** chooses that draft's tab, puts its text in the field with the caret at the end, and discards the draft. **Cancel** discards the draft. The other drafts stay.
 - **Mouse.** A click, a drag or a wheel turn on the panel never reaches the map, and the pointer over the panel hides the hex tooltip. The wheel scrolls the history.
@@ -56,7 +56,7 @@ Strategic only. Tactical battles are not ported, so a message sent in a battle h
 
 ## Several Humans
 
-Each client shows the lines that the host sent its own seat: Public, its own lines, and every line between two AI sides. A line between another human and an AI side stays hidden until the match ends or the reader observes ([commander-messages.md](../commander-messages.md)). Public reaches every human and no AI commander. The first human sees a tab for every other human. A knocked-out human may write only when the match option allows it, and then only to the humans still in the match.
+Each client shows the lines that the host sent its own seat: Public, its own lines, and every line between two AI sides. A line between another human and an AI side stays hidden until the match ends or the reader observes ([commander-messages.md](../commander-messages.md)). Public reaches every human and no AI commander. Every human sees a tab for every other human, as for every AI side. A knocked-out human may write only when the match option allows it, and then only to the humans still in the match.
 
 ## Related Documents
 
@@ -79,7 +79,8 @@ Each client shows the lines that the host sent its own seat: Public, its own lin
 - **Names carry the numbered flag,** also in the staged lines and the history. The reference's chat names only the human with a flag.
 - **No ` (battle)` marker** after the recipient, until tactical battles come with the fifth milestone.
 - **The default width ignores the terrain legend** beside the minimap. The reference starts the free space past the legend while it is open. Here the panel keeps one width when the legend opens.
-- **Keyboard order and input method composition** are not built. Enter stages even while an input method composes, and the controls take no focus ring.
+- **Keyboard order** is not built. The controls take no focus ring.
+- **The staged lines scroll past 120 px** at any height. The reference lets them grow until the player drags a height. Six drafts would otherwise push the bar toward the top bar on a short window.
 
 ## Open Questions
 
