@@ -21,7 +21,7 @@ None. This document lists bindings.
 | Input | Context | Result | Details in |
 |---|---|---|---|
 | Drag | Map | Pans the camera | [map-surface.md](map-surface.md) |
-| Wheel | Map | Zooms toward the pointer, so that the ground under it stays under it |
+| Wheel | Map | Zooms toward the pointer, so that the ground under it stays under it, easing over 0.18 seconds |
 | Shift-drag | Map | Draws a box and zooms to it on release. Escape cancels it | [map-surface.md](map-surface.md) |
 | Click | Map | Selects a hex or a stack, or opens the stack callout | [selection-model.md](selection-model.md) |
 | Shift-click | Map | Toggles one unit, or opens the callout when a plain click would | [selection-model.md](selection-model.md) |
@@ -40,7 +40,7 @@ A press on a panel never starts a pan. A drag that began on the map keeps pannin
 |---|---|---|
 | W, A, S, D, arrows | Pan. Opposite keys cancel | [map-surface.md](map-surface.md) |
 | Q, E | Turn the camera at the Rotation speed of Settings, unless Rotation is off. Turning never changes the zoom | [map-surface.md](map-surface.md) |
-| Home | Returns the camera to the view that the match opened with | [map-surface.md](map-surface.md) |
+| Home | Glides the camera back to the view that the match opened with | [map-surface.md](map-surface.md) |
 | `=`, `+`, `-`, numpad plus and minus | Zoom one step | [map-surface.md](map-surface.md) |
 | T, held | Hides the terrain's fill, and shows the hex codes, the tech icons and every production label. Letting go, a lost window focus, a modifier key or a text field that has focus ends it | [map-surface.md](map-surface.md) |
 | Escape | Closes one thing per press, in the order below | below |

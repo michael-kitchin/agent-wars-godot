@@ -130,7 +130,9 @@ The camera is tilted 55 degrees and fixed at that angle. Drag pans, the wheel zo
 
 **Home** returns to the opening view.
 
-**While the next turn starts by itself.** Once each turn, the camera moves to the middle of the visible units and keeps the player's zoom.
+**The camera glides.** A wheel step, and the plus and minus keys, ease the zoom over 0.18 seconds, and the ground under the pointer stays under it all the while. A step during a glide adds to where that glide was going, so quick steps add up. Home, the end of a Shift-drag and the fit to units glide for 0.45 seconds, easing in and out, by the shortest way across the date line and the shorter arc of a turn. A drag, the arrow keys and the start of a Shift-drag stop a glide where the camera is, and Q and E turn it. The opening view, the return from a battle and the console's move stay instant, and a drag stays locked to the pointer with no inertia.
+
+**While the next turn starts by itself.** Once each turn, the camera glides to the box around the visible units, as in the opening view's fit, within the same limits.
 
 **The console.** When it opens or folds, the middle of the view moves to the middle of the map area that is left, at the same zoom.
 
@@ -179,6 +181,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 ### The User's Decisions
 
 - **The 3D map itself.** The tilted relief, the terrain colors and dark edges, the terrain hints, the coins and the camera replace the reference's flat map, its paler fills and its flat markers.
+- **The camera glides.** The wheel zoom, Home, the box zoom and the observer's fit ease over 0.18 to 0.45 seconds. The reference's map sets `zoomAnimation: false` and `inertia: false`, so it moves at once.
 - **Camera keys.** Q, E and Home are new. The zoom keys zoom on the middle of the view, and the wheel toward the pointer.
 - **Darker water.** The reference's unexplored sea (`#A3C8E0`) is hard to tell from its land (`#F3F1EC`) on the lit map. Here unexplored sea, the ground outside the hexes and the minimap's sea are `#234870`, explored sea is `#15335A`, and unexplored land is `#E8E4D8`. On the screen, lit pale land against unexplored sea measures about 7.6 to 1. The explored sea is dark enough that the darkest seat colors show on it. `TerrainPaletteTests` checks the contrast of the colors.
 - **The direction of symbols.** With several humans, all of them face the human way, and a match with only AI seats mirrors side 1 too. The reference has one human and mirrors every other owner.

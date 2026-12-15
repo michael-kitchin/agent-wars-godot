@@ -204,7 +204,7 @@ Nothing on the map relies on relief or hints alone. The terrain legend and the h
 
 ### Camera
 
-The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as in the reference, Q and E rotate the camera, and Home returns to the view that the match opened with. The minimap stays top-down and outlines the camera's footprint. Tactical battles use the same tilted camera.
+The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as in the reference, Q and E rotate the camera, and Home returns to the view that the match opened with. The wheel, Home, the box zoom and an observer's fit glide, and a drag does not (the user's decision of December 15, 2026). The minimap stays top-down and outlines the camera's footprint. Tactical battles use the same tilted camera.
 
 The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once. It does end visibly at the north and south. A regional map can be seen whole.
 
