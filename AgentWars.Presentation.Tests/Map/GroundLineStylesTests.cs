@@ -123,7 +123,7 @@ public sealed class GroundLineStylesTests
             (GroundLineKind.Coastline, "A8D4EA", 1.0, 1.5, "0C2740", 0.95, 3.4, 0, 0),
             (GroundLineKind.NationalBorder, "2A2140", 1.0, 2.2, "FFF6DC", 0.8, 4.8, 0, 0),
             (GroundLineKind.DisputedNationalBorder, "2A2140", 1.0, 2.2, "FFF6DC", 0.8, 4.8, 2, 4),
-            (GroundLineKind.StateBorder, "2A2140", 0.95, 1.1, "FFF6DC", 0.45, 2.6, 4, 3),
+            (GroundLineKind.StateBorder, "2A2140", 0.95, 1.1, "FFF6DC", 0.6, 2.6, 4, 3),
             (GroundLineKind.Road, "FFF3C8", 1.0, 2.0, "3A2410", 0.9, 3.6, 0, 0),
             (GroundLineKind.Railway, "FFFFFF", 1.0, 1.3, "15171A", 1.0, 3.0, 5, 6),
         ];
@@ -141,17 +141,17 @@ public sealed class GroundLineStylesTests
         }
     }
 
-    /// <summary>The ground set has the thirteen colors the rule names.</summary>
+    /// <summary>The ground set has the twenty-nine colors the rule names.</summary>
     /// <remarks>
     /// <para>Purpose: The rules above are only as wide as this set.</para>
     /// <para>When to use: Run it after adding a terrain kind.</para>
-    /// <para>Expected outcome: Eight terrain colors and five more, four of them sea (the two seas and their fully shallow shades).</para>
+    /// <para>Expected outcome: Eight terrain colors, five more (four of them sea: the two seas and their fully shallow shades), and the dark and light color of each of the eight materials.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void TheGroundSetHoldsThirteenColors()
+    public void TheGroundSetHoldsTwentyNineColors()
     {
-        Assert.Equal(13, GroundColorSet.All.Count);
+        Assert.Equal(29, GroundColorSet.All.Count);
         Assert.Equal(4, GroundColorSet.All.Count(color => color.IsSea));
     }
 

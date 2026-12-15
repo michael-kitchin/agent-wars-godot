@@ -134,6 +134,33 @@ public sealed partial class TerrainView : Node3D
     /// <param name="unitsPerPixel">World units per pixel at the camera's target.</param>
     public void SetPixelWorld(double unitsPerPixel) => SetShared("pixel_world", (float)unitsPerPixel);
 
+    /// <summary>Gives the shader the ground's noise and the materials' numbers.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cell texture's alpha holds a material code, and the shader reads the pattern, strength and tile lengths for it from arrays. On a map that wraps each tile length is rounded so that the world's width holds a whole number of them. <c>effects-off=materials</c> sets <c>materials_on</c> to 0.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The material uniforms are set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The surface's frame.</param>
+    private void SetMaterials(SurfaceFrame frame)
+    {
+        var image = Image.CreateFromData(GroundDetail.Size, GroundDetail.Size, false, Image.Format.L8, GroundDetail.NoiseTexture());
+        image.GenerateMipmaps();
+        _material!.SetShaderParameter("ground_detail", ImageTexture.CreateFromImage(image));
+        _material.SetShaderParameter("materials_on", LookSwitches.IsOn(LookEffect.Materials) ? 1f : 0f);
+        var parameters = new Vector4[9];
+        var strengths = new float[9];
+        for (int index = 0; index < TerrainMaterials.All.Length; index++)
+        {
+            TerrainMaterial material = TerrainMaterials.All[index];
+            parameters[index + 1] = new Vector4((float)TerrainMaterials.PeriodOf(material, frame.WorldWidth, frame.Wraps), (float)material.Pattern, (float)TerrainMaterials.XPeriodOf(material, frame.WorldWidth, frame.Wraps), 0f);
+            strengths[index + 1] = (float)material.Strength;
+        }
+
+        _material.SetShaderParameter("material_params", parameters);
+        _material.SetShaderParameter("material_strength", strengths);
+    }
+
     /// <summary>Sets how strong the sun's glint on the sea is, and where the sun is.</summary>
     /// <remarks>
     /// <para>Purpose: The glint is a narrow highlight that fades out between 35 and 50 percent of the largest camera distance.</para>
@@ -252,6 +279,7 @@ public sealed partial class TerrainView : Node3D
         _material.SetShaderParameter("shore_width", LookSwitches.IsOn(LookEffect.Shallow) ? (float)SeaLook.ShallowWidth : 0f);
         _material.SetShaderParameter("shallow_tint", LinearOf(SeaLook.ShallowTint));
         _material.SetShaderParameter("shallow_strength", (float)SeaLook.ShallowStrength);
+        SetMaterials(frame);
         IReadOnlyList<SeaLook.Wave> waves = SeaLook.Waves(frame.WorldWidth, frame.Wraps);
         string[] waveNames = ["wave_a", "wave_b", "wave_c"];
         for (int index = 0; index < waveNames.Length; index++)

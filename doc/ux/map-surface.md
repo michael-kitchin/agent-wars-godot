@@ -41,6 +41,8 @@ With fog off, and while observing every side, every hex is explored. The shape o
 
 Faint ripples move over the sea at the nearer views (`SeaRipples`): the shader reads one gray noise texture twice, at two scales that drift in opposite directions, and varies the sea's brightness by up to 14% with it. They run at full strength up to 60% of the map's largest camera distance and fade to nothing at 75%, so the global map's wide view has none, because it has no drawing time to spare, and every region opens with them. The minimap has none. The reference has no ripples. They are the user's decision (see Known Deviations).
 
+Each terrain class has a ground material, a pattern that varies the cell's own color around the class's palette color (see Known Deviations). It shows at every distance, fades into its mean at the far views by the texture's mipmaps, and is left out of an unexplored hex, the ground off the map and a hex while T hides the fill. The pattern repeats a whole number of times across a wrapping map's width, so it shows no seam at 180 degrees.
+
 Sea within a quarter of a hex (2.5 world units) of land is lighter: it mixes toward `#3C7BA0` by 0.45 times the square of how close it is to land (`SeaLook`), on explored and unexplored sea alike, so the open sea keeps its colors. A faint glint of the sun, a narrow highlight on the ripples' slope, shows at the nearer views: full up to 35% of the map's largest camera distance and gone at 50%. The highlight is added as emission and the water's roughness and specular stay as they are, so the sea's colors away from the highlight do not move. Gentle waves move the sea at the closest view: three sines of 2.3, 3.1 and 4.7 units, at most 0.12 units high in all, raise and lower the water's vertices and tilt its shading, full at camera distance 26 or nearer and gone at 36. They fade out where the water share falls from 0.6 to 0.5, so the coastline stays on flat water, picking ignores them, and coins and lines keep their places. On a world that wraps each wave repeats a whole number of times across its width, so the mesh does not crack at 180 degrees. A mesh coarser than 0.29 units gets the waves in its shading only. A battle gets the band too. The reference has none of these. They are the user's decision (see Known Deviations).
 
 ### Territory
@@ -116,7 +118,7 @@ Each kind of line has a narrow core over a wider outline of a contrasting color,
 |---|---|---|---|
 | Coastline | Pale blue `#A8D4EA`, 1.5 px | Dark blue `#0C2740`, 3.4 px | None |
 | National border | Dark plum `#2A2140`, 2.2 px | Cream `#FFF6DC` at 80%, 4.8 px | None. A disputed one has dashes of 2 and gaps of 4 |
-| State border | Dark plum at 95%, 1.1 px | Cream at 45%, 2.6 px | Dashes of 4 and gaps of 3, disputed or not |
+| State border | Dark plum at 95%, 1.1 px | Cream at 60%, 2.6 px | Dashes of 4 and gaps of 3, disputed or not |
 | Road | Cream `#FFF3C8`, 2 px | Dark brown `#3A2410` at 90%, 3.6 px | None |
 | Railway | White, 1.3 px | Near-black `#15171A`, 3 px | Dashes of 5 and gaps of 6 |
 
@@ -197,6 +199,19 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 - **The 3D map itself.** The tilted relief, the terrain colors and dark edges, the terrain hints, the coins and the camera replace the reference's flat map, its paler fills and its flat markers.
 - **The camera glides.** The wheel zoom, Home, the box zoom and the observer's fit ease over 0.18 to 0.45 seconds. The reference's map sets `zoomAnimation: false` and `inertia: false`, so it moves at once.
+- **A rebalanced palette with ground materials.** Each terrain class has a material: a pattern between a dark and a light color whose mean, in linear light, is the class's palette color (`TerrainMaterials`). The dark color is the mean times one minus the strength and the light one the mean times one plus it, so flat ground, the legend's chips and the minimap keep the palette color. The patterns are straight functions of one tileable noise, so they average to the mean at far views and do not shimmer. The user chose stronger materials that visibly change the ground, which rebalances the palette that the short visual pass left as it was. The reference paints each class in one flat color. The classes stay at least 10 CIE76 units apart from each other and from the unexplored land, and a test holds that. The state border's cream outline went from 45% to 60% so that it still reads on the darker forest, mountain and wetland patterns.
+
+  | Class | Before | Mean now | Pattern, strength, feature size |
+  |---|---|---|---|
+  | Arctic | `#D4E3F0` | `#D4E3F0` | Soft patches, 0.08, 6 |
+  | Coastal | `#A3BB86` | `#B9C49A` | Mottle, 0.12, 2 |
+  | Desert | `#DBAE5E` | `#D9B77A` | Streaks east to west, 0.16, 3 |
+  | Forest | `#4C8A43` | `#3E6B3A` | Mottle, 0.30, 1.2 |
+  | Mountain | `#8A7B6A` | `#8E8376` | Mottle, up to 10% darker on steep slopes, 0.20, 1.5 |
+  | Plains | `#86B05A` | `#A4B46C` | Low fields, 0.18, 4 |
+  | Water (land in a Water hex) | `#A9BCCD` | `#A9BCCD` | Mottle, 0.08, 3 |
+  | Wetlands | `#62A383` | `#5E8F7A` | Low fields, 0.28, 2.5 |
+
 - **Camera keys.** Q, E and Home are new. The zoom keys zoom on the middle of the view, and the wheel toward the pointer.
 - **Darker water.** The reference's unexplored sea (`#A3C8E0`) is hard to tell from its land (`#F3F1EC`) on the lit map. Here unexplored sea, the ground outside the hexes and the minimap's sea are `#234870`, explored sea is `#15335A`, and unexplored land is `#E8E4D8`. On the screen, lit pale land against unexplored sea measures about 7.6 to 1. The explored sea is dark enough that the darkest seat colors show on it. `TerrainPaletteTests` checks the contrast of the colors.
 - **The direction of symbols.** With several humans, all of them face the human way, and a match with only AI seats mirrors side 1 too. The reference has one human and mirrors every other owner.
@@ -214,7 +229,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **Home dashes are wider.** They are 0.6 of the border's width with dashes of 3.8 and gaps of 1.7 times their own width, where the reference has 0.5, 2.6 and 1.8. They have no casing, as in the reference: a white one broke up into specks on the sea.
 - **Anchors have a thin pale outline inside a thin dark rim.** The reference's dark outline alone vanished on the dark sea. Its thickness is the user's decision, listed above.
 - **Unexplored hexes have a light gray edge.** A dark edge vanished on pale land under the lighting.
-- **Land inside a hex of the Water class** has its own color. The sea is drawn from the elevation data, which has land in some of those hexes, and the Water class's blue made Antarctica look like sea. Equatorward of 58 degrees that land takes the Coastal color (`#A3BB86`), and poleward of it a pale gray-blue (`#A9BCCD`).
+- **Land inside a hex of the Water class** has its own color. The sea is drawn from the elevation data, which has land in some of those hexes, and the Water class's blue made Antarctica look like sea. Equatorward of 58 degrees that land takes the Coastal color (`#B9C49A`), and poleward of it a pale gray-blue (`#A9BCCD`).
 - **Coins face the camera.** They are tipped by the camera's tilt, so they read as round disks. A coin is 0.6 of a hex wide and grows with the zoom, with its rim, count and `¤`, where the reference's marker is 36 px at every zoom.
 - **The coastline has its own colors and a dark outline.** The reference draws `6D8EA6` at 1.5 px, which has a contrast of 1.17 with the sea and the pale land here. The line follows the sea as the map draws it, so it can't disagree with it, where the reference draws its own coast data. Its colors and widths are tested to read on all eleven ground colors (`GroundLineStylesTests`).
 - **National borders have their own colors and are wider.** The reference draws `4E6273` at 80% and 1.25 px, which has a contrast of 1.37 with the land here. The border is a dark plum core over a cream outline, so that it reads on every ground, and a ribbon on the relief keeps its width at any slope (`GroundLineStyles`). The global map uses the coarse border level and a region the fine one, as the reference's zoom bands do.

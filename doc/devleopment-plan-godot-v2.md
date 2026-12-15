@@ -820,7 +820,7 @@ Playtesters used tactical battles in the reference build (confirmed December 12,
 | G7.3 Playtester comparison | The same players, the same match, both builds |
 | G7.4 Short visual pass | Built before the preview, and required for it: a first version of the light, water and unit tokens (a visible, shaded edge that makes each token a solid piece, and a short stem from the token down to its hex), and place and city names, coastlines, national and state borders, roads and railways on the map. **Built** on December 14, 2026, with its one review round by the user. What differs from the reference, and why, is in [ux/map-surface.md](ux/map-surface.md), and the frame times are in [architecture-v1.md](architecture-v1.md), Measured Frame Times. G7.1 and G7.2 finish the rest after the preview |
 
-G7.4 left the map's color palette as it was. The user may have the whole palette rebalanced later, but not now, and no milestone holds it yet. Earlier changes to the palette touched only some colors, such as the darker seas.
+G7.4 left the map's color palette as it was. The user may have the whole palette rebalanced later, but not now, and no milestone holds it yet. Earlier changes to the palette touched only some colors, such as the darker seas. G7.1 then rebalanced it by the user's decision, with ground materials (see [ux/map-surface.md](ux/map-surface.md), Known Deviations).
 
 The terrain hints and the coin tokens are new art inside the same limit. The hints are small low-polygon models, self-made or under a license that allows redistribution ([licensing-and-data-v1.md](licensing-and-data-v1.md)). If time is short, ship fewer kinds of hint rather than rougher tokens: the tokens carry information, and the hints don't.
 

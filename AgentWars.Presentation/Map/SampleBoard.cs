@@ -262,7 +262,8 @@ public sealed class SampleBoard
         {
             RgbColor ground = Map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.ColorOf(hex.Terrain) : TerrainPalette.OffMap;
             bool held = Sides.TryGetValue(cell, out int side) && side < colors.Length;
-            return new CellLook(ground, held ? colors[side] : default, held, !Unexplored.Contains(cell), selected == cell);
+            bool explored = !Unexplored.Contains(cell);
+            return new CellLook(ground, held ? colors[side] : default, held, explored, selected == cell, Terrain: explored ? hex?.Terrain : null);
         })];
     }
 }

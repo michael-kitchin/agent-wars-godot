@@ -7,6 +7,7 @@ shader_type spatial;
 
 #include "res://Terrain/hex_marks.gdshaderinc"
 #include "res://Terrain/sea_look.gdshaderinc"
+#include "res://Terrain/ground_materials.gdshaderinc"
 
 // The selected hex's outline, in the viewing seat's map color.
 uniform vec3 selection_color = vec3(1.0, 0.85, 0.25);
@@ -50,7 +51,11 @@ void fragment() {
 	HexMarks marks;
 	hex_marks_at(map_uv, surface, -VERTEX.z, PROJECTION_MATRIX[1][1], VIEWPORT_SIZE.y, marks);
 	int number = marks.number;
-	vec3 ground = texelFetch(cell_colors, ivec2(number, 0), 0).rgb;
+	vec4 cell_ground = texelFetch(cell_colors, ivec2(number, 0), 0);
+	vec3 ground = cell_ground.rgb;
+	if (water < 0.99) {
+		ground = ground_material(int(cell_ground.a * 255.0 + 0.5), ground, map_uv * world_size, 1.0 - up.y);
+	}
 	vec4 side = marks.side;
 	vec4 home = marks.home;
 

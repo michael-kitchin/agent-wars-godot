@@ -5,7 +5,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The ground colors of the terrain kinds.</summary>
 /// <remarks>
-/// <para>Purpose: One color for each <see cref="TerrainKind"/>, close to the strategic and battle mockups: saturated green plains, deeper green forest, ochre desert, brown-gray mountains, deep blue water. Ground off the map is gray and darker.</para>
+/// <para>Purpose: One color for each <see cref="TerrainKind"/>, close to the strategic and battle mockups: saturated green plains, deeper green forest, ochre desert, brown-gray mountains, deep blue water. Ground off the map is gray and darker. Each color is the mean of its class's material on flat ground (see <see cref="TerrainMaterials"/>), chosen by the user's rebalance of the palette, so the legend's chips and the minimap still match the map.</para>
 /// <para>When to use: When building the looks of a map.</para>
 /// <para>Expected outcome: A color for every kind.</para>
 /// <para>Exceptions: None.</para>
@@ -66,8 +66,19 @@ public static class TerrainPalette
     /// </remarks>
     /// <param name="cell">The hex.</param>
     /// <param name="kind">The hex's terrain kind.</param>
-    public static RgbColor GroundOf(HexCell cell, TerrainKind kind) =>
-        kind == TerrainKind.Water && Math.Abs(HexGrid.Center(cell).Latitude) < PolarLatitude ? ColorOf(TerrainKind.Coastal) : ColorOf(kind);
+    public static RgbColor GroundOf(HexCell cell, TerrainKind kind) => ColorOf(MaterialKindOf(cell, kind));
+
+    /// <summary>Gives the class whose color and material a hex's ground has.</summary>
+    /// <remarks>
+    /// <para>Purpose: Land inside a Water hex takes the Coastal class in the tropics and temperate zones, and keeps Water poleward of <see cref="PolarLatitude"/>. <see cref="GroundOf"/> and the cell texture's material code both follow this.</para>
+    /// <para>When to use: For each hex of the map.</para>
+    /// <para>Expected outcome: The terrain kind, except for Water hexes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    /// <param name="kind">The hex's terrain kind.</param>
+    public static TerrainKind MaterialKindOf(HexCell cell, TerrainKind kind) =>
+        kind == TerrainKind.Water && Math.Abs(HexGrid.Center(cell).Latitude) < PolarLatitude ? TerrainKind.Coastal : kind;
 
     /// <summary>Gives the ground color of a terrain kind.</summary>
     /// <remarks>
@@ -80,13 +91,13 @@ public static class TerrainPalette
     public static RgbColor ColorOf(TerrainKind kind) => kind switch
     {
         TerrainKind.Arctic => RgbColor.FromHex("D4E3F0"),
-        TerrainKind.Coastal => RgbColor.FromHex("A3BB86"),
-        TerrainKind.Desert => RgbColor.FromHex("DBAE5E"),
-        TerrainKind.Forest => RgbColor.FromHex("4C8A43"),
-        TerrainKind.Mountain => RgbColor.FromHex("8A7B6A"),
-        TerrainKind.Plains => RgbColor.FromHex("86B05A"),
+        TerrainKind.Coastal => RgbColor.FromHex("B9C49A"),
+        TerrainKind.Desert => RgbColor.FromHex("D9B77A"),
+        TerrainKind.Forest => RgbColor.FromHex("3E6B3A"),
+        TerrainKind.Mountain => RgbColor.FromHex("8E8376"),
+        TerrainKind.Plains => RgbColor.FromHex("A4B46C"),
         TerrainKind.Water => RgbColor.FromHex("A9BCCD"),
-        TerrainKind.Wetlands => RgbColor.FromHex("62A383"),
+        TerrainKind.Wetlands => RgbColor.FromHex("5E8F7A"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 }

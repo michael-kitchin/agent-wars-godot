@@ -45,7 +45,7 @@ public static class HintKinds
         HintKind.Dune => "B88F4E",
         HintKind.Rock => "7A6A58",
         HintKind.GrassTuft => "6E8F45",
-        HintKind.IceFloe => "EEF4FA",
+        HintKind.IceFloe => "A8C4DC",
         HintKind.Block => "9A948A",
         _ => "4E6E40",
     });

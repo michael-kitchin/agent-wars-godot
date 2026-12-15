@@ -1,4 +1,5 @@
 using AgentWars.Core.Terrain;
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Tests.Surface;
@@ -48,4 +49,24 @@ public sealed class HintKindsTests
             Assert.True(HintKinds.ShownUntil(kind) > 0.0);
         }
     }
+
+    /// <summary>Every hint's color differs from its terrain's ground color by a CIE76 difference of at least 10.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hint must show on its own ground, which the materials changed.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: Every hint passes against the mean of its terrain's material.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EveryHintShowsOnItsGround()
+    {
+        foreach (TerrainKind terrain in Enum.GetValues<TerrainKind>())
+        {
+            foreach ((HintKind kind, int _) in HintKinds.For(terrain))
+            {
+                Assert.True(ColorBlend.Distance(HintKinds.ColorOf(kind), TerrainPalette.ColorOf(terrain)) >= 10.0, $"{kind} on {terrain}");
+            }
+        }
+    }
 }
+

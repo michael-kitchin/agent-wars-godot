@@ -5,7 +5,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The ground colors that lines are judged against.</summary>
 /// <remarks>
-/// <para>Purpose: The contrast rule of the lines holds against every color that the ground can have. The palette gives the eight terrain colors the three of unexplored ground and of the sea, and the fully shallow shade of each sea, and this set lists them with whether each is land or sea.</para>
+/// <para>Purpose: The contrast rule of the lines holds against every color that the ground can have. The palette gives the eight terrain colors the three of unexplored ground and of the sea, the fully shallow shade of each sea, and the dark and light color of every ground material, and this set lists them with whether each is land or sea.</para>
 /// <para>When to use: In tests that judge how a line reads.</para>
 /// <para>Expected outcome: Eleven named colors.</para>
 /// <para>Exceptions: None.</para>
@@ -40,6 +40,13 @@ public static class GroundColorSet
         all.Add(("UnexploredSea", TerrainPalette.UnexploredSea, true));
         all.Add(("ShallowExploredSea", ColorBlend.Over(TerrainPalette.ExploredSea, SeaLook.ShallowTint, SeaLook.ShallowMix(0.0)), true));
         all.Add(("ShallowUnexploredSea", ColorBlend.Over(TerrainPalette.UnexploredSea, SeaLook.ShallowTint, SeaLook.ShallowMix(0.0)), true));
+        foreach (TerrainKind kind in TerrainMaterials.Kinds)
+        {
+            TerrainMaterial material = TerrainMaterials.Of(kind);
+            all.Add(($"{kind}Dark", material.Dark(TerrainPalette.ColorOf(kind)), false));
+            all.Add(($"{kind}Light", material.Light(TerrainPalette.ColorOf(kind)), false));
+        }
+
         all.Add(("Unexplored", TerrainPalette.Unexplored, false));
         return all;
     }
