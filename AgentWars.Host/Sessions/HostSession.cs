@@ -233,7 +233,7 @@ public sealed class HostSession
         _time = options.Time;
         _claims = new SeatClaims(seats);
         _match = match;
-        var roster = new CommanderRoster(options.ModelSeats, options.Commanders.Setups, options.Commanders.Calls, options.Commanders.Mode, options.Commanders.PlanningOn);
+        var roster = new CommanderRoster(options.ModelSeats, options.Commanders.Setups, options.Commanders.Calls, options.Commanders.Mode, options.Commanders.PlanningOn, options.Commanders.Board);
         match.SetLedSeats(roster.LedSeats);
         _consultations = new AiConsultations(commanders, match, _queue.PostAsync, roster, options.Time);
         _waitsForObserver = options.WaitsForObserver;

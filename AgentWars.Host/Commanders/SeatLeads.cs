@@ -26,7 +26,7 @@ internal static class SeatLeads
     /// <param name="setup">The seat's setup.</param>
     /// <param name="mode">When the commander is consulted.</param>
     /// <returns>The model seat.</returns>
-    public static ModelSeat Lead(IModelCalls client, CommanderSetup setup, ConsultMode mode)
+    public static ModelSeat Lead(IModelCalls client, CommanderSetup setup, ConsultMode mode, IConsultWatcher? watcher = null)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(setup);
@@ -36,7 +36,7 @@ internal static class SeatLeads
         }
 
         var model = new SeatModel(setup.Key!, setup.ModelId!, setup.Effort, setup.Sort);
-        return new ModelSeat(new ModelCommander(client, model, new ConsultSettings()), mode);
+        return new ModelSeat(new ModelCommander(client, model, new ConsultSettings(), null, watcher), mode);
     }
 
     /// <summary>Builds the led seats of a list of setups.</summary>
@@ -50,7 +50,7 @@ internal static class SeatLeads
     /// <param name="seats">The seats of the match.</param>
     /// <param name="setups">One setup for each seat in order, or empty for none.</param>
     /// <returns>The led seats.</returns>
-    public static Dictionary<SeatId, ModelSeat> Led(OpenRouterClient client, SeatList seats, IReadOnlyList<CommanderSetup?> setups)
+    public static Dictionary<SeatId, ModelSeat> Led(OpenRouterClient client, SeatList seats, IReadOnlyList<CommanderSetup?> setups, CommanderStatusBoard? board = null)
     {
         ArgumentNullException.ThrowIfNull(seats);
         ArgumentNullException.ThrowIfNull(setups);
@@ -59,7 +59,7 @@ internal static class SeatLeads
         {
             if (seat.Id.Number - 1 < setups.Count && setups[seat.Id.Number - 1] is { CanPlan: true } setup)
             {
-                led[seat.Id] = Lead(client, setup, ConsultMode.Events);
+                led[seat.Id] = Lead(client, setup, ConsultMode.Events, board is null ? null : new SeatWatcher(seat.Id, board));
             }
         }
 

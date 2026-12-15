@@ -1,0 +1,70 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Seats;
+
+namespace AgentWars.Host.Commanders;
+
+/// <summary>What the Command tab shows of one AI side's commander.</summary>
+/// <remarks>
+/// <para>Purpose: Its state, what it has cost in this match and what tools it used in the present round of consultations.</para>
+/// <para>When to use: Read from a <see cref="CommanderNewsItem"/>.</para>
+/// <para>Expected outcome: An immutable value. Costs are in memory only and start again at zero for a new match. The tool counts go to zero when the first commander of a round starts.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Seat">The AI seat.</param>
+/// <param name="State">Where the commander stands.</param>
+public sealed record CommanderStatus(SeatId Seat, CommanderState State)
+{
+    /// <summary>Whether a model leads the seat, with its key and its model.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a model's seat from one that the built-in commander plays.</para>
+    /// <para>When to use: Read it for the kind of planning.</para>
+    /// <para>Expected outcome: True for a seat whose setup can plan, also while planning is off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ModelLed { get; init; }
+
+    /// <summary>When the commander started to plan, while it is planning.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Command tab shows a clock that runs from here.</para>
+    /// <para>When to use: Read it while <see cref="State"/> is Planning.</para>
+    /// <para>Expected outcome: Null in every other state. A seat counts as planning from the start of its talk.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public DateTimeOffset? PlanningSince { get; init; }
+
+    /// <summary>The turn in which the commander timed out.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tab says in which turn it ran out of time.</para>
+    /// <para>When to use: Read it while <see cref="State"/> is TimedOut.</para>
+    /// <para>Expected outcome: Null in every other state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? TimedOutTurn { get; init; }
+
+    /// <summary>How long the commander waited before it timed out.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tab says how long it waited.</para>
+    /// <para>When to use: Read it while <see cref="State"/> is TimedOut.</para>
+    /// <para>Expected outcome: Null in every other state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TimeSpan? Waited { get; init; }
+
+    /// <summary>What the seat's calls cost in this match, in US dollars.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cost readout of the Command tab.</para>
+    /// <para>When to use: Read it with the state.</para>
+    /// <para>Expected outcome: Adds up every answered call that reported a cost, talks included.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double CostUsd { get; init; }
+
+    /// <summary>The tool uses of the present round, by group.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tool group counts of the Command tab.</para>
+    /// <para>When to use: Read it with the state. A missing group counts as zero.</para>
+    /// <para>Expected outcome: Empty when the first commander of a round starts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableDictionary<string, int> ToolCounts { get; init; } = ImmutableDictionary<string, int>.Empty;
+}

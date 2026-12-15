@@ -11,7 +11,7 @@ namespace AgentWars.Core.Consultations;
 /// <para>Expected outcome: Safe to call from the threads the client uses.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-public sealed class ConsultTelemetry : IModelCallObserver
+public sealed class ConsultTelemetry(IConsultWatcher? watcher = null) : IModelCallObserver
 {
     /// <summary>Guards the lists.</summary>
     /// <remarks>
@@ -163,7 +163,21 @@ public sealed class ConsultTelemetry : IModelCallObserver
     /// </remarks>
     /// <param name="line">The line.</param>
     /// <param name="isError">Whether it reports a failure.</param>
-    public void LineWritten(string line, bool isError) => GameLog.Debug("Model call line, error {0}: {1}", isError, line);
+    public void LineWritten(string line, bool isError)
+    {
+        GameLog.Debug("Model call line, error {0}: {1}", isError, line);
+        watcher?.LineWritten(line, isError);
+    }
+
+    /// <summary>Counts one use of a tool.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the watcher, which counts the uses by group for the Commander tab.</para>
+    /// <para>When to use: For each enabled tool call that ran.</para>
+    /// <para>Expected outcome: The watcher hears the group.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="groupId">The group of the tool.</param>
+    public void ToolUsed(string groupId) => watcher?.ToolUsed(groupId);
 
     /// <summary>Notes a fallback of the consultation.</summary>
     /// <remarks>

@@ -38,7 +38,26 @@ internal sealed class CommanderRoster
     /// <param name="mode">The consultation mode of a seat given a model later.</param>
     /// <param name="planningOn">Whether the models plan at the start.</param>
     public CommanderRoster(IReadOnlyDictionary<SeatId, ModelSeat>? first, IReadOnlyDictionary<SeatId, CommanderSetup>? setups, IModelCalls? calls, ConsultMode mode, bool planningOn)
+        : this(first, setups, calls, mode, planningOn, null)
     {
+    }
+
+    /// <summary>Makes a roster whose seats report to a board.</summary>
+    /// <remarks>
+    /// <para>Purpose: The seats given a model later report their costs, tool uses and lines too.</para>
+    /// <para>When to use: Once, when the session is made.</para>
+    /// <para>Expected outcome: As the other constructor, with <see cref="Board"/> set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="first">The seats that models lead.</param>
+    /// <param name="setups">What each of them was set up with, when known.</param>
+    /// <param name="calls">The calls that a seat given a model later is led through.</param>
+    /// <param name="mode">The consultation mode of a seat given a model later.</param>
+    /// <param name="planningOn">Whether the models plan at the start.</param>
+    /// <param name="board">The status board, or null.</param>
+    public CommanderRoster(IReadOnlyDictionary<SeatId, ModelSeat>? first, IReadOnlyDictionary<SeatId, CommanderSetup>? setups, IModelCalls? calls, ConsultMode mode, bool planningOn, CommanderStatusBoard? board)
+    {
+        Board = board;
         _calls = calls;
         _mode = mode;
         PlanningOn = planningOn;
@@ -50,6 +69,15 @@ internal sealed class CommanderRoster
 
         Volatile.Write(ref _anyModel, _entries.Count > 0);
     }
+
+    /// <summary>The board that keeps the status of each commander, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: The consultations set the states on it.</para>
+    /// <para>When to use: Read by <see cref="AiConsultations"/>.</para>
+    /// <para>Expected outcome: Null when nothing is reported.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CommanderStatusBoard? Board { get; }
 
     private sealed class Entry
     {
@@ -182,7 +210,7 @@ internal sealed class CommanderRoster
         }
 
         GameLog.Debug("{0} is now led by a model", seat);
-        entry.Seat = SeatLeads.Lead(_calls, entry.Wanted, _mode);
+        entry.Seat = SeatLeads.Lead(_calls, entry.Wanted, _mode, Board is null ? null : new SeatWatcher(seat, Board));
     }
 
     /// <summary>Puts every change that waited into force.</summary>

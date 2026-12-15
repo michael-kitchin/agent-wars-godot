@@ -34,9 +34,15 @@ internal sealed class CommanderEvents(CommanderRoster roster, AiConsultations co
         {
             case PlanningStopped:
                 GameLog.Info("Planning was stopped");
-                foreach (ConsultationSettled standing in consultations.Stop())
+                var standingPlans = consultations.Stop(out bool ended);
+                foreach (ConsultationSettled standing in standingPlans)
                 {
                     requests.CommitPlan(standing, commitments);
+                }
+
+                if (ended)
+                {
+                    roster.Board?.Stopped(StopSentences.StopTurnedOff);
                 }
 
                 return true;
@@ -67,6 +73,7 @@ internal sealed class CommanderEvents(CommanderRoster roster, AiConsultations co
             return false;
         }
 
+        bool ended = false;
         if (consultations.HasOwnPlan(changed.Seat))
         {
             GameLog.Info("The change of {0} counts from the next turn", changed.Seat);
@@ -75,13 +82,21 @@ internal sealed class CommanderEvents(CommanderRoster roster, AiConsultations co
         {
             commitments.Withdraw(changed.Seat);
             roster.Apply(changed.Seat);
-            consultations.Restart(changed.Seat);
+            ended = consultations.Restart(changed.Seat);
         }
 
         if (!roster.AnyCanPlan(match.IsActive))
         {
             GameLog.Info("Planning stopped: no active side has a model and a key");
             roster.SetPlanning(false);
+            if (ended)
+            {
+                roster.Board?.Stopped(StopSentences.StopTurnedOff);
+            }
+        }
+        else if (ended)
+        {
+            roster.Board?.Stopped(StopSentences.ModelChanged);
         }
 
         return true;

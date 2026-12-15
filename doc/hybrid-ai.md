@@ -125,10 +125,15 @@ How an AI side plans depends on its setup and on whether planning is on:
 - **A match starts with planning on** when Auto-start AI is ticked, which is the reference's default, and at least one AI side has a model and a key. Otherwise it starts off, and an observer's automatic next turn waits while planning is off and a side has a model, so the turns do not run through on standing orders alone.
 - **Where it runs.** `CommanderControls` posts a command for each call from the client's thread and never blocks. `CommanderEvents` applies it on the session loop, with `CommanderRoster` holding each seat's setup and whether planning is on. Cancelling one seat's talk and consultation is described in [architecture-v1.md](architecture-v1.md).
 
+### Status, Cost and Activity
+
+Each AI seat has one of six states: planning (with the time it started, counted from the start of its talk), ready, timed out (with the turn and how long it waited), out of the match, standing orders, or built-in. A model's seat adds the usage cost of every answered call to its cost of the match, and counts each tool use under its group. The counts go back to zero when the first commander of a round starts, and the cost only when a new match starts. The host also writes the activity log's lines the way the reference does: the planning summary (`AI planning complete in N ms: ...`), the tool-round limit, failed calls, and the note that a model has no tool support. A stop writes `Opponent planning stopped: Stop was turned off.`, `...: the model changed.` or `Opponent planning stopped.`, and only when it ended a call. The client reads all of it from `CommanderNews` ([architecture-v1.md](architecture-v1.md)). No line holds a prompt, a reply, a message or a key.
+
 ## Differences From the Reference
 
 Each known difference is described in one place. These are described here:
 
+- **The no-tools note shows once for each seat.** The reference writes the note that a model has no tool support once for each model in an app session. The port writes it once for each seat in a match, because the status board has no memory beyond its match.
 - **No second try in every-turn mode.** When a seat has no stored plan at Ready, for example because its consultation failed, the reference consults once more before it resolves the turn. In the port every human seat may already be Ready by then, so the turn goes on and the seat plays its standing orders and the sweep.
 - **No half of a reply.** When applying a reply fails or the deadline cuts it off, the port takes the whole reply back, and the reference keeps the rows it had applied (When Something Goes Wrong, above).
 - **A player's messages go out at the start of the resolution.** The reference sends them right after the resolution, so a message to a side that falls in the same turn is dropped there. The port delivers them first, before anything reads the state, so such a message arrives. Nothing in the resolution reads messages, so nothing else differs.

@@ -77,6 +77,24 @@ internal sealed class HeldModelCalls
     /// <summary>The gate of each seat's orders call.</summary>
     public ConcurrentDictionary<int, List<TaskCompletionSource<ChatResult>>> Held { get; } = [];
 
+    /// <summary>What each answered orders call costs, in US dollars.</summary>
+    /// <remarks>
+    /// <para>Purpose: A test of the cost readout needs answers that cost something.</para>
+    /// <para>When to use: Set it in such a test.</para>
+    /// <para>Expected outcome: Zero means that no cost is reported.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double Cost { get; init; }
+
+    /// <summary>Makes the answer of a released call.</summary>
+    /// <remarks>
+    /// <para>Purpose: An orders reply that plans nothing, with the cost.</para>
+    /// <para>When to use: When a call is released.</para>
+    /// <para>Expected outcome: A completion with the usage.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ChatResult Reply() => ChatResult.Success(new ChatCompletion { Content = Orders, HasMessage = true, Usage = Cost > 0 ? new ChatUsage(Cost, 10, 5, null, null) : null });
+
     /// <summary>Lets a seat's orders call answer.</summary>
     /// <remarks>
     /// <para>Purpose: Opens the gate.</para>
@@ -89,7 +107,7 @@ internal sealed class HeldModelCalls
     {
         foreach (TaskCompletionSource<ChatResult> held in Calls(seat))
         {
-            held.TrySetResult(FakeModelCalls.Text(Orders));
+            held.TrySetResult(Reply());
         }
     }
 
@@ -101,7 +119,7 @@ internal sealed class HeldModelCalls
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The seat.</param>
-    public void ReleaseFirst(int seat) => Calls(seat)[0].TrySetResult(FakeModelCalls.Text(Orders));
+    public void ReleaseFirst(int seat) => Calls(seat)[0].TrySetResult(Reply());
 
     private List<TaskCompletionSource<ChatResult>> Calls(int seat)
     {

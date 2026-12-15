@@ -30,6 +30,15 @@ internal sealed record CommanderOptions
     /// </remarks>
     public IReadOnlyDictionary<SeatId, CommanderSetup>? Setups { get; init; }
 
+    /// <summary>The board that keeps the status of each commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: The seats that a model leads report their costs, tool uses and lines to it, and the session sets their states.</para>
+    /// <para>When to use: Set it with the news queue that the client reads.</para>
+    /// <para>Expected outcome: Null means that nothing is reported.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal CommanderStatusBoard? Board { get; init; }
+
     /// <summary>The consultation mode of a seat given a model during the match.</summary>
     /// <remarks>
     /// <para>Purpose: The same default as the seats led from the start.</para>

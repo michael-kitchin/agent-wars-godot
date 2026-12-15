@@ -100,9 +100,10 @@ public sealed class LocalMatch : IAsyncDisposable
     /// <param name="client">The client's end of the connection.</param>
     /// <param name="database">The match file.</param>
     /// <param name="stop">Stops the session.</param>
-    private LocalMatch(HostSession session, ITransport<ClientMessage, HostMessage> client, MatchDatabase database, CancellationTokenSource stop)
+    private LocalMatch(HostSession session, ITransport<ClientMessage, HostMessage> client, MatchDatabase database, CancellationTokenSource stop, CommanderNews news)
     {
         Client = client;
+        News = news;
         Commanders = session.Commanders;
         _database = database;
         _stop = stop;
@@ -126,6 +127,15 @@ public sealed class LocalMatch : IAsyncDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public CommanderControls Commanders { get; }
+
+    /// <summary>What the client has not read yet about the commanders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Statuses, activity lines and stop reasons, read from the client's frame like the views.</para>
+    /// <para>When to use: Poll <see cref="CommanderNews.TryRead"/> each frame.</para>
+    /// <para>Expected outcome: Costs and tool counts start at zero in each match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CommanderNews News { get; }
 
     /// <summary>The task that runs the session.</summary>
     /// <remarks>
@@ -160,13 +170,15 @@ public sealed class LocalMatch : IAsyncDisposable
         HostedMatch match = HostedMatch.Create(map, new MatchOpening(request.Seats, request.Settings ?? MatchOpening.DefaultSettings, request.Seed), new SeededRandomSources());
         MatchDatabase database = await MatchDatabase.CreateAsync(request.MatchesFolder ?? MatchesFolder.Default(), map, cancellationToken).ConfigureAwait(false);
         var stop = new CancellationTokenSource();
+        var news = new CommanderNews();
+        var board = new CommanderStatusBoard(news, TimeProvider.System);
         try
         {
             GameLog.Info("Match database: {0}", database.FilePath);
-            var session = new HostSession(seats, new SessionOptions(int.MaxValue, LedSeats(request, seats), WaitsForObserver: true) { HostSeat = MatchRunner.FirstHuman(seats), Commanders = CommanderOptionsOf(request, seats) }, MatchRunner.CreateCommanderPool(), match, database);
+            var session = new HostSession(seats, new SessionOptions(int.MaxValue, LedSeats(request, seats, board), WaitsForObserver: true) { HostSeat = MatchRunner.FirstHuman(seats), Commanders = CommanderOptionsOf(request, seats, board) }, MatchRunner.CreateCommanderPool(), match, database);
             InProcessConnection connection = InProcessConnection.Create();
             await session.AttachAsync(connection.HostEnd, stop.Token).ConfigureAwait(false);
-            return new LocalMatch(session, connection.ClientEnd, database, stop);
+            return new LocalMatch(session, connection.ClientEnd, database, stop, news);
         }
         catch
         {
@@ -185,7 +197,7 @@ public sealed class LocalMatch : IAsyncDisposable
     /// </remarks>
     /// <param name="request">The request.</param>
     /// <param name="seats">The seats.</param>
-    private static CommanderOptions CommanderOptionsOf(LocalMatchRequest request, SeatList seats)
+    private static CommanderOptions CommanderOptionsOf(LocalMatchRequest request, SeatList seats, CommanderStatusBoard board)
     {
         Dictionary<SeatId, CommanderSetup> setups = [];
         foreach (Seat seat in seats.Seats.Where(seat => seat.Kind == SeatKind.Ai))
@@ -196,17 +208,17 @@ public sealed class LocalMatch : IAsyncDisposable
             }
         }
 
-        return new CommanderOptions { Calls = request.Models?.Client, Setups = setups, PlanningOn = request.AutoStartAi };
+        return new CommanderOptions { Calls = request.Models?.Client, Setups = setups, PlanningOn = request.AutoStartAi, Board = board };
     }
 
-    private static Dictionary<SeatId, ModelSeat>? LedSeats(LocalMatchRequest request, SeatList seats)
+    private static Dictionary<SeatId, ModelSeat>? LedSeats(LocalMatchRequest request, SeatList seats, CommanderStatusBoard board)
     {
         if (request.Commanders.IsDefaultOrEmpty || !request.Commanders.Any(setup => setup is { CanPlan: true }))
         {
             return null;
         }
 
-        return SeatLeads.Led((request.Models ?? throw new ArgumentException("A led seat needs the shelf of the client.", nameof(request))).Client, seats, request.Commanders);
+        return SeatLeads.Led((request.Models ?? throw new ArgumentException("A led seat needs the shelf of the client.", nameof(request))).Client, seats, request.Commanders, board);
     }
 
     /// <summary>Ends the match and releases what it holds.</summary>

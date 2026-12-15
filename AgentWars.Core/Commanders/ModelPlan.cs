@@ -12,4 +12,14 @@ namespace AgentWars.Core.Commanders;
 /// </remarks>
 /// <param name="Orders">The orders, or null when there are none.</param>
 /// <param name="Planning">The seat's own part of the consultation's state.</param>
-public sealed record ModelPlan(OrderSet? Orders, SeatPlanning Planning);
+public sealed record ModelPlan(OrderSet? Orders, SeatPlanning Planning)
+{
+    /// <summary>How the consultation ended, or null when the seat was not consulted.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host tell a plan from a time-out or a failure, which both give no orders.</para>
+    /// <para>When to use: Read by the host when it reports a commander's state.</para>
+    /// <para>Expected outcome: Finished for a plan, WallClock for the pool's own deadline, and Failed for a fault.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ConsultOutcomeKind? Outcome { get; init; }
+}

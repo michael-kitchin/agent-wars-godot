@@ -20,8 +20,10 @@ namespace AgentWars.Core.Commanders;
 /// <param name="model">The seat's key, model and choices.</param>
 /// <param name="settings">Which tool groups are on.</param>
 /// <param name="time">The clock of the consultation's budget.</param>
-public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSettings settings, TimeProvider? time = null) : IModelCommander
+public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSettings settings, TimeProvider? time = null, IConsultWatcher? watcher = null) : IModelCommander
 {
+    private readonly IModelCalls _talkCalls = watcher is null ? calls : new WatchedModelCalls(calls, watcher);
+
     /// <summary>The tool groups this commander's consultations use.</summary>
     /// <remarks>
     /// <para>Purpose: The host needs them to prepare a workspace the same way the consultation reads it.</para>
@@ -44,7 +46,7 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
     {
         ArgumentNullException.ThrowIfNull(request);
         GameLog.Debug("Planning for {0}", request.Workspace.Seat);
-        ConsultResult result = await new Consultation(calls, time).RunAsync(request.Workspace, model, settings, cancellationToken).ConfigureAwait(false);
+        ConsultResult result = await new Consultation(calls, time, null, watcher).RunAsync(request.Workspace, model, settings, cancellationToken).ConfigureAwait(false);
         if (result.Kind == ConsultOutcomeKind.Cancelled)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -57,7 +59,7 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
             _ => null,
         };
         request.Workspace.Close();
-        return new ModelPlan(orders, SeatPlanning.Take(request.Workspace));
+        return new ModelPlan(orders, SeatPlanning.Take(request.Workspace)) { Outcome = result.Kind };
     }
 
     /// <summary>Lets the commander talk to the other sides.</summary>
@@ -93,6 +95,6 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
             return TalkResult.Silent(TalkSilence.Failed);
         }
 
-        return await TalkRequest.RunAsync(prompt, model, calls, time ?? TimeProvider.System, cancellationToken).ConfigureAwait(false);
+        return await TalkRequest.RunAsync(prompt, model, _talkCalls, time ?? TimeProvider.System, cancellationToken).ConfigureAwait(false);
     }
 }
