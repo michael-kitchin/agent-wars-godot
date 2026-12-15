@@ -62,6 +62,8 @@ Run these from the repository root:
 
 It needs no model key, no Godot program and no raw map sources. It does not run the Godot load check, so run that by hand when you change `AgentWars.Godot`.
 
+A guardrail check keeps secrets out of every workflow that a pull request can start. The command `python -m tools.godot_download` downloads about 1 GiB and is meant for the release workflow, so a machine that already has Godot does not need it.
+
 A new test project or check must work on both systems: build paths with `Path.Combine`, match file name case exactly, and do not compare text that holds `\r\n`.
 
 ### .NET SDK Version
@@ -89,6 +91,8 @@ python -m tools.release_package --untagged <commit sha> --output <folder>
 python -m unittest tools.tests.test_release_package
 python -m tools.history_scan
 python -m unittest tools.tests.test_history_scan tools.tests.test_history_scan_kinds
+python -m unittest tools.tests.test_godot_download
+python -m tools.godot_download --dest <empty folder outside the repository>
 python -m tools.chimes.build --check
 python -m unittest tools.tests.test_chimes
 python -m tools.measure_busy_map
