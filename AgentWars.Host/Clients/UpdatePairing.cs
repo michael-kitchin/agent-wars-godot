@@ -60,6 +60,7 @@ internal sealed class UpdatePairing
             MatchEnded ended => OnEnd(ended),
             MessagesUpdate messages => new MessagesArrived(messages.IsRestart, messages.Messages),
             CommanderWordsUpdate words => new CommanderWordsArrived(words.IsRestart, words.Lines),
+            RelationsUpdate relations => new RelationsArrived(relations.IsRestart, relations.Records()),
             RequestRejected rejected => new RequestRefused(rejected.Reason, rejected.Detail),
             _ => null,
         };

@@ -246,13 +246,13 @@ Each human sees Public, their own direct messages and every message between two 
 
 **When a message goes out.** Human messages use the same chat panel, length limit and delivery rule as messages to commanders. **Decided (December 14, 2026):** a message is delivered when the turn resolves, not when the sender presses Ready. Until then the sender can change or cancel it, after taking Ready back. The messages of a seat that is not Ready wait for the next turn.
 
-**What a human sees of agreements.** **Decided (December 14, 2026):** a human sees, during the match, the agreements that AI commanders recorded with that human's own side: the commander, the kind, the turns and the state, and never the terms or the reasons. In the reference the charts show the one human every agreement.
+**What a human sees of agreements.** **Decided (December 14, 2026):** every human client gets, during the match, every AI commander's agreements with their terms, intent, reasons and decisions, every stance (trust and threat, without its written reason) and every posture, also between two AI sides, as the reference's one human sees them in the charts. They come in a `relations` message of their own and never in a view. The view's `SeatDiplomacy` still holds the state of the agreements with the seat's own side, and no AI side gets another side's records. This replaces the rule of December 11, which kept the terms and the reasons from every human but the keeper's counterpart.
 
 [commander-messages.md](commander-messages.md) has the rules as built, and the reason for each difference from the reference.
 
 ### Charts, Relationship Graph and Replay
 
-The reference shows charts and the relationship graph to its human only, and AI commanders never see them. With several humans, each human sees either everything (as the single human does today) or only what their seat could know. **Decided (December 11, 2026):** each human sees only what their seat could know until the match ends, unless they are observing every side after a knockout (see Knocked-Out Humans below). After it ends, charts, the relationship graph and replay show everything to everyone.
+The reference shows charts and the relationship graph to its human only, and AI commanders never see them. With several humans, each human sees either everything (as the single human does today) or only what their seat could know. **Decided (December 14, 2026, replacing the rule of December 11):** during the match every human gets all the AI sides' numbers and relations in the charts and the relationship graph, as the single human does: the agreements, stances and postures of every AI side. Another human's units, production and credits stay hidden until the match ends, unless a human is observing every side after a knockout (see Knocked-Out Humans below). After it ends, charts, the relationship graph and replay show everything to everyone. G4.3 builds the charts. The host already sends the relations, and the client keeps them. The replay of a live match keeps the rule of December 11.
 
 ### Tactical Battles
 
@@ -334,7 +334,7 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 | Decision | Decide by | Decision or working assumption |
 |---|---|---|
 | Tactical battles with several humans | Decided December 11, 2026 | Match option. The default is human-against-AI only, or every battle when all seats are human (added December 12, 2026). A watcher sees only what their own seat can see |
-| What each human sees in charts, the relationship graph and replay | Decided December 11, 2026 | Only what their seat could know, until the match ends; then everything |
+| What each human sees in charts, the relationship graph and replay | Decided December 11, 2026, changed December 14, 2026 | During the match every human gets all the AI sides' numbers and relations (agreements, stances, postures), and another human's units, production and credits only when the match ends. Replay of a live match keeps the first rule |
 | Messages between seats | Decided December 11, 2026 | Public messages to every human at once, plus direct messages to any one human or AI |
 | A disconnected human's seat | Decided December 11, 2026 | Standing orders with no pause by default. A match option pauses and asks the host: wait, standing orders, or hand the seat to the stand-in commander until the player rejoins |
 | Turn timer | Decided December 11, 2026 | Optional, off by default. Unready human seats commit what they have; it never cuts off an AI consultation. Live battles get a beat timer whenever it's on |

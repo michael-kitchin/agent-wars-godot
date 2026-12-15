@@ -92,6 +92,38 @@ public sealed record RelationsHistory
         Postures = Postures.IsDefault ? [] : [.. Postures.OrderBy(PostureKey)],
     };
 
+    /// <summary>Counts every record of every kind.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a feed tell an empty history from one with records.</para>
+    /// <para>When to use: By the host and the tests.</para>
+    /// <para>Expected outcome: The sum of the six lists.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int Count => Length(Stances) + Length(Agreements) + Length(Versions) + Length(Verdicts) + Length(Attacks) + Length(Postures);
+
+    /// <summary>Merges the records of another history into this one.</summary>
+    /// <remarks>
+    /// <para>Purpose: A record replaces an earlier one with the same key, so the order of updates does not matter. A client builds its store this way.</para>
+    /// <para>When to use: When a client reads an update, and when a feed reads what changed.</para>
+    /// <para>Expected outcome: A sorted history with every record of both, the part's record where the keys match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="part">The records to add.</param>
+    /// <returns>The merged history.</returns>
+    public RelationsHistory Merge(RelationsHistory part)
+    {
+        ArgumentNullException.ThrowIfNull(part);
+        return new RelationsHistory
+        {
+            Stances = Union(Stances, part.Stances, StanceKey),
+            Agreements = Union(Agreements, part.Agreements, entry => entry.Id),
+            Versions = Union(Versions, part.Versions, VersionKey),
+            Verdicts = Union(Verdicts, part.Verdicts, VerdictKey),
+            Attacks = Union(Attacks, part.Attacks, AttackKey),
+            Postures = Union(Postures, part.Postures, PostureKey),
+        };
+    }
+
     /// <summary>Records a stance, replacing the one with the same turn, seat and toward.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps one stance for each pair and turn.</para>
@@ -157,6 +189,35 @@ public sealed record RelationsHistory
     /// <param name="entry">The entry.</param>
     /// <returns>The new history.</returns>
     public RelationsHistory Put(PostureEntry entry) => this with { Postures = Replace(Postures, entry, PostureKey) };
+
+    /// <summary>Unites two lists, the later record winning for a key.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one rule for merging.</para>
+    /// <para>When to use: By <see cref="Merge"/>.</para>
+    /// <para>Expected outcome: A new sorted list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="first">The records so far.</param>
+    /// <param name="second">The records to add.</param>
+    /// <param name="key">Reads an item's key.</param>
+    /// <returns>The new list.</returns>
+    private static ImmutableArray<T> Union<T, TKey>(ImmutableArray<T> first, ImmutableArray<T> second, Func<T, TKey> key)
+        where TKey : IComparable<TKey>
+    {
+        IEnumerable<T> all = (first.IsDefault ? [] : first).Concat(second.IsDefault ? [] : second);
+        return [.. all.GroupBy(key).Select(group => group.Last()).OrderBy(key)];
+    }
+
+    /// <summary>Counts a list.</summary>
+    /// <remarks>
+    /// <para>Purpose: A default list counts as empty.</para>
+    /// <para>When to use: By <see cref="Count"/>.</para>
+    /// <para>Expected outcome: The length.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="items">The list.</param>
+    /// <returns>The length.</returns>
+    private static int Length<T>(ImmutableArray<T> items) => items.IsDefault ? 0 : items.Length;
 
     /// <summary>Puts an item in a sorted list, in place of the one with the same key.</summary>
     /// <remarks>

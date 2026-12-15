@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Relations;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
@@ -110,6 +111,17 @@ public sealed record MessagesArrived(bool IsRestart, ImmutableArray<MessageLine>
 /// <param name="IsRestart">True on the first part of a whole history.</param>
 /// <param name="Lines">The lines.</param>
 public sealed record CommanderWordsArrived(bool IsRestart, ImmutableArray<CommanderWords> Lines) : ClientUpdate;
+
+/// <summary>The agreements, stances and postures of the AI commanders arrived.</summary>
+/// <remarks>
+/// <para>Purpose: Tells the screen what the AI commanders agreed, felt and did, turn by turn, for the charts.</para>
+/// <para>When to use: Merge it into the store when it is read, in order.</para>
+/// <para>Expected outcome: At most 200 records. A restart empties the store first.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="IsRestart">True on the first part of a whole history.</param>
+/// <param name="Records">The records of this part.</param>
+public sealed record RelationsArrived(bool IsRestart, RelationsHistory Records) : ClientUpdate;
 
 /// <summary>The host refused a request.</summary>
 /// <remarks>

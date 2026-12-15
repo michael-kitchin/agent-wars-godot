@@ -37,7 +37,7 @@ Lines are listed in the order they were delivered: within a delivery by the send
 
 ## What a Stance Is
 
-A stance is a commander's private view of one other side. The values are `Stance`: `Hostile`, `Wary`, `Neutral`, `Cordial` and `Friendly`. A reason of up to 160 characters goes with it, and an empty reason is kept. No other commander is told a stance. A stance does not create an alliance.
+A stance is a commander's private view of one other side. The values are `Stance`: `Hostile`, `Wary`, `Neutral`, `Cordial` and `Friendly`. A reason of up to 160 characters goes with it, and an empty reason is kept. No other commander is told a stance, but every human client is: it gets the stance, the trust and the threat of each AI side toward each other side, turn by turn, and never the written reason. A stance does not create an alliance.
 
 `StanceRules.Upsert` writes a row only when the stance, the reason, the trust or the threat changed. Trust and threat are whole numbers from 0 to `RelationshipScores.Max` (4). A score that is missing or out of range is stored as null and does not drop the stance. The prompts show `not reported` for a null score.
 
@@ -109,7 +109,13 @@ A human's view lists the agreements that AI commanders recorded with that human'
 - **Broken** does not say who broke it, because that is the commander's own judgment.
 - **Closed agreements** stay in the list for 2 turns.
 - **The list is empty** while AI messages are off, and for a human who is out.
-- **Never sent:** the terms, the zone, the third side, the intent, the reasons, the decisions, the commander's stances, and any agreement between two AI commanders. The view of an observer lists none.
+- **Never in a view:** the terms, the zone, the third side, the intent, the reasons, the decisions, the commander's stances, and any agreement between two AI commanders. The view of an observer lists none. They go to every human client in a message of their own instead, described next.
+
+### What Every Human Gets Apart From the View
+
+Every human client, whether its player is in the match, out of it or only watching, gets `RelationsUpdate` messages (`RelationsFeed`, with `WordsFeed`, flushed by `MessageFeed`): each agreement of every AI commander with its kind, counterpart, third side, turns, terms, zone, intent and reason in each turn in which it changed, the decisions to keep or break it with their reasons, and the units its keeper destroyed by fire, air strike or missile while it was active; each AI side's stance, trust and threat toward each other side at the end of each turn; and each AI side's posture, whether it declared one and whether its lead activity ran. A client with no seat that does not observe gets nothing. No AI side is given another side's records: the secrecy tests look for marker texts of an agreement's terms, reason and decision, a stance and a posture in every prompt, briefing, talk prompt, tool result and view of a third side.
+
+The host sends the whole history to a client on its first flush after a connection, then only what is new or changed, after each settled commander and each turn. A part holds at most 200 records of all kinds, which is about 110 KB of plain text and 430 KB at the worst, with every character written as six bytes, against the limit of 1 MB for a socket line (`MessageSizeTests`). A usual turn of six sides, with 30 stances, 6 postures and 6 agreements that changed, is about 6 KB. A record replaces an earlier one with the same key (seat, toward and turn for a stance, the id for an agreement, the id and the turn for its versions, decisions and attacks, and the seat and turn for a posture), so updates of different records may arrive in any order. `RelationsRecord` in `AgentWars.Presentation/Relations` is the client's immutable store, with the answers that Electron's `AgreementHistory` and `RelationshipReport` hold. No screen shows them and no chart draws them yet: the charts milestone (G4.3) finds the data in the client.
 
 ### Broadcasts and Strategy Notes
 
@@ -165,7 +171,7 @@ The host writes the file at the start and after each resolved turn, so a draft o
 
 - **Seats, not "the player".** See What Changes With Several Humans.
 - **What a human reads.** The reference's chat history lists every message between every side. Here every player reads Public, its own lines and every line between two AI seats, also while it plays, as the reference's one human does. A line between another human and an AI seat stays hidden until the match ends or the reader observes, because it would tell one human what another arranges.
-- **What a human sees of agreements.** The reference shows its one human every commander's agreements in the charts, with their terms. Here a human sees only the state of those with its own side, because the terms and the reasons are the commander's own notes.
+- **What a human sees of agreements.** The reference shows its one human every commander's agreements in the charts, with their terms. Here every human client gets all of them, with terms, intent, reasons and decisions, and every stance (without its written reason) and posture, as the one human does, in a message of its own. The view still holds only the state of the agreements with its own side. No AI side is given another side's records. Decided December 14, 2026.
 - **Delivery at the start of the resolution.** The reference sends a player's messages right after the resolution, so a message to a side that falls in the same turn is dropped there. The port delivers them first, so such a message arrives. Decided December 14, 2026: a message goes out when the turn resolves, and its sender can change it until then. Nothing in the resolution reads messages, so nothing else differs.
 - **Public.** The channel is new. The reference has no second human to share it with.
 - **Knocked-out players can message.** In the reference a player who is out cannot write. With several humans the others play on, so a match can let them keep talking. They cannot write to an AI commander, because a commander is never offered a side that is out as a recipient.

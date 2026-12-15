@@ -11,6 +11,7 @@ using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Relations;
 using AgentWars.Presentation.Settings;
 using Godot;
 
@@ -101,6 +102,24 @@ internal sealed partial class PlayedMatch : Node
 
     /// <summary>Keeps the Commanders tab and the status line in step with the host.</summary>
     private MatchCommanders? _commanders;
+
+    /// <summary>The agreements, stances and postures of the AI commanders that the host has sent.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the records for the charts, which draw them turn by turn. No screen shows them yet.</para>
+    /// <para>When to use: Read by the charts when they are built. Changed only when a relations update arrives.</para>
+    /// <para>Expected outcome: Empty until the host sends the first part.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private RelationsRecord _relations = RelationsRecord.Empty;
+
+    /// <summary>The agreements, stances and postures of the AI commanders, as the host has sent them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the charts find the data in the client.</para>
+    /// <para>When to use: When a chart is built.</para>
+    /// <para>Expected outcome: The records so far.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public RelationsRecord Relations => _relations;
 
     /// <summary>The input that turns double-clicks and buttons into orders.</summary>
     private OrderInput? _orders;
@@ -319,6 +338,9 @@ internal sealed partial class PlayedMatch : Node
                 case MatchFinished finished:
                     _matchEnded = true;
                     _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births });
+                    break;
+                case RelationsArrived relations:
+                    _relations = _relations.Apply(relations.IsRestart, relations.Records);
                     break;
                 case RequestRefused refused:
                     GameLog.Info("A request was refused: {0}", refused.Detail);
