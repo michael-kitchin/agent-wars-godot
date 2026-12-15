@@ -171,15 +171,6 @@ internal sealed partial class ChatPanel : PanelContainer
         };
     }
 
-    /// <summary>Whether the panel is unfolded.</summary>
-    /// <remarks>
-    /// <para>Purpose: The model needs to know which tab is being read.</para>
-    /// <para>When to use: By the match's chat.</para>
-    /// <para>Expected outcome: False at first.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public bool Unfolded => _unfolded;
-
     /// <summary>Draws new content.</summary>
     /// <remarks>
     /// <para>Purpose: The one way in which the model changes what is shown. Without the right to send, the bar shows the chevron and the title only.</para>
@@ -397,6 +388,7 @@ internal sealed partial class ChatPanel : PanelContainer
         if (_field.Text.Length > HumanDrafts.MaxChars)
         {
             _field.Text = _field.Text[..HumanDrafts.MaxChars];
+            _field.SetCaretLine(_field.GetLineCount() - 1);
             _field.SetCaretColumn(_field.GetLine(_field.GetLineCount() - 1).Length);
         }
 

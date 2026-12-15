@@ -140,10 +140,10 @@ internal sealed partial class ChatHistoryView : ScrollContainer
         }
         else
         {
-            FlagWords.AddWords(flow, row.ToName, row.IsOwn, false);
+            FlagWords.AddWords(flow, row.ToName + ":", row.IsOwn, false);
         }
 
-        FlagWords.AddWords(flow, ": " + row.Text, row.IsOwn, false);
+        FlagWords.AddWords(flow, (row.ToSeat is null ? " " : ": ") + row.Text, row.IsOwn, false);
         if (row.OriginalText is { } original)
         {
             flow.SetTip(original);

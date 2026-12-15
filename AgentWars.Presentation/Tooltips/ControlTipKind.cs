@@ -495,25 +495,25 @@ public enum ControlTipKind
     /// </remarks>
     ChatCollapse,
 
-    /// <summary>The tip of the chat panel's tab control.</summary>
+    /// <summary>The tip of a side's tab in the chat panel.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's own sentence, with the delivery wording of this port.</para>
+    /// <para>Purpose: The reference has no tabs, so the sentence is this port's.</para>
     /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
     /// <para>Expected outcome: One kind.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     ChatTab,
 
-    /// <summary>The tip of the chat panel's publictab control.</summary>
+    /// <summary>The tip of the chat panel's Public tab.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's own sentence, with the delivery wording of this port.</para>
+    /// <para>Purpose: The reference has no Public channel, so the sentence is this port's.</para>
     /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
     /// <para>Expected outcome: One kind.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     ChatPublicTab,
 
-    /// <summary>The tip of the chat panel's field control.</summary>
+    /// <summary>The tip of the chat panel's message field.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's own sentence, with the delivery wording of this port.</para>
     /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>

@@ -227,8 +227,8 @@ public sealed record ChatPanelState
     /// <remarks>
     /// <para>Purpose: Ports <c>stagedMessagesInSeatOrder</c>: drafts to tabs that can be written to come first, in tab order, and a draft to a side that has left comes last, in seat order.</para>
     /// <para>When to use: By <see cref="Content"/>.</para>
-    /// <para>Expected outcome: One row for each draft.</para>
-    /// <para>Exceptions: <see cref="ArgumentNullException"/> for null drafts.</para>
+    /// <para>Expected outcome: One row for each draft, and none for a default array.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="drafts">The viewer's drafts.</param>
     public ImmutableArray<ChatStagedRow> Staged(ImmutableArray<MessageDraft> drafts)
