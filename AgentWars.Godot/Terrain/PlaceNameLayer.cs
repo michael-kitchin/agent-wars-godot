@@ -34,19 +34,10 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
     /// </remarks>
     private const int NewLabelsPerFrame = 16;
 
-    /// <summary>The shift, in the engine's doubled pixels, below which a label's offset is left as it is.</summary>
-    /// <remarks>
-    /// <para>Purpose: The engine builds a label's mesh again on every change of its offset, and a name that stays put gets an offset that differs by rounding each time the camera moves. A quarter of a screen pixel is not seen.</para>
-    /// <para>When to use: By <see cref="Apply"/>.</para>
-    /// <para>Expected outcome: 0.5.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private const float OffsetTolerance = 0.5f;
-
     /// <summary>The terrain that holds the labels.</summary>
     /// <remarks>
-    /// <para>Purpose: Labels are children of its columns.</para>
-    /// <para>When to use: By <see cref="Apply"/>.</para>
+    /// <para>Purpose: Its columns' offsets place the names on the copy of the land in view.</para>
+    /// <para>When to use: By <see cref="Start"/>.</para>
     /// <para>Expected outcome: The map's terrain.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -64,29 +55,20 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
     /// <summary>The fonts.</summary>
     /// <remarks>
     /// <para>Purpose: The labels' fonts and the measuring of text.</para>
-    /// <para>When to use: By <see cref="Update"/> and <see cref="Apply"/>.</para>
+    /// <para>When to use: By <see cref="Start"/>, and by the labels.</para>
     /// <para>Expected outcome: Made with the layer.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly NameFonts _fonts = new();
 
-    /// <summary>The labels in use, by name key.</summary>
+    /// <summary>The labels that show the names.</summary>
     /// <remarks>
-    /// <para>Purpose: A label is reused for the same name from update to update.</para>
-    /// <para>When to use: By <see cref="Apply"/>.</para>
-    /// <para>Expected outcome: One label for each name that is drawn.</para>
+    /// <para>Purpose: Makes, reuses, moves and hides the engine's labels.</para>
+    /// <para>When to use: By <see cref="Apply"/>, <see cref="SetShown"/> and <see cref="Dispose"/>.</para>
+    /// <para>Expected outcome: One visible label for each name that is drawn.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Dictionary<string, Label3D> _labels = [];
-
-    /// <summary>The labels that are not in use.</summary>
-    /// <remarks>
-    /// <para>Purpose: A pool, so that labels are not made and freed as the camera moves.</para>
-    /// <para>When to use: By <see cref="Apply"/>.</para>
-    /// <para>Expected outcome: Hidden labels.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private readonly Stack<Label3D> _spare = [];
+    private readonly PlaceNameLabels _labels;
 
     /// <summary>Stops the worker when the match is left.</summary>
     /// <remarks>
@@ -214,15 +196,6 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
     /// </remarks>
     private IReadOnlyList<PlaceNameBox> _reserved = [];
 
-    /// <summary>The pixel size that the labels have now.</summary>
-    /// <remarks>
-    /// <para>Purpose: Changed when the window's height changes.</para>
-    /// <para>When to use: By <see cref="Update"/> and <see cref="MakeLabel"/>.</para>
-    /// <para>Expected outcome: See <see cref="NameTextSize.PixelSize"/>.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private double _pixelSize;
-
     /// <summary>Makes the layer.</summary>
     /// <remarks>
     /// <para>Purpose: Loads the fonts on the main thread.</para>
@@ -238,6 +211,7 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
         _terrain = terrain;
         _data = data;
         _ground = ground;
+        _labels = new PlaceNameLabels(terrain, _fonts);
     }
 
     /// <summary>Whether a first result has been drawn.</summary>
@@ -264,7 +238,7 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
         _version++;
         if (!shown)
         {
-            Release(_labels.Keys.ToArray());
+            _labels.ReleaseAll();
         }
     }
 
@@ -379,16 +353,7 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
     public void Dispose()
     {
         _cancel.Cancel();
-        foreach (Label3D label in _labels.Values.Concat(_spare))
-        {
-            if (GodotObject.IsInstanceValid(label))
-            {
-                label.QueueFree();
-            }
-        }
-
-        _labels.Clear();
-        _spare.Clear();
+        _labels.Dispose();
         _cancel.Dispose();
     }
 
@@ -467,9 +432,7 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
     {
         _pending = pending;
         FrameKey key = pending.Key;
-        double pixelSize = NameTextSize.PixelSize(CameraPose.FieldOfViewDegrees, key.Height);
-        bool resized = Math.Abs(pixelSize - _pixelSize) > 1e-12;
-        _pixelSize = pixelSize;
+        _labels.SetPixelSize(NameTextSize.PixelSize(CameraPose.FieldOfViewDegrees, key.Height));
         SurfaceFrame frame = _ground.Surface.Frame;
         int made = 0;
         while (pending.Next < pending.Names.Count && made < NewLabelsPerFrame)
@@ -480,29 +443,8 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
                 continue;
             }
 
-            made += _labels.ContainsKey(name.Key) ? 0 : 1;
-            Label3D label = LabelFor(name.Key);
-            Style(label, name);
-            if (resized)
-            {
-                label.PixelSize = (float)pixelSize;
-            }
-
-            Node3D parent = _terrain.ColumnAt(column);
-            if (label.GetParent() != parent)
-            {
-                label.GetParent()?.RemoveChild(label);
-                parent.AddChild(label);
-            }
-
-            label.Position = new Vector3((float)x, (float)_ground.HeightAt(x, z), (float)z);
-            var offset = new Vector2((float)NameTextSize.Offset(name.X - name.OriginX), (float)NameTextSize.Offset(-(name.Y - name.OriginY)));
-            if (label.Offset.DistanceTo(offset) > OffsetTolerance)
-            {
-                label.Offset = offset;
-            }
-
-            label.Visible = true;
+            made += _labels.Has(name.Key) ? 0 : 1;
+            _labels.Show(name, column, new Vector3((float)x, (float)_ground.HeightAt(x, z), (float)z));
         }
 
         if (pending.Next < pending.Names.Count)
@@ -511,14 +453,7 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
         }
 
         _pending = null;
-        Release([.. _labels.Keys.Where(labelKey => !pending.Used.Contains(labelKey))]);
-        if (resized)
-        {
-            foreach (Label3D spare in _spare)
-            {
-                spare.PixelSize = (float)pixelSize;
-            }
-        }
+        _labels.ReleaseExcept(pending.Used);
     }
 
     /// <summary>Finds where a name stands on the ground.</summary>
@@ -555,126 +490,6 @@ internal sealed class PlaceNameLayer : IGroundLayer, IDisposable
         column = TerrainColumns.IndexOf(frame, x);
         return true;
     }
-
-    /// <summary>Gives the label of a name, from the labels in use or the pool.</summary>
-    /// <remarks>
-    /// <para>Purpose: Reuses labels.</para>
-    /// <para>When to use: By <see cref="Apply"/>.</para>
-    /// <para>Expected outcome: A label that <see cref="_labels"/> holds under the key.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="key">The name's key.</param>
-    private Label3D LabelFor(string key)
-    {
-        if (!_labels.TryGetValue(key, out Label3D? label))
-        {
-            label = _spare.Count > 0 ? _spare.Pop() : MakeLabel();
-            _labels[key] = label;
-        }
-
-        return label;
-    }
-
-    /// <summary>Makes a label with the settings that every name shares.</summary>
-    /// <remarks>
-    /// <para>Purpose: Fixed screen size, billboarded, no depth test, a linear filter with no mipmaps, and the priorities of the names and their halos.</para>
-    /// <para>When to use: By <see cref="LabelFor"/>.</para>
-    /// <para>Expected outcome: A hidden label.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private Label3D MakeLabel() => new()
-    {
-        Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-        FixedSize = true,
-        NoDepthTest = true,
-        TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear,
-        Shaded = false,
-        HorizontalAlignment = HorizontalAlignment.Center,
-        VerticalAlignment = VerticalAlignment.Center,
-        RenderPriority = MapDrawOrder.Names,
-        OutlineRenderPriority = MapDrawOrder.NameHalos,
-        PixelSize = (float)_pixelSize,
-        CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        Visible = false,
-    };
-
-    /// <summary>Sets the text, the font and the colors of a label.</summary>
-    /// <remarks>
-    /// <para>Purpose: Sets only what differs from what the label has, so that unchanged text is not shaped again.</para>
-    /// <para>When to use: By <see cref="Apply"/>.</para>
-    /// <para>Expected outcome: A label that shows the name.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="label">The label.</param>
-    /// <param name="name">The name.</param>
-    private void Style(Label3D label, DrawnPlaceName name)
-    {
-        if (!string.Equals(label.Text, name.Text, StringComparison.Ordinal))
-        {
-            label.Text = name.Text;
-        }
-
-        Font font = _fonts.Of(name.Style);
-        if (label.Font != font)
-        {
-            label.Font = font;
-        }
-
-        int size = NameTextSize.FontSize(name.Style);
-        if (label.FontSize != size)
-        {
-            label.FontSize = size;
-        }
-
-        int outline = NameTextSize.Outline(name.Style);
-        if (label.OutlineSize != outline)
-        {
-            label.OutlineSize = outline;
-        }
-
-        PlaceNameInk ink = name.Ink;
-        Color fill = Rgba(ink.Ink, name.Opacity);
-        if (label.Modulate != fill)
-        {
-            label.Modulate = fill;
-        }
-
-        Color halo = Rgba(ink.Halo, ink.HaloOpacity * name.Opacity);
-        if (label.OutlineModulate != halo)
-        {
-            label.OutlineModulate = halo;
-        }
-    }
-
-    /// <summary>Hides labels and puts them back in the pool.</summary>
-    /// <remarks>
-    /// <para>Purpose: Names that are no longer drawn leave no label on the map.</para>
-    /// <para>When to use: By <see cref="Apply"/> and <see cref="SetShown"/>.</para>
-    /// <para>Expected outcome: The labels are invisible and in <see cref="_spare"/>.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="keys">The keys of the labels to release.</param>
-    private void Release(string[] keys)
-    {
-        foreach (string key in keys)
-        {
-            Label3D label = _labels[key];
-            label.Visible = false;
-            _labels.Remove(key);
-            _spare.Push(label);
-        }
-    }
-
-    /// <summary>Makes a color from a name's ink and an opacity.</summary>
-    /// <remarks>
-    /// <para>Purpose: The engine's colors are floats.</para>
-    /// <para>When to use: By <see cref="Style"/>.</para>
-    /// <para>Expected outcome: The color with the opacity as alpha.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="color">The color.</param>
-    /// <param name="opacity">The opacity.</param>
-    private static Color Rgba(RgbColor color, double opacity) => new(color.R / 255f, color.G / 255f, color.B / 255f, (float)opacity);
 
     /// <summary>A result that is shown over several frames.</summary>
     /// <remarks>

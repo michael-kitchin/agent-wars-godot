@@ -61,15 +61,6 @@ internal sealed partial class MatchMap : Node3D
     /// </remarks>
     private MapDetails _details = null!;
 
-    /// <summary>What the map shows at the camera's distance.</summary>
-    /// <remarks>
-    /// <para>Purpose: The layers of lines, marks and names read it.</para>
-    /// <para>When to use: After <see cref="Build"/>.</para>
-    /// <para>Expected outcome: The level of the last frame.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public MapDetailLevel Detail => _detail.Level;
-
     /// <summary>The layer that draws the lines and marks of a playback.</summary>
     private PlaybackLayer _playback = null!;
 
@@ -392,7 +383,7 @@ internal sealed partial class MatchMap : Node3D
 
     /// <summary>Moves the camera to a named test place.</summary>
     /// <remarks>
-    /// <para>Purpose: The measurement puts the camera at its wide, middle and close views.</para>
+    /// <para>Purpose: The measurement puts the camera at its wide, middle, close and closest views.</para>
     /// <para>When to use: At the start of each measured view.</para>
     /// <para>Expected outcome: The camera moves. An unknown name does nothing.</para>
     /// <para>Exceptions: None.</para>

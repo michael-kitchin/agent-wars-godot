@@ -83,7 +83,7 @@ internal sealed partial class MapDetails : Node
 
     /// <summary>Whether the city names are switched on.</summary>
     /// <remarks>
-    /// <para>Purpose: <see cref="SetCityNamesShown"/> sets it. Nothing reads it until the names are drawn.</para>
+    /// <para>Purpose: <see cref="SetCityNamesShown"/> may be called before the names are read, so the layer takes it when it is made.</para>
     /// <para>When to use: By <see cref="SetCityNamesShown"/>.</para>
     /// <para>Expected outcome: True at the start.</para>
     /// <para>Exceptions: None.</para>
@@ -98,6 +98,15 @@ internal sealed partial class MapDetails : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private Func<HexCell, bool> _explored = _ => true;
+
+    /// <summary>The boxes that names keep clear of, kept for a layer that is made later.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="SetReserved"/> may be called before the names are read.</para>
+    /// <para>When to use: By <see cref="TakeNames"/>.</para>
+    /// <para>Expected outcome: No box until one is set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private IReadOnlyList<PlaceNameBox> _reserved = [];
 
     /// <summary>Makes the node and starts the worker.</summary>
     /// <remarks>
@@ -161,7 +170,7 @@ internal sealed partial class MapDetails : Node
     /// <remarks>
     /// <para>Purpose: While the key T is held, city names give way to the hex codes. Only the city names hide: the yellow disks, the other names and every line stay.</para>
     /// <para>When to use: By the key T of the inspection layers.</para>
-    /// <para>Expected outcome: Remembered. It has no effect until city names are drawn.</para>
+    /// <para>Expected outcome: The city names hide or show at the next working-out of the names, or from the start when they are still being read.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="shown">True to draw the city names.</param>
@@ -193,7 +202,11 @@ internal sealed partial class MapDetails : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="reserved">The boxes in screen pixels.</param>
-    public void SetReserved(IReadOnlyList<PlaceNameBox> reserved) => _names?.SetReserved(reserved);
+    public void SetReserved(IReadOnlyList<PlaceNameBox> reserved)
+    {
+        _reserved = reserved;
+        _names?.SetReserved(reserved);
+    }
 
     /// <summary>Follows the camera and the zoom.</summary>
     /// <remarks>
@@ -296,6 +309,7 @@ internal sealed partial class MapDetails : Node
             _names.SetShown(_shown);
             _names.SetCityNamesShown(_cityNamesShown);
             _names.SetExplored(_explored);
+            _names.SetReserved(_reserved);
             _scene.AddLayer(_names);
             return;
         }

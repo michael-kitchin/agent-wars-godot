@@ -32,11 +32,11 @@ internal sealed record SceneContent(
     int StrategicResolution,
     bool Battle)
 {
-    /// <summary>What the lines and names of a strategic map are read from, or null for a battle and the proof.</summary>
+    /// <summary>What the lines and names of a strategic map are read from, or null for a battle.</summary>
     /// <remarks>
     /// <para>Purpose: Lets <see cref="MapDetails"/> start reading on a worker without the caller knowing the pack folder.</para>
     /// <para>When to use: Read by <see cref="MapDetails"/>.</para>
-    /// <para>Expected outcome: Null when the scene draws no lines or names of its own.</para>
+    /// <para>Expected outcome: Null for a battle. The map proof gets one too, but only a match or a replay makes a <see cref="MapDetails"/> from it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public MapDetailSource? Details { get; init; }

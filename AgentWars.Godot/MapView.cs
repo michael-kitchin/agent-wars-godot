@@ -503,12 +503,12 @@ public sealed partial class MapView : Node3D, IMeasuredScreen
 
     /// <summary>Moves the camera to a named test place.</summary>
     /// <remarks>
-    /// <para>Purpose: The measurement puts the camera at its wide, middle and close views.</para>
+    /// <para>Purpose: The measurement puts the camera at its wide, middle, close and closest views.</para>
     /// <para>When to use: By <see cref="MapMeasurement"/> and the launch actions.</para>
     /// <para>Expected outcome: The camera moves. An unknown name does nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="command">The place: steep, flat, meridian, middle or widest.</param>
+    /// <param name="command">The place: steep, steep-closest, flat, meridian, middle or widest.</param>
     public void OnCommand(string command)
     {
         if (_loaded is not LoadedMap loaded || _scene is null)
