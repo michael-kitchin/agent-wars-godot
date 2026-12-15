@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 using Godot;
 
@@ -275,6 +276,7 @@ internal sealed class InfraLayer : IGroundLayer
                 BillboardKeepScale = true,
                 CullMode = BaseMaterial3D.CullModeEnum.Disabled,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
+                RenderPriority = MapDrawOrder.InfraMarks,
             };
             _disks[(airplane ? InfraKind.Airport : InfraKind.Seaport, true)] = material;
         }
@@ -303,6 +305,7 @@ internal sealed class InfraLayer : IGroundLayer
                 AlbedoColor = color,
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                 Transparency = rim ? BaseMaterial3D.TransparencyEnum.Alpha : BaseMaterial3D.TransparencyEnum.Disabled,
+                RenderPriority = MapDrawOrder.InfraMarks,
             };
             _disks[(kind, rim)] = material;
         }

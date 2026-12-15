@@ -99,6 +99,7 @@ internal sealed class UnitLayer : IGroundLayer
         for (int index = 0; index < _used; index++)
         {
             _pool[index].Face(Facing());
+            _pool[index].PlaceStem(TokenStem.Of(_terrain.Ground!, _pool[index].X, _pool[index].Z, _yaw));
         }
     }
 
@@ -409,6 +410,7 @@ internal sealed class UnitLayer : IGroundLayer
         {
             CoinStack stack = _pool[index];
             stack.Root.Position = new Vector3((float)stack.X, (float)TokenPlacement.UndersideHeight(ground, stack.X, stack.Z), (float)stack.Z);
+            stack.PlaceStem(TokenStem.Of(ground, stack.X, stack.Z, _yaw));
         }
     }
 

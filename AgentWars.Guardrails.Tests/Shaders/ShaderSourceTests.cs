@@ -1,0 +1,110 @@
+using System.Text.RegularExpressions;
+using AgentWars.Guardrails.Tests.Support;
+
+namespace AgentWars.Guardrails.Tests.Shaders;
+
+/// <summary>Keeps the hex marks in one shader file that the terrain and the lines over it share.</summary>
+/// <remarks>
+/// <para>Purpose: The lines that lie over the ground must hide under the hex marks by the same rule that paints the marks, so the marks live in one include file. Two copies would drift apart without any error, because a shader is only compiled when a client draws it.</para>
+/// <para>When to use: Runs with the guardrail tests.</para>
+/// <para>Expected outcome: The terrain shader includes the shared file and defines none of the shared functions again.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed partial class ShaderSourceTests
+{
+    /// <summary>The include line that the shaders of the map use.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the shared file as Godot reads it.</para>
+    /// <para>When to use: By the tests below.</para>
+    /// <para>Expected outcome: The include directive.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string IncludeLine = "#include \"res://Terrain/hex_marks.gdshaderinc\"";
+
+    /// <summary>Finds the functions that a shader source defines.</summary>
+    /// <remarks>
+    /// <para>Purpose: A definition starts a line with a type, a name and an opening parenthesis, and ends its line with a brace.</para>
+    /// <para>When to use: By the tests below.</para>
+    /// <para>Expected outcome: The names of the functions in the text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="source">The shader text.</param>
+    private static IReadOnlyList<string> Functions(string source) =>
+        [.. FunctionPattern().Matches(source).Select(match => match.Groups["name"].Value)];
+
+    /// <summary>The pattern of a function definition.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads a definition at the start of a line.</para>
+    /// <para>When to use: By <see cref="Functions"/>.</para>
+    /// <para>Expected outcome: A match with the group <c>name</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [GeneratedRegex(@"^(?:void|float|int|bool|vec[234]|ivec2|HexMarks)\s+(?<name>\w+)\([^)]*\)\s*\{\s*$", RegexOptions.Multiline)]
+    private static partial Regex FunctionPattern();
+
+    /// <summary>Reads one shader file of the terrain folder.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads the text with the line endings as they are.</para>
+    /// <para>When to use: By the tests below.</para>
+    /// <para>Expected outcome: The file's text.</para>
+    /// <para>Exceptions: The file is missing.</para>
+    /// </remarks>
+    /// <param name="name">The file's name.</param>
+    private static string Read(string name) => File.ReadAllText(Path.Combine(RepositoryFiles.Root(), "AgentWars.Godot", "Terrain", name));
+
+    /// <summary>The terrain shader includes the shared file and does not define its functions again.</summary>
+    /// <remarks>
+    /// <para>Purpose: The terrain paints the marks with the shared functions, so the lines over it can ask the same ones.</para>
+    /// <para>When to use: Run it after changing a shader.</para>
+    /// <para>Expected outcome: The include line is present, the shared file defines the mark functions, and the terrain shader defines none of them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheTerrainShaderIncludesTheSharedMarksAndDefinesNoneOfThem()
+    {
+        string terrain = Read("terrain.gdshader");
+        string shared = Read("hex_marks.gdshaderinc");
+        IReadOnlyList<string> sharedFunctions = Functions(shared);
+
+        Assert.Contains(IncludeLine, terrain, StringComparison.Ordinal);
+        Assert.Contains("hex_marks_at", sharedFunctions);
+        Assert.Contains("hex_mark_cover", sharedFunctions);
+        Assert.Empty(Functions(terrain).Intersect(sharedFunctions, StringComparer.Ordinal));
+    }
+
+    /// <summary>The line shader includes the shared marks and lets them cover its alpha.</summary>
+    /// <remarks>
+    /// <para>Purpose: Roads, borders and railways must lie under the hex marks, which the terrain's shader paints itself. The line shader gets there by asking the shared file how much of its pixel the marks cover, and a change that drops either part would put lines over the marks without any other test noticing.</para>
+    /// <para>When to use: Runs with the guardrail tests.</para>
+    /// <para>Expected outcome: The include line is there, the shader defines none of the shared functions, and it multiplies <c>ALPHA</c> by one minus <c>hex_mark_cover</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheLineShaderIncludesTheSharedMarksAndFadesWhereTheyCover()
+    {
+        string line = Read("ground_line.gdshader");
+        IReadOnlyList<string> sharedFunctions = Functions(Read("hex_marks.gdshaderinc"));
+
+        Assert.Contains(IncludeLine, line, StringComparison.Ordinal);
+        Assert.Empty(Functions(line).Intersect(sharedFunctions, StringComparer.Ordinal));
+        Assert.Matches(@"ALPHA\s*=\s*[^;]*\*\s*\(\s*1\.0\s*-\s*hex_mark_cover\(", line);
+    }
+
+    /// <summary>A line over the territory border still fades under the other marks and paints the hex edge over itself.</summary>
+    /// <remarks>
+    /// <para>Purpose: National borders lie over the territory border and under the hex edge, the home dashes and the selection ring, and the shared file and the terrain must agree on the hex edge's color.</para>
+    /// <para>When to use: Run with the guardrail tests.</para>
+    /// <para>Expected outcome: The line shader uses the shared cover without the territory border and the shared hex edge, and the terrain uses the same hex edge.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheLineOverTheTerritoryBorderKeepsTheOtherMarksOverIt()
+    {
+        string line = Read("ground_line.gdshader");
+        string terrain = Read("terrain.gdshader");
+
+        Assert.Matches(@"ALPHA\s*=\s*[^;]*\*\s*\(\s*1\.0\s*-\s*hex_mark_cover_above_territory\(", line);
+        Assert.Contains("hex_edge_color(marks.neutral), hex_grid_cover(marks)", line, StringComparison.Ordinal);
+        Assert.Contains("hex_edge_color(neutral), hex_grid_cover(marks)", terrain, StringComparison.Ordinal);
+    }
+}

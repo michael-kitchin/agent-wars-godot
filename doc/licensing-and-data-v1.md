@@ -29,7 +29,7 @@ The generated packs are reused, so their terms carry over unchanged.
 | iso3166-flags | Subdivision flags, in the same picture | MIT |
 | Bootstrap Icons (airplane-fill) | The airplane glyph of airports | MIT. The reference embeds it without a notice, and the port adds one |
 | Material Symbols (anchor) | The anchor glyph of seaports | Apache-2.0. The reference embeds it without a notice, and the port adds one |
-| Noto Sans and Noto Serif | Map place names | SIL Open Font License 1.1 |
+| Noto Sans | Map place names, as six `woff2` files in `AgentWars.Godot/Assets/Fonts` with their `OFL.txt` | SIL Open Font License 1.1. Noto Serif, which the reference also ships for its serif theme, does not ship here |
 
 **What the non-commercial term means for the port.** The game stays free, so the term is met. A free Steam build is planned after the GitHub release. It charges nothing, but confirm that a store release meets the term before publishing it. A paid build of any kind waits on permission from the EarthEnv authors or on replacement land-cover data.
 

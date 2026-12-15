@@ -254,7 +254,7 @@ internal sealed class PlaybackLayer : IGroundLayer
             Shaded = false,
             NoDepthTest = true,
             Transparent = true,
-            RenderPriority = 4,
+            RenderPriority = MapDrawOrder.Playback,
             PixelSize = size / 256f,
             Position = new Vector3((float)at.X, (float)TokenPlacement.UndersideHeight(_terrain.Ground!, at.X, at.Z) + 4f, (float)at.Z),
             Visible = false,

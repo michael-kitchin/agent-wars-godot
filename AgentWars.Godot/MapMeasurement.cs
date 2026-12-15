@@ -8,9 +8,9 @@ using Godot;
 
 namespace AgentWars.Godot;
 
-/// <summary>Measures the frame times of three views of the loaded map.</summary>
+/// <summary>Measures the frame times of four views of the loaded map.</summary>
 /// <remarks>
-/// <para>Purpose: Sets the window to borderless at exactly 1,920 by 1,080 with V-Sync and the frame cap off, and refuses to measure when the viewport has another size. Then, for each of three views (wide, middle, and close at the steep hex), it waits 60 frames and records the time of every frame for 5 seconds from the engine clock while the camera pans and turns slowly. It writes the settings, the graphics card, the viewport and the <see cref="FrameTimeSummary"/> of each view as JSON and quits. On the global map, wide is the widest zoom that the camera allows. On a region or a battle it is the whole map.</para>
+/// <para>Purpose: Sets the window to borderless at exactly 1,920 by 1,080 with V-Sync and the frame cap off, and refuses to measure when the viewport has another size. Then, for each of four views (wide, middle, close and closest at the steep hex), it waits 60 frames and until no map detail is loading, then and records the time of every frame for 5 seconds from the engine clock while the camera pans and turns slowly. It writes the settings, the graphics card, the viewport and the <see cref="FrameTimeSummary"/> of each view as JSON and quits. On the global map, wide is the widest zoom that the camera allows. On a region or a battle it is the whole map.</para>
 /// <para>When to use: Started by <see cref="MapLaunchActions"/> for the <c>measure=</c> option.</para>
 /// <para>Expected outcome: A JSON file, and the exit code 0 even when a view misses the target, because the numbers are the result.</para>
 /// <para>Exceptions: None.</para>
@@ -44,6 +44,15 @@ public sealed partial class MapMeasurement : Node
     /// </remarks>
     private const int WarmupFrames = 60;
 
+    /// <summary>The name of the node group that holds every node that is still loading map details.</summary>
+    /// <remarks>
+    /// <para>Purpose: A picture or a recording must not start while lines or names are still being read, because they would pop in halfway. A layer joins the group when it starts a load and leaves it when the load is drawn.</para>
+    /// <para>When to use: By the measurement and the screenshot, which wait while the group has a node.</para>
+    /// <para>Expected outcome: <c>map-details-loading</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string LoadingGroup = "map-details-loading";
+
     /// <summary>The seconds that a view is recorded.</summary>
     /// <remarks>
     /// <para>Purpose: Five seconds are about 300 frames at 60 per second, or many more when faster.</para>
@@ -55,12 +64,12 @@ public sealed partial class MapMeasurement : Node
 
     /// <summary>The views, each with the name that goes in the result and the command that moves the camera.</summary>
     /// <remarks>
-    /// <para>Purpose: Wide, middle and close at the steep hex, as the map view defines them.</para>
+    /// <para>Purpose: Wide, middle, close and closest at the steep hex, as the map view defines them. Closest is where the detail view shows.</para>
     /// <para>When to use: By <see cref="_Process"/>.</para>
-    /// <para>Expected outcome: Three entries.</para>
+    /// <para>Expected outcome: Four entries.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly (string Name, string Command)[] Views = [("wide", "widest"), ("middle", "middle"), ("close", "steep")];
+    private static readonly (string Name, string Command)[] Views = [("wide", "widest"), ("middle", "middle"), ("close", "steep"), ("closest", "steep-closest")];
 
     /// <summary>The options of the JSON writer.</summary>
     /// <remarks>
@@ -306,6 +315,11 @@ public sealed partial class MapMeasurement : Node
 
         if (_started == 0)
         {
+            if (GetTree().GetFirstNodeInGroup(LoadingGroup) is not null)
+            {
+                return;
+            }
+
             _started = now;
             _countsAtStart = Load?.Counts ?? default;
             Press(true);

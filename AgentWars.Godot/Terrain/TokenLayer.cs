@@ -87,7 +87,7 @@ internal sealed class TokenLayer
     {
         foreach ((Node3D node, double x, double z) in _coins)
         {
-            node.Position = new Vector3((float)x, (float)TokenPlacement.UndersideHeight(ground, x, z), (float)z);
+            node.Position = new Vector3((float)x, (float)TokenPlacement.UndersideHeight(ground, x, z, TokenPlacement.SampleHover), (float)z);
         }
     }
 

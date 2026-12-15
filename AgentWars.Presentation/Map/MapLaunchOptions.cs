@@ -5,7 +5,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The options that choose what the map screen shows at start.</summary>
 /// <remarks>
-/// <para>Purpose: Parses the arguments after <c>--</c> on the command line: <c>map=</c>, <c>relief=off|default|high</c>, <c>view=wide|middle|close</c>, <c>look=&lt;cell&gt;</c>, <c>select=&lt;cell&gt;</c>, <c>battle=&lt;cell&gt;</c>, <c>turn=&lt;degrees&gt;</c>, <c>screenshot=&lt;file&gt;</c>, <c>recording=&lt;file&gt;</c> and <c>recording-turn=&lt;number&gt;</c>. A bad or unknown option is reported in <see cref="Problems"/> and its default is used, so a typo never stops the program.</para>
+/// <para>Purpose: Parses the arguments after <c>--</c> on the command line: <c>map=</c>, <c>relief=off|default|high</c>, <c>view=wide|middle|close|closest</c>, <c>look=&lt;cell&gt;</c>, <c>select=&lt;cell&gt;</c>, <c>battle=&lt;cell&gt;</c>, <c>turn=&lt;degrees&gt;</c>, <c>screenshot=&lt;file&gt;</c>, <c>recording=&lt;file&gt;</c> and <c>recording-turn=&lt;number&gt;</c>. A bad or unknown option is reported in <see cref="Problems"/> and its default is used, so a typo never stops the program.</para>
 /// <para>When to use: Once at start, with the arguments that follow <c>--</c>.</para>
 /// <para>Expected outcome: An immutable record. The defaults are the global map, Miller, Default relief and the wide view.</para>
 /// <para>Exceptions: None.</para>
@@ -41,7 +41,7 @@ public sealed record MapLaunchOptions
 
     /// <summary>The view name.</summary>
     /// <remarks>
-    /// <para>Purpose: <c>wide</c>, <c>middle</c> or <c>close</c>.</para>
+    /// <para>Purpose: <c>wide</c>, <c>middle</c>, <c>close</c> or <c>closest</c>.</para>
     /// <para>When to use: When placing the camera.</para>
     /// <para>Expected outcome: <c>wide</c> unless given.</para>
     /// <para>Exceptions: None.</para>
@@ -324,7 +324,7 @@ public sealed record MapLaunchOptions
                 return options with { MapId = value, ProofRequested = true };
             case "relief" when value is "off" or "default" or "high":
                 return options with { Relief = value, ReliefGiven = true, ProofRequested = true };
-            case "view" when value is "wide" or "middle" or "close":
+            case "view" when value is "wide" or "middle" or "close" or "closest":
                 return options with { View = value, ProofRequested = true };
             case "look" when value.Length > 0:
                 return options with { Look = value, ProofRequested = true };

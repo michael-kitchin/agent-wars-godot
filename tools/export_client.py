@@ -51,6 +51,21 @@ REGION_MAP_FILES: Final[tuple[str, ...]] = (
     "terrain_res_s_weather.json.zip",
     "terrain_res_t_origin_units.json.zip",
 )
+# Packs of the lines over the ground and the names on it, which the client reads next to the map's own packs.
+# The borders and the place names are shared by every map, the roads and railways belong to one.
+SHARED_LINE_FILES: Final[tuple[str, ...]] = (
+    "basemap/vectors/admin_borders.json.zip",
+    "basemap/vectors/map_labels.json.zip",
+)
+# Files that a release must carry next to the program, relative to the repository root: the port's license,
+# the notices of what it ships, and the license of the fonts, which the OFL requires with every copy of them.
+NOTICE_FILES: Final[tuple[str, ...]] = (
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "AgentWars.Godot/Assets/Fonts/OFL.txt",
+)
+GLOBAL_ROAD_RAIL_FILE: Final[str] = "terrain_res4_road_rail_vectors.json.zip"
+REGION_ROAD_RAIL_FILE: Final[str] = "terrain_res_t_road_rail_vectors.json.zip"
 
 
 def is_cleanable(folder: Path, dist_dir: Path = DIST_DIR) -> bool:
@@ -97,13 +112,14 @@ def map_files(map_id: str, generated: Path = GENERATED_DIR) -> list[Path]:
     When to use:
         Before copying a map's data.
     What to expect:
-        The metadata, naming and land mass packs (a region also its manifest and origin units) and every file of the
-        map's elevation folder. ``ValueError`` when the map has no elevation pack or a pack is missing.
+        The metadata, naming and land mass packs (a region also its manifest and origin units), the road and railway
+        pack, the shared border and place name packs, and every file of the map's elevation folder. ``ValueError`` when the map has no elevation pack or a pack is missing.
     """
     if map_id == GLOBAL_MAP_ID:
-        packs = [Path(name) for name in GLOBAL_MAP_FILES]
+        packs = [Path(name) for name in (*GLOBAL_MAP_FILES, GLOBAL_ROAD_RAIL_FILE)]
     else:
-        packs = [Path("regions") / map_id / name for name in REGION_MAP_FILES]
+        packs = [Path("regions") / map_id / name for name in (*REGION_MAP_FILES, REGION_ROAD_RAIL_FILE)]
+    packs.extend(Path(name) for name in SHARED_LINE_FILES)
     elevation = generated / "elevation" / map_id
     if not (elevation / "elevation_pack.json.zip").is_file():
         raise ValueError(f"The map '{map_id}' has no elevation pack at {elevation}.")
@@ -133,6 +149,20 @@ def copy_map_data(maps: list[str], output: Path, generated: Path = GENERATED_DIR
             destination = target / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(generated / relative, destination)
+
+
+def copy_notices(output: Path, root: Path = REPO_ROOT) -> None:
+    """
+    Why this exists:
+        Godot packs the fonts but not their license, and a release must carry the license and the notices.
+    When to use:
+        After a good export, before the program is started.
+    What to expect:
+        Each file of ``NOTICE_FILES`` next to the program, under its own name. ``FileNotFoundError`` when one is missing.
+    """
+    output.mkdir(parents=True, exist_ok=True)
+    for relative in NOTICE_FILES:
+        shutil.copy2(root / relative, output / Path(relative).name)
 
 
 def parse_maps(text: str) -> list[str]:
@@ -292,6 +322,7 @@ def main() -> int:
     problems = find_export_problems(text, code, output)
     if not problems:
         copy_map_data(maps, output)
+        copy_notices(output)
         problems = start_exported_program(output)
     if not problems and maps:
         problems = take_picture(output, maps[0])

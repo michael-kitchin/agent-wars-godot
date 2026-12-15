@@ -5,7 +5,7 @@ namespace AgentWars.Guardrails.Tests.Notices;
 
 /// <summary>Checks <c>THIRD-PARTY-NOTICES.md</c> against what ships and the credits that data requires.</summary>
 /// <remarks>
-/// <para>Purpose: The notices file is written by hand, so a dropped section or an old version would ship unseen. A vendored file or a new dataset needs an entry in <see cref="Credits"/>, and so does a license sentence that the file must keep. There are no vendored files yet.</para>
+/// <para>Purpose: The notices file is written by hand, so a dropped section or an old version would ship unseen. A vendored file or a new dataset needs an entry in <see cref="Credits"/>, and so does a license sentence that the file must keep. The vendored files are the six Noto Sans fonts of the place names.</para>
 /// <para>When to use: Runs with the guardrail tests, after the projects are built.</para>
 /// <para>Expected outcome: Each shipped package has a section with its version and the word <c>Copyright</c>, and each credit is in its own section.</para>
 /// <para>Exceptions: None.</para>
@@ -16,7 +16,7 @@ public sealed class NoticesTests
     /// <remarks>
     /// <para>Purpose: Dataset credits and the license sentences of the data-generation tools.</para>
     /// <para>When to use: By the checks. Add a row for a new dataset or a vendored file.</para>
-    /// <para>Expected outcome: Ten headings.</para>
+    /// <para>Expected outcome: Eleven headings.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static readonly (string Heading, string[] Snippets)[] Credits =
@@ -30,6 +30,7 @@ public sealed class NoticesTests
         ("iso3166-flags", ["Copyright (c) 2021 AJ McKenna"]),
         ("Bootstrap Icons", ["Copyright (c) 2019-2024 The Bootstrap Authors", "airplane-fill"]),
         ("Material Symbols", ["Copyright Google LLC", "Apache-2.0"]),
+        ("Noto Sans", ["Copyright 2022 The Noto Project Authors", "SIL Open Font License, Version 1.1"]),
         (
             "Data-generation tools",
             [

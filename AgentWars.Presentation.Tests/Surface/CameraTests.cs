@@ -103,6 +103,7 @@ public sealed class CameraTests
         Assert.Equal(limits.MaxDistance, CameraPose.ForView("wide", limits, 0, 0).Distance, 9);
         Assert.Equal(limits.MaxDistance / 2.0, CameraPose.ForView("middle", limits, 0, 0).Distance, 9);
         Assert.Equal(60.0, CameraPose.ForView("close", limits, 0, 0).Distance);
+        Assert.Equal(CameraPose.MinDistance, CameraPose.ForView("closest", limits, 0, 0).Distance);
         CameraPose pose = CameraPose.ForView("close", limits, 0, 0);
         Assert.Equal(60.0 * 1.15, pose.Zoomed(1, limits).Distance, 9);
         Assert.Equal(20.0, pose.Zoomed(-20, limits).Distance);

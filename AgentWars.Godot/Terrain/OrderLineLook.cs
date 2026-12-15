@@ -65,7 +65,7 @@ internal static class OrderLineLook
     /// <param name="speed">How fast the dashes run, 0 for dashes that stand still.</param>
     public static ShaderMaterial MaterialOf(RgbColor color, float alpha, (float Dash, float Gap) pattern, float speed)
     {
-        var material = new ShaderMaterial { Shader = LineShader, RenderPriority = 2 };
+        var material = new ShaderMaterial { Shader = LineShader, RenderPriority = MapDrawOrder.OrderLines };
         material.SetShaderParameter("line_color", TokenLayer.ToColor(color) with { A = alpha });
         material.SetShaderParameter("dash", pattern.Dash);
         material.SetShaderParameter("gap", pattern.Gap);
