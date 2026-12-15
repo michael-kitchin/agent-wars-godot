@@ -490,20 +490,22 @@ The target is a 99th percentile of at most 16.7 ms. Every value meets it on this
 
 This table was measured before territory, coins and marks got the look of a match. One run of each map at Default on December 13, 2026 stayed within 1.3 ms of it, and the highest 99th percentile was 12.8 ms.
 
-**The visual pass.** On December 15, 2026 `measure=` timed the four views of a six-seat global match and a two-seat Western Europe match with the place names on and off, three runs each, run in turn on the same machine and window with no other Godot running. The names add under 0.5 ms to the average of every view except the global map's closest, where they add 1.8 ms. The 99th percentile is the median of three runs:
+**The visual pass.** On December 15, 2026 `measure=` timed the four views of a six-seat global match and a two-seat Western Europe match with the place names on and off, three runs each, run in turn on the same machine and window with no other Godot running. The 99th percentile is the median of three runs:
 
 | Map | View | Names off | Names on |
 |---|---|---|---|
-| Global | Wide | 17.2 ms | 18.0 ms |
-| Global | Middle | 18.2 ms | 18.5 ms |
-| Global | Close | 16.1 ms | 16.5 ms |
-| Global | Closest | 8.0 ms | 24.2 ms |
-| Western Europe | Wide | 13.2 ms | 13.8 ms |
-| Western Europe | Middle | 16.3 ms | 15.6 ms |
-| Western Europe | Close | 11.2 ms | 12.2 ms |
-| Western Europe | Closest | 14.5 ms | 14.7 ms |
+| Global | Wide | 17.0 ms | 18.2 ms |
+| Global | Middle | 20.2 ms | 16.0 ms |
+| Global | Close | 14.7 ms | 15.6 ms |
+| Global | Closest | 8.2 ms | 8.1 ms |
+| Western Europe | Wide | 12.0 ms | 11.6 ms |
+| Western Europe | Middle | 14.3 ms | 13.8 ms |
+| Western Europe | Close | 10.0 ms | 9.8 ms |
+| Western Europe | Closest | 13.0 ms | 12.7 ms |
 
-The global map misses the 16.7 ms target at its wide and middle views with the names off as well, because six sides' marks and lines are drawn; the table above is of the match, not of the bare map. The global closest view has a 99th percentile of 24 ms with names on, from the first appearance of the city names, when their glyphs are drawn for the first time. The placement itself runs on a worker and takes the main thread 2 ms or less after its first result. A longer wait between workings-out and a budget of 16 new labels for each frame did not change the 99th percentile.
+The names add under 1 ms to the average of every view. The global map misses the 16.7 ms target at its wide and middle views with the names off as well, because six sides' marks and lines are drawn; the table above is of the match, not of the bare map, and one run in three of the global middle and close views is disturbed by other programs (the three values of a view differed by up to 10 ms). An earlier version of the names had a 99th percentile of 24 to 27 ms at the global closest view. The engine builds a label's mesh again each time the label's offset or colors are set, even to an equal value, and the offsets of names that stay put differ by rounding each time the camera moves. The layer now sets them only when they changed (a quarter of a screen pixel for the offset), which brought that view back to 8 ms. Drawing the letters of the city names once while loading, a longer wait between workings-out and a smaller budget of new labels for each frame did not help.
+
+The first picture of the global map took 15.2 s with the names on and 15.1 s with them off, and its working set was 1,779 and 1,757 MB. Western Europe took 8.3 and 7.9 s and 881 and 847 MB. So the names cost under 0.5 s and 35 MB, below the limits of 1 s and 300 MB.
 
 **A recording that plays.** On December 14, 2026 `measure=` with `recording=` timed the global map while a recorded match played by itself with the animation of each turn, three runs for each recording, on the same machine and window. The fog-on recording started on turn 10, where the animations into turns 11 and 12 hold 62 and 104 sight lines, and the fog-off one on turn 1. The table gives the lowest and the highest value of the three runs.
 

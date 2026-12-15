@@ -150,7 +150,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **The selected hex's outline** follows the border on both sides of it and is wider than the reference's.
 - **The scale** measures the ground at the middle of the view, because the map is tilted.
 - **Names are labels of the engine, not canvas text.** Each name is a billboarded label of fixed screen size with the engine's outline as its halo, drawn at twice its size for sharpness, so its edges differ slightly from the browser's text. The font, sizes, spacing, colors, zoom table and placement are the reference's.
-- **Names are placed off the main thread and appear a few frames late.** A name shows when the worker is done, at most once in six frames while the camera moves. The global map's closest view has a slow spot at the first appearance of the city names (see Measured Frame Times in the architecture document).
+- **Names are placed off the main thread and appear a few frames late.** A name shows when the worker is done, at most once in six frames while the camera moves.
 - **Names do not yet keep clear of the hex labels and the inspection labels.** The placement takes a list of boxes to avoid, and nothing sets one yet.
 
 ### What the Data Does Not Hold
