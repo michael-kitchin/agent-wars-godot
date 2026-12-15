@@ -46,6 +46,24 @@ internal static class ChromeIcons
     /// </remarks>
     public static ImageTexture Cross => Of("cross", "<path d=\"M4.5 4.5l7 7M11.5 4.5l-7 7\"/>");
 
+    /// <summary>A pencil.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Edit control of a staged chat line.</para>
+    /// <para>When to use: On a button.</para>
+    /// <para>Expected outcome: A white pencil.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Pencil => Of("pencil", "<path d=\"M2.5 13.5l.8-3.2 7.4-7.4 2.4 2.4-7.4 7.4z\"/><path d=\"M9.2 4.4l2.4 2.4\"/>");
+
+    /// <summary>An arrow that points right.</summary>
+    /// <remarks>
+    /// <para>Purpose: The send control of the chat panel.</para>
+    /// <para>When to use: On a button.</para>
+    /// <para>Expected outcome: A white arrow.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImageTexture Send => Of("send", "<path d=\"M2.5 8h10.5M8.5 3.5L13 8l-4.5 4.5\"/>");
+
     /// <summary>A check mark.</summary>
     /// <remarks>
     /// <para>Purpose: A ticked check box or a selected toggle.</para>

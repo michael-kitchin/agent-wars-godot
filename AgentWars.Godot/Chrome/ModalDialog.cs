@@ -5,7 +5,7 @@ namespace AgentWars.Godot.Chrome;
 
 /// <summary>A dialog over a dimmed backdrop that takes every click.</summary>
 /// <remarks>
-/// <para>Purpose: The knocked-out and match-over dialogs close only by an explicit choice, and the map, bar and console take no input while one is open.</para>
+/// <para>Purpose: The knocked-out and stopped dialogs close only by an explicit choice, and the map, bar and console take no input while one is open.</para>
 /// <para>When to use: Derive, add content to <see cref="Body"/> in the constructor, and call <see cref="Open"/>.</para>
 /// <para>Expected outcome: A hidden full-screen control with a centered panel.</para>
 /// <para>Exceptions: None.</para>

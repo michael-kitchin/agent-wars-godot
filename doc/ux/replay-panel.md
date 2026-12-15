@@ -21,7 +21,7 @@ The panel is not part of a live match. The replay of the port's own matches uses
 - **The expanded row** has a field for a turn number and a slider with one stop for each recorded turn. The expand button slides it open over 150 ms.
 - **A grip,** a block of dots in the panel's top right corner, moves the panel and Close recording together.
 - **The sight lines** are the first stage of an animation into a turn. One line goes from each seat's unit to a unit of another seat that it could see, in the seat's color with a white casing under it. It is drawn in from the spotter in 0.3 s, holds for 0.9 s and fades in 0.3 s. A new contact also has a ring that grows around the spotted hex. The lines follow the relief.
-- **The result** shows on the last turn of a match that ended. It is a small panel under the top bar, 12 px from the left edge, with "Match over", the winner's numbered flag and the sentence of the live match's dialog: "N. America wins.", "No side won.", or "You placed 2nd of 4." when a person played the match. It has no button and no backdrop, so the map still pans and zooms. The minimap is hidden while it shows.
+- **The result** shows on the last turn of a match that ended. It is a small panel under the top bar, 12 px from the left edge, with "Match over", the winner's numbered flag and the heading of the live match's result screen: "N. America wins.", "No side won.", or "You placed 2nd of 4." when a person played the match. It has no button and no backdrop, so the map still pans and zooms. The minimap is hidden while it shows.
 - **A toast** over the map, "That turn could not be loaded.", shows when a turn cannot be read. The replay stays on the turn that it showed.
 
 A side's nickname, cleaned by the game's own rule, is the only text of a recording that reaches the screen.
@@ -105,7 +105,7 @@ None. Nobody plays in a replay, so it has no seat of its own. It shows the view 
 
 ### Adapted for the Port
 
-- **A smaller result.** The reference shows its results screen with the standings. The port shows one small panel, because the live match's dialog would hold the map still. The standings come with G4.3.
+- **A smaller result.** The reference shows its results screen with the standings. The port shows one small panel, because the live match's result screen is the whole new-game panel. The standings come with G4.3.
 - **A shorter wait between turns.** The reference reads the next turn only after the 500 ms hold and then prepares its map, which adds 0.3 to 0.5 s to each turn on the development machine. The port reads the next turn during the hold.
 - **The digits-only field.** It drops any other character as it is typed, so the letter keys never reach the map or the recording. The reference accepts any text and marks it invalid.
 - **No drag cancel.** Godot has no pointer cancel, so a drag of the slider's thumb cannot be given up.

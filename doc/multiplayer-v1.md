@@ -177,7 +177,7 @@ A hex that the seat has not explored and that is in no home region has no contro
 
 **What a view holds.** `MatchViewProjection` lists each member on purpose:
 
-- **Public:** the map, turn, phase, settings and result, each seat's kind, nickname, code, home, knockout and place, the controller of every home-region hex and, in a match with a turn limit, each side's count of city hexes.
+- **Public:** the map, turn, phase, settings and result, each seat's kind, nickname, code, home, knockout and place, the controller of every home-region hex and, in a match with a turn limit and in every match once it has ended, each side's count of city hexes.
 - **The seat's own:** units (with the carrier of a passenger, the birth hex and the code of the origin flag), standing orders of units that still exist, queues, stored points, credits, hire orders and last report.
 - **From its perspective:** other units on visible hexes (ID, owner, hex, display number and the code of the origin flag, never a carrier), the controllers and fortified counts it may know, the current counts of damaged hexes it has explored, and its hex and unit intel.
 

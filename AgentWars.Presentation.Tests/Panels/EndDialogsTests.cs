@@ -8,7 +8,7 @@ using AgentWars.Presentation.Tests.Surface;
 
 namespace AgentWars.Presentation.Tests.Panels;
 
-/// <summary>Tests the knocked-out and match-over dialogs and the auto-advance rule.</summary>
+/// <summary>Tests the knocked-out dialog, the result heading and the auto-advance rule.</summary>
 /// <remarks>
 /// <para>Purpose: The wording and the choice of dialog follow the reference and the UX document.</para>
 /// <para>When to use: Runs with the presentation tests.</para>

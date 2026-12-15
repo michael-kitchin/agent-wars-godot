@@ -8,7 +8,7 @@ using AgentWars.Presentation.Board;
 
 namespace AgentWars.Presentation.Panels;
 
-/// <summary>Decides and words the knocked-out and match-over dialogs.</summary>
+/// <summary>Decides and words the knocked-out dialog and the result screen's heading.</summary>
 /// <remarks>
 /// <para>Purpose: Ports <c>knockoutDialogCopy.ts</c> and the rule that a match which ends in the same turn shows only its own dialog.</para>
 /// <para>When to use: After each turn's playback, with the view that the playback leads to.</para>
@@ -79,7 +79,7 @@ public static class EndDialogs
         return new KnockedOutText(KnockedOutTitle, lead, string.Create(CultureInfo.InvariantCulture, $"You placed {Ordinals.Of(place)} of {view.Seats.Length}."));
     }
 
-    /// <summary>Writes the match-over dialog.</summary>
+    /// <summary>Writes the heading of the result screen.</summary>
     /// <remarks>
     /// <para>Purpose: Names the winner, or says that no side won.</para>
     /// <para>When to use: When <see cref="Which"/> says MatchOver.</para>

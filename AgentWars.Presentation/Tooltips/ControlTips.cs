@@ -71,6 +71,15 @@ public static class ControlTips
         ControlTipKind.AirDropAim => "Aim an air drop. Double-click a land hex within strike range. The carried infantry lands there, and the air unit returns to its airport.",
         ControlTipKind.AirDropStop => "Stop aiming an air drop. Drops already in the list stay there.",
         ControlTipKind.AirDropDisabled => "Air drop needs every selected air unit to be carrying infantry.",
+        ControlTipKind.ChatExpand => "Show every message sent this match.",
+        ControlTipKind.ChatCollapse => "Hide the message history.",
+        ControlTipKind.ChatTab => "Show the messages of this side, and write to it.",
+        ControlTipKind.ChatPublicTab => "Public reaches every human. AI commanders never see it.",
+        ControlTipKind.ChatField => "Write to the side of the chosen tab. Press Enter to stage the message. Shift+Enter starts a new line. It is sent when the turn resolves.",
+        ControlTipKind.ChatSend => "Stage this message. It is sent when the turn resolves.",
+        ControlTipKind.ChatEdit => "Put this message back in the text field to change it.",
+        ControlTipKind.ChatCancel => "Discard this message. It has not been sent.",
+        ControlTipKind.ChatGrip => "Drag to resize this panel. The size lasts until the app closes.",
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 

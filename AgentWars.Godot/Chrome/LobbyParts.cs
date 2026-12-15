@@ -235,4 +235,26 @@ internal static class LobbyParts
         button.Pressed += action;
         return button;
     }
+
+    /// <summary>Builds the footer with the button that starts the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The footer is the same on the plain screen and on the result screen, and only the button's words change.</para>
+    /// <para>When to use: Each time the screen renders its body.</para>
+    /// <para>Expected outcome: A padded footer with a full-width, semibold button that is disabled when the match cannot start, and tipped with the reason.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The choices.</param>
+    /// <param name="text">The button's words.</param>
+    /// <param name="start">What to do when it is pressed.</param>
+    internal static MarginContainer Footer(AgentWars.Presentation.Lobby.LobbyModel model, string text, Action start)
+    {
+        var footer = new VBoxContainer();
+        Button button = Action(text, model.CanStart, start);
+        button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        button.CustomMinimumSize = new Vector2(0f, 42f);
+        button.SetTip(model.StartBlockedReason ?? AgentWars.Presentation.Tooltips.ControlTips.Text(AgentWars.Presentation.Tooltips.ControlTipKind.StartGame));
+        button.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        footer.AddChild(button);
+        return Padded(footer);
+    }
 }

@@ -8,7 +8,7 @@ Show the movement and combat that just resolved, as far as this seat may know th
 
 ## Availability
 
-Runs after a turn resolves, when this seat's playback has something to show. It ends when its last stage and the fading of its dice chips end. A turn in which nothing happens goes straight to planning. Knocked-out and match-over dialogs wait for it.
+Runs after a turn resolves, when this seat's playback has something to show. It ends when its last stage and the fading of its dice chips end. A turn in which nothing happens goes straight to planning. Knocked-out and result screens wait for it.
 
 ## Information Displayed
 

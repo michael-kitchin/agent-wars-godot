@@ -59,6 +59,8 @@ public sealed class PanelModelTests
         Assert.Equal(["Production", "Credits", "Forces", "Your home", "Enemy homes"], bar.Readouts.Select(readout => readout.Caption));
         Assert.StartsWith("\u2692", bar.Readouts[0].Value, StringComparison.Ordinal);
         Assert.Equal("/turn", bar.Readouts[0].Suffix);
+        MatchView finished = view with { CityCounts = [new(new SeatId(1), 2), new(new SeatId(2), 3), new(new SeatId(3), 0)] };
+        Assert.Equal("Enemy homes", TopBarModel.Create(map, finished, [new(new SeatId(1), SeatKind.Ai, false, false), new(new SeatId(2), SeatKind.Human, false, false), new(new SeatId(3), SeatKind.Ai, true, false)], new SeatId(2), 65).Readouts[^1].Caption);
     }
 
     /// <summary>A waiting time does not change the look of the bar, but a status does.</summary>

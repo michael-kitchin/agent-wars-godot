@@ -32,7 +32,7 @@ An AI commander's words show in a window at the top of the map, left of the cons
 
 - The window opens when words arrive, stays 24 seconds from the newest words, and each new words restart that time and choose their tab. A click on an enabled tab does the same. The close button, or the time, shuts it, and the next words build the tabs again.
 - It never opens while a turn is played back, and waits for the end. A replay has none.
-- It has no field to write in. Writing is the chat panel.
+- It has no field to write in. Writing is the chat panel ([chat-panel.md](chat-panel.md)).
 - Every text is plain text: BBCode, HTML and placeholders show as typed. A side code such as `h1` or `a2` that stands alone becomes the side's name, and a unit ID or a hex code is left alone (`SideCodeText`).
 - A long note scrolls inside the window, which is never more than 40 percent of the map high, and nothing is cut.
 
@@ -40,7 +40,7 @@ An AI commander's words show in a window at the top of the map, left of the cons
 
 It sits at the lower right of the map beside the console, 12 px in from the right and bottom edges, as in the reference. It is a third of that map wide, at least 62 px high and at most 40% of the window's height, past which it scrolls. It uses the panel color and the normal text color of [../ui-style-guide.md](../ui-style-guide.md), at 12 px. An error has a light-red border (`#f0a8a8`), and any other message the normal one. The body is the message text with a dismiss control (×).
 
-The chat panel, which uses the same corner, hides while the toast shows.
+The chat panel ([chat-panel.md](chat-panel.md)), which uses the same corner, hides while the toast shows.
 
 The band at the top of the map is the place of the commander message toast, not of this one.
 
@@ -48,7 +48,7 @@ The text of a refused order is the reason that the core's rules or the host gave
 
 ### Dialogs
 
-The knocked-out dialog and the match-over dialog ([modes-and-transitions.md](modes-and-transitions.md)) have the reference's modal measures, which [../ui-style-guide.md](../ui-style-guide.md) lists under Dialogs.
+The knocked-out dialog ([modes-and-transitions.md](modes-and-transitions.md)) has the reference's modal measures, which [../ui-style-guide.md](../ui-style-guide.md) lists under Dialogs.
 
 ## Inputs and Responses
 
@@ -98,8 +98,7 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 
 - **After an error ends the match,** the client opens a dialog, "The match stopped", with the text "An error ended this match, and it cannot go on." and one button, "New game", which returns to the new-game screen. The reference has no such dialog, and the game menu that would offer the way back is not built.
 - **The knocked-out dialog says "Leave"** where the reference says "End game", by the user's decision, because the match may go on for others.
-- **The match-over dialog is a dialog of its own.** The reference opens its new-game panel with a Result section. G4.6 makes this a simple results screen, and G4.3 the full one ([../ux-specification.md](../ux-specification.md), Match Over).
-- **How these were checked.** The toast and the two dialogs were compared with the reference's style sheets, and not side by side with the running Electron game.
+- **How these were checked.** The toast and the knocked-out dialog were compared with the reference's style sheets, and not side by side with the running Electron game.
 - **Chimes.** `ReadyChime` in `AgentWars.Presentation` decides, `ChimePlayer` plays at the saved volume. A player who takes Ready back hears nothing when Ready is usable again. An agent cannot hear them, so the sound itself was never judged by ear.
 - **Banners and the chimes are new.** Banners are for several humans, and the user chose the chimes.
 - **Informational toasts.** A turn's summary shows on the toast after its playback ends, with a steel border, and is filed once for each turn. It is built from the viewing seat's own report, so it has the lines that report holds ([reports-tab.md](reports-tab.md), Known Deviations). A turn that changed nothing shows nothing. A knockout notice and a summary share one toast.
