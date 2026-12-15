@@ -45,6 +45,24 @@ public static class MapLight
     /// </remarks>
     public const double AmbientEnergy = 1.0;
 
+    /// <summary>The blur of the sun's shadows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Softens the edge of a shadow a little, as the user chose better shadows.</para>
+    /// <para>When to use: By the lighting, as the light's shadow blur.</para>
+    /// <para>Expected outcome: 1.5, which is positive.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const double ShadowBlur = 1.5;
+
+    /// <summary>The share of the camera's distance that the sun's shadows reach.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shadows are drawn as far as the ground in view and no farther.</para>
+    /// <para>When to use: By the look bands, each frame.</para>
+    /// <para>Expected outcome: 1.5.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const double ShadowReach = 1.5;
+
     /// <summary>The sun's color in linear light, a little warm.</summary>
     /// <remarks>
     /// <para>Purpose: A slightly warmer sun, as the user decided.</para>

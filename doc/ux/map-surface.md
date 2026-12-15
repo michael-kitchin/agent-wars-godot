@@ -22,7 +22,7 @@ As in the reference, only an explored hex has its terrain color. A hex is unexpl
 |---|---|
 | Explored | Its full terrain color, whether or not this seat sees it now. There is no gray fog |
 | Unexplored | A neutral pale land and a dark blue sea, lighter than the explored one, with the relief on both, and nothing else that tells its terrain: no trees, no airport, seaport, city or rubble marks, no fortification ticks, and no terrain chip in the selection panel |
-| Both | Light from a low, warm sun, with the palette's colors unchanged on flat ground. The thin hex edge, the territory borders and home lines that this seat may know, and the selection outline |
+| Both | Light from a low, warm sun with softly blurred shadows, and at the close and closest views a faint contact shading where ground meets ground (valleys and the feet of trees), with the palette's colors unchanged on flat ground. The thin hex edge, the territory borders and home lines that this seat may know, and the selection outline |
 
 With fog off, and while observing every side, every hex is explored. The shape of the water comes from the elevation data's water mask and not from the terrain classes, so it shows on unexplored hexes as a base map's does.
 

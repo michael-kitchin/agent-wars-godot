@@ -19,8 +19,8 @@ namespace AgentWars.Godot.Play;
 /// </remarks>
 internal sealed partial class MatchMap : Node3D
 {
-    /// <summary>The sun.</summary>
-    private DirectionalLight3D _sun = null!;
+    /// <summary>The look bands of the lights.</summary>
+    private LookBands _bands = null!;
 
     /// <summary>The camera rig.</summary>
     private CameraRig _rig = null!;
@@ -119,7 +119,7 @@ internal sealed partial class MatchMap : Node3D
     public void Build(SceneContent content, string view, double turn)
     {
         _turn = turn;
-        _sun = MapLighting.AddTo(this);
+        _bands = new LookBands(MapLighting.AddTo(this));
         _rig = new CameraRig { Name = "CameraRig" };
         AddChild(_rig);
         _scene = new MapScene { Name = "Strategic" };
@@ -191,7 +191,7 @@ internal sealed partial class MatchMap : Node3D
 
         _sights.Poll();
         _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
-        _sun.DirectionalShadowMaxDistance = (float)(_rig.Pose.Distance * 1.5);
+        _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame);
         _scene.Terrain.SetPixelWorld(UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y)));
         _units.Face(_rig.Pose.RotationDegrees);
         _detail.Update(_rig.Pose, _rig.Aspect);
