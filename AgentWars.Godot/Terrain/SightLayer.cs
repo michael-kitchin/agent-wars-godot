@@ -29,13 +29,13 @@ internal sealed class SightLayer : IGroundLayer, IDisposable
     private readonly TerrainView _terrain;
 
     /// <summary>The material of the white casing. Casing, color and rings share a material each, so a frame sets two numbers on each.</summary>
-    private readonly ShaderMaterial _casing = LineMaterial(2);
+    private readonly ShaderMaterial _casing = LineMaterial(MapDrawOrder.OrderLines);
 
     /// <summary>The material of the colored lines.</summary>
-    private readonly ShaderMaterial _color = LineMaterial(3);
+    private readonly ShaderMaterial _color = LineMaterial(MapDrawOrder.CoinSelection);
 
     /// <summary>The material of the rings.</summary>
-    private readonly ShaderMaterial _ring = new() { Shader = GD.Load<Shader>("res://Terrain/sight_ring.gdshader"), RenderPriority = 4 };
+    private readonly ShaderMaterial _ring = new() { Shader = GD.Load<Shader>("res://Terrain/sight_ring.gdshader"), RenderPriority = MapDrawOrder.Playback };
 
     /// <summary>The meshes of the lines.</summary>
     private readonly List<MeshInstance3D> _lineNodes = [];

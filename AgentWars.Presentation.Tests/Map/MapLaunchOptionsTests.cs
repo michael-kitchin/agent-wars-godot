@@ -38,6 +38,7 @@ public sealed class MapLaunchOptionsTests
     {
         MapLaunchOptions options = MapLaunchOptions.Parse(["map=western_europe", "relief=high", "view=close", "look=831f9dfffffffff", "select=831969fffffffff", "battle=831f9dfffffffff", "turn=22.5", "screenshot=a.png", "measure=m.json"]);
         Assert.Equal(("western_europe", "high", "close", "831f9dfffffffff", 22.5, "a.png", "831969fffffffff"), (options.MapId, options.Relief, options.View, options.Look, options.Turn, options.Screenshot, options.Select));
+        Assert.Equal("closest", MapLaunchOptions.Parse(["view=closest"]).View);
         Assert.Equal(("831f9dfffffffff", "m.json"), (options.Battle, options.Measure));
         Assert.Empty(options.Problems);
     }

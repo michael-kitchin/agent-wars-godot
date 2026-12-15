@@ -1,6 +1,7 @@
 using AgentWars.Core.Units;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Surface;
 using Godot;
 
 namespace AgentWars.Godot.Terrain;
@@ -16,6 +17,33 @@ internal sealed class UnitCoinKit
 {
     /// <summary>The coin body.</summary>
     public CylinderMesh Body { get; } = new() { TopRadius = Radius, BottomRadius = Radius, Height = Thickness, RadialSegments = 32, Rings = 1 };
+
+    /// <summary>The visible edge of a coin: a ring swept down and back, with a shade in each vertex.</summary>
+    /// <remarks>
+    /// <para>Purpose: A coin that faces the camera exactly shows no side, so the edge adds a shaded crescent below it. The shades are vertex colors, so every seat shares this one mesh and only the material's color differs.</para>
+    /// <para>When to use: One instance for each coin of a stack, turned with the coin.</para>
+    /// <para>Expected outcome: A mesh of 96 vertices, in the coin's own space.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ArrayMesh Edge { get; } = BuildEdge();
+
+    /// <summary>The stem under a coin, one unit tall and a little narrower at its foot.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reaches from the coin's lower rim to the ground. Its radii are the drawn 0.17 and 0.13 units, in the stack's scaled space. The node is stretched to the stem's length.</para>
+    /// <para>When to use: One instance for each stack.</para>
+    /// <para>Expected outcome: A cylinder of height 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CylinderMesh Stem { get; } = new() { TopRadius = 0.17f / DrawnScale, BottomRadius = 0.13f / DrawnScale, Height = 1f, RadialSegments = 10, Rings = 1 };
+
+    /// <summary>The flat disk that marks the stem's foot on the ground.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows where the stem lands, with a radius of 0.4 drawn units.</para>
+    /// <para>When to use: One instance for each stack.</para>
+    /// <para>Expected outcome: A very flat cylinder.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CylinderMesh Foot { get; } = new() { TopRadius = 0.4f / DrawnScale, BottomRadius = 0.4f / DrawnScale, Height = 0.02f, RadialSegments = 16, Rings = 1 };
 
     /// <summary>The raised rim.</summary>
     public TorusMesh Rim { get; } = new() { InnerRadius = Radius * 0.86f, OuterRadius = Radius, Rings = 32, RingSegments = 6 };
@@ -41,7 +69,7 @@ internal sealed class UnitCoinKit
         AlbedoColor = TokenLayer.ToColor(ChromeColors.Selection),
         ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
         NoDepthTest = true,
-        RenderPriority = 3,
+        RenderPriority = MapDrawOrder.CoinSelection,
     };
 
     /// <summary>The flat quad that carries a symbol.</summary>
@@ -58,6 +86,15 @@ internal sealed class UnitCoinKit
 
     /// <summary>The coin radius in world units.</summary>
     private static readonly float Radius = (float)AgentWars.Presentation.Surface.TokenPlacement.Radius;
+
+    /// <summary>How much larger than its own space a stack is drawn.</summary>
+    private static readonly float DrawnScale = (float)(TokenStem.DrawnRadius / TokenPlacement.Radius);
+
+    /// <summary>The edge materials by color and see-through flag.</summary>
+    private readonly Dictionary<(Color, float), StandardMaterial3D> _edges = [];
+
+    /// <summary>The stem materials by color and see-through flag.</summary>
+    private readonly Dictionary<(Color, float), StandardMaterial3D> _stems = [];
 
     /// <summary>The coin thickness in world units.</summary>
     private static readonly float Thickness = (float)AgentWars.Presentation.Surface.TokenPlacement.Thickness;
@@ -107,6 +144,7 @@ internal sealed class UnitCoinKit
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 CullMode = BaseMaterial3D.CullModeEnum.Disabled,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
+                RenderPriority = MapDrawOrder.CoinSymbols,
             };
             return material;
         });
@@ -127,6 +165,57 @@ internal sealed class UnitCoinKit
         UnitType.Missile => "missile",
         _ => "infantry",
     };
+
+    /// <summary>Gives the material of a coin's edge.</summary>
+    /// <remarks>
+    /// <para>Purpose: The body's color times the vertex shades, unlit like the rest of the coin.</para>
+    /// <para>When to use: When a stack takes its look.</para>
+    /// <para>Expected outcome: The same material for the same color and opacity.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="color">The body's color.</param>
+    /// <param name="alpha">How solid the coin is.</param>
+    public StandardMaterial3D EdgeOf(RgbColor color, float alpha) =>
+        Cached(_edges, (TokenLayer.ToColor(color), alpha), key =>
+        {
+            StandardMaterial3D material = Make(key.Item1, key.Item2);
+            material.VertexColorUseAsAlbedo = true;
+            material.CullMode = BaseMaterial3D.CullModeEnum.Disabled;
+            return material;
+        });
+
+    /// <summary>Gives the material of a coin's stem and the disk at its foot.</summary>
+    /// <remarks>
+    /// <para>Purpose: The body's color darkened by 45 percent, at the coin's own opacity, so a fading coin and a last-seen marker have a stem of the same strength.</para>
+    /// <para>When to use: When a stack takes its look.</para>
+    /// <para>Expected outcome: The same material for the same color and opacity.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="color">The body's color.</param>
+    /// <param name="alpha">How solid the coin is.</param>
+    public StandardMaterial3D StemOf(RgbColor color, float alpha) =>
+        Cached(_stems, (TokenLayer.ToColor(color), alpha), key => Make(new Color(key.Item1.R * 0.55f, key.Item1.G * 0.55f, key.Item1.B * 0.55f), key.Item2));
+
+    /// <summary>Builds the mesh of a coin's edge.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns the ring from <see cref="CoinEdge"/> into an engine mesh with its shades as vertex colors.</para>
+    /// <para>When to use: Once, by the kit.</para>
+    /// <para>Expected outcome: A mesh with one surface.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static ArrayMesh BuildEdge()
+    {
+        var positions = CoinEdge.Positions(TokenPlacement.Radius, TokenPlacement.Thickness / 2.0);
+        var shades = CoinEdge.Shades();
+        var arrays = new global::Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = positions.Select(point => new Vector3((float)point.X, (float)point.Y, (float)point.Z)).ToArray();
+        arrays[(int)Mesh.ArrayType.Color] = shades.Select(shade => new Color((float)shade, (float)shade, (float)shade)).ToArray();
+        arrays[(int)Mesh.ArrayType.Index] = CoinEdge.Indices().ToArray();
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
 
     /// <summary>Finds or makes an entry of a cache.</summary>
     /// <remarks>
@@ -152,7 +241,7 @@ internal sealed class UnitCoinKit
 
     /// <summary>Makes a coin material.</summary>
     /// <remarks>
-    /// <para>Purpose: A solid or see-through material in one color. It is unshaded, so the sun and the sky do not wash a seat's color out and the coin shows the map color of its seat on the screen.</para>
+    /// <para>Purpose: A solid or see-through material in one color. It is unshaded, so the sun and the sky do not wash a seat's color out and the coin shows the map color of its seat on the screen. Solid parts use a depth pre-pass at the coin's priority, so that the names lie under them.</para>
     /// <para>When to use: By the body and rim methods.</para>
     /// <para>Expected outcome: A material.</para>
     /// <para>Exceptions: None.</para>
@@ -163,6 +252,9 @@ internal sealed class UnitCoinKit
     {
         AlbedoColor = alpha < 1f ? new Color(color, alpha) : color,
         ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-        Transparency = alpha < 1f ? BaseMaterial3D.TransparencyEnum.Alpha : BaseMaterial3D.TransparencyEnum.Disabled,
+        // A solid part still goes through the transparent pass, with a depth pre-pass, because the names are drawn without a depth test
+        // and must lie under the coins.
+        Transparency = alpha < 1f ? BaseMaterial3D.TransparencyEnum.Alpha : BaseMaterial3D.TransparencyEnum.AlphaDepthPrePass,
+        RenderPriority = MapDrawOrder.CoinBodies,
     };
 }

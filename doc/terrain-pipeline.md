@@ -45,6 +45,8 @@ Coastlines, the coast edge mask, borders and place names are `data/generated/bas
 
 The border document's groups are `country`, `country_disputed`, `state` and `state_disputed`. A `featurecla` that contains "disputed" or "indefinite" is stored in that level's disputed group.
 
+The client draws the borders, roads and railways over the ground from these packs (`AgentWars.Presentation/Lines`). It reads `admin_borders`, taking the first level of each group on the global map (the country level that serves zoom 4 and up, and the state level that serves zoom 0 and up) and the last level on a region (from zoom 7 and from zoom 9). It reads the display vectors, `terrain_res4_road_rail_vectors` for the global map and `regions/<id>/terrain_res_t_road_rail_vectors` for a region, and drops a row whose kind is not `road` or `rail` or that has fewer than two valid points. A pack that is missing gives no lines of its kind and one log line, and a pack that is damaged is an error that names it. The export copies these packs and `map_labels` with each map.
+
 How a client draws the tiles, their water color and the land recolor belong to the map surface in the UX documents ([ux-specification.md](ux-specification.md)).
 
 ## Elevation
@@ -80,7 +82,7 @@ The map ID is `global` or one of the 23 region IDs of `MapCatalog`.
 
 ### Reading and Checking
 
-The global map reads `terrain_res1_*` and `terrain_res4_*`. A region reads its own `regions/<id>/terrain_res_s_*`, `terrain_res_t_*`, the naming packs, `region_manifest.json.zip` and the origin units pack. The weather pack is read now, and road and rail and the hillshade are not read yet.
+The global map reads `terrain_res1_*` and `terrain_res4_*`. A region reads its own `regions/<id>/terrain_res_s_*`, `terrain_res_t_*`, the naming packs, `region_manifest.json.zip` and the origin units pack. The weather pack is read now. The map loader reads neither road and rail nor the hillshade, and the client reads the road and rail display vectors itself.
 
 A pack must pass these checks:
 
@@ -115,6 +117,8 @@ A water hex that has a continent or island ID and less than 85 percent water is 
 A regional map has one for each side group of its manifest, made of that group's member land hexes. The global map's homes come from the `region` of each country row of the strategic naming pack. A home's hexes are in cell order.
 
 ### Birth Countries and Origin Areas
+
+`CityNames` reduces the tactical cities of a cell to the text that the close view shows: of the cities with a scalerank from 0 to the map's city label limit, those with the best rank win, and ties are joined with " / ", larger population first, then by name (`GameMap.CityNames`; 2,407 cells on the global map, 277 in Western Europe). The yellow disks of the close view stand on these cells, not on urban cells.
 
 `BirthCountries` picks a tactical cell's country by the rule in Hex Naming Data above, and a row with no scalerank sorts last. The name is replaced by the name that the code has most often in the strategic naming pack, and an equal count goes to the first name in ordinal order. Equal countries share one object.
 

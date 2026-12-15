@@ -106,6 +106,7 @@ internal sealed partial class MapScene : Node3D
         _terrain = new TerrainView { Name = "Terrain" };
         AddChild(_terrain);
         _terrain.Build(content.Images, content.Ground);
+        _terrain.ShowCoastline(!content.Battle);
         _picker = new SurfacePicker(content.Ground.Surface);
         var looks = content.Looks(null);
         _looks = new CellLookLayer(_terrain.Material!, CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));

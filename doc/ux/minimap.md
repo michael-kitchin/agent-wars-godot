@@ -54,6 +54,7 @@ None. The picture is the same for every seat.
 
 - **Colors.** The sea is the main map's darker blue ([map-surface.md](map-surface.md), The User's Decisions).
 - **Shading.** A simple shade from the slope replaces the reference's hillshade picture.
+- **No coastline.** The reference draws its coarsest coastline at 1 px. The user decided that the minimap shows none of the main map's lines or names, and its pale land and dark sea already show where the coast is.
 - **The outline's shape.** It is the footprint of a tilted camera that turns, so it is not a rectangle.
 - **Legend tip.** The Legend tab's tip leaves out the reference's "and its map theme", because the port has one palette and no theme list.
 - **Control off.** It also hides the home outlines, which the reference draws with the control layer too, and keeps the map's ground colors, which are not territory tints here.

@@ -34,7 +34,7 @@ MAP_TIME_LIMIT_SECONDS: Final[int] = 300
 REPLY_CHARACTERS: Final[int] = 64_000
 REPLY_PIECES: Final[int] = 40
 PIECE_PAUSE_SECONDS: Final[float] = 0.05
-VIEW_NAMES: Final[tuple[str, ...]] = ("wide", "middle", "close")
+VIEW_NAMES: Final[tuple[str, ...]] = ("wide", "middle", "close", "closest")
 
 
 def make_reply_body(characters: int = REPLY_CHARACTERS) -> bytes:

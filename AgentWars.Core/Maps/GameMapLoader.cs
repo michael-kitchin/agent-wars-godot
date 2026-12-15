@@ -233,6 +233,7 @@ public static class GameMapLoader
             MajorityAreas = MajorityAreas.Build(profile, countries, areas),
             MajorityCountries = MajorityAreas.BuildCountries(profile, countries),
             FeatureCells = FeatureCellIndex.Build(tactical, profile.Resolutions),
+            CityNames = sources.TacticalNaming is { } namedCells ? Maps.CityNames.Build(namedCells, profile.Scaleranks.CityLabel) : FrozenDictionary<HexCell, string>.Empty,
         };
     }
 

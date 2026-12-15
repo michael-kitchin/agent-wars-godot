@@ -1,0 +1,109 @@
+namespace AgentWars.Presentation.Map;
+
+/// <summary>The render priorities of everything the map draws over its terrain.</summary>
+/// <remarks>
+/// <para>Purpose: One list that says what lies over what, from the ground lines up to the playback marks. Terrain and water come first, and the coastline and the hex marks have no number because the terrain's shader draws them in order. Lines come under the hex marks by a cover test in their shader, not by a priority, except that national borders lie over the territory border (<see cref="LiesOverTerritoryBorders"/>). Place names lie over lines and marks, and coins over names.</para>
+/// <para>When to use: Whenever a material or a label needs a render priority.</para>
+/// <para>Expected outcome: Constants that rise strictly in the order that <see cref="All"/> lists.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public static class MapDrawOrder
+{
+    /// <summary>State borders.</summary>
+    public const int StateBorders = -20;
+
+    /// <summary>Disputed state borders.</summary>
+    public const int DisputedStateBorders = -19;
+
+    /// <summary>National borders.</summary>
+    public const int NationalBorders = -18;
+
+    /// <summary>Disputed national borders.</summary>
+    public const int DisputedNationalBorders = -17;
+
+    /// <summary>Roads.</summary>
+    public const int Roads = -16;
+
+    /// <summary>Railways.</summary>
+    public const int Railways = -15;
+
+    /// <summary>The glyphs and the rims of the airport, seaport and city marks.</summary>
+    public const int InfraMarks = -11;
+
+    /// <summary>The halos of place and city names.</summary>
+    public const int NameHalos = -10;
+
+    /// <summary>Place and city names.</summary>
+    public const int Names = -9;
+
+    /// <summary>The halos of the labels of the inspection layers.</summary>
+    public const int InspectionHalos = -8;
+
+    /// <summary>The labels of the inspection layers.</summary>
+    public const int InspectionLabels = -7;
+
+    /// <summary>Coin bodies, rims, edges and stems.</summary>
+    public const int CoinBodies = 1;
+
+    /// <summary>The type symbols of the coins.</summary>
+    public const int CoinSymbols = 2;
+
+    /// <summary>The halos of the counts and credit signs on coins.</summary>
+    public const int CoinBadgeHalos = 3;
+
+    /// <summary>The counts and credit signs on coins.</summary>
+    public const int CoinBadges = 4;
+
+    /// <summary>Order lines.</summary>
+    public const int OrderLines = 5;
+
+    /// <summary>The selection ring of a coin and the colored sight line.</summary>
+    public const int CoinSelection = 6;
+
+    /// <summary>The sprites and rings of a playback.</summary>
+    public const int Playback = 7;
+
+    /// <summary>Gives the priority of a kind of ground line.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the line layer set each kind's material to the number of this table, so that no layer holds a second copy of it.</para>
+    /// <para>When to use: When a line material is made.</para>
+    /// <para>Expected outcome: The constant of the kind, from <see cref="StateBorders"/> to <see cref="Railways"/>.</para>
+    /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for the coastline, which the terrain's shader draws itself and which has no number.</para>
+    /// </remarks>
+    /// <param name="kind">The kind of line.</param>
+    public static int Of(GroundLineKind kind) => kind switch
+    {
+        GroundLineKind.StateBorder => StateBorders,
+        GroundLineKind.DisputedStateBorder => DisputedStateBorders,
+        GroundLineKind.NationalBorder => NationalBorders,
+        GroundLineKind.DisputedNationalBorder => DisputedNationalBorders,
+        GroundLineKind.Road => Roads,
+        GroundLineKind.Railway => Railways,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The coastline has no draw order number."),
+    };
+
+    /// <summary>Tells whether a kind of ground line lies over the territory border.</summary>
+    /// <remarks>
+    /// <para>Purpose: The user's choice: where a national border meets a side's territory border, the national border stays over it, while the hex edge, the home dashes and the selection ring stay over the national border. Every other line lies under all the hex marks.</para>
+    /// <para>When to use: When a line material is made, to pick its cover test.</para>
+    /// <para>Expected outcome: True for national and disputed national borders.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The kind of line.</param>
+    public static bool LiesOverTerritoryBorders(GroundLineKind kind) =>
+        kind is GroundLineKind.NationalBorder or GroundLineKind.DisputedNationalBorder;
+
+    /// <summary>Gives every priority from the lowest to the highest.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test check that the order rises strictly.</para>
+    /// <para>When to use: By tests.</para>
+    /// <para>Expected outcome: The constants above, in drawing order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static IReadOnlyList<int> All { get; } =
+    [
+        StateBorders, DisputedStateBorders, NationalBorders, DisputedNationalBorders, Roads, Railways,
+        InfraMarks, NameHalos, Names, InspectionHalos, InspectionLabels,
+        CoinBodies, CoinSymbols, CoinBadgeHalos, CoinBadges, OrderLines, CoinSelection, Playback,
+    ];
+}

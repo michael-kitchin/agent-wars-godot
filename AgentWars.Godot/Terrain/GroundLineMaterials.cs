@@ -1,0 +1,63 @@
+using AgentWars.Presentation.Map;
+using Godot;
+
+namespace AgentWars.Godot.Terrain;
+
+/// <summary>Makes the material of each kind of ground line.</summary>
+/// <remarks>
+/// <para>Purpose: Every kind draws with the same shader and its own style and draw order. The material starts as a copy of the terrain's own numbers and textures, so the line reads the same ground, hex marks and relief as the terrain does.</para>
+/// <para>When to use: Once for each kind that a line layer draws, after the terrain's textures are set.</para>
+/// <para>Expected outcome: A material that follows the terrain's shared numbers through <see cref="TerrainView.RegisterLineMaterial"/>.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal static class GroundLineMaterials
+{
+    /// <summary>The path of the line shader.</summary>
+    /// <remarks>
+    /// <para>Purpose: One shader serves every kind.</para>
+    /// <para>When to use: By <see cref="Create"/>.</para>
+    /// <para>Expected outcome: A path under <c>res://Terrain</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string ShaderPath = "res://Terrain/ground_line.gdshader";
+
+    /// <summary>The uniforms that the line shader takes over from the terrain's material.</summary>
+    /// <remarks>
+    /// <para>Purpose: The shared hex mark file needs these to find the marks under each pixel. <c>border_px</c> is left out on purpose, because nothing sets it from C# and its default is in the shared file.</para>
+    /// <para>When to use: By <see cref="Create"/>.</para>
+    /// <para>Expected outcome: Names of uniforms that the terrain's shader and the line shader both declare.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly string[] SharedNames =
+    [
+        "heights", "cover", "cell_numbers", "cell_colors", "cell_flags", "cell_geometry",
+        "world_size", "wraps", "height_scale", "pixel_world",
+    ];
+
+    /// <summary>Makes the material of one kind and registers it with the terrain.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sets the style's colors, widths and dashes, the draw order of the kind, and the terrain's textures and numbers.</para>
+    /// <para>When to use: Once for each kind, after <see cref="CellLookLayer"/> has set its textures.</para>
+    /// <para>Expected outcome: A material that is registered, so that later changes of the shared numbers reach it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="terrain">The terrain whose numbers the line shares.</param>
+    /// <param name="kind">The kind of line, which is not the coastline.</param>
+    public static ShaderMaterial Create(TerrainView terrain, GroundLineKind kind)
+    {
+        GroundLineStyle style = GroundLineStyles.Of(kind);
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath), RenderPriority = MapDrawOrder.Of(kind) };
+        foreach (string name in SharedNames)
+        {
+            material.SetShaderParameter(name, terrain.Material!.GetShaderParameter(name));
+        }
+
+        material.SetShaderParameter("core_color", TerrainView.ShaderColor(style.Core, style.CoreOpacity));
+        material.SetShaderParameter("outline_color", TerrainView.ShaderColor(style.Outline, style.OutlineOpacity));
+        material.SetShaderParameter("widths", new Vector2((float)style.CoreWidth, (float)style.FullWidth));
+        material.SetShaderParameter("over_territory", MapDrawOrder.LiesOverTerritoryBorders(kind));
+        material.SetShaderParameter("dash_px", new Vector2((float)style.DashOn, (float)style.DashOff));
+        terrain.RegisterLineMaterial(material);
+        return material;
+    }
+}
