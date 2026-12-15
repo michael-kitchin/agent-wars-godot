@@ -46,6 +46,24 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
     /// </remarks>
     private readonly PipeReader _reader;
 
+    /// <summary>The gate that lets one receive or the close use the reader at a time.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the close from completing the reader while a receive holds its buffer, which made the receive throw and could hand the buffer back to the pool while it was being decoded.</para>
+    /// <para>When to use: Held by <see cref="ReceiveAsync"/> for its whole run, and by <see cref="DisposeAsync"/> while it completes the reader.</para>
+    /// <para>Expected outcome: Open, except while one of them runs. Never disposed, so a late receive can still take it and see the close.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly SemaphoreSlim _readerGate = new(1, 1);
+
+    /// <summary>Whether this end has been closed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a receive that runs during or after the close report the end instead of failing.</para>
+    /// <para>When to use: Set once by <see cref="DisposeAsync"/>, read by <see cref="ReceiveAsync"/>.</para>
+    /// <para>Expected outcome: False until the close starts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private volatile bool _closed;
+
     /// <summary>Wraps a connected client.</summary>
     /// <remarks>
     /// <para>Purpose: Turns off the delay that groups small writes, because each message is one write that should leave at once.</para>
@@ -90,20 +108,80 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
     /// <summary>Reads the next line and decodes it.</summary>
     /// <remarks>
     /// <para>Purpose: Implements the receive of <see cref="ITransport{TOutgoing, TIncoming}"/>. Two messages in one write are read as two, and one message in two writes as one. A line over the limit fails before it is buffered further.</para>
-    /// <para>When to use: From the one receiving task.</para>
-    /// <para>Expected outcome: The message, or null when the other side has closed. A last line with no newline is dropped.</para>
+    /// <para>When to use: From the one receiving task. <see cref="DisposeAsync"/> may run on another task at the same time.</para>
+    /// <para>Expected outcome: The message, or null when the other side has closed or this end is closing or closed. A last line with no newline is dropped.</para>
+    /// </remarks>
+    /// <param name="cancellationToken">Cancels the wait.</param>
+    /// <exception cref="FormatException">The line is too long or is not a message.</exception>
+    /// <exception cref="IOException">The connection failed while this end was open.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public async Task<TIncoming?> ReceiveAsync(CancellationToken cancellationToken)
+    {
+        GameLog.Debug("Receiving over a socket");
+        await _readerGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await ReadLineAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (_closed && exception is IOException or ObjectDisposedException or SocketException)
+        {
+            // Closing this end breaks the socket under a waiting read. That is the end of the stream, not a failure.
+            GameLog.Debug("A receive ended because this end closed");
+            return null;
+        }
+        finally
+        {
+            _readerGate.Release();
+        }
+    }
+
+    /// <summary>Closes the connection and the reader.</summary>
+    /// <remarks>
+    /// <para>Purpose: Releases the socket. A receive running on another task is woken and ends with null before the reader is completed.</para>
+    /// <para>When to use: When this end is finished, from either side, also while a receive waits.</para>
+    /// <para>Expected outcome: The other side sees the connection end, and any later receive here returns null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public async ValueTask DisposeAsync()
+    {
+        GameLog.Debug("Closing a socket connection");
+        _closed = true;
+        _client.Dispose();
+        _reader.CancelPendingRead();
+        await _readerGate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+        try
+        {
+            await _reader.CompleteAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _readerGate.Release();
+        }
+    }
+
+    /// <summary>Reads and decodes one line while the caller holds the reader gate.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the framing of <see cref="ReceiveAsync"/>, so the gate and the close are handled in one place.</para>
+    /// <para>When to use: Only from <see cref="ReceiveAsync"/>.</para>
+    /// <para>Expected outcome: The message, or null at the end of the stream or once this end is closed.</para>
     /// </remarks>
     /// <param name="cancellationToken">Cancels the wait.</param>
     /// <exception cref="FormatException">The line is too long or is not a message.</exception>
     /// <exception cref="IOException">The connection failed.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public async Task<TIncoming?> ReceiveAsync(CancellationToken cancellationToken)
+    private async Task<TIncoming?> ReadLineAsync(CancellationToken cancellationToken)
     {
-        GameLog.Debug("Receiving over a socket");
-        while (true)
+        while (!_closed)
         {
             ReadResult result = await _reader.ReadAsync(cancellationToken).ConfigureAwait(false);
             ReadOnlySequence<byte> buffer = result.Buffer;
+            if (result.IsCanceled || _closed)
+            {
+                // Only the close cancels a pending read. Its buffer is left for the close to release.
+                _reader.AdvanceTo(buffer.Start);
+                return null;
+            }
+
             SequencePosition? end = buffer.PositionOf((byte)'\n');
             ReadOnlySequence<byte> line = end is { } position ? buffer.Slice(0, position) : buffer;
             if (line.Length > SocketLimits.MaxLineBytes)
@@ -124,19 +202,7 @@ public sealed class SocketTransport<TOutgoing, TIncoming> : ITransport<TOutgoing
                 return null;
             }
         }
-    }
 
-    /// <summary>Closes the connection and the reader.</summary>
-    /// <remarks>
-    /// <para>Purpose: Releases the socket.</para>
-    /// <para>When to use: When this end is finished, from either side.</para>
-    /// <para>Expected outcome: The other side sees the connection end.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public async ValueTask DisposeAsync()
-    {
-        GameLog.Debug("Closing a socket connection");
-        _client.Dispose();
-        await _reader.CompleteAsync().ConfigureAwait(false);
+        return null;
     }
 }

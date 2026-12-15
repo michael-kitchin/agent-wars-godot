@@ -87,6 +87,57 @@ public sealed class SocketTransportTests
         await Assert.ThrowsAsync<FormatException>(() => host.ReceiveAsync(token));
     }
 
+    /// <summary>A receive on a transport that this end has closed reports the end instead of failing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves a receiving task that runs after its own end was closed sees the end of the stream, as the transport contract says, and does not throw.</para>
+    /// <para>When to use: Run it after a change to the socket transport.</para>
+    /// <para>Expected outcome: Null, also with a whole message still buffered.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AReceiveAfterTheCloseReportsTheEnd()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawPair pair = await RawPair.CreateAsync(token);
+        await pair.Raw.GetStream().WriteAsync(Encoding.UTF8.GetBytes("{\"kind\":\"unready\",\"turnNumber\":1}\n{\"kind\":\"unre"), token);
+        Assert.Equal(new UnreadyRequest(1), await pair.Host.ReceiveAsync(token));
+
+        await pair.Host.DisposeAsync();
+
+        Assert.Null(await pair.Host.ReceiveAsync(token));
+        Assert.Null(await pair.Host.ReceiveAsync(token));
+    }
+
+    /// <summary>Closing a transport while its receive waits or decodes ends that receive cleanly.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the close and the receive can run on two tasks at once, as a client that drops does, with no error from the reader the close completes. Many rounds with messages in flight vary where the close lands.</para>
+    /// <para>When to use: Run it after a change to the socket transport.</para>
+    /// <para>Expected outcome: Each receive returns a message or null, and never throws.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ACloseDuringAReceiveEndsItCleanly()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        byte[] lines = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("{\"kind\":\"unready\",\"turnNumber\":1}\n", 200)));
+        for (int round = 0; round < 200; round++)
+        {
+            await using RawPair pair = await RawPair.CreateAsync(token);
+            await pair.Raw.GetStream().WriteAsync(lines, token);
+            Task receiving = Task.Run(async () =>
+            {
+                while (await pair.Host.ReceiveAsync(token) is not null)
+                {
+                }
+            }, token);
+
+            await Task.Yield();
+            await pair.Host.DisposeAsync();
+
+            await receiving;
+        }
+    }
+
     /// <summary>A host transport with a plain socket on the other end.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test write exact bytes to the host's transport, as a hostile or odd client would.</para>
