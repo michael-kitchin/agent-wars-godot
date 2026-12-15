@@ -169,7 +169,7 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 
 **Territory.** Thick borders in the controlling seat's map color follow the raised ground, with a dashed inner line around home hexes, as in the reference. Hexes are not tinted, so the terrain keeps its own colors. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Territory.
 
-**Names and lines.** Place and city names, coastlines, national and state borders, roads and railways are drawn as in the reference. They come with the short visual pass (G7.4), which the preview requires.
+**Names and lines.** Place and city names, coastlines, national and state borders, roads and railways are drawn as in the reference, and [ux/map-surface.md](ux/map-surface.md) lists what still differs.
 
 **Relief exaggeration.** The This computer tab of Settings offers three values. It's each player's own display setting, not a match option. It applies at once to the strategic map and to battles, and it changes nothing about the rules or what a seat can see. Tokens hover above the ground at every setting.
 
