@@ -63,6 +63,14 @@ internal sealed class LookBands
             terrain.SetGlintStrength(strength);
         }
 
+        double haze = LookSwitches.IsOn(LookEffect.Haze) ? MapHaze.Strength(distance, maxDistance) : 0.0;
+        if (Math.Abs(haze - _haze) > 0.002 || Math.Abs(distance - _hazePose) > distance * 0.002)
+        {
+            _haze = haze;
+            _hazePose = distance;
+            terrain.SetHaze(haze, distance);
+        }
+
         double waves = LookSwitches.IsOn(LookEffect.Waves) ? SeaLook.WaveStrength(distance) : 0.0;
         if (Math.Abs(waves - _waves) > 0.01 || (waves != _waves && (waves == 0.0 || waves == 1.0)))
         {
@@ -70,6 +78,12 @@ internal sealed class LookBands
             terrain.SetWaveStrength(waves);
         }
     }
+
+    /// <summary>The haze's strength and the pose distance when they were last set.</summary>
+    private double _haze = -1.0;
+
+    /// <summary>The pose distance that the haze was last given.</summary>
+    private double _hazePose = -1.0;
 
     /// <summary>The waves' strength when it was last set, or -1.</summary>
     private double _waves = -1.0;

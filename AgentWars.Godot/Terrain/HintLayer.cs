@@ -61,6 +61,7 @@ internal sealed class HintLayer : IGroundLayer
     public void Build(TerrainView terrain, HintGround ground, HashSet<HexCell> hidden)
     {
         _terrain = terrain;
+        terrain.RegisterHazeMaterial(_material.Value);
         _ground = ground;
         _hidden = [.. ground.Cells.Select(entry => entry.Cell)];
         Hide(hidden);

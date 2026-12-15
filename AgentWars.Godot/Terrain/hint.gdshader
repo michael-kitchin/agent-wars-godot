@@ -5,8 +5,12 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#include "res://Terrain/haze.gdshaderinc"
+
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	float haze = haze_amount(VERTEX);
+	ALBEDO = COLOR.rgb * (1.0 - haze);
+	EMISSION = haze_color * haze;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

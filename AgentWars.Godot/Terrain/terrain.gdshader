@@ -8,6 +8,7 @@ shader_type spatial;
 #include "res://Terrain/hex_marks.gdshaderinc"
 #include "res://Terrain/sea_look.gdshaderinc"
 #include "res://Terrain/ground_materials.gdshaderinc"
+#include "res://Terrain/haze.gdshaderinc"
 
 // The selected hex's outline, in the viewing seat's map color.
 uniform vec3 selection_color = vec3(1.0, 0.85, 0.25);
@@ -101,8 +102,10 @@ void fragment() {
 	float ring_alpha = marks.ring * RING_OPACITY;
 	mark = selection_color * ring_alpha + mark * (1.0 - ring_alpha);
 	mark_alpha = ring_alpha + mark_alpha * (1.0 - ring_alpha);
-	ALBEDO = color * (1.0 - mark_alpha);
-	EMISSION = mark;
+	// The haze moves the lit ground toward its color, and leaves the marks that tell a seat's color as they are.
+	float haze = haze_amount(VERTEX);
+	ALBEDO = color * (1.0 - mark_alpha) * (1.0 - haze);
+	EMISSION = mark + haze_color * haze * (1.0 - mark_alpha);
 	if (glint_strength > 0.0 && water > 0.0) {
 		vec3 tilted = normalize(glint_normal(ripple_noise, map_uv * world_size, TIME) + vec3(-swell.x, 0.0, -swell.y));
 		vec3 tilted_view = normalize((VIEW_MATRIX * vec4(tilted, 0.0)).xyz);

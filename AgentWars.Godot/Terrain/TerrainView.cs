@@ -104,7 +104,70 @@ public sealed partial class TerrainView : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="material">The line's material.</param>
-    public void RegisterLineMaterial(ShaderMaterial material) => _lineMaterials.Add(material);
+    public void RegisterLineMaterial(ShaderMaterial material)
+    {
+        _lineMaterials.Add(material);
+        ApplyHaze(material);
+    }
+
+    /// <summary>The materials of the hints, which take the haze but no other shared number.</summary>
+    private readonly List<ShaderMaterial> _hazeMaterials = [];
+
+    /// <summary>The haze's strength and the camera's pose distance, as last set.</summary>
+    private (float Strength, float PoseDistance) _haze = (0f, 1f);
+
+    /// <summary>Adds a material that takes the haze.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hints' material is lit and draws the haze, but follows none of the terrain's other numbers.</para>
+    /// <para>When to use: Once for each such material.</para>
+    /// <para>Expected outcome: <see cref="SetHaze"/> reaches the material from now on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="material">The material.</param>
+    public void RegisterHazeMaterial(ShaderMaterial material)
+    {
+        _hazeMaterials.Add(material);
+        ApplyHaze(material);
+    }
+
+    /// <summary>Sets the haze on the terrain, the lines and the hints.</summary>
+    /// <remarks>
+    /// <para>Purpose: The haze is drawn by the map's own shaders and not by the engine's fog, which would also tint the coins and the seat colors.</para>
+    /// <para>When to use: Each frame that the camera moved, only when a value changed.</para>
+    /// <para>Expected outcome: Every material holds the strength and the pose distance.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="strength">The strength from <see cref="MapHaze.Strength"/>, or 0 for none.</param>
+    /// <param name="poseDistance">The camera's distance from its target.</param>
+    public void SetHaze(double strength, double poseDistance)
+    {
+        _haze = ((float)strength, (float)poseDistance);
+        ApplyHaze(_material);
+        foreach (ShaderMaterial line in _lineMaterials)
+        {
+            ApplyHaze(line);
+        }
+
+        foreach (ShaderMaterial hint in _hazeMaterials)
+        {
+            ApplyHaze(hint);
+        }
+    }
+
+    /// <summary>Gives one material the haze's color, strength and pose distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shared by <see cref="SetHaze"/> and the registration of a new material.</para>
+    /// <para>When to use: By them.</para>
+    /// <para>Expected outcome: The material holds the haze numbers.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="material">The material, or null before the build.</param>
+    private void ApplyHaze(ShaderMaterial? material)
+    {
+        material?.SetShaderParameter("haze_color", new Color(MapHaze.Color.R / 255f, MapHaze.Color.G / 255f, MapHaze.Color.B / 255f));
+        material?.SetShaderParameter("haze_strength", _haze.Strength);
+        material?.SetShaderParameter("haze_pose_distance", _haze.PoseDistance);
+    }
 
     /// <summary>Sets a shader number on the terrain and on every registered line material.</summary>
     /// <remarks>

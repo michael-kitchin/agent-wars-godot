@@ -8,6 +8,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 #include "res://Terrain/hex_marks.gdshaderinc"
+#include "res://Terrain/haze.gdshaderinc"
 
 // The line's colors with the opacity in alpha, from GroundLineStyles.
 uniform vec4 core_color : source_color = vec4(1.0);
@@ -67,6 +68,7 @@ void fragment() {
 		discard;
 	}
 	ALBEDO = alpha > 0.0 ? (core_color.rgb * core_alpha + outline_color.rgb * outline_alpha * (1.0 - core_alpha)) / alpha : core_color.rgb;
+	ALBEDO = mix(ALBEDO, haze_color, haze_amount(VERTEX));
 	HexMarks marks;
 	hex_marks_at(map_uv, texture(cover, on_map(map_uv)).rg, -VERTEX.z, PROJECTION_MATRIX[1][1], VIEWPORT_SIZE.y, marks);
 	if (over_territory) {
