@@ -70,7 +70,7 @@ Anything in the table above that is not listed here is target design.
 
   Units fight: a whole turn runs boardings, missiles, strikes, drops, ranged fire, head-on contact, moves, ferries, melee and sieges before control.
 - **`AgentWars.Host`:** the session, the protocol, both transports and the console program. A hosted match writes its file through `MatchDatabase`. Two public types are the client's door into it:
-  - `LocalMatch` (in `Runner`) starts a match inside the client's own process, on the map that the client already loaded. It has one human seat at the most, scripted commanders for the AI seats, a match file, no turn limit, and a session that waits for an observer once no human plays.
+  - `LocalMatch` (in `Runner`) starts a match inside the client's own process, on the map that the client already loaded. It has one human seat at the most, a commander for each AI seat, led by its model when the side has a model and a key and scripted otherwise (`SeatLeads.Led`), a match file, no turn count of its own, so the match ends by its victory rule, and a session that waits for an observer once no human plays.
   - `SeatClient` (in `Clients`) reads the host's messages on the thread pool and turns them into `ViewArrived`, `MessagesArrived`, `CommanderWordsArrived`, `MatchFinished`, `RequestRefused` and `ConnectionClosed` updates that a screen polls with `TryRead`. It pairs each view of a later turn with the playback of the turn before it, because a view can arrive before that playback.
 
   The new-game screen reads the maps' homes and seat limits with `GameMapLoader.ReadSummary` in the core, without loading a map.

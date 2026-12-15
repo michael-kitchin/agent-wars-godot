@@ -21,7 +21,7 @@ The hex tooltip shows in a match and in a replay while the pointer rests on a he
 - One panel in the style of the control tip, at most 180 px wide, 12 px type, 12 px right of and below the pointer.
 - The first line is the hex's code in bold, `(AB)`, then its place caption from the naming packs: states, countries or water, each country with its flag, a heading in bold with a colon. When the hex has no caption the code shares a line with the first section.
 - Then these lines, each with a bold label, set apart by a half-line gap, and left out where Electron leaves them out: **Control**, **Production**, **Fortified**, **Tech**, **Features**, **Terrain**, **Weather**, **Effects**.
-- **Control** names the controller as the top bar names a side (`Human`, `W. Turkey`, `Neutral`). On a home hex it adds ` (home)` when the controller is the home's side, ` ({name} home)` when another holds it, and ` ({names} homes)` when homes overlap. A hex that nobody holds reads `Neutral` where the viewer sees it and `Unknown` where fog hides it. A home hex always names its homes.
+- **Control** names the controller as the top bar names a side (`Human`, `W. Turkey`, `Neutral`). On a home hex it adds ` (home)` when the controller is the home's side, ` ({name} home)` when another holds it, and ` ({names} homes)` when homes overlap. A hex that nobody holds reads `Neutral` where the viewer sees it. A hex that is not a home reads `Unknown` where fog hides it, whoever held it when the viewer last saw it. A home hex always names its homes.
 - **Production** is the production sign and the hex's current city count per turn, or `(none)` for no cities and for a neutral border hex.
 - **Fortified** reads `N of M city cells` (`city cell` for one) when the hex is fortified and the viewer has explored it.
 - **Tech** shows the tier icon and `Basic` or `Advanced` from the hex's printed city count, when the tech bonus is on. Rubble does not change it, and fog does not hide it.
@@ -73,11 +73,10 @@ Each client describes hexes from its own seat's view. An observer of every side 
 - The tactical clauses of the blocked and effects tips are not built, because tactical battles are not ported.
 - An opponent line starts with the bold side name and a colon and has no number flag. A collapsed type reads `4x Infantry` with no type icon. A named unit shows no origin flag yet, although the host now sends the data for it. The list names every other seat, including another human, where Electron has one human only.
 - A press hides an effects tip as well as a blocked one, where Electron keeps the effects tip up.
-- A single unit's coin does not show the Bonuses tip yet, so the hex tooltip shows there.
 - Electron's strategic tooltip has no production queue line, and this one has none.
 - Electron's document says a seaport with no water or coast next to it reads `Seaports (no sea access)`. Electron's code never shows it on the strategic map, because the count summary replaces it. This version follows the code.
 - Terrain chips use the map's ground colors, so a chip always matches the map. Electron's chips use its own legend colors.
-- Hovering a unit's coin or a cell of a battle is not built.
+- Hovering a cell of a battle is not built, because tactical battles are not ported. The coin of a hex with one unit shows the Bonuses tip in place of the hex tip ([stack-callout.md](stack-callout.md)).
 - The tooltip in a replay uses the same code with every side visible, and the automated driver could not open a recording to try it.
 - The Shift key could not be tried with the automated driver. Holding it while a unit is selected is covered by reading the code only.
 

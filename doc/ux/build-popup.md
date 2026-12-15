@@ -48,6 +48,10 @@ Markers hidden or shown. Popup closed or open for one hex.
 
 Strategic only.
 
+## Several Humans
+
+Each seat sees the markers and popups of its own view only: Build on the hexes it controls, Hire where hiring is open to it, and its own queues, hire orders and credits. It edits only its own queues and orders, and the host checks every edit.
+
 ## Related Documents
 
 - [multi-hex-build-popup.md](multi-hex-build-popup.md)
@@ -61,10 +65,11 @@ Strategic only.
 - **The count is sent on Enter or on losing focus.** The reference sends a request for each key, which redraws the popup and drops the focus. The popup does not show a draft, because the host's answer comes back at once.
 - **The country flags** of the hex name show as text without flags.
 - **The marker is a Godot control** that follows its hex on the screen, so it reads at every camera angle. The reference's is a page button.
-- **No move up or move down.** The reference's popup has none either.
-- **The Hire marker** swaps the face and border as the reference's does. T does not lower it, as in the reference.
-- **The tab choice** is remembered for the last hex that was opened only, as in the reference.
 
 ## Open Questions
 
 None.
+
+## Code Entry Points
+
+`BuildMarkers`, `BuildMarker`, `BuildPopupModel`, `BuildPopupTabMemory`, `BuildPopupTexts`, `BuildQueueChange`, `QueueMath`, `HirePanelModel`, `HireEntries`, `HireChange` and `HireTexts` in `AgentWars.Presentation/Build`, `BuildMarkerLayer`, `BuildPopup`, `BuildPopupParts`, `HirePanel` and `HirePopup` in `AgentWars.Godot/Chrome`, and `BuildHost` in `AgentWars.Godot/Play`.

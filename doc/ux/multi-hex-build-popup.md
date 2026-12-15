@@ -42,6 +42,10 @@ Closed, or open for two or more hexes.
 
 Strategic only.
 
+## Several Humans
+
+None. A seat selects and edits only the build hexes of its own view, and the host checks the edit on each hex.
+
 ## Related Documents
 
 - [build-popup.md](build-popup.md)
@@ -55,3 +59,7 @@ Strategic only.
 ## Open Questions
 
 None.
+
+## Code Entry Points
+
+`MultiBuildModel`, `MultiBuildChange`, `MultiBuildRow` and `MultiBuildOption` in `AgentWars.Presentation/Build`, `MultiBuildPopup` in `AgentWars.Godot/Chrome`, and `BuildHost` in `AgentWars.Godot/Play`.

@@ -23,9 +23,9 @@ Board 1 of the mockups decides the look. On the dark ground, at the left:
 
 - New game opens the [new-game screen](new-game-dialog.md), with its choices kept between visits.
 - Watch a recording opens the system's file dialog, as the new-game screen's button does ([replay-panel.md](replay-panel.md)).
-- Settings opens the Settings dialog, whose This computer tab works. Its Match tab says the options are not built yet.
+- Settings opens the [Settings dialog](settings.md). Its Match tab reads "No match is in play.", since no match runs here.
 - Quit closes the program, with no question, because no match runs.
-- Up, Down and Enter work on the buttons. The first button has focus.
+- Up, Down and Enter work on the buttons. The first button has focus whenever the screen shows, also after Back on the new-game screen.
 
 ## States
 

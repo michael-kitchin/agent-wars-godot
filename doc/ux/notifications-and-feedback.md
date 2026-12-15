@@ -8,7 +8,7 @@ List the feedback channels, say which exist, and say what each is used for, so a
 
 ## Availability
 
-The map toast, the Reports tab and the stack callout are built. A turn's summary (with the sentence about fights the seat did not see, and, for an observer of every side, one summary of the whole map) and a knockout notice are informational toasts, and each is also filed in the Reports tab ([reports-tab.md](reports-tab.md)). The replay of a recording uses the map toast for "That turn could not be loaded." ([replay-panel.md](replay-panel.md)). The commander message window is built too ([Commander Message Window](#commander-message-window)). The other channels come later.
+The map toast, the Reports tab and the stack callout are built. A turn's summary (with the sentence about fights the seat did not see, and, for an observer of every side, one summary of the whole map) and a knockout notice are informational toasts, and each is also filed in the Reports tab ([reports-tab.md](reports-tab.md)). The replay of a recording uses the map toast for "That turn could not be loaded." ([replay-panel.md](replay-panel.md)). The commander message window, the hex, control and Bonuses tooltips and the chimes are built too. Only the banner, for several humans, comes later.
 
 ## Information Displayed
 
@@ -18,13 +18,13 @@ The map toast, the Reports tab and the stack callout are built. A turn's summary
 |---|---|---|---|
 | Map toast | Refused orders and errors, and the informational toasts: a turn's summary and a knockout notice | Until dismissed, or 24 seconds (the reference's `TOAST_DURATION_MS`). A new toast replaces the old one and restarts the time | Yes |
 | Reports tab | A copy of every informational toast and one entry per commander dispatch | The match | Yes, for the toasts. Each commander's words of a turn are filed there as one Message entry |
-| Commander message toast | A commander's messages and strategy, one tab per seat | 24 seconds from the newest words, or until dismissed | No |
+| Commander message toast | A commander's messages and strategy, one tab per seat | 24 seconds from the newest words, or until dismissed | Yes. See [Commander Message Window](#commander-message-window) |
 | Banner | Connection and waiting events of a match with several humans | While the condition lasts | No |
-| Hex tooltip | The hex readout | While the pointer rests | No |
-| Control tip | Why a control exists and what it takes | While the pointer rests | No |
-| Bonuses tooltip | A unit's birth bonuses | While the pointer rests | No |
+| Hex tooltip | The hex readout | While the pointer rests | Yes. See [hex-tooltips.md](hex-tooltips.md) |
+| Control tip | Why a control exists and what it takes | While the pointer rests | Yes. See [control-tooltips.md](control-tooltips.md) |
+| Bonuses tooltip | A unit's birth bonuses | While the pointer rests | Yes. See [stack-callout.md](stack-callout.md) |
 | Stack callout | The units in a hex | Until closed | Yes. See [stack-callout.md](stack-callout.md) |
-| Chimes | One when Ready becomes usable and two at the end of a match | Instant | No |
+| Chimes | One when Ready becomes usable and two at the end of a match | Instant | Yes. Settings turns each on or off ([settings.md](settings.md)) |
 
 ### Commander Message Window
 
@@ -108,7 +108,7 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 - **A built-in commander's tab stays off.** The reference's no-model line, "No commander model is set.", is ported but never produced, because the host does not say that a seat was meant to have a model. The line for a failed consult is the same: the host has no such state. The sentences for a knocked-out side, a time-out and standing orders are used.
 - **Not in this battle and no units left in this battle** are not ported, because tactical battles are not.
 - **The window opens only after a turn has been played back,** so words that arrive during a playback wait for it to end. Words that arrive again with a restart of the feed, as for a client that connects late, never open it.
-- **The tabs say what a player may read.** A player sees every commander's broadcast and strategy note, the lines to their own side, and the lines between two AI sides, and the window filters nothing of what the host sent. Hovering a text in which a side code was replaced by a name shows the original.
+- **The tabs say what a player may read.** A player sees every commander's broadcast and strategy note, the lines to their own side, and the lines between two AI sides, and the window filters nothing of what the host sent. Hovering a text in which a side code was replaced by a name shows the original. With several humans, the lines between one human and an AI side stay private to that human during the match, every human reads them once it ends, and an observer sees them ([../multiplayer-v1.md](../multiplayer-v1.md)).
 - **The flag is the seat's number badge** (`SeatBadge`), as on the top bar, and the megaphone is the system font's glyph.
 
 ## Open Questions

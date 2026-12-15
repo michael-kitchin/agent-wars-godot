@@ -26,6 +26,7 @@ A tip shows whenever the pointer rests on the control, or keyboard focus arrives
 - **Hex tip:** it shows after 1 s at rest. Moving more than 6 px before it opens starts the wait again, and another hex starts it again.
 - Both hide on a press, a key, the wheel, a loss of window focus, and when the control goes away. After a press, or opening or choosing in a dropdown, the control's tip stays away until the pointer leaves it.
 - The tip sits 12 px right of and below the pointer, or at the control's corner for keyboard focus. At the right or bottom edge it flips to the other side.
+- The layer reads the pointer's position every frame, as the map's hover does, so a tip opens at the pointer even when it has not moved since the window opened or a panel came or went under it.
 - A control tip hides a hex tip, and it stays away while a tip about a blocked or risky order shows.
 
 ## States

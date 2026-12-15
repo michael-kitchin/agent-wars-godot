@@ -8,7 +8,7 @@ Tell the player who is in the match and what each side is doing, whose view the 
 
 ## Availability
 
-Shown in a match, 44 px high, on the deeper bar color of [../ui-style-guide.md](../ui-style-guide.md). On the new-game screen it is the new-game bar: the game menu button, the title "New game", "Load game…", Settings and Help. For now it also holds "Watch a recording…" ([new-game-dialog.md](new-game-dialog.md)).
+Shown in a match, 44 px high, on the deeper bar color of [../ui-style-guide.md](../ui-style-guide.md). On the new-game screen it is the new-game bar: Back, the title "New game", "Load game…" (disabled), Settings and "Watch a recording…" ([new-game-dialog.md](new-game-dialog.md)). The reference's holds the game menu button, the title, "Load game…", Settings and Help.
 
 ## Information Displayed
 
@@ -67,7 +67,7 @@ Every human seat has a chip with its own status. The first chip is always this s
 - **Numbered seat flags** take the place of the reference's colored dots, by the user's decision. This seat's chip says "You", because several seats can be human.
 - **Settings has a second tab.** The reference's dialog holds only the match's options. The This computer tab is the user's decision.
 - **The chip tip has no unit tokens.** The reference draws a small token before each count. Here the lines are plain, with the word Total in bold.
-- **The game menu button** is missing on the new-game bar.
+- **Back takes the place of the game menu button** on the new-game bar and returns to the [title screen](title-screen.md), which the reference does not have. "Watch a recording…" is new there too ([new-game-dialog.md](new-game-dialog.md)).
 - **With the save screens and the help work:** Load game and Help. The Match tab of Settings already shows the options in force, and the host seat changes them there while it plans a turn ([settings.md](settings.md)).
 - **With the multiplayer milestone (G6):** the statuses of seats that people left, and the turn-timer pill.
 

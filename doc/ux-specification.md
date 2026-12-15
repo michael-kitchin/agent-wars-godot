@@ -118,7 +118,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 |---|---|---|
 | Map surface ([map-surface.md](ux/map-surface.md)) | Own viewport; basemap, hex layers and units drawn from the per-seat view. Tilted 3D camera over exaggerated relief, with terrain hints and hovering coin tokens (see Map Look and Camera below). Territory is drawn as borders | Camera framing and the selected hex use this seat's color and units. Last-known enemy markers come from this seat's view |
 | Map overlays ([map-overlays.md](ux/map-overlays.md)) | Drawn in the map viewport; the 180° deviation is fixed rather than carried over | Other humans' queued orders are never drawn. Sight-cue lines only while observing |
-| Hex tooltips (`hex-tooltips.md`) | Shared tooltip layer | Control line names seats by name; "Unknown" only for a hex that this seat has not explored and that is in no home region; an explored hex out of sight shows its current controller and fortifications |
+| Hex tooltips ([hex-tooltips.md](ux/hex-tooltips.md)) | Shared tooltip layer | Control line names seats by name; "Unknown" for a hex out of sight that is in no home region, as in the reference; an explored hex out of sight shows its last known fortifications |
 | Stack callout ([stack-callout.md](ux/stack-callout.md)) | Popup layer | Toggles only on this seat's units. Rows read "{side} · {unit}" with 3+ seats, as in the reference |
 | Build popup ([build-popup.md](ux/build-popup.md)) | Popup layer | This seat's production hexes only |
 | Multi-hex build popup ([multi-hex-build-popup.md](ux/multi-hex-build-popup.md)) | Popup layer | None |
@@ -136,12 +136,12 @@ Each row is a reference element document. "Godot" says what changes in the port'
 | Console command bar ([console-command-bar.md](ux/console-command-bar.md)) | Ready in the console footer | Ready shows "{ready} of {humans} ready" and becomes Un-ready after it's pressed, until the turn resolves. While the turn resolves and plays back it reads "Ready" and is disabled, as in the reference |
 | Orders tab ([orders-tab.md](ux/orders-tab.md)) | Console tab | None (always this seat's orders) |
 | Reports tab ([reports-tab.md](ux/reports-tab.md)) | Console tab (board 12) | Filter lists every seat. Human-to-human messages are filed like commander messages |
-| Commanders tab (`opponent-tab-commander.md`, `opponent-tab-tool-groups.md`) | Console tab (board 10, with a commander message toast and a hex tooltip) | Host seat edits keys, models and doctrine; other humans see each AI seat's status and model, read-only, and never a key. The host also sets up the stand-in commander here during a match. With no AI seat and no stand-in, the tab says the match has no AI commanders |
-| AI activity log (`ai-activity-log.md`) | Bottom of the Commanders tab | Host seat only. Other humans see status lines, not the log |
+| Commanders tab ([opponent-tab-commander.md](ux/opponent-tab-commander.md), [opponent-tab-tool-groups.md](ux/opponent-tab-tool-groups.md)) | Console tab (board 10, with a commander message toast and a hex tooltip) | Host seat edits keys, models and doctrine; other humans see each AI seat's status and model, read-only, and never a key. The host also sets up the stand-in commander here during a match. With no AI seat and no stand-in, the tab says the match has no AI commanders |
+| AI activity log ([ai-activity-log.md](ux/ai-activity-log.md)) | Bottom of the Commanders tab | Host seat only. Other humans see status lines, not the log |
 | Selection panel ([selection-panel.md](ux/selection-panel.md)) | Bottom-left panel | None |
 | Chat panel (`chat-panel.md`) | Bottom-right panel | Tabs replace the recipient list: a Public tab first, then one direct-message tab per other seat, human or AI, each with an unread count. Staged lines read "sent when the turn resolves", because a draft is delivered then and not when its writer marks Ready |
-| Notifications (`notifications-and-feedback.md`) | Toast layer | New **banner** channel for connection and waiting events (below). "Your Losses" means this seat's |
-| Control tooltips (`control-tooltips.md`) | Shared tooltip layer; one tip, 1 s delay | Host-only controls tip their reason when disabled ("Only the host changes match options") |
+| Notifications ([notifications-and-feedback.md](ux/notifications-and-feedback.md)) | Toast layer | New **banner** channel for connection and waiting events (below). "Your Losses" means this seat's |
+| Control tooltips ([control-tooltips.md](ux/control-tooltips.md)) | Shared tooltip layer; one tip, 1 s delay | Host-only controls tip their reason when disabled ("Only the host changes match options") |
 
 ### Dialogs and Overlays
 

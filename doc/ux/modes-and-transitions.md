@@ -51,7 +51,7 @@ The map, bar and console take no input while the dialog is open. A seat that is 
 
 A match with no human seat in play: a match started as Observe only, or after Watch the rest. The top bar says "Observing" and lists every seat. View as offers "All sides, no fog" and then each seat. A knocked-out seat is disabled. The Orders tab holds only a note that there is nothing to order, and selection and orders are off. A click selects the hex only.
 
-The button reads "Ready", as in the reference. It is enabled when every commander still in the match is ready and playback is over. The footer holds the checkbox "Start the next turn when every commander is ready", unticked at first. While it is ticked, the next turn starts by itself, except that it waits while planning is off and a side has a model, and the camera follows the visible units ([map-surface.md](map-surface.md), Camera).
+The button reads "Ready", as in the reference. It is enabled when every commander still in the match is ready and playback is over. The footer holds the checkbox "Start the next turn when every commander is ready", unticked at first. While it is ticked, the next turn starts by itself, except that it waits while planning is off and a side still in the match has a model, and the camera follows the visible units ([map-surface.md](map-surface.md), Camera).
 
 The host allows observing only when no human seat is still playing. See [../multiplayer-v1.md](../multiplayer-v1.md).
 

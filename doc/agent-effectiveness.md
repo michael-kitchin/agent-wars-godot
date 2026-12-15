@@ -265,7 +265,7 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 |---|---|---|---|---|---|
 | Hex tooltips and the stack callout's Transport tab | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Build popups, mercenaries and several build queues | Not recorded | Not recorded | Not recorded | Not recorded | |
-| The console's Reports, Players, Forces and Build tabs | Not recorded | Not recorded | Not recorded | Not recorded | |
+| The console's Reports tab, with its Players, Forces and Build tabs left disabled | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Settings, the game menu and the title screen | Not recorded | Not recorded | Not recorded | Not recorded | |
 | The new-game screen, commander models and keys, and the map preview | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Commander state, cost, tool groups and the activity log | Not recorded | Not recorded | Not recorded | Not recorded | |

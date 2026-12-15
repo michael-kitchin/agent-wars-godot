@@ -680,13 +680,15 @@ The phases below run in order, except for the parts that The Preview Release tak
 - **In real matches.** The console tabs, the popups, the title and new-game screens, the minimap's tabs, the legend, the tooltips and the map layers were seen on the screen in matches that were played. The message window and the Reports entries of the commanders were seen with made-up words, because no model-led commander answered on the screen.
 - **Against the Electron game.** Each element document lists the differences that stay, with the reason, under Known Deviations.
 - **Frame times.** The 99th percentile of the global map with six sides is 15.0 ms wide, 12.2 ms middle and 10.1 ms close (15.6 to 16.9, 13.1 to 13.4 and 10.6 ms with the visual pass merged in), and `tools.measure_busy_map` passes on the global map and Western Europe. With the production layer on, the first measurement was over 200 ms, because the inspection layer's labels changed their text on every frame. That is fixed, and the layer's wide view is still 18 to 19 ms ([architecture-v1.md](architecture-v1.md), Measured Frame Times).
-- **Tests.** The models of the panels, the message window and the reports, the host's feeds of words and relations, and the size of every message. No test calls a real model, and every key in a test is made up.
+- **Tests.** The models of the panels, the message window and the reports, the host's commander controls and feeds of words and relations, and the size of every message. No test calls a real model, and every key in a test is made up.
 
 **What G4.2 leaves over, and where it went:**
 
-- **How to play,** the Help of the top bar, and **the legend's theme list.**
+- **How to play,** the Help of the top bar, and **the legend's theme list,** to a later milestone that this plan does not name yet. No milestone here builds Help, and the theme list waits until the port has more than one map palette ([ux/terrain-legend.md](ux/terrain-legend.md)).
 - **Place names on the map,** to the short visual pass (G7.4), done. Since the merge the names keep clear of the hex codes, production labels and status icons, holding T hides the city names, and a dice chip hangs under its coin's lower rim.
 - **Sight cues and loading,** to G3.8 and G4.3.
+- **The console's Build and Forces tabs,** to G4.4, and its **Players tab,** to G6.1. Until then the three are shown disabled with their tip ([ux/console.md](ux/console.md)).
+- **The game menu's entry icons,** to a later visual pass, because the chrome's icon set has none for those entries yet ([ux/game-menu.md](ux/game-menu.md)).
 - **What a person must try,** because an agent cannot: whether the two chimes sound pleasant and loud enough, a real model with a real key, the key file after signing in as another Windows user or after an administrator resets the password, the system's file dialog behind "Watch a recording…", and the look of each new panel beside the running Electron game where no copy was at hand.
 
 **Hypothesis:** A playtester who knew the reference build finds every function they used, and nobody reports modal lock-in.

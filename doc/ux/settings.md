@@ -1,18 +1,18 @@
-# Settings: This Computer
+# Settings
 
-The player's own display, camera and sound choices, kept on this computer.
+The dialog with two tabs: Match, with the options of the match in play, and This computer, with the player's own display, camera and sound choices, kept on this computer.
 
 ## Purpose
 
-Let each player set how the client looks, turns the camera and sounds. Nothing here changes a match or what a seat can see.
+Let each player set how the client looks, turns the camera and sounds. Nothing on This computer changes a match or what a seat can see. Let the host seat change the options of the match while it plans a turn ([The Match Tab](#the-match-tab)).
 
 ## Availability
 
-The Settings button of the top bar opens the dialog, in a match and in a replay. The tab is the second of two. The dialog opens on the Match tab in a match and on this tab without one ([The Match Tab](#the-match-tab)).
+The Settings button of the top bar opens the dialog, in a match and in a replay. This computer is the second of the two tabs. The dialog opens on the Match tab in a match and on this tab without one ([The Match Tab](#the-match-tab)).
 
 ## Information Displayed
 
-Three groups, in the rows of board 13, each row with its label at the left, its control at the right and a rule under it:
+This computer has three groups, in the rows of board 13, each row with its label at the left, its control at the right and a rule under it:
 
 - **CAMERA:** Rotation (Q / E), an On box; Rotation speed, Slow, Normal or Fast.
 - **SOUND:** Chime when Ready is available and Double chime when the match ends, each an On box; Volume, a slider from 0 to 100 with its number.
@@ -56,7 +56,7 @@ Closed and open. The values last in `user://settings.cfg`: `[display] relief, wi
 
 ## Invariants
 
-- Settings never reach a host, a match file or another player.
+- The settings of This computer never reach a host, a match file or another player.
 - An unknown word in the file gives that choice's default and one log line.
 
 ## Strategic and Tactical Differences

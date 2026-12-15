@@ -46,6 +46,10 @@ Shown under an "Activity log" heading below the [tool groups](opponent-tab-tool-
 - The log never mixes lines from two matches.
 - An error line stays in the log even when the same text is also shown on the map.
 
+## Strategic and Tactical Differences
+
+Strategic only, because tactical battles are not ported yet. The reference's log also records tactical consultations, and a line when a battle's end cancels planning.
+
 ## Several Humans
 
 Only the host seat's client has the log, as [../ux-specification.md](../ux-specification.md) says. A joining client has no Commanders tab yet.

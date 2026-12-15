@@ -68,7 +68,6 @@ Toggles exist only on this seat's units. Another human's units read like any ene
 - **Landing button.** A slot's landing button is a small "-" that shows only while the slot holds a unit. The reference's "x" glyph reads as close on the lit map. An accepted change reaches the host at once, outside the drafts, and the callout is drawn again when the new view arrives.
 - **The order of sides.** Rows sort by seat number with Neutral last, then type and unit name. The reference sorts the text of its side id.
 - **The numbered seat flag** before a side's name is the user's decision.
-- **Not built yet.** The build popup that closes the callout comes with the console and panels work too. The Bonuses tooltip shows for the viewer's own units only: the view does not tell where another side's unit was born, and a later change makes the host send it.
 
 ## Open Questions
 

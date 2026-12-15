@@ -47,6 +47,10 @@ Shown on the Commanders tab below the cards and above the [AI activity log](ai-a
 - Turning a group off never clears the orders a player has queued.
 - The choice of a model never changes a cell.
 
+## Strategic and Tactical Differences
+
+Strategic only, because tactical battles are not ported yet. In the reference the same section serves both theaters, and a strategic and a tactical consultation each start their own total at zero.
+
 ## Several Humans
 
 Only the host seat's client has this section. The change applies to the whole match, for every model-led seat. Other humans do not see the cells, as [../ux-specification.md](../ux-specification.md) says, and a joining client has no Commanders tab yet.

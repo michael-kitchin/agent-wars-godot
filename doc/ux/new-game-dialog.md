@@ -34,6 +34,7 @@ The setup panel floats over a preview of the chosen map, 12 px in from the map's
 - Choosing a map reloads the rows. Choices that still fit are kept.
 - **Over a match,** the screen has no bar of its own, because the match's top bar stays, and its ground is clear, so the map shows around the panel. The close button and Escape return to the match, and the choices stay for the next time. Without a match there is no close button, and Escape does nothing. The match goes on underneath: turns resolve and its views arrive. Clicks, wheel and keys on the panel do not reach the match, and neither does anything else on the screen.
 - Start asks "No models set" first when an AI side has no model or no key, and the built-in commander plays those sides ([opponent-tab-commander.md](opponent-tab-commander.md)). Start over a running match asks "Start a new game?" with "The match that is running ends and cannot be opened again in this version." and the buttons "Start new game" and "Cancel". Start then stops the old match and frees its map before the new one loads, so two matches' maps are never held together. A match that has ended, or whose result shows, is replaced without the question. When the new start fails or is cancelled, the old match is already gone, and the loading screen's Back returns to this screen.
+- During a match its options are on the Match tab of Settings, where the host seat, and the observer of a match with no human seat, changes them while it plans a turn, and everyone else sees them locked ([settings.md](settings.md)). During a match each commander card's summary button on the Commanders tab opens the same commander popover.
 - Randomize uses a cryptographic random number, because no match and so no match seed exists yet.
 - Start asks `LocalMatch` to start the match with the chosen seats and a fresh seed, and shows the loading screen. See [modes-and-transitions.md](modes-and-transitions.md).
 - Enter and Escape do nothing on the screen itself. A focused control still answers its own keys.
@@ -71,8 +72,8 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 ### The User's Decisions
 
-- **Start over a match asks, which the reference does not.** Its matches can be loaded again, and ours cannot until saving and loading exist (G3.8 and G4.3). The reference's question, Start with no models, comes with the commanders' models.
-- **The preview has no weather icons, no T key and no sight of the panel.** The reference draws the weather of the starting month, and T adds the grid and the tech icons. Here the weather needs the month's control, which comes with the Forces section, and T shows nothing on the preview yet. The camera does not shift to keep the map clear of the panel, as it does in a match.
+- **Start over a match asks, which the reference does not.** Its matches can be loaded again, and ours cannot until saving and loading exist (G3.8 and G4.3).
+- **The preview has no T key and no sight of the panel.** In the reference T adds the grid and the tech icons, and here T shows nothing on the preview yet. The weather icons that the reference draws are under Not Built Yet. The camera does not shift to keep the map clear of the panel, as it does in a match.
 - **The map behind the panel takes no pan or zoom over a match,** because the screen covers the whole window to keep its clicks off the match. The reference lets the map pan and zoom under an open panel.
 
 - The numbered seat flags, and up to six sides.
@@ -84,11 +85,10 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 - **Homes with no city.** The first homes, a new row and Randomize never pick Antarctica, Micronesia or Polynesia. The reference draws its first homes at random and may hand one out.
 - **Remove shows only on the last opponent,** because the model removes the last side.
+- **The Game size and Starting month row is tighter.** Each list is as wide as its longest choice, so "September" shows in full, and the row's gaps are 3 px where the reference's are 6 px, because Godot's lists take more room beside their arrow than the reference's do.
 - **The Rule list is cut short.** In the popover's 400 px the list shows "Most city he…" for the second rule, as the reference's does at narrow widths. Its tip names the rule in full.
 
 ### Not Built Yet
-
-The commander button and its popover are built ([opponent-tab-commander.md](opponent-tab-commander.md)). The Commanders tab shows each commander, starts and stops planning, and each card's summary button opens the same popover during a match. During a match the options of the match are on the Match tab of Settings, locked ([settings.md](settings.md)).
 
 - **Game Options is smaller than the reference's.** AI-only battles, Beat limit and Sight cues are disabled until the tactical battles and the sight lines of G3.8 exist.
 - **The preview does not follow the starting month,** because it draws no weather yet.
