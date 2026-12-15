@@ -111,6 +111,15 @@ public sealed record MapLaunchOptions
     /// </remarks>
     public Uri? Busy { get; init; }
 
+    /// <summary>The address of a model server on this machine that the commanders call, or null for the real service.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test look at a match led by models without a real key. Only an absolute http address on a loopback host is accepted, so this option can never send a key to another machine.</para>
+    /// <para>When to use: By the client, for the model list and the led seats.</para>
+    /// <para>Expected outcome: Null unless given and valid.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Uri? Models { get; init; }
+
     /// <summary>The map of a match to start at once.</summary>
     /// <remarks>
     /// <para>Purpose: <c>match=</c> skips the new-game screen and starts a match on this map with the first free homes.</para>
@@ -349,6 +358,8 @@ public sealed record MapLaunchOptions
                 return options with { Screenshot = value, ProofRequested = true };
             case "busy" when Uri.TryCreate(value, UriKind.Absolute, out Uri? address) && address.Scheme == Uri.UriSchemeHttp && address.IsLoopback && address.UserInfo.Length == 0:
                 return options with { Busy = address, ProofRequested = true };
+            case "models" when Uri.TryCreate(value, UriKind.Absolute, out Uri? service) && service.Scheme == Uri.UriSchemeHttp && service.IsLoopback && service.UserInfo.Length == 0:
+                return options with { Models = service };
             default:
                 // The value of recording= is a path, so it never enters a message.
                 problems.Add(name == "recording" ? "Bad option 'recording'. The file name is empty. It is ignored." : $"Bad option '{name}={value}'. The default is used.");

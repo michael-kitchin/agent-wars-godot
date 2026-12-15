@@ -20,7 +20,7 @@ Three groups, in the rows of board 13, each row with its label at the left, its 
 
 There is no row for tilt, which is fixed at 55 degrees, and none for hex codes, which the T key shows.
 
-The file also keeps the player's nickname under `[player]`, which the new-game screen's Game Options sets ([new-game-dialog.md](new-game-dialog.md)). This tab has no row for it, and nothing logs it.
+The file also keeps the player's nickname under `[player]`, which the new-game screen's Game Options sets ([new-game-dialog.md](new-game-dialog.md)). This tab has no row for it, and nothing logs it. Under `[commanders]` it keeps the commanders of the last game (models, efforts, providers, doctrines and nicknames, never a key), which the new-game screen's copy button reads ([opponent-tab-commander.md](opponent-tab-commander.md)).
 
 ## Inputs and Responses
 

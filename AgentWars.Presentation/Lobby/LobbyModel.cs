@@ -3,6 +3,7 @@ using System.Globalization;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
+using AgentWars.Presentation.Commanders;
 
 namespace AgentWars.Presentation.Lobby;
 
@@ -77,6 +78,147 @@ public sealed record LobbyModel
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public LobbyOptions Options { get; init; } = LobbyOptions.Default;
+
+    /// <summary>The commander settings of each row, from the first row.</summary>
+    /// <remarks>
+    /// <para>Purpose: A row's model, effort, provider, doctrine and nickname. The human row's entry is never used. The key is not here, because the presentation never holds one.</para>
+    /// <para>When to use: When a commander button or popover is drawn and when the match starts.</para>
+    /// <para>Expected outcome: At most one entry for each row. A missing entry reads as <see cref="Starting"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<CommanderChoice> Commanders { get; init; } = [];
+
+    /// <summary>The commander that a new row starts with.</summary>
+    /// <remarks>
+    /// <para>Purpose: The model picked last, as the reference keeps it app-wide, so a new game starts from it.</para>
+    /// <para>When to use: When the rows are built again, and by <see cref="AddSide"/> for the first AI row.</para>
+    /// <para>Expected outcome: No model until one was picked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CommanderChoice Starting { get; init; } = CommanderChoice.None;
+
+    /// <summary>The commanders of the last game.</summary>
+    /// <remarks>
+    /// <para>Purpose: What the first AI row's Copy from Last Game button copies.</para>
+    /// <para>When to use: By the copy buttons.</para>
+    /// <para>Expected outcome: Empty until a match was started on this computer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LastGameCommanders LastGame { get; init; } = LastGameCommanders.Empty;
+
+    /// <summary>Gives a row's commander settings.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads <see cref="Commanders"/> without a bounds check at each caller.</para>
+    /// <para>When to use: By the row, the popover and the start.</para>
+    /// <para>Expected outcome: The row's entry, or <see cref="Starting"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row's index from 0.</param>
+    public CommanderChoice CommanderAt(int row) => row >= 0 && row < Commanders.Length ? Commanders[row] : Starting;
+
+    /// <summary>Sets a row's commander settings.</summary>
+    /// <remarks>
+    /// <para>Purpose: The popover's change and the copy button.</para>
+    /// <para>When to use: When the player changes a field of a commander.</para>
+    /// <para>Expected outcome: The row holds the choice. Unchanged for a row that does not exist.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row's index from 0.</param>
+    /// <param name="choice">The new settings.</param>
+    public LobbyModel WithCommander(int row, CommanderChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+        if (row < 0 || row >= Rows.Length)
+        {
+            return this;
+        }
+
+        ImmutableArray<CommanderChoice> all = [.. Enumerable.Range(0, Rows.Length).Select(CommanderAt)];
+        return this with { Commanders = all.SetItem(row, choice) };
+    }
+
+    /// <summary>Copies the commander of another row, or of the last game, onto a row.</summary>
+    /// <remarks>
+    /// <para>Purpose: The copy button of a commander popover.</para>
+    /// <para>When to use: When the button is pressed.</para>
+    /// <para>Expected outcome: The row holds the source's model, effort, provider and doctrine and keeps its own nickname. Unchanged when the row has no copy button or no previous game.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row's index from 0.</param>
+    public LobbyModel CopyCommander(int row)
+    {
+        ImmutableArray<SeatKind> kinds = [.. Rows.Select(candidate => candidate.Kind)];
+        if (CommanderCopy.ButtonFor(kinds, ObserveOnly, row, LastGame.HasPreviousGame) is not { Disabled: false } button)
+        {
+            return this;
+        }
+
+        CommanderChoice? source = button.Source == CopySource.PreviousGame
+            ? LastGame.Rows[0].Choice with { HasKey = RememberedKey }
+            : CommanderCopy.PreviousAiRow(kinds, row) is { } above ? CommanderAt(above) : null;
+        return source is null ? this : WithCommander(row, CommanderCopy.KeepingNickname(source, CommanderAt(row)));
+    }
+
+    /// <summary>Gives every row the starting commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: A new map or the Observe box builds the rows again, and the reference then starts each from the app-wide model.</para>
+    /// <para>When to use: After the rows were rebuilt.</para>
+    /// <para>Expected outcome: One entry for each row, all equal to <see cref="Starting"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LobbyModel WithFreshCommanders()
+    {
+        int firstAi = Enumerable.Range(0, Rows.Length).FirstOrDefault(index => Rows[index].Kind == SeatKind.Ai, -1);
+        return this with { Commanders = [.. Rows.Select((_, index) => index == firstAi ? Starting with { HasKey = RememberedKey } : Starting)], Generation = Generation + 1 };
+    }
+
+    /// <summary>Whether the client holds a remembered key for the first AI row.</summary>
+    /// <remarks>
+    /// <para>Purpose: A new game fills only the first AI row's key from the one remembered. The key itself stays in the client.</para>
+    /// <para>When to use: Set when the screen is made.</para>
+    /// <para>Expected outcome: False until the client says otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool RememberedKey { get; init; }
+
+    /// <summary>Counts how often the rows were built again.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client keeps the keys apart, and a new count tells it to start them over.</para>
+    /// <para>When to use: By the client when the model changes.</para>
+    /// <para>Expected outcome: One higher each time a map, a region or the Observe box built the rows again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int Generation { get; init; }
+
+    /// <summary>Sets the commanders of the last game and the model to start from.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client reads them from its settings when the screen opens.</para>
+    /// <para>When to use: When the model is made.</para>
+    /// <para>Expected outcome: The last game kept, the starting model taken from it, and every row fresh.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="last">The commanders of the last game.</param>
+    /// <param name="rememberedKey">Whether the client holds a remembered key.</param>
+    public LobbyModel WithLastGame(LastGameCommanders last, bool rememberedKey)
+    {
+        ArgumentNullException.ThrowIfNull(last);
+        return (this with { LastGame = last, RememberedKey = rememberedKey, Starting = CommanderChoice.None with { ModelId = last.LastModelId } }).WithFreshCommanders();
+    }
+
+    /// <summary>Gives the new last row the commander of the AI row above.</summary>
+    /// <remarks>
+    /// <para>Purpose: Add another opponent copies the previous AI row, and leaves the nickname to the home.</para>
+    /// <para>When to use: By <see cref="AddSide"/>.</para>
+    /// <para>Expected outcome: The last row's entry set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="grown">The model with the row added.</param>
+    private LobbyModel AfterAddedSide(LobbyModel grown)
+    {
+        int added = grown.Rows.Length - 1;
+        CommanderChoice? lastAi = grown.Rows.Take(added).Select((_, index) => index).Where(index => grown.Rows[index].Kind == SeatKind.Ai).Select(grown.CommanderAt).LastOrDefault();
+        return grown.WithCommander(added, CommanderCopy.ForNewSide(lastAi, Starting));
+    }
 
     /// <summary>Gives the model other options.</summary>
     /// <remarks>
@@ -203,7 +345,7 @@ public sealed record LobbyModel
     public LobbyModel ChooseMap(string mapId)
     {
         MapSummary? map = Maps.FirstOrDefault(candidate => string.Equals(candidate.Id, mapId, StringComparison.Ordinal));
-        return map is null ? this : (this with { Map = map }).WithRows(Rows.Take(map.MaxSides).Select(row => (row.Number, row.HomeId)));
+        return map is null ? this : (this with { Map = map }).WithRows(Rows.Take(map.MaxSides).Select(row => (row.Number, row.HomeId))).WithFreshCommanders();
     }
 
     /// <summary>Chooses a home for one row.</summary>
@@ -218,7 +360,7 @@ public sealed record LobbyModel
     public LobbyModel SetHome(int row, string homeId) =>
         Map is null || row < 0 || row >= Rows.Length || !Map.Homes.Any(home => string.Equals(home.Id, homeId, StringComparison.Ordinal)) || FreeHomes(row).All(home => !string.Equals(home.Id, homeId, StringComparison.Ordinal))
             ? this
-            : this with { Rows = Rows.SetItem(row, Rows[row] with { HomeId = homeId }) };
+            : (this with { Rows = Rows.SetItem(row, Rows[row] with { HomeId = homeId }) }).WithCommander(row, CommanderAt(row) with { Nickname = string.Empty });
 
     /// <summary>Lists the homes that one row may choose.</summary>
     /// <remarks>
@@ -321,7 +463,7 @@ public sealed record LobbyModel
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public LobbyModel AddSide() =>
-        Map is null || Rows.Length >= Map.MaxSides ? this : WithRows([.. Rows.Select(row => (row.Number, row.HomeId)), (Rows.Length + 1, (string?)null)]);
+        Map is null || Rows.Length >= Map.MaxSides ? this : AfterAddedSide(WithRows([.. Rows.Select(row => (row.Number, row.HomeId)), (Rows.Length + 1, (string?)null)]));
 
     /// <summary>Removes the last side.</summary>
     /// <remarks>
@@ -330,7 +472,7 @@ public sealed record LobbyModel
     /// <para>Expected outcome: One fewer row, or no change at two.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public LobbyModel RemoveSide() => Rows.Length <= MinSides ? this : this with { Rows = Rows.RemoveAt(Rows.Length - 1) };
+    public LobbyModel RemoveSide() => Rows.Length <= MinSides ? this : this with { Rows = Rows.RemoveAt(Rows.Length - 1), Commanders = [.. Commanders.Take(Rows.Length - 1)] };
 
     /// <summary>Ticks or unticks Observe only.</summary>
     /// <remarks>
@@ -341,7 +483,7 @@ public sealed record LobbyModel
     /// </remarks>
     /// <param name="observeOnly">Whether to observe only.</param>
     public LobbyModel WithObserveOnly(bool observeOnly) =>
-        (this with { ObserveOnly = observeOnly }).WithRows(Rows.Select(row => (row.Number, row.HomeId)));
+        (this with { ObserveOnly = observeOnly }).WithRows(Rows.Select(row => (row.Number, row.HomeId))).WithFreshCommanders();
 
     /// <summary>Gives the seats of the match to start.</summary>
     /// <remarks>
@@ -350,7 +492,23 @@ public sealed record LobbyModel
     /// <para>Expected outcome: One request per row in row order, each with its home.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ImmutableArray<SeatRequest> ToSeatRequests() => [.. Rows.Select(row => new SeatRequest(row.Kind, row.HomeId, Nickname: row.Kind == SeatKind.Human ? Options.SeatNickname() : null))];
+    public ImmutableArray<SeatRequest> ToSeatRequests() => [.. Rows.Select((row, index) => row.Kind == SeatKind.Human
+        ? new SeatRequest(row.Kind, row.HomeId, Nickname: Options.SeatNickname())
+        : new SeatRequest(row.Kind, row.HomeId, CommanderAt(index).Doctrine, Nicknames.ForAiSeat(CommanderAt(index).Nickname, HomeNameOf(row))))];
+
+    /// <summary>Gives the display name of a row's home.</summary>
+    /// <remarks>
+    /// <para>Purpose: The nickname that only repeats the short home name is stored as none.</para>
+    /// <para>When to use: By <see cref="ToSeatRequests"/> and the nickname field.</para>
+    /// <para>Expected outcome: The name, or an empty text for a row with no home.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The row.</param>
+    public string HomeNameOf(LobbyRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return Map?.Homes.FirstOrDefault(home => string.Equals(home.Id, row.HomeId, StringComparison.Ordinal))?.DisplayName ?? string.Empty;
+    }
 
     /// <summary>Takes the first home that no row holds yet.</summary>
     /// <remarks>

@@ -72,6 +72,15 @@ public sealed record ClientPreferences(
     /// </remarks>
     public string Nickname { get; init; } = string.Empty;
 
+    /// <summary>The commanders of the last game, as text.</summary>
+    /// <remarks>
+    /// <para>Purpose: The model, effort, provider, doctrine and nickname of each AI row of the last match, and the model picked last. It never holds a key.</para>
+    /// <para>When to use: Read when the new-game screen opens, and saved when a match starts.</para>
+    /// <para>Expected outcome: Empty until a match was started on this computer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string LastGame { get; init; } = string.Empty;
+
     /// <summary>The volume of a new file.</summary>
     public const int DefaultVolume = 70;
 

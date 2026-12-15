@@ -239,4 +239,49 @@ public sealed class MapLaunchOptionsTests
         string empty = Assert.Single(MapLaunchOptions.Parse(["recording="]).Problems);
         Assert.DoesNotContain("=", empty, StringComparison.Ordinal);
     }
+
+    /// <summary>A loopback http address is accepted as the model service.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the models option reads the address and leaves the options a match start.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: The address, the match, no problem, and no map proof.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="address">The address.</param>
+    [Theory]
+    [InlineData("http://127.0.0.1:5000/")]
+    [InlineData("http://localhost:5000")]
+    [InlineData("http://[::1]:5000/v1/")]
+    public void ModelServiceOnThisMachineIsRead(string address)
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["match=western_europe", "models=" + address]);
+
+        Assert.Equal(new Uri(address), options.Models);
+        Assert.Equal("western_europe", options.Match);
+        Assert.Empty(options.Problems);
+        Assert.False(options.ProofRequested);
+    }
+
+    /// <summary>An address that could leave this machine is refused as the model service.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the models option can never send a key to another machine, use another scheme or carry a sign-in.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: One problem that does not repeat the address, and no address.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="address">The address.</param>
+    [Theory]
+    [InlineData("https://127.0.0.1:5000/")]
+    [InlineData("http://openrouter.ai/api/v1/")]
+    [InlineData("http://192.168.1.5:5000/")]
+    [InlineData("http://user:pw@127.0.0.1:5000/")]
+    [InlineData("127.0.0.1:5000")]
+    [InlineData("")]
+    public void ModelServiceThatCouldLeaveThisMachineIsRefused(string address)
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["models=" + address]);
+
+        Assert.Null(options.Models);
+        Assert.Single(options.Problems);
+    }
 }

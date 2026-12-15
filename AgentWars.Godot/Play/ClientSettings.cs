@@ -105,6 +105,7 @@ internal sealed class ClientSettings
             window)
         {
             Nickname = AgentWars.Core.Seats.Nicknames.Normalize(file.GetValue("player", "nickname", string.Empty).AsString()),
+            LastGame = file.GetValue("commanders", "last_game", string.Empty).AsString(),
         };
         return settings;
     }
@@ -123,6 +124,22 @@ internal sealed class ClientSettings
         if (!string.Equals(cleaned, Current.Nickname, StringComparison.Ordinal))
         {
             Save(Current with { Nickname = cleaned });
+        }
+    }
+
+    /// <summary>Keeps the commanders of the last game.</summary>
+    /// <remarks>
+    /// <para>Purpose: The next new-game screen copies from them. The text holds models and nicknames, never a key.</para>
+    /// <para>When to use: When a match has started from the new-game screen.</para>
+    /// <para>Expected outcome: The file holds the text under the commanders section.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text of the last game.</param>
+    public void SaveLastGame(string text)
+    {
+        if (!string.Equals(text, Current.LastGame, StringComparison.Ordinal))
+        {
+            Save(Current with { LastGame = text });
         }
     }
 
@@ -162,6 +179,7 @@ internal sealed class ClientSettings
         file.SetValue("sound", "end_chime", Current.EndChime);
         file.SetValue("sound", "volume", Current.Volume);
         file.SetValue("player", "nickname", Current.Nickname);
+        file.SetValue("commanders", "last_game", Current.LastGame);
         Error error = file.Save(Path);
         if (error != Error.Ok)
         {

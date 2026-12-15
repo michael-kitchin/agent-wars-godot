@@ -19,7 +19,7 @@ internal static class LobbySideRow
 {
     /// <summary>Adds the row of one side.</summary>
     /// <remarks>
-    /// <para>Purpose: The seat's flag, Human or AI, a home dropdown and a randomize button.</para>
+    /// <para>Purpose: The seat's flag, Human or AI, a home dropdown and a randomize button, and for an AI side the commander button under them.</para>
     /// <para>When to use: By <see cref="Render"/>.</para>
     /// <para>Expected outcome: A home choice that the model accepts or ignores.</para>
     /// <para>Exceptions: None.</para>
@@ -28,7 +28,8 @@ internal static class LobbySideRow
     /// <param name="row">The row.</param>
     /// <param name="index">The row's index.</param>
     /// <param name="use">Shows the model that a choice gives.</param>
-    internal static HBoxContainer Build(LobbyModel model, LobbyRow row, int index, Action<LobbyModel> use)
+    /// <param name="commanders">Makes the commander button of an AI row.</param>
+    internal static VBoxContainer Build(LobbyModel model, LobbyRow row, int index, Action<LobbyModel> use, LobbyCommanders commanders)
     {
         var line = new HBoxContainer { CustomMinimumSize = new Vector2(0f, 30f) };
         line.AddThemeConstantOverride("separation", 6);
@@ -75,6 +76,14 @@ internal static class LobbySideRow
             line.AddChild(new Control { CustomMinimumSize = new Vector2(18f, 0f) });
         }
 
-        return line;
+        var box = new VBoxContainer();
+        box.AddThemeConstantOverride("separation", 8);
+        box.AddChild(line);
+        if (row.Kind == SeatKind.Ai)
+        {
+            box.AddChild(commanders.ButtonFor(model, index));
+        }
+
+        return box;
     }
 }

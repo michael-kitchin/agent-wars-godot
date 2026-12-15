@@ -6,6 +6,7 @@ using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
+using AgentWars.Host.Commanders;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Transports;
@@ -32,6 +33,24 @@ public sealed record LocalMatchRequest(ImmutableArray<SeatRequest> Seats, uint S
     /// <para>Exceptions: A start with a setting that is not offered throws <see cref="ArgumentException"/>.</para>
     /// </remarks>
     public MatchSettings? Settings { get; init; }
+
+    /// <summary>The setups of the commanders, one for each seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The key, model, effort and provider sort of each AI seat. Null for a human seat. A seat whose setup cannot plan is played by the built-in commander.</para>
+    /// <para>When to use: When the client started commanders on the new-game screen.</para>
+    /// <para>Expected outcome: Left empty, every AI seat is built-in, as before. It never crosses the protocol.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<CommanderSetup?> Commanders { get; init; }
+
+    /// <summary>The shelf whose client the led seats call.</summary>
+    /// <remarks>
+    /// <para>Purpose: One client serves the model list and the seats, so its notes on each model are shared.</para>
+    /// <para>When to use: Whenever <see cref="Commanders"/> holds a setup that can plan.</para>
+    /// <para>Expected outcome: The client's own shelf, which outlives the match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ModelShelf? Models { get; init; }
 }
 
 /// <summary>A match that runs inside the client's process, and the one connection to it.</summary>
@@ -125,7 +144,7 @@ public sealed class LocalMatch : IAsyncDisposable
         try
         {
             GameLog.Info("Match database: {0}", database.FilePath);
-            var session = new HostSession(seats, new SessionOptions(int.MaxValue, WaitsForObserver: true) { HostSeat = MatchRunner.FirstHuman(seats) }, MatchRunner.CreateCommanderPool(), match, database);
+            var session = new HostSession(seats, new SessionOptions(int.MaxValue, LedSeats(request, seats), WaitsForObserver: true) { HostSeat = MatchRunner.FirstHuman(seats) }, MatchRunner.CreateCommanderPool(), match, database);
             InProcessConnection connection = InProcessConnection.Create();
             await session.AttachAsync(connection.HostEnd, stop.Token).ConfigureAwait(false);
             return new LocalMatch(session, connection.ClientEnd, database, stop);
@@ -136,6 +155,25 @@ public sealed class LocalMatch : IAsyncDisposable
             await database.DisposeAsync().ConfigureAwait(false);
             throw;
         }
+    }
+
+    /// <summary>Gives the seats that a model leads.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds a model seat for each setup that can plan, with the shelf's client.</para>
+    /// <para>When to use: When the session is made.</para>
+    /// <para>Expected outcome: Null when no setup can plan, so the match is built exactly as before.</para>
+    /// <para>Exceptions: <see cref="ArgumentException"/> when a setup can plan and the request has no shelf.</para>
+    /// </remarks>
+    /// <param name="request">The request.</param>
+    /// <param name="seats">The seats.</param>
+    private static Dictionary<SeatId, ModelSeat>? LedSeats(LocalMatchRequest request, SeatList seats)
+    {
+        if (request.Commanders.IsDefaultOrEmpty || !request.Commanders.Any(setup => setup is { CanPlan: true }))
+        {
+            return null;
+        }
+
+        return SeatLeads.Led((request.Models ?? throw new ArgumentException("A led seat needs the shelf of the client.", nameof(request))).Client, seats, request.Commanders);
     }
 
     /// <summary>Ends the match and releases what it holds.</summary>

@@ -17,6 +17,24 @@ namespace AgentWars.Presentation.Commanders;
 /// <param name="Nickname">The nickname as shown in the field.</param>
 public sealed record CommanderChoice(string? ModelId, string? Effort, ProviderSort Sort, DoctrineChoice Doctrine, string Nickname)
 {
+    /// <summary>Whether the row has a key in the client.</summary>
+    /// <remarks>
+    /// <para>Purpose: The screen shows that a key is there, and the copy and start rules need to know it, without the key itself ever being in this project.</para>
+    /// <para>When to use: Set when the client accepts or clears a key for the row, and copied with the rest of the choice.</para>
+    /// <para>Expected outcome: False until a key is accepted.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool HasKey { get; init; }
+
+    /// <summary>Whether the row can be led by a model.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat needs both a key and a model. Without either, the built-in commander plays it.</para>
+    /// <para>When to use: By the start question and the row's start.</para>
+    /// <para>Expected outcome: True when a model is chosen and a key is there.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CanPlan => HasKey && HasModel;
+
     /// <summary>A commander with no model.</summary>
     /// <remarks>
     /// <para>Purpose: The starting choice of a row: no model, Highest Throughput, Balanced and no nickname.</para>

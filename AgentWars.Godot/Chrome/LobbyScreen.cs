@@ -125,7 +125,20 @@ internal sealed partial class LobbyScreen : Control
     /// <para>Expected outcome: A screen that is not in the tree yet.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public LobbyScreen() => _options = new LobbyOptionsHost(() => _model, Use);
+    /// <summary>The commander buttons, popover, keys and model list.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client sets its keys and model list on it.</para>
+    /// <para>When to use: By the client, once.</para>
+    /// <para>Expected outcome: The same host each time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LobbyCommanders Commanders { get; }
+
+    public LobbyScreen()
+    {
+        _options = new LobbyOptionsHost(() => _model, Use);
+        Commanders = new LobbyCommanders(() => _model, Use);
+    }
 
     /// <summary>The nickname that the settings file holds.</summary>
     /// <remarks>
@@ -308,11 +321,13 @@ internal sealed partial class LobbyScreen : Control
         _panel.PlaceAtCorner();
         AddChild(_panel);
         AddChild(_options.Popover);
+        AddChild(Commanders.Popover);
         VisibilityChanged += () =>
         {
             if (!IsVisibleInTree())
             {
                 _options.Popover.Close();
+                Commanders.Popover.Close();
             }
         };
         Render();
@@ -354,7 +369,7 @@ internal sealed partial class LobbyScreen : Control
     /// <param name="observe">Whether Observe only starts ticked.</param>
     public void Show(ImmutableArray<MapSummary> maps, int sides, bool observe)
     {
-        LobbyModel model = LobbyModel.Create(maps);
+        LobbyModel model = LobbyModel.Create(maps).WithLastGame(Commanders.LastGame, Commanders.Keys?.HasRemembered == true);
         while (model.Map is not null && model.Rows.Length < sides && model.Rows.Length < model.Map.MaxSides)
         {
             model = model.AddSide();
@@ -375,6 +390,7 @@ internal sealed partial class LobbyScreen : Control
     public void Use(LobbyModel model)
     {
         _model = model;
+        Commanders.Follow(model);
         Render();
         _options.Follow(model);
 
@@ -433,6 +449,7 @@ internal sealed partial class LobbyScreen : Control
         if (_collapsed)
         {
             _options.Popover.Close();
+            Commanders.Popover.Close();
         }
 
         Button? foldedStart = null;
@@ -475,7 +492,7 @@ internal sealed partial class LobbyScreen : Control
         foreach ((LobbyRow row, int index) in _model.Rows.Select((row, index) => (row, index)))
         {
             sides.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 8f) });
-            sides.AddChild(LobbySideRow.Build(_model, row, index, Use));
+            sides.AddChild(LobbySideRow.Build(_model, row, index, Use, Commanders));
         }
 
         sides.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 10f) });

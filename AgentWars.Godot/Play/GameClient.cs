@@ -47,17 +47,11 @@ public sealed partial class GameClient : Node
     /// <summary>The map behind the new-game screen.</summary>
     private LobbyPreview _preview = null!;
 
-    /// <summary>The question asked before a new match replaces a running one.</summary>
-    private readonly ConfirmDialog _startConfirm = new();
+    /// <summary>The questions asked before a match starts.</summary>
+    private StartQuestions _questions = null!;
 
-    /// <summary>The choices waiting for the answer to the question.</summary>
-    private LobbyModel? _pendingStart;
-
-    /// <summary>The heading of the question.</summary>
-    private const string StartOverHeading = "Start a new game?";
-
-    /// <summary>The sentence of the question.</summary>
-    private const string StartOverCopy = "The match that is running ends and cannot be opened again in this version.";
+    /// <summary>The keys, model list and last game of the commanders.</summary>
+    private CommanderDesk _commanders = null!;
 
     /// <summary>The Settings dialog that works without a match.</summary>
     private SettingsDialog _settingsDialog = null!;
@@ -122,6 +116,7 @@ public sealed partial class GameClient : Node
     {
         _options = MapLaunchOptions.Parse(OS.GetCmdlineUserArgs());
         _settings = ClientSettings.Load();
+        _commanders = new CommanderDesk(_settings, _options.Models);
         if (_options.Screenshot is null && _options.Measure is null)
         {
             WindowModes.Apply(GetWindow(), _settings.Current.Window);
@@ -167,6 +162,7 @@ public sealed partial class GameClient : Node
         _lobby.VisibilityChanged += SyncPreview;
         _lobby.SettingsRequested += () => _settingsDialog.Toggle();
         _lobby.SavedNickname = _settings.Current.Nickname;
+        _commanders.Attach(_lobby);
         _lobby.NicknameKept += _settings.SaveNickname;
         bool titleFirst = _options.Match is null && _options.Recording is null && !_options.NewGameScreenRequested;
         _lobby.Visible = !titleFirst;
@@ -177,16 +173,7 @@ public sealed partial class GameClient : Node
         _settingsDialog = new SettingsDialog { Name = "Settings", Preferences = _settings };
         _settingsDialog.ReliefChosen += relief => _settings.Save(relief);
         root.AddChild(_settingsDialog);
-        root.AddChild(_startConfirm);
-        _startConfirm.Confirmed += () =>
-        {
-            LobbyModel? chosen = _pendingStart;
-            _pendingStart = null;
-            if (chosen is not null)
-            {
-                BeginStart(chosen);
-            }
-        };
+        _questions = new StartQuestions(root, BeginStart);
         _settingsDialog.Show(_settings.Relief);
         layer.AddChild(root);
         AddChild(layer);
@@ -252,6 +239,7 @@ public sealed partial class GameClient : Node
     {
         _gate.Close();
         _start.Cancel();
+        _commanders.Dispose();
         _match?.QueueFree();
         _match = null;
     }
@@ -306,7 +294,7 @@ public sealed partial class GameClient : Node
             model = model.AddSide();
         }
 
-        Start(_options.Observe ? model.WithObserveOnly(true) : model);
+        BeginStart(_options.Observe ? model.WithObserveOnly(true) : model);
     }
 
     /// <summary>Reports a launch option that cannot be carried out.</summary>
@@ -342,15 +330,7 @@ public sealed partial class GameClient : Node
             return;
         }
 
-        if (_match is { IsRunning: true })
-        {
-            _pendingStart = model;
-            _startConfirm.Ask(StartOverHeading, StartOverCopy, "Start new game");
-            _lobbyRoot.MoveChild(_startConfirm, -1);
-            return;
-        }
-
-        BeginStart(model);
+        _questions.Ask(model, _match is { IsRunning: true });
     }
 
     /// <summary>Stops the old match, if any, and starts loading the chosen one.</summary>
@@ -381,7 +361,7 @@ public sealed partial class GameClient : Node
         _loading.Visible = true;
         _loading.Begin(summary.DisplayName);
         MapLaunchOptions options = _options with { MapId = summary.Id, Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) };
-        var request = new LocalMatchRequest(model.ToSeatRequests(), _options.Seed ?? (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue), _options.Matches) { Settings = model.Options.ToMatchSettings() };
+        LocalMatchRequest request = _commanders.Equip(new LocalMatchRequest(model.ToSeatRequests(), _options.Seed ?? (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue), _options.Matches) { Settings = model.Options.ToMatchSettings() }, model);
         var plan = new StartPlan(_packs, options, request, model.ObserveOnly, take);
         EngineGate gate = _gate;
         _start.Begin("Reading the map data", (token, step) => MatchStarter.RunAsync(plan, gate, step, token));
@@ -552,6 +532,11 @@ public sealed partial class GameClient : Node
         }
 
         Started started = start.Result;
+        if (_chosen is not null && _options.Match is null)
+        {
+            _commanders.Started(_chosen, _lobby);
+        }
+
         var played = new PlayedMatch
         {
             Name = "PlayedMatch",

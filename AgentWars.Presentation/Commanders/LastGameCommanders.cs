@@ -33,6 +33,24 @@ public sealed record LastGameCommanders(ImmutableArray<RememberedCommander> Rows
     /// </remarks>
     public bool HasPreviousGame => !Rows.IsDefaultOrEmpty;
 
+    /// <summary>Takes the commanders of a match that is starting.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference remembers the AI rows of the last match so that the next game can copy them.</para>
+    /// <para>When to use: When a match has started from the new-game screen.</para>
+    /// <para>Expected outcome: One row for each AI row, and the first model chosen among them, else the model kept before.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The choices the match started with.</param>
+    public static LastGameCommanders From(Lobby.LobbyModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ImmutableArray<RememberedCommander> rows = [.. Enumerable.Range(0, model.Rows.Length)
+            .Where(index => model.Rows[index].Kind == SeatKind.Ai)
+            .Select(index => new RememberedCommander(model.CommanderAt(index), model.CommanderAt(index).HasKey))];
+        string? chosen = rows.Select(row => row.Choice.ModelId).FirstOrDefault(id => !string.IsNullOrWhiteSpace(id));
+        return new LastGameCommanders(rows, chosen ?? model.LastGame.LastModelId);
+    }
+
     /// <summary>Writes the value as text.</summary>
     /// <remarks>
     /// <para>Purpose: One value for the settings file.</para>
