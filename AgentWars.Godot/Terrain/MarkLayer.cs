@@ -34,8 +34,11 @@ internal sealed class MarkLayer : IGroundLayer
     /// <summary>The marks of the last view.</summary>
     private IReadOnlyList<HexMarks> _marks = [];
 
-    /// <summary>The nodes made for the last build.</summary>
-    private readonly List<MeshInstance3D> _nodes = [];
+    /// <summary>The nodes made for the last build, by terrain column.</summary>
+    private readonly Dictionary<int, MeshInstance3D> _nodes = [];
+
+    /// <summary>The marks that each column's node was built from, by column.</summary>
+    private readonly Dictionary<int, List<HexMarks>> _built = [];
 
     /// <summary>Joins the layer to a terrain.</summary>
     /// <remarks>
@@ -58,37 +61,76 @@ internal sealed class MarkLayer : IGroundLayer
     public void Show(MapBoard board)
     {
         _marks = board.Marks;
-        Refresh(_terrain.Ground!);
+        Rebuild(_terrain.Ground!, false);
     }
 
     /// <summary>Builds the meshes again on the current ground.</summary>
     /// <remarks>
     /// <para>Purpose: The marks lie on the ground, so a new relief needs new heights.</para>
-    /// <para>When to use: After a view arrives and after the relief changes.</para>
+    /// <para>When to use: After the relief changes.</para>
     /// <para>Expected outcome: One mesh for each column that has ticks.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="ground">The drawn ground.</param>
-    public void Refresh(DrawnGround ground)
-    {
-        foreach (MeshInstance3D node in _nodes)
-        {
-            node.QueueFree();
-        }
+    public void Refresh(DrawnGround ground) => Rebuild(ground, true);
 
-        _nodes.Clear();
+    /// <summary>Builds the meshes of the columns whose ticks changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A new turn rarely changes a fortification, so a column whose ticks are the same as the last build's keeps its mesh, and the turn change does not rebuild every mesh.</para>
+    /// <para>When to use: By <see cref="Show"/> and <see cref="Refresh"/>.</para>
+    /// <para>Expected outcome: A mesh for each column that has ticks, and none for a column that has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ground">The drawn ground.</param>
+    /// <param name="all">Whether to rebuild every column, as when the ground's heights changed.</param>
+    private void Rebuild(DrawnGround ground, bool all)
+    {
         SurfaceFrame frame = ground.Surface.Frame;
-        Dictionary<int, MarkMesh> meshes = [];
+        Dictionary<int, List<HexMarks>> wanted = [];
         foreach (HexMarks marks in _marks)
         {
-            AddHex(meshes, ground, frame, marks);
+            if (marks.TicksPerEdge <= 0)
+            {
+                continue;
+            }
+
+            int column = TerrainColumns.IndexOf(frame, frame.WorldAt(HexGrid.Center(marks.Cell)).X);
+            if (!wanted.TryGetValue(column, out List<HexMarks>? list))
+            {
+                list = [];
+                wanted[column] = list;
+            }
+
+            list.Add(marks);
         }
 
-        foreach ((int column, MarkMesh mesh) in meshes.OrderBy(pair => pair.Key))
+        foreach (int column in _built.Keys.ToArray())
         {
+            if (all || !wanted.TryGetValue(column, out List<HexMarks>? kept) || !kept.SequenceEqual(_built[column]))
+            {
+                _nodes[column].QueueFree();
+                _nodes.Remove(column);
+                _built.Remove(column);
+            }
+        }
+
+        foreach ((int column, List<HexMarks> list) in wanted.OrderBy(pair => pair.Key))
+        {
+            if (_built.ContainsKey(column))
+            {
+                continue;
+            }
+
+            var mesh = new MarkMesh(ground);
+            foreach (HexMarks marks in list)
+            {
+                AddHex(mesh, frame, marks);
+            }
+
             var node = new MeshInstance3D { Name = $"Ticks{column}", Mesh = mesh.Build(), MaterialOverride = Material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             _terrain.ColumnAt(column).AddChild(node);
-            _nodes.Add(node);
+            _nodes[column] = node;
+            _built[column] = list;
         }
     }
 
@@ -99,28 +141,15 @@ internal sealed class MarkLayer : IGroundLayer
     /// <para>Expected outcome: The hex's ticks are in its column's mesh. A hex without a fortification adds nothing, and one whose controller is unknown has gray ticks.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="meshes">The meshes by column.</param>
-    /// <param name="ground">The ground.</param>
+    /// <param name="mesh">The mesh of the hex's column.</param>
     /// <param name="frame">The frame.</param>
     /// <param name="marks">The hex's marks.</param>
-    private static void AddHex(Dictionary<int, MarkMesh> meshes, DrawnGround ground, SurfaceFrame frame, HexMarks marks)
+    private static void AddHex(MarkMesh mesh, SurfaceFrame frame, HexMarks marks)
     {
-        if (marks.TicksPerEdge <= 0)
-        {
-            return;
-        }
-
         WorldPoint center = frame.WorldAt(HexGrid.Center(marks.Cell));
-        int column = TerrainColumns.IndexOf(frame, center.X);
         PlanePoint[] ring = [.. HexGrid.Boundary(marks.Cell).Select(point => Aligned(frame.WorldAt(point), center, frame.WorldWidth))];
         double radius = ring.Average(point => Math.Sqrt(Math.Pow(point.X - center.X, 2) + Math.Pow(point.Y - center.Z, 2)));
         Color color = TokenLayer.ToColor(marks.TickColor);
-        if (!meshes.TryGetValue(column, out MarkMesh? mesh))
-        {
-            mesh = new MarkMesh(ground);
-            meshes[column] = mesh;
-        }
-
         foreach (TickSegment segment in FortificationTicks.Segments(ring, Math.Min(ring.Length, 6), marks.TicksPerEdge, Math.Max(radius * 0.18, 0.8)))
         {
             mesh.AddLine(segment.From, segment.To, Math.Clamp(radius * 0.045, 0.25, 0.65), color);
