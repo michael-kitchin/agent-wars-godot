@@ -12,13 +12,15 @@ The client also keeps a proof of the 3D map, which draws any of the 24 maps with
 
 The Electron build (3.10.3) remains the live game.
 
+Start with [doc/README.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/README.md). The plan is [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md).
+
 ## Preview
 
 The first download is the preview, `0.1.0-preview.1`, for Windows. It is playable but not polished, and it goes out before the rules pass their parity check against the Electron game, so a difference from the reference may still turn up. The download is on the [releases page](https://github.com/michael-kitchin/agent-wars-godot/releases).
 
 **What works.** You can start a match on any of the 24 maps against scripted commanders or commanders led by a model that you give a key. You can give every kind of order, watch each turn's dice, read what the commanders say and agree on, observe an all-AI match, and open a recording of the Electron game and replay it on the same map.
 
-**Coming soon.** Tactical battles, saving and loading a match, the charts dialog, a chat panel for writing to the commanders, matches over a network between several people, and the Linux and macOS downloads. The plan is in [doc/devleopment-plan-godot-v2.md](doc/devleopment-plan-godot-v2.md).
+**Coming soon.** Tactical battles, saving and loading a match, the charts dialog, replay of the port's own matches, the console's Build and Forces tabs, a chat panel for writing to the commanders, matches over a network between several people, the fixes to the bugs copied from the Electron game, and the Linux and macOS downloads. The plan is in [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md).
 
 **Known issues.**
 
@@ -34,14 +36,12 @@ The first download is the preview, `0.1.0-preview.1`, for Windows. It is playabl
 
 A model key that you type is saved encrypted for your Windows account. The client's log is at `%APPDATA%\Godot\app_userdata\Agent Wars\logs\godot.log`.
 
-**Building from source.** [AGENTS.md](AGENTS.md) lists the commands, from `dotnet build` to the checks, and the setup of Godot 4.7.2 (mono). The owner's steps for publishing are in [doc/release-checklist.md](doc/release-checklist.md).
+**Building from source.** [AGENTS.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/AGENTS.md) lists the commands, from `dotnet build` to the checks, and the setup of Godot 4.7.2 (mono). The owner's steps for publishing are in [doc/release-checklist.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/release-checklist.md).
 
 **The Electron game.** Its [README](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/README.md) and play documents at tag `v3.10.3` describe the rules and the interface that this port follows.
 
-**Data.** The terrain is derived from EarthEnv land cover, which allows non-commercial use only. See [License](#license).
-
-Start with [doc/README.md](doc/README.md). The plan is [doc/devleopment-plan-godot-v2.md](doc/devleopment-plan-godot-v2.md).
+**Data.** The terrain is derived from EarthEnv land cover, which allows non-commercial use only. See [License](https://github.com/michael-kitchin/agent-wars-godot/blob/main/README.md#license).
 
 ## License
 
-Source code written for this port is under the [MIT license](LICENSE). Data terms, including the non-commercial term on the EarthEnv land cover the terrain is derived from, are described in [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md). The packages that ship, and the datasets behind the map packs, are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Source code written for this port is under the [MIT license](LICENSE). Data terms, including the non-commercial term on the EarthEnv land cover the terrain is derived from, are described in [doc/licensing-and-data-v1.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/licensing-and-data-v1.md). The packages that ship, and the datasets behind the map packs, are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

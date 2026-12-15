@@ -6,17 +6,19 @@ The first release is the preview, version `0.1.0-preview.1`, for Windows, unsign
 
 ## Before the Repository Goes Public
 
-The repository is published as it is, with its whole history. The commits' author and committer names and email addresses become public, as decided, and so does everything in `.spec`, the plans and decision logs included.
+The repository is published as it is, with its whole history. The commits' author and committer names and email addresses become public, as decided, and so does everything in `.spec`, the plans and decision logs included. So do the Windows home-folder paths in a few old commits, which name your Windows user name. You accepted them as public with the history, today's files no longer hold them, and `tools/history_scan/allowed.tsv` allows exactly those commits.
 
-1. **Write the personal patterns file.** Create `.history-scan-personal.txt` at the repository root, or name another file in the environment variable `AGENT_WARS_PERSONAL_PATTERNS_FILE`. It holds what must stay private, one pattern a line: plain text matches without regard to case, and a line that starts with `re:` is a regular expression. Examples are private email addresses, the Windows user name, a home address or a phone number. Leave out what is public by design. Your public name is in `LICENSE`, and your GitHub user name is in every repository link and merge message, so either one would match hundreds of places and hide the real findings. The file is ignored by git. Never commit it, and the tool refuses a tracked one.
+1. **Write the personal patterns file.** Create `.history-scan-personal.txt` at the repository root, or name another file in the environment variable `AGENT_WARS_PERSONAL_PATTERNS_FILE`. It holds what must stay private, one pattern a line: plain text matches without regard to case, and a line that starts with `re:` is a regular expression. Examples are private email addresses, a home address or a phone number. Leave out what is public by design. Your Windows user name becomes public through the old home-folder paths above, so a pattern for it reports those commits again as `personal`. Add it only if you want to see every other place it appears, and then allow those findings too. Your public name is in `LICENSE`, and your GitHub user name is in every repository link and merge message, so either one would match hundreds of places and hide the real findings. The file is ignored by git. Never commit it, and the tool refuses a tracked one.
 2. **Fetch the pull request refs.** Run `git fetch origin "+refs/pull/*/head:refs/remotes/origin/pr/*"`. GitHub keeps every pull request's commits public under those refs, even after the branch is deleted, and a normal clone doesn't have them.
-3. **Scan on a checkout that holds the merged branch,** so that the plans and decision logs in `.spec` are in the history the scan reads. Run `python -m tools.history_scan`. It prints each finding as a commit, a path and a kind, never the matched text. A path that is itself the finding is withheld and shown as a blob id.
-4. **Decide each finding.** It is either made up, and then `tools/history_scan/allowed.tsv` gets an entry with a reason, or it is real. A real problem in a past commit can only be removed by rewriting history, which is your decision alone, and nothing here does it.
+3. **Scan on a checkout that holds the merged branch,** so that the plans and decision logs in `.spec` are in the history the scan reads. Run `python -m tools.history_scan`. It reads the files of every commit that a ref other than the stash reaches, apart from packs, pictures and fonts, which it counts as not read. It also reads every commit message and every annotated tag's message, and never the author, committer or tagger fields. It prints each finding as a commit, a path and a kind, never the matched text. A finding in a commit message has the path `(commit message)`, and one in a tag message has the path `(tag message)` under the tag object's id. A path that is itself the finding is withheld and shown as a blob id.
+4. **Decide each finding.** It is either made up or accepted, and then `tools/history_scan/allowed.tsv` gets an entry with a reason, or it is a real problem. A real problem in a past commit can only be removed by rewriting history, which is your decision alone, and nothing here does it.
+
+   An entry is one line of tab-separated fields: the kind, a path glob, the reason, and optionally the commits it is limited to, separated by commas. The glob follows Python's `fnmatch` rules and is matched against the finding's real path, or against `(commit message)` or `(tag message)`. A commit is a full id or a prefix of at least seven characters, as the scan prints it. When today's file no longer holds the finding, give the commits, so that the entry cannot hide a new finding in the same file. An entry without a reason is refused, and the scan reports an entry that matches nothing as stale, so remove it.
 5. **Check the files that must be there:** `LICENSE`, `THIRD-PARTY-NOTICES.md`, and the README's note on the non-commercial data term.
 
 ## Making It Public
 
-All of these are on GitHub and are yours to do.
+All of these are on GitHub and are yours to do. Some of the settings below exist only for a public repository, so do them right after the first step, before you announce anything.
 
 1. Change the repository's visibility to public.
 2. Under Actions settings, require approval for workflows from outside contributors' pull requests.
@@ -29,7 +31,7 @@ All of these are on GitHub and are yours to do.
 
 1. Check the items under Before It Is Published in [The Preview Release](devleopment-plan-godot-v2.md#the-preview-release) of the development plan.
 2. Confirm that `config/version` in `AgentWars.Godot/project.godot` is `0.1.0-preview.1`.
-3. Run `release.yml` only after the repository is public. A private repository on the free plan has too little Actions storage for the download, which is about 620 MiB.
+3. Run `release.yml` only after the repository is public. A private repository on the free plan has too little Actions storage for the download, which is about 618 MiB.
 4. Create and push the tag `v0.1.0-preview.1`. The workflow refuses a tag that is not `v` and the project's version.
 5. Wait for `release.yml`, then download its artifact `AgentWars-windows`. It holds the zip and `SHA256SUMS.txt`, and is kept for 14 days.
    - On the first run, a "missing export template" error means that Godot looks for its templates somewhere other than `editor_data/export_templates` beside the editor, and `tools/godot_download.py` must change.
@@ -57,6 +59,14 @@ All of these are on GitHub and are yours to do.
 > **Data.** The terrain is derived from data that allows non-commercial use only. See the README.
 >
 > Read the README at the repository's front page for what works, what is coming and the known issues.
+
+## Updating an Action in the Release Workflow
+
+`release.yml` uses four actions: `actions/checkout`, `actions/setup-dotnet`, `actions/setup-python` and `actions/upload-artifact`. Each is pinned to a full commit id, with its major version in a comment after it, because a version tag can be moved to other code and this workflow builds what players download. `checks.yml` builds nothing that ships, so it keeps the version tags. No check compares a pin with its comment, so keep the two in step by hand.
+
+1. Find the commit of the new version, for example `git ls-remote https://github.com/actions/checkout "refs/tags/v8*"`. When a tag has a second line ending in `^{}`, that line's id is the commit. Otherwise the tag's own line is.
+2. Read the action's release notes for that version, and replace the id and the comment in `release.yml` together.
+3. Run `release.yml` by hand from the Actions tab, and check that it still keeps the download.
 
 ## Adding Windows Signing Later
 

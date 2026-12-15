@@ -847,7 +847,7 @@ Players should not have to work around a warning to start the game. Both games a
 
 **The preview ships unsigned** (decided December 15, 2026). Signing is added after the owner opens the account, and Done when below applies to the first signed build. The preview's download tells players to expect "Unknown publisher" and how to check its SHA-256 sum.
 
-**Built** (December 15, 2026), without signing: `licenses/` holds Godot's and the .NET runtime's notices, which every export carries and two checks keep in step with the versions shipped. `python -m tools.release_package` exports all 24 maps, checks the folder and writes the zip with its SHA-256 sum. `.github/workflows/release.yml` builds that on a `v*` tag and keeps it as an artifact, and a guardrail keeps secrets out of every workflow that a pull request can start. [release-checklist.md](release-checklist.md) lists the owner's steps, signing included.
+**Built** (December 15, 2026), without signing: `licenses/` holds Godot's and the .NET runtime's notices, which every export carries and two checks keep in step with the versions shipped. `python -m tools.release_package` exports all 24 maps, checks the folder and writes the zip with its SHA-256 sum. `.github/workflows/release.yml` builds that zip, about 618 MiB, on a `v*` tag and keeps it as an artifact, with its actions pinned to full commit ids, and a guardrail keeps secrets out of every workflow that a pull request can start. [release-checklist.md](release-checklist.md) lists the owner's steps, signing included.
 
 | Platform | How it is signed | Cost, checked December 13, 2026 | What a player sees |
 |---|---|---|---|
@@ -880,7 +880,7 @@ Players should not have to work around a warning to start the game. Both games a
 
 Each holds all 24 maps, whose elevation packs alone are about 457 MiB. Each carries Godot's, .NET's and the data's notices ([licensing-and-data-v1.md](licensing-and-data-v1.md), What a Release Must Carry), stores a typed key safely, and has a log that a player can find.
 
-**Built** (December 15, 2026), apart from what only the owner can do: `python -m tools.history_scan` checks the whole history for keys, private files and personal data, with the owner's personal patterns in an untracked file, and `tools/history_scan/allowed.tsv` lists the reviewed exceptions. [release-checklist.md](release-checklist.md) lists the owner's steps.
+**Built** (December 15, 2026), apart from what only the owner can do: `python -m tools.history_scan` checks the whole history, commit and annotated tag messages included, for keys, private files and personal data, with the owner's personal patterns in an untracked file, and `tools/history_scan/allowed.tsv` lists the reviewed exceptions, each limited to the commits it names when today's files no longer hold the finding. [release-checklist.md](release-checklist.md) lists the owner's steps.
 
 **Done when** the repository is public, the Windows download is published as a GitHub pre-release, and the checks in The Preview Release have passed.
 
