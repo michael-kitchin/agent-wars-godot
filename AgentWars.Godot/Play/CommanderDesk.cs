@@ -68,7 +68,7 @@ internal sealed class CommanderDesk : IDisposable
     /// <param name="request">The request.</param>
     /// <param name="model">The choices the match starts with.</param>
     public LocalMatchRequest Equip(LocalMatchRequest request, LobbyModel model) =>
-        request with { Commanders = Keys.Setups(model), Models = List.Shelf };
+        request with { Commanders = Keys.Setups(model), Models = List.Shelf, AutoStartAi = model.Options.AutoStartAi };
 
     /// <summary>Remembers what a successful start used.</summary>
     /// <remarks>

@@ -85,6 +85,15 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         Visible = false,
     };
 
+    /// <summary>Whether the automatic next turn must wait.</summary>
+    /// <remarks>
+    /// <para>Purpose: While planning is off and a side has a model, the turns would run through on standing orders alone, so the tick holds.</para>
+    /// <para>When to use: Set each frame while observing.</para>
+    /// <para>Expected outcome: False at first. While it is true the ticked box presses nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AutoAdvanceHeld { get; set; }
+
     /// <summary>The Ready button.</summary>
     /// <remarks>
     /// <para>Purpose: The game client listens to its presses. It sits in the footer, and at the rail's foot while folded.</para>

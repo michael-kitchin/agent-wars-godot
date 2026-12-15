@@ -1,5 +1,6 @@
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Seats;
+using AgentWars.Host.Commanders;
 
 namespace AgentWars.Host.Sessions;
 
@@ -32,4 +33,13 @@ internal sealed record SessionOptions(int TurnLimit, IReadOnlyDictionary<SeatId,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public SeatId? HostSeat { get; init; }
+
+    /// <summary>What the session needs to change its commanders during the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a client give a seat its first model and say whether the models plan at the start.</para>
+    /// <para>When to use: Set by the local match and by tests.</para>
+    /// <para>Expected outcome: The defaults let the models plan and give no seat a model later.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CommanderOptions Commanders { get; init; } = new();
 }

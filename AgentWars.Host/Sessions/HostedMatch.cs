@@ -235,6 +235,34 @@ internal sealed class HostedMatch
     /// <param name="seats">The led seats.</param>
     public void SetLedSeats(IEnumerable<SeatId> seats) => _ledSeats = [.. seats];
 
+    /// <summary>Changes who leads one seat, and drops its plan of this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat's lead and its plan change together, because the turn gathers a led seat's orders from its model plan and a built-in seat's from its commitment.</para>
+    /// <para>When to use: On the loop, only while the seat has no commitment: withdraw it first.</para>
+    /// <para>Expected outcome: The seat is led or not, and no plan of this turn is kept for it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="led">Whether a model leads it from now on.</param>
+    internal void SetLead(SeatId seat, bool led)
+    {
+        _ledSeats = led ? _ledSeats.Add(seat) : _ledSeats.Remove(seat);
+        _modelPlans.Remove(seat);
+    }
+
+    /// <summary>Changes the doctrine or the nickname of an AI seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Both live in the match state, and the next consultation reads them.</para>
+    /// <para>When to use: On the loop, for an active AI seat.</para>
+    /// <para>Expected outcome: The seat has the doctrine when one is given, and the nickname cleaned as at the start of a match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="doctrine">The doctrine, or null to keep it.</param>
+    /// <param name="nickname">The nickname as typed, or null for none.</param>
+    internal void Describe(SeatId seat, SeatDoctrine? doctrine, string? nickname) =>
+        State = State.WithSeat(seat, current => current with { Doctrine = doctrine ?? current.Doctrine, Nickname = Nicknames.ForAiSeat(nickname, current.Home.DisplayName) });
+
     /// <summary>Decides by policy whether a led seat is consulted, and stores what the decision changed.</summary>
     /// <remarks>
     /// <para>Purpose: Runs the evaluation on the live state, on the loop's thread, before the talks. It changes the seat's memory whether or not a consultation follows, so the state is stored here and the workspace is made later from the live state.</para>

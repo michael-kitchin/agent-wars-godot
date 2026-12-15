@@ -69,6 +69,15 @@ public sealed record LobbyOptions
     /// </remarks>
     public bool FogOfWar { get; init; } = true;
 
+    /// <summary>Whether the models plan from the first turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Auto-start AI of the reference. It matters only when a side has a key and a model.</para>
+    /// <para>When to use: Read by the Other section and by the start.</para>
+    /// <para>Expected outcome: True.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AutoStartAi { get; init; } = true;
+
     /// <summary>The origin bonus level.</summary>
     /// <remarks>
     /// <para>Purpose: A unit fighting where it was built gains attack.</para>

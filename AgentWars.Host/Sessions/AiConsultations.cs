@@ -7,6 +7,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Talk;
 using AgentWars.Core.Views;
+using AgentWars.Host.Commanders;
 
 namespace AgentWars.Host.Sessions;
 
@@ -22,7 +23,7 @@ namespace AgentWars.Host.Sessions;
 /// <param name="post">Posts an event to the session's queue.</param>
 /// <param name="modelSeats">The seats that a model leads. The pool's scripted commander leads every other AI seat.</param>
 /// <param name="time">The clock of the round of talks.</param>
-internal sealed class AiConsultations(CommanderPool commanders, HostedMatch match, Func<SessionEvent, Task> post, IReadOnlyDictionary<SeatId, ModelSeat> modelSeats, TimeProvider time)
+internal sealed class AiConsultations(CommanderPool commanders, HostedMatch match, Func<SessionEvent, Task> post, CommanderRoster roster, TimeProvider time)
 {
     /// <summary>A led seat whose evaluation is stored and whose consultation is not yet opened.</summary>
     /// <remarks>
@@ -48,6 +49,12 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     private readonly SeatAttempts _attempts = new();
 
     private ImmutableArray<SeatId> _cancelledTalking = [];
+
+    private readonly Dictionary<SeatId, ConsultDecision> _decisions = [];
+
+    private readonly HashSet<SeatId> _own = [];
+
+    private readonly HashSet<SeatId> _standing = [];
 
     /// <summary>The seats that wait for the round of talks to end.</summary>
     /// <remarks>
@@ -91,16 +98,31 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         _stop = stop;
         _waiting = [];
         _cancelledTalking = [];
+        _decisions.Clear();
+        _own.Clear();
+        _standing.Clear();
+        roster.ApplyPending();
+        match.SetLedSeats(roster.LedSeats);
+        if (!roster.AnyCanPlan(match.IsActive))
+        {
+            roster.SetPlanning(false);
+        }
+
         List<Waiting> led = [];
         foreach (Seat seat in seats.Seats.Where(seat => seat.Kind == SeatKind.Ai && match.IsActive(seat.Id)))
         {
-            if (!modelSeats.TryGetValue(seat.Id, out ModelSeat? model))
+            if (roster.SeatOf(seat.Id) is not { } model)
             {
                 _running.Add(ConsultAsync(seat.Id, match.State.TurnNumber, match.ViewFor(seat.Id), stop));
+            }
+            else if (!roster.PlanningOn)
+            {
+                _running.Add(PostStandingAsync(seat.Id));
             }
             else if (Evaluate(seat.Id, model, _attempts.Begin(seat.Id, stop)) is { } waiting)
             {
                 led.Add(waiting);
+                _decisions[seat.Id] = waiting.Decision;
             }
         }
 
@@ -139,7 +161,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         _waiting = [];
         foreach (SeatId seat in _cancelledTalking)
         {
-            _running.Add(PostModelAsync(seat, match.State.TurnNumber, new ModelPlan(null, SeatPlanning.Of(match.State, match.State, seat)), 0));
+            _running.Add(PostStandingAsync(seat));
         }
 
         _cancelledTalking = [];
@@ -325,10 +347,117 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
             return null;
         }
 
+        _standing.Add(seat);
         return new ConsultationSettled(seat, match.State.TurnNumber, CommanderPlan.Empty)
         {
             Model = new ModelPlan(null, SeatPlanning.Of(match.State, match.State, seat)),
         };
+    }
+
+    /// <summary>Tells whether a seat's own commander has settled its plan this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Once it has, a change of the seat counts only from the next turn.</para>
+    /// <para>When to use: On the session loop, before a change is applied.</para>
+    /// <para>Expected outcome: False for a seat that still plans, or holds only the standing orders that Stop gave it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public bool HasOwnPlan(SeatId seat) => _own.Contains(seat);
+
+    /// <summary>Stops planning and gives every seat that was still planning its standing orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stop. It ends every running consultation, and the seats that a model leads play their standing orders.</para>
+    /// <para>When to use: On the session loop.</para>
+    /// <para>Expected outcome: The plans to commit at once. A seat in the open round of talks commits when the round has settled. A seat whose own plan is committed keeps it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<ConsultationSettled> Stop()
+    {
+        roster.SetPlanning(false);
+        return [.. roster.LedSeats.Where(match.IsActive).Select(Cancel).OfType<ConsultationSettled>()];
+    }
+
+    /// <summary>Lets the seats plan again in the turn in progress.</summary>
+    /// <remarks>
+    /// <para>Purpose: Start. A seat that got standing orders from Stop in this turn takes that plan back and consults.</para>
+    /// <para>When to use: On the session loop, when some active AI side has a model and a key.</para>
+    /// <para>Expected outcome: Planning is on, and each such seat has no commitment and a new attempt.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="commitments">The commitments of the turn.</param>
+    public void Resume(TurnCommitments commitments)
+    {
+        ArgumentNullException.ThrowIfNull(commitments);
+        roster.SetPlanning(true);
+        foreach (SeatId seat in roster.LedSeats.Where(seat => match.IsActive(seat) && !_own.Contains(seat) && (_standing.Contains(seat) || _cancelledTalking.Contains(seat))).ToList())
+        {
+            commitments.Withdraw(seat);
+            Restart(seat);
+        }
+    }
+
+    /// <summary>Ends a seat's consultation and starts it again from its roster entry.</summary>
+    /// <remarks>
+    /// <para>Purpose: A change of the seat's model, key, effort or provider counts at once, while the seat still plans or holds only standing orders.</para>
+    /// <para>When to use: On the session loop, after the seat's commitment was withdrawn.</para>
+    /// <para>Expected outcome: The seat's lead follows the roster. It is consulted again from the decision it was given this turn, or the built-in commander or the standing orders play it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public void Restart(SeatId seat)
+    {
+        _attempts.Cancel(seat);
+        _waiting = [.. _waiting.Where(waiting => waiting.Seat != seat)];
+        _cancelledTalking = [.. _cancelledTalking.Where(other => other != seat)];
+        _standing.Remove(seat);
+        _own.Remove(seat);
+        match.SetLead(seat, roster.SeatOf(seat) is not null);
+        int turn = match.State.TurnNumber;
+        if (roster.SeatOf(seat) is not { } model)
+        {
+            _running.Add(ConsultAsync(seat, turn, match.ViewFor(seat), _stop));
+        }
+        else if (!roster.PlanningOn)
+        {
+            _running.Add(PostStandingAsync(seat));
+        }
+        else if (Reopen(seat, model) is { } waiting)
+        {
+            if (_rounds.IsOpen)
+            {
+                _waiting = _waiting.Add(waiting);
+            }
+            else
+            {
+                OpenAll([waiting]);
+            }
+        }
+    }
+
+    private Waiting? Reopen(SeatId seat, ModelSeat model)
+    {
+        try
+        {
+            ConsultDecision decision = _decisions.TryGetValue(seat, out ConsultDecision? kept) ? kept : match.EvaluateConsultation(seat, model);
+            _decisions[seat] = decision;
+            (int number, CancellationToken token) = _attempts.Begin(seat, _stop);
+            return new Waiting(seat, model, decision, number, token);
+        }
+#pragma warning disable CA1031 // One seat's fault must not stop the match for the others, whatever went wrong.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            GameLog.Error(exception, "The consultation of {0} on turn {1} could not be started again", seat, match.State.TurnNumber);
+            _running.Add(PostStandingAsync(seat));
+            return null;
+        }
+    }
+
+    private Task PostStandingAsync(SeatId seat)
+    {
+        _standing.Add(seat);
+        (int number, _) = _attempts.Begin(seat, _stop);
+        return PostModelAsync(seat, match.State.TurnNumber, new ModelPlan(null, SeatPlanning.Of(match.State, match.State, seat)), number);
     }
 
     /// <summary>Tells whether an answer is the seat's current one, and takes it.</summary>
@@ -344,6 +473,11 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         ArgumentNullException.ThrowIfNull(settled);
         if (settled.Attempt == 0 || _attempts.Settle(settled.Seat, settled.Attempt))
         {
+            if (!_standing.Contains(settled.Seat))
+            {
+                _own.Add(settled.Seat);
+            }
+
             return true;
         }
 

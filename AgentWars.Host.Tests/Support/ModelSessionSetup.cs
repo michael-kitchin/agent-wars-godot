@@ -83,4 +83,13 @@ internal sealed record ModelSessionSetup
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public IReadOnlySet<int>? LedSeats { get; init; }
+
+    /// <summary>Whether the models plan when the session starts.</summary>
+    /// <remarks>
+    /// <para>Purpose: A test of Start begins with planning off.</para>
+    /// <para>When to use: Leave it out, except in such a test.</para>
+    /// <para>Expected outcome: True.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PlanningOn { get; init; } = true;
 }

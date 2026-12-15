@@ -1,0 +1,202 @@
+using AgentWars.Core.Consultations;
+using AgentWars.Core.Logging;
+using AgentWars.Core.ModelCalls;
+using AgentWars.Core.Seats;
+using AgentWars.Host.Sessions;
+
+namespace AgentWars.Host.Commanders;
+
+/// <summary>The setup of each AI seat and whether the models plan.</summary>
+/// <remarks>
+/// <para>Purpose: One place says how a seat plans: its model, when it has a key and a model and planning is on, its standing orders when planning is off, and the built-in commander otherwise. A change made in the middle of a turn that the seat's own plan already settled waits for the next turn.</para>
+/// <para>When to use: By the session loop and <see cref="AiConsultations"/>, never from another thread.</para>
+/// <para>Expected outcome: The seats that are led, and the model seat of each, change only through <see cref="Apply"/> and <see cref="ApplyPending"/>.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed class CommanderRoster
+{
+    private readonly Dictionary<SeatId, Entry> _entries = [];
+
+    private readonly IModelCalls? _calls;
+
+    private readonly ConsultMode _mode;
+
+    private bool _planningOn;
+
+    private bool _anyModel;
+
+    /// <summary>Makes a roster from the seats that a model leads at the start.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first state of the roster is what the session was given.</para>
+    /// <para>When to use: Once, when the session is made.</para>
+    /// <para>Expected outcome: Planning is on or off as given, and a led seat without a known setup counts as changed by any setup.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="first">The seats that models lead.</param>
+    /// <param name="setups">What each of them was set up with, when known.</param>
+    /// <param name="calls">The calls that a seat given a model later is led through, or null when none can be.</param>
+    /// <param name="mode">The consultation mode of a seat given a model later.</param>
+    /// <param name="planningOn">Whether the models plan at the start.</param>
+    public CommanderRoster(IReadOnlyDictionary<SeatId, ModelSeat>? first, IReadOnlyDictionary<SeatId, CommanderSetup>? setups, IModelCalls? calls, ConsultMode mode, bool planningOn)
+    {
+        _calls = calls;
+        _mode = mode;
+        PlanningOn = planningOn;
+        foreach ((SeatId seat, ModelSeat led) in first ?? new Dictionary<SeatId, ModelSeat>())
+        {
+            CommanderSetup? setup = setups is not null && setups.TryGetValue(seat, out CommanderSetup? known) ? known : null;
+            _entries[seat] = new Entry { Wanted = setup, Applied = setup, Seat = led };
+        }
+
+        Volatile.Write(ref _anyModel, _entries.Count > 0);
+    }
+
+    private sealed class Entry
+    {
+        public CommanderSetup? Wanted { get; set; }
+
+        public CommanderSetup? Applied { get; set; }
+
+        public ModelSeat? Seat { get; set; }
+
+        public bool Pending { get; set; }
+    }
+
+    /// <summary>Whether the models plan.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stop turns it off and Start turns it on.</para>
+    /// <para>When to use: Read when a turn's consultations start.</para>
+    /// <para>Expected outcome: A seat that a model leads plays its standing orders while this is false. It is the one member that other threads may read.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PlanningOn
+    {
+        get => Volatile.Read(ref _planningOn);
+        private set => Volatile.Write(ref _planningOn, value);
+    }
+
+    /// <summary>Whether some side has, or will have, a model and a key.</summary>
+    /// <remarks>
+    /// <para>Purpose: An observer's automatic next turn waits while planning is off and some side has a model.</para>
+    /// <para>When to use: Read from the client's thread.</para>
+    /// <para>Expected outcome: The value after the last change that the loop applied. It does not look at who is still in the match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AnyModel => Volatile.Read(ref _anyModel);
+
+    /// <summary>The seats that a model leads in the turn in progress.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match gathers the orders of these seats from their plans.</para>
+    /// <para>When to use: When the match is told which seats are led.</para>
+    /// <para>Expected outcome: Every seat with an applied model seat, whether planning is on or not.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IEnumerable<SeatId> LedSeats => _entries.Where(entry => entry.Value.Seat is not null).Select(entry => entry.Key);
+
+    /// <summary>Gives the model seat that leads a seat now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Consultations read the commander and the mode from it.</para>
+    /// <para>When to use: When a seat's consultation starts.</para>
+    /// <para>Expected outcome: Null for a seat that the built-in commander plays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public ModelSeat? SeatOf(SeatId seat) => _entries.TryGetValue(seat, out Entry? entry) ? entry.Seat : null;
+
+    /// <summary>Tells whether an active AI side has, or will have, a model and a key.</summary>
+    /// <remarks>
+    /// <para>Purpose: Planning can be on only while one does.</para>
+    /// <para>When to use: When Start is asked for, and after a change.</para>
+    /// <para>Expected outcome: True when some active seat is wanted with a model and a key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="isActive">Tells whether a seat is still in the match.</param>
+    public bool AnyCanPlan(Func<SeatId, bool> isActive)
+    {
+        ArgumentNullException.ThrowIfNull(isActive);
+        return _entries.Any(entry => isActive(entry.Key) && (entry.Value.Wanted is { } wanted ? wanted.CanPlan : entry.Value.Seat is not null));
+    }
+
+    /// <summary>Turns planning on or off.</summary>
+    /// <remarks>
+    /// <para>Purpose: Start and Stop.</para>
+    /// <para>When to use: On the session loop.</para>
+    /// <para>Expected outcome: <see cref="PlanningOn"/> has the value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="on">The new value.</param>
+    public void SetPlanning(bool on) => PlanningOn = on;
+
+    /// <summary>Records a seat's new setup.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says whether the change restarts the seat's consultation. A new key also ends the wait that the client keeps after an empty account.</para>
+    /// <para>When to use: On a change of model, key, effort or provider.</para>
+    /// <para>Expected outcome: True when the setup differs and a model is or was involved. The seat's lead does not change until <see cref="Apply"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="setup">The new setup.</param>
+    public bool Want(SeatId seat, CommanderSetup setup)
+    {
+        ArgumentNullException.ThrowIfNull(setup);
+        if (!_entries.TryGetValue(seat, out Entry? entry))
+        {
+            entry = new Entry();
+            _entries[seat] = entry;
+        }
+
+        CommanderSetup? old = entry.Wanted;
+        bool changed = !Equals(old, setup) && (old?.CanPlan == true || setup.CanPlan || entry.Seat is not null);
+        entry.Wanted = setup;
+        Volatile.Write(ref _anyModel, _entries.Any(other => other.Value.Wanted is { } wanted ? wanted.CanPlan : other.Value.Seat is not null));
+        entry.Pending = !Equals(entry.Applied, setup) || (entry.Seat is not null) != setup.CanPlan;
+        if (changed && setup.Key is { } key && _calls is OpenRouterClient client)
+        {
+            client.ForgetLimits(key);
+        }
+
+        return changed;
+    }
+
+    /// <summary>Puts the wanted setup of a seat into force.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds the seat's model seat, or takes it away when the setup has no key or no model.</para>
+    /// <para>When to use: On a change that counts in the turn in progress, and at the start of a turn.</para>
+    /// <para>Expected outcome: <see cref="SeatOf"/> gives the new model seat or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public void Apply(SeatId seat)
+    {
+        if (!_entries.TryGetValue(seat, out Entry? entry) || entry.Wanted is null)
+        {
+            return;
+        }
+
+        entry.Pending = false;
+        entry.Applied = entry.Wanted;
+        if (!entry.Wanted.CanPlan || _calls is null)
+        {
+            entry.Seat = null;
+            return;
+        }
+
+        GameLog.Debug("{0} is now led by a model", seat);
+        entry.Seat = SeatLeads.Lead(_calls, entry.Wanted, _mode);
+    }
+
+    /// <summary>Puts every change that waited into force.</summary>
+    /// <remarks>
+    /// <para>Purpose: A change that came after a seat's own plan was settled counts from the next turn.</para>
+    /// <para>When to use: When a turn's consultations start.</para>
+    /// <para>Expected outcome: No seat has a change waiting.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ApplyPending()
+    {
+        foreach (SeatId seat in _entries.Where(entry => entry.Value.Pending).Select(entry => entry.Key).ToList())
+        {
+            Apply(seat);
+        }
+    }
+}

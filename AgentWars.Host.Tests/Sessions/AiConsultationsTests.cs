@@ -50,7 +50,7 @@ public sealed class AiConsultationsTests(MapFixture maps) : IClassFixture<MapFix
                 posted.Enqueue(posting);
                 return Task.CompletedTask;
             },
-            led,
+            new AgentWars.Host.Commanders.CommanderRoster(led, null, null, AgentWars.Core.Consultations.ConsultMode.Events, true),
             TimeProvider.System);
 
         consultations.Start(seats, TestContext.Current.CancellationToken);
@@ -92,7 +92,7 @@ public sealed class AiConsultationsTests(MapFixture maps) : IClassFixture<MapFix
                 posted.Enqueue(posting);
                 return Task.CompletedTask;
             },
-            led,
+            new AgentWars.Host.Commanders.CommanderRoster(led, null, null, AgentWars.Core.Consultations.ConsultMode.Events, true),
             TimeProvider.System);
 
         consultations.Start(seats, TestContext.Current.CancellationToken);

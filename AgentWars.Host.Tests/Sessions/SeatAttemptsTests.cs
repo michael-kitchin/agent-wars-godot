@@ -21,143 +21,6 @@ namespace AgentWars.Host.Tests.Sessions;
 /// </remarks>
 public sealed class SeatAttemptsTests(MapFixture maps) : IClassFixture<MapFixture>
 {
-    /// <summary>A reply that plans nothing.</summary>
-    /// <remarks>
-    /// <para>Purpose: The text that a released call answers with.</para>
-    /// <para>When to use: By the tests below.</para>
-    /// <para>Expected outcome: An orders reply with no orders.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private const string Orders = """{"strategy":"Hold.","propaganda":"","orders":[]}""";
-
-    /// <summary>A reply that says nothing in a talk.</summary>
-    /// <remarks>
-    /// <para>Purpose: The text of a talk that has nothing to send.</para>
-    /// <para>When to use: By the talk test.</para>
-    /// <para>Expected outcome: No messages and no stances.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private const string Quiet = """{"messages":[],"stances":[]}""";
-
-    /// <summary>Tells whether a request is a talk.</summary>
-    /// <remarks>
-    /// <para>Purpose: The same model answers talks and orders.</para>
-    /// <para>When to use: By the fake model.</para>
-    /// <para>Expected outcome: True for a diplomacy prompt.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="request">The request.</param>
-    private static bool IsTalk(ChatRequest request) => request.Messages[^1]["content"]!.GetValue<string>().Contains("# Diplomacy: turn", StringComparison.Ordinal);
-
-    /// <summary>Finds the seat that a request is for.</summary>
-    /// <remarks>
-    /// <para>Purpose: The fake model treats the seats differently.</para>
-    /// <para>When to use: By the fake model.</para>
-    /// <para>Expected outcome: The seat number of the commander the prompt names.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="state">The opening state.</param>
-    /// <param name="request">The request.</param>
-    private static int SeatOf(MatchState state, ChatRequest request) =>
-        state.Seats.First(seat => seat.Kind == SeatKind.Ai && request.Messages[0]["content"]!.GetValue<string>().Contains($"commander of {seat.Home.DisplayName} in", StringComparison.Ordinal) || request.Messages[0]["content"]!.GetValue<string>().Contains($"You command {seat.Home.DisplayName} in", StringComparison.Ordinal)).Id.Number;
-
-    /// <summary>A fake model whose answers the test releases seat by seat.</summary>
-    /// <remarks>
-    /// <para>Purpose: Holds each seat's orders call until the test lets it go, notes which seats were asked and whose token ended, and can ignore the token.</para>
-    /// <para>When to use: By the session tests.</para>
-    /// <para>Expected outcome: Talks answer at once with nothing to say, unless a seat is made to hang.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private sealed class Gates
-    {
-        /// <summary>The opening state, set by the setup.</summary>
-        public MatchState? State { get; set; }
-
-        /// <summary>Whether a call stops when its token ends.</summary>
-        public bool HonorToken { get; init; } = true;
-
-        /// <summary>The seat whose talk never ends, or 0.</summary>
-        public int HangingTalk { get; init; }
-
-        /// <summary>The seats whose orders call started.</summary>
-        public ConcurrentDictionary<int, bool> Started { get; } = [];
-
-        /// <summary>The seats whose orders call token ended.</summary>
-        public ConcurrentDictionary<int, bool> Cancelled { get; } = [];
-
-        /// <summary>The seats whose talk started.</summary>
-        public ConcurrentDictionary<int, bool> Talking { get; } = [];
-
-        /// <summary>The gate of each seat's orders call.</summary>
-        public ConcurrentDictionary<int, List<TaskCompletionSource<ChatResult>>> Held { get; } = [];
-
-        /// <summary>Lets a seat's orders call answer.</summary>
-        /// <remarks>
-        /// <para>Purpose: Opens the gate.</para>
-        /// <para>When to use: By the tests.</para>
-        /// <para>Expected outcome: The call answers with an empty plan.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        /// <param name="seat">The seat.</param>
-        public void Release(int seat)
-        {
-            foreach (TaskCompletionSource<ChatResult> held in Calls(seat))
-            {
-                held.TrySetResult(FakeModelCalls.Text(Orders));
-            }
-        }
-
-        /// <summary>Lets only the first orders call of a seat answer.</summary>
-        /// <remarks>
-        /// <para>Purpose: Answers the call of the first turn late, while the call of the next turn stays held.</para>
-        /// <para>When to use: By the late answer test.</para>
-        /// <para>Expected outcome: The first call of the seat answers with an empty plan.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        /// <param name="seat">The seat.</param>
-        public void ReleaseFirst(int seat) => Calls(seat)[0].TrySetResult(FakeModelCalls.Text(Orders));
-
-        private List<TaskCompletionSource<ChatResult>> Calls(int seat)
-        {
-            List<TaskCompletionSource<ChatResult>> list = Held.GetOrAdd(seat, _ => []);
-            lock (list)
-            {
-                return [.. list];
-            }
-        }
-
-        /// <summary>Answers one call.</summary>
-        /// <remarks>
-        /// <para>Purpose: The function of the fake model.</para>
-        /// <para>When to use: By <see cref="FakeModelCalls"/>.</para>
-        /// <para>Expected outcome: A quiet talk, or the held answer of the seat's orders.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        /// <param name="request">The request.</param>
-        /// <param name="token">The call's token.</param>
-        public Task<ChatResult> AnswerAsync(ChatRequest request, CancellationToken token)
-        {
-            int seat = SeatOf(State!, request);
-            if (IsTalk(request))
-            {
-                Talking[seat] = true;
-                return seat == HangingTalk ? new TaskCompletionSource<ChatResult>().Task : Task.FromResult(FakeModelCalls.Text(Quiet));
-            }
-
-            Started[seat] = true;
-            token.Register(() => Cancelled[seat] = true);
-            var call = new TaskCompletionSource<ChatResult>();
-            List<TaskCompletionSource<ChatResult>> list = Held.GetOrAdd(seat, _ => []);
-            lock (list)
-            {
-                list.Add(call);
-            }
-
-            Task<ChatResult> held = call.Task;
-            return HonorToken ? held.WaitAsync(token) : held;
-        }
-    }
-
     /// <summary>Starts a session of one human and three model-led seats.</summary>
     /// <remarks>
     /// <para>Purpose: The setup of every session test.</para>
@@ -167,12 +30,7 @@ public sealed class SeatAttemptsTests(MapFixture maps) : IClassFixture<MapFixtur
     /// </remarks>
     /// <param name="gates">The gates.</param>
     /// <param name="setup">Changes to the setup.</param>
-    private ModelSessionHarness Start(Gates gates, ModelSessionSetup? setup = null)
-    {
-        var calls = new FakeModelCalls((_, request, token) => gates.AnswerAsync(request, token));
-        ModelSessionSetup chosen = (setup ?? new ModelSessionSetup()) with { Prepare = opening => gates.State = setup?.Prepare?.Invoke(opening) ?? opening };
-        return new ModelSessionHarness(maps.Map, "HAAA", calls, chosen);
-    }
+    private ModelSessionHarness Start(HeldModelCalls gates, ModelSessionSetup? setup = null) => gates.Start(maps.Map, "HAAA", setup);
 
     /// <summary>Cancels a seat's commander through the session loop.</summary>
     /// <remarks>
@@ -275,7 +133,7 @@ public sealed class SeatAttemptsTests(MapFixture maps) : IClassFixture<MapFixtur
     [Fact]
     public async Task OneSeatIsStoppedWhileTheOthersFinish()
     {
-        var gates = new Gates();
+        var gates = new HeldModelCalls();
         await using ModelSessionHarness harness = Start(gates);
         TestClient human = await harness.ConnectSeatedClientAsync(1);
         await harness.WaitUntilAsync(() => gates.Started.Count == 3);
@@ -301,7 +159,7 @@ public sealed class SeatAttemptsTests(MapFixture maps) : IClassFixture<MapFixtur
     [Fact]
     public async Task AnAnswerThatComesLateChangesNothing()
     {
-        var gates = new Gates { HonorToken = false };
+        var gates = new HeldModelCalls { HonorToken = false };
         await using ModelSessionHarness harness = Start(gates);
         TestClient human = await harness.ConnectSeatedClientAsync(1);
         await harness.WaitUntilAsync(() => gates.Started.Count == 3);
@@ -328,7 +186,7 @@ public sealed class SeatAttemptsTests(MapFixture maps) : IClassFixture<MapFixtur
     [Fact]
     public async Task TwoCancelsInARowStopTheSeatOnce()
     {
-        var gates = new Gates();
+        var gates = new HeldModelCalls();
         await using ModelSessionHarness harness = Start(gates);
         TestClient human = await harness.ConnectSeatedClientAsync(1);
         await harness.WaitUntilAsync(() => gates.Started.Count == 3);
@@ -355,7 +213,7 @@ public sealed class SeatAttemptsTests(MapFixture maps) : IClassFixture<MapFixtur
     [Fact]
     public async Task ACancelAfterThePlanWasCommittedDoesNothing()
     {
-        var gates = new Gates();
+        var gates = new HeldModelCalls();
         await using ModelSessionHarness harness = Start(gates);
         TestClient human = await harness.ConnectSeatedClientAsync(1);
         await harness.WaitUntilAsync(() => gates.Started.Count == 3);
@@ -381,7 +239,7 @@ public sealed class SeatAttemptsTests(MapFixture maps) : IClassFixture<MapFixtur
     [Fact]
     public async Task StoppingTheLastWaitingSeatResolvesTheTurn()
     {
-        var gates = new Gates();
+        var gates = new HeldModelCalls();
         await using ModelSessionHarness harness = Start(gates);
         TestClient human = await harness.ConnectSeatedClientAsync(1);
         await harness.WaitUntilAsync(() => gates.Started.Count == 3);
@@ -407,7 +265,7 @@ public sealed class SeatAttemptsTests(MapFixture maps) : IClassFixture<MapFixtur
     [Fact]
     public async Task ASeatThatIsOutHasNothingToStop()
     {
-        var gates = new Gates();
+        var gates = new HeldModelCalls();
         await using ModelSessionHarness harness = Start(gates, new ModelSessionSetup { Prepare = opening => KnockoutConsequences.Apply(opening.WithSeat(new SeatId(4), seat => seat with { Knockout = new SeatKnockout(1, null, []) }), new SeatId(4)) });
         TestClient human = await harness.ConnectSeatedClientAsync(1);
         await harness.WaitUntilAsync(() => gates.Started.Count == 2);
@@ -431,7 +289,7 @@ public sealed class SeatAttemptsTests(MapFixture maps) : IClassFixture<MapFixtur
     [Fact]
     public async Task EndingTheMatchStillStopsEverySeat()
     {
-        var gates = new Gates { HonorToken = false };
+        var gates = new HeldModelCalls { HonorToken = false };
         await using ModelSessionHarness harness = Start(gates);
         await harness.WaitUntilAsync(() => gates.Started.Count == 3);
         await CancelAsync(harness, 2);
@@ -453,7 +311,7 @@ public sealed class SeatAttemptsTests(MapFixture maps) : IClassFixture<MapFixtur
     public async Task StoppingASeatWhileTheTalksAreOpenEndsItsTalkAtOnce()
     {
         var clock = new ManualTimeProvider();
-        var gates = new Gates { HangingTalk = 2 };
+        var gates = new HeldModelCalls { HangingTalk = 2 };
         await using ModelSessionHarness harness = Start(gates, new ModelSessionSetup { Messages = true, Time = clock });
         TestClient human = await harness.ConnectSeatedClientAsync(1);
         await harness.WaitUntilAsync(() => gates.Talking.Count == 3);

@@ -77,6 +77,15 @@ internal sealed class MatchSession
         return new MatchSession(match, client);
     }
 
+    /// <summary>Whether an observer's automatic next turn must wait.</summary>
+    /// <remarks>
+    /// <para>Purpose: While planning is off and a side has a model, the turns would run through on standing orders alone.</para>
+    /// <para>When to use: Each frame while observing.</para>
+    /// <para>Expected outcome: True while the models do not plan and some side has a key and a model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CommandersWait => !_match.Commanders.PlanningOn && _match.Commanders.AnySideHasModel;
+
     /// <summary>Takes the next update without waiting.</summary>
     /// <remarks>
     /// <para>Purpose: The main thread reads at most one update a frame, or all that are waiting when nothing plays.</para>

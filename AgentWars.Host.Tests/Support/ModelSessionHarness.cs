@@ -71,7 +71,7 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
         Dictionary<SeatId, ModelSeat> led = Seats.Seats.Where(seat => seat.Kind == SeatKind.Ai && (chosen.LedSeats is null || chosen.LedSeats.Contains(seat.Id.Number)))
             .ToDictionary(seat => seat.Id, _ => new ModelSeat(new ModelCommander(calls, model, settings), chosen.Mode));
         var pool = new CommanderPool(new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromSeconds(20));
-        Session = new HostSession(Seats, new SessionOptions(chosen.TurnLimit, led, Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)) { Time = chosen.Time ?? TimeProvider.System, HostSeat = chosen.HostSeat is { } host ? new SeatId(host) : null }, pool, Match, Store);
+        Session = new HostSession(Seats, new SessionOptions(chosen.TurnLimit, led, Seats.Seats.All(seat => seat.Kind == SeatKind.Ai)) { Time = chosen.Time ?? TimeProvider.System, HostSeat = chosen.HostSeat is { } host ? new SeatId(host) : null, Commanders = new AgentWars.Host.Commanders.CommanderOptions { Calls = calls, PlanningOn = chosen.PlanningOn } }, pool, Match, Store);
         _topology.Start(Session, Token);
         _stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         Running = Task.Run(() => Session.RunAsync(_stop.Token));

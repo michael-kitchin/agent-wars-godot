@@ -393,6 +393,10 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         var cues = new CheckBox { Text = "Sight cues", Disabled = true, ButtonPressed = false, Name = "SightCues" };
         cues.SetTip(ControlTips.Unavailable("Sight cues"));
         box.AddChild(cues);
+        var autoStart = new CheckBox { Text = "Auto-start AI", ButtonPressed = _options.AutoStartAi, Name = "AutoStartAi" };
+        autoStart.Toggled += on => _change(_options with { AutoStartAi = on });
+        autoStart.SetTip(LobbyOptionTexts.AutoStartTip);
+        box.AddChild(autoStart);
         return box;
     }
 

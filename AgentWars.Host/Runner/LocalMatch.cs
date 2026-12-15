@@ -51,6 +51,15 @@ public sealed record LocalMatchRequest(ImmutableArray<SeatRequest> Seats, uint S
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ModelShelf? Models { get; init; }
+
+    /// <summary>Whether the models plan from the first turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Auto-start AI choice of the new-game screen, which is on in the reference.</para>
+    /// <para>When to use: Set it from that choice.</para>
+    /// <para>Expected outcome: When off, or when no AI side has a model and a key, the match starts with planning off and every led seat plays its standing orders until Start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AutoStartAi { get; init; } = true;
 }
 
 /// <summary>A match that runs inside the client's process, and the one connection to it.</summary>
@@ -94,6 +103,7 @@ public sealed class LocalMatch : IAsyncDisposable
     private LocalMatch(HostSession session, ITransport<ClientMessage, HostMessage> client, MatchDatabase database, CancellationTokenSource stop)
     {
         Client = client;
+        Commanders = session.Commanders;
         _database = database;
         _stop = stop;
         Running = Task.Run(() => RunAsync(session, stop.Token));
@@ -107,6 +117,15 @@ public sealed class LocalMatch : IAsyncDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ITransport<ClientMessage, HostMessage> Client { get; }
+
+    /// <summary>What the client calls to start and stop the commanders and to change one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each call posts a command to the host's loop.</para>
+    /// <para>When to use: From the client's thread, while the match runs.</para>
+    /// <para>Expected outcome: The calls never block and never throw for a match that has ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CommanderControls Commanders { get; }
 
     /// <summary>The task that runs the session.</summary>
     /// <remarks>
@@ -144,7 +163,7 @@ public sealed class LocalMatch : IAsyncDisposable
         try
         {
             GameLog.Info("Match database: {0}", database.FilePath);
-            var session = new HostSession(seats, new SessionOptions(int.MaxValue, LedSeats(request, seats), WaitsForObserver: true) { HostSeat = MatchRunner.FirstHuman(seats) }, MatchRunner.CreateCommanderPool(), match, database);
+            var session = new HostSession(seats, new SessionOptions(int.MaxValue, LedSeats(request, seats), WaitsForObserver: true) { HostSeat = MatchRunner.FirstHuman(seats), Commanders = CommanderOptionsOf(request, seats) }, MatchRunner.CreateCommanderPool(), match, database);
             InProcessConnection connection = InProcessConnection.Create();
             await session.AttachAsync(connection.HostEnd, stop.Token).ConfigureAwait(false);
             return new LocalMatch(session, connection.ClientEnd, database, stop);
@@ -166,6 +185,20 @@ public sealed class LocalMatch : IAsyncDisposable
     /// </remarks>
     /// <param name="request">The request.</param>
     /// <param name="seats">The seats.</param>
+    private static CommanderOptions CommanderOptionsOf(LocalMatchRequest request, SeatList seats)
+    {
+        Dictionary<SeatId, CommanderSetup> setups = [];
+        foreach (Seat seat in seats.Seats.Where(seat => seat.Kind == SeatKind.Ai))
+        {
+            if (!request.Commanders.IsDefaultOrEmpty && seat.Id.Number - 1 < request.Commanders.Length && request.Commanders[seat.Id.Number - 1] is { } setup)
+            {
+                setups[seat.Id] = setup;
+            }
+        }
+
+        return new CommanderOptions { Calls = request.Models?.Client, Setups = setups, PlanningOn = request.AutoStartAi };
+    }
+
     private static Dictionary<SeatId, ModelSeat>? LedSeats(LocalMatchRequest request, SeatList seats)
     {
         if (request.Commanders.IsDefaultOrEmpty || !request.Commanders.Any(setup => setup is { CanPlan: true }))

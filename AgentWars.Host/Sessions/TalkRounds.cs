@@ -25,6 +25,15 @@ internal sealed class TalkRounds(HostedMatch match, Func<SessionEvent, Task> pos
     /// <summary>The turn of the round that is open.</summary>
     private int _turn;
 
+    /// <summary>Whether the round of talks of the turn is still open.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that starts planning again while it is open joins the wait for its results.</para>
+    /// <para>When to use: On the session loop.</para>
+    /// <para>Expected outcome: True from <see cref="OpenAsync"/> until the results are stored.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsOpen => _open;
+
     /// <summary>The time since the last round opened, or zero when none did.</summary>
     /// <remarks>
     /// <para>Purpose: The orders deadline is what is left of the model deadline after the round.</para>

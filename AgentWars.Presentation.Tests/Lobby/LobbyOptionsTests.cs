@@ -40,6 +40,22 @@ public sealed class LobbyOptionsTests
         Assert.Null(options.SeatNickname());
     }
 
+    /// <summary>Auto-start AI is on at first, as in the reference.</summary>
+    /// <remarks>
+    /// <para>Purpose: Planning starts with the match unless the player unticks the box.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: On by default, off after the choice, and not part of the match settings.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AutoStartAiIsOnAtFirstAndIsNotAMatchSetting()
+    {
+        Assert.True(LobbyOptions.Default.AutoStartAi);
+        LobbyOptions off = LobbyOptions.Default with { AutoStartAi = false };
+        Assert.False(off.AutoStartAi);
+        Assert.Equal(LobbyOptions.Default.ToMatchSettings(), off.ToMatchSettings());
+    }
+
     /// <summary>Each choice is in the settings that Start sends.</summary>
     /// <remarks>
     /// <para>Purpose: The screen is only worth having if its choices take effect.</para>

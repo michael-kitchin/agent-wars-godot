@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Threading.Channels;
 using AgentWars.Core.Commanders;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Edits;
@@ -11,6 +10,7 @@ using AgentWars.Core.State;
 using AgentWars.Core.Storage;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
+using AgentWars.Host.Commanders;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Transports;
 
@@ -25,15 +25,6 @@ namespace AgentWars.Host.Sessions;
 /// </remarks>
 public sealed class HostSession
 {
-    /// <summary>The most events that may wait for the loop.</summary>
-    /// <remarks>
-    /// <para>Purpose: Bounds memory when many clients post at once.</para>
-    /// <para>When to use: When the event queue is made.</para>
-    /// <para>Expected outcome: A client or consultation that posts to a full queue waits until the loop catches up.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private const int MaxQueuedEvents = 1024;
-
     /// <summary>The clock of the limits at the end of the match.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test reach a limit without waiting for it.</para>
@@ -46,11 +37,11 @@ public sealed class HostSession
     /// <summary>The one queue of session events.</summary>
     /// <remarks>
     /// <para>Purpose: Makes the loop the only code that touches the state, so nothing needs a lock.</para>
-    /// <para>When to use: Clients, consultations and <see cref="AttachAsync"/> write to it. Only the loop and <see cref="CloseAsync"/> read it.</para>
-    /// <para>Expected outcome: Bounded at <see cref="MaxQueuedEvents"/>, and closed when the match ends.</para>
+    /// <para>When to use: Clients, consultations and the controls write to it. Only the loop and <see cref="CloseAsync"/> read it.</para>
+    /// <para>Expected outcome: Bounded, and closed when the match ends.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Channel<SessionEvent> _events = Channel.CreateBounded<SessionEvent>(MaxQueuedEvents);
+    private readonly SessionQueue _queue = new();
 
     /// <summary>The seats of the match.</summary>
     /// <remarks>
@@ -87,6 +78,15 @@ public sealed class HostSession
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly List<ClientConnection> _clients = [];
+
+    /// <summary>Applies the commands that change how the commanders plan.</summary>
+    /// <remarks>
+    /// <para>Purpose: Start, Stop and a change of a commander run on the loop.</para>
+    /// <para>When to use: For each commander command.</para>
+    /// <para>Expected outcome: One handler for all of them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly CommanderEvents _commanderEvents;
 
     /// <summary>The consultations of the AI seats.</summary>
     /// <remarks>
@@ -233,14 +233,16 @@ public sealed class HostSession
         _time = options.Time;
         _claims = new SeatClaims(seats);
         _match = match;
-        IReadOnlyDictionary<SeatId, ModelSeat> led = options.ModelSeats ?? new Dictionary<SeatId, ModelSeat>();
-        match.SetLedSeats(led.Keys);
-        _consultations = new AiConsultations(commanders, match, PostAsync, led, options.Time);
+        var roster = new CommanderRoster(options.ModelSeats, options.Commanders.Setups, options.Commanders.Calls, options.Commanders.Mode, options.Commanders.PlanningOn);
+        match.SetLedSeats(roster.LedSeats);
+        _consultations = new AiConsultations(commanders, match, _queue.PostAsync, roster, options.Time);
         _waitsForObserver = options.WaitsForObserver;
         _optionRequests = new OptionRequests(match, options.HostSeat);
         _broadcast = new SessionBroadcast(match, _claims, _observers, _optionRequests);
         _observerRequests = new ObserverRequests(match, _observers, _broadcast);
         _seatRequests = new SeatRequests(match);
+        _commanderEvents = new CommanderEvents(roster, _consultations, match, _seatRequests);
+        Commanders = new CommanderControls(_queue, roster);
         _messageRequests = new MessageRequests(match);
         _feed = new MessageFeed(match, _claims, _observers);
     }
@@ -259,11 +261,11 @@ public sealed class HostSession
     {
         ArgumentNullException.ThrowIfNull(transport);
         GameLog.Debug("Attaching a client");
-        var client = new ClientConnection(transport, PostAsync);
+        var client = new ClientConnection(transport, _queue.PostAsync);
         bool attached = false;
         try
         {
-            attached = await TryPostAsync(new ClientAttached(client), cancellationToken).ConfigureAwait(false);
+            attached = await _queue.TryPostAsync(new ClientAttached(client), cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -306,7 +308,7 @@ public sealed class HostSession
                     continue;
                 }
 
-                await HandleAsync(await _events.Reader.ReadAsync(stop.Token).ConfigureAwait(false)).ConfigureAwait(false);
+                await HandleAsync(await _queue.ReadAsync(stop.Token).ConfigureAwait(false)).ConfigureAwait(false);
             }
 
             _feed.Flush();
@@ -390,6 +392,15 @@ public sealed class HostSession
         SendViews();
     }
 
+    /// <summary>What a client calls to start and stop the commanders and to change one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every call posts a command to the loop.</para>
+    /// <para>When to use: From any thread.</para>
+    /// <para>Expected outcome: The calls never block.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CommanderControls Commanders { get; }
+
     /// <summary>Stops one commander's consultation.</summary>
     /// <remarks>
     /// <para>Purpose: The Stop of one AI seat's commander. The seat's standing orders run and the others' calls go on.</para>
@@ -399,44 +410,6 @@ public sealed class HostSession
     /// </remarks>
     /// <param name="seat">The seat whose commander stops.</param>
     internal Task CancelCommanderAsync(SeatId seat) => _consultations.CancelAsync(seat);
-
-    /// <summary>Posts an event and logs it if the session has already ended.</summary>
-    /// <remarks>
-    /// <para>Purpose: Lets clients and consultations report without caring about the end.</para>
-    /// <para>When to use: By client connections and consultations, which may finish after the match has ended.</para>
-    /// <para>Expected outcome: The event is queued, or dropped with a trace line when the queue is closed.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="sessionEvent">The event to post.</param>
-    private async Task PostAsync(SessionEvent sessionEvent)
-    {
-        if (!await TryPostAsync(sessionEvent, CancellationToken.None).ConfigureAwait(false))
-        {
-            GameLog.Trace("Dropped a late {0}", sessionEvent.GetType().Name);
-        }
-    }
-
-    /// <summary>Writes an event to the queue, waiting for room.</summary>
-    /// <remarks>
-    /// <para>Purpose: Waits for room instead of failing, and reports a closed queue instead of throwing.</para>
-    /// <para>When to use: Through <see cref="PostAsync"/>, or directly when the caller must know whether the event was queued.</para>
-    /// <para>Expected outcome: True when queued, false when the queue is closed.</para>
-    /// </remarks>
-    /// <param name="sessionEvent">The event to post.</param>
-    /// <param name="cancellationToken">Cancels the wait for room.</param>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    private async Task<bool> TryPostAsync(SessionEvent sessionEvent, CancellationToken cancellationToken)
-    {
-        while (await _events.Writer.WaitToWriteAsync(cancellationToken).ConfigureAwait(false))
-        {
-            if (_events.Writer.TryWrite(sessionEvent))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     /// <summary>Handles one event.</summary>
     /// <remarks>
@@ -464,6 +437,13 @@ public sealed class HostSession
                 if (_consultations.Take(sessionEvent) is { } plan)
                 {
                     _seatRequests.CommitPlan(plan, _commitments);
+                    SendViews();
+                }
+
+                break;
+            case CommanderCommand command:
+                if (_commanderEvents.Handle(command, _commitments))
+                {
                     SendViews();
                 }
 
@@ -577,8 +557,7 @@ public sealed class HostSession
     /// <param name="endedNormally">Whether the match ended. A cancelled or failed one does not wait for its clients.</param>
     private async Task CloseAsync(bool endedNormally)
     {
-        _events.Writer.TryComplete();
-        while (_events.Reader.TryRead(out SessionEvent? pending))
+        foreach (SessionEvent pending in _queue.CompleteAndDrain())
         {
             if (pending is ClientAttached attached)
             {

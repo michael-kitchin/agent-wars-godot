@@ -26,7 +26,7 @@ internal static class SeatLeads
     /// <param name="setup">The seat's setup.</param>
     /// <param name="mode">When the commander is consulted.</param>
     /// <returns>The model seat.</returns>
-    public static ModelSeat Lead(OpenRouterClient client, CommanderSetup setup, ConsultMode mode)
+    public static ModelSeat Lead(IModelCalls client, CommanderSetup setup, ConsultMode mode)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(setup);

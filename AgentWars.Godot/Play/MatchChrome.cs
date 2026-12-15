@@ -296,7 +296,7 @@ internal sealed partial class MatchChrome : Control
             TickReady();
         }
 
-        if (_viewer is null && _view is not null && _ready is { } ready && AutoAdvance.ShouldPress(ready, _console.AutoAdvance.ButtonPressed, _view.TurnNumber, _askedTurn))
+        if (_viewer is null && _view is not null && _ready is { } ready && AutoAdvance.ShouldPress(ready, _console.AutoAdvance.ButtonPressed && !_console.AutoAdvanceHeld, _view.TurnNumber, _askedTurn))
         {
             _askedTurn = _view.TurnNumber;
             ReadyChosen?.Invoke(ReadyPress.NextTurn, _view.TurnNumber);

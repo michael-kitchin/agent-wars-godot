@@ -109,6 +109,22 @@ A refusal's full text can quote the model, such as a memory key or a unit ID it 
 
 A seat has a list of sides its units do not fire at on their own, with the turn each was first listed. A reply sets it, and the briefing shows it. A knockout removes a side from every list.
 
+## Start, Stop and Changing a Commander
+
+How an AI side plans depends on its setup and on whether planning is on:
+
+| Seat | Planning on | Planning off |
+|---|---|---|
+| AI side with a model and a key | Its model plans | Its standing orders run |
+| AI side without one of them | The built-in commander plans | The built-in commander plans |
+
+- **Stop** cancels every running model consultation, and the seats that models lead play their standing orders. **Start** lets them plan again in the turn in progress: a seat that got standing orders from Stop in this turn takes that plan back and consults again, from the decision it was given when the turn opened, so a seat is never evaluated twice in one turn. If the turn has been resolved meanwhile, Start plans the new one. Start does nothing while no active AI side has a model and a key, and planning turns itself off when the last one loses them or goes out.
+- **A change of model, key, effort or provider** cancels that seat's consultation and starts it again when planning is on, and a new key also ends the client's wait after "insufficient credits". A change of nickname or doctrine does not, and a doctrine counts from the next consultation. A seat whose model or key is taken away goes to the built-in commander. A seat that is out cannot change.
+- **When a change counts.** While the seat still plans, or holds only the standing orders that Stop gave it, a change counts in the turn in progress: its plan is withdrawn and it plans again. Once its commander's own plan is committed, that plan runs once and the change counts from the next turn.
+- **A seat's lead and its plan change together.** The match gathers the orders of led seats from their model plans and of the others from their commitments, so a seat's lead changes only while it has no commitment, and the plan of the turn is dropped with it.
+- **A match starts with planning on** when Auto-start AI is ticked, which is the reference's default, and at least one AI side has a model and a key. Otherwise it starts off, and an observer's automatic next turn waits while planning is off and a side has a model, so the turns do not run through on standing orders alone.
+- **Where it runs.** `CommanderControls` posts a command for each call from the client's thread and never blocks. `CommanderEvents` applies it on the session loop, with `CommanderRoster` holding each seat's setup and whether planning is on. Cancelling one seat's talk and consultation is described in [architecture-v1.md](architecture-v1.md).
+
 ## Differences From the Reference
 
 Each known difference is described in one place. These are described here:

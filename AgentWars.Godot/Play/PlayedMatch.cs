@@ -227,6 +227,7 @@ internal sealed partial class PlayedMatch : Node
         if (_chrome is not null)
         {
             _chrome.Markers.Lowered = _map!.Inspection.Layers.Held;
+            _chrome.Console.AutoAdvanceHeld = _session.CommandersWait;
             _map!.Inspection.CoverLabels(_chrome.Builds.Covered);
         }
     }
