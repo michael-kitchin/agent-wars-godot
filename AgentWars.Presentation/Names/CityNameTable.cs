@@ -66,6 +66,15 @@ public sealed class CityNameTable
     /// </remarks>
     public int Count => _entries.Length;
 
+    /// <summary>The named cells.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the layer find a cell by its id.</para>
+    /// <para>When to use: After the table is made.</para>
+    /// <para>Expected outcome: One entry for each cell, sorted by id.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<CityNameEntry> Entries => _entries;
+
     /// <summary>Gives the city names to place in a frame.</summary>
     /// <remarks>
     /// <para>Purpose: Projects each explored named cell and keeps those whose middle is within a margin of the view.</para>

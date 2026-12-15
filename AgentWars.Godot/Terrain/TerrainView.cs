@@ -271,6 +271,15 @@ public sealed partial class TerrainView : Node3D
         UpdateBoxes();
     }
 
+    /// <summary>Copies the present sideways offset of each ground column.</summary>
+    /// <remarks>
+    /// <para>Purpose: On the global map the columns are moved to lie beside the camera. A name must be placed on the copy of the land that is in view, so the placement asks where each column is now.</para>
+    /// <para>When to use: Each time the names are worked out, on the main thread.</para>
+    /// <para>Expected outcome: One offset for each column, 0 for a map that does not wrap.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double[] ColumnOffsets() => [.. _offsets];
+
     /// <summary>Moves each column to the copy of the world nearest the middle of the view.</summary>
     /// <remarks>
     /// <para>Purpose: Endless scrolling on a wrapping map. Only the columns whose offset changed move.</para>

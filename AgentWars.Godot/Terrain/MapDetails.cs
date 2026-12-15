@@ -1,7 +1,9 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Presentation.Lines;
 using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Names;
 using AgentWars.Presentation.Surface;
 using Godot;
 
@@ -52,6 +54,24 @@ internal sealed partial class MapDetails : Node
     /// </remarks>
     private GroundLineLayer? _lines;
 
+    /// <summary>The worker that reads the names, or null when there is nothing to read.</summary>
+    /// <remarks>
+    /// <para>Purpose: Polled each frame until it is done. The names load apart from the lines, so a slow pack of one does not hold the other.</para>
+    /// <para>When to use: By <see cref="Update"/>.</para>
+    /// <para>Expected outcome: Null for a scene with no <see cref="MapDetailSource"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private Task<PlaceNameData>? _namesLoad;
+
+    /// <summary>The layer of names, once the worker is done.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws the place names and the city names.</para>
+    /// <para>When to use: By <see cref="Update"/>.</para>
+    /// <para>Expected outcome: Null until the load succeeded.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private PlaceNameLayer? _names;
+
     /// <summary>Whether the lines and names are switched on.</summary>
     /// <remarks>
     /// <para>Purpose: <see cref="SetShown"/> sets it.</para>
@@ -69,6 +89,15 @@ internal sealed partial class MapDetails : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private bool _cityNamesShown = true;
+
+    /// <summary>The test of an explored hex, kept for a layer that is made later.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="SetExplored"/> may be called before the names are read.</para>
+    /// <para>When to use: By <see cref="TakeNames"/>.</para>
+    /// <para>Expected outcome: Every hex explored until a board is shown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private Func<HexCell, bool> _explored = _ => true;
 
     /// <summary>Makes the node and starts the worker.</summary>
     /// <remarks>
@@ -91,6 +120,7 @@ internal sealed partial class MapDetails : Node
         DrawnGround ground = scene.Ground;
         CancellationToken token = _cancel.Token;
         _load = Task.Run(() => GroundLineSet.Read(source, ground, token), token);
+        _namesLoad = Task.Run(() => PlaceNameData.Read(source, ground.Surface.Frame, token), token);
         AddToGroup(MapMeasurement.LoadingGroup);
     }
 
@@ -123,6 +153,7 @@ internal sealed partial class MapDetails : Node
     {
         _shown = shown;
         _lines?.SetShown(shown);
+        _names?.SetShown(shown);
         _scene.Terrain.ShowCoastline(shown);
     }
 
@@ -134,7 +165,35 @@ internal sealed partial class MapDetails : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="shown">True to draw the city names.</param>
-    public void SetCityNamesShown(bool shown) => _cityNamesShown = shown;
+    public void SetCityNamesShown(bool shown)
+    {
+        _cityNamesShown = shown;
+        _names?.SetCityNamesShown(shown);
+    }
+
+    /// <summary>Gives the names the explored hexes of the board that is shown.</summary>
+    /// <remarks>
+    /// <para>Purpose: City names show only on explored hexes.</para>
+    /// <para>When to use: Each time the match map shows a board.</para>
+    /// <para>Expected outcome: The city names follow the board at the next update.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="explored">Tells whether a strategic hex is explored. It must be safe to call from a worker.</param>
+    public void SetExplored(Func<HexCell, bool> explored)
+    {
+        _explored = explored;
+        _names?.SetExplored(explored);
+    }
+
+    /// <summary>Sets the boxes on the screen that names keep clear of.</summary>
+    /// <remarks>
+    /// <para>Purpose: Other layers' labels, which place names must not cover.</para>
+    /// <para>When to use: When those labels change. Nothing sets any yet.</para>
+    /// <para>Expected outcome: The names move off the boxes at the next update.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="reserved">The boxes in screen pixels.</param>
+    public void SetReserved(IReadOnlyList<PlaceNameBox> reserved) => _names?.SetReserved(reserved);
 
     /// <summary>Follows the camera and the zoom.</summary>
     /// <remarks>
@@ -148,24 +207,31 @@ internal sealed partial class MapDetails : Node
     /// <param name="aspect">The window's width over its height.</param>
     public void Update(MapDetailLevel level, CameraPose pose, double aspect)
     {
-        if (_load is not null && _lines is null)
+        if (_load is not null && _lines is null && _load.IsCompleted)
         {
-            if (!_load.IsCompleted)
-            {
-                return;
-            }
-
             TakeLoad();
         }
 
-        if (_lines is null)
+        if (_namesLoad is not null && _names is null && _namesLoad.IsCompleted)
         {
-            return;
+            TakeNames();
         }
 
-        ImmutableArray<(double X, double Z)> corners = CameraFootprint.Corners(pose, aspect);
-        var footprint = new GroundRect(corners.Min(corner => corner.X), corners.Min(corner => corner.Z), corners.Max(corner => corner.X), corners.Max(corner => corner.Z));
-        bool complete = _lines.Update(level, footprint, pose.Distance, (pose.TargetX, pose.TargetZ));
+        bool complete = _load is null || _lines is not null;
+        if (_lines is not null)
+        {
+            ImmutableArray<(double X, double Z)> corners = CameraFootprint.Corners(pose, aspect);
+            var footprint = new GroundRect(corners.Min(corner => corner.X), corners.Min(corner => corner.Z), corners.Max(corner => corner.X), corners.Max(corner => corner.Z));
+            complete &= _lines.Update(level, footprint, pose.Distance, (pose.TargetX, pose.TargetZ));
+        }
+
+        if (_names is not null)
+        {
+            _names.Update(level, pose, aspect, GetViewport().GetVisibleRect().Size);
+            complete &= _names.IsReady;
+        }
+
+        complete &= _namesLoad is null || _names is not null;
         if (complete && IsInGroup(MapMeasurement.LoadingGroup))
         {
             RemoveFromGroup(MapMeasurement.LoadingGroup);
@@ -187,6 +253,7 @@ internal sealed partial class MapDetails : Node
     {
         _cancel.Cancel();
         _lines?.Dispose();
+        _names?.Dispose();
     }
 
     /// <summary>Takes the worker's result, or logs why there is none.</summary>
@@ -212,6 +279,32 @@ internal sealed partial class MapDetails : Node
         }
 
         _load = null;
-        RemoveFromGroup(MapMeasurement.LoadingGroup);
+    }
+
+    /// <summary>Takes the names that the worker read, or logs why there are none.</summary>
+    /// <remarks>
+    /// <para>Purpose: A failed or cancelled load must not hold the map in its loading state.</para>
+    /// <para>When to use: By <see cref="Update"/>, once the task is completed.</para>
+    /// <para>Expected outcome: The layer on success. Otherwise the error is logged and no name is drawn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void TakeNames()
+    {
+        if (_namesLoad!.IsCompletedSuccessfully)
+        {
+            _names = new PlaceNameLayer(_scene.Terrain, _namesLoad.Result, _scene.Ground);
+            _names.SetShown(_shown);
+            _names.SetCityNamesShown(_cityNamesShown);
+            _names.SetExplored(_explored);
+            _scene.AddLayer(_names);
+            return;
+        }
+
+        if (_namesLoad.IsFaulted)
+        {
+            GameLog.Error(_namesLoad.Exception!.GetBaseException(), "The map's place names could not be read, so the map has none.");
+        }
+
+        _namesLoad = null;
     }
 }
