@@ -180,6 +180,18 @@ class FetchTests(Base):
         self.assertEqual(godot.DOWNLOAD_ATTEMPTS - 1, sleeper.call_count)
         self.assertFalse(path.exists())
 
+    def test_download_retries_a_connection_that_closes_early(self) -> None:
+        """A short read is not an OSError, and is retried all the same."""
+        path = self.folder() / "f.bin"
+        failure = godot.http.client.IncompleteRead(b"")
+        with mock.patch.object(godot.urllib.request, "urlopen", side_effect=failure) as opener, mock.patch.object(
+            godot.time, "sleep"
+        ):
+            with self.assertRaises(godot.http.client.IncompleteRead):
+                godot.download("https://example.invalid/f", path)
+        self.assertEqual(godot.DOWNLOAD_ATTEMPTS, opener.call_count)
+        self.assertFalse(path.exists())
+
 
 class ProjectVersionTests(unittest.TestCase):
     """The constants against the project."""

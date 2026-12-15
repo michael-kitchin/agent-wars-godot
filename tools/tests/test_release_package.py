@@ -120,6 +120,17 @@ class PackageProblemTests(unittest.TestCase):
             problems = package.find_package_problems(folder, self.MAPS)
             self.assertIn(f"Missing file: {pattern}", problems)
 
+    def test_two_matches_of_a_wildcard_pattern_are_reported(self) -> None:
+        """A second runtime notices folder, or a second data folder, is not a clean release."""
+        folder = self.make_package()
+        extra = folder / "licenses" / "dotnet-runtime-0.0.1" / "THIRD-PARTY-NOTICES.TXT"
+        extra.parent.mkdir(parents=True)
+        extra.write_text("x", encoding="utf-8")
+        self.assertEqual(
+            ["More than one file matches: licenses/dotnet-runtime-*/THIRD-PARTY-NOTICES.TXT"],
+            package.find_package_problems(folder, self.MAPS),
+        )
+
     def test_missing_map_pack_is_reported(self) -> None:
         """A map without its elevation pack fails."""
         folder = self.make_package()

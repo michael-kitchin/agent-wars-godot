@@ -131,8 +131,11 @@ def find_package_problems(folder: Path, maps: list[str]) -> list[str]:
     lowered = {name: name.lower() for name in files}
     problems: list[str] = []
     for pattern in REQUIRED_PATTERNS:
-        if not any(fnmatch.fnmatchcase(name, pattern) for name in files):
+        matched = sum(1 for name in files if fnmatch.fnmatchcase(name, pattern))
+        if matched == 0:
             problems.append(f"Missing file: {pattern}")
+        elif matched > 1:
+            problems.append(f"More than one file matches: {pattern}")
     for map_id in maps:
         pack = f"data/generated/elevation/{map_id}/elevation_pack.json.zip"
         if pack not in files:

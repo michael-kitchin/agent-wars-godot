@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import os
 import shutil
 import socket
@@ -45,8 +46,8 @@ def download(url: str, path: Path) -> None:
     When to use:
         For each of the two files.
     What to expect:
-        The file at ``path``. A failed attempt is retried up to three times with a growing pause, and each retry
-        starts the file again from nothing. The last failure is raised.
+        The file at ``path``. A failed attempt, including a connection that closes early, is retried up to three
+        times with a growing pause, and each retry starts the file again from nothing. The last failure is raised.
     """
     for attempt in range(1, DOWNLOAD_ATTEMPTS + 1):
         try:
@@ -54,7 +55,7 @@ def download(url: str, path: Path) -> None:
             with urllib.request.urlopen(url, timeout=SOCKET_TIMEOUT_SECONDS) as response, path.open("wb") as stream:  # noqa: S310
                 shutil.copyfileobj(response, stream, length=1 << 20)
             return
-        except OSError:
+        except (OSError, http.client.HTTPException):
             path.unlink(missing_ok=True)
             if attempt == DOWNLOAD_ATTEMPTS:
                 raise
@@ -227,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         console = fetch_and_install(options.dest.resolve())
-    except (OSError, ValueError, zipfile.BadZipFile) as error:
+    except (OSError, ValueError, zipfile.BadZipFile, http.client.HTTPException) as error:
         print(f"Godot could not be installed: {error}")
         return 1
     if options.github_env and github_env:
