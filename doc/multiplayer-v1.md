@@ -1,6 +1,6 @@
 # Multiplayer
 
-*Version 1.0, December 2026. Design intent for the Godot port. The host plays the real match for human and AI seats, with Ready that can be taken back, reclaimed seats, edits, views that hold only what a seat may know, and seats that are knocked out, for two to six seats on any map, in one process or across several. Movement, standing orders, fog, control, production, fortifications, credits, mercenaries, combat, air power and weather are built, with every kind of order in one order set, and units fight. Cargo slot edits and boarding orders for every seat, and Neutral's transports, are built, and a model can lead an AI seat. Messages, stances and agreements are built, with Public and direct messages between any seats. Tactical battles are not. Everything else here is design intent.*
+*Version 1.0, December 2026. Design intent for the Godot port. The host plays the real match for human and AI seats, with Ready that can be taken back, reclaimed seats, edits, views that hold only what a seat may know, and seats that are knocked out, for two to six seats on any map, in one process or across several. Movement, standing orders, fog, control, production, fortifications, credits, mercenaries, combat, air power and weather are built, with every kind of order in one order set, and units fight. Cargo slot edits and boarding orders for every seat, and Neutral's transports, are built, and a model can lead an AI seat. Messages, stances and agreements are built, with Public and direct messages between any seats. Every human client gets the AI sides' agreements, stances, postures, broadcasts and strategy notes, and the birth records of the units it sees, and the host seat changes the options for messages and the rules during a match. The client cannot write messages yet (G4.6). Tactical battles are not built. Everything else here is design intent.*
 
 Multiplayer is designed in from the start of the port, not added later. This document says what a match with more than one human looks like, which reference rules change, and which questions must be answered before the code that depends on them. The host, seat and protocol design it rests on is in [architecture-v1.md](architecture-v1.md).
 
@@ -154,6 +154,8 @@ From two humans up to the map's maximum can play with no AI commander, on any ma
 
 The reference assumes one human everywhere: `HUMAN_SEAT_ID` appears in 103 of its source files. Each assumption below must be restated for many human seats. The rest of the rules carry over unchanged ([combat-rules-v4.md](combat-rules-v4.md)).
 
+**What a human may see.** Decided December 14, 2026: a human sees what Electron shows its one human, and no AI side is given another side's private records. With several humans that can be unclear, most of all for a fact that belongs to another human, such as their plans, economy or messages. Each such point is asked of the user and listed under Open Decisions below until it is answered, instead of being guessed. The sections below hold the answers given so far.
+
 ### Seats in a New Match
 
 - **Seats keep the order the host gives.** The reference moves its one human to the front. A match that lists its one human first, as the reference always does, gives the same seats in both, and only such a match can be compared with a recording.
@@ -252,7 +254,7 @@ Each human sees Public, their own direct messages and every message between two 
 
 ### Charts, Relationship Graph and Replay
 
-The reference shows charts and the relationship graph to its human only, and AI commanders never see them. With several humans, each human sees either everything (as the single human does today) or only what their seat could know. **Decided (December 14, 2026, replacing the rule of December 11):** during the match every human gets all the AI sides' numbers and relations in the charts and the relationship graph, as the single human does: the agreements, stances and postures of every AI side. Another human's units, production and credits stay hidden until the match ends, unless a human is observing every side after a knockout (see Knocked-Out Humans below). After it ends, charts, the relationship graph and replay show everything to everyone. G4.3 builds the charts. The host already sends the relations, and the client keeps them. The replay of a live match keeps the rule of December 11.
+The reference shows charts and the relationship graph to its human only, and AI commanders never see them. With several humans, each human sees either everything (as the single human does today) or only what their seat could know. **Decided (December 14, 2026, replacing the rule of December 11):** during the match every human gets all the AI sides' numbers and relations in the charts and the relationship graph, as the single human does: the agreements, stances and postures of every AI side. Another human's units, production and credits stay hidden until the match ends, unless a human is observing every side after a knockout (see Knocked-Out Humans below). After it ends, charts, the relationship graph and replay show everything to everyone. G4.3 builds the charts. The host already sends the relations, and the client keeps them, and the recorder (G3.8) extends the same history instead of building another. The replay of a live match keeps the rule of December 11, which is Electron's: until the match ends, each human replays only what their seat could see, unless they observe every side after a knockout.
 
 ### Tactical Battles
 
@@ -277,13 +279,15 @@ Battles are offered after resolution, one at a time. While one is fought, the ot
 
 Only the host seat changes match options and AI commander settings, as the single human does today. On a dedicated host they come from its settings file instead. Every client can see the options.
 
-**The options for messages and agreements.** A match starts with eight (`DiplomacySettings`): AI-to-AI messages (on by default), one allowance for each of the five agreement kinds (Default, which is `limited`), Knocked-out players can message (off) and Reveal direct messages after the match (off). The console sets them with `--ai-messages`, `--agreements`, `--knocked-out-messages` and `--reveal-direct`, and they are stored in the match file. The new-game screen's Game Options sets the first two, and the Match tab of Settings shows the last two read-only for everyone, as "Knocked-out players can message" and "Reveal direct messages after the match".
+**The options for messages and agreements.** A match starts with eight (`DiplomacySettings`): AI-to-AI messages (on by default), one allowance for each of the five agreement kinds (Default, which is `limited`), Knocked-out players can message (off) and Reveal direct messages after the match (off). The console sets them with `--ai-messages`, `--agreements`, `--knocked-out-messages` and `--reveal-direct`, and they are stored in the match file. The new-game screen's Game Options sets the first two, and the Match tab of Settings shows the last two read-only for everyone, as "Knocked-out players can message" and "Reveal direct messages after the match". They stay read-only until the lobby for several humans (G6.1) lets the host set them before the start (decided December 14, 2026).
 
 **Changing them during a match.** Decided December 14, 2026: the host seat can change six of them with one `changeOptions` request, AI-to-AI messages and the five allowances. The other two are fixed when the match starts, and the request cannot carry them. A second request, `changeRules`, changes the victory rule, the turn limit and the four bonuses, and nothing else: the size, the starting month, the fog and the seats stay as they were. A turn limit may not be earlier than the current turn, a limit equal to it ends the match after that turn resolves, and Deathmatch drops the limit. The new values count from the resolution of the turn in progress, a change that arrives while a turn resolves counts for the turn after, and every client reads them from its next view. It has the same right and the same rejections as `changeOptions`. The host seat is the first human seat, and it may send the request whether it is Ready or knocked out, and also while it observes. While that seat is vacant nobody can. A match with no human has no host seat, and the observer that the host's own process makes (never one from a socket) counts as the host, as the reference's watcher can change options, for both requests. A change closes the agreements that a lowered allowance no longer permits, and results that arrive later, such as a round of talks that was out, follow the options in force then.
 
 ### Save and Load
 
 Only the host saves. In a match hosted from a player's game, the host seat saves. A dedicated host saves by itself, and no client can ask it to. A save holds every seat's units, orders and messages, so it is never sent to a client. Decided December 12, 2026: this holds for the first release, and letting other players ask the host to save waits until playtesters want it.
+
+Nothing is saved or loaded yet. Until G3.8 builds saving and G4.3 its screens, a match that a player leaves, or that is open when the client closes, cannot be opened again, and the client says so before it ends a running match.
 
 A saved match records which seats are human. When it loads, each human seat starts vacant and is reclaimed by a client. The save format must allow a seat to be reclaimed by a different person, and say whether a human seat may be turned into an AI seat on load.
 
@@ -324,7 +328,7 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 ## Cost and Trust
 
 - **The host pays for every model.** All AI consultations run on the host with each AI seat's key. Say this plainly when a match is created.
-- **Keys stay on the host.** Keys are only ever entered on the host's machine: in the host player's own game, or in a dedicated host's environment. No key is sent over a socket, in either direction.
+- **Keys stay on the host.** Keys are only ever entered on the host's machine: in the host player's own game, or in a dedicated host's environment. No key is sent over a socket, in either direction. A key typed in the game is encrypted for the current Windows user and kept in a file of its own, and on Linux and macOS it stays in memory only until those versions ship (decided December 14, 2026).
 - **Clients are not trusted.** The host validates every request against the requesting seat, as the reference validates IPC payloads.
 
 ---
@@ -333,6 +337,7 @@ Once the match ends, the recording opens with fog lifted to everyone. Public mes
 
 | Decision | Decide by | Decision or working assumption |
 |---|---|---|
+| What a human may see in general | Decided December 14, 2026 | What Electron shows its one human. A point that several humans make unclear is asked of the user and listed here until it is answered. None is open today |
 | Tactical battles with several humans | Decided December 11, 2026 | Match option. The default is human-against-AI only, or every battle when all seats are human (added December 12, 2026). A watcher sees only what their own seat can see |
 | What each human sees in charts, the relationship graph and replay | Decided December 11, 2026, changed December 14, 2026 | During the match every human gets all the AI sides' numbers and relations (agreements, stances, postures), and another human's units, production and credits only when the match ends. Replay of a live match keeps the first rule |
 | Messages between seats | Decided December 11, 2026 | Public messages to every human at once, plus direct messages to any one human or AI |

@@ -1,6 +1,6 @@
 # UX Specification
 
-*Version 0.4, December 2026, with the G1.2 mockups and the decisions up to December 13, 2026. The client plays a match with the elements that have a document in `ux/`. The rest of this document is not built.*
+*Version 0.4, December 2026, with the G1.2 mockups and the decisions up to December 14, 2026. The client plays a match with the elements that have a document in `ux/`. The rest of this document is not built.*
 
 This document says what the Godot client shows and how it behaves. It starts from the reference build's UX suite at tag `v3.10.3` (`doc/ux-specification.md` and 33 documents in `doc/ux/`), keeps the look and the behavior, drops the DOM, and adds the surfaces a match with several humans needs. The host, seat and view design it rests on is in [architecture-v1.md](architecture-v1.md) and [multiplayer-v1.md](multiplayer-v1.md).
 
@@ -343,6 +343,9 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **Reserve size.** The plan's stabilization reserve is a true 20% of the phase total.
 - **Build and Forces tabs.** Designed now (boards 8 and 9), built in G4 after reference parity.
 - **Camera rotation.** Allowed, with Q and E.
+- **Camera tilt.** Added December 14, 2026: fixed at 55 degrees, with no setting.
+- **What is not built yet.** Added December 14, 2026: the title screen hides Continue, Load game, Host and Join, and in a match Save, Load, Charts, Playback, Help and the tactical battle options show disabled, with the tip that they are not available in this version.
+- **What a human sees.** Added December 14, 2026: what Electron shows its one human. Where several humans make it unclear, the point goes under Open Questions and to the user instead of a guess ([multiplayer-v1.md](multiplayer-v1.md)).
 - **Tactical battles in 3D.** Battles use the same tilted camera, as board 4 shows.
 - **Next idle unit key.** N.
 - **Messages.** A human can send a public message to every other human at once, or a direct message to any one human or AI. A direct message between two humans is seen only by its sender and recipient, with fog on or off, and is delivered when the turn resolves. Every human also reads the messages that AI sides write to each other while the match runs, as the reference's human does. A message between another human and an AI side stays hidden from them until the match ends. AI commanders never see Public. A human's view of agreements is the state of those that AI commanders recorded with it (the kind, the commander, the turns and the state). Every human also gets every AI side's agreements with their terms, reasons and decisions, and their stances and postures, in a message apart from the view, for the charts. After the match every player may read every message to or from an AI, and the direct messages between humans too when the reveal option is on. In the chat panel, Public is the first tab, then one direct-message tab per other seat, with unread counts.

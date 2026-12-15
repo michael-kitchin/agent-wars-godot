@@ -113,7 +113,7 @@ A human's view lists the agreements that AI commanders recorded with that human'
 
 ### The Message Window
 
-A human's client shows what the commanders say in a window ([ux/notifications-and-feedback.md](ux/notifications-and-feedback.md)). `CommanderSpeech` in `AgentWars.Presentation/Messages` puts the broadcast and the strategy note (from `CommanderWordsUpdate`) and the lines (from `MessagesUpdate`) back together for each commander and turn, and `MessageWindowModel` decides when the window opens and what its tabs say. The client filters nothing: it shows what the host sent, which is every broadcast and strategy note, the lines to the player's own side and the lines between two AI sides. A restart of either feed replaces what the store holds and opens nothing.
+A human's client shows what the commanders say in a window ([ux/notifications-and-feedback.md](ux/notifications-and-feedback.md)). `CommanderSpeech` in `AgentWars.Presentation/Messages` puts the broadcast and the strategy note (from `CommanderWordsUpdate`) and the lines (from `MessagesUpdate`) back together for each commander and turn, and `MessageWindowModel` decides when the window opens and what its tabs say. The client filters nothing: it shows what the host sent, which is every broadcast and strategy note, the lines to the player's own side and the lines between two AI sides. A restart of either feed replaces what the store holds and opens nothing. The client cannot write a message yet: its chat panel comes with G4.6.
 
 ### The Reports Tab
 
@@ -157,7 +157,7 @@ A match has eight options, in `DiplomacySettings`: AI messages, one allowance fo
 | `KnockedOutMayMessage` | `--knocked-out-messages` | Off | A knocked-out human may keep writing to the humans |
 | `RevealDirectMessages` | `--reveal-direct` | Off | The direct messages between humans are readable by everyone after the match |
 
-AI messages and the five allowances can change during a match, by the host seat only (`changeOptions`, see [multiplayer-v1.md](multiplayer-v1.md), Match Options and Commanders). The other two are fixed when the match starts. The new-game screen's Game Options sets AI messages and the five allowances before a match, the Match tab of Settings changes them during one, and the tab shows the other two read-only ([ux/settings.md](ux/settings.md)). `DiplomacyOptionChange.Apply` applies a change, and closes the agreements that the new allowances no longer allow.
+AI messages and the five allowances can change during a match, by the host seat only (`changeOptions`, see [multiplayer-v1.md](multiplayer-v1.md), Match Options and Commanders). The other two are fixed when the match starts. The new-game screen's Game Options sets AI messages and the five allowances before a match, the Match tab of Settings changes them during one, and the tab shows the other two read-only until the lobby (G6.1) lets the host set them ([ux/settings.md](ux/settings.md)). `DiplomacyOptionChange.Apply` applies a change, and closes the agreements that the new allowances no longer allow.
 
 No option turns every message off. `ConsultSettings.Messages` does that for one commander, and only tests set it. It stands for the reference's environment flag, which the port does not read.
 
@@ -169,7 +169,7 @@ Turning AI messages off keeps every stored message, stance and agreement untouch
 
 - `side_messages` holds the sent lines with their seen marks and the drafts that are not yet delivered.
 - `side_stances` and `side_agreements` hold the stances and the agreements, with the reason and the intent.
-- `relations_history` holds what each turn held of them for the charts: each AI side's stance toward each other side at the end of each turn (without the reason), each agreement's fixed facts, its state in each turn in which it changed, the keeper's decisions, the units the keeper destroyed by fire, air strike or missile while it was active (an attack, which Electron marks as a breach), and each AI side's posture with whether its lead activity ran. It is never sent to a client or put in a prompt.
+- `relations_history` holds what each turn held of them for the charts: each AI side's stance toward each other side at the end of each turn (without the reason), each agreement's fixed facts, its state in each turn in which it changed, the keeper's decisions, the units the keeper destroyed by fire, air strike or missile while it was active (an attack, which Electron marks as a breach), and each AI side's posture with whether its lead activity ran. It is never sent to a client or put in a prompt. The recorder (G3.8) extends this table instead of building another.
 - `commander_propaganda` holds the broadcasts.
 - `game_config` holds the eight options, under `ai_messages`, `side_agreement_options`, `knocked_out_messages` and `reveal_direct_messages`. It also holds the notes of the agreements that a limit left out of a commander's latest talk, under `side_agreement_limit_note_` and the seat.
 
