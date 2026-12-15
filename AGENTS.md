@@ -64,6 +64,8 @@ It needs no model key, no Godot program and no raw map sources. It does not run 
 
 A guardrail check keeps secrets out of every workflow that a pull request can start. The command `python -m tools.godot_download` downloads about 1 GiB and is meant for the release workflow, so a machine that already has Godot does not need it.
 
+`.github/workflows/release.yml` is not a pull request check. It builds the Windows download on a `v*` tag, or by hand, and keeps it as a workflow artifact for 14 days. It signs nothing and publishes nothing.
+
 A new test project or check must work on both systems: build paths with `Path.Combine`, match file name case exactly, and do not compare text that holds `\r\n`.
 
 ### .NET SDK Version
