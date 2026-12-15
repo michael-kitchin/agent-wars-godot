@@ -37,6 +37,12 @@ internal sealed partial class GameMenuHost : Node
     /// <summary>Called to close the program.</summary>
     private readonly Action _quit;
 
+    /// <summary>Called to open the new-game screen over the match.</summary>
+    private readonly Action _newGame;
+
+    /// <summary>Tells whether the new-game screen is open.</summary>
+    private readonly Func<bool> _newGameOpen;
+
     /// <summary>Puts the menu and its dialog into the chrome.</summary>
     /// <remarks>
     /// <para>Purpose: The menu and the dialog are children of the chrome, so they go when it goes.</para>
@@ -48,12 +54,15 @@ internal sealed partial class GameMenuHost : Node
     /// <param name="runs">Tells whether the match still runs, and has no result.</param>
     /// <param name="leave">Ends the match and shows the new-game screen.</param>
     /// <param name="quit">Closes the program.</param>
-    public GameMenuHost(MatchChrome chrome, Func<bool> runs, Action leave, Action quit)
+    /// <param name="newGame">Opens the new-game screen over the match, and tells whether it is open.</param>
+    public GameMenuHost(MatchChrome chrome, Func<bool> runs, Action leave, Action quit, (Action Open, Func<bool> IsOpen) newGame)
     {
         _runs = runs;
         _leave = leave;
         _quit = quit;
-        _menu = new GameMenu(chrome.Bar.MenuButton) { StateOf = () => new GameMenuState(false, chrome.Playing) };
+        _newGame = newGame.Open;
+        _newGameOpen = newGame.IsOpen;
+        _menu = new GameMenu(chrome.Bar.MenuButton) { StateOf = () => new GameMenuState(_newGameOpen()) };
         Name = "GameMenuHost";
         chrome.AddChild(_menu);
         chrome.AddChild(_confirm);
@@ -67,7 +76,10 @@ internal sealed partial class GameMenuHost : Node
         {
             switch (action)
             {
-                case GameMenuAction.NewGame or GameMenuAction.LeaveMatch:
+                case GameMenuAction.NewGame:
+                    _newGame();
+                    break;
+                case GameMenuAction.LeaveMatch:
                     Ask(LeaveHeading, LeaveCopy, "Leave match", _leave);
                     break;
                 case GameMenuAction.Quit:

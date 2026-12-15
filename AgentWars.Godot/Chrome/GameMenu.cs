@@ -86,7 +86,7 @@ internal sealed partial class GameMenu : PanelContainer
             return;
         }
 
-        Fill(GameMenuModel.Create(StateOf?.Invoke() ?? new GameMenuState(false, false)));
+        Fill(GameMenuModel.Create(StateOf?.Invoke() ?? new GameMenuState(false)));
         Visible = true;
         MoveToFront();
         Position = new Vector2(_anchor.GetGlobalRect().Position.X, TopBar.BarHeight);

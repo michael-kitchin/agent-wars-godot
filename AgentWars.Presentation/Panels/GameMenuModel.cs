@@ -13,10 +13,7 @@ namespace AgentWars.Presentation.Panels;
 public static class GameMenuModel
 {
     /// <summary>The tip of a New game entry that can be used.</summary>
-    public const string NewGameTip = "Leave this match and open the new-game screen.";
-
-    /// <summary>The tip of the New game entry while a turn resolves.</summary>
-    public const string NewGameBusyTip = "New game is available again once this turn or beat finishes resolving.";
+    public const string NewGameTip = "Set up a new game while this match goes on.";
 
     /// <summary>The tip of the New game entry while the new-game screen is open.</summary>
     public const string NewGameOpenTip = "The new-game screen is already open.";
@@ -41,8 +38,8 @@ public static class GameMenuModel
     public static ImmutableArray<GameMenuItem> Create(GameMenuState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        bool busy = state.NewGameScreenOpen || state.Resolving;
-        string newGameTip = state.NewGameScreenOpen ? NewGameOpenTip : state.Resolving ? NewGameBusyTip : NewGameTip;
+        bool busy = state.NewGameScreenOpen;
+        string newGameTip = state.NewGameScreenOpen ? NewGameOpenTip : NewGameTip;
         return
         [
             new(GameMenuAction.NewGame, "New game…", null, false, false, !busy, newGameTip),

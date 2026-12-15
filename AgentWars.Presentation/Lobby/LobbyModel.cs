@@ -111,6 +111,17 @@ public sealed record LobbyModel
         ? NoMapsText
         : $"Start the {(string.Equals(Map.Id, MapCatalog.GlobalId, StringComparison.Ordinal) ? "global" : "regional")} game when ready.";
 
+    /// <summary>The sentence that says what Start will do, for the screen's own place.</summary>
+    /// <remarks>
+    /// <para>Purpose: Over a running match the reference says "Start a new {global or regional} game when ready."</para>
+    /// <para>When to use: When drawing the header of the screen.</para>
+    /// <para>Expected outcome: <see cref="Caption"/> without a match, and the "new game" sentence over one. The no-maps sentence stays as it is.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="overMatch">Whether a match runs under the screen.</param>
+    /// <returns>The sentence.</returns>
+    public string CaptionFor(bool overMatch) => overMatch && Map is not null ? Caption.Replace("Start the ", "Start a new ", StringComparison.Ordinal) : Caption;
+
     /// <summary>The line that says how many sides there are.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's caption of the Sides section.</para>

@@ -116,3 +116,7 @@
 | Complete the plan | Agent (sonnet) | The new-game screen gets Back, Settings and a disabled Load game in its bar | The reference bar has them, and Load game waits for loading |
 | Complete the plan | Agent (sonnet) | The title screen shows only New game, Watch a recording, Settings and Quit | Continue, Host, Join and Load game have nothing behind them yet |
 | Complete the plan | Agent (sonnet) | T-key hold start and end go through MapInspection.HoldChanged | One place for the visual pass to hide city names with MapDetails.SetCityNamesShown |
+| Complete the plan | Agent (sonnet) | The new-game panel over a match covers the whole window and takes no pan or zoom | One catcher keeps clicks and keys off the match; Electron lets the map pan and zoom |
+| Complete the plan | Agent (sonnet) | Start over a running match asks Start a new game, and a finished match is replaced without a question | The reference's only start question is Start with no models, and our matches cannot be reopened |
+| Complete the plan | Agent (sonnet) | The game menu's New game works while a turn resolves | The match goes on under the panel, so nothing needs to wait |
+| Complete the plan | Agent (sonnet) | A failed or cancelled start leaves the loading screen with Back to the new-game screen | The old match is already freed, and the loading screen already shows the sentence |

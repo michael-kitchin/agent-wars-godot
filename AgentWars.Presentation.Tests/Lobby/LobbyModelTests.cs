@@ -27,6 +27,21 @@ public sealed class LobbyModelTests
         new("western_europe", "Western Europe", 3, [.. Enumerable.Range(1, 4).Select(number => new HomeSummary($"w{number}", $"Region {number}"))]),
     ];
 
+    /// <summary>Over a running match the header says Start a new game when ready.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference words the sentence so over a match, in newGame.ts.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The sentence changes only over a match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OverAMatchTheMessageSaysANewGame()
+    {
+        LobbyModel model = LobbyModel.Create(Maps);
+        Assert.Equal("Start a new global game when ready.", model.CaptionFor(true));
+        Assert.Equal("Start the global game when ready.", model.CaptionFor(false));
+    }
+
     /// <summary>A new screen has two sides with the first free homes, and the human first.</summary>
     /// <remarks>
     /// <para>Purpose: Start must be enabled at once.</para>

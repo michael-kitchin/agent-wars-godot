@@ -34,9 +34,10 @@ Each entry has its tip ([control-tooltips.md](control-tooltips.md)). New game…
 ### Mouse
 
 - A click on the button opens the menu, and a second click closes it. A press anywhere else closes it.
-- New game… and Leave match end the match and open the new-game screen, with its choices kept. While a match runs, each first asks "Leave this match?" with the sentence "The match ends and cannot be opened again in this version." and the buttons "Leave match" and "Cancel". A match that is over leaves without a question.
+- New game… opens the [new-game panel](new-game-dialog.md) over the running match, without a question. The match goes on. Starting a game from the panel asks.
+- Leave match ends the match and opens the new-game screen, with its choices kept. While a match runs it first asks "Leave this match?" with the sentence "The match ends and cannot be opened again in this version." and the buttons "Leave match" and "Cancel". A match that is over leaves without a question.
 - Quit closes the program. While a match runs it asks "Quit Agent Wars?" with the same sentence and the buttons "Quit" and "Cancel".
-- New game… is disabled while a turn resolves or plays back, and its tip then reads "New game is available again once this turn or beat finishes resolving."
+- New game… is disabled while the panel is open, and its tip then reads "The new-game screen is already open."
 - A disabled entry shows its tip and does nothing.
 
 ### Keyboard
@@ -52,7 +53,7 @@ Closed, the start state, and open. Choosing an entry closes the menu.
 
 - A disabled entry never runs an action.
 - The menu closes before an entry runs.
-- No match ends without the question while it runs.
+- No match ends without the question while it runs, by Leave match, by Quit or by Start over it.
 
 ## Strategic and Tactical Differences
 
@@ -72,8 +73,8 @@ Leave match leaves for this client only. The question's sentence will change wit
 ## Known Deviations
 
 - **Leave match is new.** The reference has no such entry, because its matches can be loaded again.
-- **New game… ends the match.** The reference opens the new-game screen over the match and keeps it going underneath. A match here cannot wait under the screen, so New game… does what Leave match does, and its tip says so.
-- **The questions are new.** The reference asks nothing at New game or Quit, because its matches can be loaded again. A match in this version cannot be opened again until the core's work on saving (G3.8) and the screens for loading (G4.3) exist.
+- **New game… works over the match as in the reference,** and its tip reads "Set up a new game while this match goes on."
+- **The questions are new.** The reference asks nothing at Start over a match, Leave or Quit, because its matches can be loaded again. A match in this version cannot be opened again until the core's work on saving (G3.8) and the screens for loading (G4.3) exist.
 - **Not built yet.** Save game, Load game, Playback, Charts, Offer tactical battles and How to play are disabled. Offer tactical battles shows unchecked, because no battle is offered.
 - **No menu on the new-game screen.** The reference's menu opens there too, with New game… disabled.
 

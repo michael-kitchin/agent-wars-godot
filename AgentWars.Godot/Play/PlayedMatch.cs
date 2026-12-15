@@ -55,6 +55,33 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>Raised when the player chooses to leave the match.</summary>
     public event Action? LeaveChosen;
 
+    /// <summary>Raised when New game is chosen in the game menu.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client opens the new-game screen over this match, which goes on.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised on the choice.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? NewGameRequested;
+
+    /// <summary>Tells whether the new-game screen is open over this match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The game menu disables New game while the screen is open.</para>
+    /// <para>When to use: Set by the client when the match is made.</para>
+    /// <para>Expected outcome: False until set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<bool> NewGameIsOpen { get; init; } = () => false;
+
+    /// <summary>Whether the match still runs and has no result.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaving, quitting and starting another match ask a question only while the match runs.</para>
+    /// <para>When to use: By the client and the game menu.</para>
+    /// <para>Expected outcome: False once the match has ended or its result shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsRunning => !_matchEnded && !_resultShown;
+
     /// <summary>The match's map on screen.</summary>
     private MatchMap? _map;
 
@@ -127,7 +154,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.ReadyChosen += OnReadyChosen;
         InterfaceRoot.AddChild(_chrome);
         _reports = new MatchReports(_chrome);
-        _chrome.AddChild(new GameMenuHost(_chrome, () => !_matchEnded && !_resultShown, () => LeaveChosen?.Invoke(), () => GetTree().Quit()));
+        _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => GetTree().Quit(), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen())));
         _chrome.Attach(_map.Input);
         _chrome.Builds.Attach(_map.ScreenOf, () => (_map.Rig.Pose.Distance, _map.Rig.OpeningDistance));
         _tips = new HexTips(() => _map.Input.PointerHex, () => new OrderAiming(_map.Input.Selection.Units, _map.Input.Aim, _chrome.StrikeTarget), () => (_chrome.PopupOpen, _chrome.Playing), () => _map.Input.LoneCoin);

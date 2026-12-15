@@ -43,7 +43,7 @@ Map gestures that change orders or the selection are ignored. Pan, zoom and righ
 When a turn knocks this seat out and the match goes on, a dialog titled "You're out" opens after that turn's playback. It says who knocked this seat out ("{OutBy} knocked you out on turn {N}.") or, when no side is credited, why, and then "You placed {ordinal} of {n}."
 
 - **Watch the rest** closes the dialog and observes every side, with the checkbox "Start the next turn when every commander is ready" ticked.
-- **Leave** ends the match and returns to the lobby. So do the game menu's New game… and Leave match, after a question while the match runs ([game-menu.md](game-menu.md)).
+- **Leave** ends the match and returns to the lobby. So does the game menu's Leave match, after a question while the match runs ([game-menu.md](game-menu.md)). The game menu's New game… opens the lobby's panel over the match without leaving it: the match stays in its mode and goes on, and the panel's Start asks before it replaces the match ([new-game-dialog.md](new-game-dialog.md)).
 
 The map, bar and console take no input while the dialog is open. A seat that is out loses its knowledge of the map, so when no other human still plays the client starts to observe as the dialog opens, and the map behind it shows every side. A match that ends in the same turn shows only the match-over dialog.
 
@@ -76,6 +76,8 @@ A dialog with the reference's heading and New game. The heading is "You placed {
 | Lobby | Loading, then Strategic planning or Observe | Start, when the first view arrives |
 | Lobby | Loading, then Replay of a recording | A recording is chosen, when its first turn is read |
 | Loading | Lobby | Cancel, or Back after an error |
+| Any match mode | The same mode, with the new-game panel over it | New game… in the game menu. The close button and Escape close the panel |
+| Any match mode, with the panel open | Loading, then a new match | Start, after the question while the match runs |
 | Strategic planning | Waiting | Ready |
 | Waiting | Strategic planning | Un-ready |
 | Waiting | Resolving | Every commander is ready |

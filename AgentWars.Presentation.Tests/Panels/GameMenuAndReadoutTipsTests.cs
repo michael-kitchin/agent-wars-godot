@@ -60,7 +60,7 @@ public sealed class GameMenuAndReadoutTipsTests
     [Fact]
     public void TheMenuListsTheEntriesInTheReferenceOrder()
     {
-        ImmutableArray<GameMenuItem> items = GameMenuModel.Create(new GameMenuState(false, false));
+        ImmutableArray<GameMenuItem> items = GameMenuModel.Create(new GameMenuState(false));
         Assert.Equal(["New game…", "Save game…", "Load game…", string.Empty, "Playback…", "Charts…", string.Empty, "Offer tactical battles", "How to play", string.Empty, "Leave match", "Quit"], items.Select(item => item.Label));
         Assert.Equal(["P", "C"], items.Where(item => item.Key is not null).Select(item => item.Key!));
         Assert.Equal([GameMenuAction.Playback, GameMenuAction.Charts, GameMenuAction.OfferBattles], items.Where(item => item.IsCheckbox).Select(item => item.Action));
@@ -76,27 +76,27 @@ public sealed class GameMenuAndReadoutTipsTests
     [Fact]
     public void OnlyWhatIsBuiltCanBeUsed()
     {
-        ImmutableArray<GameMenuItem> items = GameMenuModel.Create(new GameMenuState(false, false));
+        ImmutableArray<GameMenuItem> items = GameMenuModel.Create(new GameMenuState(false));
         Assert.Equal([GameMenuAction.NewGame, GameMenuAction.LeaveMatch, GameMenuAction.Quit], items.Where(item => item.IsEnabled).Select(item => item.Action));
         Assert.Equal("Save game is not available in this version.", items.First(item => item.Action == GameMenuAction.SaveGame).Tip);
         Assert.Equal("Playback is not available in this version.", items.First(item => item.Action == GameMenuAction.Playback).Tip);
         Assert.Equal("Offer tactical battles is not available in this version.", items.First(item => item.Action == GameMenuAction.OfferBattles).Tip);
     }
 
-    /// <summary>New game is disabled with the reference tips while a turn resolves and while the new-game screen is open.</summary>
+    /// <summary>New game works while a turn resolves, and is disabled while the new-game screen is open.</summary>
     /// <remarks>
     /// <para>Purpose: Leave match follows the screen, and Quit always works.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The two states disable New game with their tips.</para>
+    /// <para>Expected outcome: Only the open screen disables New game.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void NewGameWaitsWhileATurnResolvesOrTheScreenIsOpen()
+    public void NewGameWaitsWhileTheScreenIsOpen()
     {
-        GameMenuItem busy = GameMenuModel.Create(new GameMenuState(false, true)).First(item => item.Action == GameMenuAction.NewGame);
-        Assert.False(busy.IsEnabled);
-        Assert.Equal("New game is available again once this turn or beat finishes resolving.", busy.Tip);
-        ImmutableArray<GameMenuItem> open = GameMenuModel.Create(new GameMenuState(true, false));
+        GameMenuItem free = GameMenuModel.Create(new GameMenuState(false)).First(item => item.Action == GameMenuAction.NewGame);
+        Assert.True(free.IsEnabled);
+        Assert.Equal("Set up a new game while this match goes on.", free.Tip);
+        ImmutableArray<GameMenuItem> open = GameMenuModel.Create(new GameMenuState(true));
         Assert.False(open.First(item => item.Action == GameMenuAction.NewGame).IsEnabled);
         Assert.Equal("The new-game screen is already open.", open.First(item => item.Action == GameMenuAction.NewGame).Tip);
         Assert.False(open.First(item => item.Action == GameMenuAction.LeaveMatch).IsEnabled);

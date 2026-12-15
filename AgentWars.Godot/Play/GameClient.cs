@@ -44,6 +44,18 @@ public sealed partial class GameClient : Node
     /// <summary>The screen the client opens on.</summary>
     private TitleScreen _title = null!;
 
+    /// <summary>The question asked before a new match replaces a running one.</summary>
+    private readonly ConfirmDialog _startConfirm = new();
+
+    /// <summary>The choices waiting for the answer to the question.</summary>
+    private LobbyModel? _pendingStart;
+
+    /// <summary>The heading of the question.</summary>
+    private const string StartOverHeading = "Start a new game?";
+
+    /// <summary>The sentence of the question.</summary>
+    private const string StartOverCopy = "The match that is running ends and cannot be opened again in this version.";
+
     /// <summary>The Settings dialog that works without a match.</summary>
     private SettingsDialog _settingsDialog = null!;
 
@@ -144,6 +156,7 @@ public sealed partial class GameClient : Node
         _title = new TitleScreen { Name = "Title" };
         _title.Chosen += ChooseTitle;
         _lobby.BackRequested += ShowTitle;
+        _lobby.CloseRequested += CloseNewGameOverMatch;
         _lobby.SettingsRequested += () => _settingsDialog.Toggle();
         bool titleFirst = _options.Match is null && _options.Recording is null && !_options.NewGameScreenRequested;
         _lobby.Visible = !titleFirst;
@@ -154,6 +167,16 @@ public sealed partial class GameClient : Node
         _settingsDialog = new SettingsDialog { Name = "Settings", Preferences = _settings };
         _settingsDialog.ReliefChosen += relief => _settings.Save(relief);
         root.AddChild(_settingsDialog);
+        root.AddChild(_startConfirm);
+        _startConfirm.Confirmed += () =>
+        {
+            LobbyModel? chosen = _pendingStart;
+            _pendingStart = null;
+            if (chosen is not null)
+            {
+                BeginStart(chosen);
+            }
+        };
         _settingsDialog.Show(_settings.Relief);
         layer.AddChild(root);
         AddChild(layer);
@@ -303,11 +326,44 @@ public sealed partial class GameClient : Node
     /// <param name="model">The chosen map, sides and homes.</param>
     private void Start(LobbyModel model)
     {
-        if (_start.IsRunning || model.Map is not MapSummary summary)
+        if (_start.IsRunning || model.Map is null)
         {
             return;
         }
 
+        if (_match is { IsRunning: true })
+        {
+            _pendingStart = model;
+            _startConfirm.Ask(StartOverHeading, StartOverCopy, "Start new game");
+            _lobbyRoot.MoveChild(_startConfirm, -1);
+            return;
+        }
+
+        BeginStart(model);
+    }
+
+    /// <summary>Stops the old match, if any, and starts loading the chosen one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Two matches' maps are never held together, and the global map alone takes about 1.9 GB.</para>
+    /// <para>When to use: When Start is pressed and the question, if there was one, is answered.</para>
+    /// <para>Expected outcome: The old match is freed, then the loading screen shows and the new match loads.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The choices.</param>
+    private void BeginStart(LobbyModel model)
+    {
+        if (model.Map is not MapSummary summary)
+        {
+            return;
+        }
+
+        if (_match is not null)
+        {
+            _match.Free();
+            _match = null;
+        }
+
+        _lobby.SetOverMatch(false);
         _chosen = model;
         _lobby.Visible = false;
         _loading.Visible = true;
@@ -329,13 +385,6 @@ public sealed partial class GameClient : Node
     private RecordingSetup RecordingSetupNow() =>
         new(_packs, _options with { Relief = _options.ReliefGiven ? _options.Relief : ClientSettings.NameOf(_settings.Relief) }, _maps);
 
-    /// <summary>Shows the new-game screen again after a recording.</summary>
-    /// <remarks>
-    /// <para>Purpose: Close recording, P and Escape return with the choices kept.</para>
-    /// <para>When to use: When the recording host raises <c>Closed</c>.</para>
-    /// <para>Expected outcome: The new-game screen shows the model of the last start.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
     /// <summary>Does what a title button says.</summary>
     /// <remarks>
     /// <para>Purpose: Leads from the title screen to the new-game screen, the recording dialog, Settings or the exit.</para>
@@ -364,6 +413,43 @@ public sealed partial class GameClient : Node
         }
     }
 
+    /// <summary>Opens the new-game screen over the running match.</summary>
+    /// <remarks>
+    /// <para>Purpose: New game in the game menu sets up a game while this match goes on.</para>
+    /// <para>When to use: When the match raises its new-game request.</para>
+    /// <para>Expected outcome: The panel shows at the corner, expanded, above the match, with its choices kept.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void OpenNewGameOverMatch()
+    {
+        if (_match is null)
+        {
+            return;
+        }
+
+        _lobby.SetOverMatch(true);
+        if (_chosen is not null)
+        {
+            _lobby.Use(_chosen);
+        }
+
+        _lobby.Visible = true;
+        _lobbyRoot.MoveChild(_lobby, -1);
+    }
+
+    /// <summary>Closes the new-game screen and returns to the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The close button and Escape of the screen over a match.</para>
+    /// <para>When to use: When the screen raises its close request.</para>
+    /// <para>Expected outcome: The screen hides and its choices stay.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void CloseNewGameOverMatch()
+    {
+        _lobby.Visible = false;
+        _lobby.SetOverMatch(false);
+    }
+
     /// <summary>Shows the title screen again.</summary>
     /// <remarks>
     /// <para>Purpose: The new-game screen's Back.</para>
@@ -377,6 +463,13 @@ public sealed partial class GameClient : Node
         _title.Visible = true;
     }
 
+    /// <summary>Shows the new-game screen again after a recording.</summary>
+    /// <remarks>
+    /// <para>Purpose: Close recording, P and Escape return with the choices kept.</para>
+    /// <para>When to use: When the recording host raises <c>Closed</c>.</para>
+    /// <para>Expected outcome: The new-game screen shows the model of the last start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void ReturnToLobbyScreen()
     {
         _lobby.Visible = true;
@@ -440,8 +533,10 @@ public sealed partial class GameClient : Node
             InterfaceRoot = _lobbyRoot,
             Look = _options.Look is string look ? HexCell.TryParse(look) : null,
             Tips = _tips,
+            NewGameIsOpen = () => _lobby.Visible && _lobby.OverMatch,
         };
         played.LeaveChosen += ReturnToLobby;
+        played.NewGameRequested += OpenNewGameOverMatch;
         _match = played;
         AddChild(played);
         if (_options.Measure is string file)
@@ -464,6 +559,7 @@ public sealed partial class GameClient : Node
     {
         _match?.QueueFree();
         _match = null;
+        _lobby.SetOverMatch(false);
         _lobby.Visible = true;
         if (_chosen is not null)
         {

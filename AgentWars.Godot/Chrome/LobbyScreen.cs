@@ -27,10 +27,12 @@ internal sealed partial class LobbyScreen : Control
     private readonly VBoxContainer _content = new();
 
     /// <summary>The width of the panel, as the reference's 432 px.</summary>
-    private const float PanelWidth = 432f;
-
     /// <summary>The panel.</summary>
-    private PanelContainer _panel = null!;
+    private LobbyFrame _panel = null!;
+
+    private ColorRect _backdrop = null!;
+
+    private PanelContainer _bar = null!;
 
     /// <summary>Whether the panel is folded to its header, which then holds Start in place of the sentence.</summary>
     private bool _collapsed;
@@ -82,6 +84,59 @@ internal sealed partial class LobbyScreen : Control
     /// </remarks>
     public event Action? BackRequested;
 
+    /// <summary>Raised when the close button or Escape closes the screen over a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Returns the player to the running match.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised only while <see cref="OverMatch"/> is true.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? CloseRequested;
+
+    /// <summary>Whether the screen floats over a running match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Over a match the screen has no bar of its own and a clear ground, so the map stays visible, and it has a close button.</para>
+    /// <para>When to use: Read by the client, set through <see cref="SetOverMatch"/>.</para>
+    /// <para>Expected outcome: False on the title route.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool OverMatch { get; private set; }
+
+    /// <summary>Switches between the full screen and the panel over a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference opens the same panel over the match that goes on underneath.</para>
+    /// <para>When to use: When the screen opens or closes over a match, and when it leaves the match behind.</para>
+    /// <para>Expected outcome: The ground is clear and the bar is hidden over a match, the panel is at its corner and expanded, and the header has its close button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="over">Whether a match runs underneath.</param>
+    public void SetOverMatch(bool over)
+    {
+        OverMatch = over;
+        _backdrop.Color = over ? new Color(0f, 0f, 0f, 0f) : ChromeTheme.ToColor(ChromeColors.Bar);
+        _bar.Visible = !over;
+        _collapsed = false;
+        _panel.PlaceAtCorner();
+        Render();
+    }
+
+    /// <summary>Closes the screen on Escape when it floats over a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Escape returns to the match, and does nothing without one.</para>
+    /// <para>When to use: Called by the engine for keys.</para>
+    /// <para>Expected outcome: <see cref="CloseRequested"/> is raised once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="event">The input event.</param>
+    public override void _Input(InputEvent @event)
+    {
+        if (OverMatch && Visible && @event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+        {
+            CloseRequested?.Invoke();
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
     /// <summary>Raised when Settings is pressed.</summary>
     /// <remarks>
     /// <para>Purpose: Opens Settings without a match.</para>
@@ -101,10 +156,10 @@ internal sealed partial class LobbyScreen : Control
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var backdrop = new ColorRect { Color = ChromeTheme.ToColor(ChromeColors.Bar) };
-        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(backdrop);
-        var bar = new PanelContainer { CustomMinimumSize = new Vector2(0f, TopBar.BarHeight) };
+        _backdrop = new ColorRect { Color = ChromeTheme.ToColor(ChromeColors.Bar) };
+        _backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(_backdrop);
+        PanelContainer bar = _bar = new PanelContainer { CustomMinimumSize = new Vector2(0f, TopBar.BarHeight) };
         bar.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
         var barBox = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1, ContentMarginLeft = 16f };
         bar.AddThemeStyleboxOverride("panel", barBox);
@@ -133,11 +188,10 @@ internal sealed partial class LobbyScreen : Control
         row.AddChild(new Control { CustomMinimumSize = new Vector2(4f, 0f) });
         bar.AddChild(row);
         AddChild(bar);
-        _panel = new PanelContainer { CustomMinimumSize = new Vector2(PanelWidth, 0f), Position = new Vector2(12f, TopBar.BarHeight + 12f) };
-        _panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1, CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6, CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6 });
-        AddChild(_panel);
         _content.AddThemeConstantOverride("separation", 0);
-        _panel.AddChild(_content);
+        _panel = new LobbyFrame(_content) { AreaTop = TopBar.BarHeight };
+        _panel.PlaceAtCorner();
+        AddChild(_panel);
         Render();
     }
 
@@ -157,12 +211,11 @@ internal sealed partial class LobbyScreen : Control
         }
 
         float others = _content.GetChildren().OfType<Control>().Where(child => child != _scroll).Sum(child => child.GetCombinedMinimumSize().Y);
-        float room = Size.Y - _panel.Position.Y - 12f - others - 2f;
+        float room = Size.Y - TopBar.BarHeight - (2f * LobbyPanelPlace.Inset) - others - 2f;
         float wanted = Math.Max(Math.Min(_scrolled.GetCombinedMinimumSize().Y, room), 40f);
         if (!Mathf.IsEqualApprox(_scroll.CustomMinimumSize.Y, wanted))
         {
             _scroll.CustomMinimumSize = new Vector2(0f, wanted);
-            _panel.ResetSize();
         }
     }
 
@@ -259,11 +312,12 @@ internal sealed partial class LobbyScreen : Control
             foldedStart.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         }
 
-        _content.AddChild(Header(_model is null ? "Looking for maps." : _model.Map is null ? LobbyModel.NoMapsText : _model.Caption, _model?.Map is not null, _collapsed, () =>
+        _content.AddChild(Header(_model is null ? "Looking for maps." : _model.Map is null ? LobbyModel.NoMapsText : _model.CaptionFor(OverMatch), _model?.Map is not null, _collapsed, () =>
         {
             _collapsed = !_collapsed;
+            _panel.StartSlide();
             Render();
-        }, foldedStart));
+        }, foldedStart, OverMatch ? () => CloseRequested?.Invoke() : null));
         if (_model?.Map is null || _collapsed)
         {
             return;

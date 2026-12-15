@@ -57,7 +57,8 @@ internal static class LobbyParts
     /// <param name="collapsed">Whether the panel is folded.</param>
     /// <param name="toggle">What the chevron does.</param>
     /// <param name="start">The Start button that shows instead of the sentence while folded, or null.</param>
-    internal static VBoxContainer Header(string text, bool foldable, bool collapsed, Action toggle, Button? start)
+    /// <param name="close">What the close button does, or null for no close button.</param>
+    internal static VBoxContainer Header(string text, bool foldable, bool collapsed, Action toggle, Button? start, Action? close = null)
     {
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 0);
@@ -102,6 +103,14 @@ internal static class LobbyParts
             margin.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             margin.AddChild(label);
             bar.AddChild(margin);
+        }
+
+        if (close is not null)
+        {
+            var cross = new Button { Icon = ChromeIcons.Cross, Flat = true, FocusMode = Control.FocusModeEnum.None, Name = "CloseButton", CustomMinimumSize = new Vector2(34f, 0f) };
+            cross.SetTip("Return to the match.");
+            cross.Pressed += close;
+            bar.AddChild(cross);
         }
 
         box.AddChild(bar);

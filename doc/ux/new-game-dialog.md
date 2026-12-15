@@ -10,13 +10,16 @@ Let the player choose a map, the sides and their homes, and start a match that t
 
 The client opens on it when started without launch options for the map proof, a match or a recording. It returns after Leave, New game and a cancelled or failed load, and when a recording is left.
 
+The game menu's New game… opens the same panel over a running match, which goes on underneath ([game-menu.md](game-menu.md)).
+
 The window opens centered at three quarters of the desktop's work area, and is never smaller than 800 by 600, as in the reference.
 
 ## Information Displayed
 
 The setup panel floats over a preview of the chosen map, 12 px in from the map's top-left corner and 432 px wide, and is as high as its content up to the map's height minus 24 px. The bar above it is the new-game bar ([top-bar.md](top-bar.md)), with the button "Watch a recording…" at its right end. From top to bottom the panel holds:
 
-- **Header,** 50 px high: a chevron that hides and shows the choices, and the message "Start the global game when ready." or "Start the regional game when ready." While the choices are hidden, the start button takes the message's place.
+- **Header,** 50 px high: a chevron that hides and shows the choices, and the message "Start the global game when ready." or "Start the regional game when ready." Over a running match the message reads "Start a new global game when ready." and a close button ends the header. While the choices are hidden, the start button takes the message's place. The choices hide and show with a 150 ms slide of the panel's height, from its top edge, with the reference's ease-out curve.
+- **Grip,** 14 px, on the panel's top right corner, drawn as two diagonal lines. Dragging it moves the panel, which stays 12 px inside the map under the bar. The panel is back at its corner each time the screen opens.
 - **Map.** Two tabs, Global and Regional. Regional has one row, Region, with a dropdown and a square randomize button. Only maps whose map packs and elevation packs are installed are offered. An exported client carries two maps by default. With no map installed, one sentence says so.
 - **Sides.** A caption, "{n} of {max} sides in play", or "{n} of {max} sides, all AI" while observing. Then the checkbox "Observe only: an AI commander plays every side", with which the match waits for the observer. Then one row for each side, from two up to the map's maximum: six on the global map, three to six on a regional map. A map with fewer sides drops the last rows.
 - **A side's row** has its numbered seat flag, its name, its home and a randomize button. Every row except the human's also has a remove button and a commander button. The names are "You", "Opponent 1", "Opponent 2" and so on, or "Side 1", "Side 2" and so on while observing. Remove is disabled while two sides are left.
@@ -28,6 +31,8 @@ The setup panel floats over a preview of the chosen map, 12 px in from the map's
 ## Inputs and Responses
 
 - Choosing a map reloads the rows. Choices that still fit are kept.
+- **Over a match,** the screen has no bar of its own, because the match's top bar stays, and its ground is clear, so the map shows around the panel. The close button and Escape return to the match, and the choices stay for the next time. Without a match there is no close button, and Escape does nothing. The match goes on underneath: turns resolve and its views arrive. Clicks, wheel and keys on the panel do not reach the match, and neither does anything else on the screen.
+- Start over a running match asks "Start a new game?" with "The match that is running ends and cannot be opened again in this version." and the buttons "Start new game" and "Cancel". Start then stops the old match and frees its map before the new one loads, so two matches' maps are never held together. A match that has ended, or whose result shows, is replaced without the question. When the new start fails or is cancelled, the old match is already gone, and the loading screen's Back returns to this screen.
 - Randomize uses a cryptographic random number, because no match and so no match seed exists yet.
 - Start asks `LocalMatch` to start the match with the chosen seats and a fresh seed, and shows the loading screen. See [modes-and-transitions.md](modes-and-transitions.md).
 - Enter and Escape do nothing on the screen itself. A focused control still answers its own keys.
@@ -63,6 +68,9 @@ The lobby for several humans, with invitations, ports, seats for other players a
 ## Known Deviations
 
 ### The User's Decisions
+
+- **Start over a match asks, which the reference does not.** Its matches can be loaded again, and ours cannot until saving and loading exist (G3.8 and G4.3). The reference's question, Start with no models, comes with the commanders' models.
+- **The map behind the panel takes no pan or zoom,** because the screen covers the whole window to keep its clicks off the match. The reference lets the map pan and zoom under an open panel.
 
 - The numbered seat flags, and up to six sides.
 - Enter does not start a match, as in the reference.
