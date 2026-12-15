@@ -77,6 +77,32 @@ public sealed record MapDetailLevel(double Zoom, bool IsDetail)
         }
     }
 
+    /// <summary>Whether the city names show, given whether the player has hidden them.</summary>
+    /// <remarks>
+    /// <para>Purpose: While the key T is held, city names give way to the hex codes, and they come back when it is released. Only the names hide: the yellow disks follow <see cref="ShowsCities"/> alone.</para>
+    /// <para>When to use: By the name layer, each time it works out its names.</para>
+    /// <para>Expected outcome: True only in the detail view and while the names are not hidden.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cityNamesShown">False while the city names are hidden.</param>
+    public bool ShowsCityNames(bool cityNamesShown) => ShowsCities && cityNamesShown;
+
+    /// <summary>Whether a kind of ground line shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the layer that draws ribbons one answer for each kind: the coastline always, national borders from <see cref="ShowsNationalBorders"/>, state borders from <see cref="ShowsStateBorders"/>, and roads and railways from <see cref="ShowsRoadsAndRailways"/>. Disputed borders follow their own kind.</para>
+    /// <para>When to use: By the line layer, each time the level changes.</para>
+    /// <para>Expected outcome: A flag.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The kind of line.</param>
+    public bool ShowsKind(GroundLineKind kind) => kind switch
+    {
+        GroundLineKind.Coastline => true,
+        GroundLineKind.NationalBorder or GroundLineKind.DisputedNationalBorder => ShowsNationalBorders,
+        GroundLineKind.StateBorder or GroundLineKind.DisputedStateBorder => ShowsStateBorders,
+        _ => ShowsRoadsAndRailways,
+    };
+
     /// <summary>Makes the level for a camera distance.</summary>
     /// <remarks>
     /// <para>Purpose: Joins <see cref="MapZoom.Of"/> with the detail view's answer.</para>

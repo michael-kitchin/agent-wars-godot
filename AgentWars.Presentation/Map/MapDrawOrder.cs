@@ -63,6 +63,25 @@ public static class MapDrawOrder
     /// <summary>The sprites and rings of a playback.</summary>
     public const int Playback = 7;
 
+    /// <summary>Gives the priority of a kind of ground line.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the line layer set each kind's material to the number of this table, so that no layer holds a second copy of it.</para>
+    /// <para>When to use: When a line material is made.</para>
+    /// <para>Expected outcome: The constant of the kind, from <see cref="StateBorders"/> to <see cref="Railways"/>.</para>
+    /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for the coastline, which the terrain's shader draws itself and which has no number.</para>
+    /// </remarks>
+    /// <param name="kind">The kind of line.</param>
+    public static int Of(GroundLineKind kind) => kind switch
+    {
+        GroundLineKind.StateBorder => StateBorders,
+        GroundLineKind.DisputedStateBorder => DisputedStateBorders,
+        GroundLineKind.NationalBorder => NationalBorders,
+        GroundLineKind.DisputedNationalBorder => DisputedNationalBorders,
+        GroundLineKind.Road => Roads,
+        GroundLineKind.Railway => Railways,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The coastline has no draw order number."),
+    };
+
     /// <summary>Gives every priority from the lowest to the highest.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test check that the order rises strictly.</para>

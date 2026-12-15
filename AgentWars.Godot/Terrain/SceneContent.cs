@@ -30,7 +30,17 @@ internal sealed record SceneContent(
     ImmutableArray<HexCell> KeepFree,
     Func<HexCell, string> Describe,
     int StrategicResolution,
-    bool Battle);
+    bool Battle)
+{
+    /// <summary>What the lines and names of a strategic map are read from, or null for a battle and the proof.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets <see cref="MapDetails"/> start reading on a worker without the caller knowing the pack folder.</para>
+    /// <para>When to use: Read by <see cref="MapDetails"/>.</para>
+    /// <para>Expected outcome: Null when the scene draws no lines or names of its own.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapDetailSource? Details { get; init; }
+}
 
 /// <summary>The made-up coins and route that only the map proof draws.</summary>
 /// <remarks>

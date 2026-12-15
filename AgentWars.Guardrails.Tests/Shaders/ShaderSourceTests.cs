@@ -80,4 +80,22 @@ public sealed partial class ShaderSourceTests
         Assert.Contains("hex_mark_cover", sharedFunctions);
         Assert.Empty(Functions(terrain).Intersect(sharedFunctions, StringComparer.Ordinal));
     }
+
+    /// <summary>The line shader includes the shared marks and lets them cover its alpha.</summary>
+    /// <remarks>
+    /// <para>Purpose: Roads, borders and railways must lie under the hex marks, which the terrain's shader paints itself. The line shader gets there by asking the shared file how much of its pixel the marks cover, and a change that drops either part would put lines over the marks without any other test noticing.</para>
+    /// <para>When to use: Runs with the guardrail tests.</para>
+    /// <para>Expected outcome: The include line is there, the shader defines none of the shared functions, and it multiplies <c>ALPHA</c> by one minus <c>hex_mark_cover</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheLineShaderIncludesTheSharedMarksAndFadesWhereTheyCover()
+    {
+        string line = Read("ground_line.gdshader");
+        IReadOnlyList<string> sharedFunctions = Functions(Read("hex_marks.gdshaderinc"));
+
+        Assert.Contains(IncludeLine, line, StringComparison.Ordinal);
+        Assert.Empty(Functions(line).Intersect(sharedFunctions, StringComparer.Ordinal));
+        Assert.Matches(@"ALPHA\s*=\s*[^;]*\*\s*\(\s*1\.0\s*-\s*hex_mark_cover\(", line);
+    }
 }

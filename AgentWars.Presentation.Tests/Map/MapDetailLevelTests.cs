@@ -56,6 +56,42 @@ public sealed class MapDetailLevelTests
             new MapDetailLevel(3.0, true).BorderGroups);
     }
 
+    /// <summary>Each kind of line follows the flag of its group.</summary>
+    /// <remarks>
+    /// <para>Purpose: The coastline is always on, national borders follow the country zoom, and the rest follow the detail view.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The set of shown kinds at a far, a middle and a detail level.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EachKindFollowsItsGroup()
+    {
+        static GroundLineKind[] Shown(MapDetailLevel level) => [.. Enum.GetValues<GroundLineKind>().Where(level.ShowsKind)];
+
+        Assert.Equal([GroundLineKind.Coastline], Shown(new MapDetailLevel(3.0, false)));
+        Assert.Equal([GroundLineKind.Coastline, GroundLineKind.NationalBorder, GroundLineKind.DisputedNationalBorder], Shown(new MapDetailLevel(5.0, false)));
+        Assert.Equal([.. Enum.GetValues<GroundLineKind>()], Shown(new MapDetailLevel(3.0, true)));
+    }
+
+    /// <summary>Hiding the city names leaves the disks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holding T hides only the city names, so the hex codes can show. The yellow disks, which follow the cities flag, stay.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Names need the detail view and the names switched on, and the disks need only the detail view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void HidingCityNamesLeavesTheDisks()
+    {
+        var detail = new MapDetailLevel(3.0, true);
+        var far = new MapDetailLevel(3.0, false);
+
+        Assert.True(detail.ShowsCityNames(true));
+        Assert.False(detail.ShowsCityNames(false));
+        Assert.True(detail.ShowsCities);
+        Assert.False(far.ShowsCityNames(true));
+    }
+
     /// <summary>Each limit holds just inside and just outside it.</summary>
     /// <remarks>
     /// <para>Purpose: National borders start at zoom 4, which is a distance of about 141 on the global map, and the detail view alone adds the other kinds.</para>

@@ -77,11 +77,11 @@ internal static class MapLoader
             if (proof)
             {
                 var board = SampleBoard.Create(map);
-                content = new SceneContent(ground, images, selected => board.Looks(surface.Cells, selected), new ProofContent(board.Coins, board.SideColors, board.Route), forests, [.. board.Coins.Select(coin => coin.Cell)], cell => CellDescription.Describe(map, surface, cell), resolution, false);
+                content = new SceneContent(ground, images, selected => board.Looks(surface.Cells, selected), new ProofContent(board.Coins, board.SideColors, board.Route), forests, [.. board.Coins.Select(coin => coin.Cell)], cell => CellDescription.Describe(map, surface, cell), resolution, false) { Details = new MapDetailSource(packFolder, map) };
             }
             else
             {
-                content = new SceneContent(ground, images, selected => UnknownLooks(surface.Cells, selected), null, forests, forests, cell => CellDescription.Describe(map, surface, cell), resolution, false);
+                content = new SceneContent(ground, images, selected => UnknownLooks(surface.Cells, selected), null, forests, forests, cell => CellDescription.Describe(map, surface, cell), resolution, false) { Details = new MapDetailSource(packFolder, map) };
             }
 
             return new LoadedMap(map, pack, content);

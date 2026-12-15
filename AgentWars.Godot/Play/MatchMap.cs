@@ -52,6 +52,15 @@ internal sealed partial class MatchMap : Node3D
     /// <summary>Follows the camera and says what the map shows at its distance.</summary>
     private DetailTracker _detail = null!;
 
+    /// <summary>The borders, roads, railways and names that lie over the ground.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one thing that the match map knows of them. It reads its packs on a worker and shows what the zoom allows.</para>
+    /// <para>When to use: After <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The match's one set of details.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private MapDetails _details = null!;
+
     /// <summary>What the map shows at the camera's distance.</summary>
     /// <remarks>
     /// <para>Purpose: The layers of lines, marks and names read it.</para>
@@ -123,6 +132,7 @@ internal sealed partial class MatchMap : Node3D
         _infra = new InfraLayer(_scene.Terrain);
         _scene.AddLayer(_infra);
         _detail = new DetailTracker(_scene.Ground.Surface.Frame, _scene.Cells);
+        _details = MapDetails.AddTo(this, _scene, content.Details);
         _orders = new OrderLayer(_scene.Terrain);
         _scene.AddLayer(_orders);
         _playback = new PlaybackLayer(_scene.Terrain);
@@ -178,6 +188,7 @@ internal sealed partial class MatchMap : Node3D
         _detail.Update(_rig.Pose, _rig.Aspect);
         _scene.Terrain.SetRippleStrength(_detail.RippleStrength);
         _infra.SetClose(_detail.Level.IsDetail);
+        _details.Update(_detail.Level, _rig.Pose, _rig.Aspect);
     }
 
     /// <summary>Draws a board.</summary>

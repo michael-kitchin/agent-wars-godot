@@ -1,0 +1,217 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Logging;
+using AgentWars.Presentation.Lines;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Surface;
+using Godot;
+
+namespace AgentWars.Godot.Terrain;
+
+/// <summary>The lines and names that lie over a strategic map's ground.</summary>
+/// <remarks>
+/// <para>Purpose: The one thing that <c>MatchMap</c> knows of borders, roads, railways and names. It starts reading their packs on a worker when the map is built, so a match never waits for them, and it shows and hides each kind by what the zoom shows. Until the first view of everything is drawn it stays in the group <see cref="MapMeasurement.LoadingGroup"/>, so that a picture or a measurement does not start before it.</para>
+/// <para>When to use: <see cref="AddTo"/> once when the map is built, then <see cref="Update"/> each frame.</para>
+/// <para>Expected outcome: Lines that appear when the load is done. A failed or cancelled load logs the error, leaves the group and shows nothing.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed partial class MapDetails : Node
+{
+    /// <summary>The map's scene, which holds the terrain and the ground.</summary>
+    /// <remarks>
+    /// <para>Purpose: The layers hang on the terrain and read the ground.</para>
+    /// <para>When to use: By <see cref="Update"/>.</para>
+    /// <para>Expected outcome: The scene given at the start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly MapScene _scene;
+
+    /// <summary>Stops the worker when the match is left.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match that is left while the packs are still read must not keep a worker busy.</para>
+    /// <para>When to use: By <see cref="_ExitTree"/>.</para>
+    /// <para>Expected outcome: Cancelled when the node leaves the tree.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly CancellationTokenSource _cancel = new();
+
+    /// <summary>The worker's task, or null when there is nothing to read.</summary>
+    /// <remarks>
+    /// <para>Purpose: Polled each frame until it is done.</para>
+    /// <para>When to use: By <see cref="Update"/>.</para>
+    /// <para>Expected outcome: Null for a scene with no <see cref="MapDetailSource"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private Task<GroundLineSet>? _load;
+
+    /// <summary>The layer of lines, once the worker is done.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws the lines.</para>
+    /// <para>When to use: By <see cref="Update"/>.</para>
+    /// <para>Expected outcome: Null until the load succeeded.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private GroundLineLayer? _lines;
+
+    /// <summary>Whether the lines and names are switched on.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="SetShown"/> sets it.</para>
+    /// <para>When to use: By <see cref="SetShown"/>.</para>
+    /// <para>Expected outcome: True at the start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool _shown = true;
+
+    /// <summary>Whether the city names are switched on.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="SetCityNamesShown"/> sets it. Nothing reads it until the names are drawn.</para>
+    /// <para>When to use: By <see cref="SetCityNamesShown"/>.</para>
+    /// <para>Expected outcome: True at the start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool _cityNamesShown = true;
+
+    /// <summary>Makes the node and starts the worker.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reading starts at once, off the main thread.</para>
+    /// <para>When to use: By <see cref="AddTo"/>.</para>
+    /// <para>Expected outcome: A node in the loading group, or one with nothing to do when there is no source.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="scene">The map's scene.</param>
+    /// <param name="source">What to read, or null.</param>
+    private MapDetails(MapScene scene, MapDetailSource? source)
+    {
+        _scene = scene;
+        Name = "MapDetails";
+        if (source is null)
+        {
+            return;
+        }
+
+        DrawnGround ground = scene.Ground;
+        CancellationToken token = _cancel.Token;
+        _load = Task.Run(() => GroundLineSet.Read(source, ground, token), token);
+        AddToGroup(MapMeasurement.LoadingGroup);
+    }
+
+    /// <summary>Makes the details of a map and adds them to a parent.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets <c>MatchMap</c> hold one field and make it with one call.</para>
+    /// <para>When to use: Once, after the map's scene is built.</para>
+    /// <para>Expected outcome: The node, in the tree under the parent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="parent">The node that holds the details.</param>
+    /// <param name="scene">The map's scene.</param>
+    /// <param name="source">What to read, or null.</param>
+    public static MapDetails AddTo(Node parent, MapScene scene, MapDetailSource? source)
+    {
+        var details = new MapDetails(scene, source);
+        parent.AddChild(details);
+        return details;
+    }
+
+    /// <summary>Switches every line and name on or off, the coastline too.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the client hide what lies over the ground.</para>
+    /// <para>When to use: By the client's settings, when they need it.</para>
+    /// <para>Expected outcome: Lines and names hidden or shown at the next <see cref="Update"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="shown">True to draw them.</param>
+    public void SetShown(bool shown)
+    {
+        _shown = shown;
+        _lines?.SetShown(shown);
+        _scene.Terrain.ShowCoastline(shown);
+    }
+
+    /// <summary>Switches the city names on or off.</summary>
+    /// <remarks>
+    /// <para>Purpose: While the key T is held, city names give way to the hex codes. Only the city names hide: the yellow disks, the other names and every line stay.</para>
+    /// <para>When to use: By the key T of the inspection layers.</para>
+    /// <para>Expected outcome: Remembered. It has no effect until city names are drawn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="shown">True to draw the city names.</param>
+    public void SetCityNamesShown(bool shown) => _cityNamesShown = shown;
+
+    /// <summary>Follows the camera and the zoom.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes the finished load, shows and hides the kinds, and keeps the loading group right.</para>
+    /// <para>When to use: Each frame, from <c>MatchMap</c>.</para>
+    /// <para>Expected outcome: The layers show what the level and the camera's footprint ask for.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="level">What the zoom shows.</param>
+    /// <param name="pose">The camera's pose.</param>
+    /// <param name="aspect">The window's width over its height.</param>
+    public void Update(MapDetailLevel level, CameraPose pose, double aspect)
+    {
+        if (_load is not null && _lines is null)
+        {
+            if (!_load.IsCompleted)
+            {
+                return;
+            }
+
+            TakeLoad();
+        }
+
+        if (_lines is null)
+        {
+            return;
+        }
+
+        ImmutableArray<(double X, double Z)> corners = CameraFootprint.Corners(pose, aspect);
+        var footprint = new GroundRect(corners.Min(corner => corner.X), corners.Min(corner => corner.Z), corners.Max(corner => corner.X), corners.Max(corner => corner.Z));
+        bool complete = _lines.Update(level, footprint);
+        if (complete && IsInGroup(MapMeasurement.LoadingGroup))
+        {
+            RemoveFromGroup(MapMeasurement.LoadingGroup);
+        }
+        else if (!complete && !IsInGroup(MapMeasurement.LoadingGroup))
+        {
+            AddToGroup(MapMeasurement.LoadingGroup);
+        }
+    }
+
+    /// <summary>Stops the worker and frees the meshes when the match is left.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match that is left, also while the packs are still read, must leave no work and no meshes behind.</para>
+    /// <para>When to use: By the engine, when the node leaves the tree.</para>
+    /// <para>Expected outcome: The worker is cancelled and the meshes are queued to be freed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _ExitTree()
+    {
+        _cancel.Cancel();
+        _lines?.Free();
+    }
+
+    /// <summary>Takes the worker's result, or logs why there is none.</summary>
+    /// <remarks>
+    /// <para>Purpose: A failed or cancelled load must leave the loading group, or a picture or a measurement would wait for ever.</para>
+    /// <para>When to use: By <see cref="Update"/>, once the task is completed.</para>
+    /// <para>Expected outcome: The layer on success. Otherwise the error is logged, nothing is drawn and the group is left.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void TakeLoad()
+    {
+        if (_load!.IsCompletedSuccessfully)
+        {
+            _lines = new GroundLineLayer(_scene.Terrain, _load.Result, _scene.Ground);
+            _lines.SetShown(_shown);
+            _scene.AddLayer(_lines);
+            return;
+        }
+
+        if (_load.IsFaulted)
+        {
+            GameLog.Error(_load.Exception!.GetBaseException(), "The map's lines could not be read, so the map has none.");
+        }
+
+        _load = null;
+        RemoveFromGroup(MapMeasurement.LoadingGroup);
+    }
+}

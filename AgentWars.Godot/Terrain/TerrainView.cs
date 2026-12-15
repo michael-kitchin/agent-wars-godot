@@ -86,6 +86,43 @@ public sealed partial class TerrainView : Node3D
     /// </remarks>
     public ShaderMaterial? Material => _material;
 
+    /// <summary>The materials of the lines that lie on the ground, which share the terrain's numbers.</summary>
+    /// <remarks>
+    /// <para>Purpose: A number such as the height scale or the pixel size changes while the map is shown, and a line must read the same value as the terrain, or it would float above the ground or have the wrong dashes.</para>
+    /// <para>When to use: By <see cref="RegisterLineMaterial"/> and <see cref="SetShared"/>.</para>
+    /// <para>Expected outcome: Empty until a line layer registers its materials.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly List<ShaderMaterial> _lineMaterials = [];
+
+    /// <summary>Adds a line material to the ones that follow the terrain's numbers.</summary>
+    /// <remarks>
+    /// <para>Purpose: The textures are shared objects and follow by themselves, but plain numbers do not.</para>
+    /// <para>When to use: Once for each material of a line layer.</para>
+    /// <para>Expected outcome: <see cref="SetShared"/> reaches the material from now on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="material">The line's material.</param>
+    public void RegisterLineMaterial(ShaderMaterial material) => _lineMaterials.Add(material);
+
+    /// <summary>Sets a shader number on the terrain and on every registered line material.</summary>
+    /// <remarks>
+    /// <para>Purpose: One place for the numbers that the terrain and the lines must agree on.</para>
+    /// <para>When to use: For a value that changes while the map is shown.</para>
+    /// <para>Expected outcome: The terrain's material and every registered one hold the value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The name of the shader's uniform.</param>
+    /// <param name="value">The value.</param>
+    private void SetShared(string name, Variant value)
+    {
+        _material?.SetShaderParameter(name, value);
+        foreach (ShaderMaterial line in _lineMaterials)
+        {
+            line.SetShaderParameter(name, value);
+        }
+    }
+
     /// <summary>Tells the shader how many world units a pixel covers at the middle of the view.</summary>
     /// <remarks>
     /// <para>Purpose: The dashes of a home line are cut into a whole number of periods of the outline in pixels, so the count must not change from pixel to pixel.</para>
@@ -94,7 +131,7 @@ public sealed partial class TerrainView : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="unitsPerPixel">World units per pixel at the camera's target.</param>
-    public void SetPixelWorld(double unitsPerPixel) => _material?.SetShaderParameter("pixel_world", (float)unitsPerPixel);
+    public void SetPixelWorld(double unitsPerPixel) => SetShared("pixel_world", (float)unitsPerPixel);
 
     /// <summary>Sets how strong the ripples on the sea are.</summary>
     /// <remarks>
@@ -131,13 +168,13 @@ public sealed partial class TerrainView : Node3D
     /// <summary>Makes a color with an opacity for the shader.</summary>
     /// <remarks>
     /// <para>Purpose: The shader reads the color's bytes as sRGB and the opacity in alpha.</para>
-    /// <para>When to use: By <see cref="ShowCoastline"/>.</para>
+    /// <para>When to use: By <see cref="ShowCoastline"/> and the line materials.</para>
     /// <para>Expected outcome: A color with each channel from 0 to 1.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="color">The color.</param>
     /// <param name="opacity">The opacity.</param>
-    private static Color ShaderColor(RgbColor color, double opacity) => new(color.R / 255f, color.G / 255f, color.B / 255f, (float)opacity);
+    internal static Color ShaderColor(RgbColor color, double opacity) => new(color.R / 255f, color.G / 255f, color.B / 255f, (float)opacity);
 
     /// <summary>Makes the texture of the sea's ripples.</summary>
     /// <remarks>
@@ -230,7 +267,7 @@ public sealed partial class TerrainView : Node3D
         }
 
         Ground = Ground.WithExaggeration(exaggeration);
-        _material.SetShaderParameter("height_scale", (float)(Ground.Surface.Frame.UnitsPerMeter * exaggeration));
+        SetShared("height_scale", (float)(Ground.Surface.Frame.UnitsPerMeter * exaggeration));
         UpdateBoxes();
     }
 
