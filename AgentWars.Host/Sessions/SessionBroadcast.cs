@@ -127,7 +127,7 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
     public ObserverViewUpdate ObserverViewFor(ClientConnection client, SeatId? viewAs, ImmutableArray<SeatStatus> statuses)
     {
         MatchView view = ObserverView(viewAs);
-        return new(view, viewAs, statuses) { CanChangeOptions = options.MayChange(claims.SeatOf(client)), Reports = ReportsFor(viewAs), Births = match.Births.For(match.Map, match.State, view, viewAs) };
+        return new(view, viewAs, statuses) { CanChangeOptions = options.MayChange(claims.SeatOf(client), client.IsLocal), Reports = ReportsFor(viewAs), Births = match.Births.For(match.Map, match.State, view, viewAs) };
     }
 
     /// <summary>Lists each seat's last report for an observer of every side.</summary>

@@ -196,6 +196,8 @@ public sealed class HostSession
     /// </remarks>
     private readonly OptionRequests _optionRequests;
 
+    private readonly RuleRequests _ruleRequests;
+
     /// <summary>Sends each client the messages it may read.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps what each client has had, so it gets its history once and then only what is new.</para>
@@ -238,6 +240,7 @@ public sealed class HostSession
         _consultations = new AiConsultations(commanders, match, _queue.PostAsync, roster, options.Time);
         _waitsForObserver = options.WaitsForObserver;
         _optionRequests = new OptionRequests(match, options.HostSeat);
+        _ruleRequests = new RuleRequests(match, _optionRequests);
         _broadcast = new SessionBroadcast(match, _claims, _observers, _optionRequests);
         _observerRequests = new ObserverRequests(match, _observers, _broadcast);
         _seatRequests = new SeatRequests(match);
@@ -255,13 +258,14 @@ public sealed class HostSession
     /// </remarks>
     /// <param name="transport">The host's end of the connection.</param>
     /// <param name="cancellationToken">Cancels the wait for room in the queue.</param>
+    /// <param name="local">True only for the connection that the host's own process made. With no human seat its observer may change the options.</param>
     /// <exception cref="ArgumentNullException">The transport is null.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled. The transport has been disposed.</exception>
-    public async Task AttachAsync(ITransport<HostMessage, ClientMessage> transport, CancellationToken cancellationToken)
+    public async Task AttachAsync(ITransport<HostMessage, ClientMessage> transport, CancellationToken cancellationToken, bool local = false)
     {
         ArgumentNullException.ThrowIfNull(transport);
         GameLog.Debug("Attaching a client");
-        var client = new ClientConnection(transport, _queue.PostAsync);
+        var client = new ClientConnection(transport, _queue.PostAsync) { IsLocal = local };
         bool attached = false;
         try
         {
@@ -482,6 +486,16 @@ public sealed class HostSession
         await client.DisposeAsync().ConfigureAwait(false);
     }
 
+    /// <summary>Tells whether a connection is the host's own observer.</summary>
+    /// <remarks>
+    /// <para>Purpose: With no human seat the local observer counts as the host for the options.</para>
+    /// <para>When to use: When a change of options arrives or a view is made.</para>
+    /// <para>Expected outcome: True for a local connection that observes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The connection.</param>
+    private bool IsLocalObserver(ClientConnection client) => client.IsLocal && _observers.Contains(client);
+
     /// <summary>Handles one request from a client.</summary>
     /// <remarks>
     /// <para>Purpose: Decides the seat from the connection, then claims, edits, commits or withdraws.</para>
@@ -501,7 +515,8 @@ public sealed class HostSession
             (StageMessageRequest or CancelMessageRequest, _) when _observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer writes no messages."),
             (ReadyRequest ready, _) when _observers.Contains(client) => _observerRequests.Ask(client, ready.TurnNumber, true),
             (UnreadyRequest unready, _) when _observers.Contains(client) => _observerRequests.Ask(client, unready.TurnNumber, false),
-            (ChangeOptionsRequest change, var held) => _optionRequests.Change(held, change),
+            (ChangeOptionsRequest change, var held) => _optionRequests.Change(held, IsLocalObserver(client), change),
+            (ChangeRulesRequest rules, var held) => _ruleRequests.Change(held, IsLocalObserver(client), rules),
             (ClaimSeatRequest claim, _) => _claims.TryClaim(client, claim.Seat) is { } reason ? new RequestRejected(reason, $"{claim.Seat} cannot be claimed.") : null,
             (_, null) => new RequestRejected(RejectionReason.NoSeat, "Claim a seat first."),
             (EditRequest edit, { } seat) => _seatRequests.Edit(seat, edit, _commitments),

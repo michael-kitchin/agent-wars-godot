@@ -95,6 +95,15 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     /// <para>Expected outcome: The reader posts requests, then a drop event when the connection ends.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <summary>Whether the host's own process made this connection.</summary>
+    /// <remarks>
+    /// <para>Purpose: With no human seat, the local observer may change the options, and a socket's observer may not.</para>
+    /// <para>When to use: Set only by the host's own process, never from a socket.</para>
+    /// <para>Expected outcome: False unless <see cref="HostSession.AttachAsync"/> was told so.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsLocal { get; init; }
+
     public void Start()
     {
         GameLog.Debug("Starting a client connection");

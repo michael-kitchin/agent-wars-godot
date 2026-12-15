@@ -327,15 +327,15 @@ internal sealed class HostedMatch
         return result.Refusal;
     }
 
-    /// <summary>Changes the options for messages and agreements.</summary>
+    /// <summary>Changes the match's options.</summary>
     /// <remarks>
-    /// <para>Purpose: Applies the host's new choice to the live match, closing the agreements that a lowered allowance no longer permits. Results that are stored later follow the options in force then.</para>
-    /// <para>When to use: On a change request that passed the session's checks.</para>
-    /// <para>Expected outcome: The settings and the agreements follow the choice.</para>
-    /// <para>Exceptions: An argument null exception when the choice is missing.</para>
+    /// <para>Purpose: Applies a change that the host seat made to the live match: the options for messages and agreements, or the rules. Results that are stored later follow the options in force then.</para>
+    /// <para>When to use: On a change request that passed the session's checks, on the loop's thread.</para>
+    /// <para>Expected outcome: The state is what the change makes of it.</para>
+    /// <para>Exceptions: An argument null exception when the change is missing.</para>
     /// </remarks>
-    /// <param name="choice">The new options.</param>
-    internal void ChangeOptions(DiplomacyChoice choice) => State = DiplomacyOptionChange.Apply(State, choice);
+    /// <param name="change">The change.</param>
+    internal void ChangeOptions(Func<MatchState, MatchState> change) => State = (change ?? throw new ArgumentNullException(nameof(change)))(State);
 
     /// <summary>Takes back a human seat's draft.</summary>
     /// <remarks>
