@@ -14,14 +14,26 @@ The map shows from the moment the first view of a match arrives until the match 
 
 ### Terrain and Exploration
 
-The ground is raised from the elevation packs, with the terrain colors, dark hex edges and trees that [../ux-specification.md](../ux-specification.md) describes under Map Look.
+The ground is raised from the elevation packs, with the terrain colors, dark hex edges and terrain hints that [../ux-specification.md](../ux-specification.md) describes under Map Look.
+
+| Terrain | Hint | In a hex | Shows up to camera distance |
+|---|---|---|---|
+| Forest | Trees: a short trunk and two stacked cones, 0.45 to 0.65 units high | 40 | Every distance |
+| Desert | Dunes: a low ridge 1.4 to 1.8 units long, all of a hex facing one wind direction within 15 degrees | 6 | Every distance |
+| Desert | Rocks: a squashed, uneven double pyramid 0.2 to 0.3 units across | 5 | 140 |
+| Plains | Grass tufts: three thin, leaning blades 0.15 to 0.2 units high | 30 | 90 |
+| Arctic | Ice floes: a flat six-sided slab 0.5 to 0.9 units across | 10 | Every distance |
+| Wetlands | Reeds: five thin blades 0.25 to 0.35 units high | 24 | 90 |
+| Coastal, Mountain, land in a Water hex | None | 0 | |
+
+Hints are sparse, low and muted, each in one color with its value varied by up to 8 percent, cast no shadow, take no click, never stand under a coin, and show only on explored hexes.
 
 As in the reference, only an explored hex has its terrain color. A hex is unexplored when fog is on and this seat has never seen it.
 
 | Hex | What shows |
 |---|---|
 | Explored | Its full terrain color, whether or not this seat sees it now. There is no gray fog |
-| Unexplored | A neutral pale land and a dark blue sea, lighter than the explored one, with the relief on both, and nothing else that tells its terrain: no trees, no airport, seaport, city or rubble marks, no fortification ticks, and no terrain chip in the selection panel |
+| Unexplored | A neutral pale land and a dark blue sea, lighter than the explored one, with the relief on both, and nothing else that tells its terrain: no hints, no airport, seaport, city or rubble marks, no fortification ticks, and no terrain chip in the selection panel |
 | Both | Light from a low, warm sun with softly blurred shadows, and at the close and closest views a faint contact shading where ground meets ground (valleys and the feet of trees), with the palette's colors unchanged on flat ground. The thin hex edge, the territory borders and home lines that this seat may know, and the selection outline |
 
 With fog off, and while observing every side, every hex is explored. The shape of the water comes from the elevation data's water mask and not from the terrain classes, so it shows on unexplored hexes as a base map's does.
@@ -230,7 +242,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - The map preview behind the new-game panel is built ([new-game-dialog.md](new-game-dialog.md)). The legend and the build markers are built ([terrain-legend.md](terrain-legend.md), [build-popup.md](build-popup.md)). The hex tooltip is built ([hex-tooltips.md](hex-tooltips.md)).
 - Place names keep clear of the hex codes, production labels and status icons, but not yet of the build markers, which can cover part of a name.
 - With the battle milestone (G5): tactical entry markers and the battle map of a match.
-- The terrain hints other than trees.
+- The small blocks on a match's urban cells.
 
 ## Open Questions
 

@@ -1,0 +1,100 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Terrain;
+using AgentWars.Presentation.Map;
+
+namespace AgentWars.Presentation.Surface;
+
+/// <summary>Which hints each terrain class has, and their colors, sizes and distances.</summary>
+/// <remarks>
+/// <para>Purpose: The table of the map's hints. Hints are sparse, low and muted. Coastal and mountain ground, and land in a water hex, have none, because their ground already tells them. A tree is 0.45 to 0.65 units high, a dune 1.6 long and 0.12 high, and every hint stays well under a coin's hover less its radius.</para>
+/// <para>When to use: By the placement and by the client's hint layer.</para>
+/// <para>Expected outcome: The numbers below.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public static class HintKinds
+{
+    /// <summary>Gives the hints of a terrain class and how many of each stand in a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Forest has 40 trees, desert 6 dunes and 5 rocks, plains 30 grass tufts, arctic 10 ice floes and wetlands 24 reeds.</para>
+    /// <para>When to use: When the map loads, for each hex.</para>
+    /// <para>Expected outcome: An empty array for coastal, mountain and water ground.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="terrain">The terrain class.</param>
+    public static ImmutableArray<(HintKind Kind, int PerHex)> For(TerrainKind terrain) => terrain switch
+    {
+        TerrainKind.Forest => [(HintKind.Tree, 40)],
+        TerrainKind.Desert => [(HintKind.Dune, 6), (HintKind.Rock, 5)],
+        TerrainKind.Plains => [(HintKind.GrassTuft, 30)],
+        TerrainKind.Arctic => [(HintKind.IceFloe, 10)],
+        TerrainKind.Wetlands => [(HintKind.Reed, 24)],
+        _ => [],
+    };
+
+    /// <summary>Gives a hint's color.</summary>
+    /// <remarks>
+    /// <para>Purpose: A muted color that reads on its ground, checked by eye. The model varies its value by up to 8 percent.</para>
+    /// <para>When to use: When the models' materials are made.</para>
+    /// <para>Expected outcome: The sRGB color.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The hint.</param>
+    public static RgbColor ColorOf(HintKind kind) => RgbColor.FromHex(kind switch
+    {
+        HintKind.Tree => "29522E",
+        HintKind.Dune => "B88F4E",
+        HintKind.Rock => "7A6A58",
+        HintKind.GrassTuft => "6E8F45",
+        HintKind.IceFloe => "EEF4FA",
+        _ => "4E6E40",
+    });
+
+    /// <summary>Gives the range of a hint's main size in world units.</summary>
+    /// <remarks>
+    /// <para>Purpose: The main size is the height of a tree, grass tuft or reed, the length of a dune and the width of a rock or ice floe.</para>
+    /// <para>When to use: By the placement, for each spot's scale.</para>
+    /// <para>Expected outcome: A positive range with the low end at most the high end.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The hint.</param>
+    public static (double Low, double High) SizeOf(HintKind kind) => kind switch
+    {
+        HintKind.Tree => (0.45, 0.65),
+        HintKind.Dune => (1.4, 1.8),
+        HintKind.Rock => (0.2, 0.3),
+        HintKind.GrassTuft => (0.15, 0.2),
+        HintKind.IceFloe => (0.5, 0.9),
+        _ => (0.25, 0.35),
+    };
+
+    /// <summary>Gives a hint's height as a share of its main size.</summary>
+    /// <remarks>
+    /// <para>Purpose: The models are made with their main size as 1, so their height is this share. It sets the custom box of each group, and is checked against the coin.</para>
+    /// <para>When to use: By the hint layer.</para>
+    /// <para>Expected outcome: A positive share, 1 or less except for none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The hint.</param>
+    public static double HeightShare(HintKind kind) => kind switch
+    {
+        HintKind.Dune => 0.075,
+        HintKind.Rock => 0.6,
+        HintKind.IceFloe => 0.24,
+        _ => 1.0,
+    };
+
+    /// <summary>Gives the camera distance up to which a hint shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Small hints are lost at far views and cost frame time there. Grass tufts and reeds show at 90 or nearer and rocks at 140 or nearer. The others show at every distance.</para>
+    /// <para>When to use: Each frame, through the layer's visibility.</para>
+    /// <para>Expected outcome: A distance, or infinity.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The hint.</param>
+    public static double ShownUntil(HintKind kind) => kind switch
+    {
+        HintKind.GrassTuft or HintKind.Reed => 90.0,
+        HintKind.Rock => 140.0,
+        _ => double.PositiveInfinity,
+    };
+}

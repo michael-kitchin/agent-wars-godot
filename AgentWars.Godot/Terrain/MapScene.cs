@@ -51,7 +51,7 @@ internal sealed partial class MapScene : Node3D
     private readonly List<IGroundLayer> _layers = [];
 
     /// <summary>The trees, which an unexplored hex does not have.</summary>
-    private readonly TreeLayer _trees = new();
+    private readonly HintLayer _hints = new();
 
     /// <summary>The content that the scene was built from.</summary>
     /// <remarks>
@@ -110,8 +110,8 @@ internal sealed partial class MapScene : Node3D
         _picker = new SurfacePicker(content.Ground.Surface);
         var looks = content.Looks(null);
         _looks = new CellLookLayer(_terrain.Material!, CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
-        _trees.Build(_terrain, new ForestGround(content.ForestCells, content.KeepFree), UnexploredIn(looks));
-        _layers.Add(_trees);
+        _hints.Build(_terrain, content.Hints, UnexploredIn(looks));
+        _layers.Add(_hints);
         if (content.Proof is ProofContent proof)
         {
             var layer = new ProofLayer(_terrain, proof) { Name = "Proof" };
@@ -140,9 +140,19 @@ internal sealed partial class MapScene : Node3D
     /// <param name="looks">One look for each surface cell, in surface order.</param>
     public void ApplyLooks(IReadOnlyList<CellLook> looks)
     {
-        _trees.Hide(UnexploredIn(looks));
+        _hints.Hide(UnexploredIn(looks));
         _looks.Update(CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
     }
+
+    /// <summary>Shows the hint kinds that belong to a camera distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: Grass, reeds and rocks show only at the nearer views.</para>
+    /// <para>When to use: Each frame, with the camera's distance.</para>
+    /// <para>Expected outcome: Only a kind whose answer changed is touched.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cameraDistance">The camera's distance from its target.</param>
+    public void ShowHintsFor(double cameraDistance) => _hints.ShowFor(cameraDistance);
 
     /// <summary>Lists the hexes that the seat has not explored.</summary>
     /// <remarks>

@@ -72,16 +72,16 @@ internal static class MapLoader
             }
 
             GameLog.Info("Map {0} loaded: map data {1} ms, surface {2} ms, ground and images {3} ms, {4} by {5} texels", options.MapId, mapMilliseconds, surfaceMilliseconds - mapMilliseconds, clock.ElapsedMilliseconds - surfaceMilliseconds, frame.Columns, frame.Rows);
-            ImmutableArray<HexCell> forests = [.. map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Forest).Select(hex => hex.Cell)];
+            ImmutableArray<(HexCell Cell, TerrainKind Terrain)> hinted = [.. map.Hexes.Values.Where(hex => !HintKinds.For(hex.Terrain).IsEmpty).Select(hex => (hex.Cell, hex.Terrain))];
             SceneContent content;
             if (proof)
             {
                 var board = SampleBoard.Create(map);
-                content = new SceneContent(ground, images, selected => board.Looks(surface.Cells, selected), new ProofContent(board.Coins, board.SideColors, board.Route), forests, [.. board.Coins.Select(coin => coin.Cell)], cell => CellDescription.Describe(map, surface, cell), resolution, false) { Details = new MapDetailSource(packFolder, map) };
+                content = new SceneContent(ground, images, selected => board.Looks(surface.Cells, selected), new ProofContent(board.Coins, board.SideColors, board.Route), new HintGround(hinted, [.. board.Coins.Select(coin => coin.Cell)]), cell => CellDescription.Describe(map, surface, cell), resolution, false) { Details = new MapDetailSource(packFolder, map) };
             }
             else
             {
-                content = new SceneContent(ground, images, selected => UnknownLooks(surface.Cells, selected), null, forests, forests, cell => CellDescription.Describe(map, surface, cell), resolution, false) { Details = new MapDetailSource(packFolder, map) };
+                content = new SceneContent(ground, images, selected => UnknownLooks(surface.Cells, selected), null, new HintGround(hinted, [.. hinted.Select(entry => entry.Cell)]), cell => CellDescription.Describe(map, surface, cell), resolution, false) { Details = new MapDetailSource(packFolder, map) };
             }
 
             return new LoadedMap(map, pack, content);

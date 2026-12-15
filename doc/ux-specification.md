@@ -181,7 +181,7 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 | Default | About what boards 3 and 4 show |
 | High | Twice the Default |
 
-**Terrain hints.** Small 3D details suggest each hex's terrain. They sit on the relief, so a forested mountain is a mountain with trees on it. They're suggestive, never obscuring: sparse, low, muted, and drawn under everything the player acts on.
+**Terrain hints.** Small 3D details suggest each hex's terrain. They sit on the relief, so a forested mountain is a mountain with trees on it. They're suggestive, never obscuring: sparse, low, muted, and drawn under everything the player acts on. Trees, dunes, rocks, grass tufts, ice floes and reeds are built (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration).
 
 | Terrain | Hint |
 |---|---|

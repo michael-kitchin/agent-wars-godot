@@ -239,6 +239,7 @@ public sealed partial class MapView : Node3D, IMeasuredScreen
 
         _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
         _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame);
+        _scene.ShowHintsFor(_rig.Pose.Distance);
     }
 
     /// <summary>Stops the work when the node leaves the tree.</summary>
