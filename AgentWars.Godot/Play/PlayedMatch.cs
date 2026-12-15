@@ -205,7 +205,7 @@ internal sealed partial class PlayedMatch : Node
         _commanders = new MatchCommanders(_session, _chrome.Console, settings);
         settings?.Seed(CommanderSeeds);
         _reports.Toasted += _commanders.NoteToast;
-        _messages = new MatchMessages(_chrome, _commanders);
+        _messages = new MatchMessages(_chrome, _commanders, _reports);
         _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => GetTree().Quit(), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen())));
         _chrome.Attach(_map.Input);
         _chrome.Builds.Attach(_map.ScreenOf, () => (_map.Rig.Pose.Distance, _map.Rig.OpeningDistance));
@@ -412,7 +412,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome?.Update(Start.Loaded.Map, view.View, view.Board, view.Seats, view.Viewer, view.Births);
         _reports?.OnView(Start.Loaded.Map, view.View, player, view.Playback, view.Reports);
         _commanders?.OnView(Start.Loaded.Map, view.View, view.Board.IsObserving);
-        _messages?.OnView(Start.Loaded.Map, view.View);
+        _messages?.OnView(Start.Loaded.Map, view.View, player);
         _chrome?.ViewShown(view.View.Result is not null);
         _resultShown = view.View.Result is not null;
         var gate = new AutoFrameGate(view.Board.IsObserving, _chrome?.AutoAdvanceTicked == true, view.View.Phase, false, view.View.TurnNumber, _framedTurn);

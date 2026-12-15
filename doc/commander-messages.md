@@ -115,6 +115,10 @@ A human's view lists the agreements that AI commanders recorded with that human'
 
 A human's client shows what the commanders say in a window ([ux/notifications-and-feedback.md](ux/notifications-and-feedback.md)). `CommanderSpeech` in `AgentWars.Presentation/Messages` puts the broadcast and the strategy note (from `CommanderWordsUpdate`) and the lines (from `MessagesUpdate`) back together for each commander and turn, and `MessageWindowModel` decides when the window opens and what its tabs say. The client filters nothing: it shows what the host sent, which is every broadcast and strategy note, the lines to the player's own side and the lines between two AI sides. A restart of either feed replaces what the store holds and opens nothing.
 
+### The Reports Tab
+
+The same store files one Message entry for each commander and turn in the Reports tab ([ux/reports-tab.md](ux/reports-tab.md)), through `ReportLog.FileSpeech`. An update of the same commander and turn replaces the entry. A restart of a feed files what the log lacks and changes nothing else.
+
 ### What Every Human Gets Apart From the View
 
 Every human client, whether its player is in the match, out of it or only watching, gets `RelationsUpdate` messages (`RelationsFeed`, with `WordsFeed`, flushed by `MessageFeed`): each agreement of every AI commander with its kind, counterpart, third side, turns, terms, zone, intent and reason in each turn in which it changed, the decisions to keep or break it with their reasons, and the units its keeper destroyed by fire, air strike or missile while it was active; each AI side's stance, trust and threat toward each other side at the end of each turn; and each AI side's posture, whether it declared one and whether its lead activity ran. A client with no seat that does not observe gets nothing. No AI side is given another side's records: the secrecy tests look for marker texts of an agreement's terms, reason and decision, a stance and a posture in every prompt, briefing, talk prompt, tool result and view of a third side.

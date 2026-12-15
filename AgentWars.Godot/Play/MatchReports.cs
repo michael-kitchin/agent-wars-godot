@@ -8,6 +8,7 @@ using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Messages;
 using AgentWars.Presentation.Reports;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
@@ -112,6 +113,35 @@ internal sealed class MatchReports
         {
             _chrome.ReportToast.ShowReport(new ReportText([.. shown]), _atlas);
             Toasted?.Invoke(string.Join(" ", shown.SelectMany(section => (section.Title.Length > 0 ? new[] { section.Title } : []).Concat(section.Lines.Select(line => line.Text)))));
+        }
+    }
+
+    /// <summary>Files what the commanders said.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each commander's words of a turn make one entry, which later words of the same turn update. Words that arrive before the first view wait in the caller.</para>
+    /// <para>When to use: When the message store has news, and after a restart of a feed.</para>
+    /// <para>Expected outcome: The log holds one Message entry for each commander and turn, with the model that led the commander.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="dispatches">What the commanders said.</param>
+    /// <param name="context">The names, the viewer and the models.</param>
+    public void NoteSpeech(IEnumerable<CommanderDispatch> dispatches, SpeechContext context)
+    {
+        ArgumentNullException.ThrowIfNull(dispatches);
+        ArgumentNullException.ThrowIfNull(context);
+        ReportLog log = _log;
+        foreach (CommanderDispatch dispatch in dispatches.Where(dispatch => dispatch.HasProse))
+        {
+            log = log.FileSpeech(ReportLog.Tag(dispatch.Turn), SpeechReport.Build(dispatch, context.NameOf, context.Codes, context.Viewer), dispatch.Turn, context.ModelOf(dispatch.Seat));
+        }
+
+        if (!ReferenceEquals(log, _log) && _map is not null && _before is not null)
+        {
+            Change(log);
+        }
+        else
+        {
+            _log = log;
         }
     }
 

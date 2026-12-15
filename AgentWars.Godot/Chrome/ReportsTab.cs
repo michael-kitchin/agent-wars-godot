@@ -156,6 +156,13 @@ internal sealed partial class ReportsTab : VBoxContainer
         kind.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         head.AddChild(kind);
         head.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        if (entry.Model is { Length: > 0 } model)
+        {
+            var label = new Label { Text = model, Name = "ReportModel" };
+            label.AddThemeFontSizeOverride("font_size", 11);
+            label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+            head.AddChild(label);
+        }
         if (entry.Kind == ReportKind.Turn)
         {
             var replay = new Button { Text = "Replay", Disabled = true, FocusMode = FocusModeEnum.None, Name = "ReportReplay" };
@@ -174,9 +181,16 @@ internal sealed partial class ReportsTab : VBoxContainer
         }
 
         column.AddChild(head);
-        var body = new ReportBody();
-        body.ShowReport(entry.Body, atlas);
-        column.AddChild(body);
+        if (entry.Speech is { } speech)
+        {
+            column.AddChild(SpeechBody.Build(speech));
+        }
+        else
+        {
+            var body = new ReportBody();
+            body.ShowReport(entry.Body, atlas);
+            column.AddChild(body);
+        }
         frame.AddChild(column);
         return frame;
     }

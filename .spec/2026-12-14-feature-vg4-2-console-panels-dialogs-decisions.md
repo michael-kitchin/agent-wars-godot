@@ -195,3 +195,6 @@
 | Complete the plan | Agent (sonnet) | The message window closes only by its button or its 24 second timer | The reference also hides it on unit selection, build popup, targeting and battle, which the port has no hook for yet |
 | Complete the plan | Agent (sonnet) | The window opens only when no turn is played back, and a restart of a feed opens nothing | The plan says it waits for playback, and history is not news |
 | Complete the plan | Agent (sonnet) | Tab labels are measured before they are clipped | A clipped label has no minimum width, so it got none in the tab |
+| Complete the plan | Agent (sonnet) | A Message entry in Reports is keyed by commander and turn, and an update replaces it and moves it to the top with a new number | The unread count then counts an updated entry once, and identical words filed again change nothing, so a restart never marks a read entry unread |
+| Complete the plan | Agent (sonnet) | A Message entry's body is drawn from a SpeechReport with controls, not from a ReportText | A rich text label cannot hold the sender's number flag, which Electron draws |
+| Complete the plan | Agent (sonnet) | A reason for silence makes no Reports entry | The plan says so, and the reference files only kept dispatches |

@@ -78,15 +78,6 @@ internal sealed partial class MessageWindow : PanelContainer
     /// </remarks>
     private float _wanted = MinWidth;
 
-    /// <summary>The italic face for broadcasts.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference draws a broadcast in italics, and the theme's font has no italic face of its own.</para>
-    /// <para>When to use: By <see cref="Words"/>.</para>
-    /// <para>Expected outcome: The system font in its italic face.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static readonly SystemFont Italic = new() { FontNames = ["system-ui", "Segoe UI", "Segoe UI Symbol", "sans-serif"], FontItalic = true };
-
     /// <summary>Told when the player clicks an enabled tab.</summary>
     /// <remarks>
     /// <para>Purpose: The model restarts the 24 seconds and chooses the tab.</para>
@@ -178,7 +169,7 @@ internal sealed partial class MessageWindow : PanelContainer
 
         if (chosen.Absence is { } absence)
         {
-            _body.AddChild(Words(absence, absence, false));
+            _body.AddChild(SpeechText.Words(absence, absence, false));
         }
     }
 
@@ -286,7 +277,7 @@ internal sealed partial class MessageWindow : PanelContainer
             var row = new HBoxContainer { Name = "Broadcast" };
             row.AddThemeConstantOverride("separation", 4);
             row.AddChild(new Label { Text = MessageSections.BroadcastIcon, SizeFlagsVertical = SizeFlags.ShrinkBegin });
-            row.AddChild(Words(SideCodeText.Replace(broadcast, codeNames), broadcast, true));
+            row.AddChild(SpeechText.Words(SideCodeText.Replace(broadcast, codeNames), broadcast, true));
             _body.AddChild(row);
         }
 
@@ -300,47 +291,13 @@ internal sealed partial class MessageWindow : PanelContainer
             row.AddChild(badge);
             string name = seatNames.TryGetValue(line.To, out string? known) ? known : "Side " + line.To.Number;
             string raw = name + ": " + line.Text;
-            row.AddChild(Words(SideCodeText.Replace(raw, codeNames), raw, false));
+            row.AddChild(SpeechText.Words(SideCodeText.Replace(raw, codeNames), raw, false));
             _body.AddChild(row);
         }
 
         if (section.Body.Length > 0)
         {
-            _body.AddChild(Words(SideCodeText.Replace(section.Body, codeNames), section.Body, false));
+            _body.AddChild(SpeechText.Words(SideCodeText.Replace(section.Body, codeNames), section.Body, false));
         }
-    }
-
-    /// <summary>Makes a label of plain words.</summary>
-    /// <remarks>
-    /// <para>Purpose: The text is added as text, so BBCode, HTML and placeholders in it show as they are. When side codes were replaced, hovering shows the original.</para>
-    /// <para>When to use: By <see cref="AddSection"/> and <see cref="Show"/>.</para>
-    /// <para>Expected outcome: A label that wraps and is never wider than the window.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="shown">The text to draw.</param>
-    /// <param name="original">The text before side codes were replaced.</param>
-    /// <param name="italic">Whether to draw it in italics.</param>
-    /// <returns>The label.</returns>
-    private static ReportBody Words(string shown, string original, bool italic)
-    {
-        var body = new ReportBody { MouseFilter = MouseFilterEnum.Pass, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        if (italic)
-        {
-            body.AddThemeFontOverride("italics_font", Italic);
-            body.PushItalics();
-            body.AddText(shown);
-            body.Pop();
-        }
-        else
-        {
-            body.ShowPlain(shown);
-        }
-
-        if (!string.Equals(shown, original, StringComparison.Ordinal))
-        {
-            body.TooltipText = original;
-        }
-
-        return body;
     }
 }

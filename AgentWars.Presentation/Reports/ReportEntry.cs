@@ -1,4 +1,5 @@
 using AgentWars.Core.Seats;
+using AgentWars.Presentation.Messages;
 
 namespace AgentWars.Presentation.Reports;
 
@@ -16,6 +17,33 @@ namespace AgentWars.Presentation.Reports;
 /// <param name="Sender">The seat that wrote a message, or null.</param>
 public sealed record ReportEntry(int Number, ReportKind Kind, string Tag, ReportText Body, SeatId? Sender = null)
 {
+    /// <summary>What a commander said, for a Message entry.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Reports tab draws it with the sender's flag, the broadcast, the lines and the strategy note.</para>
+    /// <para>When to use: By the Reports tab.</para>
+    /// <para>Expected outcome: Null for a turn report and a notice.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SpeechReport? Speech { get; init; }
+
+    /// <summary>The commander's model, as the entry was filed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron shows it at the right of a Message entry.</para>
+    /// <para>When to use: By the Reports tab.</para>
+    /// <para>Expected outcome: Null when the commander has no model or the entry is not a Message.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Model { get; init; }
+
+    /// <summary>The turn the words belong to.</summary>
+    /// <remarks>
+    /// <para>Purpose: An update of the same commander and turn replaces the entry instead of adding one.</para>
+    /// <para>When to use: By <see cref="ReportLog.FileSpeech"/>.</para>
+    /// <para>Expected outcome: Null for entries that are not Messages.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? Turn { get; init; }
+
     /// <summary>The label of the kind.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's kind labels.</para>

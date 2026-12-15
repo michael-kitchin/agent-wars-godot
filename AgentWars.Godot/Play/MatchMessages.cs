@@ -47,6 +47,33 @@ internal sealed class MatchMessages : IDisposable
     /// </remarks>
     private readonly MatchCommanders _commanders;
 
+    /// <summary>The Reports log.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each commander's words of a turn are filed there.</para>
+    /// <para>When to use: By <see cref="Process"/>.</para>
+    /// <para>Expected outcome: Set at creation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly MatchReports _reports;
+
+    /// <summary>The side that looks at the log.</summary>
+    /// <remarks>
+    /// <para>Purpose: Its own lines read `To You`.</para>
+    /// <para>When to use: By <see cref="Process"/>.</para>
+    /// <para>Expected outcome: Null for an observer and until the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private SeatId? _viewer;
+
+    /// <summary>Dispatches that are not filed yet.</summary>
+    /// <remarks>
+    /// <para>Purpose: Words can arrive before the first view names the sides.</para>
+    /// <para>When to use: By <see cref="Process"/>.</para>
+    /// <para>Expected outcome: Empty when everything is filed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly List<CommanderDispatch> _unfiled = [];
+
     /// <summary>The state of the window.</summary>
     /// <remarks>
     /// <para>Purpose: Replaced by every change.</para>
@@ -72,7 +99,7 @@ internal sealed class MatchMessages : IDisposable
     /// <para>Expected outcome: Empty until the first view.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private IReadOnlyDictionary<SeatId, string> _names = new Dictionary<SeatId, string>();
+    private Dictionary<SeatId, string> _names = [];
 
     /// <summary>The table that turns side codes into names.</summary>
     /// <remarks>
@@ -119,9 +146,11 @@ internal sealed class MatchMessages : IDisposable
     /// </remarks>
     /// <param name="chrome">The match screen.</param>
     /// <param name="commanders">The commanders' state.</param>
-    public MatchMessages(MatchChrome chrome, MatchCommanders commanders)
+    /// <param name="reports">The Reports log.</param>
+    public MatchMessages(MatchChrome chrome, MatchCommanders commanders, MatchReports reports)
     {
         _chrome = chrome;
+        _reports = reports;
         _commanders = commanders;
         chrome.AddChild(_window);
         chrome.MoveChild(_window, chrome.ReportToast.GetIndex() + 1);
@@ -146,8 +175,10 @@ internal sealed class MatchMessages : IDisposable
     /// </remarks>
     /// <param name="map">The map.</param>
     /// <param name="view">The view.</param>
-    public void OnView(GameMap map, MatchView view)
+    /// <param name="viewer">The side that looks, or null for an observer.</param>
+    public void OnView(GameMap map, MatchView view, SeatId? viewer)
     {
+        _viewer = viewer;
         _opponents = [.. view.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => (seat.Id, SideNames.Of(map, seat)))];
         _names = view.Seats.ToDictionary(seat => seat.Id, seat => SideNames.Of(map, seat));
         _codes = SideCodeText.Names([.. view.Seats.Select(seat => (seat.Kind, SideNames.Of(map, seat)))]);
@@ -179,6 +210,7 @@ internal sealed class MatchMessages : IDisposable
 
         Speech = taken.Speech;
         _waiting.AddRange(taken.Changed);
+        _unfiled.AddRange(taken.Changed.IsEmpty && IsRestart(update) ? Speech.All() : taken.Changed);
     }
 
     /// <summary>Shows what waited, counts the seconds and draws the window.</summary>
@@ -192,6 +224,12 @@ internal sealed class MatchMessages : IDisposable
     /// <param name="busy">Whether a turn is being played back or waits to be.</param>
     public void Process(double seconds, bool busy)
     {
+        if (_unfiled.Count > 0 && _names.Count > 0)
+        {
+            _reports.NoteSpeech(_unfiled, new SpeechContext(seat => _names.TryGetValue(seat, out string? name) ? name : "Side " + seat.Number, _codes, _viewer, _commanders.ModelLabel));
+            _unfiled.Clear();
+        }
+
         if (!busy && _waiting.Count > 0 && !_opponents.IsEmpty)
         {
             _model = _model.Show(_opponents, _waiting, Standings());
@@ -217,6 +255,17 @@ internal sealed class MatchMessages : IDisposable
             _window.Place(_chrome.ConsoleLeft(), _chrome.Size, TopBar.BarHeight + 12f);
         }
     }
+
+    /// <summary>Tells whether an update restarts its feed.</summary>
+    /// <remarks>
+    /// <para>Purpose: After a restart the store holds the whole history, and the Reports log files what it lacks.</para>
+    /// <para>When to use: By <see cref="Take"/>.</para>
+    /// <para>Expected outcome: True for a words or messages update that restarts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="update">The update.</param>
+    /// <returns>Whether it restarts.</returns>
+    private static bool IsRestart(ClientUpdate? update) => update is CommanderWordsArrived { IsRestart: true } or MessagesArrived { IsRestart: true };
 
     /// <summary>Says what the host reports about each commander.</summary>
     /// <remarks>

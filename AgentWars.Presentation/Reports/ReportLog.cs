@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.Seats;
+using AgentWars.Presentation.Messages;
 
 namespace AgentWars.Presentation.Reports;
 
@@ -68,6 +69,34 @@ public sealed record ReportLog
         int number = Latest + 1;
         ImmutableArray<ReportEntry> entries = [new ReportEntry(number, kind, tag, body, sender), .. Entries.Take(MaxEntries - 1)];
         return this with { Entries = entries, Latest = number, ReadThrough = IsOpen ? number : ReadThrough };
+    }
+
+    /// <summary>Files what a commander said, or updates the entry it already has.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each commander makes one Message entry for each turn. Later words of the same turn, or the same words again after a feed restarts, change that entry instead of adding another, and words that read the same leave it as it is, so it is not marked unread again. An entry that changes moves to the top with a new number, so the unread count counts it once.</para>
+    /// <para>When to use: When a commander's words arrive.</para>
+    /// <para>Expected outcome: The new log.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tag">The turn's tag.</param>
+    /// <param name="speech">What the commander said.</param>
+    /// <param name="turn">The turn the words belong to.</param>
+    /// <param name="model">The commander's model name, or null.</param>
+    /// <returns>The new log.</returns>
+    public ReportLog FileSpeech(string tag, SpeechReport speech, int turn, string? model)
+    {
+        ArgumentNullException.ThrowIfNull(tag);
+        ArgumentNullException.ThrowIfNull(speech);
+        int at = Entries.ToList().FindIndex(entry => entry.Kind == ReportKind.Message && entry.Sender == speech.Sender && entry.Turn == turn);
+        if (at >= 0 && string.Equals(Entries[at].Speech?.AsText(), speech.AsText(), StringComparison.Ordinal) && string.Equals(Entries[at].Model, model, StringComparison.Ordinal))
+        {
+            return this;
+        }
+
+        ImmutableArray<ReportEntry> others = at >= 0 ? Entries.RemoveAt(at) : Entries;
+        int number = Latest + 1;
+        var entry = new ReportEntry(number, ReportKind.Message, tag, ReportText.Plain(speech.AsText()), speech.Sender) { Speech = speech, Model = model, Turn = turn };
+        return this with { Entries = [entry, .. others.Take(MaxEntries - 1)], Latest = number, ReadThrough = IsOpen ? number : ReadThrough };
     }
 
     /// <summary>Opens the tab.</summary>

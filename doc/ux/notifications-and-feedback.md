@@ -17,7 +17,7 @@ The map toast, the Reports tab and the stack callout are built. A turn's summary
 | Channel | Used for | Lifetime | Built |
 |---|---|---|---|
 | Map toast | Refused orders and errors, and the informational toasts: a turn's summary and a knockout notice | Until dismissed, or 24 seconds (the reference's `TOAST_DURATION_MS`). A new toast replaces the old one and restarts the time | Yes |
-| Reports tab | A copy of every informational toast and one entry per commander dispatch | The match | Yes, for the toasts. The commanders' messages follow in the Reports tab |
+| Reports tab | A copy of every informational toast and one entry per commander dispatch | The match | Yes, for the toasts. Each commander's words of a turn are filed there as one Message entry |
 | Commander message toast | A commander's messages and strategy, one tab per seat | 24 seconds from the newest words, or until dismissed | No |
 | Banner | Connection and waiting events of a match with several humans | While the condition lasts | No |
 | Hex tooltip | The hex readout | While the pointer rests | No |

@@ -91,6 +91,21 @@ internal sealed class MatchCommanders
     /// </remarks>
     public ImmutableArray<CommanderCard> Cards => _model.Cards;
 
+    /// <summary>Names a commander's model.</summary>
+    /// <remarks>
+    /// <para>Purpose: A Message entry in Reports shows it at the right.</para>
+    /// <para>When to use: When a commander's words are filed.</para>
+    /// <para>Expected outcome: The model's name without its price, or null for a built-in commander.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The side.</param>
+    /// <returns>The name, or null.</returns>
+    public string? ModelLabel(SeatId seat)
+    {
+        string name = CommanderTexts.ModelDisplayName(_model.Cards.FirstOrDefault(card => card.Seat == seat)?.Model);
+        return name.Length > 0 ? name : null;
+    }
+
     /// <summary>Takes the AI seats of a view.</summary>
     /// <remarks>
     /// <para>Purpose: Sets the names and order of the cards, and marks a seat that was knocked out.</para>
