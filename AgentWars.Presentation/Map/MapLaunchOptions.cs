@@ -287,7 +287,6 @@ public sealed record MapLaunchOptions
         return options with { Problems = problems.ToImmutable() };
     }
 
-    /// <summary>The options of the map proof that a match cannot share.</summary>
     /// <summary>The options that always mean the map proof, whatever else is given.</summary>
     private static readonly string[] ProofOnly = ["map", "relief", "view", "look", "turn", "select", "battle", "measure", "busy"];
 

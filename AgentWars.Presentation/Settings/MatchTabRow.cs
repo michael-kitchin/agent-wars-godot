@@ -16,6 +16,21 @@ namespace AgentWars.Presentation.Settings;
 /// <param name="IsCheck">Whether the control is a check box, whose value is On or Off.</param>
 public sealed record MatchTabRow(string Name, string Label, string Value, string Tip, bool IsCheck = false)
 {
+    /// <summary>What a check row's value reads when the option is on.</summary>
+    public const string OnValue = "On";
+
+    /// <summary>What a check row's value reads when the option is off.</summary>
+    public const string OffValue = "Off";
+
+    /// <summary>Whether a check row's option is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the page set a check box without comparing a word.</para>
+    /// <para>When to use: When a check box is built.</para>
+    /// <para>Expected outcome: True only for a check row whose value is <see cref="OnValue"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsOn => IsCheck && string.Equals(Value, OnValue, StringComparison.Ordinal);
+
     /// <summary>The option the row sets, or null for a row that never changes.</summary>
     /// <remarks>
     /// <para>Purpose: Tells the dialog which option a pick belongs to.</para>

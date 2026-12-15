@@ -15,23 +15,41 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class TooltipLayer : CanvasLayer
 {
+    /// <summary>The widest a control's tip may be, in pixels.</summary>
     private const float ControlWidth = 320f;
+    /// <summary>The widest a hex tip may be, in pixels.</summary>
     private const float HexWidth = 180f;
+    /// <summary>The size of a tip's type.</summary>
     private const int FontSize = 12;
+    /// <summary>The size of the blank line that a section gap draws, so the gap is short.</summary>
     private const int GapFontSize = 4;
+    /// <summary>How long a transient hex tip, such as an order block, stays while the pointer rests.</summary>
     private const double OrderBlockTipLifetimeMilliseconds = 1500;
+    /// <summary>The wait and placement of control tips.</summary>
     private readonly TipTiming _timing = new(TipKind.Control);
+    /// <summary>The wait and placement of hex tips.</summary>
     private readonly TipTiming _hexTiming = new(TipKind.Hex);
+    /// <summary>The one tip panel, which never takes the mouse.</summary>
     private readonly PanelContainer _panel = new() { Name = "Tip", Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+    /// <summary>The label inside the panel that holds the tip's runs and pictures.</summary>
     private readonly RichTextLabel _label = new() { BbcodeEnabled = false, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
+    /// <summary>The content key of the tip the label holds, so an unchanged tip is not rebuilt.</summary>
     private string _shown = string.Empty;
+    /// <summary>The control that had keyboard focus last frame, so a focus change is seen once.</summary>
     private Control? _focused;
+    /// <summary>Seconds since the registered controls were last pruned.</summary>
     private double _prune;
+    /// <summary>The pointer position polled last frame, off the window until the first poll.</summary>
     private Vector2 _mouse = new(-1f, -1f);
+    /// <summary>The hex whose text <see cref="_hexText"/> holds.</summary>
     private HexTipTarget? _hexCell;
+    /// <summary>Whether the shown hex tip expires after the pointer rests for a while.</summary>
     private bool _hexTransient;
+    /// <summary>Milliseconds since the pointer last moved.</summary>
     private double _idle;
+    /// <summary>The hex source's version when <see cref="_hexText"/> was described.</summary>
     private int _hexVersion = -1;
+    /// <summary>The text of the hex tip, kept until the hex or the source's version changes.</summary>
     private TipText? _hexText;
 
     /// <summary>Gives the hex tooltip's source.</summary>
@@ -65,8 +83,25 @@ internal sealed partial class TooltipLayer : CanvasLayer
         _panel.AddChild(_label);
         root.AddChild(_panel);
         AddChild(root);
-        GetWindow().FocusExited += _timing.Clear;
     }
+
+    /// <summary>Listens to the window's loss of focus.</summary>
+    /// <remarks>
+    /// <para>Purpose: A control's tip hides when the window loses focus.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: The tip clears on a loss of focus while the layer is in the tree.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _EnterTree() => GetWindow().FocusExited += _timing.Clear;
+
+    /// <summary>Stops listening to the window.</summary>
+    /// <remarks>
+    /// <para>Purpose: The window outlives this layer, and its event would keep calling into a timing that is gone.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: A later loss of focus reaches nothing here.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _ExitTree() => GetWindow().FocusExited -= _timing.Clear;
 
     /// <summary>Hides the tip on a press, a key or the wheel.</summary>
     /// <remarks>
@@ -80,10 +115,6 @@ internal sealed partial class TooltipLayer : CanvasLayer
     {
         switch (@event)
         {
-            case InputEventMouseMotion motion:
-                _mouse = motion.Position;
-                _idle = 0;
-                break;
             case InputEventMouseButton { Pressed: true } button when button.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight:
                 _timing.Interrupt();
                 _hexTiming.Interrupt();
@@ -117,6 +148,15 @@ internal sealed partial class TooltipLayer : CanvasLayer
         {
             _prune = 0;
             ControlTip.Prune();
+        }
+
+        // The map finds the hex under the pointer by asking for its position each frame, so the tip does the same: a pointer that
+        // was warped, or that rests where it was when the window opened, sends no motion event, and the tip would sit at the corner.
+        Vector2 polled = GetViewport().GetMousePosition();
+        if (polled != _mouse)
+        {
+            _mouse = polled;
+            _idle = 0;
         }
 
         Vector2 mouse = _mouse;
@@ -170,6 +210,13 @@ internal sealed partial class TooltipLayer : CanvasLayer
         _hexTiming.Advance(elapsedMilliseconds);
     }
 
+    /// <summary>Gives the text of the hex tip that is due, if any.</summary>
+    /// <remarks>
+    /// <para>Purpose: Asks the hex source again only when the hex or its version changed, since describing a hex is not free.</para>
+    /// <para>When to use: By <see cref="Draw"/> when no control tip shows.</para>
+    /// <para>Expected outcome: The cached or new text, or null when no hex tip is due, which also clears the cache.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private TipText? HexTipText()
     {
         if (!_hexTiming.IsVisible || _hexTiming.Target is not HexTipTarget target || Hex is null)
@@ -191,6 +238,13 @@ internal sealed partial class TooltipLayer : CanvasLayer
         return _hexText;
     }
 
+    /// <summary>Finds the smallest control with a tip under a point.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tests rectangles of the registered controls, so a disabled button still shows its tip, and skips a control that another control covers.</para>
+    /// <para>When to use: Each frame, with the polled pointer.</para>
+    /// <para>Expected outcome: The innermost visible control with a tip under the point, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private Control? HostAt(Vector2 point)
     {
         Control? covering = GetViewport().GuiGetHoveredControl();
@@ -296,19 +350,33 @@ internal sealed partial class TooltipLayer : CanvasLayer
         _panel.Position = new Vector2((float)at.X, (float)at.Y);
     }
 
-    /// <summary>Writes a tip as engine markup.</summary>
+    /// <summary>Writes a key that changes whenever a tip's content changes.</summary>
     /// <remarks>
-    /// <para>Purpose: Bold and muted runs. Text is escaped so a bracket in a sentence shows as itself.</para>
-    /// <para>When to use: By <see cref="Draw"/>.</para>
-    /// <para>Expected outcome: Markup for the label.</para>
+    /// <para>Purpose: Lets <see cref="Draw"/> rebuild the label only when the tip's runs, styles, flags or icons differ from what it shows.</para>
+    /// <para>When to use: By <see cref="Draw"/>, once a frame.</para>
+    /// <para>Expected outcome: One text that joins every run's style, flag, icon and text, line by line.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="tip">The tip.</param>
     private static string ContentKey(TipText tip) => string.Join("\n", tip.Lines.Select(line => string.Concat(line.Select(run => $"{(int)run.Style}|{run.FlagCode}|{(int)run.Icon}|{run.Text}\u0001"))));
 
+    /// <summary>Measures one tip line at the tip's type size.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a short tip shrink its panel below the widest allowed.</para>
+    /// <para>When to use: By <see cref="Draw"/> when the tip changed.</para>
+    /// <para>Expected outcome: The width of the line's text, with room for each flag or icon chip.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static float LineWidth(Font font, System.Collections.Immutable.ImmutableArray<TipRun> line) =>
         line.Sum(run => font.GetStringSize(run.Text, HorizontalAlignment.Left, -1, FontSize).X + (run.FlagCode is not null || run.Icon != TipIcon.None ? TipPictures.ChipWidth + 4f : 0f));
 
+    /// <summary>Writes a tip's lines into the label.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws a section gap as a short blank line, and breaks lines between the others.</para>
+    /// <para>When to use: By <see cref="Draw"/> when the tip changed.</para>
+    /// <para>Expected outcome: The label holds the tip's runs line by line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void Fill(TipText tip)
     {
         _label.Clear();
@@ -339,6 +407,13 @@ internal sealed partial class TooltipLayer : CanvasLayer
         }
     }
 
+    /// <summary>Writes one run with its flag or icon and style.</summary>
+    /// <remarks>
+    /// <para>Purpose: Puts a flag or icon chip before the text, and draws bold and muted runs in their style.</para>
+    /// <para>When to use: By <see cref="Fill"/> for each run.</para>
+    /// <para>Expected outcome: The run's pictures and text are added to the label.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void AddRun(TipRun run)
     {
         if (run.FlagCode is not null && Hex?.Flags is { } atlas)

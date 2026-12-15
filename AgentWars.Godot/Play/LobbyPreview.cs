@@ -17,24 +17,34 @@ namespace AgentWars.Godot.Play;
 /// </remarks>
 internal sealed partial class LobbyPreview : Node3D
 {
+    /// <summary>Decides when the chosen map settles and loads.</summary>
     private readonly PreviewChoice _choice = new();
 
+    /// <summary>The clock in milliseconds that the choice reads.</summary>
     private readonly Func<long> _clock = () => (long)Time.GetTicksMsec();
 
+    /// <summary>The load of the map in flight, or none.</summary>
     private Task<LoadedMap?>? _load;
 
+    /// <summary>Cancels the load in flight.</summary>
     private CancellationTokenSource? _cancel;
 
+    /// <summary>The ID of the map that the load in flight reads.</summary>
     private string? _loadingId;
 
+    /// <summary>The map that the picture shows, or none.</summary>
     private LoadedMap? _loaded;
 
+    /// <summary>The node that holds the picture's scene.</summary>
     private Node3D? _root;
 
+    /// <summary>The scene of the previewed map.</summary>
     private MapScene? _scene;
 
+    /// <summary>The lobby model that the preview last followed.</summary>
     private LobbyModel? _model;
 
+    /// <summary>Whether the preview is shown now.</summary>
     private bool _active;
 
     /// <summary>The folder of the map packs.</summary>

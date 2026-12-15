@@ -126,6 +126,17 @@ public static class TopBarReadouts
         return new TopBarReadout(caption, Count(held), "/" + Count(hexes.Count), tip);
     }
 
+    /// <summary>Builds the cities readout.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows how many city hexes the seat holds and its place among the active seats, with the tip that tells the rule.</para>
+    /// <para>When to use: By the readout builder.</para>
+    /// <para>Expected outcome: A readout whose tip lists every active seat's count.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map of the match.</param>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="counts">The city hexes each seat holds.</param>
+    /// <param name="seat">The seat that looks.</param>
     private static TopBarReadout Cities(GameMap map, MatchView view, ImmutableArray<SeatCityCount> counts, SeatId seat)
     {
         SeatSummary[] active = [.. view.Seats.Where(summary => summary.Knockout is null)];
@@ -136,6 +147,15 @@ public static class TopBarReadouts
         return new TopBarReadout("Cities", string.Create(CultureInfo.InvariantCulture, $"{Count(Of(seat))} · {place} of {active.Length}"), string.Empty, tip);
     }
 
+    /// <summary>Builds the credits readout.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows the credits, the upkeep of the mercenaries and what is reserved for hires.</para>
+    /// <para>When to use: By the readout builder.</para>
+    /// <para>Expected outcome: A readout whose tip explains the amounts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map of the match.</param>
+    /// <param name="view">The seat's view.</param>
     private static TopBarReadout Credits(GameMap map, MatchView view)
     {
         bool tech = view.Settings.Bonuses.Tech != BonusLevel.Off;
@@ -147,6 +167,18 @@ public static class TopBarReadouts
         return new TopBarReadout("Credits", CreditsSign + Count(view.Own.Credits), upkeep == 0 ? string.Empty : $" + {ReadoutTips.Amount(upkeep)}/turn", ReadoutTips.Credits(view.Own.Credits, upkeep, pending, mercenaries.Length));
     }
 
+    /// <summary>Writes the forces tip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Counts what the sides field of each unit type against the caps.</para>
+    /// <para>When to use: By the forces readout.</para>
+    /// <para>Expected outcome: The lines of the tip as text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="sideIds">The seats of the side.</param>
+    /// <param name="mercenaries">The mercenaries to leave out, or none.</param>
+    /// <param name="caps">The unit caps.</param>
+    /// <param name="sides">The number of sides.</param>
     private static string ForcesBreakdown(MatchView view, FrozenSet<SeatId> sideIds, IReadOnlySet<UnitId>? mercenaries, UnitCaps caps, int sides)
     {
         UnitType[] fielded =

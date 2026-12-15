@@ -39,6 +39,14 @@ public sealed record HexTooltipContext(GameMap Map, MatchState State, SeatId? Vi
     /// <param name="cell">The hex.</param>
     public bool IsVisible(HexCell cell) => Fog(cell).Visible;
 
+    /// <summary>Looks up what the viewer knows of a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Applies fog of war: with it off or no viewer, everything is known.</para>
+    /// <para>When to use: By the tip builders.</para>
+    /// <para>Expected outcome: Whether the hex is explored and whether it is visible now.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
     private (bool Explored, bool Visible) Fog(HexCell cell)
     {
         if (!State.Settings.FogOfWar || Viewer is not { } viewer)

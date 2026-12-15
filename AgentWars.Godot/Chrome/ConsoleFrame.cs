@@ -69,14 +69,19 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// <summary>The list of queued orders.</summary>
     private readonly OrdersTab _orders = new() { Name = "OrdersTab" };
 
+    /// <summary>The match's reports, shown on the Reports tab.</summary>
     private readonly ReportsTab _reports = new() { Name = "ReportsTab" };
 
+    /// <summary>The scrolling box of the Reports tab, shown only while that tab is open.</summary>
     private readonly ScrollContainer _reportsScroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill, Visible = false, Name = "ReportsScroll" };
 
+    /// <summary>The count of unread reports on the Reports tab, hidden at zero.</summary>
     private readonly Label _reportCount = new() { Name = "ReportsCount", Visible = false };
 
+    /// <summary>The Orders tab's subtitle with the queued count and the turn, kept while another tab shows.</summary>
     private string _ordersSubtitle = string.Empty;
 
+    /// <summary>Whether the Reports tab showed at the last refresh, so opening and leaving it are raised once.</summary>
     private bool _reportsOpen;
 
     /// <summary>The status line above Ready, with the dot, the commanders' state, the model and the cost.</summary>
@@ -128,13 +133,6 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// </remarks>
     public bool AutoAdvanceHeld { get; set; }
 
-    /// <summary>The Ready button.</summary>
-    /// <remarks>
-    /// <para>Purpose: The game client listens to its presses. It sits in the footer, and at the rail's foot while folded.</para>
-    /// <para>When to use: After the frame is built.</para>
-    /// <para>Expected outcome: The one button.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
     /// <summary>Raised when the Reports tab is shown.</summary>
     public event Action? ReportsOpened;
 
@@ -144,6 +142,13 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// <summary>Raised when the player picks whose messages to show.</summary>
     public event Action<AgentWars.Core.Seats.SeatId?>? ReportFilterChosen;
 
+    /// <summary>The Ready button.</summary>
+    /// <remarks>
+    /// <para>Purpose: The game client listens to its presses. It sits in the footer, and at the rail's foot while folded.</para>
+    /// <para>When to use: After the frame is built.</para>
+    /// <para>Expected outcome: The one button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public ReadyButton ReadyControl { get; } = new() { Name = "Ready" };
 
     /// <summary>Docks the console and builds the panel.</summary>

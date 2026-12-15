@@ -15,12 +15,16 @@ namespace AgentWars.Godot.Play;
 /// </remarks>
 internal sealed class MatchOptionsEditor
 {
+    /// <summary>Whether the options are changed during a match.</summary>
     private readonly bool _live;
 
+    /// <summary>The edit in progress, or none.</summary>
     private MatchOptionsEdit? _edit;
 
+    /// <summary>The latest view of the match.</summary>
     private MatchView? _view;
 
+    /// <summary>Whether the match is being played.</summary>
     private bool _playing;
 
     /// <summary>Makes the editor of a dialog.</summary>

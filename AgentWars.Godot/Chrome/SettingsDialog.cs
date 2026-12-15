@@ -18,16 +18,22 @@ internal sealed partial class SettingsDialog : Control
     /// <summary>The This computer tab's controls, once built.</summary>
     private ThisComputerPage? _page;
 
+    /// <summary>The Match tab's rows of match options.</summary>
     private readonly MatchOptionsPage _matchOptions = new() { Name = "MatchOptions" };
 
+    /// <summary>The Match tab's page, which holds the match options.</summary>
     private VBoxContainer _matchPage = null!;
 
+    /// <summary>The This computer tab's page.</summary>
     private VBoxContainer _computerPage = null!;
 
+    /// <summary>The button of the Match tab.</summary>
     private Button _matchTab = null!;
 
+    /// <summary>The button of the This computer tab.</summary>
     private Button _computerTab = null!;
 
+    /// <summary>Whether a match is shown, which makes the dialog open on the Match tab.</summary>
     private bool _hasMatch;
 
     /// <summary>The saved choices that the This computer tab changes.</summary>
@@ -166,13 +172,6 @@ internal sealed partial class SettingsDialog : Control
     /// <param name="relief">The value in use.</param>
     public void Show(ReliefExaggeration relief) => _page?.ShowRelief(relief);
 
-    /// <summary>Opens the dialog when closed, and closes it when open.</summary>
-    /// <remarks>
-    /// <para>Purpose: The Settings button works both ways.</para>
-    /// <para>When to use: When the button is pressed.</para>
-    /// <para>Expected outcome: The visibility flips.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
     /// <summary>Opens the dialog on the tab that fits, or closes it.</summary>
     /// <remarks>
     /// <para>Purpose: In a match Settings opens on the Match tab, and without one on This computer.</para>

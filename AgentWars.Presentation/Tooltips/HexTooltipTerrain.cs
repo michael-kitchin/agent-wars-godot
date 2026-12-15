@@ -16,10 +16,13 @@ namespace AgentWars.Presentation.Tooltips;
 /// </remarks>
 internal static class HexTooltipTerrain
 {
+    /// <summary>The label of the ground and naval cover clause.</summary>
     private const string GroundNavalCover = "Ground & Naval Cover";
 
+    /// <summary>The label of the air cover clause.</summary>
     private const string AirCover = "Air Cover";
 
+    /// <summary>The most terrain kinds that the mix names before it shortens.</summary>
     private const int MixKindLimit = 3;
 
     /// <summary>Gives the Features line.</summary>
@@ -187,6 +190,16 @@ internal static class HexTooltipTerrain
         _ => TipIcon.WeatherMild,
     };
 
+    /// <summary>Adds a cover clause when there is cover.</summary>
+    /// <remarks>
+    /// <para>Purpose: Marks the clause with one arrow, or two for a value of two or more.</para>
+    /// <para>When to use: By the cover line.</para>
+    /// <para>Expected outcome: A clause in the list, or nothing for no cover.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="clauses">The clauses so far.</param>
+    /// <param name="value">The cover value.</param>
+    /// <param name="label">The clause's label.</param>
     private static void AddCover(List<IEnumerable<TipRun>> clauses, int value, string label)
     {
         if (value > 0)
@@ -195,11 +208,29 @@ internal static class HexTooltipTerrain
         }
     }
 
+    /// <summary>Writes the share of one terrain kind.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows the name and the percent beside the kind's swatch.</para>
+    /// <para>When to use: By the terrain mix.</para>
+    /// <para>Expected outcome: The runs of one entry.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The terrain kind.</param>
+    /// <param name="percent">The percent of the hex.</param>
     private static IEnumerable<TipRun> Share(TerrainKind kind, int percent)
     {
         string name = TerrainKindNames.Of(kind);
         yield return new TipRun(string.Create(CultureInfo.InvariantCulture, $"{char.ToUpperInvariant(name[0])}{name[1..]} ({percent:N0}%)"), Icon: Swatch(kind));
     }
 
+    /// <summary>Rounds a share to a whole percent.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rounds halves up like the reference's <c>Math.round</c>.</para>
+    /// <para>When to use: By the terrain mix.</para>
+    /// <para>Expected outcome: The percent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="count">The part.</param>
+    /// <param name="total">The whole.</param>
     private static int Percent(int count, int total) => (int)Math.Floor((count * 100.0 / total) + 0.5);
 }

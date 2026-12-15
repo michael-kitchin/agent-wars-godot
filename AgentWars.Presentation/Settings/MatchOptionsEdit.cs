@@ -17,6 +17,7 @@ public sealed class MatchOptionsEdit
     /// <summary>The words that the note shows when the host has no better reason to refuse.</summary>
     public const string SaveFailed = "The settings could not be saved.";
 
+    /// <summary>The fields that the player has edited and that wait for approval.</summary>
     private ImmutableHashSet<MatchField> _marked = [];
 
     /// <summary>Starts an edit on a view's settings.</summary>

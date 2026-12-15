@@ -23,10 +23,13 @@ internal static class TipPictures
     /// <summary>The side of an icon, in pixels, as 1 em at 12 px.</summary>
     public const int IconSize = 12;
 
+    /// <summary>The textures of the icons made so far.</summary>
     private static readonly Dictionary<TipIcon, Texture2D> Made = [];
 
+    /// <summary>The textures of the flags made so far, by upper-case code.</summary>
     private static readonly Dictionary<string, Texture2D> Flags = new(StringComparer.Ordinal);
 
+    /// <summary>The sheet of every flag, loaded with the first flag.</summary>
     private static Texture2D? _flagSheet;
 
     /// <summary>Gives the texture of an icon.</summary>
@@ -82,8 +85,22 @@ internal static class TipPictures
         return texture;
     }
 
+    /// <summary>Loads an icon's picture from the client's icons.</summary>
+    /// <remarks>
+    /// <para>Purpose: The icons that are not chips are Electron's shapes, kept as files.</para>
+    /// <para>When to use: By <see cref="Of"/> for an icon that is not a swatch.</para>
+    /// <para>Expected outcome: The texture, or null when the icon has no file.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static Texture2D? Load(string? file) => file is null ? null : GD.Load<Texture2D>("res://Assets/Icons/" + file);
 
+    /// <summary>Draws a terrain swatch chip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fills the chip with the swatch's color inside a light border, and hatches rubble with dark diagonals.</para>
+    /// <para>When to use: By <see cref="Of"/> for a swatch icon.</para>
+    /// <para>Expected outcome: A new texture the size of a chip.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static ImageTexture Chip(TipIcon icon)
     {
         RgbColor fill = TipIcons.SwatchColor(icon);

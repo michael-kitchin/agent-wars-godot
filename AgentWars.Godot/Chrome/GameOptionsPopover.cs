@@ -73,6 +73,9 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// </remarks>
     public event Action<string>? NicknameKept;
 
+    /// <summary>The nickname last kept, so the same one is not kept twice in a row.</summary>
+    private string? _kept;
+
     /// <summary>Tells the popover how to apply a change.</summary>
     /// <remarks>
     /// <para>Purpose: The popover holds no state of its own beyond what it draws.</para>
@@ -124,7 +127,11 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         }
 
         Visible = false;
-        NicknameKept?.Invoke(_nickname.Text);
+        if (!string.Equals(_kept, _nickname.Text, StringComparison.Ordinal))
+        {
+            _kept = _nickname.Text;
+            NicknameKept?.Invoke(_kept);
+        }
     }
 
     /// <summary>Shows the current options without raising any choice.</summary>
@@ -305,6 +312,13 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// </remarks>
     private void Keep(string text)
     {
+        // Closing the popover hides a focused field, whose loss of focus would keep the same nickname a second time.
+        if (string.Equals(_kept, text, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _kept = text;
         _options = _options with { Nickname = text };
         _change(_options);
         NicknameKept?.Invoke(text);

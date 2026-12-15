@@ -132,7 +132,7 @@ public sealed class CommandersModelTests
     /// <remarks>
     /// <para>Purpose: The reference reads Stop with Planning is on for all N commanders, and Start with Planning is off.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The count is of the commanders with a model.</para>
+    /// <para>Expected outcome: The count is of the AI sides in the match, as the reference counts them, and the tip says what the button does.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -143,8 +143,10 @@ public sealed class CommandersModelTests
         Assert.Equal("Planning is off.", model.Sentence);
         CommandersModel on = model.WithPlanning(true);
         Assert.Equal("Stop", on.ToggleLabel);
-        Assert.Equal("Planning is on for all 2 commanders.", on.Sentence);
+        Assert.Equal("Planning is on for all 3 commanders.", on.Sentence);
         Assert.Same(on, on.WithPlanning(true));
+        Assert.EndsWith("off cancels a plan that is still running.", on.ToggleTip, StringComparison.Ordinal);
+        Assert.EndsWith("Give at least one commander an API key and a model first.", Seated(2).ToggleTip, StringComparison.Ordinal);
     }
 
     /// <summary>Start waits for a model.</summary>

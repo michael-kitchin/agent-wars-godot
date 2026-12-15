@@ -27,13 +27,21 @@ public sealed class TipTiming
     /// </remarks>
     public const double RestPixels = 6;
 
+    /// <summary>Whether this timer is for control tips or hex tips.</summary>
     private readonly TipKind _kind;
+    /// <summary>What the pointer is on.</summary>
     private object? _target;
+    /// <summary>The milliseconds waited so far.</summary>
     private int _waited;
+    /// <summary>Whether a press keeps the tip away until the pointer leaves.</summary>
     private bool _suppressed;
+    /// <summary>Whether something blocks tips now.</summary>
     private bool _blocked;
+    /// <summary>Whether the wait is over.</summary>
     private bool _expired;
+    /// <summary>The pointer's x when the wait began.</summary>
     private double _anchorX;
+    /// <summary>The pointer's y when the wait began.</summary>
     private double _anchorY;
 
     /// <summary>Makes a timer.</summary>

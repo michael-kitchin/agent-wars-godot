@@ -15,6 +15,9 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class TitleScreen : Control
 {
+    /// <summary>The first button, which takes focus whenever the screen shows.</summary>
+    private Button? _first;
+
     /// <summary>Raised when a button is pressed.</summary>
     /// <remarks>
     /// <para>Purpose: Tells the client which button was chosen.</para>
@@ -49,9 +52,12 @@ internal sealed partial class TitleScreen : Control
         name.AddThemeFontOverride("font", ChromeTheme.Bold);
         column.AddChild(name);
         column.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 14f) });
+        Button? first = null;
         foreach (TitleEntry entry in TitleModel.Entries)
         {
-            column.AddChild(EntryButton(entry));
+            Button button = EntryButton(entry);
+            first ??= button;
+            column.AddChild(button);
         }
 
         AddChild(column);
@@ -62,7 +68,24 @@ internal sealed partial class TitleScreen : Control
         footer.OffsetLeft = 96f;
         footer.OffsetTop = -44f;
         AddChild(footer);
-        (column.GetChild(4) as Button)?.GrabFocus();
+        _first = first;
+        VisibilityChanged += FocusFirst;
+        FocusFirst();
+    }
+
+    /// <summary>Gives the first button focus while the screen shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Up, Down and Enter work at once, also after the new-game screen goes Back.</para>
+    /// <para>When to use: When the screen is built and each time it shows or hides.</para>
+    /// <para>Expected outcome: The first button has focus while the screen is visible. A hidden screen takes none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void FocusFirst()
+    {
+        if (_first is not null && IsVisibleInTree())
+        {
+            _first.GrabFocus();
+        }
     }
 
     /// <summary>Reads the assembly's informational version.</summary>

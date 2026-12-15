@@ -101,14 +101,14 @@ public sealed record MatchTabModel(string? Note, bool Editable, bool Applying, I
         }
 
         ImmutableArray<MatchTabRow>.Builder other = ImmutableArray.CreateBuilder<MatchTabRow>();
-        other.Add(new("Fog", "Fog of war", edit.Settings.FogOfWar ? "On" : "Off", LobbyOptionTexts.FogTip, true));
+        other.Add(new("Fog", "Fog of war", edit.Settings.FogOfWar ? MatchTabRow.OnValue : MatchTabRow.OffValue, LobbyOptionTexts.FogTip, true));
         other.Add(new("SightCues", "Sight cues", "Off", ControlTips.Unavailable("Sight cues"), true));
         if (input.Live)
         {
             other.Add(Check(edit, MatchField.AiMessages, "AiMessages", AgreementTexts.AiMessagesLabel, AgreementTexts.AiMessagesTip, open));
-            other.Add(new("KnockedOut", AgreementTexts.KnockedOutLabel, edit.Settings.Diplomacy.KnockedOutMayMessage ? "On" : "Off", AgreementTexts.KnockedOutTip, true));
-            other.Add(new("RevealDirect", AgreementTexts.RevealLabel, edit.Settings.Diplomacy.RevealDirectMessages ? "On" : "Off", AgreementTexts.RevealTip, true));
-            other.Add(new("AutoStart", "Auto-start AI", input.AutoStart ? "On" : "Off", AgreementTexts.AutoStartMatchTip, true));
+            other.Add(new("KnockedOut", AgreementTexts.KnockedOutLabel, edit.Settings.Diplomacy.KnockedOutMayMessage ? MatchTabRow.OnValue : MatchTabRow.OffValue, AgreementTexts.KnockedOutTip, true));
+            other.Add(new("RevealDirect", AgreementTexts.RevealLabel, edit.Settings.Diplomacy.RevealDirectMessages ? MatchTabRow.OnValue : MatchTabRow.OffValue, AgreementTexts.RevealTip, true));
+            other.Add(new("AutoStart", "Auto-start AI", input.AutoStart ? MatchTabRow.OnValue : MatchTabRow.OffValue, AgreementTexts.AutoStartMatchTip, true));
         }
 
         sections.Add(new("OTHER", other.ToImmutable()));
@@ -251,7 +251,7 @@ public sealed record MatchTabModel(string? Note, bool Editable, bool Applying, I
     {
         int selected = edit.Draft.Value(field);
         bool marked = edit.IsMarked(field);
-        return new MatchTabRow(name, label, selected == 1 ? "On" : "Off", marked ? tip + Changed(edit.Live.Value(field) == 1 ? "On" : "Off") : tip, true)
+        return new MatchTabRow(name, label, selected == 1 ? MatchTabRow.OnValue : MatchTabRow.OffValue, marked ? tip + Changed(edit.Live.Value(field) == 1 ? MatchTabRow.OnValue : MatchTabRow.OffValue) : tip, true)
         {
             Field = field,
             IsOpen = open,

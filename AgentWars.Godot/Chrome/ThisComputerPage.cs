@@ -21,9 +21,6 @@ internal sealed partial class ThisComputerPage : VBoxContainer
     /// <summary>The relief list.</summary>
     private readonly OptionButton _relief = new() { Name = "Relief" };
 
-    /// <summary>Whether the controls are being set, so no save runs.</summary>
-    private bool _setting;
-
     /// <summary>The volume slider.</summary>
     private HSlider _volume = null!;
 
@@ -85,16 +82,13 @@ internal sealed partial class ThisComputerPage : VBoxContainer
     /// <remarks>
     /// <para>Purpose: Each control calls it once for its change.</para>
     /// <para>When to use: From a control's event.</para>
-    /// <para>Expected outcome: The file holds the change, unless the controls are being set.</para>
+    /// <para>Expected outcome: The file holds the change.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="change">Makes the changed copy.</param>
     private void Change(Func<ClientPreferences, ClientPreferences> change)
     {
-        if (!_setting)
-        {
-            _settings.Save(change(_settings.Current));
-        }
+        _settings.Save(change(_settings.Current));
     }
 
     /// <summary>Makes a group heading.</summary>
@@ -174,7 +168,7 @@ internal sealed partial class ThisComputerPage : VBoxContainer
 
     /// <summary>Makes the volume slider with its number.</summary>
     /// <remarks>
-    /// <para>Purpose: The number follows the slider, and the choice is saved when the slider is let go.</para>
+    /// <para>Purpose: The number follows the slider, and the choice is saved when the slider is let go. The wheel does not move it, because a turn of the wheel ends no drag and would not be saved.</para>
     /// <para>When to use: Once.</para>
     /// <para>Expected outcome: A slider from 0 to 100.</para>
     /// <para>Exceptions: None.</para>
@@ -184,7 +178,7 @@ internal sealed partial class ThisComputerPage : VBoxContainer
     {
         var box = new HBoxContainer();
         box.AddThemeConstantOverride("separation", 8);
-        _volume = new HSlider { MinValue = 0, MaxValue = 100, Step = 1, Value = volume, CustomMinimumSize = new Vector2(150f, 0f), SizeFlagsVertical = SizeFlags.ShrinkCenter, FocusMode = FocusModeEnum.None };
+        _volume = new HSlider { MinValue = 0, MaxValue = 100, Step = 1, Value = volume, CustomMinimumSize = new Vector2(150f, 0f), SizeFlagsVertical = SizeFlags.ShrinkCenter, FocusMode = FocusModeEnum.None, Scrollable = false };
         _volumeText = new Label { Text = $"{volume}%", CustomMinimumSize = new Vector2(40f, 0f), HorizontalAlignment = HorizontalAlignment.Right };
         _volume.ValueChanged += value => _volumeText.Text = $"{(int)value}%";
         _volume.DragEnded += _ => Change(p => p with { Volume = (int)_volume.Value });

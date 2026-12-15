@@ -107,8 +107,20 @@ internal static class BuildPopupParts
                 field.CaretColumn = Math.Min(caret, clean.Length);
             }
         };
-        field.TextSubmitted += text => Enter(field, text, entered);
-        field.FocusExited += () => Enter(field, field.Text, entered);
+        // Enter and the loss of focus that follows it would send the same count twice, so only a count not yet sent goes out.
+        string sent = field.Text;
+        void Send(string text)
+        {
+            string clean = Enter(field, text);
+            if (!string.Equals(clean, sent, StringComparison.Ordinal))
+            {
+                sent = clean;
+                entered(clean);
+            }
+        }
+
+        field.TextSubmitted += Send;
+        field.FocusExited += () => Send(field.Text);
         return field;
     }
 
@@ -181,17 +193,17 @@ internal static class BuildPopupParts
         return row;
     }
 
-    /// <summary>Corrects a count field and passes the text on.</summary>
+    /// <summary>Corrects a count field.</summary>
     /// <remarks>
     /// <para>Purpose: The field shows the corrected count the player sees sent, as <c>readSanitizedBuildCount</c> does.</para>
     /// <para>When to use: When Enter is pressed or the field loses focus.</para>
-    /// <para>Expected outcome: The field holds 1 to 99, and the callback gets it.</para>
+    /// <para>Expected outcome: The field holds 1 to 99, which is returned.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="field">The field.</param>
     /// <param name="text">What it held.</param>
-    /// <param name="entered">The callback.</param>
-    private static void Enter(LineEdit field, string text, Action<string> entered)
+    /// <returns>The corrected count.</returns>
+    private static string Enter(LineEdit field, string text)
     {
         string clean = BuildPopupTexts.SanitizeCount(text);
         if (!string.Equals(field.Text, clean, StringComparison.Ordinal))
@@ -199,7 +211,7 @@ internal static class BuildPopupParts
             field.Text = clean;
         }
 
-        entered(clean);
+        return clean;
     }
 
     /// <summary>Makes a line of text with bold parts.</summary>

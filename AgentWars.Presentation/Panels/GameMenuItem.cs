@@ -13,5 +13,14 @@ namespace AgentWars.Presentation.Panels;
 /// <param name="IsCheckbox">Whether the entry is a checkbox.</param>
 /// <param name="IsChecked">Whether the checkbox is on.</param>
 /// <param name="IsEnabled">Whether a click does anything.</param>
-/// <param name="Tip">The tip, or empty for a line.</param>
-public sealed record GameMenuItem(GameMenuAction Action, string Label, string? Key, bool IsCheckbox, bool IsChecked, bool IsEnabled, string Tip);
+public sealed record GameMenuItem(GameMenuAction Action, string Label, string? Key, bool IsCheckbox, bool IsChecked, bool IsEnabled)
+{
+    /// <summary>The entry's tip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every entry has its tip, the disabled ones too.</para>
+    /// <para>When to use: Set when the entry is made, and read by the menu.</para>
+    /// <para>Expected outcome: The tip, or empty for a line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Tip { get; init; }
+}

@@ -548,14 +548,6 @@ public sealed partial class CameraRig : Node3D
         Apply(pose.ClampedTo(_limits));
     }
 
-    /// <summary>Finds the point on the plane at height 0 under a viewport position.</summary>
-    /// <remarks>
-    /// <para>Purpose: The ground point for panning.</para>
-    /// <para>When to use: By the drag handlers.</para>
-    /// <para>Expected outcome: The point, or null when the ray misses the plane.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="screen">The viewport position.</param>
     /// <summary>Describes a left button event for the map input.</summary>
     /// <remarks>
     /// <para>Purpose: Collects the position, Shift, time and double-click flag of an event in one value.</para>
@@ -566,6 +558,14 @@ public sealed partial class CameraRig : Node3D
     /// <param name="button">The button event.</param>
     private static MapPress PressOf(InputEventMouseButton button) => new(button.Position, button.ShiftPressed, (long)Time.GetTicksMsec(), button.DoubleClick);
 
+    /// <summary>Finds the point on the plane at height 0 under a viewport position.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ground point for panning.</para>
+    /// <para>When to use: By the drag handlers.</para>
+    /// <para>Expected outcome: The point, or null when the ray misses the plane.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="screen">The viewport position.</param>
     private Vector3? GroundUnder(Vector2 screen) =>
         new Plane(Vector3.Up, 0f).IntersectsRay(_camera.ProjectRayOrigin(screen), _camera.ProjectRayNormal(screen));
 

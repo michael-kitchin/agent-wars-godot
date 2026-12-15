@@ -56,7 +56,7 @@ internal static class SpeechText
 
         if (!string.Equals(shown, original, StringComparison.Ordinal))
         {
-            body.TooltipText = original;
+            body.SetTip(original);
         }
 
         return body;

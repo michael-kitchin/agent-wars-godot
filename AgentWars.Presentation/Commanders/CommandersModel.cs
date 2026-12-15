@@ -97,14 +97,34 @@ public sealed record CommandersModel
     /// </remarks>
     public string ToggleLabel => PlanningOn ? "Stop" : "Start";
 
+    /// <summary>Whether Start or Stop can be pressed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Start needs a side with a model and a key. Stop stays pressable while planning is on, because the host owns the switch and the client cannot force it off.</para>
+    /// <para>When to use: By the tab.</para>
+    /// <para>Expected outcome: True while planning is on or can start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool ToggleEnabled => CanStart || PlanningOn;
+
+    /// <summary>The tip of Start and Stop.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>runButtonTooltipText</c>: the disabled button says what it needs, and the enabled one what On and Off do.</para>
+    /// <para>When to use: By the tab, each time the button is drawn.</para>
+    /// <para>Expected outcome: One of the reference's two sentences.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string ToggleTip => ToggleEnabled
+        ? "Turn planning on or off for every commander. On can hold Ready while a commander is planning; off cancels a plan that is still running."
+        : "Turn planning on or off for every commander. Give at least one commander an API key and a model first.";
+
     /// <summary>The sentence beside the button.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports <c>commanderPlanningSentence</c>. The count is of the commanders with a model.</para>
+    /// <para>Purpose: Ports <c>commanderPlanningSentence</c>. As in the reference, the count is of the AI sides still in the match, at least one.</para>
     /// <para>When to use: By the tab.</para>
     /// <para>Expected outcome: "Planning is on for all 2 commanders." or "Planning is off."</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public string Sentence => PlanningOn ? "Planning is on for all " + Cards.Count(card => card.ModelLed).ToString(CultureInfo.InvariantCulture) + " commanders." : "Planning is off.";
+    public string Sentence => PlanningOn ? "Planning is on for all " + Math.Max(1, Cards.Count(card => card.Active)).ToString(CultureInfo.InvariantCulture) + " commanders." : "Planning is off.";
 
     /// <summary>The tab's subtitle.</summary>
     /// <remarks>

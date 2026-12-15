@@ -20,6 +20,7 @@ namespace AgentWars.Godot.Play;
 /// </remarks>
 internal sealed class CommanderDesk : IDisposable
 {
+    /// <summary>The settings that keep the last game's commanders.</summary>
     private readonly ClientSettings _settings;
 
     /// <summary>Makes the desk.</summary>

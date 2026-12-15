@@ -91,20 +91,31 @@ internal sealed partial class GameMenu : PanelContainer
         MoveToFront();
         Position = new Vector2(_anchor.GetGlobalRect().Position.X, TopBar.BarHeight);
         Size = new Vector2(MenuWidth, 0f);
+        _usable.FirstOrDefault()?.GrabFocus();
     }
 
     /// <summary>Closes the menu.</summary>
     /// <remarks>
     /// <para>Purpose: A choice, Escape or a press elsewhere closes it.</para>
     /// <para>When to use: By the menu itself.</para>
-    /// <para>Expected outcome: The menu hides, and Escape gives focus back to the button.</para>
+    /// <para>Expected outcome: The menu hides, and Escape gives focus back to the button when the button can take it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="restoreFocus">Whether the button takes focus.</param>
     public void Close(bool restoreFocus)
     {
         Visible = false;
-        if (restoreFocus)
+        if (!restoreFocus)
+        {
+            return;
+        }
+
+        // The bar's buttons take no focus, so the arrow keys keep panning the map. Focus then leaves the closed menu instead.
+        if (_anchor.FocusMode == FocusModeEnum.None)
+        {
+            GetViewport().GuiReleaseFocus();
+        }
+        else
         {
             _anchor.GrabFocus();
         }
@@ -194,8 +205,6 @@ internal sealed partial class GameMenu : PanelContainer
                 _usable.Add(button);
             }
         }
-
-        _usable.FirstOrDefault()?.GrabFocus();
     }
 
     /// <summary>Builds the button of one entry.</summary>

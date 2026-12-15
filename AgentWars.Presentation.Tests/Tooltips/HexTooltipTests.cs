@@ -144,6 +144,24 @@ public sealed class HexTooltipTests
         Assert.Contains("Control: Neutral", Lines(open, far));
     }
 
+    /// <summary>A held hex out of sight reads Unknown.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference shows a controller only where the viewer sees the hex, unless the hex is a home.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Unknown under fog, and the controller without it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AHeldHexOutOfSightReadsUnknown()
+    {
+        HexTooltipContext context = Open(true);
+        HexCell far = Find(context, hex => hex.Role == HexRole.Sea && !context.IsVisible(hex.Cell) && !context.State.Seats.Any(seat => seat.Home.Hexes.Contains(hex.Cell)));
+        MatchState state = context.State with { Control = context.State.Control.SetItem(far, Owner.Of(context.State.Seats[1].Id)) };
+        Assert.Contains("Control: Unknown", Lines(context with { State = state }, far));
+        HexTooltipContext open = Open(false);
+        Assert.DoesNotContain("Control: Unknown", Lines(open with { State = open.State with { Control = open.State.Control.SetItem(far, Owner.Of(open.State.Seats[1].Id)) } }, far));
+    }
+
     /// <summary>Production shows the hex's urban count, or none.</summary>
     /// <remarks>
     /// <para>Purpose: The reference writes the production sign and the count, or (none).</para>

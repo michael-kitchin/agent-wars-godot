@@ -13,7 +13,7 @@ namespace AgentWars.Presentation.Panels;
 public static class GameMenuModel
 {
     /// <summary>The tip of a New game entry that can be used.</summary>
-    public const string NewGameTip = "Set up a new game while this match goes on.";
+    public const string NewGameTip = "Open the new-game screen. The current match keeps going underneath; close the screen to return to it, or start a new match to replace it.";
 
     /// <summary>The tip of the New game entry while the new-game screen is open.</summary>
     public const string NewGameOpenTip = "The new-game screen is already open.";
@@ -42,7 +42,7 @@ public static class GameMenuModel
         string newGameTip = state.NewGameScreenOpen ? NewGameOpenTip : NewGameTip;
         return
         [
-            new(GameMenuAction.NewGame, "New game…", null, false, false, !busy, newGameTip),
+            new(GameMenuAction.NewGame, "New game…", null, false, false, !busy) { Tip = newGameTip },
             Waiting(GameMenuAction.SaveGame, "Save game…", null, false),
             Waiting(GameMenuAction.LoadGame, "Load game…", null, false),
             Line(),
@@ -52,8 +52,8 @@ public static class GameMenuModel
             Waiting(GameMenuAction.OfferBattles, "Offer tactical battles", null, true),
             Waiting(GameMenuAction.HowToPlay, "How to play", null, false),
             Line(),
-            new(GameMenuAction.LeaveMatch, "Leave match", null, false, false, !state.NewGameScreenOpen, LeaveTip),
-            new(GameMenuAction.Quit, "Quit", null, false, false, true, QuitTip),
+            new(GameMenuAction.LeaveMatch, "Leave match", null, false, false, !state.NewGameScreenOpen) { Tip = LeaveTip },
+            new(GameMenuAction.Quit, "Quit", null, false, false, true) { Tip = QuitTip },
         ];
     }
 
@@ -69,7 +69,7 @@ public static class GameMenuModel
     /// <param name="key">The key, or null.</param>
     /// <param name="checkbox">Whether it is a checkbox.</param>
     private static GameMenuItem Waiting(GameMenuAction action, string label, string? key, bool checkbox) =>
-        new(action, label, key, checkbox, false, false, ControlTips.Unavailable(label.TrimEnd('…')));
+        new(action, label, key, checkbox, false, false) { Tip = ControlTips.Unavailable(label.TrimEnd('…')) };
 
     /// <summary>Makes a line.</summary>
     /// <remarks>
@@ -78,5 +78,5 @@ public static class GameMenuModel
     /// <para>Expected outcome: An entry that does nothing and has no words.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static GameMenuItem Line() => new(GameMenuAction.Separator, string.Empty, null, false, false, false, string.Empty);
+    private static GameMenuItem Line() => new(GameMenuAction.Separator, string.Empty, null, false, false, false) { Tip = string.Empty };
 }

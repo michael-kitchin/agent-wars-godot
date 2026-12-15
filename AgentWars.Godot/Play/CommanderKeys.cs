@@ -26,12 +26,16 @@ internal sealed class CommanderKeys
     /// <summary>The line shown when a key was refused.</summary>
     public const string RefusedText = "That is not a usable key.";
 
+    /// <summary>The file that holds the remembered key.</summary>
     private readonly KeyFile _file;
 
+    /// <summary>The key of each commander row, or none.</summary>
     private readonly List<ApiKey?> _keys = [];
 
+    /// <summary>The key read from the file, or none.</summary>
     private ApiKey? _remembered;
 
+    /// <summary>The generation of the lobby model that the keys last followed.</summary>
     private int _generation = -1;
 
     /// <summary>Makes the keys from a key file.</summary>

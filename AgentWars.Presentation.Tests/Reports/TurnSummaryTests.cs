@@ -250,4 +250,26 @@ public sealed class TurnSummaryTests
         Assert.Equal(2, notices.Length);
         Assert.All(notices, notice => Assert.Contains("is out of the match.", notice, StringComparison.Ordinal));
     }
+
+    /// <summary>Another human's knockout names that side, and only the viewer's own reads "You".</summary>
+    /// <remarks>
+    /// <para>Purpose: With several humans, the reference's test of the victim's kind would tell seat 1 that it is out when seat 2 is.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Seat 1 reads seat 2's name, and seat 2 reads "You are out of the match."</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyTheViewersOwnKnockoutReadsYou()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MatchState start = OpeningMatch.Start(map, false, SeatKind.Human, SeatKind.Human, SeatKind.Ai);
+        foreach (int viewer in new[] { 1, 2 })
+        {
+            MatchView before = OpeningMatch.ViewOf(map, start, viewer);
+            MatchView after = before with { Seats = [.. before.Seats.Select(seat => seat.Id.Number == 2 ? seat with { Knockout = new SeatKnockout(3, null, [SeatOutReason.NoCityHexes]) } : seat)] };
+            string notice = Assert.Single(KnockoutNotices.Between(map, before, after, _ => 0));
+            string name = AgentWars.Presentation.Board.SideNames.Of(map, after.Seats.First(seat => seat.Id.Number == 2));
+            Assert.StartsWith(viewer == 2 ? "You are out of the match." : $"{name} is out of the match.", notice, StringComparison.Ordinal);
+        }
+    }
 }

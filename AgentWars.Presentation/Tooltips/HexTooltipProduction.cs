@@ -16,6 +16,7 @@ namespace AgentWars.Presentation.Tooltips;
 /// </remarks>
 internal static class HexTooltipProduction
 {
+    /// <summary>The sign before the production amount.</summary>
     private const string ProductionSign = "⚒︎";
 
     /// <summary>Gives the Production line.</summary>

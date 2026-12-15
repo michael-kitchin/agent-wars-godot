@@ -12,6 +12,7 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal static class ControlTip
 {
+    /// <summary>The tip provider of each control that has one.</summary>
     private static readonly Dictionary<Control, Func<TipText?>> Providers = [];
 
     /// <summary>The controls that have a tip, with their providers.</summary>

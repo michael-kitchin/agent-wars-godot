@@ -36,6 +36,7 @@ internal sealed partial class ReplayPanel : Container
 
     /// <summary>The Follow units toggle.</summary>
     private string _playTip = string.Empty;
+    /// <summary>The tip of the expand button.</summary>
     private string _expandTip = string.Empty;
     private readonly Button _follow;
 

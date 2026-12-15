@@ -14,18 +14,25 @@ namespace AgentWars.Godot.Play;
 /// </remarks>
 internal sealed class StartQuestions : IDisposable
 {
+    /// <summary>The heading of the question about ending a running match.</summary>
     private const string StartOverHeading = "Start a new game?";
 
+    /// <summary>The text of the question about ending a running match.</summary>
     private const string StartOverCopy = "The match that is running ends and cannot be opened again in this version.";
 
+    /// <summary>The dialog that asks the questions.</summary>
     private readonly ConfirmDialog _dialog = new();
 
+    /// <summary>Starts the match once the questions are answered.</summary>
     private readonly Action<LobbyModel> _begin;
 
+    /// <summary>The lobby model that waits for the answers.</summary>
     private LobbyModel? _pending;
 
+    /// <summary>Whether a match is running now.</summary>
     private bool _running;
 
+    /// <summary>Whether the question about models has been answered.</summary>
     private bool _modelsAnswered;
 
     /// <summary>Makes the questions and puts their dialog in a parent.</summary>

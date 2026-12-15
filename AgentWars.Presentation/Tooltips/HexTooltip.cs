@@ -44,6 +44,16 @@ public static class HexTooltip
         return HexTooltipLine.Stack(WithHeading(context, cell, sections));
     }
 
+    /// <summary>Puts the heading above the sections.</summary>
+    /// <remarks>
+    /// <para>Purpose: Adds the hex's code in bold and its place caption.</para>
+    /// <para>When to use: By the tip builder, last.</para>
+    /// <para>Expected outcome: The sections, headed when the hex has a code or a place.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="context">The context of the tip.</param>
+    /// <param name="cell">The hex.</param>
+    /// <param name="sections">The sections so far.</param>
     private static List<ImmutableArray<TipRun>> WithHeading(HexTooltipContext context, HexCell cell, List<ImmutableArray<TipRun>> sections)
     {
         List<TipRun> heading = [];
@@ -72,6 +82,15 @@ public static class HexTooltip
         return [[.. heading, .. sections[0]], .. sections.Skip(1)];
     }
 
+    /// <summary>Adds a line when there is one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Skips the sections that have nothing to show.</para>
+    /// <para>When to use: By the tip builder.</para>
+    /// <para>Expected outcome: The line is in the sections, or nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="sections">The sections to add to.</param>
+    /// <param name="line">The line, or none.</param>
     private static void AddIfPresent(List<ImmutableArray<TipRun>> sections, ImmutableArray<TipRun>? line)
     {
         if (line is { } present)

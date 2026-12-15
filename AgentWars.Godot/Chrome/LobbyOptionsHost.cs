@@ -12,8 +12,10 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed class LobbyOptionsHost
 {
+    /// <summary>Reads the lobby model the options belong to.</summary>
     private readonly Func<LobbyModel?> _model;
 
+    /// <summary>Hands back the lobby model that holds the edited options.</summary>
     private readonly Action<LobbyModel> _use;
 
     /// <summary>The popover, to add to the screen.</summary>

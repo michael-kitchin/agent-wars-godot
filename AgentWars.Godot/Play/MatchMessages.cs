@@ -226,7 +226,8 @@ internal sealed class MatchMessages : IDisposable
     {
         if (_unfiled.Count > 0 && _names.Count > 0)
         {
-            _reports.NoteSpeech(_unfiled, new SpeechContext(seat => _names.TryGetValue(seat, out string? name) ? name : "Side " + seat.Number, _codes, _viewer, _commanders.ModelLabel));
+            // Reports file what the commanders said, as the reference does. A human's own lines, and lines between humans, come with the chat.
+            _reports.NoteSpeech(_unfiled.Where(dispatch => _opponents.Any(opponent => opponent.Seat == dispatch.Seat)), new SpeechContext(seat => _names.TryGetValue(seat, out string? name) ? name : "Side " + seat.Number, _codes, _viewer, _commanders.ModelLabel));
             _unfiled.Clear();
         }
 

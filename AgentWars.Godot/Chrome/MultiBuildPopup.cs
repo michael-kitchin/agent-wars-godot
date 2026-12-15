@@ -128,6 +128,11 @@ internal sealed partial class MultiBuildPopup : PanelContainer
     private static string Bolded(string text)
     {
         int split = text.LastIndexOf(" (", StringComparison.Ordinal);
+        if (split < 0)
+        {
+            return text;
+        }
+
         return Regex.Replace(text[..split], @"\([^)]*\)", match => $"[b]{match.Value}[/b]") + text[split..];
     }
 

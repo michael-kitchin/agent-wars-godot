@@ -12,9 +12,9 @@ namespace AgentWars.Presentation.Tooltips;
 
 /// <summary>The Bonuses tips of the units in one view.</summary>
 /// <remarks>
-/// <para>Purpose: Joins <see cref="BonusesTip"/> to a view. The view tells the birthplace of the viewer's own units only, so only those have a tip. A unit of another side, and a marker of a unit that was last seen earlier, have none, as the reference's last-seen markers have none.</para>
+/// <para>Purpose: Joins <see cref="BonusesTip"/> to a view. The viewer's own units have a tip from the view, and a unit of another side that the viewer sees has one from the birth records the host sends. A marker of a unit that was last seen earlier has none, as the reference's last-seen markers have none.</para>
 /// <para>When to use: Make one for each view and ask it when the pointer rests on a flag or a single coin.</para>
-/// <para>Expected outcome: A tip for an own unit, and null for any other unit.</para>
+/// <para>Expected outcome: A tip for an own unit or a seen unit with a birth record, and null for any other unit.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class UnitBonusTips
@@ -74,8 +74,8 @@ public sealed class UnitBonusTips
         MatchBonuses bonuses = _view.Settings.Bonuses;
         bool advanced = TechRules.IsAdvanced(_map, own.BirthCell);
         var birth = new BirthFacts(own.BirthPlace, own.OriginCode, own.BirthTerrain, WeatherRules.TagsFor(_map, own.BirthCell), bonuses.Tech == BonusLevel.Off ? null : advanced);
-        string? mercenary = own.IsMercenary && unit.Type is UnitType.Infantry or UnitType.Armor or UnitType.Naval or UnitType.Air
-            ? string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(unit.Type, bonuses.Tech != BonusLevel.Off && advanced):N0}/turn")
+        string? mercenary = own.IsMercenary && MercenaryPrices.IsHireable(unit.Type)
+            ? string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(unit.Type, bonuses.Tech != BonusLevel.Off && advanced)}/turn")
             : null;
         string formed = GameDateLabel.ForTurn(_map.Profile.Id, own.FormedTurn, bonuses.StartMonth);
         return BonusesTip.Describe(birth, bonuses, new UnitIdentity(UnitLabels.Of(unit), formed, mercenary));
@@ -99,14 +99,23 @@ public sealed class UnitBonusTips
         return BonusesTip.Describe(birth, bonuses, new UnitIdentity(UnitLabels.Of(record.Unit), formed, mercenary));
     }
 
+    /// <summary>Writes the mercenary line of a unit's tip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows the upkeep of an own mercenary, the side of another's, or "For Hire".</para>
+    /// <para>When to use: By the tip builder.</para>
+    /// <para>Expected outcome: The text, or null when the unit is not a mercenary.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="record">The unit's birth record.</param>
+    /// <param name="tech">Whether tech bonuses are on.</param>
     private string? MercenaryText(UnitBirth record, bool tech)
     {
-        if (record.IsMercenary && _own.ContainsKey(record.Unit))
+        if (record.IsMercenary && MercenaryPrices.IsHireable(record.Unit.Type) && _own.ContainsKey(record.Unit))
         {
-            return string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(record.Unit.Type, tech && record.Advanced):N0}/turn");
+            return string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(record.Unit.Type, tech && record.Advanced)}/turn");
         }
 
-        if (record.IsMercenary && _view.OtherUnits.FirstOrDefault(other => other.Id == record.Unit) is { } seen && seen.Owner != Owner.Neutral)
+        if (record.IsMercenary && MercenaryPrices.IsHireable(record.Unit.Type) && _view.OtherUnits.FirstOrDefault(other => other.Id == record.Unit) is { } seen && seen.Owner != Owner.Neutral)
         {
             return SideNames.Of(_map, _view, seen.Owner);
         }

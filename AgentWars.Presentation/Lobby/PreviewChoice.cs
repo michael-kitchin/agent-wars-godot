@@ -12,12 +12,16 @@ public sealed class PreviewChoice
     /// <summary>How long a choice must stand before it loads.</summary>
     public const long SettleMilliseconds = 400;
 
+    /// <summary>The map the player last chose.</summary>
     private string? _chosen;
 
+    /// <summary>When the choice was made, in milliseconds.</summary>
     private long _chosenAt;
 
+    /// <summary>The map that loads now.</summary>
     private string? _loading;
 
+    /// <summary>The map that is loaded.</summary>
     private string? _loaded;
 
     /// <summary>The map that is chosen, or null.</summary>

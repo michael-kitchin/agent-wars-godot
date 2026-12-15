@@ -101,13 +101,6 @@ internal sealed partial class DiceChipLayer : Control
         }
     }
 
-    /// <summary>Hides every chip.</summary>
-    /// <remarks>
-    /// <para>Purpose: Ends a playback.</para>
-    /// <para>When to use: When a playback ends.</para>
-    /// <para>Expected outcome: No chip shows.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
     /// <summary>Whether a chip is on show.</summary>
     /// <remarks>
     /// <para>Purpose: The build markers hide while chips show, so they do not cover them.</para>
@@ -117,6 +110,13 @@ internal sealed partial class DiceChipLayer : Control
     /// </remarks>
     public bool Showing => _pool.Any(panel => panel.Visible);
 
+    /// <summary>Hides every chip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ends a playback.</para>
+    /// <para>When to use: When a playback ends.</para>
+    /// <para>Expected outcome: No chip shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public void Clear()
     {
         foreach (ChipPanel panel in _pool)

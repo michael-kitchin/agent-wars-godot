@@ -14,10 +14,13 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class MatchOptionsPage : VBoxContainer
 {
+    /// <summary>The window height kept for the dialog's title, tabs and buttons, so the rows scroll inside the rest.</summary>
     private const float ReservedHeight = 250f;
 
+    /// <summary>The model the page was last drawn from.</summary>
     private MatchTabModel? _shown;
 
+    /// <summary>Whether the page was drawn at least once, so an unchanged model is not drawn again.</summary>
     private bool _drawn;
 
     /// <summary>Raised when Close or Cancel is pressed.</summary>
@@ -238,14 +241,17 @@ internal sealed partial class MatchOptionsPage : VBoxContainer
             grid.AddChild(ListOf(row));
         }
 
-        if (grid.GetChildCount() > 0)
+        // A container that stays empty never enters the tree, so it is freed here or it would leak.
+        foreach (Container part in new Container[] { grid, checks })
         {
-            box.AddChild(grid);
-        }
-
-        if (checks.GetChildCount() > 0)
-        {
-            box.AddChild(checks);
+            if (part.GetChildCount() > 0)
+            {
+                box.AddChild(part);
+            }
+            else
+            {
+                part.Free();
+            }
         }
 
         box.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 12f) });
@@ -298,7 +304,7 @@ internal sealed partial class MatchOptionsPage : VBoxContainer
     /// <returns>The control.</returns>
     private CheckBox CheckOf(MatchTabRow row)
     {
-        var check = new CheckBox { Text = row.Label, ButtonPressed = row.Value == "On", Disabled = !row.IsOpen, Name = row.Name };
+        var check = new CheckBox { Text = row.Label, ButtonPressed = row.IsOn, Disabled = !row.IsOpen, Name = row.Name };
         if (row.Marked)
         {
             check.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.Selection));

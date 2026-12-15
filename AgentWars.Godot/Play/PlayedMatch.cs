@@ -98,6 +98,7 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>The interface over the match.</summary>
     private MatchChrome? _chrome;
 
+    /// <summary>The reports of the running match, or none.</summary>
     private MatchReports? _reports;
 
     /// <summary>Keeps the Commanders tab and the status line in step with the host.</summary>
@@ -151,6 +152,7 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>Whether the match has reached its end, after which its connection may close without an error.</summary>
     private bool _matchEnded;
 
+    /// <summary>Whether the result of the match has been shown.</summary>
     private bool _resultShown;
 
     /// <summary>Applies a changed choice to the camera.</summary>
@@ -378,14 +380,6 @@ internal sealed partial class PlayedMatch : Node
         }
     }
 
-    /// <summary>Shows a view for good, after its playback.</summary>
-    /// <remarks>
-    /// <para>Purpose: Draws the board, hands the view to the order input and updates the chrome. When the player has just been knocked out, it also asks to watch every side, so the map behind the dialog is not blank.</para>
-    /// <para>When to use: By the playback runner, when a view's turn is over or has nothing to show.</para>
-    /// <para>Expected outcome: The map and chrome show the view.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="view">The view to show.</param>
     /// <summary>Names the units that the host says are hired.</summary>
     /// <remarks>
     /// <para>Purpose: The Forces readout leaves other sides' mercenaries out of a side's count, as Electron does.</para>
@@ -397,6 +391,14 @@ internal sealed partial class PlayedMatch : Node
     private static HashSet<AgentWars.Core.Units.UnitId> HiredOf(System.Collections.Immutable.ImmutableArray<AgentWars.Core.Views.UnitBirth> births) =>
         births.IsDefaultOrEmpty ? [] : [.. births.Where(birth => birth.IsMercenary).Select(birth => birth.Unit)];
 
+    /// <summary>Shows a view for good, after its playback.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws the board, hands the view to the order input and updates the chrome. When the player has just been knocked out, it also asks to watch every side, so the map behind the dialog is not blank.</para>
+    /// <para>When to use: By the playback runner, when a view's turn is over or has nothing to show.</para>
+    /// <para>Expected outcome: The map and chrome show the view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The view to show.</param>
     private void ShowView(PlaybackRunner.PendingView view)
     {
         SeatId? player = view.Board.IsObserving ? null : view.Viewer;

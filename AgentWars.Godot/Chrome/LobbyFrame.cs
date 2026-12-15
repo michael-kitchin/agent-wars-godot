@@ -13,22 +13,31 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class LobbyFrame : Control
 {
+    /// <summary>The box that clips the content to the frame's height during a slide.</summary>
     private readonly Control _clip = new() { ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
 
+    /// <summary>The corner grip that moves the panel.</summary>
     private readonly Control _grip = new() { Name = "LobbyGrip", MouseDefaultCursorShape = CursorShape.Move };
 
+    /// <summary>The content, whose minimum height decides the frame's height.</summary>
     private readonly Control _content;
 
+    /// <summary>Whether a slide of the height is running.</summary>
     private bool _sliding;
 
+    /// <summary>The height the running slide started from.</summary>
     private float _from;
 
+    /// <summary>Milliseconds since the running slide started.</summary>
     private float _elapsed;
 
+    /// <summary>Whether the grip is held with the left button.</summary>
     private bool _dragging;
 
+    /// <summary>Where the pointer was when the drag started.</summary>
     private Vector2 _dragPointer;
 
+    /// <summary>Where the panel was when the drag started.</summary>
     private Vector2 _dragStart;
 
     /// <summary>Builds the frame around some content.</summary>
@@ -98,11 +107,17 @@ internal sealed partial class LobbyFrame : Control
     /// <para>Purpose: Sizes the frame and keeps it inside the area.</para>
     /// <para>When to use: Each frame, by the engine.</para>
     /// <para>Expected outcome: The frame is as tall as the content plus its border, or part of the way during a slide.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Exceptions: None. A frame that is hidden does nothing and catches up when it shows.</para>
     /// </remarks>
     /// <param name="delta">Seconds since the last frame.</param>
     public override void _Process(double delta)
     {
+        if (!IsVisibleInTree())
+        {
+            // Nothing is drawn, so the sizes wait for the frame to show again.
+            return;
+        }
+
         float natural = _content.GetCombinedMinimumSize().Y + 2f;
         float height = natural;
         if (_sliding)

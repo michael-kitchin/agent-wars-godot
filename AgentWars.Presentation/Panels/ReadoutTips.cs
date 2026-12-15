@@ -58,5 +58,5 @@ public static class ReadoutTips
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="value">The amount.</param>
-    public static string Amount(int value) => "¤" + value.ToString("N0", CultureInfo.InvariantCulture);
+    public static string Amount(int value) => "¤" + value.ToString(CultureInfo.InvariantCulture);
 }

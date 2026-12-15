@@ -17,48 +17,70 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class CommanderPopover : PanelContainer
 {
+    /// <summary>The popover's fixed width in pixels, as in the reference.</summary>
     private const float PopoverWidth = 380f;
 
+    /// <summary>The width of the right-aligned field labels, so the fields line up.</summary>
     private const float LabelWidth = 70f;
 
+    /// <summary>What the key field shows once a key is kept, in place of the key.</summary>
     private const string Dots = "••••••••";
 
+    /// <summary>The column that holds the header, fields, choices, doctrine and copy slot.</summary>
     private readonly VBoxContainer _body = new();
 
+    /// <summary>The muted note under the key field, such as where the key is kept.</summary>
     private readonly Label _keyNote = Note(false);
 
+    /// <summary>The error-colored line under the model list about loading the models.</summary>
     private readonly Label _modelStatus = Note(true);
 
+    /// <summary>The description of the chosen doctrine beside its list.</summary>
     private readonly Label _doctrineText = Note(false);
 
+    /// <summary>The nickname field, kept when it is left or Enter is pressed.</summary>
     private LineEdit _nickname = null!;
 
+    /// <summary>The secret key field, which never shows a kept key.</summary>
     private LineEdit _key = null!;
 
+    /// <summary>The list of models, with the empty "select a model" entry first.</summary>
     private OptionButton _model = null!;
 
+    /// <summary>The list of reasoning efforts that the chosen model allows.</summary>
     private OptionButton _effort = null!;
 
+    /// <summary>The button that loads the model list again.</summary>
     private Button _refresh = null!;
 
+    /// <summary>The list of provider sorts.</summary>
     private OptionPick<ProviderSort> _provider = null!;
 
+    /// <summary>The list of doctrines.</summary>
     private OptionPick<DoctrineChoice> _doctrine = null!;
 
+    /// <summary>The slot that holds the copy button, empty when the row offers no copy.</summary>
     private Control _copySlot = null!;
 
+    /// <summary>What the popover shows, with the choice updated by each change.</summary>
     private CommanderPopoverView _view = new(string.Empty, string.Empty, CommanderChoice.None, null, string.Empty);
 
+    /// <summary>The models of the last good load.</summary>
     private ImmutableArray<OpenRouterModel> _models = [];
 
+    /// <summary>The entries of the model list, in its order.</summary>
     private ImmutableArray<ModelChoice> _modelChoices = [];
 
+    /// <summary>The entries of the reasoning list, in its order.</summary>
     private ImmutableArray<EffortChoice> _effortChoices = [];
 
+    /// <summary>Where the button that opened the popover is, so a click on it does not count as outside.</summary>
     private Rect2 _anchorRect;
 
+    /// <summary>Whether the row has a kept key, which makes the key field show dots.</summary>
     private bool _hasKey;
 
+    /// <summary>The header's title, which names the row's side.</summary>
     private Label _title = null!;
 
     /// <summary>Raised with the whole choice after any change.</summary>
@@ -249,6 +271,13 @@ internal sealed partial class CommanderPopover : PanelContainer
         Place();
     }
 
+    /// <summary>Makes a wrapped note label, hidden until it has text.</summary>
+    /// <remarks>
+    /// <para>Purpose: The key note, the model status and the doctrine description share one look.</para>
+    /// <para>When to use: When the note fields are made.</para>
+    /// <para>Expected outcome: A hidden 12 px label in the muted or error color.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static Label Note(bool error)
     {
         var label = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false, CustomMinimumSize = new Vector2(120f, 0f) };
@@ -257,6 +286,13 @@ internal sealed partial class CommanderPopover : PanelContainer
         return label;
     }
 
+    /// <summary>Stacks a field over its note.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the note under its own field in the grid's second column.</para>
+    /// <para>When to use: For the key field and the model line.</para>
+    /// <para>Expected outcome: A filling column with the field and the note.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static VBoxContainer WithNote(Control field, Label note)
     {
         var cell = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -266,8 +302,22 @@ internal sealed partial class CommanderPopover : PanelContainer
         return cell;
     }
 
+    /// <summary>Makes a right-aligned field label of the shared width.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lines the fields up behind their labels as the reference does.</para>
+    /// <para>When to use: For every labeled field.</para>
+    /// <para>Expected outcome: A 30 px tall label aligned to the right.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static Label FieldLabel(string text) => new() { Text = text, CustomMinimumSize = new Vector2(LabelWidth, 30f), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, SizeFlagsVertical = SizeFlags.ShrinkBegin };
 
+    /// <summary>Makes a text field in the console's field style.</summary>
+    /// <remarks>
+    /// <para>Purpose: The nickname and key fields share one look.</para>
+    /// <para>When to use: When the fields are built.</para>
+    /// <para>Expected outcome: A named, filling text field with its frame and colors.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static LineEdit Field(string name)
     {
         var edit = new LineEdit { Name = name, CustomMinimumSize = new Vector2(0f, 30f), SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -280,6 +330,13 @@ internal sealed partial class CommanderPopover : PanelContainer
         return edit;
     }
 
+    /// <summary>Builds the title line with its close button.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the side and gives a way to close the popover.</para>
+    /// <para>When to use: Once, when the popover is made.</para>
+    /// <para>Expected outcome: A line with the title and a cross that closes the popover.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private HBoxContainer Header()
     {
         var bar = new HBoxContainer();
@@ -294,6 +351,13 @@ internal sealed partial class CommanderPopover : PanelContainer
         return bar;
     }
 
+    /// <summary>Builds the nickname, key and model fields.</summary>
+    /// <remarks>
+    /// <para>Purpose: Wires each field to keep its value when it is left, and the refresh button to keep the key before it asks for a load.</para>
+    /// <para>When to use: Once, when the popover is made.</para>
+    /// <para>Expected outcome: A two-column grid of labels and fields.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private GridContainer Fields()
     {
         var grid = new GridContainer { Columns = 2 };
@@ -315,7 +379,7 @@ internal sealed partial class CommanderPopover : PanelContainer
         _key.SetTip(CommanderTexts.ApiKeyTip);
         _key.TextSubmitted += _ => CommitKey();
         _key.FocusExited += CommitKey;
-        _key.FocusEntered += () => _key.CallDeferred(TextEdit.MethodName.SelectAll);
+        _key.FocusEntered += () => _key.CallDeferred(LineEdit.MethodName.SelectAll);
         grid.AddChild(FieldLabel(CommanderTexts.ApiKeyLabel));
         grid.AddChild(WithNote(_key, _keyNote));
         _model = new OptionButton { Name = "Model", SizeFlagsHorizontal = SizeFlags.ExpandFill, FocusMode = FocusModeEnum.None, ClipText = true, FitToLongestItem = false, CustomMinimumSize = new Vector2(0f, 30f) };
@@ -336,6 +400,13 @@ internal sealed partial class CommanderPopover : PanelContainer
         return grid;
     }
 
+    /// <summary>Builds the reasoning and provider lists on one line.</summary>
+    /// <remarks>
+    /// <para>Purpose: Follows the reference's layout, with each pick raising the whole choice.</para>
+    /// <para>When to use: Once, when the popover is made.</para>
+    /// <para>Expected outcome: A line with the two labeled lists.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private HBoxContainer Choices()
     {
         var line = new HBoxContainer();
@@ -350,6 +421,13 @@ internal sealed partial class CommanderPopover : PanelContainer
         return line;
     }
 
+    /// <summary>Builds the doctrine list with its description.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows what the chosen doctrine means beside the list.</para>
+    /// <para>When to use: Once, when the popover is made.</para>
+    /// <para>Expected outcome: A line with the labeled list and the wrapped description.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private HBoxContainer DoctrineRow()
     {
         var line = new HBoxContainer();
@@ -366,6 +444,13 @@ internal sealed partial class CommanderPopover : PanelContainer
         return line;
     }
 
+    /// <summary>Puts a label before a field.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shares the layout of the labeled lists.</para>
+    /// <para>When to use: For the reasoning, provider and doctrine lists.</para>
+    /// <para>Expected outcome: A filling line with the label and the field.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static HBoxContainer Pair(string label, Control field)
     {
         var pair = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkBegin };
@@ -375,6 +460,13 @@ internal sealed partial class CommanderPopover : PanelContainer
         return pair;
     }
 
+    /// <summary>Replaces the copy button with the one the view describes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only some rows offer a copy, with their own label and state.</para>
+    /// <para>When to use: Each time the view is replaced.</para>
+    /// <para>Expected outcome: The slot holds the button, or is hidden and flat when there is none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void FillCopy(CopyButton? copy)
     {
         foreach (Node child in _copySlot.GetChildren())
@@ -396,6 +488,13 @@ internal sealed partial class CommanderPopover : PanelContainer
         _copySlot.AddChild(button);
     }
 
+    /// <summary>Rebuilds the model list and selects the chosen model.</summary>
+    /// <remarks>
+    /// <para>Purpose: The list depends on the last load and the row's choice.</para>
+    /// <para>When to use: When the view or the loaded models change.</para>
+    /// <para>Expected outcome: The model list selects the choice, and the reasoning list is rebuilt for it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void FillModels()
     {
         _modelChoices = ModelChoices.List(_models, _view.Choice.ModelId);
@@ -414,6 +513,13 @@ internal sealed partial class CommanderPopover : PanelContainer
         FillEfforts();
     }
 
+    /// <summary>Rebuilds the reasoning list for the chosen model.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only the efforts that the model allows can be picked.</para>
+    /// <para>When to use: After the model list is rebuilt.</para>
+    /// <para>Expected outcome: The list selects the chosen effort, or the model's default, and is disabled when the model has no choice.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void FillEfforts()
     {
         OpenRouterModel? model = _view.Choice.ModelId is { Length: > 0 } id ? _models.FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal)) : null;
@@ -434,12 +540,26 @@ internal sealed partial class CommanderPopover : PanelContainer
         _effort.Disabled = !choices.Enabled;
     }
 
+    /// <summary>Raises the choice with the picked model.</summary>
+    /// <remarks>
+    /// <para>Purpose: A new model drops the old effort.</para>
+    /// <para>When to use: When an entry of the model list is picked.</para>
+    /// <para>Expected outcome: The choice is raised with the model's ID, or none for the empty entry, and no effort.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void ChooseModel(int index)
     {
         string id = _modelChoices[index].Id;
         Emit(_view.Choice with { ModelId = id.Length > 0 ? id : null, Effort = null });
     }
 
+    /// <summary>Raises the choice with the picked effort.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stores no effort when the model's default is picked, so the default follows the model.</para>
+    /// <para>When to use: When an entry of the reasoning list is picked.</para>
+    /// <para>Expected outcome: The choice is raised with the effort, or with none for the default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void ChooseEffort(int index)
     {
         OpenRouterModel? model = _view.Choice.ModelId is { Length: > 0 } id ? _models.FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal)) : null;
@@ -448,6 +568,13 @@ internal sealed partial class CommanderPopover : PanelContainer
         Emit(_view.Choice with { Effort = picked.Length == 0 || isDefault ? null : picked });
     }
 
+    /// <summary>Cleans the nickname field and raises it when it changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A nickname equal to the default is stored as empty.</para>
+    /// <para>When to use: When the field is left or Enter is pressed.</para>
+    /// <para>Expected outcome: The field shows the cleaned name, and the choice is raised only when the stored name changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void CommitNickname()
     {
         string cleaned = CommanderTexts.NicknameField(_nickname.Text, _view.DefaultNickname);
@@ -459,6 +586,13 @@ internal sealed partial class CommanderPopover : PanelContainer
         }
     }
 
+    /// <summary>Hands the typed key to the owner and shows what became of it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The key leaves the field at once, so the popover never keeps it.</para>
+    /// <para>When to use: When the key field is left or Enter is pressed, and before a refresh or close.</para>
+    /// <para>Expected outcome: Nothing when the field holds only the dots or nothing new, otherwise the field shows dots or nothing, the note shows the reply, and the choice is raised when whether a key is kept changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void CommitKey()
     {
         if (KeyEntered is null || (_hasKey && _key.Text == Dots))
@@ -482,6 +616,13 @@ internal sealed partial class CommanderPopover : PanelContainer
         }
     }
 
+    /// <summary>Shows dots or an empty key field.</summary>
+    /// <remarks>
+    /// <para>Purpose: Clears the field first so its undo history cannot bring a typed key back.</para>
+    /// <para>When to use: After a key is kept or the view is replaced.</para>
+    /// <para>Expected outcome: The field holds the dots when a key is kept, or nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void ShowKey()
     {
         // Clearing first drops the field's undo history, so the typed text cannot come back with Ctrl+Z.
@@ -489,12 +630,26 @@ internal sealed partial class CommanderPopover : PanelContainer
         _key.Text = _hasKey ? Dots : string.Empty;
     }
 
+    /// <summary>Stores a new choice and raises it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps what the popover shows in step with what it raised.</para>
+    /// <para>When to use: After every change of a field or list.</para>
+    /// <para>Expected outcome: The view holds the choice and Changed is raised with it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void Emit(CommanderChoice choice)
     {
         _view = _view with { Choice = choice };
         Changed?.Invoke(choice);
     }
 
+    /// <summary>Places the popover centered under the anchor, or above it when there is no room.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the popover inside the window with a 12 px margin.</para>
+    /// <para>When to use: After the popover's size settled.</para>
+    /// <para>Expected outcome: The popover's global position is set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void Place()
     {
         Vector2 room = GetViewportRect().Size;

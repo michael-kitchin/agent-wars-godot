@@ -95,7 +95,7 @@ public sealed class GameMenuAndReadoutTipsTests
     {
         GameMenuItem free = GameMenuModel.Create(new GameMenuState(false)).First(item => item.Action == GameMenuAction.NewGame);
         Assert.True(free.IsEnabled);
-        Assert.Equal("Set up a new game while this match goes on.", free.Tip);
+        Assert.Equal("Open the new-game screen. The current match keeps going underneath; close the screen to return to it, or start a new match to replace it.", free.Tip);
         ImmutableArray<GameMenuItem> open = GameMenuModel.Create(new GameMenuState(true));
         Assert.False(open.First(item => item.Action == GameMenuAction.NewGame).IsEnabled);
         Assert.Equal("The new-game screen is already open.", open.First(item => item.Action == GameMenuAction.NewGame).Tip);

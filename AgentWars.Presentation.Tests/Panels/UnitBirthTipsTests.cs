@@ -38,6 +38,14 @@ public sealed class UnitBirthTipsTests(MapFixture maps)
         return (map, view, UnitBirths.Of(map, state, view, new Dictionary<UnitId, MatchUnit>(), new SeatId(1)));
     }
 
+    /// <summary>Reads the text of a tip, line by line.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test compare what a player reads without the styles.</para>
+    /// <para>When to use: By the tests here.</para>
+    /// <para>Expected outcome: One string for each line, with its runs joined.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="tip">The tip, or none.</param>
     private static string[] Lines(TipText? tip) => [.. tip!.Lines.Select(line => string.Concat(line.Select(run => run.Text)))];
 
     /// <summary>The tip of another side unit starts with Unit and DOB, like one own.</summary>

@@ -26,16 +26,19 @@ internal sealed partial class LobbyScreen : Control
     /// <summary>The box that holds the screen's controls.</summary>
     private readonly VBoxContainer _content = new();
 
-    /// <summary>The width of the panel, as the reference's 432 px.</summary>
     /// <summary>The panel.</summary>
     private LobbyFrame _panel = null!;
 
+    /// <summary>The ground behind the panel: dark until the preview's map is drawn, and clear over it or over a match.</summary>
     private ColorRect _backdrop = null!;
 
+    /// <summary>The name of the map that the preview is still loading, shown on the dark ground.</summary>
     private readonly Label _previewName = new() { Visible = false, HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
 
+    /// <summary>Whether the preview's map is drawn, which clears the ground.</summary>
     private bool _previewDrawn;
 
+    /// <summary>The screen's own top bar, hidden over a match.</summary>
     private PanelContainer _bar = null!;
 
     /// <summary>Whether the panel is folded to its header, which then holds Start in place of the sentence.</summary>
@@ -50,6 +53,7 @@ internal sealed partial class LobbyScreen : Control
     /// <summary>The regional map last chosen, so that the Regional tab returns to it.</summary>
     private string? _regionId;
 
+    /// <summary>The file dialog for a recording, once built.</summary>
     private RecordingPicker? _picker;
 
     /// <summary>Opens the file dialog for a recording.</summary>
@@ -118,13 +122,6 @@ internal sealed partial class LobbyScreen : Control
     /// <summary>The Game Options popover and the choices that an opening resets.</summary>
     private readonly LobbyOptionsHost _options;
 
-    /// <summary>Makes the screen.</summary>
-    /// <remarks>
-    /// <para>Purpose: Binds the options host to this screen's model.</para>
-    /// <para>When to use: When the client builds its screens.</para>
-    /// <para>Expected outcome: A screen that is not in the tree yet.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
     /// <summary>The commander buttons, popover, keys and model list.</summary>
     /// <remarks>
     /// <para>Purpose: The client sets its keys and model list on it.</para>
@@ -134,6 +131,13 @@ internal sealed partial class LobbyScreen : Control
     /// </remarks>
     public LobbyCommanders Commanders { get; }
 
+    /// <summary>Makes the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Binds the options host and the commanders host to this screen's model.</para>
+    /// <para>When to use: When the client builds its screens.</para>
+    /// <para>Expected outcome: A screen that is not in the tree yet.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public LobbyScreen()
     {
         _options = new LobbyOptionsHost(() => _model, Use);

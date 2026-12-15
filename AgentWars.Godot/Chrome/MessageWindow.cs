@@ -49,7 +49,7 @@ internal sealed partial class MessageWindow : PanelContainer
     /// <para>Expected outcome: A flat button.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly Button _close = new() { Text = "\u00d7", Name = "MessageClose", Flat = true, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkBegin, TooltipText = "Dismiss" };
+    private readonly Button _close = new() { Text = "\u00d7", Name = "MessageClose", Flat = true, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkBegin };
 
     /// <summary>The scroll that holds the words.</summary>
     /// <remarks>
@@ -115,6 +115,7 @@ internal sealed partial class MessageWindow : PanelContainer
         top.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         top.AddChild(_close);
         _close.Pressed += () => Dismissed?.Invoke();
+        _close.SetTip("Dismiss");
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 8);
         column.AddChild(top);
@@ -240,7 +241,8 @@ internal sealed partial class MessageWindow : PanelContainer
         label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         label.CustomMinimumSize = new Vector2(textWidth, 0f);
         float wide = row.GetCombinedMinimumSize().X + 18f;
-        var button = new Button { Name = "MessageTab" + tab.Seat.Number, Disabled = !tab.Enabled, FocusMode = FocusModeEnum.None, TooltipText = tab.Label, CustomMinimumSize = new Vector2(wide, 26f), ClipContents = true };
+        var button = new Button { Name = "MessageTab" + tab.Seat.Number, Disabled = !tab.Enabled, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(wide, 26f), ClipContents = true };
+        button.SetTip(tab.Label);
         var frame = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Accent), BorderWidthBottom = chosen ? 2 : 0 };
         foreach (string state in new[] { "normal", "hover", "pressed", "focus", "disabled", "hover_pressed" })
         {

@@ -14,11 +14,16 @@ namespace AgentWars.Godot.Play;
 /// </remarks>
 internal sealed partial class ChimePlayer : Node
 {
+    /// <summary>The sound for a turn that waits for the player.</summary>
     private const string ReadyPath = "res://Assets/Sounds/ready.wav";
+    /// <summary>The sound for a finished match.</summary>
     private const string OverPath = "res://Assets/Sounds/match_over.wav";
 
+    /// <summary>The node that plays the chimes.</summary>
     private readonly AudioStreamPlayer _player = new() { Name = "Chime" };
+    /// <summary>Decides which chime a view calls for.</summary>
     private readonly ReadyChime _decider;
+    /// <summary>The settings that say whether chimes play.</summary>
     private readonly ClientSettings _settings;
 
     /// <summary>Makes a player.</summary>

@@ -131,7 +131,7 @@ internal sealed partial class CommanderCardRow : PanelContainer
         if (_name.Text != card.Name)
         {
             _name.Text = card.Name;
-            _name.TooltipText = card.Name;
+            _name.SetTip(card.Name);
         }
 
         SetText(_chip, text.Chip);

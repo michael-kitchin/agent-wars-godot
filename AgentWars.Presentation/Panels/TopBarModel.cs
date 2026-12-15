@@ -229,6 +229,6 @@ public sealed class TopBarModel
             _ => "Planning",
         };
         bool counted = viewer is null ? summary.Kind == SeatKind.Ai : summary.Id == viewer;
-        return new TopBarChip(summary.Id, SideNames.Of(map, summary), status, summary.Id == viewer, text, summary.Knockout?.Turn, counted ? SideUnitCounts.Of(map, view, summary.Id) : null);
+        return new TopBarChip(summary.Id, SideNames.Of(map, summary), status, summary.Id == viewer, text, summary.Knockout?.Turn) { Counts = counted ? SideUnitCounts.Of(map, view, summary.Id) : null };
     }
 }

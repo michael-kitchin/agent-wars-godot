@@ -6,7 +6,7 @@ namespace AgentWars.Godot.Play;
 
 /// <summary>Joins the game menu to what a match can do.</summary>
 /// <remarks>
-/// <para>Purpose: New game and Leave match both end the match and lead to the new-game screen, and Quit closes the program. While a match runs, each asks first, because a match cannot be opened again in this version. A match that is over leaves without a question.</para>
+/// <para>Purpose: New game opens the new-game screen over the match, which goes on until a start replaces it. Leave match ends the match and leads to the new-game screen, and Quit closes the program. While a match runs, those two ask first, because a match cannot be opened again in this version. A match that is over leaves without a question.</para>
 /// <para>When to use: Once for a played match.</para>
 /// <para>Expected outcome: The menu works under the top bar's button.</para>
 /// <para>Exceptions: None.</para>

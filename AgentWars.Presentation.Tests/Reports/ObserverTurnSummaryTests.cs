@@ -19,12 +19,37 @@ namespace AgentWars.Presentation.Tests.Reports;
 /// </remarks>
 public sealed class ObserverTurnSummaryTests
 {
+    /// <summary>A hex that the sample reports take place on.</summary>
     private static readonly HexCell Here = HexCell.TryParse("831f9dfffffffff")!.Value;
 
+    /// <summary>Makes a turn report with nothing in it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the tests a seat that did and suffered nothing.</para>
+    /// <para>When to use: By the tests here.</para>
+    /// <para>Expected outcome: A report for the seat with empty production and combat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat number.</param>
     private static TurnReport Quiet(int seat) => new(new SeatId(seat), new ProductionReport(new SeatId(seat), ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []), 0, 0, 0, [], [], []);
 
+    /// <summary>Makes the context of a two-seat match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the summary the seats and the names it needs.</para>
+    /// <para>When to use: By the tests here.</para>
+    /// <para>Expected outcome: A context for seats 1 and 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static TurnSummaryContext Context() => new(null, [new SeatId(1), new SeatId(2)], owner => owner.Seat is { } seat ? "Side " + seat.Number : "Neutral", id => "Unit " + id, new Dictionary<HexCell, string> { [Here] = "AA" }, _ => null);
 
+    /// <summary>Makes the loss of one unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the tests a unit that was destroyed.</para>
+    /// <para>When to use: By the tests here.</para>
+    /// <para>Expected outcome: A loss of the numbered unit of the seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat number.</param>
+    /// <param name="number">The unit's number.</param>
     private static UnitLoss Loss(int seat, int number) => new(new UnitId(new SideCode(SeatKind.Ai, seat), UnitType.Infantry, number), Owner.Of(new SeatId(seat)), Here, LossCause.Melee, null);
 
     /// <summary>The loser lists a loss as its own and the other seats list it as an enemy loss.</summary>

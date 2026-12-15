@@ -45,14 +45,6 @@ internal sealed class MatchReports
     /// <summary>The map of the match.</summary>
     private GameMap? _map;
 
-    /// <summary>Joins the reports to the console.</summary>
-    /// <remarks>
-    /// <para>Purpose: The tab's opening, leaving and filter change the log.</para>
-    /// <para>When to use: When the match's chrome is made.</para>
-    /// <para>Expected outcome: A ready object.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="chrome">The match's chrome.</param>
     /// <summary>Raised with a one-line plain copy of each summary that goes on the toast.</summary>
     /// <remarks>
     /// <para>Purpose: The AI activity log copies each turn update.</para>
@@ -62,6 +54,14 @@ internal sealed class MatchReports
     /// </remarks>
     public event Action<string>? Toasted;
 
+    /// <summary>Joins the reports to the console.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tab's opening, leaving and filter change the log.</para>
+    /// <para>When to use: When the match's chrome is made.</para>
+    /// <para>Expected outcome: A ready object.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="chrome">The match's chrome.</param>
     public MatchReports(MatchChrome chrome)
     {
         _chrome = chrome;

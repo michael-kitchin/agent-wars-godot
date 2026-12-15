@@ -9,8 +9,11 @@ namespace AgentWars.Presentation.Panels;
 /// </remarks>
 public sealed class ReadyChime
 {
+    /// <summary>Whether the view is a replay, which stays quiet.</summary>
     private readonly bool _isReplay;
+    /// <summary>The mode of the last state.</summary>
     private ReadyMode? _previous;
+    /// <summary>Whether the match-over chime has played.</summary>
     private bool _overChimed;
 
     /// <summary>Makes a decider.</summary>

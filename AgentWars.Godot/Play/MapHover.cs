@@ -26,6 +26,9 @@ internal sealed class MapHover
     /// <summary>The mouse position that was last tested.</summary>
     private Vector2 _lastMouse = new(-1f, -1f);
 
+    /// <summary>Whether no panel covered the pointer when it was last tested.</summary>
+    private bool _lastFree;
+
     /// <summary>Joins the hover to one match map.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps what the pick needs.</para>
@@ -83,15 +86,18 @@ internal sealed class MapHover
     {
         HexCell? hex = Hex;
         Vector2 mouse = viewport.GetMousePosition();
+        bool free = viewport.GuiGetHoveredControl() is null;
         if (!active)
         {
             hex = null;
             Coin = null;
+            _lastMouse = new Vector2(-1f, -1f);
         }
-        else if (mouse != _lastMouse)
+        else if (mouse != _lastMouse || free != _lastFree)
         {
+            // A panel can come or go under a pointer that stands still, and a hover can start there, so either one picks again.
             _lastMouse = mouse;
-            bool free = viewport.GuiGetHoveredControl() is null;
+            _lastFree = free;
             hex = free ? _scene.PickAt(_rig.RayAt(mouse)) : null;
             Coin = free && _coin is not null ? _coin(_rig.RayAt(mouse)) : null;
         }

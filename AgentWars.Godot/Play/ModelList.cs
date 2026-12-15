@@ -15,10 +15,13 @@ namespace AgentWars.Godot.Play;
 /// </remarks>
 internal sealed class ModelList : IDisposable
 {
+    /// <summary>The shelf that holds the models and fetches them.</summary>
     private readonly ModelShelf _shelf;
 
+    /// <summary>The key of a fetch that waits for the one in flight.</summary>
     private ApiKey? _queued;
 
+    /// <summary>Cancels the fetch in flight.</summary>
     private CancellationTokenSource? _cancel;
 
     /// <summary>Makes the list around a shelf.</summary>

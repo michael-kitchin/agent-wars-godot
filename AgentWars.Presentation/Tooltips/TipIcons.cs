@@ -12,6 +12,7 @@ namespace AgentWars.Presentation.Tooltips;
 /// </remarks>
 public static class TipIcons
 {
+    /// <summary>The color of the urban and rubble swatches.</summary>
     private static readonly RgbColor UrbanChip = RgbColor.FromHex("827060");
 
     /// <summary>Tells whether an icon is a terrain chip.</summary>

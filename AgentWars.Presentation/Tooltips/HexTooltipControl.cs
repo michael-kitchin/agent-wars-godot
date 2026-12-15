@@ -38,7 +38,7 @@ internal static class HexTooltipControl
 
     /// <summary>Gives the words of the Control line.</summary>
     /// <remarks>
-    /// <para>Purpose: A home hex always names its homes. Any other hex names its controller when the viewer knows it.</para>
+    /// <para>Purpose: A home hex always names its homes. Any other hex names its controller only while the viewer sees it, as in the reference, so a hex out of sight reads Unknown also when its last known controller is in the view.</para>
     /// <para>When to use: By <see cref="Line"/> and by tests.</para>
     /// <para>Expected outcome: For example Human (home), W. Turkey (Human &amp; W. Turkey homes), or Neutral.</para>
     /// <para>Exceptions: None.</para>
@@ -51,7 +51,7 @@ internal static class HexTooltipControl
         MatchState state = context.State;
         bool held = state.Control.TryGetValue(cell, out Owner controller);
         ImmutableArray<MatchSeat> homes = [.. state.Seats.Where(seat => seat.Home.Hexes.Contains(cell))];
-        if (homes.IsEmpty && !held && !context.IsVisible(cell))
+        if (homes.IsEmpty && !context.IsVisible(cell))
         {
             return UnknownName;
         }
@@ -73,6 +73,15 @@ internal static class HexTooltipControl
             : $"{controllerName} ({SideNames.Of(context.Map, home)} home)";
     }
 
+    /// <summary>Names an owner.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives Neutral its fixed name and a seat its side name.</para>
+    /// <para>When to use: By the tip text.</para>
+    /// <para>Expected outcome: The name of the owner.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="context">The context of the tip.</param>
+    /// <param name="owner">The owner.</param>
     private static string NameOf(HexTooltipContext context, Owner owner)
     {
         if (owner.Seat is not { } seat)

@@ -18,13 +18,6 @@ internal sealed class ClientSettings
     /// <summary>The file's place.</summary>
     private const string Path = "user://settings.cfg";
 
-    /// <summary>The choices now in force.</summary>
-    /// <remarks>
-    /// <para>Purpose: The camera, the chimes and the window read them.</para>
-    /// <para>When to use: Read at any time.</para>
-    /// <para>Expected outcome: The defaults unless the file says otherwise.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
     /// <summary>What the minimap's tabs have chosen.</summary>
     /// <remarks>
     /// <para>Purpose: The tabs, the row and the legend last until the client closes, from one match to the next, and are never saved.</para>
@@ -34,6 +27,13 @@ internal sealed class ClientSettings
     /// </remarks>
     public MinimapTabs MapModes { get; } = new();
 
+    /// <summary>The choices now in force.</summary>
+    /// <remarks>
+    /// <para>Purpose: The camera, the chimes and the window read them.</para>
+    /// <para>When to use: Read at any time.</para>
+    /// <para>Expected outcome: The defaults unless the file says otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public ClientPreferences Current { get; private set; } = new();
 
     /// <summary>The saved relief choice.</summary>

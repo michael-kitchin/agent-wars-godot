@@ -64,7 +64,7 @@ public static class KnockoutNotices
         ArgumentNullException.ThrowIfNull(seat);
         SeatKnockout knockout = seat.Knockout ?? throw new ArgumentException("The seat is not out.", nameof(seat));
         string victim = SideNames.Of(map, seat);
-        List<string> sentences = [seat.Kind == SeatKind.Human ? "You are out of the match." : $"{victim} is out of the match."];
+        List<string> sentences = [seat.Id == view.Seat ? "You are out of the match." : $"{victim} is out of the match."];
         string most = knockout.By is { } by && view.Seats.FirstOrDefault(candidate => candidate.Id == by) is { } outBy ? $", {SideNames.Of(map, outBy)} the most" : string.Empty;
         foreach (SeatOutReason reason in ReasonOrder.Where(knockout.Reasons.Contains))
         {

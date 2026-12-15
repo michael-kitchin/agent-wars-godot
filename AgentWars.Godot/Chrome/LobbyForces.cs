@@ -50,7 +50,6 @@ internal static class LobbyForces
         }
 
         var row = new HBoxContainer { Name = "SizeRow" };
-        row.AddThemeConstantOverride("separation", 6);
         row.AddChild(new Label { Text = "Game size" });
         var size = new OptionPick<GameSize>(LobbyOptionTexts.Sizes, options.Size, LobbyOptionTexts.SizeLabel, value => change(options with { Size = value }));
         size.Button.SetTip(LobbyOptionTexts.SizeTip);
@@ -60,6 +59,20 @@ internal static class LobbyForces
         var month = new OptionPick<int>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], options.StartMonth, value => LobbyOptionTexts.Months[value - 1], value => change(options with { StartMonth = value }));
         month.Button.SetTip(LobbyOptionTexts.MonthTip);
         month.Button.Name = "MonthPick";
+
+        // Godot's arrow and margins take more room than Chromium's, and an even split cut "September" short, so each pick is at
+        // least as wide as its longest choice and the two share what is left.
+        foreach (OptionButton pick in new[] { size.Button, month.Button })
+        {
+            pick.FitToLongestItem = true;
+            pick.ClipText = false;
+        }
+
+        // Even so the row was 15 px wider than the panel, so the gaps and the room beside each arrow are narrower than the reference's.
+        row.AddThemeConstantOverride("separation", 3);
+        size.Button.AddThemeConstantOverride("arrow_margin", 2);
+        month.Button.AddThemeConstantOverride("arrow_margin", 2);
+
         row.AddChild(month.Button);
         Button random = Action("↻", true, () => change(options with { StartMonth = System.Security.Cryptography.RandomNumberGenerator.GetInt32(12) + 1 }));
         random.CustomMinimumSize = new Vector2(30f, 30f);

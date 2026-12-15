@@ -34,6 +34,7 @@ internal sealed partial class MatchChrome : Control
 
     /// <summary>The toast.</summary>
     private readonly MapToast _toast = new() { Name = "Toast" };
+    /// <summary>Plays the chimes of the match.</summary>
     private ChimePlayer _chimes = null!;
 
     /// <summary>The selection panel.</summary>

@@ -30,7 +30,6 @@ internal sealed class MatchCommanders
     /// <summary>What the commanders are doing.</summary>
     private CommandersModel _model = CommandersModel.Empty;
 
-    /// <summary>Seconds since the clock was last drawn.</summary>
     /// <summary>The tool groups, as the player set them.</summary>
     private ToolGroupsModel _tools = ToolGroupsModel.Start;
 
@@ -46,6 +45,7 @@ internal sealed class MatchCommanders
     /// <summary>Whether the tool groups or the log must be drawn again.</summary>
     private bool _toolsChanged = true;
 
+    /// <summary>Seconds since the clock was last drawn.</summary>
     private double _sinceDrawn = ClockStep;
 
     /// <summary>Whether the model changed since it was last drawn.</summary>

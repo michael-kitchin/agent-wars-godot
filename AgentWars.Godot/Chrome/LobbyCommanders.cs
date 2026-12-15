@@ -17,10 +17,13 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed class LobbyCommanders
 {
+    /// <summary>Gives the screen's current model, or null before it has one.</summary>
     private readonly Func<LobbyModel?> _model;
 
+    /// <summary>Hands a changed model to the screen, which draws it.</summary>
     private readonly Action<LobbyModel> _use;
 
+    /// <summary>The note under the key field of the open popover, such as where keys are kept or why a key was refused.</summary>
     private string _note = string.Empty;
 
     /// <summary>Makes the host for a screen.</summary>
@@ -75,6 +78,11 @@ internal sealed class LobbyCommanders
         get;
         set
         {
+            if (field is not null)
+            {
+                field.Updated -= ShowModels;
+            }
+
             field = value;
             if (value is not null)
             {
@@ -141,6 +149,13 @@ internal sealed class LobbyCommanders
         }
     }
 
+    /// <summary>Opens the popover for a row, or closes it when it is already open for that row.</summary>
+    /// <remarks>
+    /// <para>Purpose: The commander button toggles its popover, as in the reference.</para>
+    /// <para>When to use: When a row's commander button is pressed.</para>
+    /// <para>Expected outcome: The popover is closed, or open under the button with the row's view and the model list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void Toggle(Control anchor, int row)
     {
         if (Popover.Visible && Popover.Row == row)
@@ -159,6 +174,13 @@ internal sealed class LobbyCommanders
         ShowModels();
     }
 
+    /// <summary>Describes what the popover shows for a row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gathers the row's title, default nickname, choice, copy button and key note from the model.</para>
+    /// <para>When to use: When the popover opens or the row changes.</para>
+    /// <para>Expected outcome: The view of the row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private CommanderPopoverView ViewOf(LobbyModel model, int row)
     {
         ImmutableArray<SeatKind> kinds = [.. model.Rows.Select(candidate => candidate.Kind)];
@@ -166,6 +188,13 @@ internal sealed class LobbyCommanders
         return new CommanderPopoverView(name + " commander", ShortSideName.Of(model.HomeNameOf(model.Rows[row])), model.CommanderAt(row), CommanderCopy.ButtonFor(kinds, model.ObserveOnly, row, model.LastGame.HasPreviousGame), _note);
     }
 
+    /// <summary>Hands a typed key to the keys and answers what became of it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps keys out of the model, and starts the model list's first load with the first key.</para>
+    /// <para>When to use: As the popover's <see cref="CommanderPopover.KeyEntered"/>.</para>
+    /// <para>Expected outcome: Whether the row now has a key, and the note to show under the field.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private KeyReply EnterKey(string text)
     {
         int row = Popover.Row;
@@ -185,6 +214,13 @@ internal sealed class LobbyCommanders
         return new KeyReply(has, _note);
     }
 
+    /// <summary>Copies the commander of another row, or of the last game, into the open row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Copies the source's key with its choice, so the row is set up as the source is.</para>
+    /// <para>When to use: When the popover's copy button is pressed.</para>
+    /// <para>Expected outcome: The screen shows the copied model and the popover shows the copied row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void Copy()
     {
         if (_model() is not { } model || Popover.Row < 0)
@@ -200,6 +236,13 @@ internal sealed class LobbyCommanders
         Popover.Replace(ViewOf(copied, row), true);
     }
 
+    /// <summary>Shows the model list's state in the open popover and draws the screen again.</summary>
+    /// <remarks>
+    /// <para>Purpose: The popover and the rows both show the loaded models.</para>
+    /// <para>When to use: When the popover opens and when the model list changes.</para>
+    /// <para>Expected outcome: The popover shows the list, its status and whether it loads, and the screen redraws its model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void ShowModels()
     {
         if (Popover.Visible && Models is { } list)

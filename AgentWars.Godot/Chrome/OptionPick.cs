@@ -12,6 +12,7 @@ namespace AgentWars.Godot.Chrome;
 /// <typeparam name="T">The kind of value.</typeparam>
 internal sealed class OptionPick<T>
 {
+    /// <summary>The values in the order of the list's items, so an item's index names its value.</summary>
     private readonly IReadOnlyList<T> _values;
 
     /// <summary>The control itself.</summary>
