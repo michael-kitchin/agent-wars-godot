@@ -301,5 +301,43 @@ class NoticeProblemTests(unittest.TestCase):
         self.assertIn("WindowsDesktop", problems[0])
 
 
+class AllMapsTests(unittest.TestCase):
+    """What ``--maps all`` names."""
+
+    def make_generated(self, regions: list[str], elevations: list[str]) -> Path:
+        """Makes a generated tree with the region folders and elevation packs given."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        generated = Path(holder.name)
+        for region in regions:
+            (generated / "regions" / region).mkdir(parents=True)
+        for map_id in elevations:
+            (generated / "elevation" / map_id).mkdir(parents=True)
+            (generated / "elevation" / map_id / "elevation_pack.json.zip").write_bytes(b"x")
+        return generated
+
+    def test_global_comes_first_then_regions_in_order_without_qa(self) -> None:
+        """The fixture folder qa is left out."""
+        generated = self.make_generated(["western_europe", "alaska", "qa"], ["global", "alaska", "western_europe"])
+        self.assertEqual(["global", "alaska", "western_europe"], export.parse_maps("all", generated))
+
+    def test_region_without_elevation_is_refused(self) -> None:
+        """A pack added without its elevation fails loudly."""
+        generated = self.make_generated(["alaska"], ["global"])
+        with self.assertRaises(ValueError):
+            export.all_map_ids(generated)
+
+    def test_elevation_folder_without_a_map_is_refused(self) -> None:
+        """An elevation folder that no map owns is a mistake."""
+        generated = self.make_generated([], ["global", "ghost"])
+        with self.assertRaises(ValueError):
+            export.all_map_ids(generated)
+
+    def test_all_mixed_with_names_is_refused(self) -> None:
+        """All stands alone."""
+        with self.assertRaises(ValueError):
+            export.parse_maps("all,global", self.make_generated([], ["global"]))
+
+
 if __name__ == "__main__":
     unittest.main()

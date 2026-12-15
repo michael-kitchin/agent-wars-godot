@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Final
 
 from tools.check_scene import QUIT_AFTER_FRAMES, find_problems
+from tools.generated_packs import region_ids
 
 REPO_ROOT: Final[Path] = Path(__file__).resolve().parent.parent
 CLIENT_DIR: Final[Path] = REPO_ROOT / "AgentWars.Godot"
@@ -212,18 +213,52 @@ def find_notice_problems(output: Path, root: Path = REPO_ROOT) -> list[str]:
     return problems
 
 
-def parse_maps(text: str) -> list[str]:
+def all_map_ids(generated: Path = GENERATED_DIR) -> list[str]:
     """
     Why this exists:
-        Read ``--maps``, where ``none`` means no map.
+        Let ``--maps all`` export every map that has an elevation pack, without a list that goes stale.
+    When to use:
+        When ``--maps`` is ``all``.
+    What to expect:
+        ``global`` first, then every region in ordinal order. The ``qa`` fixture folder is left out, because
+        ``region_ids`` leaves it out. ``ValueError`` when a region has no elevation pack, or when an
+        elevation folder names a map that is neither the global map nor a region.
+    """
+    regions = region_ids(generated)
+    known = {GLOBAL_MAP_ID, *regions}
+    elevation = generated / "elevation"
+    problems = [
+        f"The map '{map_id}' has no elevation pack at {elevation / map_id}."
+        for map_id in [GLOBAL_MAP_ID, *regions]
+        if not (elevation / map_id / "elevation_pack.json.zip").is_file()
+    ]
+    if elevation.is_dir():
+        problems.extend(
+            f"The elevation folder '{path.name}' belongs to no map."
+            for path in sorted(elevation.iterdir())
+            if path.is_dir() and path.name not in known
+        )
+    if problems:
+        raise ValueError(" ".join(problems))
+    return [GLOBAL_MAP_ID, *regions]
+
+
+def parse_maps(text: str, generated: Path = GENERATED_DIR) -> list[str]:
+    """
+    Why this exists:
+        Read ``--maps``, where ``none`` means no map and ``all`` means every map.
     When to use:
         On the argument's text.
     What to expect:
-        A list of IDs without duplicates, in the given order.
+        A list of IDs without duplicates, in the given order. ``ValueError`` when ``all`` is mixed with other names.
     """
     names = [name.strip() for name in text.split(",") if name.strip()]
     if names == ["none"]:
         return []
+    if "all" in names:
+        if names != ["all"]:
+            raise ValueError("--maps all cannot be combined with other names.")
+        return all_map_ids(generated)
     return list(dict.fromkeys(names))
 
 
@@ -339,7 +374,7 @@ def main() -> int:
     parser.add_argument(
         "--maps",
         default=DEFAULT_MAPS,
-        help="Comma separated map IDs whose packs are copied next to the program, or 'none'. Default: %(default)s.",
+        help="Comma separated map IDs whose packs are copied next to the program, 'all' for every map, or 'none'. Default: %(default)s.",
     )
     options = parser.parse_args()
 
