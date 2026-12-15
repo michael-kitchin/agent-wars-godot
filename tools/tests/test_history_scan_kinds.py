@@ -146,6 +146,16 @@ class PersonalPatternTests(unittest.TestCase):
             self.assertEqual(2, caught.exception.line_number)
             self.assertNotIn("unclosed", str(caught.exception))
 
+    def test_byte_order_mark_does_not_hide_the_first_pattern(self) -> None:
+        """A file saved as UTF-8 with a byte order mark still matches its first line."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        path = Path(holder.name) / "personal.txt"
+        path.write_text(f"{fixture.PERSONAL_LITERAL}\n", encoding="utf-8-sig")
+        loaded = kinds.load_personal_kinds(path)
+        self.assertEqual(1, len(loaded))
+        self.assertTrue(loaded[0].pattern.search(fixture.PERSONAL_LITERAL.encode()))
+
     def test_no_file_means_no_patterns(self) -> None:
         """None gives an empty list."""
         self.assertEqual([], kinds.load_personal_kinds(None))

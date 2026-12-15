@@ -51,10 +51,14 @@ def run(argv: list[str] | None = None) -> int:
             return 2
     try:
         personal = load_personal_kinds(personal_file)
-        allowlist = load_allowlist(options.allowlist)
     except PersonalPatternError as error:
         print(f"Line {error.line_number} of the personal patterns file is not a valid pattern.")
         return 2
+    except UnicodeDecodeError:
+        print("The personal patterns file is not UTF-8 text. Save it as UTF-8 and run the scan again.")
+        return 2
+    try:
+        allowlist = load_allowlist(options.allowlist)
     except AllowlistError as error:
         print(f"Line {error.line_number} of the allowlist is not valid.")
         return 2

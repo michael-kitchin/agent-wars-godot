@@ -130,12 +130,14 @@ def load_personal_kinds(file: Path | None) -> list[ContentKind]:
         Once, before a scan.
     What to expect:
         One ``personal`` kind for each line, or an empty list for no file. ``PersonalPatternError`` names the
-        line number of a bad pattern and never its text.
+        line number of a bad pattern and never its text. The file is UTF-8, with or without the byte order mark
+        that Windows editors and PowerShell write, so that its first pattern is not silently lost.
+        ``UnicodeDecodeError`` for any other encoding, such as UTF-16, whose patterns would otherwise match nothing.
     """
     if file is None:
         return []
     kinds: list[ContentKind] = []
-    for number, line in parse_personal_lines(file.read_text(encoding="utf-8", errors="replace")):
+    for number, line in parse_personal_lines(file.read_bytes().decode("utf-8-sig")):
         try:
             if line.startswith(REGEX_PREFIX):
                 body = line[len(REGEX_PREFIX) :].strip().encode("utf-8")

@@ -245,6 +245,16 @@ class CommandTests(unittest.TestCase):
         self.assertIn("Line 2", output)
         self.assertNotIn("broken-pattern", output)
 
+    def test_personal_file_that_is_not_utf_8_is_refused(self) -> None:
+        """A UTF-16 file, as Windows PowerShell can write it, exits with 2 instead of matching nothing."""
+        repo = self.make_repo()
+        utf16 = Path(tempfile.mkdtemp(dir=repo.holder.name)) / "personal.txt"
+        utf16.write_bytes(f"{fixture.PERSONAL_LITERAL}\n".encode("utf-16"))
+        code, output = run_command("--repo", str(repo.root), "--personal", str(utf16))
+        self.assertEqual(2, code)
+        self.assertIn("not UTF-8", output)
+        self.assertNotIn(fixture.PERSONAL_LITERAL, output)
+
     def test_unexpected_error_prints_only_its_type(self) -> None:
         """An exception's own text may hold scanned data, so only its type is printed."""
         repo = self.make_repo()
