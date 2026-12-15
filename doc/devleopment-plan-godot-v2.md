@@ -25,7 +25,7 @@ The user wants to film the port beside the Electron build for YouTube and other 
 - **The client starts now.** G4.1 runs beside the rest of the core, and no longer waits for the core parity gate.
 - **The video compares the same match in both games.** The port gains a replay of Electron recordings (G4.5), which is new work.
 - **Battles, saves, charts, replay of the port's own matches, networking and most of the polish come after the preview.**
-- **Builds are signed,** for the port and for the Electron build. Earlier versions of this plan shipped them unsigned.
+- **Builds are signed,** for the port and for the Electron build (the preview excepted, decided December 15, 2026). Earlier versions of this plan shipped them unsigned.
 
 In the documents of this repository, "the first release" still means the full release (G8.3). The earlier build is always called the preview.
 
@@ -124,7 +124,7 @@ The Preview Release, below, gives the order of work across steps 1 and 3.
 | Core 2, after G3.2 to G3.4 | Strategic rules, with headless turns compared with the reference |
 | Core 3, after G2.3 and G3.5 | Model calls and the AI commanders, with the briefing sections built so far compared with the reference. This is the largest review: the AI is about 65,000 of the engine's 140,000 lines |
 | Video, after G4.5 | Both recorded matches replayed on the port's map, beside the Electron build |
-| Preview, before it is published | A playable match against commanders that talk and make agreements (G3.6), the public repository's contents, and the signed download |
+| Preview, before it is published | A playable match against commanders that talk and make agreements (G3.6), the public repository's contents, and the download |
 | Core 4, after G3.7 and G3.8 | Battles and saves, AI-only matches from the console, and the core parity gate |
 | Map, after G2.4 | A running map to pan, zoom, turn and click. Reviewed and accepted on December 12, 2026 |
 | Client, after each of G4 to G8 | A build to play. The preview review covers the parts of G4, G7 and G8 that come early |
@@ -134,8 +134,8 @@ The Preview Release, below, gives the order of work across steps 1 and 3.
 | Task | Needed by |
 |---|---|
 | Create an OpenRouter key with a spending limit, choose an inexpensive model, and approve the real matches | The preview's rehearsal matches |
-| Open the signing accounts, which check the owner's identity: Azure Artifact Signing for Windows, and the Apple Developer Program for macOS | As early as possible, since a check can take days. G8.4 needs them. Azure's free and trial subscriptions do not work for signing |
-| Decide how the repository goes public: with its history as it is, with the history rewritten, or as a new repository | G8.5 |
+| Open the signing accounts, which check the owner's identity: Azure Artifact Signing for Windows, and the Apple Developer Program for macOS | When signing is added, not for the preview, which ships unsigned. A check can take days, so start early. Azure's free and trial subscriptions do not work for signing |
+| Decide how the repository goes public: with its history as it is, with the history rewritten, or as a new repository | Decided December 15, 2026: with its history as it is |
 | Choose the match to film. The two recorded matches have four AI sides on the global map and stop after 14 and 13 turns, with no winner. To show an ending, play or finish one in the Electron build | Before filming |
 | Film the video | Any time after G4.5 |
 | Publish the video | With the preview, or shortly before it |
@@ -195,7 +195,7 @@ The Electron replay also opens a turn report and the commanders' messages on eac
 1. Every automated check passes on the combined code, and the AI's briefings match the reference's as G3.5 requires.
 2. The user has reviewed the build. Matches on the global map and on two regional maps finish in the client with a real model, after the user's go-ahead and on the limited key. At least one has several AI commanders.
 3. A person who has not built the project downloads the Windows build, types a key and finishes a match.
-4. The signing in G8.4 and the repository checks in G8.5 are done.
+4. The release workflow and checks in G8.4 and G8.5 are done.
 
 **What starting the client early costs.** Views and orders still change as the core grows, so some client code will be changed twice. The preview also goes out before the core parity gate, so a difference from the reference may be found after it. The README says that this is a preview.
 
@@ -823,7 +823,7 @@ The terrain hints and the coin tokens are new art inside the same limit. The hin
 | G8.1 Settings, first run and resilience | First run, a check of key storage on every platform, graceful failures, logs a player can find and send |
 | G8.2 Reference bug fixes | Fix the bugs that the port copied from the reference, below |
 | G8.3 Export and release | The first full release. Export presets for Windows, Linux and macOS, a scripted headless export, the dedicated host program inside each platform's download with instructions for running it, clean-machine tests of both programs, the notices bundle, and the port's own README and play documents |
-| G8.4 Signed builds | Before the preview: certificates and signing for the port and the Electron build, below |
+| G8.4 Signed builds | Before the preview: the release package and workflow, built. Certificates and signing for the port and the Electron build wait for the owner's account, below |
 | G8.5 Public source and preview | Before the preview: the repository made public, and the preview's downloads, below |
 
 ### Milestone G8.2: Reference Bug Fixes
@@ -845,6 +845,10 @@ The port copies the reference's behavior, bugs included, because that is how it 
 
 Players should not have to work around a warning to start the game. Both games are signed by the same publisher, so the trust that one earns helps the other.
 
+**The preview ships unsigned** (decided December 15, 2026). Signing is added after the owner opens the account, and Done when below applies to the first signed build. The preview's download tells players to expect "Unknown publisher" and how to check its SHA-256 sum.
+
+**Built** (December 15, 2026), without signing: `licenses/` holds Godot's and the .NET runtime's notices, which every export carries and two checks keep in step with the versions shipped. `python -m tools.release_package` exports all 24 maps, checks the folder and writes the zip with its SHA-256 sum. `.github/workflows/release.yml` builds that on a `v*` tag and keeps it as an artifact, and a guardrail keeps secrets out of every workflow that a pull request can start. [release-checklist.md](release-checklist.md) lists the owner's steps, signing included.
+
 | Platform | How it is signed | Cost, checked December 13, 2026 | What a player sees |
 |---|---|---|---|
 | Windows | Azure Artifact Signing, open to individuals in the United States and Canada. The publisher shown is the owner's legal name | $9.99 a month | The publisher's name instead of "Unknown publisher." SmartScreen can still warn at first (below) |
@@ -863,18 +867,20 @@ Players should not have to work around a warning to start the game. Both games a
 
 **The repository:**
 
-- Check its whole history for keys, personal data and private match recordings. The commits carry the author's email address, so the user decides how the history is published.
-- Decide what else is public, such as the agents' plans and decision logs in `.spec`.
+- Check its whole history for keys, personal data and private match recordings. The repository is published with its history as it is, and the commits carry the author's email address (decided December 15, 2026).
+- All of `.spec`, the agents' plans and decision logs included, becomes public once the scan finds nothing private in it.
 - Keep the code under the MIT license, and list every third-party license and data term as they are. The README says that the terrain data allows non-commercial use only. The preview does not wait for replacement data.
 - Write a short README: what works, what is coming soon, known bugs, how to build it, and links to the Electron build's documents. Its notes say that a match that the player leaves, or that is open when the client closes, cannot be opened again until saving and loading exist (G3.8 and G4.3).
 
 **The downloads,** in order of priority. A later platform never holds up an earlier one:
 
-1. **Windows,** signed. The preview needs it.
-2. **Linux,** if it passes a test on a real Linux machine.
+1. **Windows,** unsigned for the preview (G8.4). The preview needs it.
+2. **Linux,** if it passes a test on a real Linux machine. It waits for one.
 3. **macOS,** signed and notarized, if it passes a test on a real Mac.
 
 Each holds all 24 maps, whose elevation packs alone are about 457 MiB. Each carries Godot's, .NET's and the data's notices ([licensing-and-data-v1.md](licensing-and-data-v1.md), What a Release Must Carry), stores a typed key safely, and has a log that a player can find.
+
+**Built** (December 15, 2026), apart from what only the owner can do: `python -m tools.history_scan` checks the whole history for keys, private files and personal data, with the owner's personal patterns in an untracked file, and `tools/history_scan/allowed.tsv` lists the reviewed exceptions. [release-checklist.md](release-checklist.md) lists the owner's steps.
 
 **Done when** the repository is public, the Windows download is published as a GitHub pre-release, and the checks in The Preview Release have passed.
 
@@ -918,8 +924,8 @@ Not a phase you start. Fixes ran about 16% of logged time on the Electron build,
 |---|---|---|
 | What comes first, the full release or a filmed preview | Decided December 13, 2026 | The preview, with the source and a playable build (The Preview Release) |
 | How the two games are compared in the video | Decided December 13, 2026 | Both replay the same Electron recording (G4.5). Playing on from an Electron save is not planned |
-| How the repository's history is published | G8.5 | As it is, rewritten, or as a new repository. The commits carry the author's email address |
-| Which platforms the preview includes | G8.5 | Windows for certain, then Linux, then macOS, decided December 13, 2026. The last two depend on a machine to test on |
+| How the repository's history is published | Decided December 15, 2026 | As it is, with the authors' addresses in it. No rewrite and no new repository. A committed scan checks it before the repository goes public |
+| Which platforms the preview includes | Decided December 15, 2026 | Windows only, unsigned. Linux and macOS wait for a test on a real machine, and macOS is left out of this build |
 | Map presentation, 2D or tilted 3D | Decided December 11, 2026 | A tilted 3D camera over exaggerated relief, with light terrain hints, coin tokens that hover over both, and a top-down minimap. Step 2 tested relief, picking, projection and performance |
 | Relief exaggeration setting | Decided December 11, 2026 | Three values in Settings, on the This computer tab: Off, Default and High, where High is twice the Default ([ux-specification.md](ux-specification.md)) |
 | Default exaggeration for each map scale | Decided December 12, 2026 | 30, 15 and 10 on the strategic map and 3.5, 2 and 1.5 in a battle, accepted by the user after trying the running map ([architecture-v1.md](architecture-v1.md), Map Rendering) |
@@ -937,7 +943,7 @@ Not a phase you start. Fixes ran about 16% of logged time on the Electron build,
 | Who controls a match on a dedicated host | Decided December 12, 2026 | A settings file and environment variables set it up. The first human seat makes the in-match choices ([multiplayer-v1.md](multiplayer-v1.md)) |
 | Automatic checks on GitHub | Decided December 12, 2026 | Windows and Linux on every pull request. macOS is checked before release |
 | What the host does when every human seat is vacant | Decided December 12, 2026 | The Pause on disconnect match option: any match pauses by default, or only all-human ones. Built in G6.1 ([multiplayer-v1.md](multiplayer-v1.md)) |
-| Target platforms and signing | Decided December 13, 2026 | Windows, Linux and macOS, with Windows and macOS signed. The Electron build is signed too (G8.4) |
+| Target platforms and signing | Decided December 13, 2026 | Windows, Linux and macOS, with Windows and macOS signed. The Electron build is signed too (G8.4). The preview is the exception: Windows only, unsigned (December 15, 2026) |
 | Whether the release includes the dedicated host | Decided December 12, 2026 | Yes, inside the game download for each platform |
 | How AI-only test matches call models | Decided December 12, 2026 | Scripted or recorded replies first. The final matches use an inexpensive real model on a separate key with a spending limit, after the user's go-ahead |
 | Release channels | Decided December 11, 2026 | GitHub first, then a free Steam build after G8 |
