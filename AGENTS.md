@@ -87,6 +87,8 @@ python tools/check_scene.py
 python -m tools.export_client --clean --maps global,western_europe
 python -m tools.release_package --untagged <commit sha> --output <folder>
 python -m unittest tools.tests.test_release_package
+python -m tools.history_scan
+python -m unittest tools.tests.test_history_scan tools.tests.test_history_scan_kinds
 python -m tools.chimes.build --check
 python -m unittest tools.tests.test_chimes
 python -m tools.measure_busy_map
@@ -202,7 +204,7 @@ Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex.
 
 `python -m tools.measure_busy_map` measures the global map and Western Europe while a model server of its own, on a loopback port, answers calls and the client saves a match file. It fails when a view has a frame over 100 ms, or no finished call or save. It needs a window, and `--program` runs an exported client.
 
-To export the client with its data, run `python -m tools.export_client --clean`. It copies the packs of the global map and Western Europe next to the program, with the border and place name packs and the road and railway pack of each map, with the license, the notices and the fonts' license, and proves that it draws a picture. `--maps` takes a comma separated list of other map IDs, or `none`, which fails the program's own start check because the program finds no map. `--maps all` copies all 24 maps. The packs of all 24 maps add about 560 MiB. `python -m tools.release_package` exports the client with all 24 maps, checks the folder for every required file, forbidden file and damaged pack, and writes the Windows download as one zip with a `SHA256SUMS.txt`. It needs `--tag v<project version>` or `--untagged <commit sha>`, so that no download is unnamed.
+To export the client with its data, run `python -m tools.export_client --clean`. It copies the packs of the global map and Western Europe next to the program, with the border and place name packs and the road and railway pack of each map, with the license, the notices and the fonts' license, and proves that it draws a picture. `--maps` takes a comma separated list of other map IDs, or `none`, which fails the program's own start check because the program finds no map. `--maps all` copies all 24 maps. The packs of all 24 maps add about 560 MiB. `python -m tools.release_package` exports the client with all 24 maps, checks the folder for every required file, forbidden file and damaged pack, and writes the Windows download as one zip with a `SHA256SUMS.txt`. It needs `--tag v<project version>` or `--untagged <commit sha>`, so that no download is unnamed. `python -m tools.history_scan` reads the whole history for keys, private files and personal data and prints each finding by commit, path and kind only. It reads personal patterns from `.history-scan-personal.txt` at the repository root, or from the file that `AGENT_WARS_PERSONAL_PATTERNS_FILE` names, and that file's contents must never be committed. The tool refuses a tracked personal file.
 
 ### Playing a Match
 

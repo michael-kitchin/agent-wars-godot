@@ -1,0 +1,5 @@
+# Findings of tools.history_scan that are known to be made up, one per line:
+# kind<TAB>path glob<TAB>reason
+# A path glob uses fnmatch rules and is matched against the finding's real path ("(commit message)" for a message).
+# An entry needs a reason. An entry that matches no finding is reported as stale. Never allow a real secret here.
+openai-key	AgentWars.Core.Tests/Talk/TalkRequestTests.cs	A test key that spells out that it is made up, used to prove that a model key is redacted.
