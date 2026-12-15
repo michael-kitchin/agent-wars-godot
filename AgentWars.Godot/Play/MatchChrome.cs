@@ -334,7 +334,7 @@ internal sealed partial class MatchChrome : Control
     /// <param name="board">The board read from the view.</param>
     /// <param name="seats">The public status of every seat.</param>
     /// <param name="viewer">The viewer, or null for every side.</param>
-    public void Update(GameMap map, MatchView view, MapBoard board, ImmutableArray<SeatStatus> seats, SeatId? viewer)
+    public void Update(GameMap map, MatchView view, MapBoard board, ImmutableArray<SeatStatus> seats, SeatId? viewer, ImmutableArray<UnitBirth> births = default)
     {
         _map = map;
         _atlas ??= FlagAtlas.Load(map);
@@ -344,7 +344,7 @@ internal sealed partial class MatchChrome : Control
         _seats = seats;
         _viewer = board.IsObserving ? null : viewer;
         _viewAs = board.IsObserving ? viewer : null;
-        _flags = new UnitFlags(_atlas, new UnitBonusTips(map, view));
+        _flags = new UnitFlags(_atlas, new UnitBonusTips(map, view, births));
         _callouts.Use(map, view, board, _flags, _viewer);
         _builds.Use(map, view, board, _viewer);
         if (IsReplay)

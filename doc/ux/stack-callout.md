@@ -21,9 +21,9 @@ It stays closed for a click on a hex with exactly one stationary selectable unit
 - A close control (×) at the left of the same line.
 - The callout is 200 px wide. With the Transport tab it may grow to 280 px. It opens 12 px below and to the right of the click and shifts to stay inside the window.
 
-The origin flag of an enemy unit comes from the code that the host sent with the sighting. The birth hex and area name are never sent.
+The origin flag of an enemy unit comes from the code that the host sent with the sighting. The host also sends the birth records of the units a human sees ([multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views), so the Bonuses tip below is the same for every unit, as in Electron.
 
-The Bonuses tip shows after the usual dwell when the pointer rests on a unit's origin flag, here and in the selection panel, and on the coin of a hex that holds one unit. It names the unit ("Unit:" with its flag), its date of birth ("DOB:") and, for the owner's hired unit, "Mercenary:" with its upkeep, then "Bonuses:" with an Origin, Terrain, Weather and Tech row for each bonus option that is on and that the birth has a fact for, or "None". A unit whose birthplace the viewer does not know has no tip. The tip on a coin takes the place of the hex tip, and is off during playback. A marker of a unit that was last seen earlier has no Bonuses tip, and the hex tip shows there.
+The Bonuses tip shows after the usual dwell when the pointer rests on a unit's origin flag, here and in the selection panel, and on the coin of a hex that holds one unit. It names the unit ("Unit:" with its flag), its date of birth ("DOB:") and, for a hired unit "Mercenary:" with its upkeep when it is the viewer's own and the owner's name when it is another side's, and for a free Neutral unit "Mercenary: For Hire", then "Bonuses:" with an Origin, Terrain, Weather and Tech row for each bonus option that is on and that the birth has a fact for, or "None". A unit that the host sent no record for has no tip. The tip on a coin takes the place of the hex tip, and is off during playback. A marker of a unit that was last seen earlier has no Bonuses tip, and the hex tip shows there.
 
 ## Inputs and Responses
 

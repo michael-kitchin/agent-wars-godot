@@ -117,7 +117,7 @@ internal sealed class HexTips : IHexTipSource
     /// <param name="map">The map.</param>
     /// <param name="view">The view.</param>
     /// <param name="viewer">The seat that looks, or null for every side.</param>
-    public void SetView(GameMap map, MatchView view, SeatId? viewer)
+    public void SetView(GameMap map, MatchView view, SeatId? viewer, ImmutableArray<UnitBirth> births = default)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(view);
@@ -130,7 +130,7 @@ internal sealed class HexTips : IHexTipSource
         _view = view;
         _viewer = viewer;
         _context = null;
-        _bonusTips = new UnitBonusTips(map, view);
+        _bonusTips = new UnitBonusTips(map, view, births);
         _version++;
     }
 

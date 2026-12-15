@@ -198,6 +198,15 @@ internal sealed class HostedMatch
     /// </remarks>
     private readonly Dictionary<SeatId, OrderSet?> _modelPlans = [];
 
+    /// <summary>The births of the units that the last turn removed, and the records that go beside a view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Human clients and observers read the Bonuses tooltip of every unit they see.</para>
+    /// <para>When to use: Never for an AI side.</para>
+    /// <para>Expected outcome: Updated after each resolution.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal BirthLedger Births { get; } = new();
+
     /// <summary>The seats that a model leads.</summary>
     /// <remarks>
     /// <para>Purpose: Their orders are gathered when the turn resolves, in place of a committed order set.</para>
@@ -547,6 +556,7 @@ internal sealed class HostedMatch
 
         TurnResult result = StrategicTurn.Resolve(gathered, _map, complete, _random, _ledSeats);
         LastResult = result;
+        Births.Note(gathered, result.State);
         State = HumanDrafts.Prune(result.State);
         LastFacts = result.Facts;
         _modelPlans.Clear();

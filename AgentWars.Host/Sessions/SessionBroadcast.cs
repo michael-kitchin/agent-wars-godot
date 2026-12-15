@@ -87,13 +87,15 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
         {
             if (!observers.Contains(client))
             {
-                client.Send(new MatchEnded(match.ViewFor(seat)));
+                MatchView final = match.ViewFor(seat);
+                client.Send(new MatchEnded(final) { Births = match.Births.For(match.Map, match.State, final, seat) });
             }
         }
 
         foreach ((ClientConnection client, SeatId? viewAs) in observers.Watching)
         {
-            client.Send(new MatchEnded(ObserverView(viewAs)) { IsObserver = true, ViewAs = viewAs, Reports = ReportsFor(viewAs) });
+            MatchView final = ObserverView(viewAs);
+            client.Send(new MatchEnded(final) { IsObserver = true, ViewAs = viewAs, Reports = ReportsFor(viewAs), Births = match.Births.For(match.Map, match.State, final, viewAs) });
         }
     }
 
@@ -106,8 +108,11 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
     /// </remarks>
     /// <param name="seat">The seat the client holds.</param>
     /// <param name="statuses">The public status of each seat.</param>
-    public SeatViewUpdate SeatView(SeatId seat, ImmutableArray<SeatStatus> statuses) =>
-        new(match.ViewFor(seat), statuses) { CanChangeOptions = options.MayChange(seat) };
+    public SeatViewUpdate SeatView(SeatId seat, ImmutableArray<SeatStatus> statuses)
+    {
+        MatchView view = match.ViewFor(seat);
+        return new(view, statuses) { CanChangeOptions = options.MayChange(seat), Births = match.Births.For(match.Map, match.State, view, seat) };
+    }
 
     /// <summary>Makes the view update for an observer.</summary>
     /// <remarks>
@@ -119,8 +124,11 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
     /// <param name="client">The observing client.</param>
     /// <param name="viewAs">The side it watches as, or null for every side.</param>
     /// <param name="statuses">The public status of each seat.</param>
-    public ObserverViewUpdate ObserverViewFor(ClientConnection client, SeatId? viewAs, ImmutableArray<SeatStatus> statuses) =>
-        new(ObserverView(viewAs), viewAs, statuses) { CanChangeOptions = options.MayChange(claims.SeatOf(client)), Reports = ReportsFor(viewAs) };
+    public ObserverViewUpdate ObserverViewFor(ClientConnection client, SeatId? viewAs, ImmutableArray<SeatStatus> statuses)
+    {
+        MatchView view = ObserverView(viewAs);
+        return new(view, viewAs, statuses) { CanChangeOptions = options.MayChange(claims.SeatOf(client)), Reports = ReportsFor(viewAs), Births = match.Births.For(match.Map, match.State, view, viewAs) };
+    }
 
     /// <summary>Lists each seat's last report for an observer of every side.</summary>
     /// <remarks>

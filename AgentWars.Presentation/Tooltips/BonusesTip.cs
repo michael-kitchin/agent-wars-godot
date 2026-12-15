@@ -23,7 +23,7 @@ public static class BonusesTip
     /// <param name="birth">What is known of the unit's birth, or null.</param>
     /// <param name="bonuses">The match's bonuses.</param>
     /// <param name="identity">The lines above the bonuses, or null for none.</param>
-    public static TipText? Describe(UnitBirth? birth, MatchBonuses bonuses, UnitIdentity? identity = null)
+    public static TipText? Describe(BirthFacts? birth, MatchBonuses bonuses, UnitIdentity? identity = null)
     {
         ArgumentNullException.ThrowIfNull(bonuses);
         if (birth is null)
@@ -59,7 +59,7 @@ public static class BonusesTip
     /// </remarks>
     /// <param name="birth">The birth, for the flag.</param>
     /// <param name="identity">The identity, or null.</param>
-    private static List<ImmutableArray<TipRun>> IdentityLines(UnitBirth birth, UnitIdentity? identity)
+    private static List<ImmutableArray<TipRun>> IdentityLines(BirthFacts birth, UnitIdentity? identity)
     {
         List<ImmutableArray<TipRun>> lines = [];
         if (identity is null)
@@ -95,7 +95,7 @@ public static class BonusesTip
     /// </remarks>
     /// <param name="birth">The birth.</param>
     /// <param name="bonuses">The match's bonuses.</param>
-    private static List<ImmutableArray<TipRun>> BonusRows(UnitBirth birth, MatchBonuses bonuses)
+    private static List<ImmutableArray<TipRun>> BonusRows(BirthFacts birth, MatchBonuses bonuses)
     {
         List<ImmutableArray<TipRun>> rows = [];
         if (bonuses.Origin != BonusLevel.Off && !string.IsNullOrWhiteSpace(birth.Place))

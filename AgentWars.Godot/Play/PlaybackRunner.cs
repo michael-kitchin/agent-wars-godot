@@ -34,6 +34,9 @@ internal sealed class PlaybackRunner
     {
         /// <summary>Every seat's last report, when an observer sees every side.</summary>
         public ImmutableArray<TurnReport> Reports { get; init; } = [];
+
+        /// <summary>The birth records of the units in the view.</summary>
+        public ImmutableArray<UnitBirth> Births { get; init; } = [];
     }
 
     /// <summary>The views that wait, oldest first.</summary>

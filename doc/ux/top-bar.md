@@ -64,7 +64,6 @@ Every human seat has a chip with its own status. The first chip is always this s
 
 ## Known Deviations
 
-- **Forces counts other sides' mercenaries while observing a live match.** The reference leaves every mercenary out of the count. A seat's own count and a replay do the same here, but a live view does not say which units of another side are mercenaries, so an observer's number can be higher than the reference's.
 - **Numbered seat flags** take the place of the reference's colored dots, by the user's decision. This seat's chip says "You", because several seats can be human.
 - **Settings has a second tab.** The reference's dialog holds only the match's options. The This computer tab is the user's decision.
 - **The chip tip has no unit tokens.** The reference draws a small token before each count. Here the lines are plain, with the word Total in bold.

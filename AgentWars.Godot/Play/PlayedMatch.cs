@@ -287,11 +287,11 @@ internal sealed partial class PlayedMatch : Node
             {
                 case ViewArrived arrived:
                     _queuedSeats = arrived.Seats;
-                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, arrived.View, arrived.Viewer, arrived.IsObserving), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports });
+                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, arrived.View, arrived.Viewer, arrived.IsObserving, HiredOf(arrived.Births)), arrived.View, arrived.Seats, arrived.Viewer, arrived.Playback) { Reports = arrived.Reports, Births = arrived.Births });
                     break;
                 case MatchFinished finished:
                     _matchEnded = true;
-                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, finished.View, finished.Viewer, finished.IsObserving), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports });
+                    _runner!.Enqueue(new PlaybackRunner.PendingView(MapBoard.Create(Start.Loaded.Map, finished.View, finished.Viewer, finished.IsObserving, HiredOf(finished.Births)), finished.View, _queuedSeats, finished.Viewer, finished.Playback) { Reports = finished.Reports, Births = finished.Births });
                     break;
                 case RequestRefused refused:
                     GameLog.Info("A request was refused: {0}", refused.Detail);
@@ -319,14 +319,25 @@ internal sealed partial class PlayedMatch : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="view">The view to show.</param>
+    /// <summary>Names the units that the host says are hired.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Forces readout leaves other sides' mercenaries out of a side's count, as Electron does.</para>
+    /// <para>When to use: When a view is queued.</para>
+    /// <para>Expected outcome: The hired units' numbers.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="births">The host's birth records.</param>
+    private static HashSet<AgentWars.Core.Units.UnitId> HiredOf(System.Collections.Immutable.ImmutableArray<AgentWars.Core.Views.UnitBirth> births) =>
+        births.IsDefaultOrEmpty ? [] : [.. births.Where(birth => birth.IsMercenary).Select(birth => birth.Unit)];
+
     private void ShowView(PlaybackRunner.PendingView view)
     {
         SeatId? player = view.Board.IsObserving ? null : view.Viewer;
         _map!.Show(view.Board, Look);
         _map.Inspection.SetView(Start.Loaded.Map, view.View, player);
         _orders?.SetView(view.View, view.Board, player);
-        _tips?.SetView(Start.Loaded.Map, view.View, player);
-        _chrome?.Update(Start.Loaded.Map, view.View, view.Board, view.Seats, view.Viewer);
+        _tips?.SetView(Start.Loaded.Map, view.View, player, view.Births);
+        _chrome?.Update(Start.Loaded.Map, view.View, view.Board, view.Seats, view.Viewer, view.Births);
         _reports?.OnView(Start.Loaded.Map, view.View, player, view.Playback, view.Reports);
         _chrome?.ViewShown(view.View.Result is not null);
         _resultShown = view.View.Result is not null;

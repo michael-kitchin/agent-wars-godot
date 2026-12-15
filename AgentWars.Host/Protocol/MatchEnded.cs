@@ -24,6 +24,15 @@ public sealed record MatchEnded(MatchView FinalView) : HostMessage
     /// </remarks>
     public bool IsObserver { get; init; }
 
+    /// <summary>The birth records of the units and casualties that the view names.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human player reads the Bonuses tooltip of every unit it sees, and of a casualty in the turn summary.</para>
+    /// <para>When to use: Read it with the view. It is never part of <see cref="MatchView"/>, so no AI side gets it.</para>
+    /// <para>Expected outcome: One record for each unit in the view and each casualty of the last turn that the seat's report names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<UnitBirth> Births { get; init; } = [];
+
     /// <summary>Every seat's last report.</summary>
     /// <remarks>
     /// <para>Purpose: A client that watches every side has no seat of its own, so no last report. The host sends each seat's last report instead, so the turn summary can name what every side did.</para>

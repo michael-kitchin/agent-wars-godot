@@ -71,7 +71,7 @@ Each client describes hexes from its own seat's view. An observer of every side 
 ## Known Deviations
 
 - The tactical clauses of the blocked and effects tips are not built, because tactical battles are not ported.
-- An opponent line starts with the bold side name and a colon and has no number flag. A collapsed type reads `4x Infantry` with no type icon. A named unit shows no origin flag yet, because the planning state does not know where another side's unit was born. The list names every other seat, including another human, where Electron has one human only. These are text-only for now and the flags follow with the birthplaces of other sides' units.
+- An opponent line starts with the bold side name and a colon and has no number flag. A collapsed type reads `4x Infantry` with no type icon. A named unit shows no origin flag yet, although the host now sends the data for it. The list names every other seat, including another human, where Electron has one human only.
 - A press hides an effects tip as well as a blocked one, where Electron keeps the effects tip up.
 - A single unit's coin does not show the Bonuses tip yet, so the hex tooltip shows there.
 - Electron's strategic tooltip has no production queue line, and this one has none.

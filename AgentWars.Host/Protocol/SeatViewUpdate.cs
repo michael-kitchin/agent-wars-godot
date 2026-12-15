@@ -22,4 +22,13 @@ public sealed record SeatViewUpdate(MatchView View, ImmutableArray<SeatStatus> S
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool CanChangeOptions { get; init; }
+
+    /// <summary>The birth records of the units and casualties that the view names.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human player reads the Bonuses tooltip of every unit it sees, and of a casualty in the turn summary.</para>
+    /// <para>When to use: Read it with the view. It is never part of <see cref="MatchView"/>, so no AI side gets it.</para>
+    /// <para>Expected outcome: One record for each unit in the view and each casualty of the last turn that the seat's report names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<UnitBirth> Births { get; init; } = [];
 }

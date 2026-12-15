@@ -16,4 +16,4 @@ namespace AgentWars.Presentation.Tooltips;
 /// <param name="Terrain">The terrain of the birth hex, or null.</param>
 /// <param name="WeatherTags">The weather states that the unit is used to.</param>
 /// <param name="Advanced">Whether the unit was built in an advanced place, or null when the tier is not known.</param>
-public sealed record UnitBirth(string? Place, string? FlagCode, TerrainKind? Terrain, ImmutableArray<WeatherState> WeatherTags, bool? Advanced);
+public sealed record BirthFacts(string? Place, string? FlagCode, TerrainKind? Terrain, ImmutableArray<WeatherState> WeatherTags, bool? Advanced);

@@ -3,6 +3,7 @@ using System.Globalization;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Mercenaries;
+using AgentWars.Core.State;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
@@ -27,6 +28,9 @@ public sealed class UnitBonusTips
     /// <summary>The viewer's own units by id.</summary>
     private readonly FrozenDictionary<UnitId, OwnUnit> _own;
 
+    /// <summary>The birth records the host sent with the view, by unit.</summary>
+    private readonly FrozenDictionary<UnitId, UnitBirth> _births;
+
     /// <summary>Takes a view.</summary>
     /// <remarks>
     /// <para>Purpose: Indexes the own units.</para>
@@ -36,13 +40,15 @@ public sealed class UnitBonusTips
     /// </remarks>
     /// <param name="map">The map.</param>
     /// <param name="view">The view.</param>
-    public UnitBonusTips(GameMap map, MatchView view)
+    /// <param name="births">The birth records of the units in the view, or none, when only the view's own units can be described.</param>
+    public UnitBonusTips(GameMap map, MatchView view, System.Collections.Immutable.ImmutableArray<UnitBirth> births = default)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(view);
         _map = map;
         _view = view;
         _own = view.Own.Units.ToFrozenDictionary(unit => unit.Id);
+        _births = births.IsDefaultOrEmpty ? FrozenDictionary<UnitId, UnitBirth>.Empty : births.ToFrozenDictionary(birth => birth.Unit);
     }
 
     /// <summary>Describes a unit.</summary>
@@ -55,6 +61,11 @@ public sealed class UnitBonusTips
     /// <param name="unit">The unit.</param>
     public TipText? For(UnitId unit)
     {
+        if (_births.TryGetValue(unit, out UnitBirth? record))
+        {
+            return Describe(record);
+        }
+
         if (!_own.TryGetValue(unit, out OwnUnit? own) || own.BirthCell is null)
         {
             return null;
@@ -62,11 +73,44 @@ public sealed class UnitBonusTips
 
         MatchBonuses bonuses = _view.Settings.Bonuses;
         bool advanced = TechRules.IsAdvanced(_map, own.BirthCell);
-        var birth = new UnitBirth(own.BirthPlace, own.OriginCode, own.BirthTerrain, WeatherRules.TagsFor(_map, own.BirthCell), bonuses.Tech == BonusLevel.Off ? null : advanced);
+        var birth = new BirthFacts(own.BirthPlace, own.OriginCode, own.BirthTerrain, WeatherRules.TagsFor(_map, own.BirthCell), bonuses.Tech == BonusLevel.Off ? null : advanced);
         string? mercenary = own.IsMercenary && unit.Type is UnitType.Infantry or UnitType.Armor or UnitType.Naval or UnitType.Air
             ? string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(unit.Type, bonuses.Tech != BonusLevel.Off && advanced):N0}/turn")
             : null;
         string formed = GameDateLabel.ForTurn(_map.Profile.Id, own.FormedTurn, bonuses.StartMonth);
         return BonusesTip.Describe(birth, bonuses, new UnitIdentity(UnitLabels.Of(unit), formed, mercenary));
+    }
+
+    /// <summary>Describes a unit from the host's birth record.</summary>
+    /// <remarks>
+    /// <para>Purpose: Electron's tooltip is the same for every unit, so an enemy's formation date, hired state and birth bonuses read like one's own.</para>
+    /// <para>When to use: For a unit, or a casualty, that the host sent a record for.</para>
+    /// <para>Expected outcome: The tip. The Mercenary row shows the upkeep for the viewer's own mercenary, the owner's name for another side's, and "For Hire" for a Neutral unit that may be hired again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="record">The record.</param>
+    private TipText? Describe(UnitBirth record)
+    {
+        MatchBonuses bonuses = _view.Settings.Bonuses;
+        bool tech = bonuses.Tech != BonusLevel.Off;
+        var birth = new BirthFacts(record.Place, record.OriginCode, record.Terrain, WeatherRules.TagsFor(_map, record.Cell), tech ? record.Advanced : null);
+        string? mercenary = MercenaryText(record, tech);
+        string formed = GameDateLabel.ForTurn(_map.Profile.Id, record.FormedTurn, bonuses.StartMonth);
+        return BonusesTip.Describe(birth, bonuses, new UnitIdentity(UnitLabels.Of(record.Unit), formed, mercenary));
+    }
+
+    private string? MercenaryText(UnitBirth record, bool tech)
+    {
+        if (record.IsMercenary && _own.ContainsKey(record.Unit))
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(record.Unit.Type, tech && record.Advanced):N0}/turn");
+        }
+
+        if (record.IsMercenary && _view.OtherUnits.FirstOrDefault(other => other.Id == record.Unit) is { } seen && seen.Owner != Owner.Neutral)
+        {
+            return SideNames.Of(_map, _view, seen.Owner);
+        }
+
+        return record.ForHire ? "For Hire" : null;
     }
 }

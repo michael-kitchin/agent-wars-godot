@@ -76,7 +76,7 @@ Only this seat's units are listed. An enemy hex shows its code and chips and no 
 ## Known Deviations
 
 - **The resize grip** has a strip of its own above the rows, so it never covers one.
-- **Bonuses tip.** The origin flag in the first line and in a unit row shows the Bonuses tip ([stack-callout.md](stack-callout.md)). It shows for the viewer's own units only until the host sends the birthplace of other sides' units.
+- **Bonuses tip.** The origin flag in the first line and in a unit row shows the Bonuses tip ([stack-callout.md](stack-callout.md)). It shows for every unit that the host sent a birth record for, own or not.
 - The buttons show their control tips ([control-tooltips.md](control-tooltips.md)).
 
 ## Open Questions
