@@ -207,11 +207,12 @@ public sealed class CommanderControlsTests(MapFixture maps) : IClassFixture<MapF
         await using ModelSessionHarness harness = Start(gates);
         TestClient human = await harness.ConnectSeatedClientAsync(1);
         await WaitForCallsAsync(harness, gates, 1, 2, 3, 4);
-        await human.SendAsync(new ReadyRequest(1, OrderSet.Empty));
 
+        // The human readies only after Start has reopened the seats. A Ready that reached the loop before Stop would let Stop's standing orders end the turn.
         harness.Session.Commanders.Stop();
         harness.Session.Commanders.Start();
         await WaitForCallsAsync(harness, gates, 2, 2, 3, 4);
+        await human.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         Assert.Equal(1, harness.Match.State.TurnNumber);
         foreach (int seat in new[] { 2, 3, 4 })
         {
