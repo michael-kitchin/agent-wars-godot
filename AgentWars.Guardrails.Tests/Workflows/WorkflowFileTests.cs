@@ -64,9 +64,21 @@ public sealed class WorkflowFileTests
     [InlineData("${{ secrets.TOKEN }}")]
     [InlineData("${{ secrets['TOKEN'] }}")]
     [InlineData("${{ toJSON(secrets) }}")]
+    [InlineData("${{ SECRETS.TOKEN }}")]
+    [InlineData("${{ Secrets['TOKEN'] }}")]
     public void FindsEveryFormOfASecretReference(string reference)
     {
         Assert.True(Read("on: push", $"jobs:\n  a:\n    steps:\n      - run: {reference}\n").Jobs[0].HoldsSecrets);
+    }
+
+    /// <summary>A <c>#</c> line in a run block is script text that GitHub expands, so an expression there counts, tied to its job.</summary>
+    [Fact]
+    public void FindsASecretExpressionInARunBlockComment()
+    {
+        WorkflowFile file = Read("on: push", "jobs:\n  a:\n    steps:\n      - run: |\n          echo one\n          # ${{ secrets.TOKEN }}\n  b:\n    steps: []\n");
+        Assert.True(file.HoldsSecrets);
+        Assert.Equal([true, false], file.Jobs.Select(job => job.HoldsSecrets));
+        Assert.False(file.HoldsSecretsOutsideJobs);
     }
 
     /// <summary>A reference outside the jobs is found as such.</summary>

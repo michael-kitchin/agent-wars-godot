@@ -13,7 +13,7 @@ public sealed record WorkflowJob(string Name, string? Environment, bool HoldsSec
 /// <remarks>
 /// <para>Purpose: Answers only the questions of the secrets check: the triggers, the permissions, whether secrets are mentioned, whether a local reusable workflow is called, and the jobs with their environments. A YAML package would need a notices entry and does more than this needs.</para>
 /// <para>When to use: Call <see cref="Parse"/> with a file's name and text.</para>
-/// <para>Expected outcome: A reading of the file. Comments are a <c>#</c> at the start of a line or after a space, outside quotes, and are never read.</para>
+/// <para>Expected outcome: A reading of the file. Comments are a <c>#</c> at the start of a line or after a space, outside quotes, and are not read, with one exception: a comment that holds a <c>${{ }}</c> expression naming <c>secrets</c> counts as a secret reference. A <c>#</c> line inside a <c>run: |</c> block is script text that GitHub expands, and this reader cannot tell it from a comment, so it fails closed.</para>
 /// <para>Exceptions: <see cref="InvalidDataException"/> when an <c>on:</c> key, a job or an <c>environment:</c> block cannot be read, so that the check fails closed.</para>
 /// </remarks>
 public sealed partial class WorkflowFile
@@ -35,7 +35,7 @@ public sealed partial class WorkflowFile
     /// <summary>Every permission value in the file, at the top level and in jobs, including <c>read-all</c> and <c>write-all</c>.</summary>
     public ImmutableArray<string> PermissionValues { get; private set; } = [];
 
-    /// <summary>Whether the text outside comments holds the word <c>secrets</c> anywhere.</summary>
+    /// <summary>Whether the text outside comments holds the word <c>secrets</c> anywhere, in any case, or a comment holds an expression that names it.</summary>
     public bool HoldsSecrets { get; private set; }
 
     /// <summary>Whether the word <c>secrets</c> appears outside the <c>jobs:</c> section.</summary>
@@ -47,8 +47,12 @@ public sealed partial class WorkflowFile
     /// <summary>The jobs, with their environments.</summary>
     public ImmutableArray<WorkflowJob> Jobs { get; private set; } = [];
 
-    [GeneratedRegex(@"\bsecrets\b")]
+    // GitHub reads context names in expressions without regard to case, so SECRETS.X and Secrets.X count too.
+    [GeneratedRegex(@"\bsecrets\b", RegexOptions.IgnoreCase)]
     private static partial Regex SecretsWord();
+
+    [GeneratedRegex(@"\$\{\{[^}]*\bsecrets\b", RegexOptions.IgnoreCase)]
+    private static partial Regex SecretsExpression();
 
     [GeneratedRegex(@"^(?<key>""[^""]*""|'[^']*'|[A-Za-z0-9_.-]+)\s*:(?:\s+(?<value>.*)|\s*)$")]
     private static partial Regex KeyLine();
@@ -56,7 +60,7 @@ public sealed partial class WorkflowFile
     [GeneratedRegex(@"^uses\s*:\s*[""']?\./\.github/workflows/")]
     private static partial Regex LocalWorkflowUse();
 
-    private sealed record Line(int Indent, string Text);
+    private sealed record Line(int Indent, string Text, bool MentionsSecrets);
 
     /// <summary>Reads a workflow file.</summary>
     /// <param name="name">The file's name, for messages.</param>
@@ -65,11 +69,23 @@ public sealed partial class WorkflowFile
     public static WorkflowFile Parse(string name, string text)
     {
         List<Line> lines = [];
+        bool pendingSecrets = false;
         foreach (string raw in text.Replace("\r", string.Empty, StringComparison.Ordinal).Split('\n'))
         {
             string code = StripComment(raw);
+            bool commentNamesSecrets = SecretsExpression().IsMatch(raw[code.Length..]);
             if (code.Trim().Length == 0)
             {
+                // A comment line's expression belongs to the line above it, as in a run block, or to the first line when none is above.
+                if (commentNamesSecrets && lines.Count > 0)
+                {
+                    lines[^1] = lines[^1] with { MentionsSecrets = true };
+                }
+                else
+                {
+                    pendingSecrets |= commentNamesSecrets;
+                }
+
                 continue;
             }
 
@@ -79,7 +95,8 @@ public sealed partial class WorkflowFile
             }
 
             int indent = code.Length - code.TrimStart(' ').Length;
-            lines.Add(new Line(indent, code.Trim()));
+            lines.Add(new Line(indent, code.Trim(), pendingSecrets || commentNamesSecrets || SecretsWord().IsMatch(code)));
+            pendingSecrets = false;
         }
 
         WorkflowFile file = new(name);
@@ -87,7 +104,7 @@ public sealed partial class WorkflowFile
         file.ReadPermissions(lines);
         file.ReadJobs(lines);
         file.UsesLocalWorkflow = lines.Any(line => LocalWorkflowUse().IsMatch(line.Text.TrimStart('-', ' ')));
-        file.HoldsSecrets = lines.Any(line => SecretsWord().IsMatch(line.Text));
+        file.HoldsSecrets = lines.Any(line => line.MentionsSecrets);
         return file;
     }
 
@@ -240,7 +257,7 @@ public sealed partial class WorkflowFile
 
         HoldsSecretsOutsideJobs = lines
             .Where((_, position) => position <= jobsIndex || position > jobsIndex + section.Count)
-            .Any(line => SecretsWord().IsMatch(line.Text));
+            .Any(line => line.MentionsSecrets);
         int level = section[0].Indent;
         List<WorkflowJob> jobs = [];
         for (int start = 0; start < section.Count; start++)
@@ -258,7 +275,7 @@ public sealed partial class WorkflowFile
             }
 
             List<Line> body = section.GetRange(start + 1, end - start - 1);
-            jobs.Add(new WorkflowJob(jobName, ReadEnvironment(jobName, body), body.Any(line => SecretsWord().IsMatch(line.Text))));
+            jobs.Add(new WorkflowJob(jobName, ReadEnvironment(jobName, body), body.Any(line => line.MentionsSecrets)));
         }
 
         Jobs = [.. jobs];
