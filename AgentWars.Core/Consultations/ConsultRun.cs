@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Text.Json.Nodes;
 using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Logging;
@@ -327,6 +328,7 @@ internal sealed class ConsultRun
             return RoundsResult.OutOfBudget();
         }
 
+        Telemetry.LineWritten(string.Create(CultureInfo.InvariantCulture, $"Final orders reply received ({completion.Content.Length} chars); parsing orders…"), false);
         return RoundsResult.Final(completion.Content, true);
     }
 

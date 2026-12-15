@@ -19,6 +19,7 @@ namespace AgentWars.Core.Tests.Turns;
 /// </remarks>
 public sealed class UnseenBattlesTests
 {
+    /// <summary>The continents that the sample map names.</summary>
     private static readonly string[] Continents = ["Europe", "Africa"];
 
     /// <summary>Makes a scene with two seats and a continent for each of two hexes.</summary>

@@ -22,6 +22,7 @@ namespace AgentWars.Core.Consultations;
 /// <param name="jitter">Spreads the pause before a retry. It decides no game outcome.</param>
 public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, Random? jitter = null, IConsultWatcher? watcher = null)
 {
+    /// <summary>The model calls that the consultation makes, wrapped to report to the watcher when there is one.</summary>
     private readonly IModelCalls _calls = watcher is null ? calls : new WatchedModelCalls(calls, watcher);
 
     /// <summary>The time a consultation may take before no new round is started.</summary>
@@ -42,13 +43,6 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
     /// </remarks>
     public const string WallClockText = "AI planning took too long and was cancelled. Please try again.";
 
-    /// <summary>The reason of a canceled consultation.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference's text.</para>
-    /// <para>When to use: Set as the error of a canceled consultation.</para>
-    /// <para>Expected outcome: A fixed text.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
     /// <summary>The activity-log line of a model whose listing has no tool support.</summary>
     /// <remarks>
     /// <para>Purpose: Says that the consultation runs as if every group of tools were off.</para>
@@ -58,6 +52,13 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
     /// </remarks>
     public const string NoToolsText = "This model does not support tool calls; planning without tools.";
 
+    /// <summary>The reason of a canceled consultation.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's text.</para>
+    /// <para>When to use: Set as the error of a canceled consultation.</para>
+    /// <para>Expected outcome: A fixed text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public const string CancelledText = "Cancelled";
 
     /// <summary>Runs one consultation.</summary>

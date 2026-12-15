@@ -121,6 +121,14 @@ internal sealed class HeldModelCalls
     /// <param name="seat">The seat.</param>
     public void ReleaseFirst(int seat) => Calls(seat)[0].TrySetResult(Reply());
 
+    /// <summary>Copies the held calls of one seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes a snapshot under the lock so a test can look at the calls while others arrive.</para>
+    /// <para>When to use: By the release and wait methods here.</para>
+    /// <para>Expected outcome: A new list of the seat's calls, empty when it has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat number.</param>
     private List<TaskCompletionSource<ChatResult>> Calls(int seat)
     {
         List<TaskCompletionSource<ChatResult>> list = Held.GetOrAdd(seat, _ => []);

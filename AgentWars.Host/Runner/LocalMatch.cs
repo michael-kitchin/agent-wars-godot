@@ -211,6 +211,16 @@ public sealed class LocalMatch : IAsyncDisposable
         return new CommanderOptions { Calls = request.Models?.Client, Setups = setups, PlanningOn = request.AutoStartAi, Board = board };
     }
 
+    /// <summary>Makes the model seats of a request.</summary>
+    /// <remarks>
+    /// <para>Purpose: Starts model-led commanders only when a setup can plan.</para>
+    /// <para>When to use: By the match builder, once for each match.</para>
+    /// <para>Expected outcome: A map of the seats that models lead, or null when none does.</para>
+    /// </remarks>
+    /// <param name="request">The request to play.</param>
+    /// <param name="seats">The seats of the match.</param>
+    /// <param name="board">The board that shows each commander's status.</param>
+    /// <exception cref="ArgumentException">A setup can plan but the request holds no shelf of models.</exception>
     private static Dictionary<SeatId, ModelSeat>? LedSeats(LocalMatchRequest request, SeatList seats, CommanderStatusBoard board)
     {
         if (request.Commanders.IsDefaultOrEmpty || !request.Commanders.Any(setup => setup is { CanPlan: true }))

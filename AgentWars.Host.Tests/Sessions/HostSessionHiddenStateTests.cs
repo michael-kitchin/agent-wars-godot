@@ -79,14 +79,6 @@ public sealed class HostSessionHiddenStateTests(MapFixture maps) : IClassFixture
         }
     }
 
-    /// <summary>Removes the parts of a view that may legitimately name other seats' units.</summary>
-    /// <remarks>
-    /// <para>Purpose: The units in sight and the sightings of units are the one place where another seat's unit ID may appear, so the leak check looks at what is left.</para>
-    /// <para>When to use: By <see cref="CheckNoLeakAsync"/>.</para>
-    /// <para>Expected outcome: The message text without <c>otherUnits</c> and <c>unitSightings</c>.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="root">The encoded message.</param>
     /// <summary>Gives a match every kind of secret, each as a unique word.</summary>
     /// <remarks>
     /// <para>Purpose: A test can then search everything a client was sent for the words that it may not read.</para>
@@ -199,13 +191,14 @@ public sealed class HostSessionHiddenStateTests(MapFixture maps) : IClassFixture
     /// </remarks>
     private static bool HasNone(string text, params string[] words) => words.All(word => !text.Contains(word, StringComparison.Ordinal));
 
-    /// <summary>Removes the units that a view may list, so a search for another seat's unit finds only a leak.</summary>
+    /// <summary>Removes the parts of a view that may legitimately name other seats' units.</summary>
     /// <remarks>
-    /// <para>Purpose: Removes the units that a view may list, so a search for another seat's unit finds only a leak.</para>
-    /// <para>When to use: In the hidden state tests.</para>
-    /// <para>Expected outcome: The result described above.</para>
+    /// <para>Purpose: The units in sight, the sightings of units and the births of seen units are the one place where another seat's unit ID may appear, so the leak check looks at what is left.</para>
+    /// <para>When to use: By <see cref="CheckNoLeakAsync"/>.</para>
+    /// <para>Expected outcome: The message text without <c>otherUnits</c>, <c>unitSightings</c> and <c>births</c>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="root">The encoded message.</param>
     private static string StripSeenUnits(JsonElement root)
     {
         string text = root.GetRawText();

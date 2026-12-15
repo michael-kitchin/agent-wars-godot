@@ -20,10 +20,13 @@ namespace AgentWars.Core.Commanders;
 /// <param name="model">The seat's key, model and choices.</param>
 /// <param name="settings">Which tool groups are on.</param>
 /// <param name="time">The clock of the consultation's budget.</param>
+/// <param name="watcher">Sees the costs, tool uses and lines of the consultations and talks, or null.</param>
 public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSettings settings, TimeProvider? time = null, IConsultWatcher? watcher = null) : IModelCommander
 {
+    /// <summary>The settings behind <see cref="Settings"/>, which <see cref="Use"/> can replace from another thread between consultations.</summary>
     private volatile ConsultSettings _settings = settings;
 
+    /// <summary>The calls that talks go through, wrapped so the watcher sees their costs and lines when there is one.</summary>
     private readonly IModelCalls _talkCalls = watcher is null ? calls : new WatchedModelCalls(calls, watcher);
 
     /// <summary>The tool groups this commander's consultations use.</summary>

@@ -14,12 +14,16 @@ public sealed class CommanderNews
     /// <summary>The most items that may wait.</summary>
     internal const int Limit = 10_000;
 
+    /// <summary>Guards the queue and the dropped count, since items arrive from several threads.</summary>
     private readonly Lock _gate = new();
 
+    /// <summary>The items that wait to be read, oldest first.</summary>
     private readonly Queue<CommanderNewsItem> _items = new();
 
+    /// <summary>How many items were dropped since the client last read, which the next read reports in one line.</summary>
     private int _dropped;
 
+    /// <summary>The time of the item whose arrival dropped the last one, given to the line that reports the drops.</summary>
     private DateTimeOffset _droppedAt;
 
     /// <summary>Takes the next item without waiting.</summary>

@@ -18,6 +18,7 @@ namespace AgentWars.Core.Tests.Views;
 /// </remarks>
 public sealed class UnitBirthsTests
 {
+    /// <summary>No units that have been lost.</summary>
     private static readonly IReadOnlyDictionary<UnitId, MatchUnit> Nobody = new Dictionary<UnitId, MatchUnit>();
 
     /// <summary>Makes the view of the first seat of a scene.</summary>

@@ -37,8 +37,10 @@ internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers 
     /// </remarks>
     public const int PartCharacters = 250_000;
 
+    /// <summary>The lines each client has had, by speaker and turn, so only new or changed lines are sent again.</summary>
     private readonly Dictionary<ClientConnection, Dictionary<(SeatId From, int Turn), CommanderWords>> _sent = [];
 
+    /// <summary>The lines last read from each commander's memory, kept with that memory so they are read again only when it changes.</summary>
     private readonly Dictionary<SeatId, (CommanderMemory Memory, ImmutableArray<CommanderWords> Lines)> _read = [];
 
     /// <summary>Sends each client what it has not had.</summary>

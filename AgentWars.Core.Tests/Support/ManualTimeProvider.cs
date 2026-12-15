@@ -60,6 +60,22 @@ public sealed class ManualTimeProvider : TimeProvider
         }
     }
 
+    /// <summary>Counts the waiting timers that fire once the clock moves on by a span.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a short limit from a long one that waits at the same time, so a test advances the clock only once the limit it means has started.</para>
+    /// <para>When to use: In a test that waits for one limit among several before it advances the clock.</para>
+    /// <para>Expected outcome: The number of waiting timers due at or before the current time plus the span.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="span">How far the clock would move.</param>
+    public int TimersDueWithin(TimeSpan span)
+    {
+        lock (_timers)
+        {
+            return _timers.Count(timer => timer.Due <= _elapsed + span);
+        }
+    }
+
     /// <summary>Makes a timer that fires when the clock is advanced.</summary>
     /// <remarks>
     /// <para>Purpose: Replaces the real timer of the base class.</para>

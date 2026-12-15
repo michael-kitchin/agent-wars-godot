@@ -14,13 +14,53 @@ namespace AgentWars.Core.Tests.Maps;
 /// </remarks>
 public sealed class HexPlacesTests
 {
+    /// <summary>Makes a naming record of a state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps each test to the one line that matters.</para>
+    /// <para>When to use: By the tests here.</para>
+    /// <para>Expected outcome: A state of the given country, rank and optional code.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The state's name.</param>
+    /// <param name="country">The name of the country it lies in.</param>
+    /// <param name="rank">The state's rank.</param>
+    /// <param name="code">The state's code, or none.</param>
     private static NamingStateJson State(string name, string country, double rank, string? code = null) => new(name, country, rank, code);
 
+    /// <summary>Makes a naming record of a country.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps each test to the one line that matters.</para>
+    /// <para>When to use: By the tests here.</para>
+    /// <para>Expected outcome: A country on the given continent with the given rank and optional code.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="name">The country's name.</param>
+    /// <param name="continent">The continent it lies on.</param>
+    /// <param name="rank">The country's rank.</param>
+    /// <param name="code">The country's code, or none.</param>
     private static NamingCountryJson Country(string name, string continent, double rank, string? code = null) => new(name, "R", 1, rank, code, continent);
 
+    /// <summary>Makes the naming record of one strategic hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gathers the states, countries and waters of a hex in one fixed cell.</para>
+    /// <para>When to use: By the tests here.</para>
+    /// <para>Expected outcome: A record that holds only the given lists, the missing ones empty.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="states">The states the hex touches.</param>
+    /// <param name="countries">The countries the hex touches.</param>
+    /// <param name="water">The waters the hex touches.</param>
     private static NamingRecordJson Strategic(NamingStateJson[]? states = null, NamingCountryJson[]? countries = null, NamingWaterJson[]? water = null) =>
         new("81003ffffffffff", [.. countries ?? []], [.. states ?? []], null, [.. water ?? []]);
 
+    /// <summary>Reads the caption text that the place of a record gets.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows what a player would read in the tip.</para>
+    /// <para>When to use: By the tests here.</para>
+    /// <para>Expected outcome: The caption text, or null when the record yields no place.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="record">The naming record.</param>
     private static string? Caption(NamingRecordJson record) => HexPlaces.Of(record)?.CaptionText;
 
     /// <summary>States that do not cover every country escalate to the countries.</summary>

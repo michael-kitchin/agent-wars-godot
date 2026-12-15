@@ -17,17 +17,26 @@ namespace AgentWars.Host.Commanders;
 /// </remarks>
 internal sealed class CommanderRoster
 {
+    /// <summary>The wanted and applied setup of each AI seat that was ever given one, with its model seat.</summary>
     private readonly Dictionary<SeatId, Entry> _entries = [];
 
+    /// <summary>The calls that a seat given a model later is led through, or null when no seat can be.</summary>
     private readonly IModelCalls? _calls;
 
+    /// <summary>The consultation mode that every model seat uses, which the Commanders tab can change.</summary>
     private ConsultMode _mode;
 
+    /// <summary>The tool groups the player turned on, or null until the player has chosen.</summary>
     private ImmutableArray<string>? _groups;
 
+    /// <summary>The value behind <see cref="PlanningOn"/>, read and written with volatile access.</summary>
     private bool _planningOn;
 
+    /// <summary>The value behind <see cref="AnyModel"/>, written by the loop and read by the client's thread.</summary>
     private bool _anyModel;
+
+    /// <summary>Tells whether a seat is still in the match, as the last turn's start saw it. Every seat counts until then.</summary>
+    private Func<SeatId, bool> _isActive = _ => true;
 
     /// <summary>Makes a roster from the seats that a model leads at the start.</summary>
     /// <remarks>
@@ -83,14 +92,49 @@ internal sealed class CommanderRoster
     /// </remarks>
     public CommanderStatusBoard? Board { get; }
 
+    /// <summary>One seat's setup as wanted, as in force, and the model seat built from it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a change apart from its application, so a change after the seat's own plan can wait for the next turn.</para>
+    /// <para>When to use: Made by the constructor or <see cref="Want"/>, and changed only on the session loop.</para>
+    /// <para>Expected outcome: A mutable record of the seat, kept in <see cref="_entries"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private sealed class Entry
     {
+        /// <summary>The setup the player asked for last.</summary>
+        /// <remarks>
+        /// <para>Purpose: Says what <see cref="Apply"/> puts into force.</para>
+        /// <para>When to use: Set by <see cref="Want"/>.</para>
+        /// <para>Expected outcome: Null for a led seat whose first setup is not known.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public CommanderSetup? Wanted { get; set; }
 
+        /// <summary>The setup now in force.</summary>
+        /// <remarks>
+        /// <para>Purpose: Lets <see cref="Want"/> tell whether the wanted setup still waits.</para>
+        /// <para>When to use: Set by <see cref="Apply"/>, compared by <see cref="Want"/>.</para>
+        /// <para>Expected outcome: Equal to <see cref="Wanted"/> once nothing waits.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public CommanderSetup? Applied { get; set; }
 
+        /// <summary>The model seat that leads the seat now.</summary>
+        /// <remarks>
+        /// <para>Purpose: What <see cref="SeatOf"/> and <see cref="LedSeats"/> read.</para>
+        /// <para>When to use: Built or cleared by <see cref="Apply"/>, and given a new mode by <see cref="ChangeTools"/>.</para>
+        /// <para>Expected outcome: Null while the built-in commander plays the seat.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public ModelSeat? Seat { get; set; }
 
+        /// <summary>Whether the wanted setup differs from the one in force.</summary>
+        /// <remarks>
+        /// <para>Purpose: Marks the seats that <see cref="ApplyPending"/> puts into force at the start of a turn.</para>
+        /// <para>When to use: Set by <see cref="Want"/>, cleared by <see cref="Apply"/>.</para>
+        /// <para>Expected outcome: True while a change waits.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public bool Pending { get; set; }
     }
 
@@ -111,7 +155,7 @@ internal sealed class CommanderRoster
     /// <remarks>
     /// <para>Purpose: An observer's automatic next turn waits while planning is off and some side has a model.</para>
     /// <para>When to use: Read from the client's thread.</para>
-    /// <para>Expected outcome: The value after the last change that the loop applied. It does not look at who is still in the match.</para>
+    /// <para>Expected outcome: The value after the last change that the loop applied. A side that was out when the turn started does not count, so an observer's turns go on once every side with a model is out.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool AnyModel => Volatile.Read(ref _anyModel);
@@ -149,6 +193,21 @@ internal sealed class CommanderRoster
         return _entries.Any(entry => isActive(entry.Key) && (entry.Value.Wanted is { } wanted ? wanted.CanPlan : entry.Value.Seat is not null));
     }
 
+    /// <summary>Takes who is still in the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="AnyModel"/> leaves out the sides that are out.</para>
+    /// <para>When to use: On the session loop, when a turn's consultations start.</para>
+    /// <para>Expected outcome: <see cref="AnyModel"/> counts only active seats from now on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="isActive">Tells whether a seat is still in the match.</param>
+    public void FollowActive(Func<SeatId, bool> isActive)
+    {
+        ArgumentNullException.ThrowIfNull(isActive);
+        _isActive = isActive;
+        Volatile.Write(ref _anyModel, AnyCanPlan(isActive));
+    }
+
     /// <summary>Turns planning on or off.</summary>
     /// <remarks>
     /// <para>Purpose: Start and Stop.</para>
@@ -163,7 +222,7 @@ internal sealed class CommanderRoster
     /// <remarks>
     /// <para>Purpose: Says whether the change restarts the seat's consultation. A new key also ends the wait that the client keeps after an empty account.</para>
     /// <para>When to use: On a change of model, key, effort or provider.</para>
-    /// <para>Expected outcome: True when the setup differs and a model is or was involved. The seat's lead does not change until <see cref="Apply"/>.</para>
+    /// <para>Expected outcome: True when the setup differs in more than its key and a model is or was involved. The seat's lead does not change until <see cref="Apply"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The seat.</param>
@@ -178,11 +237,16 @@ internal sealed class CommanderRoster
         }
 
         CommanderSetup? old = entry.Wanted;
-        bool changed = !Equals(old, setup) && (old?.CanPlan == true || setup.CanPlan || entry.Seat is not null);
+
+        // As in the reference, a new key alone ends no consultation: only the model, the effort or the provider does, or a key that
+        // gives the seat a model or takes it away.
+        bool sameButKey = old is not null && Equals(old with { Key = setup.Key }, setup) && old.CanPlan == setup.CanPlan;
+        bool changed = !Equals(old, setup) && !sameButKey && (old?.CanPlan == true || setup.CanPlan || entry.Seat is not null);
+        bool newKey = setup.Key is not null && !Equals(old?.Key, setup.Key);
         entry.Wanted = setup;
-        Volatile.Write(ref _anyModel, _entries.Any(other => other.Value.Wanted is { } wanted ? wanted.CanPlan : other.Value.Seat is not null));
+        Volatile.Write(ref _anyModel, AnyCanPlan(_isActive));
         entry.Pending = !Equals(entry.Applied, setup) || (entry.Seat is not null) != setup.CanPlan;
-        if (changed && setup.Key is { } key && _calls is OpenRouterClient client)
+        if (newKey && setup.Key is { } key && _calls is OpenRouterClient client)
         {
             client.ForgetLimits(key);
         }

@@ -15,16 +15,22 @@ namespace AgentWars.Core.Storage.Tables;
 /// </remarks>
 internal sealed class RelationsHistoryTable : IMatchTable
 {
+    /// <summary>The kind column's value for a stance record.</summary>
     private const string Stance = "stance";
 
+    /// <summary>The kind column's value for an agreement record.</summary>
     private const string Agreement = "agreement";
 
+    /// <summary>The kind column's value for a version record.</summary>
     private const string Version = "version";
 
+    /// <summary>The kind column's value for a verdict record.</summary>
     private const string Verdict = "verdict";
 
+    /// <summary>The kind column's value for an attack record.</summary>
     private const string Attack = "attack";
 
+    /// <summary>The kind column's value for a posture record.</summary>
     private const string Posture = "posture";
 
     /// <summary>The name of the table.</summary>

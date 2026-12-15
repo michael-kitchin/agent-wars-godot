@@ -88,13 +88,6 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     /// </remarks>
     private Task _writing = Task.CompletedTask;
 
-    /// <summary>Starts the reader and the writer.</summary>
-    /// <remarks>
-    /// <para>Purpose: Begins moving messages in both directions, each on its own task.</para>
-    /// <para>When to use: Once, from the loop, when the client is attached.</para>
-    /// <para>Expected outcome: The reader posts requests, then a drop event when the connection ends.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
     /// <summary>Whether the host's own process made this connection.</summary>
     /// <remarks>
     /// <para>Purpose: With no human seat, the local observer may change the options, and a socket's observer may not.</para>
@@ -104,6 +97,13 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     /// </remarks>
     public bool IsLocal { get; init; }
 
+    /// <summary>Starts the reader and the writer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Begins moving messages in both directions, each on its own task.</para>
+    /// <para>When to use: Once, from the loop, when the client is attached.</para>
+    /// <para>Expected outcome: The reader posts requests, then a drop event when the connection ends.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public void Start()
     {
         GameLog.Debug("Starting a client connection");

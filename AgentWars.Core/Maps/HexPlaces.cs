@@ -13,8 +13,11 @@ namespace AgentWars.Core.Maps;
 /// </remarks>
 internal static class HexPlaces
 {
+    /// <summary>The most states or countries that a caption lists before it escalates.</summary>
     private const int MaxListed = 5;
+    /// <summary>The country name for a place that no record names.</summary>
     private const string UnknownCountry = "Unknown Country";
+    /// <summary>The continent name for a place that no record names.</summary>
     private const string UnknownContinent = "Unknown Continent";
 
     /// <summary>Builds the lookup.</summary>

@@ -14,8 +14,10 @@ namespace AgentWars.Host.Commanders;
 /// <param name="time">The clock, so a test can move it.</param>
 internal sealed class CommanderStatusBoard(CommanderNews news, TimeProvider time)
 {
+    /// <summary>Guards the statuses and the noted seats, since consultation threads change them as well as the loop.</summary>
     private readonly Lock _gate = new();
 
+    /// <summary>The last status of each seat that has been reported.</summary>
     private readonly Dictionary<SeatId, CommanderStatus> _seats = [];
 
     /// <summary>The line that says a model has no tool support, which is shown once for each seat.</summary>
@@ -142,6 +144,13 @@ internal sealed class CommanderStatusBoard(CommanderNews news, TimeProvider time
     /// <param name="sentence">The sentence.</param>
     public void Stopped(string sentence) => news.Post(new CommanderNewsItem(CommanderNewsKind.Stopped, time.GetUtcNow()) { Text = sentence });
 
+    /// <summary>Copies the seats that have a status.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a change go over every seat without holding the lock while each seat is changed.</para>
+    /// <para>When to use: Before a change that applies to every seat, such as the start of a round.</para>
+    /// <para>Expected outcome: A new list of the seats, taken under the lock.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private List<SeatId> Seats()
     {
         lock (_gate)
@@ -150,21 +159,30 @@ internal sealed class CommanderStatusBoard(CommanderNews news, TimeProvider time
         }
     }
 
+    /// <summary>Edits a seat's status and posts it when it changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one path for every change, so each is made and posted under the lock and reaches the client in order.</para>
+    /// <para>When to use: From every public change of the board, on any thread.</para>
+    /// <para>Expected outcome: The edited status is stored and posted as a Status item. A seat seen for the first time starts from the built-in commander, and an edit that changes nothing on a known seat posts nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="edit">Makes the new status from the old one.</param>
     private void Change(SeatId seat, Func<CommanderStatus, CommanderStatus> edit)
     {
-        CommanderStatus changed;
         lock (_gate)
         {
             CommanderStatus old = _seats.GetValueOrDefault(seat) ?? new CommanderStatus(seat, CommanderState.BuiltIn);
-            changed = edit(old);
+            CommanderStatus changed = edit(old);
             if (changed == old && _seats.ContainsKey(seat))
             {
                 return;
             }
 
             _seats[seat] = changed;
-        }
 
-        news.Post(new CommanderNewsItem(CommanderNewsKind.Status, time.GetUtcNow()) { Seat = seat, Status = changed });
+            // Posted under the lock, so two threads' changes reach the client in the order they were made. The news takes only its own lock.
+            news.Post(new CommanderNewsItem(CommanderNewsKind.Status, time.GetUtcNow()) { Seat = seat, Status = changed });
+        }
     }
 }

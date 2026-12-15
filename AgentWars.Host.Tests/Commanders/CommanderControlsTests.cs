@@ -293,11 +293,11 @@ public sealed class CommanderControlsTests(MapFixture maps) : IClassFixture<MapF
         Assert.Equal(1, CallsOf(gates, 3));
     }
 
-    /// <summary>Model, key, effort and provider each restart a seat, and the same setup restarts nothing.</summary>
+    /// <summary>Model, effort and provider each restart a seat, and the same setup or a new key alone restarts nothing.</summary>
     /// <remarks>
-    /// <para>Purpose: This is the rule of the reference: a change of model, key, effort or provider.</para>
+    /// <para>Purpose: This is the rule of the reference: a change of model, effort or provider ends the seat's calls, and a supplied key is only stored.</para>
     /// <para>When to use: Runs with the host tests.</para>
-    /// <para>Expected outcome: The call count of seat 2 goes up by one for each change and by none for a repeat.</para>
+    /// <para>Expected outcome: The call count of seat 2 goes up by one for each such change and by none for a repeat or a new key.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -311,7 +311,7 @@ public sealed class CommanderControlsTests(MapFixture maps) : IClassFixture<MapF
         foreach (CommanderSetup next in new[] { Setup(), Setup(), Setup("beta"), Setup("beta", "two"), Setup("beta", "two", "high"), Setup("beta", "two", "high", ProviderSort.Price) })
         {
             controls.Change(new SeatId(2), next);
-            if (next == Setup() && expected == 2)
+            if ((next == Setup() && expected == 2) || next == Setup("beta", "two"))
             {
                 await Task.Delay(200, TestContext.Current.CancellationToken);
             }
@@ -322,7 +322,7 @@ public sealed class CommanderControlsTests(MapFixture maps) : IClassFixture<MapF
             }
         }
 
-        Assert.Equal(6, CallsOf(gates, 2));
+        Assert.Equal(5, CallsOf(gates, 2));
     }
 
     /// <summary>A doctrine or a nickname changes the state and no call.</summary>

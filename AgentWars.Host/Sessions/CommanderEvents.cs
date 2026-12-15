@@ -70,6 +70,15 @@ internal sealed class CommanderEvents(CommanderRoster roster, AiConsultations co
         }
     }
 
+    /// <summary>Applies a change of one commander's setup.</summary>
+    /// <remarks>
+    /// <para>Purpose: A change counts at once while the seat still plans or holds standing orders, and from the next turn once its own plan has settled. Planning turns off when no active side can plan any more.</para>
+    /// <para>When to use: By <see cref="Handle"/>, for a <see cref="CommanderChanged"/>.</para>
+    /// <para>Expected outcome: False when the seat is not an active AI seat or the change restarts nothing. Otherwise true, with the seat's commitment withdrawn and its consultation restarted when the change counts now, and the stop sentence posted when a running call was ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="changed">The change.</param>
+    /// <param name="commitments">The commitments of the turn in progress.</param>
     private bool Change(CommanderChanged changed, TurnCommitments commitments)
     {
         if (!IsAiAndActive(changed.Seat) || !roster.Want(changed.Seat, changed.Setup))
@@ -106,5 +115,13 @@ internal sealed class CommanderEvents(CommanderRoster roster, AiConsultations co
         return true;
     }
 
+    /// <summary>Tells whether a seat is an AI seat that is still in the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Commands for a human seat or a side that is out are ignored.</para>
+    /// <para>When to use: Before a change or a description of a commander is applied.</para>
+    /// <para>Expected outcome: True only for an active seat of the AI kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
     private bool IsAiAndActive(SeatId seat) => match.IsActive(seat) && match.State.Seats.Any(candidate => candidate.Id == seat && candidate.Kind == SeatKind.Ai);
 }

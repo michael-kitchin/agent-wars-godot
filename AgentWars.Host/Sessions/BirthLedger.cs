@@ -17,6 +17,7 @@ namespace AgentWars.Host.Sessions;
 /// </remarks>
 internal sealed class BirthLedger
 {
+    /// <summary>The units that the last resolved turn removed, by id, as they were before it.</summary>
     private FrozenDictionary<UnitId, MatchUnit> _gone = FrozenDictionary<UnitId, MatchUnit>.Empty;
 
     /// <summary>Remembers the units that a turn removed.</summary>

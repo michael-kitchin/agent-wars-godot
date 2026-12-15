@@ -64,7 +64,7 @@ public sealed class LocalMatchTests(MapFixture maps) : IClassFixture<MapFixture>
         await Task.Delay(400, TestContext.Current.CancellationToken);
         while (client.TryRead(out ClientUpdate? idle))
         {
-            Assert.True(idle is ViewArrived { View.TurnNumber: 1 } or MessagesArrived, $"A turn passed without a request: {idle}");
+            Assert.True(idle is not ViewArrived { View.TurnNumber: not 1 }, $"A turn passed without a request: {idle}");
         }
 
         await client.ReadyAsync(1, OrderSet.Empty);

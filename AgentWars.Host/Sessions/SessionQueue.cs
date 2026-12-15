@@ -12,8 +12,10 @@ namespace AgentWars.Host.Sessions;
 /// </remarks>
 internal sealed class SessionQueue
 {
+    /// <summary>The most events that may wait, after which a writer waits for room.</summary>
     private const int MaxQueuedEvents = 1024;
 
+    /// <summary>The bounded channel that holds the waiting events, completed when the match ends.</summary>
     private readonly Channel<SessionEvent> _events = Channel.CreateBounded<SessionEvent>(MaxQueuedEvents);
 
     /// <summary>Posts an event and logs it if the session has already ended.</summary>

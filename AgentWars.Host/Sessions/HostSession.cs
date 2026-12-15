@@ -196,6 +196,13 @@ public sealed class HostSession
     /// </remarks>
     private readonly OptionRequests _optionRequests;
 
+    /// <summary>Answers the requests to change the victory rule, the turn limit and the bonuses.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the rule that only the host seat, or the local observer of a match with no human seat, changes them, with the same right as the options.</para>
+    /// <para>When to use: Only the loop calls it.</para>
+    /// <para>Expected outcome: A rejection, or null when the rules changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly RuleRequests _ruleRequests;
 
     /// <summary>Sends each client the messages it may read.</summary>

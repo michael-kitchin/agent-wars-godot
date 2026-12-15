@@ -13,8 +13,10 @@ namespace AgentWars.Host.Commanders;
 /// </remarks>
 public sealed class ModelShelf : IDisposable
 {
+    /// <summary>Guards the list, which a refresh replaces on another thread while the popover reads it.</summary>
     private readonly object _gate = new();
 
+    /// <summary>The value behind <see cref="Models"/>: the last good list.</summary>
     private ImmutableArray<OpenRouterModel> _models = [];
 
     /// <summary>The client that lists the models and, later, calls them.</summary>
@@ -82,7 +84,7 @@ public sealed class ModelShelf : IDisposable
             _models = result.Models ?? [];
         }
 
-        GameLog.Info("The model list holds {0} models", _models.Length);
+        GameLog.Info("The model list holds {0} models", result.Models?.Length ?? 0);
         return result;
     }
 

@@ -13,10 +13,21 @@ namespace AgentWars.Host.Commanders;
 /// </remarks>
 public sealed class CommanderControls
 {
+    /// <summary>The session's queue, where each command is posted for the loop.</summary>
     private readonly SessionQueue _queue;
 
+    /// <summary>The roster whose planning state and model flag the client reads.</summary>
     private readonly CommanderRoster _roster;
 
+    /// <summary>Makes the controls of one session.</summary>
+    /// <remarks>
+    /// <para>Purpose: Binds the client's calls to the session's queue and roster without giving the client either.</para>
+    /// <para>When to use: Once, by the host session when it is made.</para>
+    /// <para>Expected outcome: Controls that post to the queue and read the roster's flags.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="queue">The session's queue.</param>
+    /// <param name="roster">The session's commander roster.</param>
     internal CommanderControls(SessionQueue queue, CommanderRoster roster)
     {
         _queue = queue;

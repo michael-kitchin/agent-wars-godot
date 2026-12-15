@@ -54,6 +54,18 @@ public static class UnitBirths
         ];
     }
 
+    /// <summary>Builds the birth record of one unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Joins where the unit was formed with its formation turn, its mercenary mark, whether it is for hire and whether its place has advanced tech.</para>
+    /// <para>When to use: By the public builder, once for each unit the view names.</para>
+    /// <para>Expected outcome: A record for the unit that the viewer may see.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map of the match.</param>
+    /// <param name="state">The match state.</param>
+    /// <param name="unit">The unit, alive or lost.</param>
+    /// <param name="viewer">The seat that looks, or none for an observer.</param>
+    /// <param name="alive">Whether the unit is still in the match.</param>
     private static UnitBirth Of(GameMap map, MatchState state, MatchUnit unit, SeatId? viewer, bool alive)
     {
         UnitOrigin origin = unit.Origin;
@@ -66,6 +78,16 @@ public static class UnitBirths
         };
     }
 
+    /// <summary>Tells whether a neutral mercenary is up for hire to the viewer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Applies the reference's rule that an idle neutral mercenary with nothing aboard, and not sitting in a fortified hex held by someone else, can be hired.</para>
+    /// <para>When to use: By the birth builder for a unit that is still alive.</para>
+    /// <para>Expected outcome: True when the viewer could hire the unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match state.</param>
+    /// <param name="unit">The unit to test.</param>
+    /// <param name="viewer">The seat that looks, or none for an observer.</param>
     private static bool OfferedForRehire(MatchState state, MatchUnit unit, SeatId? viewer) =>
         unit.Owner == Owner.Neutral
         && MercenaryPrices.IsHireable(unit.Type)

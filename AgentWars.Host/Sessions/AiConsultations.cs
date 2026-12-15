@@ -21,7 +21,7 @@ namespace AgentWars.Host.Sessions;
 /// <param name="commanders">The commander pool.</param>
 /// <param name="match">The match, which gives each seat its view and the map.</param>
 /// <param name="post">Posts an event to the session's queue.</param>
-/// <param name="modelSeats">The seats that a model leads. The pool's scripted commander leads every other AI seat.</param>
+/// <param name="roster">The seats' commanders, which says which seats a model leads, whether planning is on, and where their states are shown.</param>
 /// <param name="time">The clock of the round of talks.</param>
 internal sealed class AiConsultations(CommanderPool commanders, HostedMatch match, Func<SessionEvent, Task> post, CommanderRoster roster, TimeProvider time)
 {
@@ -35,6 +35,8 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// <param name="Seat">The seat.</param>
     /// <param name="Led">The commander that leads it.</param>
     /// <param name="Decision">What the policy decided.</param>
+    /// <param name="Attempt">The number of the seat's attempt, which its answer must carry to be accepted.</param>
+    /// <param name="Token">Cancels the attempt when the seat is stopped or restarted.</param>
     private sealed record Waiting(SeatId Seat, ModelSeat Led, ConsultDecision Decision, int Attempt, CancellationToken Token);
 
     /// <summary>The round of talks of the turn.</summary>
@@ -46,16 +48,25 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// </remarks>
     private readonly TalkRounds _rounds = new(match, post, time);
 
+    /// <summary>The numbered attempt of each led seat, so that a cancelled or restarted consultation's late answer is ignored.</summary>
     private readonly SeatAttempts _attempts = new();
 
+    /// <summary>The seats stopped while they waited for the round of talks, whose standing orders are posted when the round settles.</summary>
     private ImmutableArray<SeatId> _cancelledTalking = [];
 
+    /// <summary>The seats restarted without a model while the round of talks was open, whose plans wait for it.</summary>
+    private ImmutableArray<SeatId> _restartAfterRound = [];
+
+    /// <summary>How many consultations or talks the last Stop or cancel ended, which decides whether the stop sentence is written.</summary>
     private int _endedCalls;
 
+    /// <summary>The consultation decision each led seat was given this turn, reused when the seat is consulted again.</summary>
     private readonly Dictionary<SeatId, ConsultDecision> _decisions = [];
 
+    /// <summary>The seats whose own commander settled a plan this turn, which keep it when planning resumes.</summary>
     private readonly HashSet<SeatId> _own = [];
 
+    /// <summary>The seats that hold the standing orders Stop or a failed restart gave them this turn.</summary>
     private readonly HashSet<SeatId> _standing = [];
 
     /// <summary>The seats that wait for the round of talks to end.</summary>
@@ -100,11 +111,13 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         _stop = stop;
         _waiting = [];
         _cancelledTalking = [];
+        _restartAfterRound = [];
         _decisions.Clear();
         _own.Clear();
         _standing.Clear();
         roster.ApplyPending();
         match.SetLedSeats(roster.LedSeats);
+        roster.FollowActive(match.IsActive);
         if (!roster.AnyCanPlan(match.IsActive))
         {
             roster.SetPlanning(false);
@@ -182,6 +195,12 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         }
 
         _cancelledTalking = [];
+        foreach (SeatId seat in _restartAfterRound)
+        {
+            PostWithoutModel(seat);
+        }
+
+        _restartAfterRound = [];
         OpenAll(waiting);
         return true;
     }
@@ -262,9 +281,8 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// <para>Expected outcome: One settled event for the turn. A seat that is not consulted, or whose consultation cannot be opened, settles at once with no orders, so it plays its standing orders and the match goes on.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="waiting">The seat, its commander and its decision.</param>
+    /// <param name="waiting">The seat, its commander, its decision and its attempt, whose token cancels the consultation.</param>
     /// <param name="deadline">How long the model has.</param>
-    /// <param name="stop">Cancels the consultation.</param>
     private Task ConsultModelAsync(Waiting waiting, TimeSpan deadline)
     {
         int turnNumber = match.State.TurnNumber;
@@ -289,13 +307,12 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// <para>Purpose: Keeps the loop from waiting on a model.</para>
     /// <para>When to use: By <see cref="ConsultModelAsync"/>, for a seat that is consulted.</para>
     /// <para>Expected outcome: One settled event for the turn. A consultation that failed or ran out of time settles with no orders.</para>
+    /// <para>Exceptions: Only the one below.</para>
     /// </remarks>
-    /// <param name="seat">The AI seat.</param>
+    /// <param name="waiting">The seat, its commander, its decision and its attempt, whose token cancels the consultation.</param>
     /// <param name="turnNumber">The turn it is consulted for.</param>
-    /// <param name="led">The commander that leads the seat.</param>
     /// <param name="request">The seat's workspace and the reasons it is consulted.</param>
     /// <param name="deadline">How long the model has.</param>
-    /// <param name="stop">Cancels the consultation.</param>
     /// <exception cref="OperationCanceledException">The match ended first, which the session ignores.</exception>
     private async Task SettleModelAsync(Waiting waiting, int turnNumber, ConsultRequest request, TimeSpan deadline)
     {
@@ -360,6 +377,14 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         return standing;
     }
 
+    /// <summary>Ends one seat's running attempt and gives it its standing orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: The shared step of Stop and of cancelling one seat. A seat still waiting for the round of talks is taken off the waiting list and settles with the round; any other seat gets an empty plan with its standing orders at once.</para>
+    /// <para>When to use: On the session loop, by <see cref="CancelOne"/> and <see cref="Stop"/>, with <see cref="_endedCalls"/> reset by the caller.</para>
+    /// <para>Expected outcome: The settled standing orders to commit, or null when the seat had nothing running or waits for the talks. Counts each ended call in <see cref="_endedCalls"/> and marks the seat on the status board.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat to stop.</param>
     private ConsultationSettled? Cancel(SeatId seat)
     {
         if (!_attempts.Cancel(seat))
@@ -426,7 +451,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     {
         ArgumentNullException.ThrowIfNull(commitments);
         roster.SetPlanning(true);
-        foreach (SeatId seat in roster.LedSeats.Where(seat => match.IsActive(seat) && !_own.Contains(seat) && (_standing.Contains(seat) || _cancelledTalking.Contains(seat))).ToList())
+        foreach (SeatId seat in roster.LedSeats.Where(seat => match.IsActive(seat) && !_own.Contains(seat) && (_standing.Contains(seat) || _cancelledTalking.Contains(seat) || _restartAfterRound.Contains(seat))).ToList())
         {
             commitments.Withdraw(seat);
             Restart(seat);
@@ -435,7 +460,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
 
     /// <summary>Ends a seat's consultation and starts it again from its roster entry.</summary>
     /// <remarks>
-    /// <para>Purpose: A change of the seat's model, key, effort or provider counts at once, while the seat still plans or holds only standing orders.</para>
+    /// <para>Purpose: A change of the seat's model, effort or provider, or a key that gives or takes its model, counts at once while the seat still plans or holds only standing orders.</para>
     /// <para>When to use: On the session loop, after the seat's commitment was withdrawn.</para>
     /// <para>Expected outcome: True when a running call was ended. The seat's lead follows the roster. It is consulted again from the decision it was given this turn, or the built-in commander or the standing orders play it.</para>
     /// <para>Exceptions: None.</para>
@@ -449,16 +474,22 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         _standing.Remove(seat);
         _own.Remove(seat);
         match.SetLead(seat, roster.SeatOf(seat) is not null);
-        int turn = match.State.TurnNumber;
-        if (roster.SeatOf(seat) is not { } model)
+        _restartAfterRound = [.. _restartAfterRound.Where(other => other != seat)];
+        ModelSeat? model = roster.SeatOf(seat);
+        if (model is null || !roster.PlanningOn)
         {
-            Mark(seat, CommanderState.BuiltIn);
-            _running.Add(ConsultAsync(seat, turn, match.ViewFor(seat), _stop));
-        }
-        else if (!roster.PlanningOn)
-        {
-            Mark(seat, CommanderState.StandingOrders);
-            _running.Add(PostStandingAsync(seat));
+            Mark(seat, model is null ? CommanderState.BuiltIn : CommanderState.StandingOrders);
+
+            // While the round of talks is open the plan waits for it, as a stopped seat's does, so the turn cannot resolve before
+            // the talks that finished are stored.
+            if (_rounds.IsOpen)
+            {
+                _restartAfterRound = _restartAfterRound.Add(seat);
+            }
+            else
+            {
+                PostWithoutModel(seat);
+            }
         }
         else
         {
@@ -479,8 +510,36 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         return ended;
     }
 
+    /// <summary>Lets the built-in commander or the standing orders play a seat this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The two plans of a restarted seat that no model consults.</para>
+    /// <para>When to use: By <see cref="Restart"/>, or by <see cref="Settle"/> for a seat that waited for the round of talks.</para>
+    /// <para>Expected outcome: One settled event for the seat, posted later.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    private void PostWithoutModel(SeatId seat) =>
+        _running.Add(roster.SeatOf(seat) is null ? ConsultAsync(seat, match.State.TurnNumber, match.ViewFor(seat), _stop) : PostStandingAsync(seat));
+
+    /// <summary>Shows a seat's commander state on the status board, with the model that leads it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the board's state, lead and model in one call wherever a seat's planning changes.</para>
+    /// <para>When to use: On the session loop, whenever a seat starts planning, stops or settles.</para>
+    /// <para>Expected outcome: The board shows the state, or nothing happens when the roster has no board.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="state">The state to show.</param>
     private void Mark(SeatId seat, CommanderState state) => roster.Board?.Set(seat, state, roster.SeatOf(seat) is not null, model: roster.SeatOf(seat)?.Commander.ModelId);
 
+    /// <summary>Shows on the status board how an accepted plan ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells standing orders, a plan cut short by the wall clock and a ready plan apart.</para>
+    /// <para>When to use: By <see cref="Accept"/>, once the answer is the seat's current one.</para>
+    /// <para>Expected outcome: The seat shows Standing orders, Timed out with the turn and the wait, or Ready. A plan from the built-in commander changes nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="settled">The accepted answer.</param>
     private void MarkSettled(ConsultationSettled settled)
     {
         if (settled.Model is not { } plan)
@@ -502,6 +561,15 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         }
     }
 
+    /// <summary>Prepares a new consultation for a restarted seat that a model leads.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reuses the decision the seat was given this turn, or evaluates one, and begins a new attempt so an earlier answer no longer counts.</para>
+    /// <para>When to use: By <see cref="Restart"/>, while planning is on.</para>
+    /// <para>Expected outcome: The waiting seat to open now or after the round of talks, or null when the evaluation failed, in which case the seat's standing orders are posted instead and the error is logged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="model">The commander that leads it.</param>
     private Waiting? Reopen(SeatId seat, ModelSeat model)
     {
         try
@@ -521,6 +589,14 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         }
     }
 
+    /// <summary>Posts a seat's standing orders as its plan for the turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Plays a led seat whose consultation cannot run, as Stop does, under a new attempt so the answer is accepted.</para>
+    /// <para>When to use: When a restarted seat has no planning or its consultation failed to open.</para>
+    /// <para>Expected outcome: The seat is recorded as standing, and a settled event with an empty model plan is posted to the queue.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
     private Task PostStandingAsync(SeatId seat)
     {
         _standing.Add(seat);
@@ -532,14 +608,18 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// <remarks>
     /// <para>Purpose: A cancelled attempt may answer late, and its answer must change nothing: no orders, no memory, no notes.</para>
     /// <para>When to use: By <see cref="Take"/>, for each <see cref="ConsultationSettled"/>.</para>
-    /// <para>Expected outcome: True for a scripted seat's answer, and for the current attempt of a led seat once. False otherwise.</para>
+    /// <para>Expected outcome: True for the built-in commander's answer while no model leads the seat, and for the current attempt of a led seat once. False otherwise.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="settled">The answer.</param>
     private bool Accept(ConsultationSettled settled)
     {
         ArgumentNullException.ThrowIfNull(settled);
-        if (settled.Attempt == 0 || _attempts.Settle(settled.Seat, settled.Attempt))
+
+        // The built-in commander's answer has no attempt. It counts only while the seat is still the built-in commander's, so a
+        // model that took the seat over in the meantime is not beaten by it.
+        bool current = settled.Attempt == 0 ? roster.SeatOf(settled.Seat) is null : _attempts.Settle(settled.Seat, settled.Attempt);
+        if (current)
         {
             if (!_standing.Contains(settled.Seat))
             {

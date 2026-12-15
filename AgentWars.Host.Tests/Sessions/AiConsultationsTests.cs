@@ -104,4 +104,42 @@ public sealed class AiConsultationsTests(MapFixture maps) : IClassFixture<MapFix
         Assert.Equal(new SeatId(2), settled[0].Model!.Planning.Seat);
         Assert.NotNull(settled[1].Model!.Orders);
     }
+
+    /// <summary>Lets the built-in commander answer after a model took its seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The built-in commander's answer has no attempt, and it must not be committed for a seat that a model now leads.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The answer is taken while no model leads the seat, and dropped once one does.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheBuiltInAnswerIsDroppedOnceAModelLeadsTheSeat()
+    {
+        SeatList seats = SessionTestHarness.SeatsFor("HA");
+        var match = new HostedMatch(maps.Map, seats, 1, new SeededRandomSources());
+        ConcurrentQueue<SessionEvent> posted = new();
+        var roster = new AgentWars.Host.Commanders.CommanderRoster(null, null, new FakeModelCalls((_, _, _) => Task.FromException<ChatResult>(new InvalidOperationException("No call is expected."))), ConsultMode.Events, false);
+        var consultations = new AiConsultations(
+            new CommanderPool(new ScriptedCommander(TimeSpan.FromMilliseconds(1)), TimeSpan.FromSeconds(20)),
+            match,
+            posting =>
+            {
+                posted.Enqueue(posting);
+                return Task.CompletedTask;
+            },
+            roster,
+            TimeProvider.System);
+        consultations.Start(seats, TestContext.Current.CancellationToken);
+        await consultations.WhenAllAsync();
+        ConsultationSettled answer = Assert.Single(posted.OfType<ConsultationSettled>());
+
+        var seat = new SeatId(2);
+        roster.Want(seat, new AgentWars.Host.Commanders.CommanderSetup(new ApiKey("test-key-not-real"), "test/model", null, ProviderSort.Throughput));
+        roster.Apply(seat);
+
+        Assert.Null(consultations.Take(answer));
+        roster.Want(seat, new AgentWars.Host.Commanders.CommanderSetup(null, null, null, ProviderSort.Throughput));
+        roster.Apply(seat);
+        Assert.Same(answer, consultations.Take(answer));
+    }
 }

@@ -17,10 +17,13 @@ namespace AgentWars.Core.Tests.Consultations;
 /// </remarks>
 public sealed class ConsultWatcherTests
 {
+    /// <summary>The reply of a model that holds the line and gives no orders.</summary>
     private const string Orders = """{"strategy":"Hold the line.","propaganda":"","orders":[]}""";
 
+    /// <summary>A made-up key that no line may ever show.</summary>
     private const string Key = "test-key-not-real";
 
+    /// <summary>The model of the seat that the tests consult, with the made-up key.</summary>
     private static readonly SeatModel Model = new(new ApiKey(Key), "test/model", null, ProviderSort.Throughput);
 
     /// <summary>Runs one consultation with a watcher.</summary>

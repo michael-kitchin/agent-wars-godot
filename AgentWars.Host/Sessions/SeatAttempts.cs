@@ -11,15 +11,44 @@ namespace AgentWars.Host.Sessions;
 /// </remarks>
 internal sealed class SeatAttempts
 {
+    /// <summary>One seat's attempt number, whether it runs, and the source of its token.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the mutable state of a seat's attempts in one place, changed only on the session loop.</para>
+    /// <para>When to use: Made by <see cref="Begin"/> the first time a seat starts an attempt.</para>
+    /// <para>Expected outcome: A mutable record of the seat, kept in <see cref="_seats"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private sealed class Attempt
     {
+        /// <summary>The number of the seat's current attempt.</summary>
+        /// <remarks>
+        /// <para>Purpose: An answer counts only when it carries this number.</para>
+        /// <para>When to use: Raised by <see cref="Retire"/>, read by <see cref="Current"/> and <see cref="Settle"/>.</para>
+        /// <para>Expected outcome: Starts at 0 and only grows.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public int Number { get; set; }
 
+        /// <summary>Whether the current attempt has neither settled nor been cancelled.</summary>
+        /// <remarks>
+        /// <para>Purpose: Lets a cancel after the plan was committed, or a second answer, do nothing.</para>
+        /// <para>When to use: Set by <see cref="Begin"/>, cleared by <see cref="Settle"/> and <see cref="Retire"/>.</para>
+        /// <para>Expected outcome: True while the attempt waits for its answer.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public bool Running { get; set; }
 
+        /// <summary>The source of the current attempt's token, linked to the session's.</summary>
+        /// <remarks>
+        /// <para>Purpose: Lets one seat's consultation be cancelled without the others.</para>
+        /// <para>When to use: Made by <see cref="Begin"/>, cancelled and disposed by <see cref="Retire"/> and <see cref="ReleaseAll"/>.</para>
+        /// <para>Expected outcome: Null once the attempt is retired or released.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public CancellationTokenSource? Source { get; set; }
     }
 
+    /// <summary>The attempt state of each seat that ever began one.</summary>
     private readonly Dictionary<SeatId, Attempt> _seats = [];
 
     /// <summary>Starts a new attempt of a seat.</summary>
@@ -121,6 +150,14 @@ internal sealed class SeatAttempts
         }
     }
 
+    /// <summary>Ends an attempt and makes its number stale.</summary>
+    /// <remarks>
+    /// <para>Purpose: The shared step of starting a new attempt and cancelling one: the token ends, the source is freed, and a late answer no longer matches.</para>
+    /// <para>When to use: By <see cref="Begin"/> and <see cref="Cancel"/>.</para>
+    /// <para>Expected outcome: The source is cancelled, disposed and cleared, the attempt is not running, and its number is one higher.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="attempt">The seat's attempt state.</param>
     private static void Retire(Attempt attempt)
     {
         attempt.Source?.Cancel();

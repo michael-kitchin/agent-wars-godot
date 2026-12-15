@@ -21,8 +21,10 @@ public sealed class KeyFile
     /// <summary>The four bytes that begin the file.</summary>
     private static readonly byte[] Mark = [(byte)'A', (byte)'W', (byte)'K', (byte)'Y'];
 
+    /// <summary>The full path of the key file, which is never logged.</summary>
     private readonly string _path;
 
+    /// <summary>Encrypts the key for this user before it is written and decrypts it when read.</summary>
     private readonly IKeyCipher _cipher;
 
     /// <summary>Says whether this system keeps a saved key.</summary>

@@ -26,6 +26,7 @@ internal sealed class RelationsFeed(HostedMatch match, SeatClaims claims, Observ
     /// </remarks>
     public const int PartRecords = 200;
 
+    /// <summary>The relations history each client has had, compared with the current one to find what to send.</summary>
     private readonly Dictionary<ClientConnection, RelationsHistory> _sent = [];
 
     /// <summary>Sends each client what it has not had.</summary>
