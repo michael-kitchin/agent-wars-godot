@@ -97,7 +97,7 @@ public static class PlaceNameRules
     /// <summary>The margin at the edge of the view where no name goes, in pixels.</summary>
     /// <remarks>
     /// <para>Purpose: <c>LABEL_VIEW_INSET_PX</c>.</para>
-    /// <para>When to use: By <see cref="PlacementGeometry.InsideInset"/>.</para>
+    /// <para>When to use: By <see cref="PlaceNameBox.IsInsideInset"/>.</para>
     /// <para>Expected outcome: 24.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
