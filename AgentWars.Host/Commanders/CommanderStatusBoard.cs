@@ -32,12 +32,14 @@ internal sealed class CommanderStatusBoard(CommanderNews news, TimeProvider time
     /// <param name="state">The new state.</param>
     /// <param name="modelLed">Whether a model leads the seat.</param>
     /// <param name="timedOut">The turn and the wait of a time-out.</param>
-    public void Set(SeatId seat, CommanderState state, bool modelLed, (int Turn, TimeSpan Waited)? timedOut = null)
+    /// <param name="model">The identifier of the model that leads the seat, or null for the built-in commander.</param>
+    public void Set(SeatId seat, CommanderState state, bool modelLed, (int Turn, TimeSpan Waited)? timedOut = null, string? model = null)
     {
         Change(seat, old => old with
         {
             State = state,
             ModelLed = modelLed,
+            Model = model,
             PlanningSince = state == CommanderState.Planning ? old.PlanningSince ?? time.GetUtcNow() : null,
             TimedOutTurn = timedOut?.Turn,
             Waited = timedOut?.Waited,

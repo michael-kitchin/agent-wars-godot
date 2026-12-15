@@ -1,0 +1,145 @@
+using AgentWars.Core.Maps;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Views;
+using AgentWars.Godot.Chrome;
+using AgentWars.Host.Commanders;
+using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Commanders;
+
+namespace AgentWars.Godot.Play;
+
+/// <summary>Keeps the Commanders tab and the footer's status line in step with the host's commanders.</summary>
+/// <remarks>
+/// <para>Purpose: Feeds a <see cref="CommandersModel"/> from the views' seats and the host's reports, turns the Start and Stop button into a request, and shows the model in the console. The tab holds no rules.</para>
+/// <para>When to use: One for each running match, made when the match's interface is built.</para>
+/// <para>Expected outcome: The cards follow the host's reports, a planning card's clock moves four times a second, and pressing Start folds the console.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed class MatchCommanders
+{
+    /// <summary>How long the clock waits between redraws, in seconds.</summary>
+    private const double ClockStep = 0.25;
+
+    /// <summary>The match's session.</summary>
+    private readonly MatchSession _session;
+
+    /// <summary>The console that shows the commanders.</summary>
+    private readonly ConsoleFrame _console;
+
+    /// <summary>What the commanders are doing.</summary>
+    private CommandersModel _model = CommandersModel.Empty;
+
+    /// <summary>Seconds since the clock was last drawn.</summary>
+    private double _sinceDrawn = ClockStep;
+
+    /// <summary>Whether the model changed since it was last drawn.</summary>
+    private bool _changed = true;
+
+    /// <summary>Wires the console's button to the session.</summary>
+    /// <remarks>
+    /// <para>Purpose: Start and Stop reach the host through the session.</para>
+    /// <para>When to use: When the match's interface is built.</para>
+    /// <para>Expected outcome: Pressing Start turns planning on and folds the console. Pressing Stop turns it off and leaves the console as it was.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="session">The match's session.</param>
+    /// <param name="console">The console.</param>
+    public MatchCommanders(MatchSession session, ConsoleFrame console)
+    {
+        _session = session;
+        _console = console;
+        console.PlanningTogglePressed += OnToggle;
+    }
+
+    /// <summary>Takes the AI seats of a view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sets the names and order of the cards, and marks a seat that was knocked out.</para>
+    /// <para>When to use: When a view is shown.</para>
+    /// <para>Expected outcome: One card for each AI seat, named as the rest of the interface names the side.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="observing">Whether no human plays.</param>
+    public void OnView(GameMap map, MatchView view, bool observing)
+    {
+        _model = _model.Seated(view.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => (seat.Id, SideNames.Of(map, seat), seat.Knockout is null)), observing, view.TurnNumber);
+        _changed = true;
+    }
+
+    /// <summary>Reads the host's reports and draws.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the cards, the sentence and the footer current without a node for each change.</para>
+    /// <para>When to use: Each frame, from the main thread.</para>
+    /// <para>Expected outcome: Every waiting report is applied. The console is drawn after a change and four times a second.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public void Process(double delta)
+    {
+        while (_session.TryReadNews(out CommanderNewsItem? item))
+        {
+            if (item is { Kind: CommanderNewsKind.Status, Status: { } status })
+            {
+                _model = _model.Report(Reported(status));
+                _changed = true;
+            }
+        }
+
+        CommandersModel planning = _model.WithPlanning(_session.PlanningOn);
+        _changed |= !ReferenceEquals(planning, _model);
+        _model = planning;
+        _sinceDrawn += delta;
+        if (_changed || _sinceDrawn >= ClockStep)
+        {
+            _changed = false;
+            _sinceDrawn = 0d;
+            _console.ShowCommanders(_model, DateTimeOffset.UtcNow);
+        }
+    }
+
+    /// <summary>Handles a press of Start or Stop.</summary>
+    /// <remarks>
+    /// <para>Purpose: Starting folds the console and keeps its tab, as the reference does. Stopping does not fold it.</para>
+    /// <para>When to use: When the console raises the press.</para>
+    /// <para>Expected outcome: The host is asked to switch planning.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void OnToggle()
+    {
+        bool starting = !_session.PlanningOn;
+        _session.TogglePlanning();
+        if (starting && _model.AnyModel)
+        {
+            _console.FoldKeepingTab();
+        }
+    }
+
+    /// <summary>Copies a host status into the client's own report type.</summary>
+    /// <remarks>
+    /// <para>Purpose: The presentation project never references the host.</para>
+    /// <para>When to use: For each status that arrives.</para>
+    /// <para>Expected outcome: The same facts, with the host's state as a phase.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="status">The host's status.</param>
+    /// <returns>The report.</returns>
+    private static CommanderReport Reported(CommanderStatus status) => new(
+        status.Seat,
+        status.State switch
+        {
+            CommanderState.Planning => CommanderPhase.Planning,
+            CommanderState.Ready => CommanderPhase.Ready,
+            CommanderState.TimedOut => CommanderPhase.TimedOut,
+            CommanderState.Out => CommanderPhase.Out,
+            CommanderState.StandingOrders => CommanderPhase.StandingOrders,
+            _ => CommanderPhase.BuiltIn,
+        })
+    {
+        Model = status.Model,
+        PlanningSince = status.PlanningSince,
+        TimedOutTurn = status.TimedOutTurn,
+        Waited = status.Waited,
+        CostUsd = status.CostUsd,
+    };
+}

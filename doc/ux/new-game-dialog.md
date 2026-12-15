@@ -88,7 +88,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 ### Not Built Yet
 
-The commander button and its popover are built ([opponent-tab-commander.md](opponent-tab-commander.md)). The Commanders tab and changes during a match come later in G4.2.
+The commander button and its popover are built ([opponent-tab-commander.md](opponent-tab-commander.md)). The Commanders tab shows each commander and starts and stops planning. Changes during a match come later.
 
 - **Game Options is smaller than the reference's.** The Agreements section and AI-to-AI messages wait for the commanders' work. AI-only battles, Beat limit and Sight cues are disabled until the tactical battles and the sight lines of G3.8 exist.
 - **The preview does not follow the starting month,** because it draws no weather yet.

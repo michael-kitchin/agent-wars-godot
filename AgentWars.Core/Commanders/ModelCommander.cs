@@ -33,6 +33,15 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
     /// </remarks>
     public ConsultSettings Settings => settings;
 
+    /// <summary>The identifier of the model that leads the seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host tell the client which model plays a seat, without the key.</para>
+    /// <para>When to use: When the host reports a commander's status.</para>
+    /// <para>Expected outcome: The OpenRouter model identifier, such as <c>openai/gpt-4o</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string ModelId => model.ModelId;
+
     /// <summary>Plans one turn.</summary>
     /// <remarks>
     /// <para>Purpose: Runs one consultation on the request's workspace.</para>

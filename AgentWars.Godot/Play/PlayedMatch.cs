@@ -90,6 +90,9 @@ internal sealed partial class PlayedMatch : Node
 
     private MatchReports? _reports;
 
+    /// <summary>Keeps the Commanders tab and the status line in step with the host.</summary>
+    private MatchCommanders? _commanders;
+
     /// <summary>The input that turns double-clicks and buttons into orders.</summary>
     private OrderInput? _orders;
 
@@ -154,6 +157,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.ReadyChosen += OnReadyChosen;
         InterfaceRoot.AddChild(_chrome);
         _reports = new MatchReports(_chrome);
+        _commanders = new MatchCommanders(_session, _chrome.Console);
         _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => GetTree().Quit(), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen())));
         _chrome.Attach(_map.Input);
         _chrome.Builds.Attach(_map.ScreenOf, () => (_map.Rig.Pose.Distance, _map.Rig.OpeningDistance));
@@ -224,6 +228,7 @@ internal sealed partial class PlayedMatch : Node
 
         ReadUpdates();
         _runner?.Process(delta);
+        _commanders?.Process(delta);
         if (_chrome is not null)
         {
             _chrome.Markers.Lowered = _map!.Inspection.Layers.Held;
@@ -267,6 +272,7 @@ internal sealed partial class PlayedMatch : Node
 
         _chrome = null;
         _reports = null;
+        _commanders = null;
         _session?.Close();
         _session = null;
         Start.Loaded.Pack.Dispose();
@@ -339,6 +345,7 @@ internal sealed partial class PlayedMatch : Node
         _tips?.SetView(Start.Loaded.Map, view.View, player, view.Births);
         _chrome?.Update(Start.Loaded.Map, view.View, view.Board, view.Seats, view.Viewer, view.Births);
         _reports?.OnView(Start.Loaded.Map, view.View, player, view.Playback, view.Reports);
+        _commanders?.OnView(Start.Loaded.Map, view.View, view.Board.IsObserving);
         _chrome?.ViewShown(view.View.Result is not null);
         _resultShown = view.View.Result is not null;
         var gate = new AutoFrameGate(view.Board.IsObserving, _chrome?.AutoAdvanceTicked == true, view.View.Phase, false, view.View.TurnNumber, _framedTurn);

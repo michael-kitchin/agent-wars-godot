@@ -1,0 +1,120 @@
+using AgentWars.Core.Seats;
+using AgentWars.Presentation.Commanders;
+using AgentWars.Presentation.Style;
+using Godot;
+
+namespace AgentWars.Godot.Chrome;
+
+/// <summary>The Commanders tab of the console: Start or Stop, a sentence, and one card for each AI commander.</summary>
+/// <remarks>
+/// <para>Purpose: The reference's tab, without its tool groups and activity log, which come later. The button turns planning on and off for every model, and the cards show each commander's state and cost.</para>
+/// <para>When to use: One in the console, shown through <see cref="Show"/>.</para>
+/// <para>Expected outcome: The tab holds no state of its own. It builds a row once for each seat and changes the rows' words in place, so the clock of a planning card moves without new nodes.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed partial class CommandersTab : VBoxContainer
+{
+    /// <summary>The tip of the button, which the reference gives to Start and Stop alike.</summary>
+    private const string ButtonTip = "Turn planning on or off for every commander. Give at least one commander an API key and a model first.";
+
+    /// <summary>Start or Stop.</summary>
+    private readonly Button _toggle = new() { Name = "PlanningToggle", FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0f, 46f) };
+
+    /// <summary>The sentence beside the button.</summary>
+    private readonly Label _sentence = new() { Name = "PlanningSentence", AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+
+    /// <summary>The rows, one for each AI seat, in seat order.</summary>
+    private readonly VBoxContainer _cards = new() { Name = "CommanderCards" };
+
+    /// <summary>The rows by seat.</summary>
+    private readonly Dictionary<SeatId, CommanderCardRow> _rows = [];
+
+    /// <summary>Raised when the player presses Start or Stop.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tab does not know the host. Whoever owns the match starts or stops planning.</para>
+    /// <para>When to use: Subscribed once, by the match's commanders.</para>
+    /// <para>Expected outcome: Raised on each press of an enabled button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? TogglePressed;
+
+    /// <summary>Builds the tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lays out the button row, the heading with "cost this match", and the card list.</para>
+    /// <para>When to use: Once, when the node enters the tree.</para>
+    /// <para>Expected outcome: An empty tab with a disabled Start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _Ready()
+    {
+        AddThemeConstantOverride("separation", 12);
+        _toggle.AddThemeFontSizeOverride("font_size", 16);
+        _toggle.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        _toggle.Pressed += () => TogglePressed?.Invoke();
+        _toggle.SetTip(ButtonTip);
+        _sentence.AddThemeFontSizeOverride("font_size", 13);
+        var top = new HBoxContainer();
+        top.AddThemeConstantOverride("separation", 10);
+        top.AddChild(_toggle);
+        top.AddChild(_sentence);
+        AddChild(top);
+        AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore });
+        var head = new HBoxContainer();
+        var heading = new Label { Text = "Commanders" };
+        heading.AddThemeFontSizeOverride("font_size", 13);
+        heading.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        var note = new Label { Text = "cost this match", HorizontalAlignment = HorizontalAlignment.Right, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        note.AddThemeFontSizeOverride("font_size", 11);
+        note.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        head.AddChild(heading);
+        head.AddChild(note);
+        AddChild(head);
+        _cards.AddThemeConstantOverride("separation", 0);
+        AddChild(_cards);
+        Show(CommandersModel.Empty, DateTimeOffset.UtcNow);
+    }
+
+    /// <summary>Shows the commanders' state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the button, the sentence and the cards in step with the model.</para>
+    /// <para>When to use: After each view and report, and about four times a second for the clock.</para>
+    /// <para>Expected outcome: A row is built for a new seat and freed for a seat that is gone. The button is off until a model leads a seat that plays, and stays on while planning is on, so it can always be stopped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">What the commanders are doing.</param>
+    /// <param name="now">The time now.</param>
+    public void Show(CommandersModel model, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (_toggle.Text != model.ToggleLabel)
+        {
+            _toggle.Text = model.ToggleLabel;
+        }
+
+        _toggle.Disabled = !(model.AnyModel || model.PlanningOn);
+        if (_sentence.Text != model.Sentence)
+        {
+            _sentence.Text = model.Sentence;
+        }
+
+        foreach (SeatId gone in _rows.Keys.Where(seat => model.Cards.All(card => card.Seat != seat)).ToList())
+        {
+            _rows[gone].QueueFree();
+            _rows.Remove(gone);
+        }
+
+        int index = 0;
+        foreach (CommanderCard card in model.Cards)
+        {
+            if (!_rows.TryGetValue(card.Seat, out CommanderCardRow? row))
+            {
+                row = CommanderCardRow.Build(card.Seat);
+                _rows[card.Seat] = row;
+                _cards.AddChild(row);
+            }
+
+            _cards.MoveChild(row, index++);
+            row.Show(card, now);
+        }
+    }
+}

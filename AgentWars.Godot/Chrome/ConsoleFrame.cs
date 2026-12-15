@@ -1,4 +1,5 @@
 using AgentWars.Godot.Terrain;
+using AgentWars.Presentation.Commanders;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Reports;
@@ -38,8 +39,20 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// <summary>The panel's first line.</summary>
     private readonly Label _subtitle = new();
 
-    /// <summary>The panel's commander line.</summary>
-    private readonly Label _commanders = new();
+    /// <summary>The Commanders tab's content.</summary>
+    private readonly CommandersTab _commandersTab = new() { Name = "CommandersTab" };
+
+    /// <summary>The scroll that holds the Commanders tab.</summary>
+    private readonly ScrollContainer _commandersScroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill, Visible = false, Name = "CommandersScroll" };
+
+    /// <summary>What the commanders are doing, as the last report left it.</summary>
+    private CommandersModel _commandersModel = CommandersModel.Empty;
+
+    /// <summary>How many seats that still play are ready.</summary>
+    private int _readySeats;
+
+    /// <summary>How many seats still play.</summary>
+    private int _activeSeats;
 
     /// <summary>The footer under the content.</summary>
     private readonly VBoxContainer _footer = new();
@@ -66,8 +79,17 @@ internal sealed partial class ConsoleFrame : HBoxContainer
 
     private bool _reportsOpen;
 
-    /// <summary>The sentence that stands in for the list while observing.</summary>
-    private readonly Label _observeNote = new() { Name = "ObserveNote", Text = "Nothing to order while observing.", Visible = false };
+    /// <summary>The status line above Ready, with the dot, the commanders' state, the model and the cost.</summary>
+    public ConsoleStatusLine StatusLine { get; } = new() { Name = "StatusLine" };
+
+    /// <summary>Raised when the player presses Start or Stop on the Commanders tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The console does not know the host.</para>
+    /// <para>When to use: Subscribed once, by the match's commanders.</para>
+    /// <para>Expected outcome: Raised for each press of an enabled button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? PlanningTogglePressed;
 
     /// <summary>The checkbox that starts each turn by itself, shown only while observing.</summary>
     /// <remarks>
@@ -139,15 +161,14 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _orders.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         scroll.AddChild(_orders);
-        _observeNote.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        _commandersTab.TogglePressed += () => PlanningTogglePressed?.Invoke();
         _footer.AddThemeConstantOverride("separation", 6);
-        _footer.AddChild(_commanders);
+        _footer.AddChild(StatusLine);
         _footer.AddChild(AutoAdvance);
         _footer.AddChild(ReadyControl);
         var footerBox = new PanelContainer();
         footerBox.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), ContentMarginLeft = 12f, ContentMarginRight = 12f, ContentMarginTop = 10f, ContentMarginBottom = 10f, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthTop = 1 });
         footerBox.AddChild(_footer);
-        _commanders.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 0);
         var headerMargin = new PanelContainer();
@@ -159,13 +180,15 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         body.AddThemeConstantOverride("margin_right", 16);
         body.AddThemeConstantOverride("margin_top", 16);
         var bodyColumn = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        bodyColumn.AddChild(_observeNote);
         scroll.SizeFlagsVertical = SizeFlags.ExpandFill;
         bodyColumn.AddChild(scroll);
         _reportsScroll.AddChild(_reports);
         _reports.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _reports.FilterChosen += seat => ReportFilterChosen?.Invoke(seat);
         bodyColumn.AddChild(_reportsScroll);
+        _commandersScroll.AddChild(_commandersTab);
+        _commandersTab.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        bodyColumn.AddChild(_commandersScroll);
         body.AddChild(bodyColumn);
         content.AddChild(body);
         content.AddChild(footerBox);
@@ -296,7 +319,10 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     {
         _observing = observing;
         _ordersSubtitle = ConsoleState.OrdersSubtitle(queued, turn);
-        _commanders.Text = ConsoleState.CommanderStatus(ready, active, observing);
+        _state = _state.Observing(observing);
+        _readySeats = ready;
+        _activeSeats = active;
+        StatusLine.Show(_commandersModel, ready, active);
         _count.Text = queued.ToString(System.Globalization.CultureInfo.InvariantCulture);
         _count.Visible = queued > 0;
         AutoAdvance.Visible = observing;
@@ -320,6 +346,40 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         _reportCount.Visible = log.Unread > 0;
     }
 
+    /// <summary>Shows what the commanders are doing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fills the Commanders tab and the footer's status line from the model.</para>
+    /// <para>When to use: After each view and report, and about four times a second for the clock.</para>
+    /// <para>Expected outcome: The tab, the line and the header's subtitle follow the model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">What the commanders are doing.</param>
+    /// <param name="now">The time now.</param>
+    public void ShowCommanders(CommandersModel model, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        _commandersModel = model;
+        _commandersTab.Show(model, now);
+        StatusLine.Show(model, _readySeats, _activeSeats);
+        if (_state.Selected == ConsoleTab.Command && !_state.IsFolded)
+        {
+            _subtitle.Text = model.Subtitle;
+        }
+    }
+
+    /// <summary>Folds the console and keeps its tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pressing Start folds the console, as in the reference, and the tab stays Commanders so the next click on Command opens it again.</para>
+    /// <para>When to use: When the player presses Start.</para>
+    /// <para>Expected outcome: Only the rail and the smaller Ready show.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void FoldKeepingTab()
+    {
+        _state = _state.Folded();
+        Refresh();
+    }
+
     /// <summary>Applies the state to the controls.</summary>
     /// <remarks>
     /// <para>Purpose: Shows or hides the panel and enables or disables the tabs.</para>
@@ -331,11 +391,12 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     {
         _panel.Visible = !_state.IsFolded;
         bool reports = !_state.IsFolded && _state.Selected == ConsoleTab.Reports;
-        _title.Text = reports ? "Reports" : "Orders";
-        _subtitle.Text = reports ? "this match" : _ordersSubtitle;
-        _orders.GetParent<Control>().Visible = !reports && !_observing;
+        bool commanders = !_state.IsFolded && _state.Selected == ConsoleTab.Command;
+        _title.Text = reports ? "Reports" : commanders ? "Command" : "Orders";
+        _subtitle.Text = reports ? "this match" : commanders ? _commandersModel.Subtitle : _ordersSubtitle;
+        _orders.GetParent<Control>().Visible = !reports && !commanders && !_observing;
         _reportsScroll.Visible = reports;
-        _observeNote.Visible = _observing && !reports;
+        _commandersScroll.Visible = commanders;
         if (reports != _reportsOpen)
         {
             _reportsOpen = reports;
@@ -355,7 +416,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         {
             if (child is Button button && Enum.TryParse(button.Name.ToString(), out ConsoleTab tab))
             {
-                button.Disabled = !ConsoleState.IsEnabled(tab);
+                button.Disabled = !ConsoleState.IsEnabled(tab, _observing);
                 button.ButtonPressed = !_state.IsFolded && _state.Selected == tab;
                 button.ToggleMode = true;
                 button.Modulate = button.Disabled ? new Color(1f, 1f, 1f, 0.6f) : Colors.White;

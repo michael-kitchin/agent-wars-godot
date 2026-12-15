@@ -479,7 +479,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         return ended;
     }
 
-    private void Mark(SeatId seat, CommanderState state) => roster.Board?.Set(seat, state, roster.SeatOf(seat) is not null);
+    private void Mark(SeatId seat, CommanderState state) => roster.Board?.Set(seat, state, roster.SeatOf(seat) is not null, model: roster.SeatOf(seat)?.Commander.ModelId);
 
     private void MarkSettled(ConsultationSettled settled)
     {
@@ -494,7 +494,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
         }
         else if (plan.Outcome == ConsultOutcomeKind.WallClock && roster.Board is { } board)
         {
-            board.Set(settled.Seat, CommanderState.TimedOut, true, (settled.TurnNumber, board.WaitedBy(settled.Seat)));
+            board.Set(settled.Seat, CommanderState.TimedOut, true, (settled.TurnNumber, board.WaitedBy(settled.Seat)), roster.SeatOf(settled.Seat)?.Commander.ModelId);
         }
         else
         {

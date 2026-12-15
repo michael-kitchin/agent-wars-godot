@@ -38,15 +38,46 @@ public sealed record ConsoleState
     /// </remarks>
     public bool IsFolded { get; init; }
 
+    /// <summary>Whether no human seat plays, so there is nothing to order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference disables Orders while observing and moves the console to Commanders.</para>
+    /// <para>When to use: Set with <see cref="Observing"/>.</para>
+    /// <para>Expected outcome: False by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsObserving { get; init; }
+
     /// <summary>Tells whether a tab can be clicked.</summary>
     /// <remarks>
-    /// <para>Purpose: Orders and Reports work. Orders stays on while observing, because the observer's checkbox and Ready sit in the console's footer and a console that starts folded could not be opened otherwise.</para>
+    /// <para>Purpose: Orders, Reports and Command work. Orders is off while observing, as the reference's is.</para>
     /// <para>When to use: When drawing the rail and handling a click.</para>
-    /// <para>Expected outcome: True for Orders and Reports, else false.</para>
+    /// <para>Expected outcome: True for Reports and Command, and for Orders unless observing. False for Build and Forces.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="tab">The tab.</param>
-    public static bool IsEnabled(ConsoleTab tab) => tab is ConsoleTab.Orders or ConsoleTab.Reports;
+    /// <param name="observing">Whether no human plays.</param>
+    public static bool IsEnabled(ConsoleTab tab, bool observing = false) => tab is ConsoleTab.Reports or ConsoleTab.Command || (tab is ConsoleTab.Orders && !observing);
+
+    /// <summary>Tells the console whether a human plays.</summary>
+    /// <remarks>
+    /// <para>Purpose: While observing, Orders is off and a console on Orders moves to Commanders. A folded console stays folded.</para>
+    /// <para>When to use: When a match starts, with the first view's answer.</para>
+    /// <para>Expected outcome: The same state when nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="observing">Whether no human plays.</param>
+    public ConsoleState Observing(bool observing) => observing == IsObserving && !(observing && Selected == ConsoleTab.Orders)
+        ? this
+        : this with { IsObserving = observing, Selected = observing && Selected == ConsoleTab.Orders ? ConsoleTab.Command : Selected };
+
+    /// <summary>Folds the console and keeps the selected tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: Starting planning from the Commanders tab folds the console, and the tab stays selected so the next click on Command opens it again.</para>
+    /// <para>When to use: When Start is pressed.</para>
+    /// <para>Expected outcome: Folded, with the same tab.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ConsoleState Folded() => this with { IsFolded = true };
 
     /// <summary>Applies a click on a tab.</summary>
     /// <remarks>
@@ -58,7 +89,7 @@ public sealed record ConsoleState
     /// <param name="tab">The tab clicked.</param>
     public ConsoleState Click(ConsoleTab tab)
     {
-        if (!IsEnabled(tab))
+        if (!IsEnabled(tab, IsObserving))
         {
             return this;
         }
@@ -81,19 +112,4 @@ public sealed record ConsoleState
     /// <param name="queued">The number of queued orders.</param>
     /// <param name="turn">The current turn.</param>
     public static string OrdersSubtitle(int queued, int turn) => string.Create(CultureInfo.InvariantCulture, $"{queued} queued for turn {turn}");
-
-    /// <summary>Gives the status line of the console footer.</summary>
-    /// <remarks>
-    /// <para>Purpose: "Commanders ready", or "Commanders planning · {ready} of {active} ready", and while observing "Planning · {ready} of {active} ready".</para>
-    /// <para>When to use: When the footer is drawn.</para>
-    /// <para>Expected outcome: The label.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="ready">How many seats still in the match are ready.</param>
-    /// <param name="active">How many seats are still in the match.</param>
-    /// <param name="observing">Whether this client observes.</param>
-    public static string CommanderStatus(int ready, int active, bool observing) =>
-        !observing && ready >= active
-            ? "Commanders ready"
-            : string.Create(CultureInfo.InvariantCulture, $"{(observing ? "Planning" : "Commanders planning")} · {ready} of {active} ready");
 }

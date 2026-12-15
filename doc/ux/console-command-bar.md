@@ -70,7 +70,8 @@ Strategic only.
 ## Known Deviations
 
 - **Un-ready and the two counts** are new. Several humans can be in one match, and each may take Ready back until the turn resolves.
-- **Later.** The Stop button and the deferred consultation after playback come with the model commanders.
+- **Start and Stop are not in the footer.** As in the reference, they are only on the Commanders tab ([opponent-tab-commander.md](opponent-tab-commander.md)). Ready reads "AI: {m:ss} (x{n})" and waits for the commanders only as [modes-and-transitions.md](modes-and-transitions.md) says.
+- **Later.** The deferred consultation after the playback comes with the changes of a commander during a match.
 
 ## Open Questions
 

@@ -14,6 +14,15 @@ namespace AgentWars.Host.Commanders;
 /// <param name="State">Where the commander stands.</param>
 public sealed record CommanderStatus(SeatId Seat, CommanderState State)
 {
+    /// <summary>The identifier of the model that leads the seat, or null for the built-in commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the footer's status line name the model, as the reference's does.</para>
+    /// <para>When to use: When showing a commander's card or the status line.</para>
+    /// <para>Expected outcome: The model's OpenRouter identifier, never the key.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Model { get; init; }
+
     /// <summary>Whether a model leads the seat, with its key and its model.</summary>
     /// <remarks>
     /// <para>Purpose: Tells a model's seat from one that the built-in commander plays.</para>

@@ -4,6 +4,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Clients;
+using AgentWars.Host.Commanders;
 using AgentWars.Host.Runner;
 
 namespace AgentWars.Godot.Play;
@@ -85,6 +86,44 @@ internal sealed class MatchSession
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool CommandersWait => !_match.Commanders.PlanningOn && _match.Commanders.AnySideHasModel;
+
+    /// <summary>Whether planning is on for the models.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Start and Stop button and its sentence read the host's own switch.</para>
+    /// <para>When to use: Each frame, from the main thread.</para>
+    /// <para>Expected outcome: The host's value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PlanningOn => _match.Commanders.PlanningOn;
+
+    /// <summary>Turns planning on when it is off, and off when it is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Start and Stop button. Stopping cancels every running model call and leaves the turn to resolve.</para>
+    /// <para>When to use: When the player presses the button.</para>
+    /// <para>Expected outcome: The request is queued on the host and never blocks a frame. Starting does nothing when no seat has a model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void TogglePlanning()
+    {
+        if (_match.Commanders.PlanningOn)
+        {
+            _match.Commanders.Stop();
+        }
+        else if (_match.Commanders.AnySideHasModel)
+        {
+            _match.Commanders.Start();
+        }
+    }
+
+    /// <summary>Reads the next report about a commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cards and the status line follow the host's reports.</para>
+    /// <para>When to use: Each frame, from the main thread, until it returns false.</para>
+    /// <para>Expected outcome: The oldest report that waits, or false.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="item">The report.</param>
+    public bool TryReadNews(out CommanderNewsItem? item) => _match.News.TryRead(out item);
 
     /// <summary>Takes the next update without waiting.</summary>
     /// <remarks>

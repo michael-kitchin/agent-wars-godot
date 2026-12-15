@@ -278,7 +278,7 @@ private static readonly int[] AiSeats = [2, 3, 4];
     /// <remarks>
     /// <para>Purpose: Every AI side has one of the six states.</para>
     /// <para>When to use: Runs with the host tests.</para>
-    /// <para>Expected outcome: Seat 2 is planning, seat 3 BuiltIn and seat 4 Out.</para>
+    /// <para>Expected outcome: Seat 2 is planning and names its model, seat 3 is BuiltIn with no model and seat 4 is Out.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -297,6 +297,8 @@ private static readonly int[] AiSeats = [2, 3, 4];
         Assert.Equal(CommanderState.Planning, Latest(items, 2)!.State);
         Assert.Equal(CommanderState.BuiltIn, Latest(items, 3)!.State);
         Assert.False(Latest(items, 3)!.ModelLed);
+        Assert.False(string.IsNullOrEmpty(Latest(items, 2)!.Model));
+        Assert.Null(Latest(items, 3)!.Model);
         Assert.Equal(CommanderState.Out, Latest(items, 4)!.State);
     }
 

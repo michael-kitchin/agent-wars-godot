@@ -154,6 +154,6 @@ public sealed class ReportLogTests
     public void OnlyOrdersAndReportsAreEnabledOnTheRail()
     {
         Assert.True(AgentWars.Presentation.Panels.ConsoleState.IsEnabled(AgentWars.Presentation.Panels.ConsoleTab.Reports));
-        Assert.False(AgentWars.Presentation.Panels.ConsoleState.IsEnabled(AgentWars.Presentation.Panels.ConsoleTab.Command));
+        Assert.True(AgentWars.Presentation.Panels.ConsoleState.IsEnabled(AgentWars.Presentation.Panels.ConsoleTab.Command));
     }
 }

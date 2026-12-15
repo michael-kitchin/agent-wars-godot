@@ -1,6 +1,6 @@
 # Commander Popover
 
-The popover under an AI row's commander button on the new-game screen: nickname, API key, model, reasoning, provider and doctrine, with a copy button. The Commanders tab of the console, with Start and Stop and the cards, is not built yet. The reference's document of that tab is [opponent-tab-commander.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/opponent-tab-commander.md), and this document grows into its counterpart.
+The Commanders tab of the console, with Start or Stop and one card for each AI commander, and the popover under an AI row's commander button on the new-game screen: nickname, API key, model, reasoning, provider and doctrine, with a copy button. The reference's document of the tab is [opponent-tab-commander.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ux/opponent-tab-commander.md). The tool groups and the activity log of the tab are not built yet.
 
 ## Purpose
 
@@ -8,9 +8,20 @@ Let the player give each AI side a model and a key, and a nickname and a doctrin
 
 ## Availability
 
-On the [new-game screen](new-game-dialog.md), under the commander button of every AI row. A human row has no commander button. Over a running match the same screen opens, and so does the popover. During a match no popover edits a commander yet.
+The popover is on the [new-game screen](new-game-dialog.md), under the commander button of every AI row. A human row has no commander button. Over a running match the same screen opens, and so does the popover. During a match no popover edits a commander yet.
+
+The tab is shown while the console's Command tab is selected and the console is open, in every match. Under it sit the tool groups and the activity log in the reference. While observing it is the tab that the console opens on, because Orders is off.
 
 ## Information Displayed
+
+### The Commanders Tab
+
+- **Start or Stop and a sentence.** The button is 46 px high and reads "Start" while planning is off and "Stop" while it is on. The sentence reads "Planning is on for all {n} commanders." while the button reads Stop, and "Planning is off." otherwise. {n} counts the seats that a model leads. The button is off, with the reference's tip, until a seat that still plays is led by a model: a model-led seat always has a key, because the host leads a seat by a model only when it has one.
+- **The list.** The heading "Commanders" with "cost this match" at its right, then one card for each AI seat in seat order: the seat's colour as a dot, its name in bold (cut with an ellipsis when narrow, and the full name is the tip), the seat's cost at the right as "$0.00", and under the name a status chip. The chip reads "Planning {m:ss}", "Ready", "Standing orders", "Timed out", "Out, turn {N}", or "Built-in". A timed-out card adds "No reply in {m:ss} of {m:ss} on turn {N}. Its standing orders ran instead." A knocked-out card is dimmed. The built-in commander's card shows no cost. The clock of a planning card counts from the true start of the consultation and moves four times a second without new nodes.
+- **The status line** in the console's footer is in [console.md](console.md).
+- The summary button of each card, and the popover that it opens during a match, are not built yet.
+
+### The Popover
 
 - **The commander button** spans its row under the home and randomize buttons: 28 px high, an outlined box, 12.5 px type, centered. It reads "Select Model" when the row has no model, and otherwise the model's name without its provider prefix, the reasoning effort when one is set, and the doctrine, joined with a dot. It never shows the key.
 - **The popover** is 380 px wide, with a title "{row name} commander" ("Opponent 1 commander", "Side 1 commander" while observing) and a close button. Its fields and buttons are 30 px high. The labels are right-aligned and each as wide as "Reasoning". The order is Nickname, API key, Model with its refresh button, Reasoning and Provider on one line (half each), Doctrine with its description beside it, and the copy button.
@@ -23,7 +34,12 @@ On the [new-game screen](new-game-dialog.md), under the commander button of ever
 
 ## Inputs and Responses
 
-### Mouse
+### The Commanders Tab
+
+- Start turns planning on for every model-led seat, so that each plans from its next consultation, and folds the console with the Command tab still selected. Stop turns planning off, cancels every running model call and leaves the console as it is. The turn still resolves, and a cancelled call stores no orders. Both ask the host, which owns the switch, and the tab reads the host's answer on the next frame, so a press never blocks a frame.
+- A match that starts with a model-led seat and planning on shows the button as Stop at once, with the console folded, because the console starts folded.
+
+### The Popover, Mouse
 
 - A press on the commander button opens the popover under it, or above it when there is no room below. A press on the same button again, the close button, Escape or a press outside closes it.
 - Each change is applied at once, and the row's button follows. A key is applied when the field is left or Enter is pressed.
@@ -31,11 +47,16 @@ On the [new-game screen](new-game-dialog.md), under the commander button of ever
 - **Add another opponent** copies the key, model, reasoning, provider and doctrine of the AI row above and leaves the nickname to the new home. Remove drops the last row and its key. A new map, a new region or the Observe box builds the rows again, and then only the first AI row has a key, the remembered one.
 - **Start** asks first when an AI side has no model or no key: "No models set", "{n} of {m} AI sides have no model or key. The built-in commander plays them. Start anyway?", with Start and Cancel. A side with both a key and a model is led by that model, and the others by the built-in commander. With a human row and a second question over a running match, the commander question comes first.
 
-### Keyboard
+### The Popover, Keyboard
 
 - Enter in the key or nickname field keeps it. Escape closes the popover. While a field has focus the map's keys do nothing.
 
 ## States
+
+- **Start off:** no seat that plays has a model. The button reads Start and the sentence "Planning is off."
+- **Planning off:** a model could plan. Start is on and the sentence reads "Planning is off." Every led seat shows "Standing orders".
+- **Planning on:** the button reads Stop. A seat that plans shows its clock, and one that has answered shows "Ready".
+- **Observing:** the subtitle reads "{n} sides, observing" and the tab is the one the console opens on.
 
 - **No key:** the field is empty, the note is empty, and the model list loads only after a key is given.
 - **Key:** the field shows dots and the note says where it is kept.
@@ -68,7 +89,10 @@ Only the host's player has this screen. The host seat is the only one that sets 
 - **The reference logs the model list's failures in the AI activity log.** That log is not built yet, so the popover shows one line under the list.
 - **The question at Start is reworded.** The reference asks "Start the game with no models set?" only when no side has a model. Here a side with no model or no key is played by the built-in commander, so the question counts the sides.
 - **Provider and Reasoning show cut-off words** in their half of the popover ("Highest Th"). The list in full is one click away, and the label is the same width as the reference's.
-- **No change during a match.** The Commanders tab, Start and Stop, the cards and the popover during a match are not built yet.
+- **No change during a match.** The cards have no summary button yet, and the popover cannot be opened from them during a match.
+- **The built-in commander is new.** The reference has no such commander. Its card reads "Built-in" and shows no cost, and Start does not count it.
+- **The seat's colour is the card's dot,** as the top bar's side badges are. The reference's cards have the same dot.
+- **A status before the first view waits.** The host reports each commander's state before any view arrives, so the tab keeps the latest report of a seat that no view has named, and a view makes its card.
 - **The key is kept in `commander-key.bin`,** not in the reference's secret store, and only on Windows ([../architecture-v1.md](../architecture-v1.md)).
 
 ## Open Questions
@@ -77,4 +101,4 @@ None.
 
 ## Code Entry Points
 
-`CommanderChoice`, `CommanderTexts`, `CommanderCopy`, `ModelChoices`, `StartQuestion`, `KeyMemoryRule` and `LastGameCommanders` in `AgentWars.Presentation/Commanders`, with `LobbyModel` in `AgentWars.Presentation/Lobby`. `CommanderPopover`, `LobbyCommanders` and `LobbySideRow` in `AgentWars.Godot/Chrome`. `CommanderKeys`, `ModelList`, `CommanderDesk` and `StartQuestions` in `AgentWars.Godot/Play`. `CommanderSetup`, `ModelShelf` and `SeatLeads` in `AgentWars.Host/Commanders`, and `KeyFile` in `AgentWars.Host/Keys`.
+`CommandersModel`, `CommanderCard`, `CommanderReport`, `CommanderChoice`, `CommanderTexts`, `CommanderCopy`, `ModelChoices`, `StartQuestion`, `KeyMemoryRule` and `LastGameCommanders` in `AgentWars.Presentation/Commanders`, with `LobbyModel` in `AgentWars.Presentation/Lobby`. `CommanderPopover`, `LobbyCommanders`, `LobbySideRow`, `CommandersTab`, `CommanderCardRow` and `ConsoleStatusLine` in `AgentWars.Godot/Chrome`, and `MatchCommanders` in `AgentWars.Godot/Play`. `CommanderKeys`, `ModelList`, `CommanderDesk` and `StartQuestions` in `AgentWars.Godot/Play`. `CommanderSetup`, `CommanderStatus`, `CommanderNews`, `ModelShelf` and `SeatLeads` in `AgentWars.Host/Commanders`, and `KeyFile` in `AgentWars.Host/Keys`.
