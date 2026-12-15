@@ -100,6 +100,17 @@ public sealed record MatchFinished(MatchView View, SeatId? Viewer, bool IsObserv
 /// <param name="Messages">The lines.</param>
 public sealed record MessagesArrived(bool IsRestart, ImmutableArray<MessageLine> Messages) : ClientUpdate;
 
+/// <summary>The broadcasts and strategy notes of the AI commanders arrived.</summary>
+/// <remarks>
+/// <para>Purpose: Tells the screen what every AI commander has said, whether its player is in, out or only watching.</para>
+/// <para>When to use: Handle it when it is read, in order.</para>
+/// <para>Expected outcome: At most 100 lines in one update. A line replaces an earlier one of the same side and turn, and a restart empties the list first. It is never a prompt, a reply or a memory.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="IsRestart">True on the first part of a whole history.</param>
+/// <param name="Lines">The lines.</param>
+public sealed record CommanderWordsArrived(bool IsRestart, ImmutableArray<CommanderWords> Lines) : ClientUpdate;
+
 /// <summary>The host refused a request.</summary>
 /// <remarks>
 /// <para>Purpose: Tells the screen why, so it can say so.</para>

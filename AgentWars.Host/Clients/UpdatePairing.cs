@@ -59,6 +59,7 @@ internal sealed class UpdatePairing
             TurnPlayed played => OnPlayback(played.Playback),
             MatchEnded ended => OnEnd(ended),
             MessagesUpdate messages => new MessagesArrived(messages.IsRestart, messages.Messages),
+            CommanderWordsUpdate words => new CommanderWordsArrived(words.IsRestart, words.Lines),
             RequestRejected rejected => new RequestRefused(rejected.Reason, rejected.Detail),
             _ => null,
         };

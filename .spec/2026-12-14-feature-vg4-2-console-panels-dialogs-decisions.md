@@ -179,3 +179,6 @@
 | Complete the plan | Agent (sonnet) | A non-host sees the note: Only the host seat can change them | The reference has one human who always can; with several humans the others need to know why the rows are locked |
 | Complete the plan | Agent (sonnet) | The hex tips stay hidden while the Settings dialog is open | A tip for the hex behind the dialog showed through it on screen |
 | Complete the plan | Agent (sonnet) | Nickname has no row on the Match tab | The nickname is the seat's own and the reference only shows it in a dialog that also serves the new-game screen |
+| Complete the plan | Agent (sonnet) | Words go to clients in a message of their own, CommanderWordsUpdate, flushed by the message feed, and never in a view | A view is built for AI seats too, so a strategy note in it would reach other sides; a separate message reaches only clients that hold a seat or observe |
+| Complete the plan | Agent (sonnet) | A client gets the notes by comparing texts, not counts, and only the strategy text of a turn note | A second consultation in a turn replaces that turn's text, and the message text and loss summaries of a note are the commander's own |
+| Complete the plan | Agent (sonnet) | The secrecy test runs on the global map | Western Europe takes at most 4 sides and the test needs two humans and three AI sides |

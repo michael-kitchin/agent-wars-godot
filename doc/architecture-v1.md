@@ -71,7 +71,7 @@ Anything in the table above that is not listed here is target design.
   Units fight: a whole turn runs boardings, missiles, strikes, drops, ranged fire, head-on contact, moves, ferries, melee and sieges before control.
 - **`AgentWars.Host`:** the session, the protocol, both transports and the console program. A hosted match writes its file through `MatchDatabase`. Two public types are the client's door into it:
   - `LocalMatch` (in `Runner`) starts a match inside the client's own process, on the map that the client already loaded. It has one human seat at the most, scripted commanders for the AI seats, a match file, no turn limit, and a session that waits for an observer once no human plays.
-  - `SeatClient` (in `Clients`) reads the host's messages on the thread pool and turns them into `ViewArrived`, `MessagesArrived`, `MatchFinished`, `RequestRefused` and `ConnectionClosed` updates that a screen polls with `TryRead`. It pairs each view of a later turn with the playback of the turn before it, because a view can arrive before that playback.
+  - `SeatClient` (in `Clients`) reads the host's messages on the thread pool and turns them into `ViewArrived`, `MessagesArrived`, `CommanderWordsArrived`, `MatchFinished`, `RequestRefused` and `ConnectionClosed` updates that a screen polls with `TryRead`. It pairs each view of a later turn with the playback of the turn before it, because a view can arrive before that playback.
 
   The new-game screen reads the maps' homes and seat limits with `GameMapLoader.ReadSummary` in the core, without loading a map.
 - **`AgentWars.Presentation`:** display logic that no rule reads, with no Godot types.
@@ -234,6 +234,7 @@ The messages are immutable records in `AgentWars.Host/Protocol`. Over a socket, 
 | Client to host | `changeRules` | The victory rule, the turn limit and the four bonus levels (`MatchBonusLevels`, without the starting month). The same right as `changeOptions`. A limit before the current turn, a limit that is not one of 20, 30, 40, 50 and 100, a missing limit under the limit rule, and a level that no name stands for are rejected as `invalidOptions`. Deathmatch drops the limit. `RuleRequests` answers it and `RuleOptionChange` in `AgentWars.Core/Outcomes` changes the state, keeping the starting month |
 | Client to host | `changeOptions` | Whether AI commanders talk to each other, and the allowance for each of the five kinds of agreement. Only the client that holds the host seat may send it, whatever the seat's phase, also while it observes. The codec refuses a line with a missing or unknown value |
 | Client to host | `observe` | The seat to watch as, or none for every side |
+| Host to client | `commanderWords` | The broadcasts and strategy notes of every AI commander, in parts of at most 100 lines and 250,000 characters, to every client that holds a seat or observes. `WordsFeed` sends them after the messages. Never part of a view |
 | Host to client | `seatView` | The seat's `MatchView`, and the public status of every seat |
 | Host to client | `observerView` | An observer's `MatchView`, the seat it belongs to (none for every side), and the public status of every seat |
 | Host to client | `rejected` | A reason and one sentence of detail |

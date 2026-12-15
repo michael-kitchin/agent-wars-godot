@@ -111,6 +111,10 @@ A human's view lists the agreements that AI commanders recorded with that human'
 - **The list is empty** while AI messages are off, and for a human who is out.
 - **Never sent:** the terms, the zone, the third side, the intent, the reasons, the decisions, the commander's stances, and any agreement between two AI commanders. The view of an observer lists none.
 
+### Broadcasts and Strategy Notes
+
+Every human client gets what every AI commander broadcast and wrote in its strategy note, including a human who is out and the observer of an all-AI match, in `CommanderWordsUpdate` messages. `WordsFeed` sends the whole history to a client on its first flush after a connection, then only the lines that are new or whose text changed (a second consultation in a turn replaces that turn's text). A part holds at most 100 lines and 250,000 characters. Only the strategy text of a turn note is sent: the commander's message text and loss summaries stay in the host. These lines are never part of a `MatchView`, and no AI side reads another side's strategy note. A client with no seat that does not observe gets nothing. The Godot client does not show them yet.
+
 ### Limits per Kind
 
 Each of the five kinds has an allowance, `AgreementAllowance`: `Off`, `Exclusive`, `Limited` (labeled Default) and `Unlimited`. With `n` the other sides in the match, `AgreementCapRules.PartnerCap` turns it into the most other sides one commander may hold that kind with:

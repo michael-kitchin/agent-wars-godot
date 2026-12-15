@@ -1,0 +1,200 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Logging;
+using AgentWars.Core.Memories;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Host.Protocol;
+
+namespace AgentWars.Host.Sessions;
+
+/// <summary>Sends every human client the broadcasts and strategy notes of the AI commanders.</summary>
+/// <remarks>
+/// <para>Purpose: Works like <see cref="MessageFeed"/>: it remembers what each client has, sends only what is new or changed after each settled commander, and sends everything on the first flush after a connection, in parts. Every client that holds a seat or observes gets all of it, as the reference's one human sees it, and a client with no role gets nothing.</para>
+/// <para>When to use: One for a session, flushed with the message feed.</para>
+/// <para>Expected outcome: A line is sent again when a second consultation in a turn replaced its text. The notes of a knocked-out commander stay. Only the strategy text of a turn note is sent, never the message or the loss summaries in it.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="match">The match whose commanders speak.</param>
+/// <param name="claims">The seats and their holders.</param>
+/// <param name="observers">The clients that observe.</param>
+internal sealed class WordsFeed(HostedMatch match, SeatClaims claims, Observers observers)
+{
+    /// <summary>The most lines in one update.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps an update far under the limit of a socket line.</para>
+    /// <para>When to use: By <see cref="Flush"/>.</para>
+    /// <para>Expected outcome: One hundred.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int PartLines = 100;
+
+    /// <summary>The most characters in one update.</summary>
+    /// <remarks>
+    /// <para>Purpose: A strategy note of a few thousand characters keeps a part far under the limit of a socket line.</para>
+    /// <para>When to use: By <see cref="Flush"/>.</para>
+    /// <para>Expected outcome: A part holds at most this many characters, or one line when that line is longer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int PartCharacters = 250_000;
+
+    private readonly Dictionary<ClientConnection, Dictionary<(SeatId From, int Turn), CommanderWords>> _sent = [];
+
+    private readonly Dictionary<SeatId, (CommanderMemory Memory, ImmutableArray<CommanderWords> Lines)> _read = [];
+
+    /// <summary>Sends each client what it has not had.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads the commanders' memories and sends the difference.</para>
+    /// <para>When to use: After every view that the session sends.</para>
+    /// <para>Expected outcome: Each human client has every line once, and again when its text changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Flush()
+    {
+        ImmutableArray<CommanderWords> all = Read(match.State);
+        HashSet<ClientConnection> clients = [.. claims.Holders.Select(holder => holder.Value), .. observers.Watching.Select(entry => entry.Client)];
+        foreach (ClientConnection client in clients)
+        {
+            Feed(client, all);
+        }
+    }
+
+    /// <summary>Forgets what a client has had.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client that comes back starts with the whole history.</para>
+    /// <para>When to use: When a client's connection ends.</para>
+    /// <para>Expected outcome: The next flush after a new connection sends everything.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client that left.</param>
+    public void Forget(ClientConnection client) => _sent.Remove(client);
+
+    /// <summary>Reads the words of every AI commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns the memories into lines, once for each memory that changed since the last read.</para>
+    /// <para>When to use: By <see cref="Flush"/>.</para>
+    /// <para>Expected outcome: The lines of every AI seat, by seat and turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match state.</param>
+    /// <returns>The lines.</returns>
+    private ImmutableArray<CommanderWords> Read(MatchState state)
+    {
+        ImmutableArray<CommanderWords>.Builder lines = ImmutableArray.CreateBuilder<CommanderWords>();
+        foreach (MatchSeat seat in state.Seats.Where(candidate => candidate.Kind == SeatKind.Ai))
+        {
+            if (!_read.TryGetValue(seat.Id, out (CommanderMemory Memory, ImmutableArray<CommanderWords> Lines) known) || !ReferenceEquals(known.Memory, seat.Memory))
+            {
+                known = (seat.Memory, Lines(seat));
+                _read[seat.Id] = known;
+            }
+
+            lines.AddRange(known.Lines);
+        }
+
+        return lines.ToImmutable();
+    }
+
+    /// <summary>Makes the lines of one commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pairs the strategy text and the broadcast of each turn. Only the strategy text of a turn note is used.</para>
+    /// <para>When to use: When a commander's memory changed.</para>
+    /// <para>Expected outcome: One line for each turn that has a text, oldest first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The commander's seat.</param>
+    /// <returns>The lines.</returns>
+    private static ImmutableArray<CommanderWords> Lines(MatchSeat seat)
+    {
+        Dictionary<int, string> strategies = [];
+        foreach (TurnNote note in seat.Memory.TurnNotes.Where(candidate => !string.IsNullOrWhiteSpace(candidate.StrategyText)))
+        {
+            strategies[note.TurnNumber] = note.StrategyText!;
+        }
+
+        Dictionary<int, string> broadcasts = [];
+        foreach (Broadcast broadcast in seat.Memory.Broadcasts.Where(candidate => !string.IsNullOrWhiteSpace(candidate.Body)))
+        {
+            broadcasts[broadcast.TurnNumber] = broadcast.Body;
+        }
+
+        return [.. strategies.Keys.Union(broadcasts.Keys).Order().Select(turn => new CommanderWords(seat.Id, turn, broadcasts.GetValueOrDefault(turn), strategies.GetValueOrDefault(turn)))];
+    }
+
+    /// <summary>Sends one client what is new for it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Compares the lines with what the client has had.</para>
+    /// <para>When to use: For each client, on every flush.</para>
+    /// <para>Expected outcome: Nothing for a client that is up to date. A first flush sends a whole history, with its restart flag, even when it is empty.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client.</param>
+    /// <param name="all">Every line.</param>
+    private void Feed(ClientConnection client, ImmutableArray<CommanderWords> all)
+    {
+        bool first = !_sent.TryGetValue(client, out Dictionary<(SeatId From, int Turn), CommanderWords>? known);
+        if (first)
+        {
+            known = [];
+            _sent[client] = known;
+        }
+
+        ImmutableArray<CommanderWords> fresh = [.. all.Where(line => !known!.TryGetValue((line.From, line.TurnNumber), out CommanderWords? had) || had != line)];
+        if (fresh.IsEmpty && !first)
+        {
+            return;
+        }
+
+        foreach (CommanderWords line in fresh)
+        {
+            known![(line.From, line.TurnNumber)] = line;
+        }
+
+        GameLog.Debug("Sending {0} commander lines, {1}", fresh.Length, first ? "a whole history" : "the new ones");
+        Send(client, fresh, first);
+    }
+
+    /// <summary>Sends lines in parts.</summary>
+    /// <remarks>
+    /// <para>Purpose: A part holds at most 100 lines and 250,000 characters.</para>
+    /// <para>When to use: By <see cref="Feed"/>.</para>
+    /// <para>Expected outcome: One update for each part, the first with the restart flag when the history is whole.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client.</param>
+    /// <param name="lines">The lines.</param>
+    /// <param name="restart">Whether this is a whole history.</param>
+    private static void Send(ClientConnection client, ImmutableArray<CommanderWords> lines, bool restart)
+    {
+        if (lines.IsEmpty)
+        {
+            client.Send(new CommanderWordsUpdate(restart, []));
+            return;
+        }
+
+        int start = 0;
+        while (start < lines.Length)
+        {
+            int end = start;
+            int characters = 0;
+            while (end < lines.Length && end - start < PartLines && (end == start || characters + Size(lines[end]) <= PartCharacters))
+            {
+                characters += Size(lines[end]);
+                end++;
+            }
+
+            client.Send(new CommanderWordsUpdate(restart && start == 0, [.. lines.Skip(start).Take(end - start)]));
+            start = end;
+        }
+    }
+
+    /// <summary>Counts the characters of a line.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a part under the character cap.</para>
+    /// <para>When to use: By <see cref="Send"/>.</para>
+    /// <para>Expected outcome: The length of the broadcast and the strategy note.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="line">The line.</param>
+    /// <returns>The characters.</returns>
+    private static int Size(CommanderWords line) => (line.Broadcast?.Length ?? 0) + (line.Strategy?.Length ?? 0);
+}

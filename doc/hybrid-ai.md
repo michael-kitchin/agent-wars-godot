@@ -171,7 +171,7 @@ Three things still depend on more than the seat sees, as in the reference, and n
 
 A commander reads only the messages it sent or received. The humans' Public channel, messages between two other sides, and other commanders' stances and agreements are in no prompt ([commander-messages.md](commander-messages.md)).
 
-A seat's memory, strategy, prompt and key reach no client and no other seat ([multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views).
+A seat's memory, prompt and key reach no client and no other seat. Its broadcasts and strategy notes reach every human client, but no other AI seat gets the strategy note ([multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views). Other commanders read its broadcast, as in the reference.
 
 ## Related
 
