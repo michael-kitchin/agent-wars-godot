@@ -1,4 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Security.Cryptography;
+using System.Text;
 using AgentWars.Core.Logging;
 
 namespace AgentWars.Core.ModelCalls;
@@ -46,6 +48,71 @@ public sealed class ApiKey : IEquatable<ApiKey>
         }
 
         Value = trimmed;
+    }
+
+    /// <summary>Hands the key's bytes to a cipher and returns what it makes.</summary>
+    /// <remarks>
+    /// <para>Purpose: A key file stores the key encrypted for this user, and the cipher is the one thing that may see the bytes.</para>
+    /// <para>When to use: **Only <c>KeyFile</c> may call this.** A test in the guardrails searches the sources and fails for any other caller.</para>
+    /// <para>Expected outcome: The cipher's output. The key's bytes are cleared afterward, also when the cipher throws.</para>
+    /// <para>Exceptions: Whatever the cipher throws, after the bytes are cleared.</para>
+    /// </remarks>
+    /// <param name="cipher">Encrypts the bytes it is given.</param>
+    /// <returns>The encrypted bytes.</returns>
+    public byte[] EncryptWith(Func<byte[], byte[]> cipher)
+    {
+        ArgumentNullException.ThrowIfNull(cipher);
+        byte[] bytes = Encoding.ASCII.GetBytes(Value);
+        try
+        {
+            return cipher(bytes);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(bytes);
+        }
+    }
+
+    /// <summary>Makes a key from bytes that a cipher decrypts.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads back a key that <see cref="EncryptWith"/> stored.</para>
+    /// <para>When to use: **Only <c>KeyFile</c> may call this.** A test in the guardrails searches the sources and fails for any other caller.</para>
+    /// <para>Expected outcome: The key, or null when the bytes do not hold a usable key. The decrypted bytes are cleared afterward, also when the cipher throws.</para>
+    /// <para>Exceptions: Whatever the cipher throws, after its bytes are cleared.</para>
+    /// </remarks>
+    /// <param name="stored">The encrypted bytes.</param>
+    /// <param name="cipher">Decrypts the bytes it is given.</param>
+    /// <returns>The key, or null.</returns>
+    public static ApiKey? DecryptWith(byte[] stored, Func<byte[], byte[]> cipher)
+    {
+        ArgumentNullException.ThrowIfNull(stored);
+        ArgumentNullException.ThrowIfNull(cipher);
+        byte[]? bytes = null;
+        try
+        {
+            bytes = cipher(stored);
+            if (bytes.Any(b => b is < (byte)' ' or > (byte)'~'))
+            {
+                return null;
+            }
+
+            string text = Encoding.ASCII.GetString(bytes);
+            try
+            {
+                return new ApiKey(text);
+            }
+            catch (ArgumentException)
+            {
+                return null;
+            }
+        }
+        finally
+        {
+            if (bytes is not null)
+            {
+                CryptographicOperations.ZeroMemory(bytes);
+            }
+        }
     }
 
     /// <summary>The key text, for building the authorization header only.</summary>

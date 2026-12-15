@@ -267,6 +267,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## System.Security.Cryptography.ProtectedData
+
+`AgentWars.Host` references the `System.Security.Cryptography.ProtectedData` 10.0.16 package, the Windows data protection calls that keep a model key encrypted for the Windows user. The package's `nuspec` names the MIT license and gives the copyright line "© Microsoft Corporation. All rights reserved.". Copyright and license text are those of the `Microsoft.Data.Sqlite` section above.
+
 ## Microsoft.Data.Sqlite.Core
 
 `Microsoft.Data.Sqlite` depends on `Microsoft.Data.Sqlite.Core` 10.0.16, the provider's code, which ships with the core. It has the same license and copyright line as `Microsoft.Data.Sqlite` above: MIT, with the copyright line "© Microsoft Corporation. All rights reserved.". Copyright and license text are those of the previous section.

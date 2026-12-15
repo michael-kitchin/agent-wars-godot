@@ -60,6 +60,8 @@ Using another field from a source already in the table adds no new terms. A new 
 | Leaflet | BSD-2-Clause | Godot rendering | Covered by Godot |
 | uPlot | MIT | To be chosen in G4.3: Godot drawing or a chart library | To be checked when chosen |
 
+`AgentWars.Host` references `System.Security.Cryptography.ProtectedData` 10.0.x (MIT) to keep a model key encrypted for the Windows user ([architecture-v1.md](architecture-v1.md), Model Calls as Built). It ships with the host and has a section in the notices.
+
 pocketken.H3 depends on NetTopologySuite (BSD-3-Clause), so NetTopologySuite ships with the core and has a section in the notices. The port does not use the polygon functions that need it (settled in G2.2). `AgentWars.Core/Geometry` also adapts the disk order and line algorithms of Uber's H3 C library, which is Apache-2.0 like the package, and the pocketken.H3 notice says so.
 
 ---

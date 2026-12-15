@@ -130,3 +130,6 @@
 | Complete the plan | Agent (sonnet) | ClientPreferences gets Nickname as an init property, not a seventh positional parameter | The record already holds seven positional parameters and the argument limit is six |
 | Complete the plan | Agent (sonnet) | Opening the new-game screen over a match or after a match ends resets the choices except the size, and a cancelled load keeps them | The reference resets its controls on each open and the size is the one choice that lasts |
 | Complete the plan | Agent (sonnet) | MapSummary carries the map's rules so the Forces section reads prices and the Advanced threshold from the core | The plan says to read them from the map's rules and not from a copied table, and the screen has no loaded map before Start |
+| Complete the plan | Agent (sonnet) | The key store uses System.Security.Cryptography.ProtectedData 10.0.16 | The plan says the newest 10.0 version, and 10.0.16 matches the SQLite package already in use |
+| Complete the plan | Agent (sonnet) | ApiKey.DecryptWith refuses bytes outside printable ASCII before decoding | ASCII decoding turns damaged bytes into question marks, which would pass as a key |
+| Complete the plan | Agent (sonnet) | KeyFile.Save returns a bool instead of throwing | The key stays in memory when encrypting fails, and the caller needs to know to say so |
