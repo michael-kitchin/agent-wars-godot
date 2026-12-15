@@ -669,7 +669,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 **What G4.1 leaves over, and where it went:**
 
 - **To G4.2, done:** hex tooltips, the stack callout's Transport tab, and the rest of the panels that G4.1 started.
-- **To the short visual pass (G7.4),** which the preview requires: the coins' edge and stem, place and city names, coastlines, national and state borders, roads and railways.
+- **To the short visual pass (G7.4), done:** the coins' edge and stem, place and city names, coastlines, national and state borders, roads and railways.
 
 **Before G5 and G6.** In G4 there are no battle screens yet, so a battle that would be offered is settled by strategic dice, as when a player declines one in the reference. From G3.7 on, AI-only battles run in the engine without a screen. The title screen hides what does not work yet: Host and Join until G6, and Continue and Load game until the save screens exist. Watch a recording opens Electron recordings from G4.5 on.
 
@@ -679,13 +679,13 @@ The phases below run in order, except for the parts that The Preview Release tak
 
 - **In real matches.** The console tabs, the popups, the title and new-game screens, the minimap's tabs, the legend, the tooltips and the map layers were seen on the screen in matches that were played. The message window and the Reports entries of the commanders were seen with made-up words, because no model-led commander answered on the screen.
 - **Against the Electron game.** Each element document lists the differences that stay, with the reason, under Known Deviations.
-- **Frame times.** The 99th percentile of the global map with six sides is 15.0 ms wide, 12.2 ms middle and 10.1 ms close, and `tools.measure_busy_map` passes on the global map and Western Europe. With the production layer on, the first measurement was over 200 ms, because the inspection layer's labels changed their text on every frame. That is fixed, and the layer's wide view is still 18 to 19 ms ([architecture-v1.md](architecture-v1.md), Measured Frame Times).
+- **Frame times.** The 99th percentile of the global map with six sides is 15.0 ms wide, 12.2 ms middle and 10.1 ms close (15.6 to 16.9, 13.1 to 13.4 and 10.6 ms with the visual pass merged in), and `tools.measure_busy_map` passes on the global map and Western Europe. With the production layer on, the first measurement was over 200 ms, because the inspection layer's labels changed their text on every frame. That is fixed, and the layer's wide view is still 18 to 19 ms ([architecture-v1.md](architecture-v1.md), Measured Frame Times).
 - **Tests.** The models of the panels, the message window and the reports, the host's feeds of words and relations, and the size of every message. No test calls a real model, and every key in a test is made up.
 
 **What G4.2 leaves over, and where it went:**
 
 - **How to play,** the Help of the top bar, and **the legend's theme list.**
-- **Place names on the map,** to the short visual pass (G7.4).
+- **Place names on the map,** to the short visual pass (G7.4), done. Since the merge the names keep clear of the hex codes, production labels and status icons, holding T hides the city names, and a dice chip hangs under its coin's lower rim.
 - **Sight cues and loading,** to G3.8 and G4.3.
 - **What a person must try,** because an agent cannot: whether the two chimes sound pleasant and loud enough, a real model with a real key, the key file after signing in as another Windows user or after an administrator resets the password, the system's file dialog behind "Watch a recording…", and the look of each new panel beside the running Electron game where no copy was at hand.
 
