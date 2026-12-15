@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Text.Json.Nodes;
 using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Logging;
@@ -293,6 +294,7 @@ internal sealed class ConsultRun
         }
 
         GameLog.Info("Consultation of {0} on turn {1}: the tool-round limit was reached, asking once for final orders", _setup.Seat, _setup.Turn);
+        Telemetry.LineWritten(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Tool-round limit ({ConsultSettings.MaxToolRounds}) reached; asking once for final orders with tools withheld."), false);
         Telemetry.Record(ConsultFallback.FinalOrdersRound);
         string note = ConsultationText.FinalOrdersRequest(ConsultSettings.MaxToolRounds);
         if (_messages[^1]["role"]?.GetValue<string>() == "user")
@@ -308,16 +310,25 @@ internal sealed class ConsultRun
         ChatResult sent = await _setup.Calls.SendAsync(_setup.Model, Request(FinalLabel, withdrawn, withdrawn ? ToolChoice.None : null), cancellationToken).ConfigureAwait(false);
         if (sent.Completion is not { } completion)
         {
+            Telemetry.LineWritten($"Final orders request failed: {sent.Error}", true);
             return RoundsResult.OutOfBudget();
         }
 
         _setup.Usage.Add(completion.Usage);
         LogTruncation(completion, iteration);
-        if (!completion.ToolCalls.IsDefaultOrEmpty || string.IsNullOrWhiteSpace(completion.Content))
+        if (!completion.ToolCalls.IsDefaultOrEmpty)
         {
+            Telemetry.LineWritten("Model asked for a tool after the tool-round limit; no orders this period.", true);
             return RoundsResult.OutOfBudget();
         }
 
+        if (string.IsNullOrWhiteSpace(completion.Content))
+        {
+            Telemetry.LineWritten("Final orders request returned no text; no orders this period.", true);
+            return RoundsResult.OutOfBudget();
+        }
+
+        Telemetry.LineWritten(string.Create(CultureInfo.InvariantCulture, $"Final orders reply received ({completion.Content.Length} chars); parsing orders…"), false);
         return RoundsResult.Final(completion.Content, true);
     }
 
@@ -349,6 +360,7 @@ internal sealed class ConsultRun
             if (_enabled.Contains(call.Name) && ToolGroups.Registry.FirstOrDefault(group => group.ToolNames.Contains(call.Name)) is { } owner)
             {
                 Counts[owner.Id]++;
+                Telemetry.ToolUsed(owner.Id);
             }
         }
     }

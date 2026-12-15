@@ -57,6 +57,12 @@ internal sealed partial class MapInput : Node
     /// <summary>The board on screen, or null before the first view.</summary>
     private MapBoard? _board;
 
+    /// <summary>Follows the pointer over the ground.</summary>
+    private readonly MapHover _hover;
+
+    /// <summary>Follows the pointer over the ground for the hex tooltip, with or without a selection.</summary>
+    private readonly MapHover _pointer;
+
     /// <summary>The click that waits for its delay, or null.</summary>
     private PendingClick? _pending;
 
@@ -84,6 +90,9 @@ internal sealed partial class MapInput : Node
         _rig = rig;
         _scene = scene;
         _units = units;
+        _hover = new MapHover(rig, scene);
+        _pointer = new MapHover(rig, scene, units.PickCoin);
+        _hover.Changed += (hex, _) => HoverChanged?.Invoke(hex);
         _rig.Pressed += OnPressed;
         _rig.ClickedWith += OnClicked;
         _rig.RightClicked += OnRightClicked;
@@ -141,10 +150,26 @@ internal sealed partial class MapInput : Node
     /// <para>Expected outcome: Null while no preview applies.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public HexCell? Hover { get; private set; }
+    public HexCell? Hover => _hover.Hex;
 
-    /// <summary>The mouse position that was last tested for the hover preview.</summary>
-    private Vector2 _lastMouse = new(-1f, -1f);
+    /// <summary>The hex under the pointer, whatever is selected.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hex tooltip follows the pointer even when no unit is selected and no preview applies.</para>
+    /// <para>When to use: Read each frame by the hex tips.</para>
+    /// <para>Expected outcome: Null over a panel or off the ground.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HexCell? PointerHex => _pointer.Hex;
+
+    /// <summary>The hex and the unit of the coin under the pointer, when that hex holds only that unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference shows a unit's Bonuses tip instead of the hex tip on the token of a lone unit.</para>
+    /// <para>When to use: Read by the hex tips.</para>
+    /// <para>Expected outcome: Null when the pointer is off coins or the hex holds more than one unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public (HexCell Cell, UnitId Unit)? LoneCoin =>
+        _pointer.Coin is { } cell && _board?.PileAt(cell) is { Units.Length: 1 } pile ? (cell, pile.Units[0].Id) : null;
 
     /// <summary>This seat's selected units.</summary>
     /// <remarks>
@@ -198,34 +223,8 @@ internal sealed partial class MapInput : Node
             Act(pending);
         }
 
-        UpdateHover();
-    }
-
-    /// <summary>Follows the pointer for the hover preview.</summary>
-    /// <remarks>
-    /// <para>Purpose: With units selected and no aim, the hex under the pointer is reported once per new hex. A pointer over a panel counts as no hex.</para>
-    /// <para>When to use: Each frame.</para>
-    /// <para>Expected outcome: <see cref="HoverChanged"/> is raised only when the hex changes.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void UpdateHover()
-    {
-        HexCell? hex = Hover;
-        if (!Enabled || Selection.IsEmpty || Aim != AimMode.None)
-        {
-            hex = null;
-        }
-        else if (GetViewport().GetMousePosition() is var mouse && mouse != _lastMouse)
-        {
-            _lastMouse = mouse;
-            hex = GetViewport().GuiGetHoveredControl() is null ? _scene.PickAt(_rig.RayAt(mouse)) : null;
-        }
-
-        if (hex != Hover)
-        {
-            Hover = hex;
-            HoverChanged?.Invoke(hex);
-        }
+        _hover.Update(GetViewport(), Enabled && !Selection.IsEmpty && Aim == AimMode.None);
+        _pointer.Update(GetViewport(), true);
     }
 
     /// <summary>Stops listening to the camera rig.</summary>

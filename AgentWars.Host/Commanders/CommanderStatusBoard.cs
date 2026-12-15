@@ -1,0 +1,188 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Seats;
+
+namespace AgentWars.Host.Commanders;
+
+/// <summary>Keeps the status of each AI commander and tells the news queue when one changes.</summary>
+/// <remarks>
+/// <para>Purpose: The session loop sets states, and the threads that run consultations add costs, tool uses and lines. One lock covers them, and every change posts the seat's whole status.</para>
+/// <para>When to use: One for each match, made with its news queue and its clock.</para>
+/// <para>Expected outcome: Costs are in memory only and start at zero. Tool counts go to zero when a round begins.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="news">Where the changes go.</param>
+/// <param name="time">The clock, so a test can move it.</param>
+internal sealed class CommanderStatusBoard(CommanderNews news, TimeProvider time)
+{
+    /// <summary>Guards the statuses and the noted seats, since consultation threads change them as well as the loop.</summary>
+    private readonly Lock _gate = new();
+
+    /// <summary>The last status of each seat that has been reported.</summary>
+    private readonly Dictionary<SeatId, CommanderStatus> _seats = [];
+
+    /// <summary>The line that says a model has no tool support, which is shown once for each seat.</summary>
+    private readonly HashSet<SeatId> _noToolsNoted = [];
+
+    /// <summary>Sets a seat's state.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat started to plan, finished, timed out, was stopped, or is played by the built-in commander.</para>
+    /// <para>When to use: On the session loop.</para>
+    /// <para>Expected outcome: The state replaces the old one and keeps the cost and the tool counts. A status with no change posts nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="state">The new state.</param>
+    /// <param name="modelLed">Whether a model leads the seat.</param>
+    /// <param name="timedOut">The turn and the wait of a time-out.</param>
+    /// <param name="model">The identifier of the model that leads the seat, or null for the built-in commander.</param>
+    public void Set(SeatId seat, CommanderState state, bool modelLed, (int Turn, TimeSpan Waited)? timedOut = null, string? model = null)
+    {
+        Change(seat, old => old with
+        {
+            State = state,
+            ModelLed = modelLed,
+            Model = model,
+            PlanningSince = state == CommanderState.Planning ? old.PlanningSince ?? time.GetUtcNow() : null,
+            TimedOutTurn = timedOut?.Turn,
+            Waited = timedOut?.Waited,
+        });
+    }
+
+    /// <summary>How long a seat has been planning.</summary>
+    /// <remarks>
+    /// <para>Purpose: A time-out records the wait.</para>
+    /// <para>When to use: When a consultation settled.</para>
+    /// <para>Expected outcome: Zero for a seat that is not planning.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public TimeSpan WaitedBy(SeatId seat)
+    {
+        lock (_gate)
+        {
+            return _seats.TryGetValue(seat, out CommanderStatus? status) && status.PlanningSince is { } since ? time.GetUtcNow() - since : TimeSpan.Zero;
+        }
+    }
+
+    /// <summary>Adds the cost of an answered call.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cost readout.</para>
+    /// <para>When to use: From the thread that ran the call.</para>
+    /// <para>Expected outcome: The seat's cost goes up. A call that reported none adds nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="cost">The cost, or null.</param>
+    public void AddCost(SeatId seat, double? cost)
+    {
+        if (cost is { } amount and > 0)
+        {
+            Change(seat, old => old with { CostUsd = old.CostUsd + amount });
+        }
+    }
+
+    /// <summary>Counts a tool use.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tool group counts.</para>
+    /// <para>When to use: From the thread that ran the tool.</para>
+    /// <para>Expected outcome: The group's count goes up by one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="groupId">The group.</param>
+    public void ToolUsed(SeatId seat, string groupId) =>
+        Change(seat, old => old with { ToolCounts = old.ToolCounts.SetItem(groupId, old.ToolCounts.GetValueOrDefault(groupId) + 1) });
+
+    /// <summary>Starts a round of consultations.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tool counts go to zero when the first commander of a round starts, as in the reference.</para>
+    /// <para>When to use: On the session loop, when a turn's first model consultation starts.</para>
+    /// <para>Expected outcome: Every seat's tool counts are empty.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void BeginRound()
+    {
+        foreach (SeatId seat in Seats())
+        {
+            Change(seat, old => old.ToolCounts.IsEmpty ? old : old with { ToolCounts = ImmutableDictionary<string, int>.Empty });
+        }
+    }
+
+    /// <summary>Writes a line of the activity log.</summary>
+    /// <remarks>
+    /// <para>Purpose: Retries, time-outs, credits and the summary of a plan.</para>
+    /// <para>When to use: From any thread. The text holds no prompt, reply, message or key.</para>
+    /// <para>Expected outcome: The line waits in the news queue, stamped with the clock.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat, or null for a line that belongs to none.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="isError">Whether it is an error line.</param>
+    public void Line(SeatId? seat, string text, bool isError)
+    {
+        if (seat is { } own && text == AgentWars.Core.Consultations.Consultation.NoToolsText)
+        {
+            lock (_gate)
+            {
+                if (!_noToolsNoted.Add(own))
+                {
+                    return;
+                }
+            }
+        }
+
+        news.Post(new CommanderNewsItem(CommanderNewsKind.Line, time.GetUtcNow()) { Seat = seat, Text = text, IsError = isError });
+    }
+
+    /// <summary>Says why planning stopped.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference writes one sentence when a stop aborted a call.</para>
+    /// <para>When to use: On the session loop, only when a call was ended.</para>
+    /// <para>Expected outcome: One item of the Stopped kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="sentence">The sentence.</param>
+    public void Stopped(string sentence) => news.Post(new CommanderNewsItem(CommanderNewsKind.Stopped, time.GetUtcNow()) { Text = sentence });
+
+    /// <summary>Copies the seats that have a status.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a change go over every seat without holding the lock while each seat is changed.</para>
+    /// <para>When to use: Before a change that applies to every seat, such as the start of a round.</para>
+    /// <para>Expected outcome: A new list of the seats, taken under the lock.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private List<SeatId> Seats()
+    {
+        lock (_gate)
+        {
+            return [.. _seats.Keys];
+        }
+    }
+
+    /// <summary>Edits a seat's status and posts it when it changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one path for every change, so each is made and posted under the lock and reaches the client in order.</para>
+    /// <para>When to use: From every public change of the board, on any thread.</para>
+    /// <para>Expected outcome: The edited status is stored and posted as a Status item. A seat seen for the first time starts from the built-in commander, and an edit that changes nothing on a known seat posts nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="edit">Makes the new status from the old one.</param>
+    private void Change(SeatId seat, Func<CommanderStatus, CommanderStatus> edit)
+    {
+        lock (_gate)
+        {
+            CommanderStatus old = _seats.GetValueOrDefault(seat) ?? new CommanderStatus(seat, CommanderState.BuiltIn);
+            CommanderStatus changed = edit(old);
+            if (changed == old && _seats.ContainsKey(seat))
+            {
+                return;
+            }
+
+            _seats[seat] = changed;
+
+            // Posted under the lock, so two threads' changes reach the client in the order they were made. The news takes only its own lock.
+            news.Post(new CommanderNewsItem(CommanderNewsKind.Status, time.GetUtcNow()) { Seat = seat, Status = changed });
+        }
+    }
+}

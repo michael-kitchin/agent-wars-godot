@@ -8,7 +8,7 @@ Show which orders are queued, and let the player select a queued order's unit or
 
 ## Availability
 
-Shown on the console's Orders tab while the console is open, in Strategic planning, Waiting and Playback. While observing it holds only "Nothing to order while observing." ([console.md](console.md)), and it is absent in the lobby. While this seat is Ready the rows can be selected, but cancelling is off.
+Shown on the console's Orders tab while the console is open, in Strategic planning, Waiting and Playback. While observing the tab is disabled, and a console on Orders moves to Command ([console.md](console.md)). It is absent in the lobby. While this seat is Ready the rows can be selected, but cancelling is off.
 
 ## Information Displayed
 

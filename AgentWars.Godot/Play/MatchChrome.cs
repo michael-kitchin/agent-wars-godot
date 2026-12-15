@@ -12,6 +12,7 @@ using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Selection;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
 using Godot;
 
 namespace AgentWars.Godot.Play;
@@ -33,15 +34,14 @@ internal sealed partial class MatchChrome : Control
 
     /// <summary>The toast.</summary>
     private readonly MapToast _toast = new() { Name = "Toast" };
+    /// <summary>Plays the chimes of the match.</summary>
+    private ChimePlayer _chimes = null!;
 
     /// <summary>The selection panel.</summary>
     private readonly SelectionPanel _panel = new();
 
-    /// <summary>The mercenary whose Dismiss waits for a confirmation, or null.</summary>
-    private UnitId? _dismissPending;
-
-    /// <summary>Whether a confirmed dismiss waits for the host's answer.</summary>
-    private bool _dismissSent;
+    /// <summary>Draws the selection panel and the order rows.</summary>
+    private PanelHost _panels = null!;
 
     /// <summary>The layer that popups open in.</summary>
     private readonly PopupLayer _popups = new() { Name = "Popups" };
@@ -50,7 +50,7 @@ internal sealed partial class MatchChrome : Control
     private readonly DiceChipLayer _chips = new() { Name = "DiceChips" };
 
     /// <summary>The Settings dialog.</summary>
-    private readonly SettingsDialog _settings = new() { Name = "Settings" };
+    private SettingsDialog _settings = null!;
 
     /// <summary>The minimap.</summary>
     private readonly MinimapPanel _minimap = new() { Name = "Minimap" };
@@ -70,6 +70,9 @@ internal sealed partial class MatchChrome : Control
     /// <summary>The index of the flag picture for the map.</summary>
     private FlagAtlas? _atlas;
 
+    /// <summary>Makes the origin flags of the view on screen, with their tips.</summary>
+    private UnitFlags? _flags;
+
     /// <summary>The board on screen.</summary>
     private MapBoard? _board;
 
@@ -78,6 +81,12 @@ internal sealed partial class MatchChrome : Control
 
     /// <summary>The stack callout's host.</summary>
     private CalloutHost _callouts = null!;
+
+    /// <summary>The build markers over the map.</summary>
+    private readonly BuildMarkerLayer _markers = new() { Name = "BuildMarkers" };
+
+    /// <summary>The build markers and the build popup.</summary>
+    private BuildHost _builds = null!;
 
     /// <summary>The view on screen.</summary>
     private MatchView? _view;
@@ -114,6 +123,15 @@ internal sealed partial class MatchChrome : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool IsReplay { get; init; }
+
+    /// <summary>The player's saved choices for this computer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Settings dialog's This computer tab changes and saves them.</para>
+    /// <para>When to use: Set before the chrome enters the tree.</para>
+    /// <para>Expected outcome: Required.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ClientSettings Preferences { get; init; }
 
     /// <summary>The hired units of every side, where a replay knows them.</summary>
     /// <remarks>
@@ -157,25 +175,9 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     public OrderDrafts Drafts
     {
-        get => _drafts;
-        set
-        {
-            _drafts = value;
-            _rowsDirty = true;
-        }
+        get => _panels.Drafts;
+        set => _panels.Drafts = value;
     }
-
-    /// <summary>The drafts last given.</summary>
-    private OrderDrafts _drafts = OrderDrafts.Empty;
-
-    /// <summary>Whether the Orders tab's rows must be worked out again.</summary>
-    /// <remarks>
-    /// <para>Purpose: The rows change with a view, a playback or a draft, and several drafts can change in one frame.</para>
-    /// <para>When to use: Set when one of those changes, cleared when the rows are made.</para>
-    /// <para>Expected outcome: True until the next redraw, which <see cref="_Process"/> makes in the next frame at the latest.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private bool _rowsDirty = true;
 
     /// <summary>The target that the strike list shows.</summary>
     /// <remarks>
@@ -184,7 +186,7 @@ internal sealed partial class MatchChrome : Control
     /// <para>Expected outcome: Units until another is chosen.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public StrikeTarget StrikeTarget => _panel.StrikeTarget;
+    public StrikeTarget StrikeTarget => _panels.StrikeTarget;
 
     /// <summary>Raised when a cancel control of the selection panel or the Orders tab is pressed.</summary>
     /// <remarks>
@@ -213,12 +215,21 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     public override void _Ready()
     {
+        _settings = new SettingsDialog { Name = "Settings", Preferences = Preferences };
+        _chimes = new ChimePlayer(Preferences, IsReplay) { Name = "Chimes" };
+        AddChild(_chimes);
         _callouts = new CalloutHost(_popups);
+        _builds = new BuildHost(_popups, _markers, () => _playing, () => _chips.Showing);
+        _markers.RightEdge = ConsoleLeft;
+        _panels = new PanelHost(_panel, _console, Context);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
         _chips.RightEdge = ConsoleLeft;
         AddChild(_chips);
+        AddChild(_markers);
         AddChild(_minimap);
+        _minimap.Modes = Preferences.MapModes;
+        _minimap.MapRight = ConsoleLeft;
         AddChild(ScaleBar);
         AddChild(_bar);
         AddChild(_console);
@@ -229,9 +240,11 @@ internal sealed partial class MatchChrome : Control
         AddChild(Ends);
         _bar.ViewAs.Chosen += seat => ViewAsChosen?.Invoke(seat);
         _bar.SettingsButton.Pressed += _settings.Toggle;
-        _settings.ReliefChosen += relief => ReliefChosen?.Invoke(relief);
-        _panel.DismissPressed += OnDismissPressed;
-        _panel.OrderCancelRequested += unit => OrderCancelled?.Invoke(unit, Drafts.Has(unit));
+        Options = new MatchOptionsEditor(_settings, !IsReplay);
+        _panels.EditChosen += (edit, turn) => EditChosen?.Invoke(edit, turn);
+        _callouts.EditChosen += (edit, turn) => EditChosen?.Invoke(edit, turn);
+        _builds.EditChosen += (edit, turn) => EditChosen?.Invoke(edit, turn);
+        _panels.OrderCancelled += (unit, isDraft) => OrderCancelled?.Invoke(unit, isDraft);
         _console.Orders.CancelPressed += row => OrderCancelled?.Invoke(row.Unit, row.IsDraft);
         _console.Orders.RowPressed += (unit, shift) => _input?.Select(_input.Selection.PressRow(unit, shift));
         _console.ReadyControl.PressedWith += press =>
@@ -255,10 +268,7 @@ internal sealed partial class MatchChrome : Control
     {
         _input = input;
         _callouts.Attach(input);
-        input.Changed += RefreshPanel;
-        input.Changed += RefreshOrderSelection;
-        _panel.CloseRequested += input.Clear;
-        _panel.AimPressed += input.ToggleAim;
+        _panels.Attach(input);
     }
 
     /// <summary>Counts the seconds that a time on screen runs.</summary>
@@ -272,12 +282,13 @@ internal sealed partial class MatchChrome : Control
     public override void _Process(double delta)
     {
         _waited += delta;
+        _builds.Tick();
         if (_toast.Visible)
         {
             _toast.Place(ConsoleLeft(), Size);
         }
 
-        if (_rowsDirty && _view is not null)
+        if (_panels.RowsDirty && _view is not null)
         {
             Redraw();
         }
@@ -286,7 +297,7 @@ internal sealed partial class MatchChrome : Control
             TickReady();
         }
 
-        if (_viewer is null && _view is not null && _ready is { } ready && AutoAdvance.ShouldPress(ready, _console.AutoAdvance.ButtonPressed, _view.TurnNumber, _askedTurn))
+        if (_viewer is null && _view is not null && _ready is { } ready && AutoAdvance.ShouldPress(ready, _console.AutoAdvance.ButtonPressed && !_console.AutoAdvanceHeld, _view.TurnNumber, _askedTurn))
         {
             _askedTurn = _view.TurnNumber;
             ReadyChosen?.Invoke(ReadyPress.NextTurn, _view.TurnNumber);
@@ -324,7 +335,7 @@ internal sealed partial class MatchChrome : Control
     /// <param name="board">The board read from the view.</param>
     /// <param name="seats">The public status of every seat.</param>
     /// <param name="viewer">The viewer, or null for every side.</param>
-    public void Update(GameMap map, MatchView view, MapBoard board, ImmutableArray<SeatStatus> seats, SeatId? viewer)
+    public void Update(GameMap map, MatchView view, MapBoard board, ImmutableArray<SeatStatus> seats, SeatId? viewer, ImmutableArray<UnitBirth> births = default)
     {
         _map = map;
         _atlas ??= FlagAtlas.Load(map);
@@ -334,7 +345,9 @@ internal sealed partial class MatchChrome : Control
         _seats = seats;
         _viewer = board.IsObserving ? null : viewer;
         _viewAs = board.IsObserving ? viewer : null;
-        _callouts.Use(map, view, board, _atlas, _viewer);
+        _flags = new UnitFlags(_atlas, new UnitBonusTips(map, view, births));
+        _callouts.Use(map, view, board, _flags, _viewer);
+        _builds.Use(map, view, board, _viewer);
         if (IsReplay)
         {
             _playing = true;
@@ -342,21 +355,20 @@ internal sealed partial class MatchChrome : Control
         }
 
         _waited = 0.0;
-        _rowsDirty = true;
-        _dismissPending = null;
-        _dismissSent = false;
+        _panels.RowsDirty = true;
+        _panels.ResetDismiss();
         Redraw();
         RefreshPanel();
     }
 
-    /// <summary>Raised when the player picks a relief value in Settings.</summary>
+    /// <summary>The editor of the Match tab of Settings.</summary>
     /// <remarks>
-    /// <para>Purpose: The game client applies it to the map and keeps it.</para>
-    /// <para>When to use: Subscribe once.</para>
-    /// <para>Expected outcome: Raised for each pick.</para>
+    /// <para>Purpose: The client gives it the right to change options and the way to send them, and reaches the Settings dialog through it.</para>
+    /// <para>When to use: After the chrome is in the tree.</para>
+    /// <para>Expected outcome: The chrome's one editor.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public event Action<AgentWars.Presentation.Surface.ReliefExaggeration>? ReliefChosen;
+    public MatchOptionsEditor Options { get; private set; } = null!;
 
     /// <summary>The minimap.</summary>
     /// <remarks>
@@ -386,6 +398,33 @@ internal sealed partial class MatchChrome : Control
     /// </remarks>
     public float ConsoleLeft() => _console.Position.X;
 
+    /// <summary>The top bar, so the game menu can hang under its button.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="GameMenuHost"/> reads the menu button's place.</para>
+    /// <para>When to use: After the chrome is in the tree.</para>
+    /// <para>Expected outcome: The chrome's one top bar.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public TopBar Bar => _bar;
+
+    /// <summary>The console, so the reports can fill its Reports tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="MatchReports"/> draws into the console and listens to its tab.</para>
+    /// <para>When to use: After the chrome is in the tree.</para>
+    /// <para>Expected outcome: The chrome's one console.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ConsoleFrame Console => _console;
+
+    /// <summary>The toast, so a turn's summary can be shown on it.</summary>
+    /// <remarks>
+    /// <para>Purpose: <see cref="MatchReports"/> shows a summary or a notice as an informational toast.</para>
+    /// <para>When to use: After the chrome is in the tree.</para>
+    /// <para>Expected outcome: The chrome's one toast.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapToast ReportToast => _toast;
+
     /// <summary>The layer that draws dice chips.</summary>
     /// <remarks>
     /// <para>Purpose: The playback runner shows chips through it.</para>
@@ -394,6 +433,42 @@ internal sealed partial class MatchChrome : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public DiceChipLayer Chips => _chips;
+
+    /// <summary>Tells whether a popup, such as the stack callout or the build popup, or the Settings dialog is open.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hex tooltip hides while a popup is open.</para>
+    /// <para>When to use: Read each frame by the hex tips.</para>
+    /// <para>Expected outcome: True while any popup or the Settings dialog shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PopupOpen => _popups.IsOpen || _settings.Visible;
+
+    /// <summary>Tells whether a resolved turn plays back.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hex tooltip shows during playback even with a unit selected.</para>
+    /// <para>When to use: Read each frame by the hex tips.</para>
+    /// <para>Expected outcome: True while the playback runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Playing => _playing;
+
+    /// <summary>The build markers and the build popup.</summary>
+    /// <remarks>
+    /// <para>Purpose: The game client connects them to the map's camera.</para>
+    /// <para>When to use: Once after the map is built, and each frame for the covered hexes.</para>
+    /// <para>Expected outcome: The host.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal BuildHost Builds => _builds;
+
+    /// <summary>The marker layer.</summary>
+    /// <remarks>
+    /// <para>Purpose: The game client lowers the markers while T is held.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: The layer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal BuildMarkerLayer Markers => _markers;
 
     /// <summary>Tells the chrome that a playback began or ended.</summary>
     /// <remarks>
@@ -408,7 +483,7 @@ internal sealed partial class MatchChrome : Control
     {
         _playing = playing;
         _playingTurn = turn;
-        _rowsDirty = true;
+        _panels.RowsDirty = true;
         Redraw();
         RefreshPanel();
     }
@@ -423,8 +498,7 @@ internal sealed partial class MatchChrome : Control
     /// <param name="message">The sentence.</param>
     public void Toast(string message)
     {
-        _dismissSent = false;
-        _dismissPending = null;
+        _panels.ResetDismiss();
         _toast.Show(message);
         RefreshPanel();
     }
@@ -448,8 +522,10 @@ internal sealed partial class MatchChrome : Control
         int wait = _shown;
         ReadyState ready = MatchReadiness.StateOf(readiness, _viewer, wait, _playing, _playingTurn);
         _ready = ready;
+        _chimes.Feed(ready);
         TopBarModel bar = TopBarModel.Create(_map, _view, readiness, _viewer, wait, _viewAs);
         _bar.Show(Mercenaries is null ? bar : bar.WithMercenaries(_map, _view, Mercenaries));
+        Options.Show(_view, _playing);
         _console.ReadyControl.Show(ready);
         if (_input is not null)
         {
@@ -457,14 +533,8 @@ internal sealed partial class MatchChrome : Control
         }
 
         ImmutableArray<SeatReadiness> active = [.. readiness.Where(seat => !seat.IsKnockedOut && seat.Seat != _viewer)];
-        if (_rowsDirty || _groups.IsDefault)
-        {
-            _rowsDirty = false;
-            _groups = OrderRows.Of(_map, _view, Drafts);
-            _console.Orders.Show(_groups, _atlas ?? FlagAtlas.Load(_map), _input?.Selection ?? UnitSelection.Empty);
-        }
-
-        _console.Show(_viewer is null, OrderRows.CountOf(_groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
+        _panels.ShowRows(_map, _view, _atlas ?? FlagAtlas.Load(_map), _input);
+        _console.Show(_viewer is null, OrderRows.CountOf(_panels.Groups), _view.TurnNumber, active.Count(seat => seat.IsReady), active.Length);
         if (IsReplay)
         {
             _console.AutoAdvance.Visible = false;
@@ -489,25 +559,18 @@ internal sealed partial class MatchChrome : Control
 
         _ready = MatchReadiness.StateOf(MatchReadiness.Of(_seats, _view), _viewer, _shown, _playing, _playingTurn);
         _console.ReadyControl.Show(_ready);
+        _chimes.Feed(_ready);
     }
 
-    /// <summary>The order rows last shown.</summary>
-    private ImmutableArray<ImmutableArray<OrderRow>> _groups = [];
-
-    /// <summary>Marks the rows of the selected units.</summary>
+    /// <summary>Tells the chimes that a view is shown for good.</summary>
     /// <remarks>
-    /// <para>Purpose: A row whose unit is selected has a gold dot and a gold ground.</para>
-    /// <para>When to use: When the selection changes.</para>
-    /// <para>Expected outcome: The Orders tab shows the selection.</para>
+    /// <para>Purpose: The double chime plays once when the view holds the match's result.</para>
+    /// <para>When to use: When a view is shown after its playback.</para>
+    /// <para>Expected outcome: A sound or nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private void RefreshOrderSelection()
-    {
-        if (_map is not null && !_groups.IsDefault)
-        {
-            _console.Orders.Show(_groups, _atlas ?? FlagAtlas.Load(_map), _input?.Selection ?? UnitSelection.Empty);
-        }
-    }
+    /// <param name="hasResult">Whether the view holds the result.</param>
+    public void ViewShown(bool hasResult) => _chimes.ViewShown(hasResult);
 
     /// <summary>Shows the selection panel for the current selection, or hides it.</summary>
     /// <remarks>
@@ -516,64 +579,17 @@ internal sealed partial class MatchChrome : Control
     /// <para>Expected outcome: The panel shows the selected units, or is hidden when none is selected.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void RefreshPanel()
-    {
-        if (_map is null || _view is null || _board is null || _atlas is null || _input is null)
-        {
-            return;
-        }
+    public void RefreshPanel() => _panels.RefreshPanel();
 
-        SelectionPanelModel? model = SelectionPanelModel.Create(new SelectionPanelInput
-        {
-            Map = _map,
-            View = _view,
-            Board = _board,
-            Selection = _input.Selection,
-            Drafts = Drafts,
-            Aim = _input.Aim,
-            DismissPending = _dismissPending,
-            PlaybackRunning = _playing,
-            ObservedHex = _input.SelectedHex,
-        });
-        if (model is null)
-        {
-            _panel.HideSelection();
-            return;
-        }
-
-        _panel.Show(model, _atlas, _input.Aim, _dismissSent);
-    }
-
-    /// <summary>Steps a mercenary's Dismiss.</summary>
+    /// <summary>Gives the facts that the panels draw from.</summary>
     /// <remarks>
-    /// <para>Purpose: Dismiss asks for a confirmation, Cancel goes back, and Confirm sends the edit and waits for the host. Cancel and Confirm stay off until the host answers.</para>
-    /// <para>When to use: When the panel reports a press on a Dismiss control.</para>
-    /// <para>Expected outcome: The pending unit changes, or the edit is sent and the unit leaves the selection with every aim off.</para>
+    /// <para>Purpose: The panel host asks for them when it redraws, so it keeps no copy.</para>
+    /// <para>When to use: By the panel host.</para>
+    /// <para>Expected outcome: The facts, or null before the first view or before the map input is attached.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="unit">The mercenary.</param>
-    /// <param name="step">Confirming for Dismiss, None for Cancel, Available for Confirm.</param>
-    private void OnDismissPressed(UnitId unit, DismissStep step)
-    {
-        switch (step)
-        {
-            case DismissStep.Confirming:
-                _dismissPending = unit;
-                break;
-            case DismissStep.None:
-                _dismissPending = null;
-                break;
-            default:
-                _dismissSent = true;
-                _input?.Dismissed(unit);
-                if (_view is not null)
-                {
-                    EditChosen?.Invoke(new DismissMercenaryEdit(unit), _view.TurnNumber);
-                }
-
-                break;
-        }
-
-        RefreshPanel();
-    }
+    private PanelContext? Context() =>
+        _map is null || _view is null || _board is null || _flags is null || _input is null
+            ? null
+            : new PanelContext { Map = _map, View = _view, Board = _board, Atlas = _flags, Input = _input, Playing = _playing };
 }

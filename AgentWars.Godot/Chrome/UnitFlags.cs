@@ -1,0 +1,62 @@
+using AgentWars.Core.Units;
+using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
+
+namespace AgentWars.Godot.Chrome;
+
+/// <summary>Makes the origin flags of unit rows, each with its Bonuses tip.</summary>
+/// <remarks>
+/// <para>Purpose: Every row that shows a unit's origin flag asks here, so a flag on the callout and one on the selection panel show the same tip.</para>
+/// <para>When to use: One for each view, held by the chrome and handed to the callout and the panel.</para>
+/// <para>Expected outcome: A flag that shows the Bonuses tip of its unit when the pointer rests on it, and no tip for a unit that has none.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+internal sealed class UnitFlags
+{
+    /// <summary>The flag index.</summary>
+    private readonly FlagAtlas _atlas;
+
+    /// <summary>The tips of the view's own units.</summary>
+    private readonly UnitBonusTips _tips;
+
+    /// <summary>Takes the index and the tips.</summary>
+    /// <remarks>
+    /// <para>Purpose: Joins the flag pictures to the tips.</para>
+    /// <para>When to use: When a view is shown.</para>
+    /// <para>Expected outcome: A maker.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="atlas">The flag index of the match's map.</param>
+    /// <param name="tips">The tips of the view's units.</param>
+    public UnitFlags(FlagAtlas atlas, UnitBonusTips tips)
+    {
+        _atlas = atlas;
+        _tips = tips;
+    }
+
+    /// <summary>The flag index.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rows that make their own pictures read it.</para>
+    /// <para>When to use: By lists that do not show tips.</para>
+    /// <para>Expected outcome: The index.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public FlagAtlas Atlas => _atlas;
+
+    /// <summary>Makes the flag of a unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: A flag with its picture and its tip.</para>
+    /// <para>When to use: When a row is built.</para>
+    /// <para>Expected outcome: A flag. The tip is read when it shows, so it follows the view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The unit.</param>
+    /// <param name="code">The code of the unit's origin flag, or null.</param>
+    public OriginFlag Make(UnitId unit, string? code)
+    {
+        var flag = new OriginFlag();
+        flag.Show(_atlas, code);
+        flag.SetTip(() => _tips.For(unit));
+        return flag;
+    }
+}

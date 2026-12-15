@@ -4,6 +4,7 @@ using AgentWars.Core.Consultations;
 using AgentWars.Core.Logging;
 using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Seats;
+using AgentWars.Host.Commanders;
 using AgentWars.Host.Sessions;
 
 namespace AgentWars.Host.Runner;
@@ -93,8 +94,8 @@ internal sealed class ModelWiring : IDisposable
             {
                 if (ai.Models[index] is { } modelId)
                 {
-                    var model = new SeatModel(key, modelId, ai.Efforts.IsDefaultOrEmpty ? null : ai.Efforts[index], ai.Sorts.IsDefaultOrEmpty ? ProviderSort.Throughput : ai.Sorts[index]);
-                    led[seat.Id] = new ModelSeat(new ModelCommander(client, model, new ConsultSettings()), ai.Consult);
+                    var setup = new CommanderSetup(key, modelId, ai.Efforts.IsDefaultOrEmpty ? null : ai.Efforts[index], ai.Sorts.IsDefaultOrEmpty ? ProviderSort.Throughput : ai.Sorts[index]);
+                    led[seat.Id] = SeatLeads.Lead(client, setup, ai.Consult);
                     GameLog.Info("{0} is led by the model {1}", seat.Id, modelId);
                 }
 

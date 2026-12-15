@@ -43,7 +43,7 @@ Each stage lasts 1,500 ms. Units appear, change and go at these times:
 
 A chip shows every die rolled in one combat phase of one hex. It appears with its phase and stays for twice the time from the combat mark through its casualties, and it can outlast later stages. Chips follow their hex on the screen and are pulled back inside the map near the edges.
 
-A chip hangs just below the stack it belongs to: ranged and return fire under the stack that fired, air strikes, anti-air and infrastructure counter-fire under the struck hex, and melee under the contested hex. Its face is `#1b2838` at 92%, its border `#5a7090`, and its text 10 px and bold.
+A chip hangs 6 px below the lower rim of the coin of the stack it belongs to, which rises on its stem: ranged and return fire under the stack that fired, air strikes, anti-air and infrastructure counter-fire under the struck hex, and melee under the contested hex. Its face is `#1b2838` at 92%, its border `#5a7090`, and its text 10 px and bold.
 
 - Each row shows a tag, then the roller's token, then the faces, then the hit number. The tags are ATK, DEF, RET (return fire) and AA (anti-air and infrastructure counter-fire). The hit number reads `≤N`. A face at or below it is a hit, drawn in `#86efac`, and a miss is `#8aa0b8`.
 - The token is a small disk in the roller's map color with a white type symbol and a ring in its text color. The symbol is mirrored by the same rule as a coin's (see [map-surface.md](map-surface.md)). Infrastructure reads City, Airport or Port instead.
@@ -110,7 +110,7 @@ Each client plays only its own seat's playback, and nobody waits for another cli
 
 - **Sight lines** are left out of live matches. The reference draws them for observers of matches with that option, and the host has no such option yet. How a replay draws them differently is in [replay-panel.md](replay-panel.md).
 - **Hexes lost without a fight** are not marked in live matches, because the host does not name them. The reference marks them in the melee combat stage (`controlLossLightningHexes`), and so does a replay.
-- **The turn-update toast,** the Reports tab entry and the sentence about unseen combat come with the console and panels work (G4.2).
+- **The turn-update toast** and the Reports tab entry show when the playback of the turn ends, and the turn is reported once ([reports-tab.md](reports-tab.md)). The Updates section ends with Electron's sentence about fights the seat did not see: "Unknown battle observed in Africa, Europe.", or "Unknown battle observed in an unidentified continent." when a fight's hex has no continent. The host works out the continents (`TurnPlayback.UnseenBattles`) and sends only their sorted names, never a hex, a side or a count, and nothing with fog off. The client words the sentence (`UnknownBattleSentence`).
 - **A unit that leaves sight** during playback is covered by tests of the timeline. Nobody has watched one on the screen yet.
 
 ## Open Questions

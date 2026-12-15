@@ -20,8 +20,11 @@ namespace AgentWars.Core.Consultations;
 /// <param name="calls">The model service.</param>
 /// <param name="time">The clock of the wall-clock budget and of the pauses.</param>
 /// <param name="jitter">Spreads the pause before a retry. It decides no game outcome.</param>
-public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, Random? jitter = null)
+public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, Random? jitter = null, IConsultWatcher? watcher = null)
 {
+    /// <summary>The model calls that the consultation makes, wrapped to report to the watcher when there is one.</summary>
+    private readonly IModelCalls _calls = watcher is null ? calls : new WatchedModelCalls(calls, watcher);
+
     /// <summary>The time a consultation may take before no new round is started.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the reference's ten minutes.</para>
@@ -39,6 +42,15 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const string WallClockText = "AI planning took too long and was cancelled. Please try again.";
+
+    /// <summary>The activity-log line of a model whose listing has no tool support.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says that the consultation runs as if every group of tools were off.</para>
+    /// <para>When to use: Written when such a model is consulted. The host shows it once for each seat.</para>
+    /// <para>Expected outcome: The reference's sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string NoToolsText = "This model does not support tool calls; planning without tools.";
 
     /// <summary>The reason of a canceled consultation.</summary>
     /// <remarks>
@@ -65,12 +77,23 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(settings);
-        var telemetry = new ConsultTelemetry();
+        IConsultWatcher? lines = watcher is null ? null : new RedactingConsultWatcher(model.Key, watcher);
+        var telemetry = new ConsultTelemetry(lines);
+        long started = (time ?? TimeProvider.System).GetTimestamp();
         var usage = new ConsultUsage();
         ImmutableDictionary<string, int> counts = ToolGroups.Registry.ToImmutableDictionary(group => group.Id, _ => 0, StringComparer.Ordinal);
         ConsultResult Ended(ConsultOutcomeKind kind, string? error, ReplyOutcome? outcome = null, IReadOnlyDictionary<string, int>? used = null)
         {
             GameLog.Info("Consultation of {0} on turn {1} ended as {2} after {3} rounds with {4} tool calls, {5} input and {6} output tokens", workspace.Seat, workspace.View.State.TurnNumber, kind, telemetry.ToolRounds, (used ?? counts).Values.Sum(), usage.InputTokens, usage.OutputTokens);
+            if (kind == ConsultOutcomeKind.Finished && outcome is not null)
+            {
+                telemetry.LineWritten(ConsultSummaryLine.Planned(outcome, (time ?? TimeProvider.System).GetElapsedTime(started), usage), false);
+            }
+            else if (kind is ConsultOutcomeKind.Failed or ConsultOutcomeKind.WallClock && error is not null)
+            {
+                telemetry.LineWritten(error, true);
+            }
+
             return new ConsultResult { Kind = kind, Error = error, Outcome = outcome, ToolCounts = used is null ? counts : used.ToImmutableDictionary(StringComparer.Ordinal), Usage = usage, Telemetry = telemetry };
         }
 
@@ -108,18 +131,23 @@ public sealed class Consultation(IModelCalls calls, TimeProvider? time = null, R
     /// <param name="cancellationToken">Cancels the consultation.</param>
     private async Task<ConsultResult> RunCoreAsync(ConsultWorkspace workspace, SeatModel model, ConsultSettings settings, (ConsultTelemetry Telemetry, ConsultUsage Usage) figures, Func<ConsultOutcomeKind, string?, ReplyOutcome?, IReadOnlyDictionary<string, int>?, ConsultResult> ended, CancellationToken cancellationToken)
     {
-        ModelFacts facts = calls.FactsOf(model);
+        ModelFacts facts = _calls.FactsOf(model);
         ConsultSettings used = settings with
         {
             StructuredOutputs = facts.Profile.StructuredOutputs && !facts.StructuredOutputsRejected,
             JoinSituation = facts.JoinSituation,
             ToolCalling = facts.Profile.ToolCalling,
         };
+        if (!facts.Profile.ToolCalling)
+        {
+            figures.Telemetry.LineWritten(NoToolsText, false);
+        }
+
         ConsultMessages prompt = ConsultPrompt.Build(workspace, used);
         EnvelopeGates gates = GatesOf(workspace, prompt.Flags, prompt.AgreementDecisions);
         var setup = new ConsultSetup
         {
-            Calls = calls,
+            Calls = _calls,
             Time = time ?? TimeProvider.System,
             Jitter = jitter ?? Random.Shared,
             Workspace = workspace,

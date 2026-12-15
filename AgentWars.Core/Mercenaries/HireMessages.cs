@@ -7,7 +7,7 @@ namespace AgentWars.Core.Mercenaries;
 /// <para>Expected outcome: Constant texts.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal static class HireMessages
+public static class HireMessages
 {
     /// <summary>Refusal for a seat that is out.</summary>
     /// <remarks>

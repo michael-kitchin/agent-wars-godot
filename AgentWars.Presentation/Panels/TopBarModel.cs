@@ -168,7 +168,7 @@ public sealed class TopBarModel
             .. view.Seats
                 .OrderBy(summary => summary.Id == viewer ? 0 : 1)
                 .ThenBy(summary => summary.Id.Number)
-                .Select(summary => ChipOf(map, summary, seats.FirstOrDefault(seat => seat.Seat == summary.Id), viewer, aiWaitSeconds)),
+                .Select(summary => ChipOf(map, view, summary, seats.FirstOrDefault(seat => seat.Seat == summary.Id), viewer, aiWaitSeconds)),
         ];
         ImmutableArray<ViewAsChoice> choices = viewer is null
             ? [new ViewAsChoice(null, "All sides, no fog", true) { IsCurrent = viewAs is null }, .. view.Seats.OrderBy(summary => summary.Id.Number).Select(summary => new ViewAsChoice(summary.Id, SideNames.Of(map, summary), summary.Knockout is null) { IsCurrent = summary.Id == viewAs })]
@@ -216,7 +216,7 @@ public sealed class TopBarModel
     /// <param name="readiness">The seat's readiness, or the default when unknown.</param>
     /// <param name="viewer">The viewer.</param>
     /// <param name="aiWaitSeconds">The AI wait.</param>
-    private static TopBarChip ChipOf(GameMap map, SeatSummary summary, SeatReadiness readiness, SeatId? viewer, int aiWaitSeconds)
+    private static TopBarChip ChipOf(GameMap map, MatchView view, SeatSummary summary, SeatReadiness readiness, SeatId? viewer, int aiWaitSeconds)
     {
         SeatStatusKind status = summary.Knockout is not null
             ? SeatStatusKind.KnockedOut
@@ -228,6 +228,7 @@ public sealed class TopBarModel
             SeatStatusKind.Thinking => string.Create(CultureInfo.InvariantCulture, $"Thinking {Math.Max(0, aiWaitSeconds) / 60}:{Math.Max(0, aiWaitSeconds) % 60:00}"),
             _ => "Planning",
         };
-        return new TopBarChip(summary.Id, SideNames.Of(map, summary), status, summary.Id == viewer, text, summary.Knockout?.Turn);
+        bool counted = viewer is null ? summary.Kind == SeatKind.Ai : summary.Id == viewer;
+        return new TopBarChip(summary.Id, SideNames.Of(map, summary), status, summary.Id == viewer, text, summary.Knockout?.Turn) { Counts = counted ? SideUnitCounts.Of(map, view, summary.Id) : null };
     }
 }

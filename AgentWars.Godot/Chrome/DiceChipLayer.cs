@@ -36,8 +36,8 @@ internal sealed partial class DiceChipLayer : Control
     /// <summary>The highest place of a chip, just under the top bar.</summary>
     private const float Top = TopBar.BarHeight + Margin;
 
-    /// <summary>How far below its hex's center a chip hangs, which is just below the coin, as the reference's chip sits under its marker.</summary>
-    private const float Below = 24f;
+    /// <summary>The gap between a coin's lower rim and the top of its chip, as the reference's chip sits 6 px under its 36 px marker.</summary>
+    private const float Below = 6f;
 
     /// <summary>The chip panels, made on demand.</summary>
     private readonly List<ChipPanel> _pool = [];
@@ -63,7 +63,7 @@ internal sealed partial class DiceChipLayer : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="chips">The chips that are showing.</param>
-    /// <param name="screenOf">Gives where a hex is on the screen, or null when it is behind the camera.</param>
+    /// <param name="screenOf">Gives where the lower rim of a hex's coin is on the screen, or null when it is behind the camera.</param>
     /// <param name="mirrored">Tells whether an owner's symbols are drawn mirrored.</param>
     public void Show(ImmutableArray<DiceChipMoment> chips, Func<HexCell, Vector2?> screenOf, Func<Owner, bool> mirrored)
     {
@@ -100,6 +100,15 @@ internal sealed partial class DiceChipLayer : Control
             _pool[index].Visible = false;
         }
     }
+
+    /// <summary>Whether a chip is on show.</summary>
+    /// <remarks>
+    /// <para>Purpose: The build markers hide while chips show, so they do not cover them.</para>
+    /// <para>When to use: Each frame that the markers are placed.</para>
+    /// <para>Expected outcome: True while any chip is visible.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Showing => _pool.Any(panel => panel.Visible);
 
     /// <summary>Hides every chip.</summary>
     /// <remarks>

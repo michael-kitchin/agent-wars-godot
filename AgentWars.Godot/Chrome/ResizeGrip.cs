@@ -34,7 +34,7 @@ internal sealed partial class ResizeGrip : Control
     {
         CustomMinimumSize = new Vector2(40f, 14f);
         MouseDefaultCursorShape = CursorShape.Bdiagsize;
-        TooltipText = "Drag to resize";
+        this.SetTip(AgentWars.Presentation.Tooltips.ControlTipKind.SelectionGrip);
     }
 
     /// <summary>Draws the diagonal mark.</summary>

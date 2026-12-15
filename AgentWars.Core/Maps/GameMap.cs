@@ -35,6 +35,15 @@ public sealed record GameMap(
     /// </remarks>
     public FrozenDictionary<HexCell, ImmutableArray<WeatherMonth>> Weather { get; init; } = FrozenDictionary<HexCell, ImmutableArray<WeatherMonth>>.Empty;
 
+    /// <summary>The names of each strategic hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The hex tooltip, the selection panel and the sentence about unseen battles name a hex.</para>
+    /// <para>When to use: By the presentation.</para>
+    /// <para>Expected outcome: Filled by the loader from the strategic naming pack. Empty for a map built without one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public FrozenDictionary<HexCell, HexPlace> Places { get; init; } = FrozenDictionary<HexCell, HexPlace>.Empty;
+
     /// <summary>The area with the most tactical cells in each strategic hex.</summary>
     /// <remarks>
     /// <para>Purpose: The origin bonus compares it with a unit's own area. It holds country names on the global map and origin area IDs on a regional one.</para>

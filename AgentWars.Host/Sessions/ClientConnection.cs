@@ -88,6 +88,15 @@ internal sealed class ClientConnection(ITransport<HostMessage, ClientMessage> tr
     /// </remarks>
     private Task _writing = Task.CompletedTask;
 
+    /// <summary>Whether the host's own process made this connection.</summary>
+    /// <remarks>
+    /// <para>Purpose: With no human seat, the local observer may change the options, and a socket's observer may not.</para>
+    /// <para>When to use: Set only by the host's own process, never from a socket.</para>
+    /// <para>Expected outcome: False unless <see cref="HostSession.AttachAsync"/> was told so.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IsLocal { get; init; }
+
     /// <summary>Starts the reader and the writer.</summary>
     /// <remarks>
     /// <para>Purpose: Begins moving messages in both directions, each on its own task.</para>

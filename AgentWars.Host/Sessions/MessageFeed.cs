@@ -11,7 +11,7 @@ namespace AgentWars.Host.Sessions;
 /// <summary>Sends each client the messages it may read, once.</summary>
 /// <remarks>
 /// <para>Purpose: Remembers for each client the row of the visibility table that it reads by and the last message it has had, so a client gets its whole history once and then only what is new.</para>
-/// <para>When to use: One for a session. The session calls <see cref="Flush"/> after every send of views and after the end of the match, and <see cref="Forget"/> when a client drops.</para>
+/// <para>When to use: One for a session. The session calls <see cref="Flush"/> after every send of views and after the end of the match, and <see cref="Forget"/> when a client drops. It also flushes the <see cref="WordsFeed"/> and the <see cref="RelationsFeed"/>, which send the commanders' broadcasts, strategy notes, agreements, stances and postures to the same clients.</para>
 /// <para>Expected outcome: A client that has just claimed a seat or started to observe, or whose row changed, gets the whole history it may read in parts of at most 200 lines, the first with <see cref="MessagesUpdate.IsRestart"/> on. An empty history is sent as one empty part. Any other client gets the lines since its last one, or nothing when there are none. A client with no seat that does not observe gets nothing.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
@@ -37,6 +37,12 @@ internal sealed class MessageFeed(HostedMatch match, SeatClaims claims, Observer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly Dictionary<ClientConnection, Position> _positions = [];
+
+    /// <summary>The broadcasts and strategy notes that go to the same clients, at the same moments.</summary>
+    private readonly WordsFeed _words = new(match, claims, observers);
+
+    /// <summary>The agreements, stances and postures that go to the same clients, at the same moments.</summary>
+    private readonly RelationsFeed _relations = new(match, claims, observers);
 
     /// <summary>The row, the seat and the last message of a client.</summary>
     /// <remarks>
@@ -72,6 +78,9 @@ internal sealed class MessageFeed(HostedMatch match, SeatClaims claims, Observer
         {
             Feed(client, state, MessageVisibility.ReaderFor(state, true), claims.SeatOf(client));
         }
+
+        _words.Flush();
+        _relations.Flush();
     }
 
     /// <summary>Forgets a client.</summary>
@@ -82,7 +91,12 @@ internal sealed class MessageFeed(HostedMatch match, SeatClaims claims, Observer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="client">The client.</param>
-    public void Forget(ClientConnection client) => _positions.Remove(client);
+    public void Forget(ClientConnection client)
+    {
+        _positions.Remove(client);
+        _words.Forget(client);
+        _relations.Forget(client);
+    }
 
     /// <summary>Sends one client its history or its new lines.</summary>
     /// <remarks>

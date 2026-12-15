@@ -27,6 +27,7 @@ None. This document lists bindings.
 | Shift-click | Map | Toggles one unit, or opens the callout when a plain click would | [selection-model.md](selection-model.md) |
 | Double-click | Map | With no aim: plans a march or a ferry, or clears the selection. With an aim on: places that order | [order-lifecycle.md](order-lifecycle.md) |
 | Right-click | Map | Clears the selection, the hover preview and every aim. Queued orders stay | [selection-model.md](selection-model.md) |
+| Rest | Map | After 1 s on a hex, shows its tooltip unless a unit is selected and no turn plays back. Shift shows it while a unit is selected | [hex-tooltips.md](hex-tooltips.md) |
 | Click | Panel, bar, console | Goes to the panel and never reaches the map | each element |
 | Click | Minimap | Nothing. The minimap shows the view and takes no click | [minimap.md](minimap.md) |
 | Click | Press outside a popup | Closes that popup | [stack-callout.md](stack-callout.md) |
@@ -38,9 +39,10 @@ A press on a panel never starts a pan. A drag that began on the map keeps pannin
 | Key | Result | Details in |
 |---|---|---|
 | W, A, S, D, arrows | Pan. Opposite keys cancel | [map-surface.md](map-surface.md) |
-| Q, E | Turn the camera. Turning never changes the zoom | [map-surface.md](map-surface.md) |
+| Q, E | Turn the camera at the Rotation speed of Settings, unless Rotation is off. Turning never changes the zoom | [map-surface.md](map-surface.md) |
 | Home | Returns the camera to the view that the match opened with | [map-surface.md](map-surface.md) |
 | `=`, `+`, `-`, numpad plus and minus | Zoom one step | [map-surface.md](map-surface.md) |
+| T, held | Hides the terrain's fill, and shows the hex codes, the tech icons and every production label. Letting go, a lost window focus, a modifier key or a text field that has focus ends it | [map-surface.md](map-surface.md) |
 | Escape | Closes one thing per press, in the order below | below |
 
 Keys not listed here do nothing. A text field that has focus keeps its own keys, and the pan keys do not act while it has focus.
@@ -49,13 +51,16 @@ Keys not listed here do nothing. A text field that has focus keeps its own keys,
 
 One thing closes per press:
 
-1. Settings, when it is open.
-2. The stack callout, including one that is scheduled but not open yet.
-3. Nothing else.
+1. A question, when one is open, which it cancels.
+2. The game menu, when it is open.
+3. Settings, when it is open.
+4. The new-game panel when it floats over a match, which returns to the match.
+5. The stack callout, including one that is scheduled but not open yet.
+6. Nothing else.
 
 In a replay of a recording, Escape leaves it when nothing above is open. The replay's other keys, P among them, are in [replay-panel.md](replay-panel.md).
 
-Escape never closes the new-game screen, the knocked-out dialog or the match-over dialog, which need an explicit choice. It also leaves an aim, a selection and a loading screen alone. Right-click clears an aim and a selection, and the loading screen has a Cancel button.
+Escape never closes the new-game screen unless it floats over a match, and never closes the knocked-out dialog or the match-over dialog, which need an explicit choice. It also leaves an aim, a selection and a loading screen alone. Right-click clears an aim and a selection, and the loading screen has a Cancel button.
 
 ## States
 
@@ -94,7 +99,8 @@ Keys and clicks act on this client's seat only. No input is ever sent to another
 - **Q, E and Home** are new, for the camera that the user chose.
 - **The keys zoom on the middle of the view.** Only the wheel zooms toward the pointer, as the reference's map does.
 - **One zoom step** is 1.15 times, for the keys and the wheel. The reference uses its map's zoom delta.
-- **Not built yet.** The T key (hex codes and production labels), the C, N and next-idle keys, P in a match, and the chat keys come with the panels that they act on, in G4.2 or later. Escape for Ignore on the battles list comes with G5.
+- **T is polled,** so a release can never be missed. It works with no modifier key down and while no line or text editor has the focus.
+- **Not built yet.** The chat keys come with the chat panel, and Escape for Ignore on the battles list comes with G5.
 - **In the map proof,** Escape closes a battle.
 
 ## Open Questions

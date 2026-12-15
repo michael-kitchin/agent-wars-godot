@@ -54,11 +54,13 @@ internal sealed class UpdatePairing
         GameLog.Trace("Pairing a {0}", message.GetType().Name);
         return message switch
         {
-            SeatViewUpdate seat => OnView(new ViewArrived(seat.View, seat.View.Seat, false, seat.Seats, null) { CanChangeOptions = seat.CanChangeOptions }),
-            ObserverViewUpdate observer => OnView(new ViewArrived(observer.View, observer.ViewAs, true, observer.Seats, null) { CanChangeOptions = observer.CanChangeOptions }),
+            SeatViewUpdate seat => OnView(new ViewArrived(seat.View, seat.View.Seat, false, seat.Seats, null) { CanChangeOptions = seat.CanChangeOptions, Births = seat.Births }),
+            ObserverViewUpdate observer => OnView(new ViewArrived(observer.View, observer.ViewAs, true, observer.Seats, null) { CanChangeOptions = observer.CanChangeOptions, Reports = observer.Reports, Births = observer.Births }),
             TurnPlayed played => OnPlayback(played.Playback),
             MatchEnded ended => OnEnd(ended),
             MessagesUpdate messages => new MessagesArrived(messages.IsRestart, messages.Messages),
+            CommanderWordsUpdate words => new CommanderWordsArrived(words.IsRestart, words.Lines),
+            RelationsUpdate relations => new RelationsArrived(relations.IsRestart, relations.Records()),
             RequestRejected rejected => new RequestRefused(rejected.Reason, rejected.Detail),
             _ => null,
         };
@@ -125,7 +127,7 @@ internal sealed class UpdatePairing
         TurnPlayback? playback = _playback;
         _playback = null;
         _held = null;
-        return new MatchFinished(ended.FinalView, ended.IsObserver ? ended.ViewAs : ended.FinalView.Seat, ended.IsObserver, playback);
+        return new MatchFinished(ended.FinalView, ended.IsObserver ? ended.ViewAs : ended.FinalView.Seat, ended.IsObserver, playback) { Reports = ended.Reports, Births = ended.Births };
     }
 
     /// <summary>Delivers a view with a playback.</summary>

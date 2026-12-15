@@ -1,0 +1,118 @@
+using AgentWars.Presentation.Settings;
+using AgentWars.Presentation.Surface;
+
+namespace AgentWars.Presentation.Tests.Settings;
+
+/// <summary>Tests the preference values, their texts and the rotation steps.</summary>
+/// <remarks>
+/// <para>Purpose: Proves that every value survives text and back, that an unknown text gives the default and is reported, that the volume is clamped and that each speed gives its step.</para>
+/// <para>When to use: Runs with the presentation tests.</para>
+/// <para>Expected outcome: All tests pass.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class ClientPreferencesTests
+{
+    /// <summary>Checks that each relief value survives its text.</summary>
+    /// <remarks>
+    /// <para>Purpose: The file keeps relief as a word.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: Each value comes back known.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EveryReliefSurvivesItsText()
+    {
+        foreach (ReliefExaggeration value in Enum.GetValues<ReliefExaggeration>())
+        {
+            Assert.Equal(value, PreferenceTexts.ParseRelief(PreferenceTexts.Text(value), out bool known));
+            Assert.True(known);
+        }
+    }
+
+    /// <summary>Checks that each rotation speed survives its text.</summary>
+    /// <remarks>
+    /// <para>Purpose: The file keeps the speed as a word.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: Each value comes back known.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EverySpeedSurvivesItsText()
+    {
+        foreach (RotationSpeed value in Enum.GetValues<RotationSpeed>())
+        {
+            Assert.Equal(value, PreferenceTexts.ParseSpeed(PreferenceTexts.Text(value), out bool known));
+            Assert.True(known);
+        }
+    }
+
+    /// <summary>Checks that each window choice survives its text.</summary>
+    /// <remarks>
+    /// <para>Purpose: The file keeps the window as a word.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: Each value comes back known.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EveryWindowSurvivesItsText()
+    {
+        foreach (WindowChoice value in Enum.GetValues<WindowChoice>())
+        {
+            Assert.Equal(value, PreferenceTexts.ParseWindow(PreferenceTexts.Text(value), out bool known));
+            Assert.True(known);
+        }
+    }
+
+    /// <summary>Checks that an unknown text gives the default and is reported.</summary>
+    /// <remarks>
+    /// <para>Purpose: A damaged file must not break the client, and the caller logs it.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: The default and an unknown flag.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnUnknownTextGivesTheDefault()
+    {
+        Assert.Equal(ReliefExaggeration.Default, PreferenceTexts.ParseRelief("huge", out bool relief));
+        Assert.Equal(RotationSpeed.Normal, PreferenceTexts.ParseSpeed("", out bool speed));
+        Assert.Equal(WindowChoice.Windowed, PreferenceTexts.ParseWindow("Borderless", out bool window));
+        Assert.False(relief);
+        Assert.False(speed);
+        Assert.False(window);
+    }
+
+    /// <summary>Checks the volume's clamp and the defaults.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hand-edited file cannot set a volume outside the slider.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: 0 to 100, and the defaults of the plan.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void VolumeIsClampedAndDefaultsHold()
+    {
+        Assert.Equal(100, new ClientPreferences(Volume: 400).ClampedVolume);
+        Assert.Equal(0, new ClientPreferences(Volume: -3).ClampedVolume);
+        var defaults = new ClientPreferences();
+        Assert.True(defaults.RotationOn);
+        Assert.True(defaults.ReadyChime);
+        Assert.True(defaults.EndChime);
+        Assert.Equal(70, defaults.Volume);
+        Assert.Equal(RotationSpeed.Normal, defaults.RotationSpeed);
+    }
+
+    /// <summary>Checks the degrees per second of each speed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Normal is the old speed, Slow half and Fast double.</para>
+    /// <para>When to use: Runs with the class.</para>
+    /// <para>Expected outcome: 30, 60 and 120.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void EachSpeedGivesItsStep()
+    {
+        Assert.Equal(30.0, RotationSteps.DegreesPerSecond(RotationSpeed.Slow));
+        Assert.Equal(60.0, RotationSteps.DegreesPerSecond(RotationSpeed.Normal));
+        Assert.Equal(120.0, RotationSteps.DegreesPerSecond(RotationSpeed.Fast));
+    }
+}

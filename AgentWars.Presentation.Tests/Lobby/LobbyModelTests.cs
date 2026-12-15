@@ -27,6 +27,21 @@ public sealed class LobbyModelTests
         new("western_europe", "Western Europe", 3, [.. Enumerable.Range(1, 4).Select(number => new HomeSummary($"w{number}", $"Region {number}"))]),
     ];
 
+    /// <summary>Over a running match the header says Start a new game when ready.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference words the sentence so over a match, in newGame.ts.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The sentence changes only over a match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OverAMatchTheMessageSaysANewGame()
+    {
+        LobbyModel model = LobbyModel.Create(Maps);
+        Assert.Equal("Start a new global game when ready.", model.CaptionFor(true));
+        Assert.Equal("Start the global game when ready.", model.CaptionFor(false));
+    }
+
     /// <summary>A new screen has two sides with the first free homes, and the human first.</summary>
     /// <remarks>
     /// <para>Purpose: Start must be enabled at once.</para>
@@ -69,6 +84,28 @@ public sealed class LobbyModelTests
         }
 
         Assert.Equal(2, model.Rows.Length);
+    }
+
+    /// <summary>The reasons that Start and Add are blocked read as Electron's.</summary>
+    /// <remarks>
+    /// <para>Purpose: The disabled buttons show these as their tips.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: No reason on a new screen, the add limit at the maximum, and Electron's start reasons.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void BlockedReasonsReadAsElectronsDo()
+    {
+        LobbyModel model = LobbyModel.Create(Maps);
+        Assert.Null(model.StartBlockedReason);
+        Assert.Null(model.AddBlockedReason);
+        for (int i = 0; i < 10; i++)
+        {
+            model = model.AddSide();
+        }
+
+        Assert.Equal("Up to 6 sides", model.AddBlockedReason);
+        Assert.Equal("At least 2 sides", LobbyModel.Create([]).StartBlockedReason);
     }
 
     /// <summary>Choosing a smaller map drops the last rows and keeps the choices that fit.</summary>

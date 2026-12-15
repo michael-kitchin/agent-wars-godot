@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Relations;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
@@ -37,6 +38,24 @@ public sealed record ViewArrived(MatchView View, SeatId? Viewer, bool IsObservin
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool CanChangeOptions { get; init; }
+
+    /// <summary>The birth records of the units and casualties that the view names.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human player reads the Bonuses tooltip of every unit it sees, and of a casualty in the turn summary.</para>
+    /// <para>When to use: Read it with the view. It is never part of <see cref="MatchView"/>, so no AI side gets it.</para>
+    /// <para>Expected outcome: One record for each unit in the view and each casualty of the last turn that the seat's report names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<UnitBirth> Births { get; init; } = [];
+
+    /// <summary>Every seat's last report, when the view is of every side.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client that watches every side has no seat of its own, so no last report. The host sends each seat's last report instead, so the turn summary can name what every side did.</para>
+    /// <para>When to use: Read it when the view is of every side.</para>
+    /// <para>Expected outcome: One report for each seat that has one, in seat order, only when the observer sees every side. Empty for a player and for an observer who views as one seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<TurnReport> Reports { get; init; } = [];
 }
 
 /// <summary>The match has ended.</summary>
@@ -50,7 +69,26 @@ public sealed record ViewArrived(MatchView View, SeatId? Viewer, bool IsObservin
 /// <param name="Viewer">The seat the view belongs to, or null for every side.</param>
 /// <param name="IsObserving">Whether the view is an observer's.</param>
 /// <param name="Playback">What happened in the last turn, or null.</param>
-public sealed record MatchFinished(MatchView View, SeatId? Viewer, bool IsObserving, TurnPlayback? Playback) : ClientUpdate;
+public sealed record MatchFinished(MatchView View, SeatId? Viewer, bool IsObserving, TurnPlayback? Playback) : ClientUpdate
+{
+    /// <summary>Every seat's last report, when the view is of every side.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client that watches every side has no seat of its own, so no last report. The host sends each seat's last report instead, so the turn summary can name what every side did.</para>
+    /// <para>When to use: Read it when the view is of every side.</para>
+    /// <para>Expected outcome: One report for each seat that has one, in seat order, only when the observer sees every side. Empty for a player and for an observer who views as one seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<TurnReport> Reports { get; init; } = [];
+
+    /// <summary>The birth records of the units and casualties that the view names.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human player reads the Bonuses tooltip of every unit it sees, and of a casualty in the turn summary.</para>
+    /// <para>When to use: Read it with the view. It is never part of <see cref="MatchView"/>, so no AI side gets it.</para>
+    /// <para>Expected outcome: One record for each unit in the view and each casualty of the last turn that the seat's report names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<UnitBirth> Births { get; init; } = [];
+}
 
 /// <summary>Messages that the client may read.</summary>
 /// <remarks>
@@ -62,6 +100,28 @@ public sealed record MatchFinished(MatchView View, SeatId? Viewer, bool IsObserv
 /// <param name="IsRestart">True on the first part of a whole history.</param>
 /// <param name="Messages">The lines.</param>
 public sealed record MessagesArrived(bool IsRestart, ImmutableArray<MessageLine> Messages) : ClientUpdate;
+
+/// <summary>The broadcasts and strategy notes of the AI commanders arrived.</summary>
+/// <remarks>
+/// <para>Purpose: Tells the screen what every AI commander has said, whether its player is in, out or only watching.</para>
+/// <para>When to use: Handle it when it is read, in order.</para>
+/// <para>Expected outcome: At most 100 lines in one update. A line replaces an earlier one of the same side and turn, and a restart empties the list first. It is never a prompt, a reply or a memory.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="IsRestart">True on the first part of a whole history.</param>
+/// <param name="Lines">The lines.</param>
+public sealed record CommanderWordsArrived(bool IsRestart, ImmutableArray<CommanderWords> Lines) : ClientUpdate;
+
+/// <summary>The agreements, stances and postures of the AI commanders arrived.</summary>
+/// <remarks>
+/// <para>Purpose: Tells the screen what the AI commanders agreed, felt and did, turn by turn, for the charts.</para>
+/// <para>When to use: Merge it into the store when it is read, in order.</para>
+/// <para>Expected outcome: At most 200 records. A restart empties the store first.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="IsRestart">True on the first part of a whole history.</param>
+/// <param name="Records">The records of this part.</param>
+public sealed record RelationsArrived(bool IsRestart, RelationsHistory Records) : ClientUpdate;
 
 /// <summary>The host refused a request.</summary>
 /// <remarks>

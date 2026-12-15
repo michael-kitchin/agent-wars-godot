@@ -47,16 +47,16 @@ public static class HoverRoutes
         bool anyAir = selection.Any(unit => unit.Type == UnitType.Air);
         if (anyAir && selection.Any(unit => unit.Type != UnitType.Air))
         {
-            return Invalid(hover);
+            return Invalid(hover, OrderPlanner.MixedAirRefusal);
         }
 
         List<(MatchUnit Unit, ImmutableArray<OrderLineSpec> Lines)> routes = [];
         foreach (MatchUnit unit in units.OfType<MatchUnit>())
         {
-            ImmutableArray<OrderLineSpec>? lines = anyAir ? Ferry(map, state, seat, unit, hover) : March(map, state, seat, unit, hover);
+            (ImmutableArray<OrderLineSpec>? lines, string? refusal) = anyAir ? Ferry(map, state, seat, unit, hover) : March(map, state, seat, unit, hover);
             if (lines is null)
             {
-                return Invalid(hover);
+                return Invalid(hover, refusal);
             }
 
             routes.Add((unit, lines.Value));
@@ -66,7 +66,8 @@ public static class HoverRoutes
         IEnumerable<ImmutableArray<OrderLineSpec>> drawn = mixedLandAndNaval
             ? routes.Select(route => route.Lines)
             : routes.GroupBy(route => route.Unit.Cell).Select(group => group.OrderBy(route => SolidLength(route.Lines)).First().Lines);
-        return new HoverRoute([.. drawn.SelectMany(lines => lines)], null);
+        ImmutableArray<HexCell> armorHexes = [.. routes.Where(route => route.Unit.Type == UnitType.Armor).SelectMany(route => route.Lines.SelectMany(line => line.Hexes).Where(cell => cell != route.Unit.Cell)).Distinct()];
+        return new HoverRoute([.. drawn.SelectMany(lines => lines)], null) { ArmorHexes = armorHexes };
     }
 
     /// <summary>Gives the number of hexes that a route covers in its first turn.</summary>
@@ -87,7 +88,7 @@ public static class HoverRoutes
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="hover">The hovered hex.</param>
-    private static HoverRoute Invalid(HexCell hover) => new([], hover);
+    private static HoverRoute Invalid(HexCell hover, string? refusal) => new([], hover) { Refusal = refusal };
 
     /// <summary>Tries a march for one unit.</summary>
     /// <remarks>
@@ -101,15 +102,15 @@ public static class HoverRoutes
     /// <param name="seat">The seat.</param>
     /// <param name="unit">The unit.</param>
     /// <param name="hover">The hovered hex.</param>
-    private static ImmutableArray<OrderLineSpec>? March(GameMap map, MatchState state, SeatId seat, MatchUnit unit, HexCell hover)
+    private static (ImmutableArray<OrderLineSpec>? Lines, string? Refusal) March(GameMap map, MatchState state, SeatId seat, MatchUnit unit, HexCell hover)
     {
         StateChange change = StandingOrderAssignment.Assign(map, state, Owner.Of(seat), new StandingOrderRequest(unit.Id, StandingOrderType.March) { Target = hover });
         if (change.State is not { } after)
         {
-            return null;
+            return (null, change.Refusal);
         }
 
-        return after.StandingOrders.TryGetValue(unit.Id, out StandingOrder? order) ? OrderLines.March(unit.Cell, order, preview: true) : [];
+        return (after.StandingOrders.TryGetValue(unit.Id, out StandingOrder? order) ? OrderLines.March(unit.Cell, order, preview: true) : [], null);
     }
 
     /// <summary>Tries a ferry for one air unit.</summary>
@@ -124,14 +125,14 @@ public static class HoverRoutes
     /// <param name="seat">The seat.</param>
     /// <param name="unit">The unit.</param>
     /// <param name="hover">The hovered hex.</param>
-    private static ImmutableArray<OrderLineSpec>? Ferry(GameMap map, MatchState state, SeatId seat, MatchUnit unit, HexCell hover)
+    private static (ImmutableArray<OrderLineSpec>? Lines, string? Refusal) Ferry(GameMap map, MatchState state, SeatId seat, MatchUnit unit, HexCell hover)
     {
         string? problem = AirRules.Check(map, state, seat, new FerryOrder(unit.Id, hover));
         if (problem is null)
         {
-            return [new OrderLineSpec(OrderLineStyle.MovementSolid, [unit.Cell, hover], true, true)];
+            return ([new OrderLineSpec(OrderLineStyle.MovementSolid, [unit.Cell, hover], true, true)], null);
         }
 
-        return string.Equals(problem, FerryRoutes.AlreadyBased, StringComparison.Ordinal) ? [] : null;
+        return string.Equals(problem, FerryRoutes.AlreadyBased, StringComparison.Ordinal) ? ([], null) : (null, problem);
     }
 }

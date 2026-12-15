@@ -7,7 +7,7 @@ namespace AgentWars.Core.Production;
 /// <para>Expected outcome: Constant texts, equal to the reference's.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal static class BuildQueueMessages
+public static class BuildQueueMessages
 {
     /// <summary>The refusal for an edit outside the planning phase.</summary>
     /// <remarks>

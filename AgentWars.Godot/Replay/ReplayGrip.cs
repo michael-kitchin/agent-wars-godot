@@ -35,7 +35,7 @@ internal sealed partial class ReplayGrip : Control
         CustomMinimumSize = new Vector2(Side, Side);
         MouseFilter = MouseFilterEnum.Stop;
         MouseDefaultCursorShape = CursorShape.Move;
-        TooltipText = AgentWars.Presentation.Replay.ReplayPanelModel.GripTip;
+        AgentWars.Godot.Chrome.ControlTip.SetTip(this, AgentWars.Presentation.Replay.ReplayPanelModel.GripTip);
         MouseEntered += () =>
         {
             _hover = true;

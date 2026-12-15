@@ -47,4 +47,15 @@ public sealed record VictorySettings(VictoryRule Rule, int? TurnLimit)
             ? new VictorySettings(VictoryRule.LastSideStanding, null)
             : new VictorySettings(rule, requestedLimit is { } limit && TurnLimitOptions.Contains(limit) ? limit : DefaultTurnLimit);
     }
+
+    /// <summary>Tells whether a turn limit is one of the offered limits.</summary>
+    /// <remarks>
+    /// <para>Purpose: A request to change the limit during a match is refused unless the limit is one of 20, 30, 40, 50 or 100.</para>
+    /// <para>When to use: When the host checks a change of the victory rule.</para>
+    /// <para>Expected outcome: True for an offered limit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turns">The turn limit.</param>
+    /// <returns>Whether it is offered.</returns>
+    public static bool IsOffered(int turns) => TurnLimitOptions.Contains(turns);
 }

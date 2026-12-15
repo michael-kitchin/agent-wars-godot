@@ -43,7 +43,7 @@ Map gestures that change orders or the selection are ignored. Pan, zoom and righ
 When a turn knocks this seat out and the match goes on, a dialog titled "You're out" opens after that turn's playback. It says who knocked this seat out ("{OutBy} knocked you out on turn {N}.") or, when no side is credited, why, and then "You placed {ordinal} of {n}."
 
 - **Watch the rest** closes the dialog and observes every side, with the checkbox "Start the next turn when every commander is ready" ticked.
-- **Leave** ends the match and returns to the lobby.
+- **Leave** ends the match and returns to the lobby. So does the game menu's Leave match, after a question while the match runs ([game-menu.md](game-menu.md)). The game menu's New game… opens the lobby's panel over the match without leaving it: the match stays in its mode and goes on, and the panel's Start asks before it replaces the match ([new-game-dialog.md](new-game-dialog.md)).
 
 The map, bar and console take no input while the dialog is open. A seat that is out loses its knowledge of the map, so when no other human still plays the client starts to observe as the dialog opens, and the map behind it shows every side. A match that ends in the same turn shows only the match-over dialog.
 
@@ -51,7 +51,7 @@ The map, bar and console take no input while the dialog is open. A seat that is 
 
 A match with no human seat in play: a match started as Observe only, or after Watch the rest. The top bar says "Observing" and lists every seat. View as offers "All sides, no fog" and then each seat. A knocked-out seat is disabled. The Orders tab holds only a note that there is nothing to order, and selection and orders are off. A click selects the hex only.
 
-The button reads "Ready", as in the reference. It is enabled when every commander still in the match is ready and playback is over. The footer holds the checkbox "Start the next turn when every commander is ready", unticked at first. While it is ticked, the next turn starts by itself, and the camera follows the visible units ([map-surface.md](map-surface.md), Camera).
+The button reads "Ready", as in the reference. It is enabled when every commander still in the match is ready and playback is over. The footer holds the checkbox "Start the next turn when every commander is ready", unticked at first. While it is ticked, the next turn starts by itself, except that it waits while planning is off and a side still in the match has a model, and the camera follows the visible units ([map-surface.md](map-surface.md), Camera).
 
 The host allows observing only when no human seat is still playing. See [../multiplayer-v1.md](../multiplayer-v1.md).
 
@@ -71,9 +71,13 @@ A dialog with the reference's heading and New game. The heading is "You placed {
 
 | From | To | When |
 |---|---|---|
+| Title screen | Lobby | New game |
+| Lobby | Title screen | Back |
 | Lobby | Loading, then Strategic planning or Observe | Start, when the first view arrives |
 | Lobby | Loading, then Replay of a recording | A recording is chosen, when its first turn is read |
 | Loading | Lobby | Cancel, or Back after an error |
+| Any match mode | The same mode, with the new-game panel over it | New game… in the game menu. The close button and Escape close the panel |
+| Any match mode, with the panel open | Loading, then a new match | Start, after the question while the match runs |
 | Strategic planning | Waiting | Ready |
 | Waiting | Strategic planning | Un-ready |
 | Waiting | Resolving | Every commander is ready |
@@ -126,7 +130,8 @@ The client plays one seat. A seat that is not Ready shows as Planning in every o
 - **Waiting and Un-ready** are new, because several humans can be in one match.
 - **Leave** takes the place of the reference's "End game", by the user's decision. The dialogs' other differences are in [notifications-and-feedback.md](notifications-and-feedback.md).
 - **The map behind the match-over dialog** stays this seat's last view, because the host stops serving requests when a match ends. For a seat that went out on the last turn that view is unexplored, where the reference shows every side.
-- **Not built yet.** The title screen and the game menu come with G4.2, the replay of the port's own matches and the charts overlay with G4.3, Battle offer, Battle and Annihilation with G5, and Join with G6.
+- **The title screen** is outside these modes ([title-screen.md](title-screen.md)): the client opens on it, and the lobby's Back returns to it.
+- **Not built yet.** The replay of the port's own matches and the charts overlay with G4.3, Battle offer, Battle and Annihilation with G5, and Join with G6.
 
 ## Open Questions
 
@@ -134,4 +139,4 @@ None.
 
 ## Code Entry Points
 
-`GameClient` and `MatchSession` in `AgentWars.Godot/Play`, `EndDialogLayer`, `KnockedOutDialog` and `MatchOverDialog` in `AgentWars.Godot/Chrome`, `EndDialogs` and `AutoAdvance` in `AgentWars.Presentation/Panels`, `ReadyState` and `ConsoleState` in `AgentWars.Presentation/Panels`.
+`GameClient`, `PlayedMatch`, `MatchStarter` and `MatchSession` in `AgentWars.Godot/Play`, `EndDialogLayer`, `KnockedOutDialog` and `MatchOverDialog` in `AgentWars.Godot/Chrome`, `EndDialogs` and `AutoAdvance` in `AgentWars.Presentation/Panels`, `ReadyState` and `ConsoleState` in `AgentWars.Presentation/Panels`.

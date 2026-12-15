@@ -1,6 +1,10 @@
+using AgentWars.Godot.Terrain;
+using AgentWars.Presentation.Commanders;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Panels;
+using AgentWars.Presentation.Reports;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
@@ -35,8 +39,20 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// <summary>The panel's first line.</summary>
     private readonly Label _subtitle = new();
 
-    /// <summary>The panel's commander line.</summary>
-    private readonly Label _commanders = new();
+    /// <summary>The Commanders tab's content.</summary>
+    private readonly CommandersTab _commandersTab = new() { Name = "CommandersTab" };
+
+    /// <summary>The scroll that holds the Commanders tab.</summary>
+    private readonly ScrollContainer _commandersScroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill, Visible = false, Name = "CommandersScroll" };
+
+    /// <summary>What the commanders are doing, as the last report left it.</summary>
+    private CommandersModel _commandersModel = CommandersModel.Empty;
+
+    /// <summary>How many seats that still play are ready.</summary>
+    private int _readySeats;
+
+    /// <summary>How many seats still play.</summary>
+    private int _activeSeats;
 
     /// <summary>The footer under the content.</summary>
     private readonly VBoxContainer _footer = new();
@@ -53,8 +69,44 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// <summary>The list of queued orders.</summary>
     private readonly OrdersTab _orders = new() { Name = "OrdersTab" };
 
-    /// <summary>The sentence that stands in for the list while observing.</summary>
-    private readonly Label _observeNote = new() { Name = "ObserveNote", Text = "Nothing to order while observing.", Visible = false };
+    /// <summary>The match's reports, shown on the Reports tab.</summary>
+    private readonly ReportsTab _reports = new() { Name = "ReportsTab" };
+
+    /// <summary>The scrolling box of the Reports tab, shown only while that tab is open.</summary>
+    private readonly ScrollContainer _reportsScroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill, Visible = false, Name = "ReportsScroll" };
+
+    /// <summary>The count of unread reports on the Reports tab, hidden at zero.</summary>
+    private readonly Label _reportCount = new() { Name = "ReportsCount", Visible = false };
+
+    /// <summary>The Orders tab's subtitle with the queued count and the turn, kept while another tab shows.</summary>
+    private string _ordersSubtitle = string.Empty;
+
+    /// <summary>Whether the Reports tab showed at the last refresh, so opening and leaving it are raised once.</summary>
+    private bool _reportsOpen;
+
+    /// <summary>The status line above Ready, with the dot, the commanders' state, the model and the cost.</summary>
+    public ConsoleStatusLine StatusLine { get; } = new() { Name = "StatusLine" };
+
+    /// <summary>Raised when the player presses Start or Stop on the Commanders tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The console does not know the host.</para>
+    /// <para>When to use: Subscribed once, by the match's commanders.</para>
+    /// <para>Expected outcome: Raised for each press of an enabled button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? PlanningTogglePressed;
+
+    /// <summary>Raised when the player presses a commander's button on the Commanders tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The console does not know the popover.</para>
+    /// <para>When to use: Subscribed once, by the match's commanders.</para>
+    /// <para>Expected outcome: Raised with the seat and the button to anchor the popover to.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<AgentWars.Core.Seats.SeatId, Control>? CommanderButtonPressed;
+
+    /// <summary>Raised with a group's id when a cell of the tool groups is pressed.</summary>
+    public event Action<string>? ToolToggled;
 
     /// <summary>The checkbox that starts each turn by itself, shown only while observing.</summary>
     /// <remarks>
@@ -71,6 +123,24 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         AutowrapMode = TextServer.AutowrapMode.WordSmart,
         Visible = false,
     };
+
+    /// <summary>Whether the automatic next turn must wait.</summary>
+    /// <remarks>
+    /// <para>Purpose: While planning is off and a side has a model, the turns would run through on standing orders alone, so the tick holds.</para>
+    /// <para>When to use: Set each frame while observing.</para>
+    /// <para>Expected outcome: False at first. While it is true the ticked box presses nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AutoAdvanceHeld { get; set; }
+
+    /// <summary>Raised when the Reports tab is shown.</summary>
+    public event Action? ReportsOpened;
+
+    /// <summary>Raised when the Reports tab stops being shown.</summary>
+    public event Action? ReportsLeft;
+
+    /// <summary>Raised when the player picks whose messages to show.</summary>
+    public event Action<AgentWars.Core.Seats.SeatId?>? ReportFilterChosen;
 
     /// <summary>The Ready button.</summary>
     /// <remarks>
@@ -108,15 +178,16 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _orders.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         scroll.AddChild(_orders);
-        _observeNote.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        _commandersTab.TogglePressed += () => PlanningTogglePressed?.Invoke();
+        _commandersTab.SummaryPressed += (seat, anchor) => CommanderButtonPressed?.Invoke(seat, anchor);
+        _commandersTab.ToolToggled += id => ToolToggled?.Invoke(id);
         _footer.AddThemeConstantOverride("separation", 6);
-        _footer.AddChild(_commanders);
+        _footer.AddChild(StatusLine);
         _footer.AddChild(AutoAdvance);
         _footer.AddChild(ReadyControl);
         var footerBox = new PanelContainer();
         footerBox.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), ContentMarginLeft = 12f, ContentMarginRight = 12f, ContentMarginTop = 10f, ContentMarginBottom = 10f, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthTop = 1 });
         footerBox.AddChild(_footer);
-        _commanders.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 0);
         var headerMargin = new PanelContainer();
@@ -128,9 +199,15 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         body.AddThemeConstantOverride("margin_right", 16);
         body.AddThemeConstantOverride("margin_top", 16);
         var bodyColumn = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        bodyColumn.AddChild(_observeNote);
         scroll.SizeFlagsVertical = SizeFlags.ExpandFill;
         bodyColumn.AddChild(scroll);
+        _reportsScroll.AddChild(_reports);
+        _reports.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _reports.FilterChosen += seat => ReportFilterChosen?.Invoke(seat);
+        bodyColumn.AddChild(_reportsScroll);
+        _commandersScroll.AddChild(_commandersTab);
+        _commandersTab.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        bodyColumn.AddChild(_commandersScroll);
         body.AddChild(bodyColumn);
         content.AddChild(body);
         content.AddChild(footerBox);
@@ -151,6 +228,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         railColumn.AddChild(_railFoot);
         rail.AddChild(railColumn);
         AddChild(rail);
+        ReadyControl.SetTip(ControlTipKind.Ready);
         foreach (ConsoleTab tab in Enum.GetValues<ConsoleTab>())
         {
             var button = new Button
@@ -189,18 +267,29 @@ internal sealed partial class ConsoleFrame : HBoxContainer
                 _state = _state.Click(tab);
                 Refresh();
             };
+            button.SetTip(tab switch
+            {
+                ConsoleTab.Orders => ControlTips.Text(ControlTipKind.OrdersTab),
+                ConsoleTab.Reports => ControlTips.Text(ControlTipKind.ReportsTab),
+                ConsoleTab.Command => ControlTips.Text(ControlTipKind.CommandersTab),
+                _ => ControlTips.Unavailable(tab.ToString()),
+            });
             _rail.AddChild(button);
             _rail.AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider), MouseFilter = MouseFilterEnum.Ignore });
-            if (tab == ConsoleTab.Orders)
+            if (tab is ConsoleTab.Orders or ConsoleTab.Reports)
             {
-                _count.CustomMinimumSize = new Vector2(16f, 16f);
-                _count.HorizontalAlignment = HorizontalAlignment.Center;
-                _count.AddThemeFontSizeOverride("font_size", 10);
-                _count.AddThemeStyleboxOverride("normal", RailBox(ChromeColors.Attack, false, 8));
-                _count.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
-                _count.Position = new Vector2(RailWidth - 22f, 4f);
-                _count.MouseFilter = MouseFilterEnum.Ignore;
-                button.AddChild(_count);
+                Label count = tab == ConsoleTab.Orders ? _count : _reportCount;
+                count.CustomMinimumSize = new Vector2(16f, 16f);
+                count.HorizontalAlignment = HorizontalAlignment.Center;
+                count.AddThemeFontSizeOverride("font_size", 10);
+                count.AddThemeStyleboxOverride("normal", RailBox(ChromeColors.Attack, false, 8));
+                count.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
+                count.OffsetLeft = -22f;
+                count.OffsetRight = -6f;
+                count.OffsetTop = 4f;
+                count.OffsetBottom = 20f;
+                count.MouseFilter = MouseFilterEnum.Ignore;
+                button.AddChild(count);
             }
         }
 
@@ -248,14 +337,86 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     public void Show(bool observing, int queued, int turn, int ready, int active)
     {
         _observing = observing;
-        _title.Text = "Orders";
-        _subtitle.Text = ConsoleState.OrdersSubtitle(queued, turn);
-        _commanders.Text = ConsoleState.CommanderStatus(ready, active, observing);
+        _ordersSubtitle = ConsoleState.OrdersSubtitle(queued, turn);
+        _state = _state.Observing(observing);
+        _readySeats = ready;
+        _activeSeats = active;
+        StatusLine.Show(_commandersModel, ready, active);
         _count.Text = queued.ToString(System.Globalization.CultureInfo.InvariantCulture);
         _count.Visible = queued > 0;
         AutoAdvance.Visible = observing;
-        _observeNote.Visible = observing;
-        _orders.GetParent<Control>().Visible = !observing;
+        Refresh();
+    }
+
+    /// <summary>Draws the reports and the count on the rail.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tab lists the log, and the rail shows how many reports came while the tab was closed, hiding the number at zero.</para>
+    /// <para>When to use: When a report is filed, the filter changes, or the tab is opened or left.</para>
+    /// <para>Expected outcome: The tab and the count follow the log.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="log">The log.</param>
+    /// <param name="sides">Every side with its name.</param>
+    /// <param name="atlas">The flag atlas.</param>
+    public void ShowReports(ReportLog log, System.Collections.Immutable.ImmutableArray<(AgentWars.Core.Seats.SeatId Id, string Name)> sides, FlagAtlas atlas)
+    {
+        _reports.Show(log, sides, atlas);
+        _reportCount.Text = log.Unread.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        _reportCount.Visible = log.Unread > 0;
+    }
+
+    /// <summary>Shows what the commanders are doing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fills the Commanders tab and the footer's status line from the model.</para>
+    /// <para>When to use: After each view and report, and about four times a second for the clock.</para>
+    /// <para>Expected outcome: The tab, the line and the header's subtitle follow the model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">What the commanders are doing.</param>
+    /// <param name="now">The time now.</param>
+    public void ShowCommanders(CommandersModel model, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        _commandersModel = model;
+        _commandersTab.Show(model, now);
+        StatusLine.Show(model, _readySeats, _activeSeats);
+        if (_state.Selected == ConsoleTab.Command && !_state.IsFolded)
+        {
+            _subtitle.Text = model.Subtitle;
+        }
+    }
+
+    /// <summary>Draws the tool groups of the Commanders tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cells show the counts and which groups are on.</para>
+    /// <para>When to use: After a press and after a report.</para>
+    /// <para>Expected outcome: The tab follows the model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The tool groups.</param>
+    public void ShowTools(ToolGroupsModel model) => _commandersTab.ShowTools(model);
+
+    /// <summary>Draws the activity log of the Commanders tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The log follows the match.</para>
+    /// <para>When to use: When a line is added or the sides change.</para>
+    /// <para>Expected outcome: The log shows the lines that its filter allows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="log">The log.</param>
+    /// <param name="sides">The AI sides.</param>
+    public void ShowActivity(ActivityLog log, System.Collections.Immutable.ImmutableArray<(AgentWars.Core.Seats.SeatId Id, string Name)> sides) => _commandersTab.ShowActivity(log, sides);
+
+    /// <summary>Folds the console and keeps its tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pressing Start folds the console, as in the reference, and the tab stays Commanders so the next click on Command opens it again.</para>
+    /// <para>When to use: When the player presses Start.</para>
+    /// <para>Expected outcome: Only the rail and the smaller Ready show.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void FoldKeepingTab()
+    {
+        _state = _state.Folded();
         Refresh();
     }
 
@@ -269,6 +430,19 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     private void Refresh()
     {
         _panel.Visible = !_state.IsFolded;
+        bool reports = !_state.IsFolded && _state.Selected == ConsoleTab.Reports;
+        bool commanders = !_state.IsFolded && _state.Selected == ConsoleTab.Command;
+        _title.Text = reports ? "Reports" : commanders ? "Command" : "Orders";
+        _subtitle.Text = reports ? "this match" : commanders ? _commandersModel.Subtitle : _ordersSubtitle;
+        _orders.GetParent<Control>().Visible = !reports && !commanders && !_observing;
+        _reportsScroll.Visible = reports;
+        _commandersScroll.Visible = commanders;
+        if (reports != _reportsOpen)
+        {
+            _reportsOpen = reports;
+            (reports ? ReportsOpened : ReportsLeft)?.Invoke();
+        }
+
         ReadyControl.SetFolded(_state.IsFolded);
         Node? holder = ReadyControl.GetParent();
         Node target = _state.IsFolded ? _railFoot : _footer;
@@ -282,7 +456,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         {
             if (child is Button button && Enum.TryParse(button.Name.ToString(), out ConsoleTab tab))
             {
-                button.Disabled = !ConsoleState.IsEnabled(tab);
+                button.Disabled = !ConsoleState.IsEnabled(tab, _observing);
                 button.ButtonPressed = !_state.IsFolded && _state.Selected == tab;
                 button.ToggleMode = true;
                 button.Modulate = button.Disabled ? new Color(1f, 1f, 1f, 0.6f) : Colors.White;

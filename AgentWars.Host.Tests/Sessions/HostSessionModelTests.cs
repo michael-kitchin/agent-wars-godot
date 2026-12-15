@@ -249,11 +249,11 @@ public sealed class HostSessionModelTests(MapFixture maps) : IClassFixture<MapFi
         AssertNoCommanderText(client.Received);
     }
 
-    /// <summary>Fails when a message holds a commander's strategy, its memory or the key.</summary>
+    /// <summary>Fails when a message holds a commander's strategy, its memory or the key, except that the commanders' words may hold the strategy.</summary>
     /// <remarks>
     /// <para>Purpose: Seats and observers are held to the same rule.</para>
     /// <para>When to use: By the tests of this class, with everything that a client received.</para>
-    /// <para>Expected outcome: No message holds any of the three texts.</para>
+    /// <para>Expected outcome: No message holds any of the three texts. Only a <see cref="CommanderWordsUpdate"/> may hold the strategy, because every human client reads it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="messages">The messages.</param>
@@ -262,7 +262,11 @@ public sealed class HostSessionModelTests(MapFixture maps) : IClassFixture<MapFi
         foreach (HostMessage message in messages)
         {
             string text = Encoding.UTF8.GetString(MessageCodec.Encode(message));
-            Assert.DoesNotContain("A secret strategy.", text, StringComparison.Ordinal);
+            if (message is not CommanderWordsUpdate)
+            {
+                Assert.DoesNotContain("A secret strategy.", text, StringComparison.Ordinal);
+            }
+
             Assert.DoesNotContain("test-key-not-real", text, StringComparison.Ordinal);
             Assert.DoesNotContain("LastConsultationTurn", text, StringComparison.OrdinalIgnoreCase);
         }

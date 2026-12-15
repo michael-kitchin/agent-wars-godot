@@ -182,9 +182,9 @@ public sealed class ReadyStateTests
 
     /// <summary>The console folds, unfolds and ignores disabled tabs.</summary>
     /// <remarks>
-    /// <para>Purpose: Only Orders works, and it is off while observing.</para>
+    /// <para>Purpose: Orders, Reports and Command work, and Orders is off while observing.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The fold toggles on the selected tab, and the footer words match the document.</para>
+    /// <para>Expected outcome: The fold toggles on the selected tab, and the header words match the document.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -195,13 +195,13 @@ public sealed class ReadyStateTests
         state = state.Click(ConsoleTab.Orders);
         Assert.False(state.IsFolded);
         Assert.True(state.Click(ConsoleTab.Orders).IsFolded);
-        Assert.Same(state, state.Click(ConsoleTab.Reports));
+        Assert.Same(state, state.Click(ConsoleTab.Build));
         Assert.False(ConsoleState.Start.Click(ConsoleTab.Orders).IsFolded);
         Assert.True(ConsoleState.IsEnabled(ConsoleTab.Orders));
-        Assert.False(ConsoleState.IsEnabled(ConsoleTab.Reports));
+        Assert.True(ConsoleState.IsEnabled(ConsoleTab.Reports));
+        Assert.True(ConsoleState.IsEnabled(ConsoleTab.Command));
+        Assert.False(ConsoleState.IsEnabled(ConsoleTab.Build));
+        Assert.False(ConsoleState.IsEnabled(ConsoleTab.Forces));
         Assert.Equal("3 queued for turn 7", ConsoleState.OrdersSubtitle(3, 7));
-        Assert.Equal("Commanders ready", ConsoleState.CommanderStatus(2, 2, false));
-        Assert.Equal("Commanders planning · 1 of 2 ready", ConsoleState.CommanderStatus(1, 2, false));
-        Assert.Equal("Planning · 2 of 2 ready", ConsoleState.CommanderStatus(2, 2, true));
     }
 }

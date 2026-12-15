@@ -1,0 +1,65 @@
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Panels;
+
+namespace AgentWars.Presentation.Tests.Panels;
+
+/// <summary>Checks the words of the title screen and the launch form that asks for the new-game screen.</summary>
+/// <remarks>
+/// <para>Purpose: The title screen has the reference mockup words and an honest version line.</para>
+/// <para>When to use: Runs with the presentation tests.</para>
+/// <para>Expected outcome: The buttons, the footer and the launch options read as the plan says.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public sealed class TitleModelTests
+{
+
+
+    /// <summary>The title has the tagline, the name and four buttons.</summary>
+    /// <remarks>
+    /// <para>Purpose: Continue, Load, Host and Join are hidden.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: New game, Watch a recording, Settings and Quit with their captions.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheTitleHasFourButtonsAndTheMockupWords()
+    {
+        Assert.Equal("GRAND STRATEGY WITH LLM COMMANDERS", TitleModel.Tagline);
+        Assert.Equal("Agent Wars", TitleModel.Name);
+        Assert.Equal(["New game", "Watch a recording", "Settings", "Quit"], TitleModel.Entries.Select(entry => entry.Label));
+        Assert.Equal(["Solo, against AI commanders", "Electron recordings"], TitleModel.Entries.Take(2).Select(entry => entry.Caption));
+    }
+
+    /// <summary>The footer drops the part after a plus sign and says Development build when there is no version.</summary>
+    /// <remarks>
+    /// <para>Purpose: The version is the assembly informational version.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: A real version is shown, and an empty one or the default is a development build.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheFooterDropsTheBuildSuffixAndNeverInventsAVersion()
+    {
+        Assert.Equal("Version 0.3.1 · Godot .NET", TitleModel.Footer("0.3.1+abc123"));
+        Assert.Equal("Development build · Godot .NET", TitleModel.Footer(null));
+        Assert.Equal("Development build · Godot .NET", TitleModel.Footer("1.0.0+abc123"));
+        Assert.Equal("Development build · Godot .NET", TitleModel.Footer(" "));
+    }
+
+    /// <summary>The new-game screen is asked for only by a screenshot with sides or observe and no map option.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tools use that form, and every other start opens on the title.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The flag is set for those forms and not for the others.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyScreenshotWithSidesOrObserveAsksForTheNewGameScreen()
+    {
+        Assert.True(MapLaunchOptions.Parse(["screenshot=a.png", "sides=3"]).NewGameScreenRequested);
+        Assert.True(MapLaunchOptions.Parse(["screenshot=a.png", "observe=on"]).NewGameScreenRequested);
+        Assert.False(MapLaunchOptions.Parse(["screenshot=a.png"]).NewGameScreenRequested);
+        Assert.False(MapLaunchOptions.Parse(["sides=3"]).NewGameScreenRequested);
+        Assert.False(MapLaunchOptions.Parse(["screenshot=a.png", "sides=3", "map=global"]).NewGameScreenRequested);
+    }
+}

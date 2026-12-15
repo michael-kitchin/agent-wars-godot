@@ -207,11 +207,33 @@ public static class HireOrders
     /// <param name="fee">The fee of the whole order.</param>
     /// <param name="cost">The production cost of the whole order.</param>
     /// <param name="capacityLeft">The capacity left in the hex for this seat.</param>
-    internal static string? Shortage(int balance, int fee, int cost, int capacityLeft)
+    public static string? Shortage(int balance, int fee, int cost, int capacityLeft)
     {
         bool credits = fee > 0 && fee > balance;
         bool production = cost > 0 && cost > capacityLeft;
         return credits && production ? HireMessages.ShortBoth : credits ? HireMessages.ShortCredits : production ? HireMessages.ShortProduction : null;
+    }
+
+    /// <summary>Tells why no unit can be raised although the hex could raise one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>oneUnitRaiseShortage</c>: whether credits or capacity ran out.</para>
+    /// <para>When to use: By the commander tools and by the hire panel.</para>
+    /// <para>Expected outcome: The note, or null when some option fits or there are none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="options">The raise options.</param>
+    /// <param name="capacityLeft">The capacity not yet ordered.</param>
+    /// <param name="balance">The seat's credits.</param>
+    public static string? OneUnitShortage(ImmutableArray<RaiseOption> options, int capacityLeft, int balance)
+    {
+        if (options.IsEmpty || options.Any(option => Shortage(balance, option.Fee, option.UnitCost, capacityLeft) is null))
+        {
+            return null;
+        }
+
+        bool capacityFits = options.Any(option => option.UnitCost <= capacityLeft);
+        bool creditsFit = options.Any(option => !(option.Fee > 0 && option.Fee > balance));
+        return capacityFits && !creditsFit ? HireMessages.AllocatedCredits : !capacityFits && creditsFit ? HireMessages.AllocatedCapacity : HireMessages.AllocatedBoth;
     }
 
     /// <summary>Builds a refusal.</summary>

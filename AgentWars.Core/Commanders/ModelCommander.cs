@@ -20,8 +20,15 @@ namespace AgentWars.Core.Commanders;
 /// <param name="model">The seat's key, model and choices.</param>
 /// <param name="settings">Which tool groups are on.</param>
 /// <param name="time">The clock of the consultation's budget.</param>
-public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSettings settings, TimeProvider? time = null) : IModelCommander
+/// <param name="watcher">Sees the costs, tool uses and lines of the consultations and talks, or null.</param>
+public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSettings settings, TimeProvider? time = null, IConsultWatcher? watcher = null) : IModelCommander
 {
+    /// <summary>The settings behind <see cref="Settings"/>, which <see cref="Use"/> can replace from another thread between consultations.</summary>
+    private volatile ConsultSettings _settings = settings;
+
+    /// <summary>The calls that talks go through, wrapped so the watcher sees their costs and lines when there is one.</summary>
+    private readonly IModelCalls _talkCalls = watcher is null ? calls : new WatchedModelCalls(calls, watcher);
+
     /// <summary>The tool groups this commander's consultations use.</summary>
     /// <remarks>
     /// <para>Purpose: The host needs them to prepare a workspace the same way the consultation reads it.</para>
@@ -29,7 +36,30 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
     /// <para>Expected outcome: The settings given at construction.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ConsultSettings Settings => settings;
+    public ConsultSettings Settings => _settings;
+
+    /// <summary>Replaces the settings from the next consultation on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The player changes the tool groups during a match, and a consultation that is running keeps the settings it started with.</para>
+    /// <para>When to use: When the host applies a change of tool groups.</para>
+    /// <para>Expected outcome: The next consultation and the next talk read the new settings.</para>
+    /// <para>Exceptions: An argument null exception when the settings are null.</para>
+    /// </remarks>
+    /// <param name="next">The new settings.</param>
+    public void Use(ConsultSettings next)
+    {
+        ArgumentNullException.ThrowIfNull(next);
+        _settings = next;
+    }
+
+    /// <summary>The identifier of the model that leads the seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host tell the client which model plays a seat, without the key.</para>
+    /// <para>When to use: When the host reports a commander's status.</para>
+    /// <para>Expected outcome: The OpenRouter model identifier, such as <c>openai/gpt-4o</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string ModelId => model.ModelId;
 
     /// <summary>Plans one turn.</summary>
     /// <remarks>
@@ -44,7 +74,7 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
     {
         ArgumentNullException.ThrowIfNull(request);
         GameLog.Debug("Planning for {0}", request.Workspace.Seat);
-        ConsultResult result = await new Consultation(calls, time).RunAsync(request.Workspace, model, settings, cancellationToken).ConfigureAwait(false);
+        ConsultResult result = await new Consultation(calls, time, null, watcher).RunAsync(request.Workspace, model, _settings, cancellationToken).ConfigureAwait(false);
         if (result.Kind == ConsultOutcomeKind.Cancelled)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -57,7 +87,7 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
             _ => null,
         };
         request.Workspace.Close();
-        return new ModelPlan(orders, SeatPlanning.Take(request.Workspace));
+        return new ModelPlan(orders, SeatPlanning.Take(request.Workspace)) { Outcome = result.Kind };
     }
 
     /// <summary>Lets the commander talk to the other sides.</summary>
@@ -75,7 +105,7 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
-        if (!settings.Messages)
+        if (!_settings.Messages)
         {
             return TalkResult.Silent(TalkSilence.Abstained);
         }
@@ -93,6 +123,29 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
             return TalkResult.Silent(TalkSilence.Failed);
         }
 
-        return await TalkRequest.RunAsync(prompt, model, calls, time ?? TimeProvider.System, cancellationToken).ConfigureAwait(false);
+        TalkResult result = await TalkRequest.RunAsync(prompt, model, _talkCalls, time ?? TimeProvider.System, cancellationToken).ConfigureAwait(false);
+        if (watcher is not null && SilenceLine(result) is { } line)
+        {
+            watcher.LineWritten(line, true);
+        }
+
+        return result;
     }
+
+    /// <summary>Finds the activity line for a talk that ended without a say.</summary>
+    /// <remarks>
+    /// <para>Purpose: A paid call that came to nothing should show in the activity log, with a fixed sentence and no text of the reply.</para>
+    /// <para>When to use: After a talk, when a watcher listens.</para>
+    /// <para>Expected outcome: A sentence for a talk that failed, ran out of time, could not be read or was cancelled, and null for the others.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="result">The talk's result.</param>
+    private static string? SilenceLine(TalkResult result) => result.Silence switch
+    {
+        TalkSilence.Failed => "Talk failed; no messages this turn.",
+        TalkSilence.TimedOut => "Talk timed out; no messages this turn.",
+        TalkSilence.Unparsed => "Talk reply could not be read; no messages this turn.",
+        TalkSilence.Cancelled => "Talk was stopped; no messages this turn.",
+        _ => null,
+    };
 }

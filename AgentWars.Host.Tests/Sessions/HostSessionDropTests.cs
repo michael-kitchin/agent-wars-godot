@@ -176,7 +176,9 @@ public sealed class HostSessionDropTests(MapFixture maps) : IClassFixture<MapFix
         await slow.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await quick.SendAsync(new ReadyRequest(1, OrderSet.Empty));
         await quick.WaitForAsync<MatchEnded>(_ => true);
-        await harness.WaitUntilAsync(() => clock.WaitingTimers == 2);
+        // The slow client waits on its long send limit. The quick one may still be finishing its sends, so wait until its short
+        // close limit has started: a clock moved before then would never reach it.
+        await harness.WaitUntilAsync(() => clock.WaitingTimers == 2 && clock.TimersDueWithin(ClientConnection.CloseLimit) == 1);
 
         clock.Advance(ClientConnection.CloseLimit);
         await quick.Closed;

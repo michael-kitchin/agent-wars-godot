@@ -10,6 +10,7 @@ using AgentWars.Core.Movement;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Randomness;
+using AgentWars.Core.Relations;
 using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -17,6 +18,7 @@ using AgentWars.Core.Talk;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
+using AgentWars.Host.Runner;
 
 namespace AgentWars.Host.Sessions;
 
@@ -29,17 +31,14 @@ namespace AgentWars.Host.Sessions;
 /// </remarks>
 internal sealed class HostedMatch
 {
-    /// <summary>The settings every hosted match has.</summary>
+    /// <summary>The settings a hosted match has when no opening names others.</summary>
     /// <remarks>
-    /// <para>Purpose: The session takes no settings, so every match is Default size, has fog of war and ends when one side is left or the host's turn limit passes.</para>
+    /// <para>Purpose: A start that chooses no settings gets these, so every such match is Default size, has fog of war and ends when one side is left or the host's turn limit passes.</para>
     /// <para>When to use: When the opening state is built.</para>
     /// <para>Expected outcome: Medium size (the reference's Default, which doubles the Small caps), last side standing, fog on, and every bonus low from January.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly MatchSettings Settings = new(GameSize.Medium, new VictorySettings(VictoryRule.LastSideStanding, null), true)
-    {
-        Bonuses = MatchBonuses.Default,
-    };
+    private static readonly MatchSettings Settings = MatchOpening.DefaultSettings;
 
     /// <summary>The match's map.</summary>
     /// <remarks>
@@ -101,8 +100,25 @@ internal sealed class HostedMatch
     /// <param name="seed">The seed of the match.</param>
     /// <param name="random">The random sources of the match.</param>
     internal HostedMatch(GameMap map, ImmutableArray<SeatRequest> requests, uint seed, IRandomSources random)
-        : this(map, OpeningState(map, requests, seed, random), random)
+        : this(map, OpeningState(map, new MatchOpening(requests, Settings, seed), random), random)
     {
+    }
+
+    /// <summary>Opens a match from a checked opening.</summary>
+    /// <remarks>
+    /// <para>Purpose: The seats, settings and seed arrive as one value, and the settings are checked before anything is created.</para>
+    /// <para>When to use: By the local match, and by tests that choose settings.</para>
+    /// <para>Expected outcome: A match whose state and views carry those settings. With the default settings the opening is the one the other constructors make.</para>
+    /// <para>Exceptions: <see cref="ArgumentException"/> for a setting that is not offered, naming the option and not its value.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="opening">The seats, settings and seed.</param>
+    /// <param name="random">The random sources.</param>
+    /// <returns>The match.</returns>
+    internal static HostedMatch Create(GameMap map, MatchOpening opening, IRandomSources random)
+    {
+        ArgumentNullException.ThrowIfNull(opening);
+        return new HostedMatch(map, OpeningState(map, opening.Checked(), random), random);
     }
 
     /// <summary>Continues a match from a state that is already set up.</summary>
@@ -154,11 +170,24 @@ internal sealed class HostedMatch
     /// <param name="requests">What each seat asks for.</param>
     /// <param name="seed">The seed of the match.</param>
     /// <param name="random">The random sources of the match.</param>
-    private static MatchState OpeningState(GameMap map, ImmutableArray<SeatRequest> requests, uint seed, IRandomSources random)
+    private static MatchState OpeningState(GameMap map, ImmutableArray<SeatRequest> requests, uint seed, IRandomSources random) =>
+        OpeningState(map, new MatchOpening(requests, Settings, seed), random);
+
+    /// <summary>Makes the opening state of a match from an opening.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one place that builds the request, whatever the settings.</para>
+    /// <para>When to use: By the constructors and by <see cref="Create"/>.</para>
+    /// <para>Expected outcome: The opening state, with the random numbers drawn in the reference's order.</para>
+    /// <para>Exceptions: Whatever <see cref="MatchSetup.Create"/> raises for a request it refuses.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="opening">The seats, settings and seed.</param>
+    /// <param name="random">The random sources of the match.</param>
+    private static MatchState OpeningState(GameMap map, MatchOpening opening, IRandomSources random)
     {
         ArgumentNullException.ThrowIfNull(map);
-        GameLog.Debug("Opening a match on {0} with {1} seats", map.Profile.Id, requests.Length);
-        return MatchSetup.Create(map, new NewMatchRequest(Settings, requests, seed), random);
+        GameLog.Debug("Opening a match on {0} with {1} seats", map.Profile.Id, opening.Seats.Length);
+        return MatchSetup.Create(map, new NewMatchRequest(opening.Settings, opening.Seats, opening.Seed), random);
     }
 
     /// <summary>The orders of this turn's consultations.</summary>
@@ -169,6 +198,15 @@ internal sealed class HostedMatch
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly Dictionary<SeatId, OrderSet?> _modelPlans = [];
+
+    /// <summary>The births of the units that the last turn removed, and the records that go beside a view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Human clients and observers read the Bonuses tooltip of every unit they see.</para>
+    /// <para>When to use: Never for an AI side.</para>
+    /// <para>Expected outcome: Updated after each resolution.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal BirthLedger Births { get; } = new();
 
     /// <summary>The seats that a model leads.</summary>
     /// <remarks>
@@ -206,6 +244,34 @@ internal sealed class HostedMatch
     /// </remarks>
     /// <param name="seats">The led seats.</param>
     public void SetLedSeats(IEnumerable<SeatId> seats) => _ledSeats = [.. seats];
+
+    /// <summary>Changes who leads one seat, and drops its plan of this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat's lead and its plan change together, because the turn gathers a led seat's orders from its model plan and a built-in seat's from its commitment.</para>
+    /// <para>When to use: On the loop, only while the seat has no commitment: withdraw it first.</para>
+    /// <para>Expected outcome: The seat is led or not, and no plan of this turn is kept for it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="led">Whether a model leads it from now on.</param>
+    internal void SetLead(SeatId seat, bool led)
+    {
+        _ledSeats = led ? _ledSeats.Add(seat) : _ledSeats.Remove(seat);
+        _modelPlans.Remove(seat);
+    }
+
+    /// <summary>Changes the doctrine or the nickname of an AI seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Both live in the match state, and the next consultation reads them.</para>
+    /// <para>When to use: On the loop, for an active AI seat.</para>
+    /// <para>Expected outcome: The seat has the doctrine when one is given, and the nickname cleaned as at the start of a match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="doctrine">The doctrine, or null to keep it.</param>
+    /// <param name="nickname">The nickname as typed, or null for none.</param>
+    internal void Describe(SeatId seat, SeatDoctrine? doctrine, string? nickname) =>
+        State = State.WithSeat(seat, current => current with { Doctrine = doctrine ?? current.Doctrine, Nickname = Nicknames.ForAiSeat(nickname, current.Home.DisplayName) });
 
     /// <summary>Decides by policy whether a led seat is consulted, and stores what the decision changed.</summary>
     /// <remarks>
@@ -262,15 +328,15 @@ internal sealed class HostedMatch
         return result.Refusal;
     }
 
-    /// <summary>Changes the options for messages and agreements.</summary>
+    /// <summary>Changes the match's options.</summary>
     /// <remarks>
-    /// <para>Purpose: Applies the host's new choice to the live match, closing the agreements that a lowered allowance no longer permits. Results that are stored later follow the options in force then.</para>
-    /// <para>When to use: On a change request that passed the session's checks.</para>
-    /// <para>Expected outcome: The settings and the agreements follow the choice.</para>
-    /// <para>Exceptions: An argument null exception when the choice is missing.</para>
+    /// <para>Purpose: Applies a change that the host seat made to the live match: the options for messages and agreements, or the rules. Results that are stored later follow the options in force then.</para>
+    /// <para>When to use: On a change request that passed the session's checks, on the loop's thread.</para>
+    /// <para>Expected outcome: The state is what the change makes of it.</para>
+    /// <para>Exceptions: An argument null exception when the change is missing.</para>
     /// </remarks>
-    /// <param name="choice">The new options.</param>
-    internal void ChangeOptions(DiplomacyChoice choice) => State = DiplomacyOptionChange.Apply(State, choice);
+    /// <param name="change">The change.</param>
+    internal void ChangeOptions(Func<MatchState, MatchState> change) => State = (change ?? throw new ArgumentNullException(nameof(change)))(State);
 
     /// <summary>Takes back a human seat's draft.</summary>
     /// <remarks>
@@ -306,7 +372,20 @@ internal sealed class HostedMatch
     /// <para>Expected outcome: An immutable value, replaced by each edit and each resolution.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public MatchState State { get; private set; }
+    public MatchState State
+    {
+        get => _state!;
+        private set => _state = _state is null ? value : value with { Relations = RelationsRecorder.Changed(value.Relations, _state, value) };
+    }
+
+    /// <summary>The state behind <see cref="State"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the setter compare the new state with the one it replaces, so every change of an agreement reaches the history.</para>
+    /// <para>When to use: Only through <see cref="State"/>.</para>
+    /// <para>Expected outcome: Null until the match is opened.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private MatchState? _state;
 
     /// <summary>The result of the turn that resolved last.</summary>
     /// <remarks>
@@ -486,38 +565,16 @@ internal sealed class HostedMatch
         MatchState gathered = State;
         foreach (SeatId seat in State.Seats.Where(candidate => candidate.IsActive && _ledSeats.Contains(candidate.Id)).Select(candidate => candidate.Id))
         {
-            (gathered, complete[seat]) = GatherOrders(gathered, seat);
+            (gathered, complete[seat]) = OrderGathering.Gather(_map, gathered, seat, _modelPlans.GetValueOrDefault(seat));
         }
 
         TurnResult result = StrategicTurn.Resolve(gathered, _map, complete, _random, _ledSeats);
         LastResult = result;
-        State = HumanDrafts.Prune(result.State);
+        Births.Note(gathered, result.State);
+        MatchState resolved = HumanDrafts.Prune(result.State);
+        State = resolved with { Relations = RelationsRecorder.Resolved(resolved.Relations, State, resolved, result.FullPlayback) };
         LastFacts = result.Facts;
         _modelPlans.Clear();
-    }
-
-    /// <summary>Gathers the orders of one model-led seat.</summary>
-    /// <remarks>
-    /// <para>Purpose: A seat whose orders cannot be gathered must not stop the turn of the others, as in the reference.</para>
-    /// <para>When to use: By <see cref="Resolve"/>, once for each led seat in seat order.</para>
-    /// <para>Expected outcome: The state after gathering and the seat's complete orders. After an error, the state as it was and no orders.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="state">The state so far.</param>
-    /// <param name="seat">The seat.</param>
-    private (MatchState State, OrderSet Orders) GatherOrders(MatchState state, SeatId seat)
-    {
-        try
-        {
-            return TurnOrders.Gather(_map, state, seat, _modelPlans.GetValueOrDefault(seat));
-        }
-#pragma warning disable CA1031 // One seat's fault must not stop the match for the others, whatever went wrong.
-        catch (Exception exception)
-#pragma warning restore CA1031
-        {
-            GameLog.Error(exception, "The orders of {0} on turn {1} could not be gathered", seat, state.TurnNumber);
-            return (state, OrderSet.Empty);
-        }
     }
 
     /// <summary>Ends the match at the host's turn limit.</summary>

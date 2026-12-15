@@ -69,7 +69,8 @@ public sealed class CommanderPool(ICommander commander, TimeSpan deadline)
     /// <param name="request">The workspace and the decision.</param>
     /// <param name="deadline">How long the commander may take.</param>
     /// <param name="cancellationToken">Cancels the consultation.</param>
-    public static async Task<ModelPlan> ConsultModelAsync(IModelCommander commander, ConsultRequest request, TimeSpan deadline, CancellationToken cancellationToken)
+    /// <param name="time">The clock of the deadline, or null for the system clock.</param>
+    public static async Task<ModelPlan> ConsultModelAsync(IModelCommander commander, ConsultRequest request, TimeSpan deadline, CancellationToken cancellationToken, TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(commander);
         ArgumentNullException.ThrowIfNull(request);
@@ -79,13 +80,13 @@ public sealed class CommanderPool(ICommander commander, TimeSpan deadline)
         {
             CancellationToken token = limit.Token;
             Task<ModelPlan> planning = Task.Run(() => commander.PlanAsync(request, token), token);
-            return await planning.WaitAsync(deadline, cancellationToken).ConfigureAwait(false);
+            return await planning.WaitAsync(deadline, time ?? TimeProvider.System, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             GameLog.Error(exception, "The model-led consultation for {0} gave no plan", request.Workspace.Seat);
             request.Workspace.Close();
-            return new ModelPlan(null, SeatPlanning.Take(request.Workspace));
+            return new ModelPlan(null, SeatPlanning.Take(request.Workspace)) { Outcome = exception is TimeoutException ? ConsultOutcomeKind.WallClock : ConsultOutcomeKind.Failed };
         }
         finally
         {

@@ -13,7 +13,17 @@ namespace AgentWars.Core.Maps;
 /// <param name="DisplayName">The name to show.</param>
 /// <param name="MaxSides">The most seats a match on the map may have.</param>
 /// <param name="Homes">The homes that a seat may ask for.</param>
-public sealed record MapSummary(string Id, string DisplayName, int MaxSides, ImmutableArray<HomeSummary> Homes);
+public sealed record MapSummary(string Id, string DisplayName, int MaxSides, ImmutableArray<HomeSummary> Homes)
+{
+    /// <summary>The map's economy rules, or null when they were not read.</summary>
+    /// <remarks>
+    /// <para>Purpose: The new-game screen's Forces section shows each unit type's price and the Advanced threshold of the map that is chosen.</para>
+    /// <para>When to use: Read by the screen. <see cref="GameMapLoader.ReadSummary"/> fills it.</para>
+    /// <para>Expected outcome: The same rules the loaded map has.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MapRules? Rules { get; init; }
+}
 
 /// <summary>One home that a seat may ask for.</summary>
 /// <remarks>

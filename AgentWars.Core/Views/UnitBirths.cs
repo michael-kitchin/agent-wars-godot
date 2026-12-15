@@ -1,0 +1,97 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Bonuses;
+using AgentWars.Core.CommanderTools;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Mercenaries;
+using AgentWars.Core.Production;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Units;
+
+namespace AgentWars.Core.Views;
+
+/// <summary>Works out the birth records that go beside a view.</summary>
+/// <remarks>
+/// <para>Purpose: A human client reads the birthplace, formation date and hired state of every unit it sees, and of every casualty that its last turn report names.</para>
+/// <para>When to use: When a view is sent to a human client or an observer. Never for an AI side.</para>
+/// <para>Expected outcome: One record for each unit in the view and for each casualty whose birth the host kept. A unit that is not in the view has none.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+public static class UnitBirths
+{
+    /// <summary>Lists the records for a view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The facts of the Bonuses tooltip, for own and other units and for casualties.</para>
+    /// <para>When to use: Beside each view that goes to a human client or an observer.</para>
+    /// <para>Expected outcome: Records in unit order. A casualty that is not in <paramref name="gone"/> has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="view">The view that the records go with.</param>
+    /// <param name="gone">The units that the last turn removed, by their number.</param>
+    /// <param name="viewer">The seat the view is for, or null for an observer of every side.</param>
+    public static ImmutableArray<UnitBirth> Of(GameMap map, MatchState state, MatchView view, IReadOnlyDictionary<UnitId, MatchUnit> gone, SeatId? viewer)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(gone);
+        Dictionary<UnitId, MatchUnit> known = state.Units.ToDictionary(unit => unit.Id);
+        HashSet<UnitId> wanted = [.. view.Own.Units.Select(unit => unit.Id), .. view.OtherUnits.Select(unit => unit.Id)];
+        if (view.Own.LastTurn is { } report)
+        {
+            wanted.UnionWith(report.Combat.OwnLosses.Concat(report.Combat.EnemyLosses).Select(loss => loss.Unit));
+        }
+
+        return
+        [
+            .. wanted.Order()
+                .Select(id => known.GetValueOrDefault(id) ?? gone.GetValueOrDefault(id))
+                .OfType<MatchUnit>()
+                .Select(unit => Of(map, state, unit, viewer, known.ContainsKey(unit.Id))),
+        ];
+    }
+
+    /// <summary>Builds the birth record of one unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Joins where the unit was formed with its formation turn, its mercenary mark, whether it is for hire and whether its place has advanced tech.</para>
+    /// <para>When to use: By the public builder, once for each unit the view names.</para>
+    /// <para>Expected outcome: A record for the unit that the viewer may see.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map of the match.</param>
+    /// <param name="state">The match state.</param>
+    /// <param name="unit">The unit, alive or lost.</param>
+    /// <param name="viewer">The seat that looks, or none for an observer.</param>
+    /// <param name="alive">Whether the unit is still in the match.</param>
+    private static UnitBirth Of(GameMap map, MatchState state, MatchUnit unit, SeatId? viewer, bool alive)
+    {
+        UnitOrigin origin = unit.Origin;
+        return new UnitBirth(unit.Id, origin.StrategicCell, origin.Terrain, UnitBonusFields.BirthPlace(origin), unit.FormedTurn)
+        {
+            OriginCode = origin.SubdivisionCode ?? origin.CountryCode,
+            IsMercenary = unit.IsMercenary && MercenaryPrices.IsHireable(unit.Type),
+            ForHire = alive && OfferedForRehire(state, unit, viewer),
+            Advanced = TechRules.IsAdvanced(map, origin.StrategicCell),
+        };
+    }
+
+    /// <summary>Tells whether a neutral mercenary is up for hire to the viewer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Applies the reference's rule that an idle neutral mercenary with nothing aboard, and not sitting in a fortified hex held by someone else, can be hired.</para>
+    /// <para>When to use: By the birth builder for a unit that is still alive.</para>
+    /// <para>Expected outcome: True when the viewer could hire the unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match state.</param>
+    /// <param name="unit">The unit to test.</param>
+    /// <param name="viewer">The seat that looks, or none for an observer.</param>
+    private static bool OfferedForRehire(MatchState state, MatchUnit unit, SeatId? viewer) =>
+        unit.Owner == Owner.Neutral
+        && MercenaryPrices.IsHireable(unit.Type)
+        && unit.Carrier is null
+        && !state.Units.Any(other => other.Carrier == unit.Id)
+        && !(Fortifications.FortifiedCount(state, unit.Cell) > 0 && state.Control.GetValueOrDefault(unit.Cell) != (viewer is { } own ? Owner.Of(own) : null));
+}

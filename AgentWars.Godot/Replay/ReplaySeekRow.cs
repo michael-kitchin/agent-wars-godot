@@ -55,8 +55,8 @@ internal sealed partial class ReplaySeekRow : PanelContainer
         row.AddChild(_field);
         row.AddChild(_slider);
         AddChild(row);
-        _field.TooltipText = ReplayPanelModel.TurnFieldTip;
-        _slider.TooltipText = ReplayPanelModel.SliderTip;
+        _field.SetTip(ReplayPanelModel.TurnFieldTip);
+        _slider.SetTip(ReplayPanelModel.SliderTip);
         _field.TextChanged += OnTyped;
         _field.TextSubmitted += _ => Commit();
         _field.FocusExited += Commit;

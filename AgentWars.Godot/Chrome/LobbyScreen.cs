@@ -5,7 +5,9 @@ using AgentWars.Godot.Replay;
 using AgentWars.Presentation.Lobby;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Style;
+using AgentWars.Presentation.Tooltips;
 using Godot;
+using static AgentWars.Godot.Chrome.LobbyParts;
 
 namespace AgentWars.Godot.Chrome;
 
@@ -24,11 +26,20 @@ internal sealed partial class LobbyScreen : Control
     /// <summary>The box that holds the screen's controls.</summary>
     private readonly VBoxContainer _content = new();
 
-    /// <summary>The width of the panel, as the reference's 432 px.</summary>
-    private const float PanelWidth = 432f;
-
     /// <summary>The panel.</summary>
-    private PanelContainer _panel = null!;
+    private LobbyFrame _panel = null!;
+
+    /// <summary>The ground behind the panel: dark until the preview's map is drawn, and clear over it or over a match.</summary>
+    private ColorRect _backdrop = null!;
+
+    /// <summary>The name of the map that the preview is still loading, shown on the dark ground.</summary>
+    private readonly Label _previewName = new() { Visible = false, HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+
+    /// <summary>Whether the preview's map is drawn, which clears the ground.</summary>
+    private bool _previewDrawn;
+
+    /// <summary>The screen's own top bar, hidden over a match.</summary>
+    private PanelContainer _bar = null!;
 
     /// <summary>Whether the panel is folded to its header, which then holds Start in place of the sentence.</summary>
     private bool _collapsed;
@@ -41,6 +52,18 @@ internal sealed partial class LobbyScreen : Control
 
     /// <summary>The regional map last chosen, so that the Regional tab returns to it.</summary>
     private string? _regionId;
+
+    /// <summary>The file dialog for a recording, once built.</summary>
+    private RecordingPicker? _picker;
+
+    /// <summary>Opens the file dialog for a recording.</summary>
+    /// <remarks>
+    /// <para>Purpose: The title screen's Watch a recording uses the new-game screen's picker, so one dialog serves both.</para>
+    /// <para>When to use: When the title screen chooses it.</para>
+    /// <para>Expected outcome: The system's file dialog opens.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void PickRecording() => _picker?.Open();
 
     /// <summary>Raised when the player starts a match.</summary>
     /// <remarks>
@@ -60,6 +83,194 @@ internal sealed partial class LobbyScreen : Control
     /// </remarks>
     public event Action<string>? RecordingChosen;
 
+    /// <summary>Raised when Back is pressed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Takes the player back to the title screen.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised on a press of Back.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? BackRequested;
+
+    /// <summary>Raised when the close button or Escape closes the screen over a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Returns the player to the running match.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised only while <see cref="OverMatch"/> is true.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? CloseRequested;
+
+    /// <summary>Whether the screen floats over a running match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Over a match the screen has no bar of its own and a clear ground, so the map stays visible, and it has a close button.</para>
+    /// <para>When to use: Read by the client, set through <see cref="SetOverMatch"/>.</para>
+    /// <para>Expected outcome: False on the title route.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool OverMatch { get; private set; }
+
+    /// <summary>The choices on the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client gives them to the map preview when the screen shows.</para>
+    /// <para>When to use: Read by the client.</para>
+    /// <para>Expected outcome: Null before the maps are read.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LobbyModel? Model => _model;
+
+    /// <summary>The Game Options popover and the choices that an opening resets.</summary>
+    private readonly LobbyOptionsHost _options;
+
+    /// <summary>The commander buttons, popover, keys and model list.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client sets its keys and model list on it.</para>
+    /// <para>When to use: By the client, once.</para>
+    /// <para>Expected outcome: The same host each time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LobbyCommanders Commanders { get; }
+
+    /// <summary>Makes the screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Binds the options host and the commanders host to this screen's model.</para>
+    /// <para>When to use: When the client builds its screens.</para>
+    /// <para>Expected outcome: A screen that is not in the tree yet.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public LobbyScreen()
+    {
+        _options = new LobbyOptionsHost(() => _model, Use);
+        Commanders = new LobbyCommanders(() => _model, Use);
+    }
+
+    /// <summary>The nickname that the settings file holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: A screen that opens starts with it in the nickname field.</para>
+    /// <para>When to use: Set by the client before the screen opens.</para>
+    /// <para>Expected outcome: Empty when none was saved.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string SavedNickname { get => _options.SavedNickname; set => _options.SavedNickname = value; }
+
+    /// <summary>Raised when the player keeps a nickname.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client saves it in the settings file.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: The text as typed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<string>? NicknameKept { add => _options.NicknameKept += value; remove => _options.NicknameKept -= value; }
+
+    /// <summary>Shows a kept model again as a screen that opens.</summary>
+    /// <remarks>
+    /// <para>Purpose: The screen opens over a match, or comes back after a match ends, with its map and sides kept and its other choices reset.</para>
+    /// <para>When to use: When the screen opens and a model was chosen before.</para>
+    /// <para>Expected outcome: The model with new options, or nothing when none was chosen.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="chosen">The model chosen before, or null.</param>
+    public void Reopen(LobbyModel? chosen) => _options.Reopen(chosen);
+
+    /// <summary>Resets the choices as an opening does.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opening the screen from the title resets every choice except the size.</para>
+    /// <para>When to use: When the screen opens from the title.</para>
+    /// <para>Expected outcome: The same map and sides with new options.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void ResetOptions() => _options.Reopen(_model);
+
+    /// <summary>Raised each time the choices change.</summary>
+    /// <remarks>
+    /// <para>Purpose: The map preview follows the map and the homes.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised with the new model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<LobbyModel>? ModelChanged;
+
+    /// <summary>Shows or clears the dark ground and the map's name that wait for the preview.</summary>
+    /// <remarks>
+    /// <para>Purpose: A dark ground and the map's name show until the preview's map is there, and then the map shows around the panel.</para>
+    /// <para>When to use: When the preview's status changes.</para>
+    /// <para>Expected outcome: The ground is clear and lets the camera have the mouse while the map is drawn, and dark with the name before.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="loading">The name of the map that is not drawn yet, or null.</param>
+    /// <param name="drawn">Whether the preview's map is drawn.</param>
+    public void SetPreviewStatus(string? loading, bool drawn)
+    {
+        _previewDrawn = drawn;
+        _previewName.Text = loading ?? string.Empty;
+        _previewName.Visible = IsNodeReady() && loading is not null && !OverMatch;
+        ApplyGround();
+    }
+
+    /// <summary>Sets the ground's color and whether it takes the mouse.</summary>
+    /// <remarks>
+    /// <para>Purpose: Over a match the ground is clear and takes every click, so the match stays put. Over the preview it is clear and lets the camera pan and zoom. Otherwise it is the dark bar color.</para>
+    /// <para>When to use: When either state changes.</para>
+    /// <para>Expected outcome: One consistent ground.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void ApplyGround()
+    {
+        if (!IsNodeReady())
+        {
+            return;
+        }
+
+        bool clear = OverMatch || _previewDrawn;
+        _backdrop.Color = clear ? new Color(0f, 0f, 0f, 0f) : ChromeTheme.ToColor(ChromeColors.Bar);
+        _backdrop.MouseFilter = OverMatch || !_previewDrawn ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
+    }
+
+    /// <summary>Switches between the full screen and the panel over a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference opens the same panel over the match that goes on underneath.</para>
+    /// <para>When to use: When the screen opens or closes over a match, and when it leaves the match behind.</para>
+    /// <para>Expected outcome: The ground is clear and the bar is hidden over a match, the panel is at its corner and expanded, and the header has its close button.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="over">Whether a match runs underneath.</param>
+    public void SetOverMatch(bool over)
+    {
+        OverMatch = over;
+        _previewName.Visible = !over && _previewName.Text.Length > 0;
+        ApplyGround();
+        _bar.Visible = !over;
+        _collapsed = false;
+        _panel.PlaceAtCorner();
+        Render();
+    }
+
+    /// <summary>Closes the screen on Escape when it floats over a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Escape returns to the match, and does nothing without one.</para>
+    /// <para>When to use: Called by the engine for keys.</para>
+    /// <para>Expected outcome: <see cref="CloseRequested"/> is raised once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="event">The input event.</param>
+    public override void _Input(InputEvent @event)
+    {
+        if (OverMatch && Visible && @event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+        {
+            CloseRequested?.Invoke();
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    /// <summary>Raised when Settings is pressed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opens Settings without a match.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised on a press of Settings.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? SettingsRequested;
+
     /// <summary>Builds the frame and shows that the maps are being read.</summary>
     /// <remarks>
     /// <para>Purpose: Centers a panel and shows one line until <see cref="Show"/> is called.</para>
@@ -70,31 +281,59 @@ internal sealed partial class LobbyScreen : Control
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var backdrop = new ColorRect { Color = ChromeTheme.ToColor(ChromeColors.Bar) };
-        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(backdrop);
-        var bar = new PanelContainer { CustomMinimumSize = new Vector2(0f, TopBar.BarHeight) };
+        _backdrop = new ColorRect { Color = ChromeTheme.ToColor(ChromeColors.Bar) };
+        _backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(_backdrop);
+        MouseFilter = MouseFilterEnum.Ignore;
+        _previewName.AddThemeFontSizeOverride("font_size", 22);
+        _previewName.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
+        _previewName.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
+        _previewName.OffsetLeft = 160f;
+        _previewName.OffsetRight = 460f;
+        AddChild(_previewName);
+        PanelContainer bar = _bar = new PanelContainer { CustomMinimumSize = new Vector2(0f, TopBar.BarHeight) };
         bar.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
         var barBox = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1, ContentMarginLeft = 16f };
         bar.AddThemeStyleboxOverride("panel", barBox);
+        var back = new Button { Text = "Back", Name = "Back", FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        back.SetTip("Go back to the title screen.");
+        back.Pressed += () => BackRequested?.Invoke();
         var title = new Label { Text = "New game", VerticalAlignment = VerticalAlignment.Center };
         title.AddThemeFontSizeOverride("font_size", 15);
         title.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 12);
+        row.AddChild(back);
         row.AddChild(title);
+        var load = new Button { Text = "Load game…", Name = "LoadGame", Disabled = true, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        load.SetTip(ControlTips.Unavailable("Load game"));
+        row.AddChild(load);
+        var settings = new Button { Text = "Settings", Name = "SettingsButton", FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        settings.SetTip("Open Settings.");
+        settings.Pressed += () => SettingsRequested?.Invoke();
+        row.AddChild(settings);
         var picker = new RecordingPicker { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        _picker = picker;
         picker.Chosen += path => RecordingChosen?.Invoke(path);
         row.AddChild(picker);
         row.AddChild(new Control { CustomMinimumSize = new Vector2(4f, 0f) });
         bar.AddChild(row);
         AddChild(bar);
-        _panel = new PanelContainer { CustomMinimumSize = new Vector2(PanelWidth, 0f), Position = new Vector2(12f, TopBar.BarHeight + 12f) };
-        _panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1, CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6, CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6 });
-        AddChild(_panel);
         _content.AddThemeConstantOverride("separation", 0);
-        _panel.AddChild(_content);
+        _panel = new LobbyFrame(_content) { AreaTop = TopBar.BarHeight };
+        _panel.PlaceAtCorner();
+        AddChild(_panel);
+        AddChild(_options.Popover);
+        AddChild(Commanders.Popover);
+        VisibilityChanged += () =>
+        {
+            if (!IsVisibleInTree())
+            {
+                _options.Popover.Close();
+                Commanders.Popover.Close();
+            }
+        };
         Render();
     }
 
@@ -114,12 +353,11 @@ internal sealed partial class LobbyScreen : Control
         }
 
         float others = _content.GetChildren().OfType<Control>().Where(child => child != _scroll).Sum(child => child.GetCombinedMinimumSize().Y);
-        float room = Size.Y - _panel.Position.Y - 12f - others - 2f;
+        float room = Size.Y - TopBar.BarHeight - (2f * LobbyPanelPlace.Inset) - others - 2f;
         float wanted = Math.Max(Math.Min(_scrolled.GetCombinedMinimumSize().Y, room), 40f);
         if (!Mathf.IsEqualApprox(_scroll.CustomMinimumSize.Y, wanted))
         {
             _scroll.CustomMinimumSize = new Vector2(0f, wanted);
-            _panel.ResetSize();
         }
     }
 
@@ -135,12 +373,13 @@ internal sealed partial class LobbyScreen : Control
     /// <param name="observe">Whether Observe only starts ticked.</param>
     public void Show(ImmutableArray<MapSummary> maps, int sides, bool observe)
     {
-        LobbyModel model = LobbyModel.Create(maps);
+        LobbyModel model = LobbyModel.Create(maps).WithLastGame(Commanders.LastGame, Commanders.Keys?.HasRemembered == true);
         while (model.Map is not null && model.Rows.Length < sides && model.Rows.Length < model.Map.MaxSides)
         {
             model = model.AddSide();
         }
 
+        model = model.WithOptions(_options.Opened(model.Options));
         Use(observe ? model.WithObserveOnly(true) : model);
     }
 
@@ -155,7 +394,11 @@ internal sealed partial class LobbyScreen : Control
     public void Use(LobbyModel model)
     {
         _model = model;
+        Commanders.Follow(model);
         Render();
+        _options.Follow(model);
+
+        ModelChanged?.Invoke(model);
     }
 
     /// <summary>Scrolls a new body to where the last one was.</summary>
@@ -207,19 +450,27 @@ internal sealed partial class LobbyScreen : Control
 
         _scroll = null;
         _scrolled = null;
+        if (_collapsed)
+        {
+            _options.Popover.Close();
+            Commanders.Popover.Close();
+        }
+
         Button? foldedStart = null;
         if (_collapsed && _model is { Map: not null } folded)
         {
             foldedStart = Action("Start game", folded.CanStart, () => StartRequested?.Invoke(folded));
+            foldedStart.SetTip(folded.StartBlockedReason ?? ControlTips.Text(ControlTipKind.StartGame));
             foldedStart.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             foldedStart.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         }
 
-        _content.AddChild(Header(_model is null ? "Looking for maps." : _model.Map is null ? LobbyModel.NoMapsText : _model.Caption, _model?.Map is not null, _collapsed, () =>
+        _content.AddChild(Header(_model is null ? "Looking for maps." : _model.Map is null ? LobbyModel.NoMapsText : _model.CaptionFor(OverMatch), _model?.Map is not null, _collapsed, () =>
         {
             _collapsed = !_collapsed;
+            _panel.StartSlide();
             Render();
-        }, foldedStart));
+        }, foldedStart, OverMatch ? () => CloseRequested?.Invoke() : null));
         if (_model?.Map is null || _collapsed)
         {
             return;
@@ -239,189 +490,35 @@ internal sealed partial class LobbyScreen : Control
         sides.AddChild(Muted(_model.SidesCaption));
         var observe = new CheckBox { Text = "Observe only: an AI commander plays every side", ButtonPressed = _model.ObserveOnly };
         observe.Toggled += pressed => Use(_model.WithObserveOnly(pressed));
+        observe.SetTip(ControlTipKind.ObserveOnly);
         sides.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 8f) });
         sides.AddChild(observe);
         foreach ((LobbyRow row, int index) in _model.Rows.Select((row, index) => (row, index)))
         {
             sides.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 8f) });
-            sides.AddChild(SideRow(_model, row, index));
+            sides.AddChild(LobbySideRow.Build(_model, row, index, Use, Commanders));
         }
 
         sides.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 10f) });
         Button add = Action(string.Empty, _model.Rows.Length < _model.Map.MaxSides, () => Use(_model.AddSide()));
         add.CustomMinimumSize = new Vector2(0f, 28f);
         add.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        add.SetTip(ControlTips.AddOpponent(_model.AddBlockedReason));
         add.AddChild(IconAndText(ChromeIcons.Plus, _model.AddSideText, _model.Rows.Length < _model.Map.MaxSides));
         sides.AddChild(add);
         scrolled.AddChild(Padded(sides));
+        scrolled.AddChild(Rule());
+        scrolled.AddChild(Padded(LobbyForces.Build(_model, options => Use(_model.WithOptions(options)), _options.Toggle)));
         _content.AddChild(_scroll);
         _content.AddChild(Rule());
         var footer = new VBoxContainer();
         Button start = Action("Start game", _model.CanStart, () => StartRequested?.Invoke(_model));
         start.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         start.CustomMinimumSize = new Vector2(0f, 42f);
+        start.SetTip(_model.StartBlockedReason ?? ControlTips.Text(ControlTipKind.StartGame));
         start.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         footer.AddChild(start);
         _content.AddChild(Padded(footer));
-    }
-
-    /// <summary>Makes a plus sign and words that sit side by side in the middle of a button.</summary>
-    /// <remarks>
-    /// <para>Purpose: A Godot button puts its icon at the left edge when its text is centered, but the reference's "Add another opponent" has the plus sign right beside its words, 6 px apart.</para>
-    /// <para>When to use: As a child of a button with no text of its own.</para>
-    /// <para>Expected outcome: A centered row that takes no clicks.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="icon">The icon.</param>
-    /// <param name="text">The words, 12.5 px.</param>
-    /// <param name="enabled">Whether the button works, which sets the color.</param>
-    private static CenterContainer IconAndText(Texture2D icon, string text, bool enabled)
-    {
-        var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
-        center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        row.AddThemeConstantOverride("separation", 6);
-        Color color = ChromeTheme.ToColor(enabled ? ChromeColors.Text : ChromeColors.DisabledText);
-        row.AddChild(new TextureRect { Texture = icon, CustomMinimumSize = new Vector2(14f, 14f), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, SizeFlagsVertical = SizeFlags.ShrinkCenter, Modulate = color, MouseFilter = MouseFilterEnum.Ignore });
-        var label = new Label { Text = text, MouseFilter = MouseFilterEnum.Ignore };
-        label.AddThemeFontSizeOverride("font_size", 13);
-        label.AddThemeColorOverride("font_color", color);
-        row.AddChild(label);
-        center.AddChild(row);
-        return center;
-    }
-
-    /// <summary>Makes the header.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference's 50 px bar with a 32 px column at its left that folds the panel, the sentence that says what Start does, and a line under it. Folded, Start takes the place of the sentence.</para>
-    /// <para>When to use: By <see cref="Render"/>.</para>
-    /// <para>Expected outcome: A box 50 px high.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="text">The sentence.</param>
-    /// <param name="foldable">Whether the chevron shows.</param>
-    /// <param name="collapsed">Whether the panel is folded.</param>
-    /// <param name="toggle">What the chevron does.</param>
-    /// <param name="start">The Start button that shows instead of the sentence while folded, or null.</param>
-    private static VBoxContainer Header(string text, bool foldable, bool collapsed, Action toggle, Button? start)
-    {
-        var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", 0);
-        var bar = new HBoxContainer { CustomMinimumSize = new Vector2(0f, 49f) };
-        bar.AddThemeConstantOverride("separation", 0);
-        if (foldable)
-        {
-            var chevron = new Button { Icon = collapsed ? ChromeIcons.ChevronDown : ChromeIcons.ChevronUp, CustomMinimumSize = new Vector2(32f, 0f), FocusMode = Control.FocusModeEnum.None, TooltipText = collapsed ? "Show the choices" : "Hide the choices", IconAlignment = HorizontalAlignment.Center, ExpandIcon = false, Name = "FoldButton" };
-            foreach (string state in new[] { "normal", "pressed", "disabled", "focus" })
-            {
-                chevron.AddThemeStyleboxOverride(state, new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthRight = 1 });
-            }
-
-            foreach (string state in new[] { "hover", "hover_pressed" })
-            {
-                chevron.AddThemeStyleboxOverride(state, new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Raised), BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthRight = 1 });
-            }
-
-            chevron.Pressed += toggle;
-            bar.AddChild(chevron);
-        }
-
-        if (start is not null)
-        {
-            var margin = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            foreach (string side in new[] { "left", "right", "top", "bottom" })
-            {
-                margin.AddThemeConstantOverride($"margin_{side}", 6);
-            }
-
-            margin.AddChild(start);
-            bar.AddChild(margin);
-        }
-        else
-        {
-            var label = new Label { Text = text, VerticalAlignment = VerticalAlignment.Center, SizeFlagsHorizontal = SizeFlags.ExpandFill, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
-            label.AddThemeFontSizeOverride("font_size", 15);
-            label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-            var margin = new MarginContainer();
-            margin.AddThemeConstantOverride("margin_left", foldable ? 10 : 16);
-            margin.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            margin.AddChild(label);
-            bar.AddChild(margin);
-        }
-
-        box.AddChild(bar);
-        if (!collapsed)
-        {
-            box.AddChild(Rule());
-        }
-
-        return box;
-    }
-
-    /// <summary>Makes a section with its small caps title.</summary>
-    /// <remarks>
-    /// <para>Purpose: MAP and SIDES, in the reference's muted caps.</para>
-    /// <para>When to use: By <see cref="Render"/>.</para>
-    /// <para>Expected outcome: A box that holds the title.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="title">The title.</param>
-    /// <param name="separation">The space between the section's lines, which the title's own space makes up to 10 px.</param>
-    private static VBoxContainer Section(string title, int separation = 0)
-    {
-        var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", separation);
-        var label = new Label { Text = title };
-        label.AddThemeFontSizeOverride("font_size", 11);
-        label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        box.AddChild(label);
-        box.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 10f - separation) });
-        return box;
-    }
-
-    /// <summary>Puts 16 px of space around a section.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference's panel sections have 14 px above, 16 px below and 18 px at the sides.</para>
-    /// <para>When to use: By <see cref="Render"/>.</para>
-    /// <para>Expected outcome: A margin around the box.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="inner">The section.</param>
-    private static MarginContainer Padded(Control inner)
-    {
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", 18);
-        margin.AddThemeConstantOverride("margin_right", 18);
-        margin.AddThemeConstantOverride("margin_top", 14);
-        margin.AddThemeConstantOverride("margin_bottom", 16);
-        margin.AddChild(inner);
-        return margin;
-    }
-
-    /// <summary>Makes a one pixel rule.</summary>
-    /// <remarks>
-    /// <para>Purpose: The line between the header and the sections.</para>
-    /// <para>When to use: By <see cref="Render"/>.</para>
-    /// <para>Expected outcome: A line in the border color.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static ColorRect Rule() => new() { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Divider) };
-
-    /// <summary>Makes a muted 12 px line.</summary>
-    /// <remarks>
-    /// <para>Purpose: The sides caption.</para>
-    /// <para>When to use: By <see cref="Render"/>.</para>
-    /// <para>Expected outcome: A label.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="text">The text.</param>
-    private static Label Muted(string text)
-    {
-        var label = new Label { Text = text };
-        label.AddThemeFontSizeOverride("font_size", 12);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        return label;
     }
 
     /// <summary>Adds the Global and Regional tabs, and the region choice.</summary>
@@ -445,9 +542,13 @@ internal sealed partial class LobbyScreen : Control
         var tabs = new HBoxContainer();
         tabs.AddThemeConstantOverride("separation", 0);
         MapSummary? globalMap = model.Maps.FirstOrDefault(map => string.Equals(map.Id, MapCatalog.GlobalId, StringComparison.Ordinal));
-        tabs.AddChild(Tab("Global", global, globalMap is not null, () => Use(model.ChooseMap(MapCatalog.GlobalId))));
+        Button globalTab = Tab("Global", global, globalMap is not null, () => Use(model.ChooseMap(MapCatalog.GlobalId)));
+        globalTab.SetTip(ControlTipKind.GlobalTab);
+        tabs.AddChild(globalTab);
         string? target = regions.FirstOrDefault(map => string.Equals(map.Id, _regionId, StringComparison.Ordinal))?.Id ?? regions.FirstOrDefault()?.Id;
-        tabs.AddChild(Tab("Regional", !global, target is not null, () => Use(model.ChooseMap(target!))));
+        Button regionalTab = Tab("Regional", !global, target is not null, () => Use(model.ChooseMap(target!)));
+        regionalTab.SetTip(ControlTipKind.RegionalTab);
+        tabs.AddChild(regionalTab);
         body.AddChild(tabs);
         body.AddChild(new ColorRect { CustomMinimumSize = new Vector2(0f, 1f), Color = ChromeTheme.ToColor(ChromeColors.Border) });
         body.AddChild(new Control { CustomMinimumSize = new Vector2(0f, 12f) });
@@ -470,120 +571,13 @@ internal sealed partial class LobbyScreen : Control
         }
 
         picker.ItemSelected += index => Use(model.ChooseMap(regions[(int)index].Id));
+        picker.SetTip(ControlTipKind.RegionSelect);
         row.AddChild(picker);
         Button randomRegion = Action("\u21bb", true, () => Use(model.RandomRegion(count => System.Security.Cryptography.RandomNumberGenerator.GetInt32(count))));
         randomRegion.CustomMinimumSize = new Vector2(30f, 30f);
-        randomRegion.TooltipText = "Pick one of the listed regions at random, including the region already shown.";
+        randomRegion.SetTip(ControlTipKind.RandomizeRegion);
         randomRegion.Name = "RandomRegion";
         row.AddChild(randomRegion);
         body.AddChild(row);
-    }
-
-    /// <summary>Makes one tab.</summary>
-    /// <remarks>
-    /// <para>Purpose: 12 px text, dimmed teal when off and teal with a light edge when on, as the reference's tab bars.</para>
-    /// <para>When to use: By <see cref="AddTabs"/>.</para>
-    /// <para>Expected outcome: A button.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="text">The label.</param>
-    /// <param name="on">Whether the tab is chosen.</param>
-    /// <param name="enabled">Whether it can be chosen.</param>
-    /// <param name="action">What choosing does.</param>
-    private static Button Tab(string text, bool on, bool enabled, Action action)
-    {
-        var button = new Button { Text = text, Disabled = !enabled, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(110f, 30f) };
-        button.AddThemeFontSizeOverride("font_size", 13);
-        foreach (string state in new[] { "normal", "hover", "pressed", "disabled", "focus" })
-        {
-            var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(on ? ChromeColors.ButtonFace : ChromeColors.ButtonDisabled), BorderColor = ChromeTheme.ToColor(on ? ChromeColors.Accent : ChromeColors.Divider), BorderWidthBottom = on ? 2 : 0, ContentMarginLeft = 10f, ContentMarginRight = 10f };
-            box.SetBorderWidthAll(on ? 1 : 0);
-            button.AddThemeStyleboxOverride(state, box);
-        }
-
-        if (on)
-        {
-            button.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        }
-
-        button.Pressed += action;
-        return button;
-    }
-
-    /// <summary>Adds the row of one side.</summary>
-    /// <remarks>
-    /// <para>Purpose: The seat's flag, Human or AI, a home dropdown and a randomize button.</para>
-    /// <para>When to use: By <see cref="Render"/>.</para>
-    /// <para>Expected outcome: A home choice that the model accepts or ignores.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="model">The model.</param>
-    /// <param name="row">The row.</param>
-    /// <param name="index">The row's index.</param>
-    private HBoxContainer SideRow(LobbyModel model, LobbyRow row, int index)
-    {
-        var line = new HBoxContainer { CustomMinimumSize = new Vector2(0f, 30f) };
-        line.AddThemeConstantOverride("separation", 6);
-        var badge = new SeatBadge();
-        badge.Show(row.Number);
-        line.AddChild(badge);
-        line.AddChild(new Label { Text = model.NameOf(row), CustomMinimumSize = new Vector2(76f, 0f) });
-        var homes = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill, FitToLongestItem = false, ClipText = true };
-        ImmutableArray<HomeChoice> choices = model.HomeChoices(index);
-        for (int item = 0; item < choices.Length; item++)
-        {
-            homes.AddItem(choices[item].Text, item);
-            homes.SetItemDisabled(item, choices[item].IsTaken);
-            if (string.Equals(choices[item].Home.Id, row.HomeId, StringComparison.Ordinal))
-            {
-                homes.Selected = item;
-            }
-        }
-
-        homes.ItemSelected += item => Use(model.SetHome(index, choices[(int)item].Home.Id));
-        line.AddChild(homes);
-        Button random = Action("\u21bb", true, () => Use(model.Randomize(index, count => System.Security.Cryptography.RandomNumberGenerator.GetInt32(count))));
-        random.CustomMinimumSize = new Vector2(30f, 30f);
-        random.TooltipText = "Pick a home at random";
-        line.AddChild(random);
-        if (row.Kind != SeatKind.Human && index == model.Rows.Length - 1)
-        {
-            Button remove = Action(string.Empty, model.Rows.Length > LobbyModel.MinSides, () => Use(model.RemoveSide()));
-            remove.Icon = ChromeIcons.Cross;
-            remove.IconAlignment = HorizontalAlignment.Center;
-            remove.ExpandIcon = true;
-            foreach ((string state, RgbColor fill) in new[] { ("normal", ChromeColors.ButtonFace), ("focus", ChromeColors.ButtonFace), ("hover", ChromeColors.ButtonHover), ("pressed", ChromeColors.ButtonHover), ("disabled", ChromeColors.ButtonDisabled) })
-            {
-                remove.AddThemeStyleboxOverride(state, ChromeTheme.PaddedButtonBox(fill, 0, 0));
-            }
-
-            remove.CustomMinimumSize = new Vector2(18f, 18f);
-            remove.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            remove.TooltipText = model.ObserveOnly ? "Remove this side" : "Remove this opponent";
-            line.AddChild(remove);
-        }
-        else
-        {
-            line.AddChild(new Control { CustomMinimumSize = new Vector2(18f, 0f) });
-        }
-
-        return line;
-    }
-
-    /// <summary>Makes a button.</summary>
-    /// <remarks>
-    /// <para>Purpose: One line for each button of the screen.</para>
-    /// <para>When to use: By the methods that build rows.</para>
-    /// <para>Expected outcome: A button that runs the action when pressed.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="text">The label.</param>
-    /// <param name="enabled">Whether the button works.</param>
-    /// <param name="action">What it does.</param>
-    private static Button Action(string text, bool enabled, Action action)
-    {
-        var button = new Button { Text = text, Disabled = !enabled };
-        button.Pressed += action;
-        return button;
     }
 }

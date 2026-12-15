@@ -197,7 +197,7 @@ internal sealed partial class MapDetails : Node
     /// <summary>Sets the boxes on the screen that names keep clear of.</summary>
     /// <remarks>
     /// <para>Purpose: Other layers' labels, which place names must not cover.</para>
-    /// <para>When to use: When those labels change. Nothing sets any yet.</para>
+    /// <para>When to use: When those labels change. The inspection layer sets the boxes of its hex codes, labels and icons.</para>
     /// <para>Expected outcome: The names move off the boxes at the next update.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

@@ -1,8 +1,11 @@
+using AgentWars.Core.Edits;
 using AgentWars.Core.Maps;
+using AgentWars.Core.State;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Selection;
 using AgentWars.Presentation.Style;
@@ -41,10 +44,25 @@ internal sealed class CalloutHost
     private MapBoard? _board;
 
     /// <summary>The index of the flag picture.</summary>
-    private FlagAtlas? _atlas;
+    private UnitFlags? _atlas;
 
     /// <summary>The viewer, or null when every side is watched.</summary>
     private SeatId? _viewer;
+
+    /// <summary>The tab that each hex's callout was last left on.</summary>
+    private readonly StackCalloutTabMemory _tabs = new();
+
+    /// <summary>The seat's planning state for the view on screen, built when the Transport tab first needs it.</summary>
+    private MatchState? _planned;
+
+    /// <summary>Raised when a cargo slot is changed in the Transport tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host applies the edit at once, outside the drafts, and answers with a new view.</para>
+    /// <para>When to use: Listen to it once.</para>
+    /// <para>Expected outcome: Raised with the edit and the turn it was made on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<SeatEdit, int>? EditChosen;
 
     /// <summary>Builds the host for a popup layer.</summary>
     /// <remarks>
@@ -89,13 +107,15 @@ internal sealed class CalloutHost
     /// <param name="board">The board.</param>
     /// <param name="atlas">The flag index.</param>
     /// <param name="viewer">The viewer, or null.</param>
-    public void Use(GameMap map, MatchView view, MapBoard board, FlagAtlas atlas, SeatId? viewer)
+    public void Use(GameMap map, MatchView view, MapBoard board, UnitFlags atlas, SeatId? viewer)
     {
         _map = map;
         _view = view;
         _board = board;
         _atlas = atlas;
         _viewer = viewer;
+        _planned = null;
+        Refresh();
     }
 
     /// <summary>Opens the stack callout for a pile.</summary>
@@ -130,7 +150,15 @@ internal sealed class CalloutHost
         }
 
         StackCalloutModel model = StackCalloutModel.Create(_map, _view, pile, _input.Selection, _viewer);
-        var callout = new StackCallout(model, _atlas);
+        _planned ??= PlanningState.From(_map, _view);
+        TransportTabModel? transport = TransportTabModel.Create(_map, _planned, _viewer, pile.Cell);
+        var callout = new StackCallout(model, _atlas, transport, _tabs.For(pile.Cell));
+        callout.TabChosen += tab =>
+        {
+            _tabs.Remember(pile.Cell, tab);
+            Show(pile);
+        };
+        callout.SlotChosen += (row, slot, unit) => EditChosen?.Invoke(TransportTabModel.EditFor(row, slot, unit), _view.TurnNumber);
         callout.RowPressed += (row, shift) => Apply(model.PressToggle(row, shift));
         callout.AllPressed += shift => Apply(model.PressAll(shift));
         callout.RemoveAllPressed += () => Apply(model.PressRemoveAll());

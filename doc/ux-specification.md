@@ -104,6 +104,8 @@ Every wait names what it's waiting on: the seat chips in the top bar, the Ready 
 
 Two sounds, and no others for now. A single chime plays when this seat's Ready button becomes enabled, so a player who looked away knows it's their move. A double chime plays when the match is over.
 
+Both are built by `tools/chimes/build.py` and play at the Volume of Settings, each with its own switch. `ReadyChime` decides when: the single chime plays only when Ready goes from not usable to usable for this seat, and stays quiet for the first view after connecting, for an observer, while a playback runs (it plays when the playback ends), when the player takes Ready back, and in a replay. The double chime plays once, also for an observer, when the match's result is first shown.
+
 ---
 
 ## Screen Inventory
@@ -116,30 +118,30 @@ Each row is a reference element document. "Godot" says what changes in the port'
 |---|---|---|
 | Map surface ([map-surface.md](ux/map-surface.md)) | Own viewport; basemap, hex layers and units drawn from the per-seat view. Tilted 3D camera over exaggerated relief, with terrain hints and hovering coin tokens (see Map Look and Camera below). Territory is drawn as borders | Camera framing and the selected hex use this seat's color and units. Last-known enemy markers come from this seat's view |
 | Map overlays ([map-overlays.md](ux/map-overlays.md)) | Drawn in the map viewport; the 180° deviation is fixed rather than carried over | Other humans' queued orders are never drawn. Sight-cue lines only while observing |
-| Hex tooltips (`hex-tooltips.md`) | Shared tooltip layer | Control line names seats by name; "Unknown" only for a hex that this seat has not explored and that is in no home region; an explored hex out of sight shows its current controller and fortifications |
+| Hex tooltips ([hex-tooltips.md](ux/hex-tooltips.md)) | Shared tooltip layer | Control line names seats by name; "Unknown" for a hex out of sight that is in no home region, as in the reference; an explored hex out of sight shows its last known fortifications |
 | Stack callout ([stack-callout.md](ux/stack-callout.md)) | Popup layer | Toggles only on this seat's units. Rows read "{side} · {unit}" with 3+ seats, as in the reference |
-| Build popup (`build-popup.md`) | Popup layer | This seat's production hexes only |
-| Multi-hex build popup (`multi-hex-build-popup.md`) | Popup layer | None |
+| Build popup ([build-popup.md](ux/build-popup.md)) | Popup layer | This seat's production hexes only |
+| Multi-hex build popup ([multi-hex-build-popup.md](ux/multi-hex-build-popup.md)) | Popup layer | None |
 | Tactical entry markers (`tactical-entry-markers.md`) | Map viewport | Shown only on hexes holding this seat and exactly one other owner. Whether a human-against-human hex gets one follows the battle option |
 | Minimap ([minimap.md](ux/minimap.md)) | Top-left of the map, as in the reference. A top-down render of the same relief, while the main map is tilted; it outlines the camera's footprint | None |
-| Terrain legend (`terrain-legend.md`) | Popup beside the minimap | None |
+| Terrain legend ([terrain-legend.md](ux/terrain-legend.md)) | Popup beside the minimap | None |
 
 ### Chrome
 
 | Element (reference doc) | Godot | Several humans |
 |---|---|---|
 | Top bar ([top-bar.md](ux/top-bar.md)) | Fixed top panel; three forms kept (match, battle header, new-game) | Every seat gets a chip with a status. Planning, Ready and Knocked out look as in the reference. Away on standing orders, Stand-in playing and Vacant are new, and are written out. This seat's chip is first and marked "You". A turn-timer pill appears when the match has one |
-| Game menu (`game-menu.md`) | The reference's menu, opened from the menu button. Board 13 decides only what is new: Leave match, End match for everyone, and the player's own settings. Settings has two tabs, Match and This computer (see Settings below) | Save is host-only. New match and End match for everyone are host-only. Leave match keeps the seat for a rejoin. Offer tactical battles becomes a per-seat preference within the host's battle option |
+| Game menu ([game-menu.md](ux/game-menu.md)) | The reference's menu, opened from the menu button. Board 13 decides only what is new: Leave match, End match for everyone, and the player's own settings. Settings has two tabs, Match and This computer (see Settings below) | Save is host-only. New match and End match for everyone are host-only. Leave match keeps the seat for a rejoin. Offer tactical battles becomes a per-seat preference within the host's battle option |
 | Console ([console.md](ux/console.md)) | Docked right panel with the 56 px rail | New **Players** tab (below). Build and Forces are designed (below), not placeholders |
 | Console command bar ([console-command-bar.md](ux/console-command-bar.md)) | Ready in the console footer | Ready shows "{ready} of {humans} ready" and becomes Un-ready after it's pressed, until the turn resolves. While the turn resolves and plays back it reads "Ready" and is disabled, as in the reference |
 | Orders tab ([orders-tab.md](ux/orders-tab.md)) | Console tab | None (always this seat's orders) |
-| Reports tab (`reports-tab.md`) | Console tab (board 12) | Filter lists every seat. Human-to-human messages are filed like commander messages |
-| Commanders tab (`opponent-tab-commander.md`, `opponent-tab-tool-groups.md`) | Console tab (board 10, with a commander message toast and a hex tooltip) | Host seat edits keys, models and doctrine; other humans see each AI seat's status and model, read-only, and never a key. The host also sets up the stand-in commander here during a match. With no AI seat and no stand-in, the tab says the match has no AI commanders |
-| AI activity log (`ai-activity-log.md`) | Bottom of the Commanders tab | Host seat only. Other humans see status lines, not the log |
+| Reports tab ([reports-tab.md](ux/reports-tab.md)) | Console tab (board 12) | Filter lists every seat. Human-to-human messages are filed like commander messages |
+| Commanders tab ([opponent-tab-commander.md](ux/opponent-tab-commander.md), [opponent-tab-tool-groups.md](ux/opponent-tab-tool-groups.md)) | Console tab (board 10, with a commander message toast and a hex tooltip) | Host seat edits keys, models and doctrine; other humans see each AI seat's status and model, read-only, and never a key. The host also sets up the stand-in commander here during a match. With no AI seat and no stand-in, the tab says the match has no AI commanders |
+| AI activity log ([ai-activity-log.md](ux/ai-activity-log.md)) | Bottom of the Commanders tab | Host seat only. Other humans see status lines, not the log |
 | Selection panel ([selection-panel.md](ux/selection-panel.md)) | Bottom-left panel | None |
 | Chat panel (`chat-panel.md`) | Bottom-right panel | Tabs replace the recipient list: a Public tab first, then one direct-message tab per other seat, human or AI, each with an unread count. Staged lines read "sent when the turn resolves", because a draft is delivered then and not when its writer marks Ready |
-| Notifications (`notifications-and-feedback.md`) | Toast layer | New **banner** channel for connection and waiting events (below). "Your Losses" means this seat's |
-| Control tooltips (`control-tooltips.md`) | Shared tooltip layer; one tip, 1 s delay | Host-only controls tip their reason when disabled ("Only the host changes match options") |
+| Notifications ([notifications-and-feedback.md](ux/notifications-and-feedback.md)) | Toast layer | New **banner** channel for connection and waiting events (below). "Your Losses" means this seat's |
+| Control tooltips ([control-tooltips.md](ux/control-tooltips.md)) | Shared tooltip layer; one tip, 1 s delay | Host-only controls tip their reason when disabled ("Only the host changes match options") |
 
 ### Dialogs and Overlays
 
@@ -147,7 +149,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 |---|---|---|
 | New game dialog ([new-game-dialog.md](ux/new-game-dialog.md)) | The reference's setup panel over the map preview. Becomes the **Lobby** for the host (below) | Seats get a "Played by" column; Observe only stays for AI-only matches |
 | Save and load (`save-and-load.md`) | Native file dialogs | Load opens the lobby with each human seat vacant; the host maps old seats to people or AI |
-| Charts dialog (`charts-dialog.md`) | Modal overlay, 90% of the window (board 11) | Shows only what this seat could know until the match ends, then everything |
+| Charts dialog (`charts-dialog.md`) | Modal overlay, 90% of the window (board 11) | Shows all the AI sides' numbers and relations during the match, and another human's units, production and credits only once it ends (G4.3 builds it) |
 | Replay panel ([replay-panel.md](ux/replay-panel.md)) | Takes the selection panel's place (board 12). Built first for Electron recordings, with a Close recording button. G4.3 uses the same controls for the port's own matches | Each seat replays its own view until the match ends, then every view |
 | Resolution playback ([resolution-playback.md](ux/resolution-playback.md)) | Map viewport animation | Each client plays its own seat's view; nobody waits for anyone else's animation |
 | Tactical battles list (`tactical-battles-list.md`) | Becomes the **Battle offer** dialog | Names the humans who wait and can watch |
@@ -206,7 +208,7 @@ The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as i
 
 The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once. It does end visibly at the north and south. A regional map can be seen whole.
 
-Turning the camera never changes the zoom. The zoom limits follow the window's shape, and so does the view that Home returns to. The camera's tilt is fixed at 55 degrees, and whether a player can change it is under Open Questions.
+Turning the camera never changes the zoom. The zoom limits follow the window's shape, and so does the view that Home returns to. The camera's tilt is fixed at 55 degrees, and no setting changes it (the user's decision of December 14, 2026).
 
 The user accepted this camera on December 12, 2026, in the map proof ([devleopment-plan-godot-v2.md](devleopment-plan-godot-v2.md), Step 2).
 
@@ -215,13 +217,13 @@ The user accepted this camera on December 12, 2026, in the map proof ([devleopme
 The top bar's Settings button opens one dialog, centered over a dimmed map, with two tabs:
 
 - **Match** holds the options of the match in play. They are the reference's Game Options, with the same controls, wording and limits on what can change and when (`new-game-dialog.md`, During a Match). In a match with several humans only the host changes them, and the others can read them. The dialog opens on this tab in a match, because the button leads there in the reference.
-- **This computer** holds the player's own settings: relief exaggeration, the camera's rotation, speed and tilt, the two chimes and their volume, and the window. They are kept on this computer, never change the match, and apply to every match.
+- **This computer** holds the player's own settings: relief exaggeration, the camera's rotation and its speed, the two chimes and their volume, and the window. They are kept on this computer, never change the match, and apply to every match.
 
 With no match in play, only This computer can be used. The options of a match that is being set up are behind the Game Options button of the new-game panel.
 
 The key and model of an AI commander are in that commander's own settings, as in the reference, and not in this dialog. Board 13 shows four other tabs, and this section wins over it.
 
-**Built so far:** the dialog with both tabs, and Relief exaggeration on This computer. The Match tab holds one sentence that says that its options are not built, so for now the dialog opens on This computer at first and then on the tab last chosen. The match's options and the rest of This computer come with the console and panels work (G4.2).
+**Built so far:** the dialog with both tabs, and on This computer the rows of board 13 except tilt and hex codes: Rotation, Rotation speed, the two chimes and Volume, Window and Relief exaggeration ([ux/settings.md](ux/settings.md)). Each control saves when it changes. The Match tab shows the options of the match in play: Game size, Starting month, the victory rule and turn limit, the four bonuses, the five agreement allowances, Fog of war and AI-to-AI messages, with AI-only battles, Beat limit and Sight cues as unavailable, and Knocked-out players can message, Reveal direct messages and Auto-start AI read-only. The host seat, and the observer of a match with no human seat, changes the rule, the limit, the bonuses, the allowances and AI-to-AI messages while it plans a turn, with Cancel and Apply, and everyone else sees every row locked, with Close and a note that says why. The dialog opens on Match in a match, and on This computer without one.
 
 ### Build Tab
 
@@ -250,7 +252,7 @@ Both tabs show only this seat's hexes and units.
 
 ### Front Screen
 
-The title screen (board 1) replaces the reference's startup setup panel. It offers Continue (the latest save), New game (solo, against AI commanders), Host multiplayer, Join multiplayer, Load game, Watch a recording (replays and observer matches), Settings and Quit, plus a list of recent games with Rejoin or Join. It says that the host's machine runs the game and every AI seat, so joining needs no OpenRouter key.
+The title screen ([title-screen.md](ux/title-screen.md), board 1) replaces the reference's startup setup panel. It offers Continue (the latest save), New game (solo, against AI commanders), Host multiplayer, Join multiplayer, Load game, Watch a recording (replays and observer matches), Settings and Quit, plus a list of recent games with Rejoin or Join. It says that the host's machine runs the game and every AI seat, so joining needs no OpenRouter key.
 
 Solo New game and Observe reuse the lobby screen without the invite panel. Observe means every seat is AI.
 
@@ -258,7 +260,7 @@ Solo New game and Observe reuse the lobby screen without the invite panel. Obser
 
 The reference's setup panel, grown into a lobby (board 2):
 
-- Map and options: Global or Regional, Forces (game size, starting month, unit caps and costs) and Game options, as in the reference. AI-to-AI messages and the five agreement allowances are the reference's. Seven new match options sit with them: Turn timer, Battles offered (with several humans), Player drops, Pause on disconnect (Any match or All-human matches only), Knocked-out players see, right next to it Knocked-out players can message, and Reveal direct messages after the match. Until the lobby exists, the console sets the options for messages and agreements ([commander-messages.md](commander-messages.md), The Options). Board 2 was drawn before the last four. Battles offered starts at every battle when all seats are human, and at human against AI only otherwise, until the host picks a value.
+- Map and options: Global or Regional, Forces (game size, starting month, unit caps and costs) and Game options, as in the reference. AI-to-AI messages and the five agreement allowances are the reference's. Seven new match options sit with them: Turn timer, Battles offered (with several humans), Player drops, Pause on disconnect (Any match or All-human matches only), Knocked-out players see, right next to it Knocked-out players can message, and Reveal direct messages after the match. AI-to-AI messages and the five agreement allowances are on the new-game screen's Game Options and on the Match tab of Settings. The console also sets all four options for messages ([commander-messages.md](commander-messages.md), The Options), and Knocked-out players can message and Reveal direct messages are not on the new-game screen yet. Board 2 was drawn before the last four. Battles offered starts at every battle when all seats are human, and at human against AI only otherwise, until the host picks a value.
 - Seats: up to the chosen map's maximum, which is six on the global map and three to six on a regional map. Changing to a map with a lower maximum closes the extra seats, and the lobby asks first if a player is in one. Each seat is Human (open to join), AI, or closed, with its player, home region, commander and status (ready, ping, or picking a region). On each seat the host can swap Human and AI, kick a player, or keep the seat for a player who drops. Two seats can't share a home.
 - AI commanders: one note says AI seats run on the host's OpenRouter key and machine, other players never need a key, and only the host sees costs, in the Commanders tab (labeled Command on the rail) and the Players tab.
 - Stand-in commander: an optional commander that can take over a dropped player's seat, with the same fields as an AI seat's commander. It is empty by default, and only the host sees it.
@@ -322,7 +324,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **New-game screen.** Added December 13, 2026: no key starts a match.
 - **Relief exaggeration setting.** Three values in Settings, on the This computer tab: Off, Default and High. Default is about what the boards show, and High is twice that.
 - **Wetland and coastal hints.** Sparse reeds for wetlands, and nothing for coast.
-- **Charts, the relationship graph and replay.** Each human sees only what their seat could know until the match ends, then everything.
+- **Charts, the relationship graph and replay.** During the match every human gets all the AI sides' numbers and relations (agreements, stances and postures), and another human's units, production and credits only once the match ends, then everything (changed December 14, 2026). G4.3 builds the charts, and the client already keeps the relations. Replay of a live match keeps its first rule.
 - **Tactical battles with several humans.** A match option, with human against AI only as the default, or every battle when all seats are human (added December 12, 2026). Battles are offered one at a time and everyone else waits. A seated player who watches a battle sees only what their own seat can see.
 - **Turn timer.** When it runs out, unready human seats commit what they have. It never cuts off an AI consultation, which keeps its own deadline.
 - **A dropped player.** By default their seat plays its standing orders, with no pause. The "Pause and ask the host" match option pauses instead, and the host chooses: wait, standing orders, or hand the seat to the optional stand-in commander (added December 12, 2026) until the player rejoins and takes it back.
@@ -343,7 +345,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **Camera rotation.** Allowed, with Q and E.
 - **Tactical battles in 3D.** Battles use the same tilted camera, as board 4 shows.
 - **Next idle unit key.** N.
-- **Messages.** A human can send a public message to every other human at once, or a direct message to any one human or AI. A direct message is seen only by its sender and recipient, with fog on or off, and is delivered when the turn resolves. AI commanders never see Public. A human's view of agreements is the state of those that AI commanders recorded with it (the kind, the commander, the turns and the state), never the terms or the reasons. After the match every player may read every message to or from an AI, and the direct messages between humans too when the reveal option is on. In the chat panel, Public is the first tab, then one direct-message tab per other seat, with unread counts.
+- **Messages.** A human can send a public message to every other human at once, or a direct message to any one human or AI. A direct message between two humans is seen only by its sender and recipient, with fog on or off, and is delivered when the turn resolves. Every human also reads the messages that AI sides write to each other while the match runs, as the reference's human does. A message between another human and an AI side stays hidden from them until the match ends. AI commanders never see Public. A human's view of agreements is the state of those that AI commanders recorded with it (the kind, the commander, the turns and the state). Every human also gets every AI side's agreements with their terms, reasons and decisions, and their stances and postures, in a message apart from the view, for the charts. After the match every player may read every message to or from an AI, and the direct messages between humans too when the reveal option is on. In the chat panel, Public is the first tab, then one direct-message tab per other seat, with unread counts.
 - **Knocked-out humans.** A match option, Knocked-out players see, applies while another human is still playing. The default is their own view only. The other value is every side. A second option beside it, Knocked-out players can message, is Off by default.
 - **Lobby chat.** It doesn't carry over into the match chat history.
 - **Audio.** A single chime when the Ready button becomes enabled, and a double chime when the match is over (see Audio above).
@@ -351,7 +353,5 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 ---
 
 ## Open Questions
-
-- **Does the player tilt the camera?** The This computer tab in Settings above lists a camera tilt. The client fixes it at 55 degrees, which the user accepted on December 12, 2026, and the tests that relief hides no token hold for that angle only. Decide whether the setting stays, and its range, before Settings is built.
 
 Add one here when the spec is silent or ambiguous.

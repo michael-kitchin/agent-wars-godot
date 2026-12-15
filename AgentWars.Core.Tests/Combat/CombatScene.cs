@@ -85,6 +85,16 @@ internal sealed class CombatScene
     /// <param name="seat">The seat number, or 0 for Neutral.</param>
     public Owner OwnerOf(int seat) => seat == 0 ? Owner.Neutral : Owner.Of(State.Seats[seat - 1].Id);
 
+    /// <summary>Changes the state.</summary>
+    /// <remarks>
+    /// <para>Purpose: A test that needs a setting or a unit changed that no other method covers.</para>
+    /// <para>When to use: After the units are placed.</para>
+    /// <para>Expected outcome: The state is the result of the edit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="edit">The edit.</param>
+    public void Change(Func<MatchState, MatchState> edit) => State = edit(State);
+
     /// <summary>Places a unit.</summary>
     /// <remarks>
     /// <para>Purpose: Adds a unit of a seat to the scene in creation order.</para>

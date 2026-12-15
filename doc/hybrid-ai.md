@@ -109,15 +109,37 @@ A refusal's full text can quote the model, such as a memory key or a unit ID it 
 
 A seat has a list of sides its units do not fire at on their own, with the turn each was first listed. A reply sets it, and the briefing shows it. A knockout removes a side from every list.
 
+## Start, Stop and Changing a Commander
+
+How an AI side plans depends on its setup and on whether planning is on:
+
+| Seat | Planning on | Planning off |
+|---|---|---|
+| AI side with a model and a key | Its model plans | Its standing orders run |
+| AI side without one of them | The built-in commander plans | The built-in commander plans |
+
+- **Stop** cancels every running model consultation, and the seats that models lead play their standing orders. **Start** lets them plan again in the turn in progress: a seat that got standing orders from Stop in this turn takes that plan back and consults again, from the decision it was given when the turn opened, so a seat is never evaluated twice in one turn. If the turn has been resolved meanwhile, Start plans the new one. Start does nothing while no active AI side has a model and a key, and planning turns itself off when the last one loses them or goes out.
+- **A change of model, effort or provider** cancels that seat's consultation and starts it again when planning is on. A new key alone cancels nothing, as in the reference: the seat's next consultation uses it, and it ends the client's wait after "insufficient credits" at once. A key that gives a seat its first model and key, or takes them away, counts as a change. A change of nickname or doctrine does not, and a doctrine counts from the next consultation. A seat whose model or key is taken away goes to the built-in commander. A seat that is out cannot change.
+- **When a change counts.** While the seat still plans, or holds only the standing orders that Stop gave it, a change counts in the turn in progress: its plan is withdrawn and it plans again. Once its commander's own plan is committed, that plan runs once and the change counts from the next turn.
+- **A seat's lead and its plan change together.** The match gathers the orders of led seats from their model plans and of the others from their commitments, so a seat's lead changes only while it has no commitment, and the plan of the turn is dropped with it.
+- **A match starts with planning on** when Auto-start AI is ticked, which is the reference's default, and at least one AI side has a model and a key. Otherwise it starts off, and an observer's automatic next turn waits while planning is off and a side still in the match has a model, so the turns do not run through on standing orders alone.
+- **Where it runs.** `CommanderControls` posts a command for each call from the client's thread and never blocks. `CommanderEvents` applies it on the session loop, with `CommanderRoster` holding each seat's setup and whether planning is on. Cancelling one seat's talk and consultation is described in [architecture-v1.md](architecture-v1.md).
+
+### Status, Cost and Activity
+
+Each AI seat has one of six states: planning (with the time it started, counted from the start of its talk), ready, timed out (with the turn and how long it waited), out of the match, standing orders, or built-in. A model's seat adds the usage cost of every answered call to its cost of the match, and counts each tool use under its group. The counts go back to zero when the first commander of a round starts, and the cost only when a new match starts. The host also writes the activity log's lines the way the reference does: the planning summary (`AI planning complete in N ms: ...`), the tool-round limit, failed calls, and the note that a model has no tool support. A stop writes `Opponent planning stopped: Stop was turned off.`, `...: the model changed.` or `Opponent planning stopped.`, and only when it ended a call. The client reads all of it from `CommanderNews` ([architecture-v1.md](architecture-v1.md)). The tool groups and the Events rule are set for every model-led seat by `CommanderControls.ChangeTools`, from each seat's next consultation, and the precomputation cell also sets whether precomputed answers replace the assessment and estimation tools ([ux/opponent-tab-tool-groups.md](ux/opponent-tab-tool-groups.md)). No line holds a prompt, a reply, a message or a key.
+
 ## Differences From the Reference
 
 Each known difference is described in one place. These are described here:
 
+- **The no-tools note shows once for each seat.** The reference writes the note that a model has no tool support once for each model in an app session. The port writes it once for each seat in a match, because the status board has no memory beyond its match.
 - **No second try in every-turn mode.** When a seat has no stored plan at Ready, for example because its consultation failed, the reference consults once more before it resolves the turn. In the port every human seat may already be Ready by then, so the turn goes on and the seat plays its standing orders and the sweep.
 - **No half of a reply.** When applying a reply fails or the deadline cuts it off, the port takes the whole reply back, and the reference keeps the rows it had applied (When Something Goes Wrong, above).
 - **A player's messages go out at the start of the resolution.** The reference sends them right after the resolution, so a message to a side that falls in the same turn is dropped there. The port delivers them first, before anything reads the state, so such a message arrives. Nothing in the resolution reads messages, so nothing else differs.
 - **A talk round keeps what each seat said, one seat at a time.** The reference stores a whole round in one transaction, so one failed write drops every seat's talk. The port stores each seat in its own step, and a fault drops only that seat's talk. Every seat of a round starts together and a seat that is not done after 75 seconds counts as timed out, as in the reference.
 - **No counts for each seat in the match file.** The reference adds up each seat's consultations, cost and thinking time. The port's `seats` table has the columns, and they stay at 0.
+- **Two activity lines are new.** The port writes "Ignored the result of a consultation that was stopped." when an answer arrives after its seat was stopped or changed, and a line such as "Talk timed out; no messages this turn." when a seat's talk ends with nothing said. In the reference a stopped call leaves no trace and a silent talk is not told apart, so a player could not see why a commander said nothing.
 - **No new aim for a stored plan.** The reference picks new targets for the automatic attacks of a stored plan when the list of spared sides changes (`repickStoredPlanAttacks`). That can only happen while an earlier plan is stored, which needs battles, so the port leaves it for them (G3.7).
 
 These are described elsewhere:
@@ -148,9 +170,9 @@ The briefing and every tool answer are built from the seat's own view. A unit th
 
 Three things still depend on more than the seat sees, as in the reference, and none of them names a hidden unit: the Fortifications rule and the planning of campaign lifts, which are both kept bugs ([combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port), and the airport chain that `plan_route` finds for an air unit.
 
-A commander reads only the messages it sent or received. The humans' Public channel, messages between two other sides, and other commanders' stances and agreements are in no prompt ([commander-messages.md](commander-messages.md)).
+A commander reads only the messages it sent or received. The humans' Public channel, messages between two other sides, and other commanders' stances, agreements and postures are in no prompt, although every human client reads them ([commander-messages.md](commander-messages.md)).
 
-A seat's memory, strategy, prompt and key reach no client and no other seat ([multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views).
+A seat's memory, prompt and key reach no client and no other seat. Its broadcasts and strategy notes reach every human client, but no other AI seat gets the strategy note ([multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views). Other commanders read its broadcast, as in the reference.
 
 ## Related
 

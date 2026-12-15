@@ -99,4 +99,19 @@ public sealed class TokenStemTests
         Assert.Equal(2.4, east.X, 6);
         Assert.Equal(0.0, east.Z, 6);
     }
+
+    /// <summary>Checks the middle of a coin that chips and stems share.</summary>
+    /// <remarks>
+    /// <para>Purpose: A chip hangs under a coin, so it must take the coin's height from the same place as the stem.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The underside plus half the drawn thickness, 0.35 / 2 at 3 / 1.6 of the sample size.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheMiddleOfACoinIsItsUndersideAndHalfItsDrawnThickness()
+    {
+        var ground = new DrawnGround(_maps.MillerSurface("western_europe"), 0.0);
+        double expected = TokenPlacement.UndersideHeight(ground, 0.0, 0.0) + (0.35 / 2.0 * (3.0 / 1.6));
+        Assert.Equal(expected, TokenStem.MiddleHeight(ground, 0.0, 0.0), 9);
+    }
 }

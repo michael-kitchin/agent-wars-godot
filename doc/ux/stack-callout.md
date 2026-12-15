@@ -21,7 +21,9 @@ It stays closed for a click on a hex with exactly one stationary selectable unit
 - A close control (×) at the left of the same line.
 - The callout is 200 px wide. With the Transport tab it may grow to 280 px. It opens 12 px below and to the right of the click and shifts to stay inside the window.
 
-The origin flag of an enemy unit comes from the code that the host sent with the sighting. The birth hex and area name are never sent.
+The origin flag of an enemy unit comes from the code that the host sent with the sighting. The host also sends the birth records of the units a human sees ([multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views), so the Bonuses tip below is the same for every unit, as in Electron.
+
+The Bonuses tip shows after the usual dwell when the pointer rests on a unit's origin flag, here and in the selection panel, and on the coin of a hex that holds one unit. It names the unit ("Unit:" with its flag), its date of birth ("DOB:") and, for a hired unit "Mercenary:" with its upkeep when it is the viewer's own and the owner's name when it is another side's, and for a free Neutral unit "Mercenary: For Hire", then "Bonuses:" with an Origin, Terrain, Weather and Tech row for each bonus option that is on and that the birth has a fact for, or "None". A unit that the host sent no record for has no tip. The tip on a coin takes the place of the hex tip, and is off during playback. A marker of a unit that was last seen earlier has no Bonuses tip, and the hex tip shows there.
 
 ## Inputs and Responses
 
@@ -61,10 +63,11 @@ Toggles exist only on this seat's units. Another human's units read like any ene
 
 ## Known Deviations
 
-- **Select controls without a tab.** "+ All", "- All" and the row toggles are the reference's Select tab. The port shows them without a tab row, because the Transport tab beside it is not built.
+- **Tabs only where there is something to load.** A callout shows the Select and Transport tabs when the seat has a ship or an air unit there with something to load, or cargo aboard, as in the reference. Elsewhere it shows the list alone. The callout is 240 px wide with tabs, and a hex remembers its chosen tab until another hex is chosen.
+- **Why a list is off.** A ship's lists that the host would refuse (at sea, or in a hex with no port) are off, and a tip on them gives the host's own sentence. The reference only greys them.
+- **Landing button.** A slot's landing button is a small "-" that shows only while the slot holds a unit. The reference's "x" glyph reads as close on the lit map. An accepted change reaches the host at once, outside the drafts, and the callout is drawn again when the new view arrives.
 - **The order of sides.** Rows sort by seat number with Neutral last, then type and unit name. The reference sorts the text of its side id.
 - **The numbered seat flag** before a side's name is the user's decision.
-- **Not built yet.** The Transport tab, with boarding and landing, comes with G4.2. The rules and the cargo slot edit behind it are in the host. The Bonuses tooltip on a flag or a single coin, and the build popup that closes the callout, come with the console and panels work too.
 
 ## Open Questions
 
@@ -72,4 +75,4 @@ None.
 
 ## Code Entry Points
 
-`StackCalloutModel` in `AgentWars.Presentation/Panels`, `StackCallout` and `OriginFlag` in `AgentWars.Godot/Chrome`.
+`StackCalloutModel` in `AgentWars.Presentation/Panels`, `BonusesTip` and `UnitBonusTips` in `AgentWars.Presentation/Tooltips`, `StackCallout`, `UnitFlags` and `OriginFlag` in `AgentWars.Godot/Chrome`.

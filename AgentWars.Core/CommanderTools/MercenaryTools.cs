@@ -125,7 +125,7 @@ public static class MercenaryTools
         JsonObject? raise = null;
         if (raiseBlocked is null)
         {
-            shortage = OneUnitShortage(hire.RaiseOptions, capacityLeft, own.Credits);
+            shortage = HireOrders.OneUnitShortage(hire.RaiseOptions, capacityLeft, own.Credits);
             if (shortage is null)
             {
                 ImmutableArray<RaiseOption> options = [.. hire.RaiseOptions.Where(option => HireOrders.Shortage(own.Credits, option.Fee, option.UnitCost, capacityLeft) is null)];
@@ -175,28 +175,6 @@ public static class MercenaryTools
             ["pendingOrders"] = pending,
             ["position"] = workspace.View.Codes.Code(hex),
         };
-    }
-
-    /// <summary>Tells why no unit can be raised although the hex could raise one.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference tells a commander whether credits or capacity ran out.</para>
-    /// <para>When to use: Called by <c>QueryHex</c>.</para>
-    /// <para>Expected outcome: The note, or null when some option fits or there are none.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="options">The raise options</param>
-    /// <param name="capacityLeft">The capacity not yet ordered</param>
-    /// <param name="balance">The seat's credits</param>
-    private static string? OneUnitShortage(ImmutableArray<RaiseOption> options, int capacityLeft, int balance)
-    {
-        if (options.IsEmpty || options.Any(option => HireOrders.Shortage(balance, option.Fee, option.UnitCost, capacityLeft) is null))
-        {
-            return null;
-        }
-
-        bool capacityFits = options.Any(option => option.UnitCost <= capacityLeft);
-        bool creditsFit = options.Any(option => !(option.Fee > 0 && option.Fee > balance));
-        return capacityFits && !creditsFit ? HireMessages.AllocatedCredits : !capacityFits && creditsFit ? HireMessages.AllocatedCapacity : HireMessages.AllocatedBoth;
     }
 
     /// <summary>Places a raise order.</summary>

@@ -2,7 +2,9 @@ using System.Collections.Frozen;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Campaigns;
 using AgentWars.Core.Combat;
+using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
@@ -50,6 +52,12 @@ internal sealed class StoredEnumConverter : JsonConverterFactory
         [typeof(BonusLevel)] = new EnumNames<BonusLevel>(StoredCombatText.Of, StoredCombatText.ParseBonusLevel),
         [typeof(LossCause)] = new EnumNames<LossCause>(StoredCombatText.Of, StoredCombatText.ParseLossCause),
         [typeof(StrikeTarget)] = new EnumNames<StrikeTarget>(StoredCombatText.Of, StoredCombatText.ParseStrikeTarget),
+        [typeof(Stance)] = new EnumNames<Stance>(StanceNames.Of, text => StanceNames.TryParse(text) ?? throw Unknown(text)),
+        [typeof(AgreementKind)] = new EnumNames<AgreementKind>(AgreementNames.Of, text => AgreementNames.TryParseKind(text) ?? throw Unknown(text)),
+        [typeof(AgreementStatus)] = new EnumNames<AgreementStatus>(AgreementNames.Of, text => AgreementNames.TryParseStatus(text) ?? throw Unknown(text)),
+        [typeof(AgreementIntent)] = new EnumNames<AgreementIntent>(AgreementNames.Of, text => AgreementNames.TryParseIntent(text) ?? throw Unknown(text)),
+        [typeof(AgreementDecision)] = new EnumNames<AgreementDecision>(AgreementNames.Of, text => AgreementNames.TryParseDecision(text) ?? throw Unknown(text)),
+        [typeof(Posture)] = new EnumNames<Posture>(Postures.Name, text => Postures.TryParse(text) ?? throw Unknown(text)),
     }.ToFrozenDictionary();
 
     /// <summary>Says whether this factory handles a type.</summary>
@@ -85,6 +93,16 @@ internal sealed class StoredEnumConverter : JsonConverterFactory
 
         return (JsonConverter)Activator.CreateInstance(typeof(Converter<>).MakeGenericType(typeToConvert), names)!;
     }
+
+    /// <summary>Makes the exception for a stored text that names no value.</summary>
+    /// <remarks>
+    /// <para>Purpose: One reading of a bad text for the parsers that return null.</para>
+    /// <para>When to use: In the registry above, after a parser returned null.</para>
+    /// <para>Expected outcome: A storage exception that names the text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text.</param>
+    private static MatchStorageException Unknown(string text) => new($"The match file holds an unknown value '{text}'.");
 
     /// <summary>The text and the parse of one enum.</summary>
     /// <remarks>

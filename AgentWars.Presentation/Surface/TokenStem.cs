@@ -63,11 +63,28 @@ public static class TokenStem
         double reach = TowardCamera * DrawnRadius;
         double stemX = x + (towardX * reach);
         double stemZ = z + (towardZ * reach);
-        double drawnHalfThickness = TokenPlacement.Thickness / 2.0 * (DrawnRadius / TokenPlacement.Radius);
-        double middle = TokenPlacement.UndersideHeight(ground, x, z) + drawnHalfThickness;
+        double middle = MiddleHeight(ground, x, z);
         double foot = ground.HeightAt(stemX, stemZ);
         double top = Math.Max(middle - (BelowMiddle * DrawnRadius), foot + MinLength);
         return new TokenStemPlace(stemX, stemZ, top, foot);
+    }
+
+    /// <summary>Gives the height of the middle of a drawn coin.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one answer to where a coin is, for the stem and for whatever the client puts beside a coin, such as a dice chip.</para>
+    /// <para>When to use: When something is placed at a coin.</para>
+    /// <para>Expected outcome: The coin's underside height plus half its drawn thickness.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null ground.</para>
+    /// </remarks>
+    /// <param name="ground">The drawn ground.</param>
+    /// <param name="x">The world X of the coin's hex.</param>
+    /// <param name="z">The world Z of the coin's hex.</param>
+    /// <returns>The height in world units.</returns>
+    public static double MiddleHeight(DrawnGround ground, double x, double z)
+    {
+        ArgumentNullException.ThrowIfNull(ground);
+        double drawnHalfThickness = TokenPlacement.Thickness / 2.0 * (DrawnRadius / TokenPlacement.Radius);
+        return TokenPlacement.UndersideHeight(ground, x, z) + drawnHalfThickness;
     }
 }
 

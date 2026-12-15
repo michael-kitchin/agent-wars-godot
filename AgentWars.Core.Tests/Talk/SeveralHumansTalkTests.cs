@@ -111,8 +111,8 @@ public sealed class SeveralHumansTalkTests
         MatchState after = TalkResults.Store(map, state, 1, results, new ListedSources([])).State;
 
         Assert.Equal(["Three to one.", "Three to two.", "Three to four.", "Four to one.", "Four to three."], after.Diplomacy.Messages.Select(message => message.Text));
-        Assert.Equal(["Three to one.", "Four to one."], MessageVisibility.VisibleTo(after, MessageReader.Player, new SeatId(1)).Select(message => message.Text));
-        Assert.Equal(["Three to two."], MessageVisibility.VisibleTo(after, MessageReader.Player, new SeatId(2)).Select(message => message.Text));
+        Assert.Equal(["Three to one.", "Three to four.", "Four to one.", "Four to three."], MessageVisibility.VisibleTo(after, MessageReader.Player, new SeatId(1)).Select(message => message.Text));
+        Assert.Equal(["Three to two.", "Three to four.", "Four to three."], MessageVisibility.VisibleTo(after, MessageReader.Player, new SeatId(2)).Select(message => message.Text));
     }
 
     /// <summary>An AI at a table of six speaks to each of the five other sides.</summary>

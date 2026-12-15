@@ -12,15 +12,15 @@ Shown in a match, docked on the right, with 320 px of content and a 56 px tab ra
 
 ## Information Displayed
 
-- **Tab rail** on the outer edge. Each tab is 56 by 58 px, an icon above a 9 px label. The tabs are Orders, Reports, Command, Build, Players and Forces. A tab whose content is not built is shown disabled.
-- **Header** with the selected tab's name and a subtitle. On Orders the subtitle reads "N queued for turn T", where N counts every row of the four order groups.
-- **A count** on the Orders tab in the rail: the same N, hidden at zero.
-- **Tab content.** The Orders tab is in [orders-tab.md](orders-tab.md).
+- **Tab rail** on the outer edge. Each tab is 56 by 58 px, an icon above a 9 px label. The tabs are Orders, Reports, Command, Build, Players and Forces. A tab whose content is not built is shown disabled. Orders, Reports and Command are built. While observing, Orders is disabled too, and a console on Orders moves to Command.
+- **Header** with the selected tab's name and a subtitle. On Orders the subtitle reads "N queued for turn T", where N counts every row of the four order groups. On Reports it reads "this match", and on Command "{n} opponents", or "{n} sides, observing" when no human plays.
+- **A count** on the Orders tab in the rail: the same N, hidden at zero. The Reports tab has one too, for the reports filed while it was not shown.
+- **Tab content.** The Orders tab is in [orders-tab.md](orders-tab.md), the Reports tab in [reports-tab.md](reports-tab.md), and the Commanders tab, with Start or Stop and one card for each AI commander, in [opponent-tab-commander.md](opponent-tab-commander.md).
 - **Footer** under the content. It holds the commander status line, then, while observing, the checkbox "Start the next turn when every commander is ready", then the Ready button (see [console-command-bar.md](console-command-bar.md)).
 
-  The status line reads "Commanders ready" or "Commanders planning · {ready} of {active} ready", and while observing "Planning · {ready} of {active} ready". Once model commanders play, it also shows a model name and the cost of the match. Only the host's seat sees the cost.
+  The status line is read-only and has no tip. It holds a dot, a label, the model's name and the cost of the match. The dot is grey while planning is off, teal while it is on, and rose while a commander plans. The label reads "Commanders off" while planning is off and a model could plan, "Commanders planning · {ready} of {active} ready" while a model plans, and "Commanders ready" otherwise, and while observing the planning label is "Planning · {ready} of {active} ready". The model's name is the one model that leads a seat that still plays, "{n} models" when several do, and "No model" when only the built-in commander plays. The cost is the sum of the seats' cost, as "$0.00". Only the host's seat sees the cost.
 - **Folded.** Only the tab rail and a smaller Ready remain, and the status line is hidden. Ready then shows only its check mark while it reads "Ready", and wraps the "AI:" label onto two lines.
-- While observing, the Orders tab shows "Nothing to order while observing."
+- Pressing Start on the Commanders tab folds the console and keeps the tab selected, so the next click on Command opens it again. Pressing Stop leaves the console as it is.
 
 ## Inputs and Responses
 
@@ -58,9 +58,8 @@ The Players tab and the host-only controls come with the multiplayer milestone. 
 
 - **The Players tab is new,** for several humans. Build and Forces will work in the port, and are only placeholders in the reference.
 - **The Players icon** is drawn in the style of the others, which are the reference's own.
-- **The Orders tab stays enabled while observing.** The reference disables it and moves to its Commanders tab, which is not built yet.
-- **The status line** has no dot, model name or cost until model commanders play.
-- **Disabled tabs.** Reports and Command come with the console and panels work (G4.2), Build and Forces with G4.4, and Players with the multiplayer milestone (G6). Control tips for the tabs come with the tooltips.
+- **The status line names the models of the seats.** The reference has one selected model and names it. A seat has its own model here, so the line names the one model that leads the seats that play, or counts several. A match with only built-in commanders reads "Commanders ready" and not "Commanders off", because the built-in commander always plays.
+- **Disabled tabs.** Build and Forces come with G4.4, and Players with the multiplayer milestone (G6). Each tab shows its tip ([control-tooltips.md](control-tooltips.md)): the three that exist, Orders, Reports and Command, give Electron's sentences, and Build, Players and Forces give "{name} is not available in this version." while disabled.
 
 ## Open Questions
 
@@ -68,4 +67,4 @@ None.
 
 ## Code Entry Points
 
-`ConsoleState` in `AgentWars.Presentation/Panels`, `ConsoleFrame` in `AgentWars.Godot/Chrome`.
+`ConsoleState` in `AgentWars.Presentation/Panels`, `CommandersModel` and `CommanderCard` in `AgentWars.Presentation/Commanders`, `ConsoleFrame`, `CommandersTab`, `CommanderCardRow` and `ConsoleStatusLine` in `AgentWars.Godot/Chrome`, and `MatchCommanders` in `AgentWars.Godot/Play`.

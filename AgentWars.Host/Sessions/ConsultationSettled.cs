@@ -23,4 +23,13 @@ internal sealed record ConsultationSettled(SeatId Seat, int TurnNumber, Commande
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ModelPlan? Model { get; init; }
+
+    /// <summary>The attempt that this answer belongs to.</summary>
+    /// <remarks>
+    /// <para>Purpose: A cancelled attempt may still answer later. The loop drops an answer whose number is not the seat's current one.</para>
+    /// <para>When to use: Read by the session loop.</para>
+    /// <para>Expected outcome: 0 for a scripted commander, which is never cancelled, and for the stand-in plan of a seat that was stopped, which always counts. A model's answer carries the number of its attempt.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int Attempt { get; init; }
 }

@@ -30,7 +30,17 @@ internal sealed class PlaybackRunner
     /// <param name="Seats">The seats' status for this view.</param>
     /// <param name="Viewer">The viewer, or null for every side.</param>
     /// <param name="Playback">What happened in the turn before, or null.</param>
-    internal sealed record PendingView(MapBoard Board, MatchView View, ImmutableArray<SeatStatus> Seats, SeatId? Viewer, TurnPlayback? Playback);
+    internal sealed record PendingView(MapBoard Board, MatchView View, ImmutableArray<SeatStatus> Seats, SeatId? Viewer, TurnPlayback? Playback)
+    {
+        /// <summary>Every seat's last report, when an observer sees every side.</summary>
+        public ImmutableArray<TurnReport> Reports { get; init; } = [];
+
+        /// <summary>The birth records of the units in the view.</summary>
+        public ImmutableArray<UnitBirth> Births { get; init; } = [];
+
+        /// <summary>Whether this client may change the match's options in this view.</summary>
+        public bool CanChangeOptions { get; init; }
+    }
 
     /// <summary>The views that wait, oldest first.</summary>
     private readonly Queue<PendingView> _waiting = new();
@@ -84,6 +94,15 @@ internal sealed class PlaybackRunner
     /// </remarks>
     /// <param name="view">The view.</param>
     public void Enqueue(PendingView view) => _waiting.Enqueue(view);
+
+    /// <summary>Whether a turn is played back, or a view waits to be.</summary>
+    /// <remarks>
+    /// <para>Purpose: The message window opens only while the map is at rest.</para>
+    /// <para>When to use: Each frame, by the match screen.</para>
+    /// <para>Expected outcome: True from the moment a view is queued until it is shown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Busy => _animation is not null || _waiting.Count > 0;
 
     /// <summary>Advances the playback by a frame, and starts the next view when idle.</summary>
     /// <remarks>

@@ -11,7 +11,7 @@ namespace AgentWars.Core.Views;
 /// <remarks>
 /// <para>Purpose: The one place that says which messages a client receives, so no other code can leak a message that the table hides.</para>
 /// <para>When to use: Whenever the host builds the history or the new lines for a client.</para>
-/// <para>Expected outcome: A human seat reads Public and what it wrote or was sent. A watcher also reads every message that an AI wrote or was sent. After the match everyone reads those, and the direct messages between two humans only when the match reveals them.</para>
+/// <para>Expected outcome: A human seat reads Public, what it wrote or was sent, and every message between two AI seats. A watcher also reads every message that an AI wrote or was sent. After the match everyone reads those, and the direct messages between two humans only when the match reveals them.</para>
 /// <para>Exceptions: An argument null exception when an argument is missing.</para>
 /// </remarks>
 public static class MessageVisibility
@@ -33,7 +33,7 @@ public static class MessageVisibility
 
     /// <summary>Tells whether a reader may read a message.</summary>
     /// <remarks>
-    /// <para>Purpose: Applies the table: Public to everyone, then what involves the reader's own seat, then every message of an AI for a watcher and for everyone after the match, and last a direct message between two humans, which only everyone after the match may read, and only when the match reveals them.</para>
+    /// <para>Purpose: Applies the table: Public to everyone, then what involves the reader's own seat, then a message between two AI seats for a player, then every message of an AI for a watcher and for everyone after the match, and last a direct message between two humans, which only everyone after the match may read, and only when the match reveals them.</para>
     /// <para>When to use: For each message of a history.</para>
     /// <para>Expected outcome: True when the reader may read it.</para>
     /// <para>Exceptions: An argument null exception when an argument is missing.</para>
@@ -56,12 +56,14 @@ public static class MessageVisibility
             return true;
         }
 
+        bool aiSent = IsAi(state, message.From);
+        bool aiReceived = IsAi(state, message.To.Value);
         if (reader == MessageReader.Player)
         {
-            return false;
+            return aiSent && aiReceived;
         }
 
-        bool aiInvolved = IsAi(state, message.From) || IsAi(state, message.To.Value);
+        bool aiInvolved = aiSent || aiReceived;
         return aiInvolved || (reader == MessageReader.Everyone && state.Settings.Diplomacy.RevealDirectMessages);
     }
 

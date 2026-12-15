@@ -139,6 +139,24 @@ public sealed record OwnUnit(UnitId Id, HexCell Cell, int DisplayOrder, int Form
     /// </remarks>
     public HexCell? BirthCell { get; init; }
 
+    /// <summary>The words that name the place the unit was born in.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Bonuses tip shows it after Origin.</para>
+    /// <para>When to use: When a unit's tip is described.</para>
+    /// <para>Expected outcome: The reference's label, such as "Texas, United States", or null when the unit has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? BirthPlace { get; init; }
+
+    /// <summary>The terrain of the unit's birth hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Bonuses tip shows it after Terrain.</para>
+    /// <para>When to use: When a unit's tip is described.</para>
+    /// <para>Expected outcome: The kind, or null when the unit has no origin.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Terrain.TerrainKind? BirthTerrain { get; init; }
+
     /// <summary>The code of the flag that the unit shows.</summary>
     /// <remarks>
     /// <para>Purpose: The client cannot work out the flag from the birth hex, because the birth area is picked inside the hex with the match seed.</para>

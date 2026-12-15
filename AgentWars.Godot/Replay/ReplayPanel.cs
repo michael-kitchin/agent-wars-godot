@@ -35,6 +35,9 @@ internal sealed partial class ReplayPanel : Container
     private const int Gap = 10;
 
     /// <summary>The Follow units toggle.</summary>
+    private string _playTip = string.Empty;
+    /// <summary>The tip of the expand button.</summary>
+    private string _expandTip = string.Empty;
     private readonly Button _follow;
 
     /// <summary>The slider's row.</summary>
@@ -107,12 +110,14 @@ internal sealed partial class ReplayPanel : Container
         _fastForward = BarButton("ReplayFastForward", ChromeIcons.FastForward);
         _focusOrder = [_rewind, _back, _forward, _play, _fastForward];
         _label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        _follow.TooltipText = ReplayPanelModel.FollowTip;
+        _follow.SetTip(ReplayPanelModel.FollowTip);
         _follow.Toggled += on => FollowToggled?.Invoke(on);
-        _rewind.TooltipText = ReplayPanelModel.RewindTip;
-        _back.TooltipText = ReplayPanelModel.StepBackTip;
-        _forward.TooltipText = ReplayPanelModel.StepForwardTip;
-        _fastForward.TooltipText = ReplayPanelModel.FastForwardTip;
+        _rewind.SetTip(ReplayPanelModel.RewindTip);
+        _back.SetTip(ReplayPanelModel.StepBackTip);
+        _forward.SetTip(ReplayPanelModel.StepForwardTip);
+        _fastForward.SetTip(ReplayPanelModel.FastForwardTip);
+        _play.SetTip(() => _playTip);
+        _expand.SetTip(() => _expandTip);
         _rewind.Pressed += () => RewindPressed?.Invoke();
         _back.Pressed += () => StepBackPressed?.Invoke();
         _forward.Pressed += () => StepForwardPressed?.Invoke();
@@ -244,15 +249,14 @@ internal sealed partial class ReplayPanel : Container
         ReplayPanelModel model = ReplayPanelModel.Of(position, turns, _expanded, thumb);
         Control? focused = GetViewport()?.GuiGetFocusOwner();
         _label.Text = model.Label;
-        _label.TooltipText = model.Label;
         _rewind.Disabled = !model.CanStepBack;
         _back.Disabled = !model.CanStepBack;
         _forward.Disabled = !model.CanStepForward;
         _fastForward.Disabled = !model.CanStepForward;
         _play.Disabled = !model.CanPlay;
         _play.Icon = model.ShowsPause ? ChromeIcons.Pause : ChromeIcons.Play;
-        _play.TooltipText = model.PlayTip;
-        _expand.TooltipText = model.ExpandTip;
+        _playTip = model.PlayTip;
+        _expandTip = model.ExpandTip;
         _expand.Icon = _expanded ? ChromeIcons.ChevronDown : ChromeIcons.ChevronUp;
         _seek.Apply(model, turns);
         KeepFocus(focused);

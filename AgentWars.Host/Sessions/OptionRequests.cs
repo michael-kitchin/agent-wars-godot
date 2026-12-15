@@ -20,11 +20,12 @@ internal sealed class OptionRequests(HostedMatch match, SeatId? hostSeat)
     /// <remarks>
     /// <para>Purpose: Lets a view tell the client whether to offer the controls.</para>
     /// <para>When to use: When a view is made for a client.</para>
-    /// <para>Expected outcome: True when the seat is the host seat. A vacant host seat has no holder, so nobody can.</para>
+    /// <para>Expected outcome: True when the seat is the host seat. With no human seat, only the local observer.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The seat the client holds, or null.</param>
-    public bool MayChange(SeatId? seat) => hostSeat is { } host && seat == host;
+    /// <param name="localObserver">Whether the client is the observer that the host's own process made. With no human seat there is no host seat, and that observer counts as the host, as the reference's watcher can change options. A socket never makes one.</param>
+    public bool MayChange(SeatId? seat, bool localObserver = false) => hostSeat is { } host ? seat == host : localObserver;
 
     /// <summary>Applies or refuses a request.</summary>
     /// <remarks>
@@ -34,11 +35,12 @@ internal sealed class OptionRequests(HostedMatch match, SeatId? hostSeat)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The seat the connection holds, or null.</param>
+    /// <param name="localObserver">Whether the connection is the host's own observer.</param>
     /// <param name="request">The request.</param>
-    public RequestRejected? Change(SeatId? seat, ChangeOptionsRequest request)
+    public RequestRejected? Change(SeatId? seat, bool localObserver, ChangeOptionsRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (!MayChange(seat))
+        if (!MayChange(seat, localObserver))
         {
             return new RequestRejected(RejectionReason.NotHostSeat, "Only the host seat can change the options.");
         }
@@ -49,7 +51,8 @@ internal sealed class OptionRequests(HostedMatch match, SeatId? hostSeat)
         }
 
         GameLog.Debug("The host seat changes the options");
-        match.ChangeOptions(new DiplomacyChoice(request.AiMessages, request.Agreements));
+        DiplomacyChoice choice = new(request.AiMessages, request.Agreements);
+        match.ChangeOptions(state => DiplomacyOptionChange.Apply(state, choice));
         return null;
     }
 

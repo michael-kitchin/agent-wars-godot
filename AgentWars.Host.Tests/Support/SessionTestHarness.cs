@@ -189,6 +189,20 @@ internal sealed class SessionTestHarness : IAsyncDisposable
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<TestClient> ConnectClientAsync() => new(await ConnectAsync(), Token);
 
+    /// <summary>Connects a client that the host's own process made.</summary>
+    /// <remarks>
+    /// <para>Purpose: With no human seat, the local observer may change the options, and a client from a socket may not.</para>
+    /// <para>When to use: When a test checks that right.</para>
+    /// <para>Expected outcome: The client, not yet seated, whose connection is marked local.</para>
+    /// </remarks>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public async Task<TestClient> ConnectLocalClientAsync()
+    {
+        InProcessConnection connection = InProcessConnection.Create();
+        await Session.AttachAsync(connection.HostEnd, Token, true);
+        return new TestClient(connection.ClientEnd, Token);
+    }
+
     /// <summary>Connects a client and claims a seat for it.</summary>
     /// <remarks>
     /// <para>Purpose: The common start of a hand-driven test.</para>

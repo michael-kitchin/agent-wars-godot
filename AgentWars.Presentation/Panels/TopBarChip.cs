@@ -17,6 +17,15 @@ namespace AgentWars.Presentation.Panels;
 /// <param name="KnockoutTurn">The turn that the seat went out, or null while it is in.</param>
 public sealed record TopBarChip(SeatId Seat, string Name, SeatStatusKind Status, bool IsYou, string StatusText, int? KnockoutTurn = null)
 {
+    /// <summary>The seat's units by type, for the chip's tip.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chip's tip counts what the viewer may know of the side's forces.</para>
+    /// <para>When to use: Set by <see cref="TopBarModel"/> when the chip has such a tip.</para>
+    /// <para>Expected outcome: The counts, or null when the chip has no such tip.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public SideUnitCounts? Counts { get; init; }
+
     /// <summary>Whether the chip is drawn muted.</summary>
     /// <remarks>
     /// <para>Purpose: A knocked-out seat is muted.</para>

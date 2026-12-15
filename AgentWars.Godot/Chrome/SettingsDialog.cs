@@ -1,3 +1,5 @@
+using AgentWars.Godot.Play;
+using AgentWars.Presentation.Settings;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
 using Godot;
@@ -13,8 +15,35 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class SettingsDialog : Control
 {
-    /// <summary>The choice list.</summary>
-    private readonly OptionButton _relief = new() { Name = "Relief" };
+    /// <summary>The This computer tab's controls, once built.</summary>
+    private ThisComputerPage? _page;
+
+    /// <summary>The Match tab's rows of match options.</summary>
+    private readonly MatchOptionsPage _matchOptions = new() { Name = "MatchOptions" };
+
+    /// <summary>The Match tab's page, which holds the match options.</summary>
+    private VBoxContainer _matchPage = null!;
+
+    /// <summary>The This computer tab's page.</summary>
+    private VBoxContainer _computerPage = null!;
+
+    /// <summary>The button of the Match tab.</summary>
+    private Button _matchTab = null!;
+
+    /// <summary>The button of the This computer tab.</summary>
+    private Button _computerTab = null!;
+
+    /// <summary>Whether a match is shown, which makes the dialog open on the Match tab.</summary>
+    private bool _hasMatch;
+
+    /// <summary>The saved choices that the This computer tab changes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each control of the tab saves through it.</para>
+    /// <para>When to use: Set before the dialog enters the tree.</para>
+    /// <para>Expected outcome: Required for the tab to build.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ClientSettings Preferences { get; init; }
 
     /// <summary>Raised when the player picks a relief value.</summary>
     /// <remarks>
@@ -24,6 +53,33 @@ internal sealed partial class SettingsDialog : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public event Action<ReliefExaggeration>? ReliefChosen;
+
+    /// <summary>Raised when the player picks on an open row of the Match tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The edit of the match options takes the value.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised for each pick with the option and its value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<MatchField, int>? MatchChosen;
+
+    /// <summary>Raised when Apply is pressed on the Match tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client sends what changed.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised once for each press.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? MatchApplied;
+
+    /// <summary>Raised when the dialog opens.</summary>
+    /// <remarks>
+    /// <para>Purpose: The edit of the match options starts afresh, as the reference's dialog does.</para>
+    /// <para>When to use: Subscribe once.</para>
+    /// <para>Expected outcome: Raised before the dialog shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action? Opened;
 
     /// <summary>Builds the dialog, closed.</summary>
     /// <remarks>
@@ -50,7 +106,7 @@ internal sealed partial class SettingsDialog : Control
         var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(center);
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(380f, 0f) };
+        var panel = new PanelContainer { CustomMinimumSize = new Vector2(440f, 0f) };
         var frame = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 18f, ContentMarginRight = 18f, ContentMarginTop = 14f, ContentMarginBottom = 18f };
         frame.SetBorderWidthAll(1);
         frame.SetCornerRadiusAll(6);
@@ -71,39 +127,25 @@ internal sealed partial class SettingsDialog : Control
         content.AddChild(head);
         var tabs = new HBoxContainer();
         tabs.AddThemeConstantOverride("separation", 0);
-        var matchPage = new VBoxContainer { Visible = false };
-        matchPage.AddChild(new Label { Text = "The match's options are not built yet." });
-        var computerPage = new VBoxContainer();
-        var matchTab = TabButton("Match");
-        var computerTab = TabButton("This computer");
-        void Choose(bool match)
-        {
-            matchPage.Visible = match;
-            computerPage.Visible = !match;
-            StyleTab(matchTab, match);
-            StyleTab(computerTab, !match);
-        }
-
-        matchTab.Pressed += () => Choose(true);
-        computerTab.Pressed += () => Choose(false);
-        tabs.AddChild(matchTab);
-        tabs.AddChild(computerTab);
+        _matchPage = new VBoxContainer { Visible = false };
+        _matchPage.AddChild(_matchOptions);
+        _matchOptions.CloseRequested += () => Visible = false;
+        _matchOptions.Chosen += (field, value) => MatchChosen?.Invoke(field, value);
+        _matchOptions.ApplyRequested += () => MatchApplied?.Invoke();
+        _computerPage = new VBoxContainer();
+        _matchTab = TabButton("Match");
+        _computerTab = TabButton("This computer");
+        _matchTab.Pressed += () => Choose(true);
+        _computerTab.Pressed += () => Choose(false);
+        tabs.AddChild(_matchTab);
+        tabs.AddChild(_computerTab);
         content.AddChild(tabs);
-        content.AddChild(matchPage);
-        content.AddChild(computerPage);
+        content.AddChild(_matchPage);
+        content.AddChild(_computerPage);
         Choose(false);
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 16);
-        row.AddChild(new Label { Text = "Relief exaggeration" });
-        foreach (string name in new[] { "Off", "Default", "High" })
-        {
-            _relief.AddItem(name);
-        }
-
-        _relief.Select(1);
-        _relief.ItemSelected += index => ReliefChosen?.Invoke((ReliefExaggeration)(int)index);
-        row.AddChild(_relief);
-        computerPage.AddChild(row);
+        _page = new ThisComputerPage(Preferences);
+        _page.ReliefChosen += relief => ReliefChosen?.Invoke(relief);
+        _computerPage.AddChild(_page);
         panel.AddChild(content);
     }
 
@@ -128,16 +170,65 @@ internal sealed partial class SettingsDialog : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="relief">The value in use.</param>
-    public void Show(ReliefExaggeration relief) => _relief.Select((int)relief);
+    public void Show(ReliefExaggeration relief) => _page?.ShowRelief(relief);
 
-    /// <summary>Opens the dialog when closed, and closes it when open.</summary>
+    /// <summary>Opens the dialog on the tab that fits, or closes it.</summary>
     /// <remarks>
-    /// <para>Purpose: The Settings button works both ways.</para>
-    /// <para>When to use: When the button is pressed.</para>
-    /// <para>Expected outcome: The visibility flips.</para>
+    /// <para>Purpose: In a match Settings opens on the Match tab, and without one on This computer.</para>
+    /// <para>When to use: When Settings is pressed.</para>
+    /// <para>Expected outcome: The dialog toggles. An opening picks the tab.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void Toggle() => Visible = !Visible;
+    public void Toggle()
+    {
+        if (!Visible)
+        {
+            Opened?.Invoke();
+            _matchOptions.ScrollToTop();
+            Choose(_hasMatch);
+        }
+
+        Visible = !Visible;
+    }
+
+    /// <summary>Closes the dialog.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client closes it when the host has accepted an Apply.</para>
+    /// <para>When to use: When the options were applied.</para>
+    /// <para>Expected outcome: The dialog is hidden. Nothing happens when it is.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Close() => Visible = false;
+
+    /// <summary>Shows the options of the match in play on the Match tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tab reads the settings of the latest view.</para>
+    /// <para>When to use: When a view arrives, and null when no match is in play.</para>
+    /// <para>Expected outcome: The tab follows the settings and is rebuilt only when they change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The model, or null.</param>
+    public void ShowMatch(MatchTabModel? model)
+    {
+        _hasMatch = model is not null;
+        _matchOptions.Show(model);
+    }
+
+    /// <summary>Chooses the tab that shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Both the tab buttons and the opening use it.</para>
+    /// <para>When to use: On a press of a tab and on opening.</para>
+    /// <para>Expected outcome: One page shows and its tab is marked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="match">True for the Match tab.</param>
+    private void Choose(bool match)
+    {
+        _matchPage.Visible = match;
+        _computerPage.Visible = !match;
+        StyleTab(_matchTab, match);
+        StyleTab(_computerTab, !match);
+    }
 
     /// <summary>Closes the dialog on Escape.</summary>
     /// <remarks>

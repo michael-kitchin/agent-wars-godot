@@ -122,6 +122,8 @@ A regional map has one for each side group of its manifest, made of that group's
 
 `BirthCountries` picks a tactical cell's country by the rule in Hex Naming Data above, and a row with no scalerank sorts last. The name is replaced by the name that the code has most often in the strategic naming pack, and an equal count goes to the first name in ordinal order. Equal countries share one object.
 
+`HexPlaces` ports the reference's `terrainNamingCaption.ts` for strategic hexes and fills `GameMap.Places`: the caption of each hex as runs of text with flag codes, and its continents. The caption lists the five best states by scale rank (a missing rank last, ties in the pack's order) when they cover every country and continent of the hex, grouped by country and joined by semicolons. Otherwise it lists the countries grouped by continent, and a hex with neither shows its water bodies, highest scale rank last and a missing rank first. A continent that a country row lacks falls back to the country's own name, as the reference's unseen-battle sentence does. The loader reads the `continent` of each country row and the `water` rows once, from the pack that it already holds, which adds about 25 ms to the global map's load.
+
 A regional map also has origin areas from its origin units pack, joined with the manifest's catalog.
 
 ### The Map Profile

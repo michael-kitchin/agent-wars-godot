@@ -10,33 +10,42 @@ Let the player choose a map, the sides and their homes, and start a match that t
 
 The client opens on it when started without launch options for the map proof, a match or a recording. It returns after Leave, New game and a cancelled or failed load, and when a recording is left.
 
+The game menu's New game… opens the same panel over a running match, which goes on underneath ([game-menu.md](game-menu.md)).
+
 The window opens centered at three quarters of the desktop's work area, and is never smaller than 800 by 600, as in the reference.
 
 ## Information Displayed
 
-The setup panel floats over a preview of the chosen map, 12 px in from the map's top-left corner and 432 px wide, and is as high as its content up to the map's height minus 24 px. The bar above it is the new-game bar ([top-bar.md](top-bar.md)), with the button "Watch a recording…" at its right end. From top to bottom the panel holds:
+The setup panel floats over a preview of the chosen map, 12 px in from the map's top-left corner and 432 px wide, and is as high as its content up to the map's height minus 24 px. The preview shows the terrain of the whole map as raised terrain. Each chosen home is outlined in its side's color and filled quietly with it (22 percent of the way from the terrain's color), and it shows no units, hex codes or labels. A choice of map waits 400 ms to settle, then loads on a worker; choosing another map cancels the load, so ten quick changes load once. A dark ground and the map's name show until the map is there. Changing a home or a side changes only the looks, never the terrain, and two sides can't share a home, so the reference's gray rings are not needed. Dragging and the wheel move the camera over the preview. Over a running match there is no preview. The bar above it is the new-game bar ([top-bar.md](top-bar.md)), with the button "Watch a recording…" at its right end. From top to bottom the panel holds:
 
-- **Header,** 50 px high: a chevron that hides and shows the choices, and the message "Start the global game when ready." or "Start the regional game when ready." While the choices are hidden, the start button takes the message's place.
+- **Header,** 50 px high: a chevron that hides and shows the choices, and the message "Start the global game when ready." or "Start the regional game when ready." Over a running match the message reads "Start a new global game when ready." and a close button ends the header. While the choices are hidden, the start button takes the message's place. The choices hide and show with a 150 ms slide of the panel's height, from its top edge, with the reference's ease-out curve.
+- **Grip,** 14 px, on the panel's top right corner, drawn as two diagonal lines. Dragging it moves the panel, which stays 12 px inside the map under the bar. The panel is back at its corner each time the screen opens.
 - **Map.** Two tabs, Global and Regional. Regional has one row, Region, with a dropdown and a square randomize button. Only maps whose map packs and elevation packs are installed are offered. An exported client carries two maps by default. With no map installed, one sentence says so.
 - **Sides.** A caption, "{n} of {max} sides in play", or "{n} of {max} sides, all AI" while observing. Then the checkbox "Observe only: an AI commander plays every side", with which the match waits for the observer. Then one row for each side, from two up to the map's maximum: six on the global map, three to six on a regional map. A map with fewer sides drops the last rows.
-- **A side's row** has its numbered seat flag, its name, its home and a randomize button. Every row except the human's also has a remove button and a commander button. The names are "You", "Opponent 1", "Opponent 2" and so on, or "Side 1", "Side 2" and so on while observing. Remove is disabled while two sides are left.
+- **A side's row** has its numbered seat flag, its name, its home and a randomize button. Every row except the human's also has a remove button, and an AI row has a commander button under the row that opens the [commander popover](opponent-tab-commander.md). The names are "You", "Opponent 1", "Opponent 2" and so on, or "Side 1", "Side 2" and so on while observing. Remove is disabled while two sides are left.
 - **Home.** A dropdown for each row. Two rows can't share a home, so a home that another row holds is disabled in the list and names that row. Randomize, a 30 px square button, picks a free home. The first homes, a new row and Randomize skip Antarctica, Micronesia and Polynesia, whose hexes hold no urban cell: a side that starts there is knocked out at the end of the first turn. The dropdown still lists them, and a player may choose one.
 - **"Add another opponent",** or "Add another side" while observing, across the panel's width under the rows. It is disabled at the map's maximum.
-- **Forces.** Game size, starting month, the caps and prices of the five unit types, and the button "Game Options", which opens the options of the match being set up. During a match the same options are on the Match tab of Settings ([../ux-specification.md](../ux-specification.md), Settings).
+- **Forces.** The title, with the Advanced line "Advanced tech: ⚒N+ hexes" at its right, which gives the chosen map's threshold of urban hexes. Then Game size (Small, Default or Large) and Starting month with a randomize button, and the row of the five unit types, each as a gray coin with its glyph, its cap at the chosen size in bold, a dot and its price. Default doubles the caps of Small and Large triples them, and nothing else changes: the map and the opening units stay the same. The prices and the threshold are the chosen map's own, read from its rules, so a regional map shows its own. Under them, the outlined button "Game Options" opens the popover below.
+- **Game Options,** a 400 px popover below its button (above it when there is no room). It holds the Nickname (16 characters, "Human" when empty, kept in the settings file under `[player]`), Victory (Rule, Deathmatch or Most city hexes at turn limit, and Turn limit 20, 30, 40, 50 or 100, which reads Unlimited and is disabled under Deathmatch; the limit chosen last comes back with the second rule), Rules (Origin, Tech, Terrain and Weather bonus, each Off, Default or High), Agreements (the five lists, Non-aggression, Ceasefire in place, No-entry zone, Joint action and Information sharing, each Off, Exclusive, Default or Unlimited, disabled with the reference's sentence while AI-to-AI messages are unticked) and Other (Fog of war, AI-to-AI messages, which is ticked at first, and Auto-start AI, which is ticked at first and turns planning on when the match starts, if a side has a model and a key). AI-only battles, Beat limit and Sight cues are shown disabled, each with the tip that it is not available in this version. A press outside, Escape or the close button closes it. During a match the same options are on the Match tab of Settings ([../ux-specification.md](../ux-specification.md), Settings).
 - **Footer,** with "Start game" across its width. It is enabled when every row has a home.
 
 ## Inputs and Responses
 
 - Choosing a map reloads the rows. Choices that still fit are kept.
+- **Over a match,** the screen has no bar of its own, because the match's top bar stays, and its ground is clear, so the map shows around the panel. The close button and Escape return to the match, and the choices stay for the next time. Without a match there is no close button, and Escape does nothing. The match goes on underneath: turns resolve and its views arrive. Clicks, wheel and keys on the panel do not reach the match, and neither does anything else on the screen.
+- Start asks "No models set" first when an AI side has no model or no key, and the built-in commander plays those sides ([opponent-tab-commander.md](opponent-tab-commander.md)). Start over a running match asks "Start a new game?" with "The match that is running ends and cannot be opened again in this version." and the buttons "Start new game" and "Cancel". Start then stops the old match and frees its map before the new one loads, so two matches' maps are never held together. A match that has ended, or whose result shows, is replaced without the question. When the new start fails or is cancelled, the old match is already gone, and the loading screen's Back returns to this screen.
+- During a match its options are on the Match tab of Settings, where the host seat, and the observer of a match with no human seat, changes them while it plans a turn, and everyone else sees them locked ([settings.md](settings.md)). During a match each commander card's summary button on the Commanders tab opens the same commander popover.
 - Randomize uses a cryptographic random number, because no match and so no match seed exists yet.
 - Start asks `LocalMatch` to start the match with the chosen seats and a fresh seed, and shows the loading screen. See [modes-and-transitions.md](modes-and-transitions.md).
 - Enter and Escape do nothing on the screen itself. A focused control still answers its own keys.
+- **Start reuses the loaded map,** or the load that still runs, so a map is read once. The preview owns the loaded map and its elevation pack until Start takes them, and the start owns them after that. The preview's scene is freed first, and the terrain's images, which a scene spends, are made again from the kept surface. The preview is also freed whenever the screen hides, so two terrains are never held.
+- **Back** at the left of the bar returns to the [title screen](title-screen.md), and the choices stay. **Settings** at the right opens the same dialog as the title's. **Load game…** is shown disabled, with the tip "Load game… is not available in this version."
 - The map list is read on a worker thread, because it can hold 24 zips.
 - "Watch a recording…" opens the system's file dialog, and then the chosen recording of the Electron game ([replay-panel.md](replay-panel.md)). A refused file gives one sentence on the loading screen, with Back. The screen's choices are kept either way.
 
 ## States
 
-Empty (no map), ready, and not ready (a row lacks a home).
+Empty (no map), ready, and not ready (a row lacks a home). Each time the screen opens, every choice of Forces and Game Options is back at the reference's default, except the game size, which lasts while the client is open, and the starting month, which is random. The nickname is the saved one. Cancelling a load and coming back from it keep the choices.
 
 ## Invariants
 
@@ -63,21 +72,28 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 ### The User's Decisions
 
+- **Start over a match asks, which the reference does not.** Its matches can be loaded again, and ours cannot until saving and loading exist (G3.8 and G4.3).
+- **The preview has no T key and no sight of the panel.** In the reference T adds the grid and the tech icons, and here T shows nothing on the preview yet. The weather icons that the reference draws are under Not Built Yet. The camera does not shift to keep the map clear of the panel, as it does in a match.
+- **The map behind the panel takes no pan or zoom over a match,** because the screen covers the whole window to keep its clicks off the match. The reference lets the map pan and zoom under an open panel.
+
 - The numbered seat flags, and up to six sides.
 - Enter does not start a match, as in the reference.
-- "Watch a recording…" is new, because the reference replays only the match that is loaded. G4.2 moves the button to the title screen.
+- "Watch a recording…" is new, because the reference replays only the match that is loaded. The title screen has the same button ([title-screen.md](title-screen.md)).
 - The lobby's invitation and chat parts of board 2 are left out until the multiplayer milestone.
 
 ### Differences in the Choices
 
 - **Homes with no city.** The first homes, a new row and Randomize never pick Antarctica, Micronesia or Polynesia. The reference draws its first homes at random and may hand one out.
 - **Remove shows only on the last opponent,** because the model removes the last side.
+- **The Game size and Starting month row is tighter.** Each list is as wide as its longest choice, so "September" shows in full, and the row's gaps are 3 px where the reference's are 6 px, because Godot's lists take more room beside their arrow than the reference's do.
+- **The Rule list is cut short.** In the popover's 400 px the list shows "Most city he…" for the second rule, as the reference's does at narrow widths. Its tip names the rule in full.
 
 ### Not Built Yet
 
-These come with the console and panels work (G4.2): the title screen, the game menu button, Load game and Settings in the bar, the map preview with the T key, the commander button with its settings and keys, the Forces section and Game Options. The client draws a plain dark ground where the map preview goes, and scripted commanders play every AI seat.
+- **Game Options is smaller than the reference's.** AI-only battles, Beat limit and Sight cues are disabled until the tactical battles and the sight lines of G3.8 exist.
+- **The preview does not follow the starting month,** because it draws no weather yet.
 
-- **The options for messages and agreements.** AI-to-AI messages, the five agreement allowances, Knocked-out players can message and Reveal direct messages are match options ([../commander-messages.md](../commander-messages.md)). The dialog does not show them yet, and the console sets them with `--ai-messages`, `--agreements`, `--knocked-out-messages` and `--reveal-direct`.
+- **The options for messages and agreements.** AI-to-AI messages and the five agreement allowances are in Game Options, as in the reference, and `LobbyOptions.ToMatchSettings` carries them into the match. Knocked-out players can message and Reveal direct messages are also match options ([../commander-messages.md](../commander-messages.md)), and the dialog does not offer them yet: the console sets them with `--knocked-out-messages` and `--reveal-direct`, and the Match tab of Settings shows them read-only.
 
 ## Open Questions
 
@@ -85,4 +101,4 @@ None.
 
 ## Code Entry Points
 
-`LobbyModel` in `AgentWars.Presentation/Lobby`, `LobbyScreen` in `AgentWars.Godot/Chrome`, `RecordingPicker` in `AgentWars.Godot/Replay`, `LocalMatch` in `AgentWars.Host/Runner`.
+`LobbyModel`, `LobbyCommanders`, `CommanderPopover`, `LobbyOptions`, `LobbyOptionTexts` and `ForcesSection` in `AgentWars.Presentation/Lobby`, `LobbyForces` and `GameOptionsPopover` in `AgentWars.Godot/Chrome`, `MatchOpening` in `AgentWars.Host/Runner`, `LobbyScreen` in `AgentWars.Godot/Chrome`, `RecordingPicker` in `AgentWars.Godot/Replay`, `LocalMatch` in `AgentWars.Host/Runner`.

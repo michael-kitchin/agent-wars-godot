@@ -4,7 +4,9 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
+using AgentWars.Core.State;
 using AgentWars.Core.Storage;
+using AgentWars.Host.Commanders;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Transports;
@@ -21,7 +23,44 @@ namespace AgentWars.Host.Runner;
 /// <param name="Seats">What each seat asks for, in seat order. At most one is human.</param>
 /// <param name="Seed">The seed of the match.</param>
 /// <param name="MatchesFolder">The folder for the match file, or null for the default folder.</param>
-public sealed record LocalMatchRequest(ImmutableArray<SeatRequest> Seats, uint Seed, string? MatchesFolder);
+public sealed record LocalMatchRequest(ImmutableArray<SeatRequest> Seats, uint Seed, string? MatchesFolder)
+{
+    /// <summary>The match settings, or null for the host's defaults.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the new-game screen choose the size, the victory rule, the fog and the bonuses.</para>
+    /// <para>When to use: When the start asks for anything but the defaults.</para>
+    /// <para>Expected outcome: Null keeps today's values, so the console program and every test stay as they are.</para>
+    /// <para>Exceptions: A start with a setting that is not offered throws <see cref="ArgumentException"/>.</para>
+    /// </remarks>
+    public MatchSettings? Settings { get; init; }
+
+    /// <summary>The setups of the commanders, one for each seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The key, model, effort and provider sort of each AI seat. Null for a human seat. A seat whose setup cannot plan is played by the built-in commander.</para>
+    /// <para>When to use: When the client started commanders on the new-game screen.</para>
+    /// <para>Expected outcome: Left empty, every AI seat is built-in, as before. It never crosses the protocol.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<CommanderSetup?> Commanders { get; init; }
+
+    /// <summary>The shelf whose client the led seats call.</summary>
+    /// <remarks>
+    /// <para>Purpose: One client serves the model list and the seats, so its notes on each model are shared.</para>
+    /// <para>When to use: Whenever <see cref="Commanders"/> holds a setup that can plan.</para>
+    /// <para>Expected outcome: The client's own shelf, which outlives the match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ModelShelf? Models { get; init; }
+
+    /// <summary>Whether the models plan from the first turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Auto-start AI choice of the new-game screen, which is on in the reference.</para>
+    /// <para>When to use: Set it from that choice.</para>
+    /// <para>Expected outcome: When off, or when no AI side has a model and a key, the match starts with planning off and every led seat plays its standing orders until Start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AutoStartAi { get; init; } = true;
+}
 
 /// <summary>A match that runs inside the client's process, and the one connection to it.</summary>
 /// <remarks>
@@ -61,9 +100,11 @@ public sealed class LocalMatch : IAsyncDisposable
     /// <param name="client">The client's end of the connection.</param>
     /// <param name="database">The match file.</param>
     /// <param name="stop">Stops the session.</param>
-    private LocalMatch(HostSession session, ITransport<ClientMessage, HostMessage> client, MatchDatabase database, CancellationTokenSource stop)
+    private LocalMatch(HostSession session, ITransport<ClientMessage, HostMessage> client, MatchDatabase database, CancellationTokenSource stop, CommanderNews news)
     {
         Client = client;
+        News = news;
+        Commanders = session.Commanders;
         _database = database;
         _stop = stop;
         Running = Task.Run(() => RunAsync(session, stop.Token));
@@ -77,6 +118,24 @@ public sealed class LocalMatch : IAsyncDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ITransport<ClientMessage, HostMessage> Client { get; }
+
+    /// <summary>What the client calls to start and stop the commanders and to change one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each call posts a command to the host's loop.</para>
+    /// <para>When to use: From the client's thread, while the match runs.</para>
+    /// <para>Expected outcome: The calls never block and never throw for a match that has ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CommanderControls Commanders { get; }
+
+    /// <summary>What the client has not read yet about the commanders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Statuses, activity lines and stop reasons, read from the client's frame like the views.</para>
+    /// <para>When to use: Poll <see cref="CommanderNews.TryRead"/> each frame.</para>
+    /// <para>Expected outcome: Costs and tool counts start at zero in each match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CommanderNews News { get; }
 
     /// <summary>The task that runs the session.</summary>
     /// <remarks>
@@ -108,16 +167,18 @@ public sealed class LocalMatch : IAsyncDisposable
         }
 
         SeatList seats = SeatList.Create(request.Seats.Select(seat => seat.Kind));
-        var match = new HostedMatch(map, request.Seats, request.Seed, new SeededRandomSources());
+        HostedMatch match = HostedMatch.Create(map, new MatchOpening(request.Seats, request.Settings ?? MatchOpening.DefaultSettings, request.Seed), new SeededRandomSources());
         MatchDatabase database = await MatchDatabase.CreateAsync(request.MatchesFolder ?? MatchesFolder.Default(), map, cancellationToken).ConfigureAwait(false);
         var stop = new CancellationTokenSource();
+        var news = new CommanderNews();
+        var board = new CommanderStatusBoard(news, TimeProvider.System);
         try
         {
             GameLog.Info("Match database: {0}", database.FilePath);
-            var session = new HostSession(seats, new SessionOptions(int.MaxValue, WaitsForObserver: true) { HostSeat = MatchRunner.FirstHuman(seats) }, MatchRunner.CreateCommanderPool(), match, database);
+            var session = new HostSession(seats, new SessionOptions(int.MaxValue, LedSeats(request, seats, board), WaitsForObserver: true) { HostSeat = MatchRunner.FirstHuman(seats), Commanders = CommanderOptionsOf(request, seats, board) }, MatchRunner.CreateCommanderPool(), match, database);
             InProcessConnection connection = InProcessConnection.Create();
-            await session.AttachAsync(connection.HostEnd, stop.Token).ConfigureAwait(false);
-            return new LocalMatch(session, connection.ClientEnd, database, stop);
+            await session.AttachAsync(connection.HostEnd, stop.Token, true).ConfigureAwait(false);
+            return new LocalMatch(session, connection.ClientEnd, database, stop, news);
         }
         catch
         {
@@ -125,6 +186,49 @@ public sealed class LocalMatch : IAsyncDisposable
             await database.DisposeAsync().ConfigureAwait(false);
             throw;
         }
+    }
+
+    /// <summary>Gives the seats that a model leads.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds a model seat for each setup that can plan, with the shelf's client.</para>
+    /// <para>When to use: When the session is made.</para>
+    /// <para>Expected outcome: Null when no setup can plan, so the match is built exactly as before.</para>
+    /// <para>Exceptions: <see cref="ArgumentException"/> when a setup can plan and the request has no shelf.</para>
+    /// </remarks>
+    /// <param name="request">The request.</param>
+    /// <param name="seats">The seats.</param>
+    private static CommanderOptions CommanderOptionsOf(LocalMatchRequest request, SeatList seats, CommanderStatusBoard board)
+    {
+        Dictionary<SeatId, CommanderSetup> setups = [];
+        foreach (Seat seat in seats.Seats.Where(seat => seat.Kind == SeatKind.Ai))
+        {
+            if (!request.Commanders.IsDefaultOrEmpty && seat.Id.Number - 1 < request.Commanders.Length && request.Commanders[seat.Id.Number - 1] is { } setup)
+            {
+                setups[seat.Id] = setup;
+            }
+        }
+
+        return new CommanderOptions { Calls = request.Models?.Client, Setups = setups, PlanningOn = request.AutoStartAi, Board = board };
+    }
+
+    /// <summary>Makes the model seats of a request.</summary>
+    /// <remarks>
+    /// <para>Purpose: Starts model-led commanders only when a setup can plan.</para>
+    /// <para>When to use: By the match builder, once for each match.</para>
+    /// <para>Expected outcome: A map of the seats that models lead, or null when none does.</para>
+    /// </remarks>
+    /// <param name="request">The request to play.</param>
+    /// <param name="seats">The seats of the match.</param>
+    /// <param name="board">The board that shows each commander's status.</param>
+    /// <exception cref="ArgumentException">A setup can plan but the request holds no shelf of models.</exception>
+    private static Dictionary<SeatId, ModelSeat>? LedSeats(LocalMatchRequest request, SeatList seats, CommanderStatusBoard board)
+    {
+        if (request.Commanders.IsDefaultOrEmpty || !request.Commanders.Any(setup => setup is { CanPlan: true }))
+        {
+            return null;
+        }
+
+        return SeatLeads.Led((request.Models ?? throw new ArgumentException("A led seat needs the shelf of the client.", nameof(request))).Client, seats, request.Commanders, board);
     }
 
     /// <summary>Ends the match and releases what it holds.</summary>

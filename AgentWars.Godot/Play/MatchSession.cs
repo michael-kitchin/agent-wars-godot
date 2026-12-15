@@ -2,9 +2,13 @@ using AgentWars.Core.Edits;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
+using AgentWars.Core.Outcomes;
 using AgentWars.Core.Seats;
 using AgentWars.Host.Clients;
+using AgentWars.Host.Commanders;
+using AgentWars.Host.Protocol;
 using AgentWars.Host.Runner;
+using AgentWars.Presentation.Settings;
 
 namespace AgentWars.Godot.Play;
 
@@ -76,6 +80,119 @@ internal sealed class MatchSession
 
         return new MatchSession(match, client);
     }
+
+    /// <summary>Whether an observer's automatic next turn must wait.</summary>
+    /// <remarks>
+    /// <para>Purpose: While planning is off and a side has a model, the turns would run through on standing orders alone.</para>
+    /// <para>When to use: Each frame while observing.</para>
+    /// <para>Expected outcome: True while the models do not plan and some side has a key and a model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool CommandersWait => !_match.Commanders.PlanningOn && _match.Commanders.AnySideHasModel;
+
+    /// <summary>Whether planning is on for the models.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Start and Stop button and its sentence read the host's own switch.</para>
+    /// <para>When to use: Each frame, from the main thread.</para>
+    /// <para>Expected outcome: The host's value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PlanningOn => _match.Commanders.PlanningOn;
+
+    /// <summary>Whether a seat has a model and a key, as the host counts them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Start is on as soon as a change gives a seat both, before the seat's card shows it.</para>
+    /// <para>When to use: Each frame, from the main thread.</para>
+    /// <para>Expected outcome: The host's value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AnySideHasModel => _match.Commanders.AnySideHasModel;
+
+    /// <summary>Turns planning on when it is off, and off when it is on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Start and Stop button. Stopping cancels every running model call and leaves the turn to resolve.</para>
+    /// <para>When to use: When the player presses the button.</para>
+    /// <para>Expected outcome: The request is queued on the host and never blocks a frame. Starting does nothing when no seat has a model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void TogglePlanning()
+    {
+        if (_match.Commanders.PlanningOn)
+        {
+            _match.Commanders.Stop();
+        }
+        else if (_match.Commanders.AnySideHasModel)
+        {
+            _match.Commanders.Start();
+        }
+    }
+
+    /// <summary>Sets the tool groups and the consultation rule for every commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cells of the Commanders tab. A consultation that is running goes on.</para>
+    /// <para>When to use: When the player presses a cell.</para>
+    /// <para>Expected outcome: The host applies them from each model-led seat's next consultation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="groups">The ids of the groups that are on.</param>
+    /// <param name="events">Whether a consultation follows events.</param>
+    public void ChangeTools(System.Collections.Immutable.ImmutableArray<string> groups, bool events) => _match.Commanders.ChangeTools(groups, events);
+
+    /// <summary>Gives a seat another model, key, effort or provider.</summary>
+    /// <remarks>
+    /// <para>Purpose: The commander's popover during a match. The host stops that seat's running call and plans again when planning is on and the seat has a model and a key. Other seats go on.</para>
+    /// <para>When to use: When the player changed one of those fields.</para>
+    /// <para>Expected outcome: The request is queued on the host and never blocks a frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="setup">The seat's new setup.</param>
+    public void ChangeCommander(SeatId seat, CommanderSetup setup) => _match.Commanders.Change(seat, setup);
+
+    /// <summary>Gives a seat another doctrine or nickname.</summary>
+    /// <remarks>
+    /// <para>Purpose: Describes the seat without cancelling its planning, as the reference does for a nickname.</para>
+    /// <para>When to use: When the player changed one of those fields.</para>
+    /// <para>Expected outcome: The request is queued on the host.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="doctrine">The new doctrine, or null to keep it.</param>
+    /// <param name="nickname">The seat's nickname, which the host cleans.</param>
+    public void DescribeCommander(SeatId seat, AgentWars.Core.State.SeatDoctrine? doctrine, string? nickname) => _match.Commanders.Describe(seat, doctrine, nickname);
+
+    /// <summary>Sends the options that the player changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Apply on the Match tab sends only what changed: the rules, the options for messages and agreements, or both, one after the other.</para>
+    /// <para>When to use: When the host seat presses Apply.</para>
+    /// <para>Expected outcome: The host answers with new views, or with a refusal that the session reports as a refused request.</para>
+    /// <para>Exceptions: None. A failure is logged.</para>
+    /// </remarks>
+    /// <param name="draft">The values the player chose.</param>
+    /// <param name="rules">Whether the rule, the limit or a bonus changed.</param>
+    /// <param name="talk">Whether the messages option or an allowance changed.</param>
+    public void ChangeOptions(MatchOptionsDraft draft, bool rules, bool talk) => Send(async () =>
+    {
+        if (rules)
+        {
+            await _client.ChangeRulesAsync(draft.Rule, draft.Rule == VictoryRule.MostCityHexesAtTurnLimit ? draft.TurnLimit : null, new MatchBonusLevels(draft.Origin, draft.Terrain, draft.Weather, draft.Tech)).ConfigureAwait(false);
+        }
+
+        if (talk)
+        {
+            await _client.ChangeOptionsAsync(draft.AiMessages, draft.Agreements).ConfigureAwait(false);
+        }
+    });
+
+    /// <summary>Reads the next report about a commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cards and the status line follow the host's reports.</para>
+    /// <para>When to use: Each frame, from the main thread, until it returns false.</para>
+    /// <para>Expected outcome: The oldest report that waits, or false.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="item">The report.</param>
+    public bool TryReadNews(out CommanderNewsItem? item) => _match.News.TryRead(out item);
 
     /// <summary>Takes the next update without waiting.</summary>
     /// <remarks>

@@ -59,14 +59,23 @@ public sealed partial class CameraRig : Node3D
     /// </remarks>
     private const float ClickPixels = 5f;
 
-    /// <summary>The rotation speed while Q or E is held, in degrees a second.</summary>
+    /// <summary>Whether Q and E turn the camera.</summary>
     /// <remarks>
-    /// <para>Purpose: A steady turn.</para>
-    /// <para>When to use: By <see cref="_Process"/>.</para>
-    /// <para>Expected outcome: 60.</para>
+    /// <para>Purpose: The player's Rotation setting. Home still resets when it is off.</para>
+    /// <para>When to use: Set by the client from the settings.</para>
+    /// <para>Expected outcome: True by default.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private const double TurnSpeed = 60.0;
+    public bool RotationOn { get; set; } = true;
+
+    /// <summary>The rotation speed while Q or E is held, in degrees a second.</summary>
+    /// <remarks>
+    /// <para>Purpose: The player's Rotation speed setting.</para>
+    /// <para>When to use: Set by the client from the settings.</para>
+    /// <para>Expected outcome: 60 by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double DegreesPerSecond { get; set; } = AgentWars.Presentation.Settings.RotationSteps.NormalDegreesPerSecond;
 
     /// <summary>The camera node.</summary>
     /// <remarks>
@@ -339,10 +348,10 @@ public sealed partial class CameraRig : Node3D
 
         Control? focus = GetViewport().GuiGetFocusOwner();
         bool typing = focus is LineEdit or TextEdit;
-        double turn = typing ? 0.0 : (Input.IsKeyPressed(Key.E) ? 1.0 : 0.0) - (Input.IsKeyPressed(Key.Q) ? 1.0 : 0.0);
+        double turn = typing || !RotationOn ? 0.0 : (Input.IsKeyPressed(Key.E) ? 1.0 : 0.0) - (Input.IsKeyPressed(Key.Q) ? 1.0 : 0.0);
         if (turn != 0.0)
         {
-            pose = pose.Rotated(turn * TurnSpeed * delta);
+            pose = pose.Rotated(turn * DegreesPerSecond * delta);
         }
 
         pose = typing ? pose : KeyPan.Step(pose, _limits, delta, focus is not global::Godot.Range);
@@ -437,15 +446,33 @@ public sealed partial class CameraRig : Node3D
         return new GroundRayStart(origin.X, origin.Y, origin.Z, direction.X, direction.Y, direction.Z);
     }
 
+    /// <summary>The distance of the opening view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The build markers show once the camera is a zoom level closer than the opening view.</para>
+    /// <para>When to use: Each frame that the markers are placed.</para>
+    /// <para>Expected outcome: The opening distance, or the largest number before the map is set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double OpeningDistance => _limits is null ? double.MaxValue : CameraFit.Opening(_limits);
+
     /// <summary>Gives where a world point is on the screen.</summary>
     /// <remarks>
-    /// <para>Purpose: Dice chips follow their hex on the screen.</para>
-    /// <para>When to use: Each frame that a chip shows.</para>
+    /// <para>Purpose: Dice chips and markers follow their hex on the screen.</para>
+    /// <para>When to use: Each frame that a chip or marker shows.</para>
     /// <para>Expected outcome: The viewport position, or null when the point is behind the camera.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="world">The point in world space.</param>
     public Vector2? ScreenOf(Vector3 world) => _camera.IsPositionBehind(world) ? null : _camera.UnprojectPosition(world);
+
+    /// <summary>The camera's up direction in world space.</summary>
+    /// <remarks>
+    /// <para>Purpose: A coin faces the camera, so its lower rim on the screen lies one radius from its middle along this direction.</para>
+    /// <para>When to use: When something is placed under a coin.</para>
+    /// <para>Expected outcome: A unit vector.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Vector3 Up => _camera.GlobalTransform.Basis.Y;
 
     /// <summary>Starts or ends a press of the left button.</summary>
     /// <remarks>
@@ -521,14 +548,6 @@ public sealed partial class CameraRig : Node3D
         Apply(pose.ClampedTo(_limits));
     }
 
-    /// <summary>Finds the point on the plane at height 0 under a viewport position.</summary>
-    /// <remarks>
-    /// <para>Purpose: The ground point for panning.</para>
-    /// <para>When to use: By the drag handlers.</para>
-    /// <para>Expected outcome: The point, or null when the ray misses the plane.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="screen">The viewport position.</param>
     /// <summary>Describes a left button event for the map input.</summary>
     /// <remarks>
     /// <para>Purpose: Collects the position, Shift, time and double-click flag of an event in one value.</para>
@@ -539,6 +558,14 @@ public sealed partial class CameraRig : Node3D
     /// <param name="button">The button event.</param>
     private static MapPress PressOf(InputEventMouseButton button) => new(button.Position, button.ShiftPressed, (long)Time.GetTicksMsec(), button.DoubleClick);
 
+    /// <summary>Finds the point on the plane at height 0 under a viewport position.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ground point for panning.</para>
+    /// <para>When to use: By the drag handlers.</para>
+    /// <para>Expected outcome: The point, or null when the ray misses the plane.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="screen">The viewport position.</param>
     private Vector3? GroundUnder(Vector2 screen) =>
         new Plane(Vector3.Up, 0f).IntersectsRay(_camera.ProjectRayOrigin(screen), _camera.ProjectRayNormal(screen));
 

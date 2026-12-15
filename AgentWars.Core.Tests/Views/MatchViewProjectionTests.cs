@@ -233,6 +233,8 @@ public sealed class MatchViewProjectionTests
         OwnUnit own = view.Own.Units.Single(unit => unit.Id == mine.Id);
         Assert.Equal(mine.Origin.StrategicCell, own.BirthCell);
         Assert.Equal("FR", own.OriginCode);
+        Assert.Equal("France", own.BirthPlace);
+        Assert.Equal(mine.Origin.Terrain, own.BirthTerrain);
         SeenUnit seen = view.OtherUnits.Single(unit => unit.Id == theirs.Id);
         Assert.Equal("UA-40", seen.OriginCode);
         string row = JsonSerializer.Serialize(seen, ViewJson.Options);

@@ -57,6 +57,8 @@ With the launch aim on, a double-click checks the target hex for every selected 
 
 While units are selected and no aim is on, the pointer over a hex shows the route that a double-click would order. It is worked out when the pointer enters another hex. The preview drops when the selection changes, when an aim turns on or off, and when Ready is pressed.
 
+While units are selected, the pointer at rest on a hex for one second also shows a tip about the order, as [hex-tooltips.md](hex-tooltips.md) describes: `Blocked: ...` when the order cannot be given (a hint that follows the pointer and hides 1.5 seconds after it stops), otherwise what slows or weakens it. A legal ranged aim also lists the opponents on the target and the odds of the shot (`Kill`, `Hurt`, `Loss`), worked out by the same estimate that the commanders' tools use on the units the seat sees. A missile launch and an air strike show no odds. The reasons come from the same checks as the double-click.
+
 ### Rejected Orders
 
 A refused order shows its reason in the map toast, marked as an error. The reason is the core's own text, or, for a mixed selection, one of the refusals in this document. The host's refusal of an edit shows the same way.
@@ -80,7 +82,7 @@ A refused order shows its reason in the map toast, marked as an error. The reaso
 
 ## Strategic and Tactical Differences
 
-Only strategic orders are built. Loading and unloading cargo are not drafts: a cargo slot edit applies at once.
+Only strategic orders are built. Loading and unloading cargo are not drafts: a cargo slot edit from the stack callout's Transport tab applies at once, and a refusal shows as the toast of any other edit.
 
 ## Several Humans
 
@@ -95,8 +97,8 @@ Another human's orders and drafts are never drawn. Un-ready is the only way to c
 
 ## Known Deviations
 
-- **No loading or boarding yet.** The host takes cargo slot edits and boarding orders from every seat, but the client has no control for them. The stack callout's Transport tab comes with G4.2. Until then no air unit of a player carries infantry, so a player can give no air drop.
-- **Build and hire** orders come with the console and panels work (G4.2).
+- **Boarding orders.** A unit is loaded from the Transport tab of the stack callout, not by a boarding order. The client sends no boarding order.
+- **Build queues** are not drafts: each change from the build popup applies at once ([build-popup.md](build-popup.md)). Hire orders are not drafts either: a hire order is placed and removed at once from the hire panel, and the host takes its credits when it is placed and gives them back when it is removed.
 - **Tactical orders and beats** come with the battle milestone (G5).
 
 ## Open Questions

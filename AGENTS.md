@@ -8,9 +8,9 @@ Coding rules live in `.cursor/rules/`. Cursor applies them automatically; other 
 
 ## The Project
 
-This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power and weather are ported too. Cargo orders and Neutral's transports are ported too. The AI's prompts, tools, replies and consultation loop are ported, and a model can lead an AI seat when the console names one and the environment holds a key. No automated test calls a real model. Messages, stances and agreements are ported too: players and AI commanders write to each other, model-led commanders talk before their orders, and they make agreements within limits that the host seat can change. The Godot client has no chat panel yet. Tactical battles, and the talks and truces inside them, are not ported yet. The host writes every match it hosts to a file, but cannot load one yet.
+This repository is a Godot 4.7 .NET port, in C#, of the Electron game Agent Wars. The solution exists with a host that plays the real match. The map packs and their loader, the pipelines, hex geometry, terrain cover rules, the match state with its opening units, the home loss, knockout and win rules, movement, standing orders, fog of war, control, production, fortifications, credits and mercenaries are ported, and the host plays them for human and AI seats. Combat, air power and weather are ported too. Cargo orders and Neutral's transports are ported too. The AI's prompts, tools, replies and consultation loop are ported, and a model can lead an AI seat when the console names one and the environment holds a key, or when the player gives the side a key and a model on the new-game screen. No automated test calls a real model. Messages, stances and agreements are ported too: players and AI commanders write to each other, model-led commanders talk before their orders, and they make agreements within limits that the host seat can change. The Godot client shows what the commanders say, but has no chat panel for writing yet. Tactical battles, and the talks and truces inside them, are not ported yet. The host writes every match it hosts to a file, but cannot load one yet.
 
-The Godot client opens on a new-game screen and plays a match in its own process. It draws the map as raised terrain from the seat's view, with territory borders, unit coins, marks and a minimap, and the coastline, national and state borders, roads, railways and place and city names. A human can give every kind of order except loading and boarding. Each resolved turn plays back with its dice, and an all-AI match can be observed. Scripted commanders play the AI seats. The interface follows the reference's, and each element document in `doc/ux/` lists what still differs and why.
+The Godot client opens on a title screen, leads from it to a new-game screen, and plays a match in its own process. It draws the map as raised terrain from the seat's view, with territory borders, unit coins, marks and a minimap, and the coastline, national and state borders, roads, railways and place and city names. A human can give every kind of order, and loads and lands units from the stack callout, sets build queues on the map and hires mercenaries there. Each resolved turn is summed up in a toast and in the Reports tab. The console's Orders, Reports and Command tabs are built, with the commanders' cards and activity log on Command, and its Build, Players and Forces tabs are shown disabled. The minimap has its tabs, a legend and the weather, tech and production layers. Hovering a hex shows its facts, and the Settings dialog holds the match's options and the options of this computer. What the AI commanders say shows in a window and is kept in Reports, and the client keeps the history of their agreements, stances and postures for the charts milestone. Each resolved turn plays back with its dice, and an all-AI match can be observed. Scripted commanders play the AI seats that have no model or key, and a side that has both is led by its model. The interface follows the reference's, and each element document in `doc/ux/` lists what still differs and why.
 
 The client also opens recordings of the Electron game and replays them turn by turn on the same map, with the sight lines and the result of a finished match. It cannot continue an Electron match.
 
@@ -85,6 +85,8 @@ dotnet test learning/HexToy/HexToy.Logic.Tests
 & $env:GODOT_PATH --headless --path AgentWars.Godot --import
 python tools/check_scene.py
 python -m tools.export_client --clean --maps global,western_europe
+python -m tools.chimes.build --check
+python -m unittest tools.tests.test_chimes
 python -m tools.measure_busy_map
 python -m tools.measure_busy_map --program dist/windows/AgentWars.exe
 python -m unittest tools.tests.test_measure_busy_map
@@ -123,7 +125,7 @@ A fresh clone holds only the zipped map packs in `data/generated/`. Nothing buil
 
 ### Playing a Match in the Client
 
-Start the client on the new-game screen, or skip it with `match=`:
+Start the client from its title screen, or skip the title and new-game screens with `match=`:
 
 ```powershell
 & $env:GODOT_PATH --path AgentWars.Godot -- match=western_europe sides=3
@@ -132,11 +134,11 @@ Start the client on the new-game screen, or skip it with `match=`:
 
 Seat 1 is the human unless `observe=on` makes every seat AI and the client only watches. A human double-clicks to move, gives orders from the selection panel, and presses Ready. An observer picks View as, presses Ready once every commander is ready, or ticks "Start the next turn when every commander is ready".
 
-A match has no turn limit, so it runs until one side is left or the window is closed. On the development machine Western Europe takes about 8 seconds from start to the first picture, and the global map with six sides about 15 seconds. The match file goes to the folder of `matches=`, or to the default folder described below.
+A match started with `match=` plays Deathmatch with no turn limit, so it runs until one side is left or the window is closed. On the new-game screen, Game Options can choose most city hexes at a turn limit instead. On the development machine Western Europe takes about 8 seconds from start to the first picture, and the global map with six sides about 15 seconds. The match file goes to the folder of `matches=`, or to the default folder described below.
 
 ### Running the Map
 
-With no options, or with only `sides`, `observe`, `seed` or `matches`, the Godot client opens on the new-game screen, which lists the maps whose packs and elevation packs are installed. Start loads the map, starts a match in the same process with the first human seat and scripted commanders for the rest, and shows the map when the first view arrives. Cancel on the loading screen goes back to the new-game screen with its choices kept.
+With no options, or with only `sides`, `observe`, `seed` or `matches`, the Godot client opens on the title screen, whose New game button leads to the new-game screen. `screenshot=` with `sides=` or `observe=` and no map option saves the new-game screen at once. The new-game screen lists the maps whose packs and elevation packs are installed. Start loads the map, starts a match in the same process with the first human seat and, for the rest, the models the player chose or scripted commanders, and shows the map when the first view arrives. Cancel on the loading screen goes back to the new-game screen with its choices kept.
 
 ```powershell
 & $env:GODOT_PATH --path AgentWars.Godot -- match=western_europe sides=3 seed=1 matches=$SCRATCH/matches screenshot=$SCRATCH/start.png
@@ -147,8 +149,9 @@ With no options, or with only `sides`, `observe`, `seed` or `matches`, the Godot
 - `sides=<2 to 6>`, which is 2 when left out. A number that the map does not take is a problem.
 - `observe=on|off` and `seed=<number>`.
 - `matches=<folder>`, where the match file goes.
+- `models=<address>`, a loopback `http` address of a model server on this machine. The model list and every side that a model leads call it in place of OpenRouter, so a test can play a model-led match with a made-up key. It works on the new-game screen too. Any other address, a sign-in in it, or another scheme is a problem and is ignored.
 
-`match` also works with `screenshot`, `measure`, `view`, `look`, `turn` and `relief` from the table below, and is a problem together with `map`, `select`, `battle` or `busy`. `screenshot` then waits for the first view. `screenshot=<file>` with `sides=` or `observe=` and no map option saves the new-game screen.
+`match` also works with `screenshot`, `measure`, `view`, `look`, `turn` and `relief` from the table below, and is a problem together with `map`, `select`, `battle` or `busy`. `screenshot` then waits for the first view.
 
 `recording=<file>` opens a recording of the Electron game at once, as the new-game screen's "Watch a recording…" button does through the system's file dialog ([doc/ux/replay-panel.md](doc/ux/replay-panel.md)). Put a path with spaces in quotes. A recording is a person's own data, so no message, log line or problem text holds its path.
 
@@ -190,6 +193,7 @@ Everything after `--` is an option as `name=value`:
 | `turn` | The camera's rotation in degrees |
 | `screenshot` | A file. Saves a picture and quits. It needs a window, and exits with 1 when the map, battle or recording cannot be loaded |
 | `measure` | A file. Measures four views (wide, middle, close and closest) at 1,920 by 1,080, writes JSON and quits. It also works with `match=`: the match's turns advance by themselves while it is measured, and the JSON names the match, its sides and whether it observed. With `recording=` it times the replay as it plays, and the JSON says `recording: true`. When nothing could be measured it still exits with 0, so read `refusal` in the file |
+| `models` | A loopback `http` address. The model list and every model-led seat call this server on this machine and not the real service. Any other address is a problem and is ignored. It works with `match=` and on the new-game screen |
 | `busy` | A loopback `http` address, with `measure`. Runs model calls against a model server on this machine and saves a match file while the views are measured, and adds the finished calls, saves and failures of each view to the JSON. Any other address, or no `measure`, is a problem and is ignored |
 
 Drag pans, the wheel zooms, Q and E turn, Home resets and a click selects a hex. Escape closes a battle opened with `battle=`. The global map takes about 15 seconds from start to first picture.
