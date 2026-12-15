@@ -10,6 +10,7 @@ using AgentWars.Core.Movement;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Randomness;
+using AgentWars.Core.Relations;
 using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -371,7 +372,20 @@ internal sealed class HostedMatch
     /// <para>Expected outcome: An immutable value, replaced by each edit and each resolution.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public MatchState State { get; private set; }
+    public MatchState State
+    {
+        get => _state!;
+        private set => _state = _state is null ? value : value with { Relations = RelationsRecorder.Changed(value.Relations, _state, value) };
+    }
+
+    /// <summary>The state behind <see cref="State"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the setter compare the new state with the one it replaces, so every change of an agreement reaches the history.</para>
+    /// <para>When to use: Only through <see cref="State"/>.</para>
+    /// <para>Expected outcome: Null until the match is opened.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private MatchState? _state;
 
     /// <summary>The result of the turn that resolved last.</summary>
     /// <remarks>
@@ -551,39 +565,16 @@ internal sealed class HostedMatch
         MatchState gathered = State;
         foreach (SeatId seat in State.Seats.Where(candidate => candidate.IsActive && _ledSeats.Contains(candidate.Id)).Select(candidate => candidate.Id))
         {
-            (gathered, complete[seat]) = GatherOrders(gathered, seat);
+            (gathered, complete[seat]) = OrderGathering.Gather(_map, gathered, seat, _modelPlans.GetValueOrDefault(seat));
         }
 
         TurnResult result = StrategicTurn.Resolve(gathered, _map, complete, _random, _ledSeats);
         LastResult = result;
         Births.Note(gathered, result.State);
-        State = HumanDrafts.Prune(result.State);
+        MatchState resolved = HumanDrafts.Prune(result.State);
+        State = resolved with { Relations = RelationsRecorder.Resolved(resolved.Relations, State, resolved, result.FullPlayback) };
         LastFacts = result.Facts;
         _modelPlans.Clear();
-    }
-
-    /// <summary>Gathers the orders of one model-led seat.</summary>
-    /// <remarks>
-    /// <para>Purpose: A seat whose orders cannot be gathered must not stop the turn of the others, as in the reference.</para>
-    /// <para>When to use: By <see cref="Resolve"/>, once for each led seat in seat order.</para>
-    /// <para>Expected outcome: The state after gathering and the seat's complete orders. After an error, the state as it was and no orders.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="state">The state so far.</param>
-    /// <param name="seat">The seat.</param>
-    private (MatchState State, OrderSet Orders) GatherOrders(MatchState state, SeatId seat)
-    {
-        try
-        {
-            return TurnOrders.Gather(_map, state, seat, _modelPlans.GetValueOrDefault(seat));
-        }
-#pragma warning disable CA1031 // One seat's fault must not stop the match for the others, whatever went wrong.
-        catch (Exception exception)
-#pragma warning restore CA1031
-        {
-            GameLog.Error(exception, "The orders of {0} on turn {1} could not be gathered", seat, state.TurnNumber);
-            return (state, OrderSet.Empty);
-        }
     }
 
     /// <summary>Ends the match at the host's turn limit.</summary>

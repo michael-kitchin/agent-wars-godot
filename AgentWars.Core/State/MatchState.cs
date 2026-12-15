@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Diplomacy;
+using AgentWars.Core.Relations;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
@@ -141,6 +142,15 @@ public sealed record MatchState(string MapId, uint Seed, MatchSettings Settings,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public MatchDiplomacy Diplomacy { get; init; } = MatchDiplomacy.Empty;
+
+    /// <summary>The history of agreements, stances and postures, turn by turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match keeps only the latest state of each, but the charts draw them turn by turn. It sits beside <see cref="Diplomacy"/> and not in it, so nothing that reads for an AI side comes across it.</para>
+    /// <para>When to use: Change it only through <see cref="Relations.RelationsRecorder"/>. Never put it in a prompt or in a view.</para>
+    /// <para>Expected outcome: <see cref="Relations.RelationsHistory.Empty"/> until something is recorded.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public RelationsHistory Relations { get; init; } = RelationsHistory.Empty;
 
     /// <summary>The result of an ended match.</summary>
     /// <remarks>

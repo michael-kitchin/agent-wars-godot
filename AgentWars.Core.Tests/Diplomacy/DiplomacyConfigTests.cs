@@ -109,14 +109,14 @@ public sealed class DiplomacyConfigTests
         {
             connection.Open();
             using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = "PRAGMA user_version=3";
+            command.CommandText = "PRAGMA user_version=4";
             command.ExecuteNonQuery();
         }
 
         MatchStorageException refused = Assert.Throws<MatchStorageException>(() => MatchStateReader.Read(path, map));
-        Assert.Contains("format version 3", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("version 4", refused.Message, StringComparison.Ordinal);
-        Assert.Equal(4, MatchFileSettings.FormatVersion);
+        Assert.Contains("format version 4", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("version 5", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(5, MatchFileSettings.FormatVersion);
     }
 
 }

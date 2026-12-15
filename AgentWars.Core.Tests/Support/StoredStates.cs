@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Campaigns;
 using AgentWars.Core.Diplomacy;
+using AgentWars.Core.Relations;
 using AgentWars.Core.Combat;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
@@ -326,6 +328,7 @@ public static class StoredStates
         Phase = MatchPhase.Ended,
         Result = new MatchResult(GameEndReason.TurnLimit, new SeatId(4)),
         Diplomacy = Talk(),
+        Relations = History(),
     };
 
     /// <summary>Messages, drafts and stances of every shape that the match file stores.</summary>
@@ -388,6 +391,46 @@ public static class StoredStates
         LimitNotes =
         [
             new AgreementLimitNote(new SeatId(2), 2, [new NotRecordedAgreement(NotRecordedCause.KindUnavailable, AgreementKind.InformationSharing, new SeatId(3), 0), new NotRecordedAgreement(NotRecordedCause.OverLimit, AgreementKind.NonAggression, new SeatId(1), 1)]),
+        ],
+    };
+
+    /// <summary>The history of agreements, stances and postures, with every shape of record.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the coverage test two different values for each member of the history records.</para>
+    /// <para>When to use: By the samples.</para>
+    /// <para>Expected outcome: Two or three records of each kind, with and without scores, zones, third sides and declared postures.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static RelationsHistory History() => new()
+    {
+        Stances =
+        [
+            new StanceEntry(new SeatId(2), new SeatId(1), 3, Stance.Wary, 2) { Trust = 1, Threat = 3 },
+            new StanceEntry(new SeatId(2), new SeatId(4), 12, Stance.Friendly, 11) { Trust = 4 },
+            new StanceEntry(new SeatId(6), new SeatId(3), 30, Stance.Hostile, 30),
+        ],
+        Agreements =
+        [
+            new AgreementEntry(1, new SeatId(2), new SeatId(1), AgreementKind.NoEntryZone, 2),
+            new AgreementEntry(2, new SeatId(1), new SeatId(4), AgreementKind.JointAction, 3) { Against = new SeatId(3) },
+        ],
+        Versions =
+        [
+            new AgreementVersion(1, 2, AgreementStatus.Proposed, 7, new AgreementIntention(AgreementIntent.Keep, "A start.")) { Terms = "Keep out of the pass.", Zone = [HexCell.Parse("8140fffffffffff"), HexCell.Parse("813d7ffffffffff")] },
+            new AgreementVersion(1, 4, AgreementStatus.Active, 9, new AgreementIntention(AgreementIntent.PlanToBreak, "It suits us.")) { Terms = "Keep out of the pass, and the road." },
+            new AgreementVersion(2, 8, AgreementStatus.BrokenByThem, 9, new AgreementIntention(AgreementIntent.Opportunistic, "They left.")),
+        ],
+        Verdicts =
+        [
+            new AgreementVerdict(1, 4, AgreementDecision.Break, string.Empty),
+            new AgreementVerdict(2, 5, AgreementDecision.Keep, "Still useful."),
+        ],
+        Attacks = [new AgreementAttack(1, 5, 2), new AgreementAttack(2, 6, 7)],
+        Postures =
+        [
+            new PostureEntry(new SeatId(2), 3, Posture.Overland, false, false),
+            new PostureEntry(new SeatId(2), 4, Posture.Maritime, true, true),
+            new PostureEntry(new SeatId(4), 4, Posture.Strangle, true, false),
         ],
     };
 

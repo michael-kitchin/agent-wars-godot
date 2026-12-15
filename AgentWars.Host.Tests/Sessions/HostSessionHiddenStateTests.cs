@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text;
 using System.Text.Json;
 using AgentWars.Core.Diplomacy;
@@ -5,6 +6,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Tests.Support;
@@ -59,6 +61,9 @@ public sealed class HostSessionHiddenStateTests(MapFixture maps) : IClassFixture
 
                 // Units that the view lists as seen are allowed. Everything else in the encoded message must not name another seat's unit.
                 Assert.All(view.OtherUnits, unit => Assert.Contains(view.HexSightings, sighting => sighting.Cell == unit.Cell && sighting.IsVisible));
+                ImmutableArray<UnitBirth> births = message is SeatViewUpdate seen ? seen.Births : message is MatchEnded finished ? finished.Births : [];
+                HashSet<UnitId> known = [.. view.Own.Units.Select(unit => unit.Id), .. view.OtherUnits.Select(unit => unit.Id), .. (view.Own.LastTurn?.Combat.OwnLosses ?? []).Select(loss => loss.Unit), .. (view.Own.LastTurn?.Combat.EnemyLosses ?? []).Select(loss => loss.Unit)];
+                Assert.All(births, birth => Assert.Contains(birth.Unit, known));
                 string text = Encoding.UTF8.GetString(MessageCodec.Encode(message));
                 using JsonDocument document = JsonDocument.Parse(text);
                 string withoutSeen = StripSeenUnits(document.RootElement);
@@ -204,8 +209,13 @@ public sealed class HostSessionHiddenStateTests(MapFixture maps) : IClassFixture
     private static string StripSeenUnits(JsonElement root)
     {
         string text = root.GetRawText();
-        foreach (string name in new[] { "otherUnits", "unitSightings" })
+        foreach (string name in new[] { "otherUnits", "unitSightings", "births" })
         {
+            if (root.TryGetProperty(name, out JsonElement top))
+            {
+                text = text.Replace(top.GetRawText(), "[]", StringComparison.Ordinal);
+            }
+
             if (root.TryGetProperty("view", out JsonElement view) && view.TryGetProperty(name, out JsonElement part))
             {
                 text = text.Replace(part.GetRawText(), "[]", StringComparison.Ordinal);
