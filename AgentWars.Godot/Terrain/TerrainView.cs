@@ -1,3 +1,4 @@
+using AgentWars.Core.Logging;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 using Godot;
@@ -143,6 +144,16 @@ public sealed partial class TerrainView : Node3D
     /// <param name="strength">The strength, from 0 to 1.</param>
     public void SetGlintStrength(double strength) => _material?.SetShaderParameter("glint_strength", (float)strength);
 
+    /// <summary>Sets how strong the waves on the sea are.</summary>
+    /// <remarks>
+    /// <para>Purpose: Waves show at the closest view only, between 26 and 36 units of camera distance.</para>
+    /// <para>When to use: Each frame that the camera moved.</para>
+    /// <para>Expected outcome: The shader draws waves of this strength, or none at 0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="strength">The strength, from 0 to 1.</param>
+    public void SetWaveStrength(double strength) => _material?.SetShaderParameter("wave_strength", (float)strength);
+
     /// <summary>Tells the shader where the sun is.</summary>
     /// <remarks>
     /// <para>Purpose: The glint is the sun's highlight, so the shader needs the direction toward the sun in world space.</para>
@@ -241,6 +252,17 @@ public sealed partial class TerrainView : Node3D
         _material.SetShaderParameter("shore_width", LookSwitches.IsOn(LookEffect.Shallow) ? (float)SeaLook.ShallowWidth : 0f);
         _material.SetShaderParameter("shallow_tint", LinearOf(SeaLook.ShallowTint));
         _material.SetShaderParameter("shallow_strength", (float)SeaLook.ShallowStrength);
+        IReadOnlyList<SeaLook.Wave> waves = SeaLook.Waves(frame.WorldWidth, frame.Wraps);
+        string[] waveNames = ["wave_a", "wave_b", "wave_c"];
+        for (int index = 0; index < waveNames.Length; index++)
+        {
+            _material.SetShaderParameter(waveNames[index], new Vector4((float)waves[index].Kx, (float)waves[index].Kz, (float)waves[index].Omega, (float)waves[index].Amplitude));
+        }
+
+        SurfaceMesh waveMesh = ground.Mesh;
+        double spacing = Math.Max(waveMesh.WorldWidth / waveMesh.Columns, waveMesh.WorldDepth / waveMesh.Rows);
+        _material.SetShaderParameter("wave_height_on", SeaLook.WaveHeightOn(spacing) ? 1f : 0f);
+        GameLog.Info("Mesh spacing {0:0.000} world units, waves {1}", spacing, SeaLook.WaveHeightOn(spacing) ? "move the vertices" : "tilt the normal only");
         images.Release();
         _material.SetShaderParameter("world_size", new Vector2((float)frame.WorldWidth, (float)frame.WorldDepth));
         _material.SetShaderParameter("wraps", frame.Wraps);

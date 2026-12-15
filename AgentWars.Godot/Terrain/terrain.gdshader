@@ -28,6 +28,11 @@ varying vec2 map_uv;
 void vertex() {
 	map_uv = UV;
 	VERTEX.y = meters(textureLod(heights, on_map(UV), 0.0).r) * height_scale;
+	// Waves lift the water only: they fade out where the water share falls from 0.6 to 0.5, so the coastline stays on flat water.
+	if (wave_strength > 0.0 && wave_height_on > 0.5) {
+		float share = textureLod(cover, on_map(UV), 0.0).r;
+		VERTEX.y += wave_height(UV * world_size, TIME) * wave_strength * smoothstep(0.5, 0.6, share);
+	}
 }
 
 void fragment() {
@@ -37,7 +42,11 @@ void fragment() {
 	vec2 surface = texture(cover, on_map(map_uv)).rg;
 	float water = smoothstep(0.45, 0.55, surface.r);
 	vec3 up = normalize(vec3(-east / (2.0 * pace.x * world_size.x), 1.0, -south / (2.0 * pace.y * world_size.y)));
-	NORMAL = normalize((VIEW_MATRIX * vec4(mix(up, vec3(0.0, 1.0, 0.0), water), 0.0)).xyz);
+	vec2 swell = vec2(0.0);
+	if (wave_strength > 0.0 && water > 0.0) {
+		swell = wave_slope(map_uv * world_size, TIME) * wave_strength * smoothstep(0.5, 0.6, surface.r);
+	}
+	NORMAL = normalize((VIEW_MATRIX * vec4(mix(up, normalize(vec3(-swell.x, 1.0, -swell.y)), water), 0.0)).xyz);
 	HexMarks marks;
 	hex_marks_at(map_uv, surface, -VERTEX.z, PROJECTION_MATRIX[1][1], VIEWPORT_SIZE.y, marks);
 	int number = marks.number;
@@ -90,7 +99,7 @@ void fragment() {
 	ALBEDO = color * (1.0 - mark_alpha);
 	EMISSION = mark;
 	if (glint_strength > 0.0 && water > 0.0) {
-		vec3 tilted = glint_normal(ripple_noise, map_uv * world_size, TIME);
+		vec3 tilted = normalize(glint_normal(ripple_noise, map_uv * world_size, TIME) + vec3(-swell.x, 0.0, -swell.y));
 		vec3 tilted_view = normalize((VIEW_MATRIX * vec4(tilted, 0.0)).xyz);
 		EMISSION += sun_glint(tilted_view, normalize(VIEW), VIEW_MATRIX) * water * (1.0 - mark_alpha);
 	}

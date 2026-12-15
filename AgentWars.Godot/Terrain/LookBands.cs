@@ -38,7 +38,7 @@ internal sealed class LookBands
     /// <summary>Whether the shader has the sun's direction.</summary>
     private bool _sunSet;
 
-    /// <summary>Sets the sea's glint from the camera's distance.</summary>
+    /// <summary>Sets the sea's glint and waves from the camera's distance.</summary>
     /// <remarks>
     /// <para>Purpose: The first call also gives the shader the sun's direction. A value is written only when it changed by more than 0.01, and <c>effects-off=glint</c> holds it at 0.</para>
     /// <para>When to use: By <see cref="Update"/>.</para>
@@ -62,7 +62,17 @@ internal sealed class LookBands
             _glint = strength;
             terrain.SetGlintStrength(strength);
         }
+
+        double waves = LookSwitches.IsOn(LookEffect.Waves) ? SeaLook.WaveStrength(distance) : 0.0;
+        if (Math.Abs(waves - _waves) > 0.01 || (waves != _waves && (waves == 0.0 || waves == 1.0)))
+        {
+            _waves = waves;
+            terrain.SetWaveStrength(waves);
+        }
     }
+
+    /// <summary>The waves' strength when it was last set, or -1.</summary>
+    private double _waves = -1.0;
 
     /// <summary>Sets the strengths for the camera's pose.</summary>
     /// <remarks>
