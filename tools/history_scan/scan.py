@@ -27,6 +27,7 @@ from tools.history_scan.kinds import (
 MAX_READ_BYTES: Final[int] = 5 * 1024 * 1024
 NUL_SNIFF_BYTES: Final[int] = 8 * 1024
 MESSAGE_PATH: Final[str] = "(commit message)"
+TAG_MESSAGE_PATH: Final[str] = "(tag message)"
 # Packs, pictures and fonts are binary by their nature, so they are counted as not read without being fetched.
 BINARY_SUFFIXES: Final[tuple[str, ...]] = (
     ".zip", ".webp", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".ttf", ".otf", ".woff", ".woff2",
@@ -85,7 +86,7 @@ def scan_repository(repo: Path, personal: list[ContentKind], allowlist: list[All
     When to use:
         With the repository, the personal patterns (possibly none) and the allowlist.
     What to expect:
-        A ``ScanResult``. The stash is not read, author and committer fields are not read, and no text matched
+        A ``ScanResult``. Commit and annotated tag messages are read. The stash is not read, author and committer fields are not read, and no text matched
         is kept.
     """
     content_kinds = [*CONTENT_KINDS, *personal]
@@ -127,6 +128,11 @@ def scan_repository(repo: Path, personal: list[ContentKind], allowlist: list[All
         for name in _matches_text(content_kinds, message):
             add(commit, MESSAGE_PATH, MESSAGE_PATH, name)
 
+    # The finding's commit is the tag object's id, which the report prints like a commit's.
+    for tag_id, message in git_objects.tag_messages(repo):
+        for name in _matches_text(content_kinds, message):
+            add(tag_id, TAG_MESSAGE_PATH, TAG_MESSAGE_PATH, name)
+
     for blob_id in sorted(set(sizes) - set(history.blobs)):
         shown = f"(blob {blob_id[:ID_DISPLAY_LENGTH]})"
         add("(no commit)", shown, shown, UNATTRIBUTED_KIND)
@@ -141,7 +147,7 @@ def _apply_allowlist(findings: list[Finding], allowlist: list[AllowEntry], resul
     """Split the findings into unallowed and allowed, and list the entries that matched nothing."""
     used: set[int] = set()
     for finding in findings:
-        match = next((entry for entry in allowlist if entry.allows(finding.kind, finding.path)), None)
+        match = next((entry for entry in allowlist if entry.allows(finding.kind, finding.path, finding.commit)), None)
         if match is None:
             result.findings.append(finding)
         else:

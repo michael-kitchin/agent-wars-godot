@@ -192,6 +192,22 @@ class WalkTests(unittest.TestCase):
 
 
 @unittest.skipUnless(fixture.GIT_AVAILABLE, "git is not installed")
+class TagMessageTests(unittest.TestCase):
+    """An annotated tag's message is scanned, and a lightweight tag adds nothing."""
+
+    def test_key_in_an_annotated_tag_message_is_found_and_not_printed(self) -> None:
+        repo = fixture.FixtureRepo()
+        self.addCleanup(repo.close)
+        repo.commit({"a.md": "clean\n"}, "Clean")
+        repo.git("tag", "light")
+        repo.git("tag", "-a", "v0", "-m", f"Release {fixture.FAKE_CONTENT['aws-access-key']}")
+        result = scan.scan_repository(repo.root, [], [])
+        found = [(finding.path, finding.kind) for finding in result.findings]
+        self.assertEqual([(scan.TAG_MESSAGE_PATH, "aws-access-key")], found)
+        self.assertNotIn(fixture.FAKE_CONTENT["aws-access-key"], "\n".join(scan.format_report(result)))
+
+
+@unittest.skipUnless(fixture.GIT_AVAILABLE, "git is not installed")
 class CommandTests(unittest.TestCase):
     """The refusals and the clean run."""
 

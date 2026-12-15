@@ -83,9 +83,24 @@ class AllowlistTests(unittest.TestCase):
         """An entry allows only its kind, and only paths its glob matches."""
         entries = allowlist.parse_allowlist("# note\n\nopenai-key\ttests/*.cs\tmade up\n")
         self.assertEqual(1, len(entries))
-        self.assertTrue(entries[0].allows("openai-key", "tests/a.cs"))
-        self.assertFalse(entries[0].allows("openai-key", "src/a.cs"))
-        self.assertFalse(entries[0].allows("slack-token", "tests/a.cs"))
+        self.assertTrue(entries[0].allows("openai-key", "tests/a.cs", "a" * 40))
+        self.assertFalse(entries[0].allows("openai-key", "src/a.cs", "a" * 40))
+        self.assertFalse(entries[0].allows("slack-token", "tests/a.cs", "a" * 40))
+
+    def test_entry_with_commits_allows_only_their_findings(self) -> None:
+        """An entry limited to commits allows a finding of those commits and not a new one in the same path."""
+        entries = allowlist.parse_allowlist("openai-key\ttests/a.cs\tmade up\t1234567, abcdef0123ab\n")
+        self.assertEqual(("1234567", "abcdef0123ab"), entries[0].commits)
+        self.assertTrue(entries[0].allows("openai-key", "tests/a.cs", "1234567" + "0" * 33))
+        self.assertTrue(entries[0].allows("openai-key", "tests/a.cs", "abcdef0123ab" + "0" * 28))
+        self.assertFalse(entries[0].allows("openai-key", "tests/a.cs", "7654321" + "0" * 33))
+
+    def test_entry_with_a_bad_commit_is_refused(self) -> None:
+        """A commit that is too short, not hexadecimal or empty is an error that names the line."""
+        for commits in ("123456", "ABCDEF0", "xyz1234", "1234567,"):
+            with self.subTest(commits=commits), self.assertRaises(allowlist.AllowlistError) as caught:
+                allowlist.parse_allowlist(f"a\tb\treason\t{commits}\n")
+            self.assertEqual(1, caught.exception.line_number)
 
     def test_entry_without_a_reason_is_refused_with_its_line_number(self) -> None:
         """A missing reason, empty or absent, is an error that names the line."""

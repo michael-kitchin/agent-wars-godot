@@ -183,6 +183,29 @@ def commit_messages(repo: Path) -> list[tuple[str, bytes]]:
     return messages
 
 
+def tag_messages(repo: Path) -> list[tuple[str, bytes]]:
+    """
+    Why this exists:
+        An annotated tag carries a message of its own, which becomes public when the tag is pushed.
+    When to use:
+        Once per scan.
+    What to expect:
+        ``(tag object id, message bytes)`` for every annotated tag. The tagger's name and address are not part of
+        ``%(contents)`` and are never read. A lightweight tag has no message of its own and is left out.
+    """
+    output = run_git(
+        repo, ["for-each-ref", "refs/tags", "--format=%(objecttype)%00%(objectname)%00%(contents)%1e"]
+    )
+    messages: list[tuple[str, bytes]] = []
+    for record in output.split(b"\x1e"):
+        object_type, _, rest = record.lstrip(b"\n").partition(b"\0")
+        if object_type != b"tag":
+            continue
+        tag_id, _, body = rest.partition(b"\0")
+        messages.append((_decode(tag_id), body))
+    return messages
+
+
 def is_tracked(repo: Path, path: Path) -> bool:
     """True when git tracks the file, which the personal patterns file must never be."""
     try:
