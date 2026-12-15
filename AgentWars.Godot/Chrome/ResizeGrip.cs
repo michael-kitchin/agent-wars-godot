@@ -11,6 +11,9 @@ namespace AgentWars.Godot.Chrome;
 /// </remarks>
 internal sealed partial class ResizeGrip : Control
 {
+    /// <summary>Whether the grip sits at the top left of its panel and is drawn mirrored.</summary>
+    private readonly bool _atLeft;
+
     /// <summary>Whether the left button is held on the grip.</summary>
     private bool _held;
 
@@ -31,10 +34,24 @@ internal sealed partial class ResizeGrip : Control
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ResizeGrip()
+        : this(false)
     {
+    }
+
+    /// <summary>Makes the grip for either corner.</summary>
+    /// <remarks>
+    /// <para>Purpose: The chat panel's grip sits at its top left and is drawn mirrored, with its own tip and cursor.</para>
+    /// <para>When to use: When the grip is built.</para>
+    /// <para>Expected outcome: A target of 40 by 14 pixels.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="atLeft">Whether the grip sits at the top left of its panel.</param>
+    public ResizeGrip(bool atLeft)
+    {
+        _atLeft = atLeft;
         CustomMinimumSize = new Vector2(40f, 14f);
-        MouseDefaultCursorShape = CursorShape.Bdiagsize;
-        this.SetTip(AgentWars.Presentation.Tooltips.ControlTipKind.SelectionGrip);
+        MouseDefaultCursorShape = atLeft ? CursorShape.Fdiagsize : CursorShape.Bdiagsize;
+        this.SetTip(atLeft ? AgentWars.Presentation.Tooltips.ControlTipKind.ChatGrip : AgentWars.Presentation.Tooltips.ControlTipKind.SelectionGrip);
     }
 
     /// <summary>Draws the diagonal mark.</summary>
@@ -50,7 +67,14 @@ internal sealed partial class ResizeGrip : Control
         for (int index = 0; index < 3; index++)
         {
             float offset = index * 4f;
-            DrawLine(new Vector2(Size.X - 3f - offset, 3f), new Vector2(Size.X - 3f, 3f + offset), color, 1.5f);
+            if (_atLeft)
+            {
+                DrawLine(new Vector2(3f + offset, 3f), new Vector2(3f, 3f + offset), color, 1.5f);
+            }
+            else
+            {
+                DrawLine(new Vector2(Size.X - 3f - offset, 3f), new Vector2(Size.X - 3f, 3f + offset), color, 1.5f);
+            }
         }
     }
 

@@ -506,7 +506,7 @@ internal sealed partial class SelectionPanel : PanelContainer
     /// </remarks>
     /// <param name="button">The button.</param>
     /// <param name="dividerRight">Whether the divider is on the right side.</param>
-    private static void FlatEnd(Button button, bool dividerRight)
+    internal static void FlatEnd(Button button, bool dividerRight)
     {
         foreach ((string state, float alpha) in new[] { ("normal", 0f), ("hover", 0.08f), ("pressed", 0.14f), ("focus", 0f) })
         {

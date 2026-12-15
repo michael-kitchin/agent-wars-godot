@@ -475,5 +475,86 @@ public enum ControlTipKind
     /// <para>Expected outcome: One kind.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    AirDropDisabled
+    AirDropDisabled,
+
+    /// <summary>The tip of the chat panel's expand control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's own sentence, with the delivery wording of this port.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    ChatExpand,
+
+    /// <summary>The tip of the chat panel's collapse control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's own sentence, with the delivery wording of this port.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    ChatCollapse,
+
+    /// <summary>The tip of the chat panel's tab control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's own sentence, with the delivery wording of this port.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    ChatTab,
+
+    /// <summary>The tip of the chat panel's publictab control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's own sentence, with the delivery wording of this port.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    ChatPublicTab,
+
+    /// <summary>The tip of the chat panel's field control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's own sentence, with the delivery wording of this port.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    ChatField,
+
+    /// <summary>The tip of the chat panel's send control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's own sentence, with the delivery wording of this port.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    ChatSend,
+
+    /// <summary>The tip of the chat panel's edit control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's own sentence, with the delivery wording of this port.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    ChatEdit,
+
+    /// <summary>The tip of the chat panel's cancel control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's own sentence, with the delivery wording of this port.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    ChatCancel,
+
+    /// <summary>The tip of the chat panel's grip control.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's own sentence, with the delivery wording of this port.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    ChatGrip
 }
