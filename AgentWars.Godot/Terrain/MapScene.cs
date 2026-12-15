@@ -1,4 +1,5 @@
 using AgentWars.Core.Geometry;
+using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 using Godot;
@@ -153,6 +154,25 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     /// <param name="cameraDistance">The camera's distance from its target.</param>
     public void ShowHintsFor(double cameraDistance) => _hints.ShowFor(cameraDistance);
+
+    /// <summary>The last board's urban blocks, which finds the hexes that changed.</summary>
+    private readonly UrbanBlockChanges _blocks = new();
+
+    /// <summary>Shows the urban blocks of a board.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stands a block on each standing urban cell of the explored hexes, and rebuilds only the chunks of hexes that changed.</para>
+    /// <para>When to use: When a match's board arrives. It does nothing for a map without urban spots.</para>
+    /// <para>Expected outcome: The hint layer shows the board's blocks.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="board">The board.</param>
+    public void ShowBlocks(MapBoard board)
+    {
+        if (_content?.Urban is UrbanSpots spots)
+        {
+            _hints.ShowBlocks(_blocks.Next(board, spots));
+        }
+    }
 
     /// <summary>Lists the hexes that the seat has not explored.</summary>
     /// <remarks>

@@ -219,6 +219,7 @@ internal sealed partial class MatchMap : Node3D
         ApplyLooks();
         _marks.Show(board);
         _infra.Show(board);
+        _scene.ShowBlocks(board);
         _details.SetExplored(board.IsExplored);
         if (first)
         {

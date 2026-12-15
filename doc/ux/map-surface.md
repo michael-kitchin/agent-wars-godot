@@ -24,9 +24,10 @@ The ground is raised from the elevation packs, with the terrain colors, dark hex
 | Plains | Grass tufts: three thin, leaning blades 0.15 to 0.2 units high | 30 | 90 |
 | Arctic | Ice floes: a flat six-sided slab 0.5 to 0.9 units across | 10 | Every distance |
 | Wetlands | Reeds: five thin blades 0.25 to 0.35 units high | 24 | 90 |
+| Urban cells of a match | Blocks: a plain box 0.28 units across and 0.25 to 0.5 units high, on each standing urban cell of an explored hex | At most 24 | Every distance |
 | Coastal, Mountain, land in a Water hex | None | 0 | |
 
-Hints are sparse, low and muted, each in one color with its value varied by up to 8 percent, cast no shadow, take no click, never stand under a coin, and show only on explored hexes.
+Blocks stand only on a match's map, never in the map proof or a battle, and never on a cell with a city name, an airport or a seaport, on rubble, or inside a coin's free circle. A city that a hex loses takes its block away, counted in cell order as the rubble is. Hints are sparse, low and muted, each in one color with its value varied by up to 8 percent, cast no shadow, take no click, never stand under a coin, and show only on explored hexes.
 
 As in the reference, only an explored hex has its terrain color. A hex is unexplored when fog is on and this seat has never seen it.
 
@@ -242,7 +243,6 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - The map preview behind the new-game panel is built ([new-game-dialog.md](new-game-dialog.md)). The legend and the build markers are built ([terrain-legend.md](terrain-legend.md), [build-popup.md](build-popup.md)). The hex tooltip is built ([hex-tooltips.md](hex-tooltips.md)).
 - Place names keep clear of the hex codes, production labels and status icons, but not yet of the build markers, which can cover part of a name.
 - With the battle milestone (G5): tactical entry markers and the battle map of a match.
-- The small blocks on a match's urban cells.
 
 ## Open Questions
 

@@ -1,0 +1,220 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
+using AgentWars.Core.Seats;
+using AgentWars.Core.Views;
+using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Surface;
+using AgentWars.Presentation.Tests.Surface;
+
+namespace AgentWars.Presentation.Tests.Board;
+
+/// <summary>Tests where urban blocks stand and which hexes change.</summary>
+/// <remarks>
+/// <para>Purpose: Blocks must never stand on a named, airport or seaport cell, under a coin, or on rubble, and the bookkeeping must name only the hexes that changed.</para>
+/// <para>When to use: Runs with the presentation tests.</para>
+/// <para>Expected outcome: All tests pass.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+[Collection(LoadedMapsGroup.Name)]
+public sealed class UrbanSpotsTests
+{
+    /// <summary>The loaded maps.</summary>
+    private readonly MapFixture _maps;
+
+    /// <summary>Creates the tests with the shared maps.</summary>
+    /// <remarks>
+    /// <para>Purpose: Loading a map is slow.</para>
+    /// <para>When to use: By the test runner.</para>
+    /// <para>Expected outcome: A test object.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="maps">The shared maps.</param>
+    public UrbanSpotsTests(MapFixture maps) => _maps = maps;
+
+    /// <summary>Makes an unfogged board of seat 1 with some damage.</summary>
+    /// <remarks>
+    /// <para>Purpose: A real board, as the rubble tests use.</para>
+    /// <para>When to use: By the tests.</para>
+    /// <para>Expected outcome: A board.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="fog">Whether fog is on.</param>
+    /// <param name="damage">The damage rows.</param>
+    private static MapBoard BoardOf(GameMap map, bool fog, params HexDamage[] damage)
+    {
+        MatchView view = OpeningMatch.ViewOf(map, OpeningMatch.Start(map, fog, SeatKind.Human, SeatKind.Ai), 1);
+        return MapBoard.Create(map, view with { Damage = [.. damage] }, new SeatId(1));
+    }
+
+    /// <summary>Tells the world point of a tactical cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Compares a spot with a cell.</para>
+    /// <para>When to use: By the tests.</para>
+    /// <para>Expected outcome: The cell's middle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="surface">The surface.</param>
+    /// <param name="cell">The cell.</param>
+    private static WorldPoint PointOf(MapSurface surface, HexCell cell) => surface.Frame.WorldAt(HexGrid.Center(cell));
+
+    /// <summary>Tells whether a spot stands on a cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: A spot is at its cell's middle.</para>
+    /// <para>When to use: By the tests.</para>
+    /// <para>Expected outcome: True within a thousandth of a unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="surface">The surface.</param>
+    /// <param name="spot">The spot.</param>
+    /// <param name="cell">The cell.</param>
+    private static bool IsOn(MapSurface surface, HintSpot spot, HexCell cell)
+    {
+        WorldPoint point = PointOf(surface, cell);
+        return Math.Abs(point.X - spot.Point.X) < 1e-3 && Math.Abs(point.Z - spot.Point.Z) < 1e-3;
+    }
+
+    /// <summary>No block stands where rubble lies, for 0, 1, 3 and all losses.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lost cells are the rubble rule's cells, airports and seaports excluded.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: No standing spot is on a rubble cell, and the spots that stand are fewer or equal as losses grow.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void NoBlockStandsOnRubble()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MapSurface surface = _maps.MillerSurface("western_europe");
+        UrbanSpots spots = UrbanSpots.Prepare(map, surface);
+        StrategicHex hex = map.Hexes.Values.OrderByDescending(item => item.Infrastructure.UrbanCells).First();
+        foreach (int lost in new[] { 0, 1, 3, hex.Infrastructure.UrbanCells })
+        {
+            HexInfrastructure after = hex.Infrastructure with { UrbanCells = hex.Infrastructure.UrbanCells - lost };
+            ImmutableArray<InfraMark> marks = InfraMarks.Close(BoardOf(map, false, new HexDamage(hex.Cell, after)));
+            HashSet<HexCell> rubble = [.. marks.Where(mark => mark.Hex == hex.Cell && mark.Kind == InfraKind.Rubble && !map.TacticalCells[mark.Cell].IsAirport && !map.TacticalCells[mark.Cell].IsSeaport).Select(mark => mark.Cell)];
+
+            ImmutableArray<HintSpot> standing = spots.Standing(hex.Cell, lost);
+
+            // Some hex counts an airport cell as urban, so all losses can mark one cell less than the count.
+            Assert.True(lost > 3 ? rubble.Count <= lost : rubble.Count == lost);
+            Assert.All(standing, spot => Assert.DoesNotContain(rubble, cell => IsOn(surface, spot, cell)));
+        }
+    }
+
+    /// <summary>Losses fall on the same cells as the rubble in hexes that have an airport or a seaport too.</summary>
+    /// <remarks>
+    /// <para>Purpose: An airport or seaport cell never counts as a lost city.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: For one lost city in every hex with urban cells and ports, no spot is on the rubble cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void PortsDoNotShiftTheLosses()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MapSurface surface = _maps.MillerSurface("western_europe");
+        UrbanSpots spots = UrbanSpots.Prepare(map, surface);
+        IEnumerable<StrategicHex> mixed = map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0 && (item.Infrastructure.Airports > 0 || item.Infrastructure.Seaports > 0)).Take(40);
+        Assert.NotEmpty(mixed);
+        foreach (StrategicHex hex in mixed)
+        {
+            HexInfrastructure after = hex.Infrastructure with { UrbanCells = hex.Infrastructure.UrbanCells - 1 };
+            ImmutableArray<InfraMark> marks = InfraMarks.Close(BoardOf(map, false, new HexDamage(hex.Cell, after)));
+            HashSet<HexCell> rubble = [.. marks.Where(mark => mark.Hex == hex.Cell && mark.Kind == InfraKind.Rubble && !map.TacticalCells[mark.Cell].IsAirport && !map.TacticalCells[mark.Cell].IsSeaport).Select(mark => mark.Cell)];
+
+            Assert.All(spots.Standing(hex.Cell, 1), spot => Assert.DoesNotContain(rubble, cell => IsOn(surface, spot, cell)));
+        }
+    }
+
+    /// <summary>No block stands on a named, airport or seaport cell, and a hex holds at most 24.</summary>
+    /// <remarks>
+    /// <para>Purpose: The disks and marks of the close view stay readable.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: Every spot of every hex is on an unnamed urban cell that is no airport or seaport.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void BlocksAvoidNamedAndPortCellsAndStayWithinTheCap()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MapSurface surface = _maps.MillerSurface("western_europe");
+        UrbanSpots spots = UrbanSpots.Prepare(map, surface);
+        int total = 0;
+        foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
+        {
+            ImmutableArray<HintSpot> standing = spots.Standing(hex.Cell, 0);
+            Assert.True(standing.Length <= UrbanSpots.MostPerHex);
+            total += standing.Length;
+            HexCell[] blocked = [.. map.Profile.Resolutions.TacticalChildrenOf(hex.Cell).Where(cell => map.CityNames.ContainsKey(cell) || (map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) && (tactical.IsAirport || tactical.IsSeaport || !tactical.IsUrban)))];
+            Assert.All(standing, spot => Assert.DoesNotContain(blocked, cell => IsOn(surface, spot, cell)));
+        }
+
+        Assert.True(total > 0);
+    }
+
+    /// <summary>Preparing twice gives the same spots.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hex looks the same every time.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: Equal spots for every hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void PreparingTwiceGivesTheSameSpots()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MapSurface surface = _maps.MillerSurface("western_europe");
+        UrbanSpots first = UrbanSpots.Prepare(map, surface);
+        UrbanSpots second = UrbanSpots.Prepare(map, surface);
+
+        Assert.All(map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0), hex => Assert.Equal(first.Standing(hex.Cell, 0), second.Standing(hex.Cell, 0)));
+    }
+
+    /// <summary>The same board twice gives no changed hex, and a lost city changes only its hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: A turn that changes nothing in the cities rebuilds nothing.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: First all explored hexes with blocks, then none, then one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyAChangedHexIsGivenAgain()
+    {
+        GameMap map = _maps.Map("western_europe");
+        UrbanSpots spots = UrbanSpots.Prepare(map, _maps.MillerSurface("western_europe"));
+        var changes = new UrbanBlockChanges();
+        MapBoard whole = BoardOf(map, false);
+
+        IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> first = changes.Next(whole, spots);
+        IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> again = changes.Next(whole, spots);
+        StrategicHex hex = map.Hexes.Values.OrderByDescending(item => item.Infrastructure.UrbanCells).First();
+        HexInfrastructure after = hex.Infrastructure with { UrbanCells = hex.Infrastructure.UrbanCells - 1 };
+        IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> hit = changes.Next(BoardOf(map, false, new HexDamage(hex.Cell, after)), spots);
+
+        Assert.NotEmpty(first);
+        Assert.Empty(again);
+        Assert.Equal([hex.Cell], hit.Keys);
+    }
+
+    /// <summary>A foggy board gives blocks only for explored hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Blocks would give away the cities that fog hides.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: Fewer hexes with fog, and all of them explored.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void FogHidesTheBlocksOfUnexploredHexes()
+    {
+        GameMap map = _maps.Map("western_europe");
+        UrbanSpots spots = UrbanSpots.Prepare(map, _maps.MillerSurface("western_europe"));
+        MapBoard foggy = BoardOf(map, true);
+
+        IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> shown = new UrbanBlockChanges().Next(foggy, spots);
+
+        Assert.All(shown.Keys, cell => Assert.True(foggy.IsExplored(cell)));
+        Assert.True(shown.Count < new UrbanBlockChanges().Next(BoardOf(map, false), spots).Count);
+    }
+}

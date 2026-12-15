@@ -5,7 +5,7 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>Builds the low models of the terrain hints in code.</summary>
 /// <remarks>
-/// <para>Purpose: Each <see cref="HintKind"/> gets one mesh with flat normals, its main size as 1 and its base on y = 0, so a multimesh scales it to the size of each instance. No asset file is needed. A tree is a short trunk of 5 sides under two stacked cones of 6 sides, a dune a low two-sided ridge, a rock a squashed uneven double pyramid, a grass tuft three thin leaning blades, an ice floe a flat six-sided slab with an uneven top and a reed five thin blades.</para>
+/// <para>Purpose: Each <see cref="HintKind"/> gets one mesh with flat normals, its main size as 1 and its base on y = 0, so a multimesh scales it to the size of each instance. No asset file is needed. A tree is a short trunk of 5 sides under two stacked cones of 6 sides, a dune a low two-sided ridge, a rock a squashed uneven double pyramid, a grass tuft three thin leaning blades, an ice floe a flat six-sided slab with an uneven top, a reed five thin blades and a block a plain box.</para>
 /// <para>When to use: Ask for the mesh of a kind once when the hint layer is built.</para>
 /// <para>Expected outcome: A mesh of triangles with outward flat normals. The blades are flat and are drawn from both sides by the shader.</para>
 /// <para>Exceptions: None.</para>
@@ -42,12 +42,63 @@ internal static class HintMeshes
             case HintKind.IceFloe:
                 Floe(triangles);
                 break;
+            case HintKind.Block:
+                Block(triangles);
+                break;
             default:
                 Blades(triangles, 5, 0.12f, 0.07f, 0.1f);
                 break;
         }
 
         return ToMesh(triangles);
+    }
+
+    /// <summary>Adds a box one unit across and one unit high, with its base on y = 0.</summary>
+    /// <remarks>
+    /// <para>Purpose: The urban block. The layer scales it to 0.28 units across and the spot's height.</para>
+    /// <para>When to use: By <see cref="Of"/>.</para>
+    /// <para>Expected outcome: Ten triangles, with every face winding so that its normal points outward.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="triangles">The list to add to.</param>
+    private static void Block(List<Vector3> triangles)
+    {
+        const float half = 0.5f;
+        Vector3[] bottom = [new(-half, 0f, -half), new(half, 0f, -half), new(half, 0f, half), new(-half, 0f, half)];
+        Vector3[] top = [.. bottom.Select(corner => corner + Vector3.Up)];
+        for (int side = 0; side < 4; side++)
+        {
+            int next = (side + 1) % 4;
+            Vector3 outward = (bottom[side] + bottom[next]) / 2f;
+            Quad(triangles, bottom[side], bottom[next], top[next], top[side], outward);
+        }
+
+        Quad(triangles, top[0], top[1], top[2], top[3], Vector3.Up);
+    }
+
+    /// <summary>Adds the two triangles of a quad so that its normal points the given way.</summary>
+    /// <remarks>
+    /// <para>Purpose: A front face winds clockwise, so the order of the corners is flipped when the first order would face inward.</para>
+    /// <para>When to use: By <see cref="Block"/>.</para>
+    /// <para>Expected outcome: Two triangles.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="triangles">The list to add to.</param>
+    /// <param name="a">The first corner.</param>
+    /// <param name="b">The second corner, next to the first.</param>
+    /// <param name="c">The third corner.</param>
+    /// <param name="d">The fourth corner, next to the first and third.</param>
+    /// <param name="outward">A direction that the face looks toward, from the box's middle line.</param>
+    private static void Quad(List<Vector3> triangles, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward)
+    {
+        Vector3 normal = (c - a).Cross(b - a);
+        Vector3 reference = outward == Vector3.Up ? Vector3.Up : new Vector3(outward.X, 0f, outward.Z);
+        if (normal.Dot(reference) < 0f)
+        {
+            (b, d) = (d, b);
+        }
+
+        triangles.AddRange([a, b, c, a, c, d]);
     }
 
     /// <summary>Makes a mesh of flat triangles.</summary>

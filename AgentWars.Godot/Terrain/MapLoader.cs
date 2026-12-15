@@ -81,7 +81,7 @@ internal static class MapLoader
             }
             else
             {
-                content = new SceneContent(ground, images, selected => UnknownLooks(surface.Cells, selected), null, new HintGround(hinted, [.. hinted.Select(entry => entry.Cell)]), cell => CellDescription.Describe(map, surface, cell), resolution, false) { Details = new MapDetailSource(packFolder, map) };
+                content = new SceneContent(ground, images, selected => UnknownLooks(surface.Cells, selected), null, new HintGround(hinted, [.. hinted.Select(entry => entry.Cell)]), cell => CellDescription.Describe(map, surface, cell), resolution, false) { Details = new MapDetailSource(packFolder, map), Urban = LookSwitches.IsOn(LookEffect.Blocks) ? UrbanSpots.Prepare(map, surface) : null };
             }
 
             return new LoadedMap(map, pack, content);

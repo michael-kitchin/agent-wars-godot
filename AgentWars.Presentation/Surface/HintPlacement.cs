@@ -78,6 +78,38 @@ public static class HintPlacement
         return spots.ToImmutable();
     }
 
+    /// <summary>Places the block of one urban tactical cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: A block stands at the middle of its tactical cell, with the turn, height and shade from the cell's hash.</para>
+    /// <para>When to use: When the urban spots of a match map are prepared.</para>
+    /// <para>Expected outcome: One spot, or null when the cell's middle is off the map or in water.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="surface">The surface, for water.</param>
+    /// <param name="tacticalCell">The tactical cell.</param>
+    public static HintSpot? ForCell(MapSurface surface, HexCell tacticalCell)
+    {
+        SurfaceFrame frame = surface.Frame;
+        LatLng center = HexGrid.Center(tacticalCell);
+        if (Math.Abs(center.Latitude) >= frame.Projection.MaxAbsLatitude - 0.01)
+        {
+            return null;
+        }
+
+        TexelPoint texel = frame.TexelAt(center);
+        int row = (int)Math.Floor(texel.Row);
+        int column = (int)Math.Floor(texel.Column);
+        column = frame.Wraps ? ((column % frame.Columns) + frame.Columns) % frame.Columns : column;
+        if (row < 0 || row >= frame.Rows || column < 0 || column >= frame.Columns || surface.WaterAt(column, row) >= WaterLimit)
+        {
+            return null;
+        }
+
+        string text = $"{tacticalCell}:{HintKind.Block}";
+        (double low, double high) = HintKinds.SizeOf(HintKind.Block);
+        return new HintSpot(frame.WorldAt(center), Unit(text, 0, 2) * 2.0 * Math.PI, low + (Unit(text, 0, 3) * (high - low)), ((2.0 * Unit(text, 0, 4)) - 1.0) * 0.08);
+    }
+
     /// <summary>Gives a number from 0 up to 1 from the cell's text, the hint's number and an axis.</summary>
     /// <remarks>
     /// <para>Purpose: FNV-1a over the UTF-8 bytes followed by a finishing mix (the last bytes of FNV-1a alone leave the high bits correlated, which drew trees in lines), so that the answer is the same on every run and machine.</para>

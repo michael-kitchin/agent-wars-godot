@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
+using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 
@@ -38,6 +39,15 @@ internal sealed record SceneContent(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public MapDetailSource? Details { get; init; }
+
+    /// <summary>The places for urban blocks, or null for the map proof and a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Prepared on the loading worker, so a match's turns only pick from it.</para>
+    /// <para>When to use: Read by <see cref="MapScene"/> when a match's board arrives.</para>
+    /// <para>Expected outcome: Null where blocks never stand.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public UrbanSpots? Urban { get; init; }
 }
 
 /// <summary>The made-up coins and route that only the map proof draws.</summary>

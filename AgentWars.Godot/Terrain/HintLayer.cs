@@ -45,6 +45,9 @@ internal sealed class HintLayer : IGroundLayer
     /// <summary>The distance that <see cref="ShowFor"/> was last given.</summary>
     private double _distance = double.NaN;
 
+    /// <summary>The width and depth of a block in world units.</summary>
+    private const float BlockWidth = 0.28f;
+
     /// <summary>Places the hints and adds the multimeshes to their columns.</summary>
     /// <remarks>
     /// <para>Purpose: Applies <see cref="HintPlacement"/> to every hex that has hints and is explored, then groups the spots by column, chunk row and kind.</para>
@@ -101,22 +104,13 @@ internal sealed class HintLayer : IGroundLayer
                     _spots[(cell, kind)] = spots;
                     foreach (HintSpot spot in spots)
                     {
-                        int row = Math.Clamp((int)Math.Floor(((spot.Point.Z / frame.WorldDepth) + 0.5) * TerrainColumns.Count), 0, TerrainColumns.Count - 1);
-                        (int, int, HintKind) key = (TerrainColumns.IndexOf(frame, spot.Point.X), row, kind);
-                        if (!_members.TryGetValue(key, out List<(HexCell, HintSpot)>? list))
-                        {
-                            list = [];
-                            _members[key] = list;
-                        }
-
-                        list.Add((cell, spot));
+                        AddMember(frame, cell, kind, spot);
                     }
                 }
 
                 foreach (HintSpot spot in spots)
                 {
-                    int row = Math.Clamp((int)Math.Floor(((spot.Point.Z / frame.WorldDepth) + 0.5) * TerrainColumns.Count), 0, TerrainColumns.Count - 1);
-                    touched.Add((TerrainColumns.IndexOf(frame, spot.Point.X), row, kind));
+                    touched.Add(GroupOf(frame, kind, spot));
                 }
             }
         }
@@ -127,6 +121,90 @@ internal sealed class HintLayer : IGroundLayer
         }
 
         _distance = double.NaN;
+        Refresh(_terrain.Ground!);
+    }
+
+    /// <summary>Gives the group that a spot belongs to.</summary>
+    /// <remarks>
+    /// <para>Purpose: A group is one terrain chunk and kind, as a child of its column.</para>
+    /// <para>When to use: By <see cref="Hide"/>, <see cref="ShowBlocks"/> and <see cref="AddMember"/>.</para>
+    /// <para>Expected outcome: The column, chunk row and kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The surface's frame.</param>
+    /// <param name="kind">The kind.</param>
+    /// <param name="spot">The spot.</param>
+    private static (int Column, int Row, HintKind Kind) GroupOf(SurfaceFrame frame, HintKind kind, HintSpot spot)
+    {
+        int row = Math.Clamp((int)Math.Floor(((spot.Point.Z / frame.WorldDepth) + 0.5) * TerrainColumns.Count), 0, TerrainColumns.Count - 1);
+        return (TerrainColumns.IndexOf(frame, spot.Point.X), row, kind);
+    }
+
+    /// <summary>Adds a spot to the member list of its group.</summary>
+    /// <remarks>
+    /// <para>Purpose: The members of a group are the spots of every hex that could show in it.</para>
+    /// <para>When to use: When a hex's spots are placed or its blocks change.</para>
+    /// <para>Expected outcome: The spot is in its group's list.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The surface's frame.</param>
+    /// <param name="cell">The hex of the spot.</param>
+    /// <param name="kind">The kind.</param>
+    /// <param name="spot">The spot.</param>
+    private void AddMember(SurfaceFrame frame, HexCell cell, HintKind kind, HintSpot spot)
+    {
+        (int, int, HintKind) key = GroupOf(frame, kind, spot);
+        if (!_members.TryGetValue(key, out List<(HexCell, HintSpot)>? list))
+        {
+            list = [];
+            _members[key] = list;
+        }
+
+        list.Add((cell, spot));
+    }
+
+    /// <summary>Sets the blocks of some hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The blocks of a match's urban cells change with the explored hexes and the lost cities. Only the groups of chunks where a hex's set changed are made again.</para>
+    /// <para>When to use: When a view arrives, with the hexes whose blocks changed.</para>
+    /// <para>Expected outcome: The hexes show the given blocks, and an empty array removes a hex's blocks.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="blocks">The new spots of each changed hex.</param>
+    public void ShowBlocks(IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> blocks)
+    {
+        if (_terrain is null || blocks.Count == 0 || !LookSwitches.IsOn(LookEffect.Blocks))
+        {
+            return;
+        }
+
+        SurfaceFrame frame = _terrain.Ground!.Surface.Frame;
+        HashSet<(int Column, int Row, HintKind Kind)> touched = [];
+        foreach ((HexCell cell, ImmutableArray<HintSpot> spots) in blocks)
+        {
+            if (_spots.TryGetValue((cell, HintKind.Block), out ImmutableArray<HintSpot> before))
+            {
+                foreach (HintSpot spot in before)
+                {
+                    (int, int, HintKind) key = GroupOf(frame, HintKind.Block, spot);
+                    _members[key].RemoveAll(member => member.Cell == cell);
+                    touched.Add(key);
+                }
+            }
+
+            _spots[(cell, HintKind.Block)] = spots;
+            foreach (HintSpot spot in spots)
+            {
+                AddMember(frame, cell, HintKind.Block, spot);
+                touched.Add(GroupOf(frame, HintKind.Block, spot));
+            }
+        }
+
+        foreach ((int column, int row, HintKind kind) in touched.OrderBy(key => key))
+        {
+            Rebuild((column, row, kind));
+        }
+
         Refresh(_terrain.Ground!);
     }
 
@@ -193,7 +271,7 @@ internal sealed class HintLayer : IGroundLayer
             {
                 HintSpot spot = spots[index];
                 var origin = new Vector3((float)spot.Point.X, (float)ground.HeightAt(spot.Point.X, spot.Point.Z), (float)spot.Point.Z);
-                node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).Scaled(Vector3.One * (float)spot.Scale), origin));
+                node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).Scaled(kind == HintKind.Block ? new Vector3(BlockWidth, (float)spot.Scale, BlockWidth) : Vector3.One * (float)spot.Scale), origin));
                 float reach = (float)spot.Scale;
                 minX = Math.Min(minX, origin.X - reach);
                 minY = Math.Min(minY, origin.Y);

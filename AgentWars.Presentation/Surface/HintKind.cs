@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Surface;
 
 /// <summary>A kind of small model that stands on the ground to show its terrain.</summary>
 /// <remarks>
-/// <para>Purpose: Names each hint of the map's look: trees on forest, dunes and rocks on desert, grass tufts on plains, ice floes on arctic ground and reeds on wetlands.</para>
+/// <para>Purpose: Names each hint of the map's look: trees on forest, dunes and rocks on desert, grass tufts on plains, ice floes on arctic ground and reeds on wetlands, and the blocks of urban cells in a match.</para>
 /// <para>When to use: By <see cref="HintKinds"/> and <see cref="HintPlacement"/>, and by the client when it builds the models.</para>
 /// <para>Expected outcome: The values below.</para>
 /// <para>Exceptions: None.</para>
@@ -26,4 +26,7 @@ public enum HintKind
 
     /// <summary>A reed: five thin blades.</summary>
     Reed,
+
+    /// <summary>A small block that stands on a standing urban cell of a match.</summary>
+    Block,
 }

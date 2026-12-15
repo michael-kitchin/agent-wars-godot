@@ -46,12 +46,13 @@ public static class HintKinds
         HintKind.Rock => "7A6A58",
         HintKind.GrassTuft => "6E8F45",
         HintKind.IceFloe => "EEF4FA",
+        HintKind.Block => "9A948A",
         _ => "4E6E40",
     });
 
     /// <summary>Gives the range of a hint's main size in world units.</summary>
     /// <remarks>
-    /// <para>Purpose: The main size is the height of a tree, grass tuft or reed, the length of a dune and the width of a rock or ice floe.</para>
+    /// <para>Purpose: The main size is the height of a tree, grass tuft, reed or block, the length of a dune and the width of a rock or ice floe.</para>
     /// <para>When to use: By the placement, for each spot's scale.</para>
     /// <para>Expected outcome: A positive range with the low end at most the high end.</para>
     /// <para>Exceptions: None.</para>
@@ -64,6 +65,7 @@ public static class HintKinds
         HintKind.Rock => (0.2, 0.3),
         HintKind.GrassTuft => (0.15, 0.2),
         HintKind.IceFloe => (0.5, 0.9),
+        HintKind.Block => (0.25, 0.5),
         _ => (0.25, 0.35),
     };
 
