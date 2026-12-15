@@ -764,7 +764,8 @@ Recordings hold the prompts and replies of the commanders. The reader does not l
 **What was checked in G4.6:**
 
 - **By tests.** The chat model has tests for the tabs and who may write to them, what each tab holds, unread counts (a line between two AI sides counts in both tabs, and a restart counts nothing), the order of the history and the staged lines, the size and band width, the visibility rules and the draft echo, with the cases for two humans and two AI sides. The result lines have tests for each ending, the shared first place and the date line, and the Core view test covers the city-hex counts of a finished match.
-- **Not yet by eye.** The panel and the result screen were built from the reference's documents and code. A played match with a line to an AI side and a match played to its end are the checks of the stages that follow the build, and the Electron screens were not compared side by side.
+- **By eye.** A match played in the client (Australia and New Zealand, three sides) showed the panel folded and unfolded, the tab row (and its wrap with six sides on the global map), a line staged to an AI side with the "Sent when the turn resolves." caption, Edit putting the text back in the field, cancel, one staged line per side, and the line arriving in the history once the turn resolved, with the panel hidden while the map toast showed. An observer saw the panel read-only with the "Messages" title. The panel's width followed a drag of its grip.
+- **Not yet by eye.** The result screen and the new-game screen over a match that ends were not seen: the scripted commanders never finished a match in over 400 turns, on Western Europe or on Australia and New Zealand, so no match could be played to its end. Shift+Enter, the tooltips of the disabled controls while Ready (a solo seat is never Ready for long) and the staged list's scrolling were not driven either, and the Electron screens were not compared side by side.
 
 **What it leaves over:**
 
