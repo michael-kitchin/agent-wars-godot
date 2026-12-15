@@ -59,7 +59,7 @@ internal sealed class UnitCoinKit
 
     /// <summary>The gold of the selection ring.</summary>
     /// <remarks>
-    /// <para>Purpose: Draws the ring unlit and over the ground, so it stays readable on seat 6's gold and under hills.</para>
+    /// <para>Purpose: Draws the ring unlit and over the ground, so it stays readable on seat 6's gold and under hills. Its priority, below the coin bodies, lets the coins cover it.</para>
     /// <para>When to use: By the unit layer.</para>
     /// <para>Expected outcome: An unshaded material in the selection color.</para>
     /// <para>Exceptions: None.</para>
@@ -69,7 +69,7 @@ internal sealed class UnitCoinKit
         AlbedoColor = TokenLayer.ToColor(ChromeColors.Selection),
         ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
         NoDepthTest = true,
-        RenderPriority = MapDrawOrder.CoinSelection,
+        RenderPriority = MapDrawOrder.SelectionRings,
     };
 
     /// <summary>The flat quad that carries a symbol.</summary>

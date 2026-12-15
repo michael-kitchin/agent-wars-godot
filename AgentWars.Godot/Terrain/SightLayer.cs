@@ -32,7 +32,7 @@ internal sealed class SightLayer : IGroundLayer, IDisposable
     private readonly ShaderMaterial _casing = LineMaterial(MapDrawOrder.OrderLines);
 
     /// <summary>The material of the colored lines.</summary>
-    private readonly ShaderMaterial _color = LineMaterial(MapDrawOrder.CoinSelection);
+    private readonly ShaderMaterial _color = LineMaterial(MapDrawOrder.SightLines);
 
     /// <summary>The material of the rings.</summary>
     private readonly ShaderMaterial _ring = new() { Shader = GD.Load<Shader>("res://Terrain/sight_ring.gdshader"), RenderPriority = MapDrawOrder.Playback };

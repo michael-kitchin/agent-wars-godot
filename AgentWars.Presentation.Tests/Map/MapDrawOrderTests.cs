@@ -45,6 +45,25 @@ public sealed class MapDrawOrderTests
         Assert.True(MapDrawOrder.StateBorders < MapDrawOrder.NationalBorders && MapDrawOrder.NationalBorders < MapDrawOrder.Roads);
     }
 
+    /// <summary>The selection ring lies on the ground, over the lines and under the labels and coins.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ring is drawn without a depth test, so its priority alone decides what it covers. Above the coin bodies it crossed the lower half of a selected coin.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Every kind of line, then the ring, then the airport, seaport and city marks, the names, the inspection labels and the coins.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheSelectionRingLiesOverTheLinesAndUnderTheCoins()
+    {
+        GroundLineKind[] lines = [.. Enum.GetValues<GroundLineKind>().Where(kind => kind != GroundLineKind.Coastline)];
+
+        Assert.All(lines, kind => Assert.True(MapDrawOrder.Of(kind) < MapDrawOrder.SelectionRings, $"{kind} is not under the selection ring."));
+        Assert.True(MapDrawOrder.SelectionRings < MapDrawOrder.InfraMarks);
+        Assert.True(MapDrawOrder.SelectionRings < MapDrawOrder.NameHalos);
+        Assert.True(MapDrawOrder.SelectionRings < MapDrawOrder.InspectionHalos);
+        Assert.True(MapDrawOrder.SelectionRings < MapDrawOrder.CoinBodies);
+    }
+
     /// <summary>The line kinds are drawn in the order the user chose.</summary>
     /// <remarks>
     /// <para>Purpose: State borders, disputed state borders, national borders, disputed national borders, roads, then railways, with the coastline outside the table.</para>
