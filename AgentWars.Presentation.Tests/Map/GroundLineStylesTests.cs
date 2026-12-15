@@ -141,18 +141,18 @@ public sealed class GroundLineStylesTests
         }
     }
 
-    /// <summary>The ground set has the eleven colors the rule names.</summary>
+    /// <summary>The ground set has the thirteen colors the rule names.</summary>
     /// <remarks>
     /// <para>Purpose: The rules above are only as wide as this set.</para>
     /// <para>When to use: Run it after adding a terrain kind.</para>
-    /// <para>Expected outcome: Eight terrain colors and three more, two of them sea.</para>
+    /// <para>Expected outcome: Eight terrain colors and five more, four of them sea (the two seas and their fully shallow shades).</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void TheGroundSetHoldsElevenColors()
+    public void TheGroundSetHoldsThirteenColors()
     {
-        Assert.Equal(11, GroundColorSet.All.Count);
-        Assert.Equal(2, GroundColorSet.All.Count(color => color.IsSea));
+        Assert.Equal(13, GroundColorSet.All.Count);
+        Assert.Equal(4, GroundColorSet.All.Count(color => color.IsSea));
     }
 
     /// <summary>Tells whether a kind is a border.</summary>

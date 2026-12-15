@@ -191,7 +191,7 @@ internal sealed partial class MatchMap : Node3D
 
         _sights.Poll();
         _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
-        _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame);
+        _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
         _scene.ShowHintsFor(_rig.Pose.Distance);
         _scene.Terrain.SetPixelWorld(UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y)));
         _units.Face(_rig.Pose.RotationDegrees);

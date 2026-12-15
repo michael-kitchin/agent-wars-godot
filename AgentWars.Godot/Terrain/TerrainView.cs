@@ -133,6 +133,36 @@ public sealed partial class TerrainView : Node3D
     /// <param name="unitsPerPixel">World units per pixel at the camera's target.</param>
     public void SetPixelWorld(double unitsPerPixel) => SetShared("pixel_world", (float)unitsPerPixel);
 
+    /// <summary>Sets how strong the sun's glint on the sea is, and where the sun is.</summary>
+    /// <remarks>
+    /// <para>Purpose: The glint is a narrow highlight that fades out between 35 and 50 percent of the largest camera distance.</para>
+    /// <para>When to use: Each frame that the camera moved, and once with the sun's direction.</para>
+    /// <para>Expected outcome: The shader adds the highlight with this strength, or none at 0.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="strength">The strength, from 0 to 1.</param>
+    public void SetGlintStrength(double strength) => _material?.SetShaderParameter("glint_strength", (float)strength);
+
+    /// <summary>Tells the shader where the sun is.</summary>
+    /// <remarks>
+    /// <para>Purpose: The glint is the sun's highlight, so the shader needs the direction toward the sun in world space.</para>
+    /// <para>When to use: Once, after the build.</para>
+    /// <para>Expected outcome: The shader reads the direction.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="towardSun">The unit direction from the ground toward the sun.</param>
+    public void SetSunDirection(Vector3 towardSun) => _material?.SetShaderParameter("sun_direction", towardSun);
+
+    /// <summary>Gives a color as the engine's linear color.</summary>
+    /// <remarks>
+    /// <para>Purpose: A color uniform marked as a source color is converted by the engine, so the value is given in sRGB.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The same color as a engine color.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="color">The sRGB color.</param>
+    private static Color LinearOf(RgbColor color) => new(color.R / 255f, color.G / 255f, color.B / 255f);
+
     /// <summary>Sets how strong the ripples on the sea are.</summary>
     /// <remarks>
     /// <para>Purpose: The ripples fade out as the camera goes far away.</para>
@@ -207,6 +237,10 @@ public sealed partial class TerrainView : Node3D
         _material.SetShaderParameter("heights", ImageTexture.CreateFromImage(images.Heights));
         _material.SetShaderParameter("cover", ImageTexture.CreateFromImage(images.Cover));
         _material.SetShaderParameter("cell_numbers", ImageTexture.CreateFromImage(images.CellNumbers));
+        _material.SetShaderParameter("shore", ImageTexture.CreateFromImage(images.Shore));
+        _material.SetShaderParameter("shore_width", LookSwitches.IsOn(LookEffect.Shallow) ? (float)SeaLook.ShallowWidth : 0f);
+        _material.SetShaderParameter("shallow_tint", LinearOf(SeaLook.ShallowTint));
+        _material.SetShaderParameter("shallow_strength", (float)SeaLook.ShallowStrength);
         images.Release();
         _material.SetShaderParameter("world_size", new Vector2((float)frame.WorldWidth, (float)frame.WorldDepth));
         _material.SetShaderParameter("wraps", frame.Wraps);

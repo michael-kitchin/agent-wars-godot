@@ -32,6 +32,38 @@ internal sealed class LookBands
     /// <param name="lights">The sun and the environment.</param>
     public LookBands(MapLights lights) => _lights = lights;
 
+    /// <summary>The glint's strength when it was last set, or -1.</summary>
+    private double _glint = -1.0;
+
+    /// <summary>Whether the shader has the sun's direction.</summary>
+    private bool _sunSet;
+
+    /// <summary>Sets the sea's glint from the camera's distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first call also gives the shader the sun's direction. A value is written only when it changed by more than 0.01, and <c>effects-off=glint</c> holds it at 0.</para>
+    /// <para>When to use: By <see cref="Update"/>.</para>
+    /// <para>Expected outcome: The terrain holds the strength.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="distance">The camera's distance.</param>
+    /// <param name="maxDistance">The map's largest camera distance.</param>
+    /// <param name="terrain">The terrain.</param>
+    private void SetGlint(double distance, double maxDistance, TerrainView terrain)
+    {
+        double strength = LookSwitches.IsOn(LookEffect.Glint) ? SeaLook.GlintStrength(distance, maxDistance) : 0.0;
+        if (!_sunSet && terrain.Material is not null)
+        {
+            terrain.SetSunDirection(_lights.Sun.Basis.Z);
+            _sunSet = true;
+        }
+
+        if (Math.Abs(strength - _glint) > 0.01 || (strength != _glint && (strength == 0.0 || strength == 1.0)))
+        {
+            _glint = strength;
+            terrain.SetGlintStrength(strength);
+        }
+    }
+
     /// <summary>Sets the strengths for the camera's pose.</summary>
     /// <remarks>
     /// <para>Purpose: Moves the shadow reach with the camera, and switches the occlusion at the edge of its band.</para>
@@ -42,7 +74,8 @@ internal sealed class LookBands
     /// <param name="pose">The camera's pose.</param>
     /// <param name="aspect">The window's width divided by its height.</param>
     /// <param name="frame">The map's frame, which gives its largest camera distance.</param>
-    public void Update(CameraPose pose, double aspect, SurfaceFrame frame)
+    /// <param name="terrain">The terrain, which takes the sea's glint.</param>
+    public void Update(CameraPose pose, double aspect, SurfaceFrame frame, TerrainView terrain)
     {
         float reach = (float)(pose.Distance * MapLight.ShadowReach);
         if (_lights.Sun.DirectionalShadowMaxDistance != reach)
@@ -50,12 +83,13 @@ internal sealed class LookBands
             _lights.Sun.DirectionalShadowMaxDistance = reach;
         }
 
+        double max = new CameraLimits(frame.WorldWidth, frame.WorldDepth, frame.Wraps, aspect).MaxDistance;
+        SetGlint(pose.Distance, max, terrain);
         if (!_lights.OcclusionAvailable)
         {
             return;
         }
 
-        double max = new CameraLimits(frame.WorldWidth, frame.WorldDepth, frame.Wraps, aspect).MaxDistance;
         bool on = MapLookBands.AmbientOcclusionOn(pose.Distance, max);
         if (on && (Math.Abs(aspect - _fadeAspect) > 1e-6 || Math.Abs(max - _fadeMax) > 1e-6))
         {

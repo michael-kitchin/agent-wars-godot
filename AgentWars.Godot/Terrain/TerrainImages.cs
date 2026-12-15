@@ -4,18 +4,22 @@ using Godot;
 
 namespace AgentWars.Godot.Terrain;
 
-/// <summary>The three images that the terrain shader reads.</summary>
+/// <summary>The four images that the terrain shader reads.</summary>
 /// <remarks>
-/// <para>Purpose: Holds the images made on the worker until the main thread turns them into textures. Heights are 16-bit and red only, cover and cell numbers are two bytes a texel. Heights and cover have mipmaps, cell numbers do not.</para>
+/// <para>Purpose: Holds the images made on the worker until the main thread turns them into textures. Heights are 16-bit and red only, cover and cell numbers are two bytes a texel, and the shore is one byte on a grid a quarter of the size. Heights and cover have mipmaps, the others do not.</para>
 /// <para>When to use: Made by <see cref="Create"/> on a worker, used once by <see cref="TerrainView"/>.</para>
-/// <para>Expected outcome: Three images of the frame's size.</para>
+/// <para>Expected outcome: Three images of the frame's size and the coarse shore grid.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Heights">The heights, meters plus 12,000.</param>
 /// <param name="Cover">Water share and border distance.</param>
 /// <param name="CellNumbers">The cell number of each texel.</param>
-internal sealed record TerrainImages(Image Heights, Image Cover, Image CellNumbers)
+/// <param name="Shore">The distance from each coarse texel to land, one byte, from <see cref="ShoreDistanceGrid"/>.</param>
+internal sealed record TerrainImages(Image Heights, Image Cover, Image CellNumbers, Image Shore)
 {
+    /// <summary>How many texels of the surface make one texel of the shore grid along each side.</summary>
+    private const int ShoreFactor = 4;
+
     /// <summary>Makes the images of a surface.</summary>
     /// <remarks>
     /// <para>Purpose: Each image and its mipmaps are made in one engine call under the gate, so closing waits for one image at most.</para>
@@ -46,7 +50,14 @@ internal sealed record TerrainImages(Image Heights, Image Cover, Image CellNumbe
         }
 
         Image? numbers = gate.TryRun(() => Make(width, height, false, Image.Format.Rg8, numberBytes), cancellation);
-        return numbers is null ? null : new TerrainImages(heights, cover, numbers);
+        if (numbers is null)
+        {
+            return null;
+        }
+
+        byte[] shoreBytes = ShoreDistanceGrid.Build(surface, ShoreFactor, SeaLook.ShallowWidth, out int shoreColumns, out int shoreRows);
+        Image? shore = gate.TryRun(() => Make(shoreColumns, shoreRows, false, Image.Format.R8, shoreBytes), cancellation);
+        return shore is null ? null : new TerrainImages(heights, cover, numbers, shore);
     }
 
     /// <summary>Frees the images once their textures are uploaded.</summary>
@@ -61,6 +72,7 @@ internal sealed record TerrainImages(Image Heights, Image Cover, Image CellNumbe
         Heights.Dispose();
         Cover.Dispose();
         CellNumbers.Dispose();
+        Shore.Dispose();
     }
 
     /// <summary>Gives the bytes of a surface array without a copy when an array backs it.</summary>

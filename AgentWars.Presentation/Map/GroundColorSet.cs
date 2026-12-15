@@ -1,10 +1,11 @@
 using AgentWars.Core.Terrain;
+using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Map;
 
 /// <summary>The ground colors that lines are judged against.</summary>
 /// <remarks>
-/// <para>Purpose: The contrast rule of the lines holds against every color that the ground can have. The palette gives the eight terrain colors and the three of unexplored ground and of the sea, and this set lists them with whether each is land or sea.</para>
+/// <para>Purpose: The contrast rule of the lines holds against every color that the ground can have. The palette gives the eight terrain colors the three of unexplored ground and of the sea, and the fully shallow shade of each sea, and this set lists them with whether each is land or sea.</para>
 /// <para>When to use: In tests that judge how a line reads.</para>
 /// <para>Expected outcome: Eleven named colors.</para>
 /// <para>Exceptions: None.</para>
@@ -37,6 +38,8 @@ public static class GroundColorSet
 
         all.Add(("ExploredSea", TerrainPalette.ExploredSea, true));
         all.Add(("UnexploredSea", TerrainPalette.UnexploredSea, true));
+        all.Add(("ShallowExploredSea", ColorBlend.Over(TerrainPalette.ExploredSea, SeaLook.ShallowTint, SeaLook.ShallowMix(0.0)), true));
+        all.Add(("ShallowUnexploredSea", ColorBlend.Over(TerrainPalette.UnexploredSea, SeaLook.ShallowTint, SeaLook.ShallowMix(0.0)), true));
         all.Add(("Unexplored", TerrainPalette.Unexplored, false));
         return all;
     }

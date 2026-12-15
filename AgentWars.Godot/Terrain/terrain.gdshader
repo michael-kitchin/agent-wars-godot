@@ -6,6 +6,7 @@
 shader_type spatial;
 
 #include "res://Terrain/hex_marks.gdshaderinc"
+#include "res://Terrain/sea_look.gdshaderinc"
 
 // The selected hex's outline, in the viewing seat's map color.
 uniform vec3 selection_color = vec3(1.0, 0.85, 0.25);
@@ -54,6 +55,9 @@ void fragment() {
 		float fine = texture(ripple_noise, world / 6.0 - vec2(0.4, 0.17) * TIME / 6.0).r;
 		sea *= 1.0 + (broad + fine - 1.0) * 0.14 * ripple_strength;
 	}
+	if (shore_width > 0.0 && water > 0.0) {
+		sea = shallow_sea(sea, texture(shore, on_map(map_uv)).r * shore_width);
+	}
 	vec3 color = mix(ground, sea, water);
 	// The coastline lies over ground and water and under every hex mark. Where the share of water is near 0 or 1 the
 	// contour is far away or a speck, so the line fades out there and small waters do not turn into blots.
@@ -85,6 +89,11 @@ void fragment() {
 	mark_alpha = ring_alpha + mark_alpha * (1.0 - ring_alpha);
 	ALBEDO = color * (1.0 - mark_alpha);
 	EMISSION = mark;
+	if (glint_strength > 0.0 && water > 0.0) {
+		vec3 tilted = glint_normal(ripple_noise, map_uv * world_size, TIME);
+		vec3 tilted_view = normalize((VIEW_MATRIX * vec4(tilted, 0.0)).xyz);
+		EMISSION += sun_glint(tilted_view, normalize(VIEW), VIEW_MATRIX) * water * (1.0 - mark_alpha);
+	}
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }
