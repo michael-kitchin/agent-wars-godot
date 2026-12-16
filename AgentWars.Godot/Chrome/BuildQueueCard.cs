@@ -15,6 +15,12 @@ namespace AgentWars.Godot.Chrome;
 internal sealed partial class BuildQueueCard : PanelContainer
 {
     /// <summary>The color of the warning text and a full meter.</summary>
+    /// <remarks>
+    /// <para>Purpose: One amber marks every warning in the Build tab, so a paused queue and a full cap read alike.</para>
+    /// <para>When to use: For the pause note on a card and for a full meter in the summary.</para>
+    /// <para>Expected outcome: The existing Combat amber of the chrome.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public static readonly Color Warning = ChromeTheme.ToColor(ChromeColors.Combat);
 
     /// <summary>Raised when the card or its pill is pressed.</summary>
@@ -124,7 +130,7 @@ internal sealed partial class BuildQueueCard : PanelContainer
 
     /// <summary>Makes the second line: the chips and the Keep building pill.</summary>
     /// <remarks>
-    /// <para>Purpose: One outlined chip for each queue entry, and the pill at the right.</para>
+    /// <para>Purpose: One outlined chip for each queue entry, wrapping onto more lines so a long queue never widens the console, and the pill at the right.</para>
     /// <para>When to use: By <see cref="Build"/> for a build hex.</para>
     /// <para>Expected outcome: One row.</para>
     /// <para>Exceptions: None.</para>
@@ -136,6 +142,9 @@ internal sealed partial class BuildQueueCard : PanelContainer
     {
         var line = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         line.AddThemeConstantOverride("separation", 5);
+        var chips = new HFlowContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(40f, 0f) };
+        chips.AddThemeConstantOverride("h_separation", 5);
+        chips.AddThemeConstantOverride("v_separation", 4);
         foreach (string chip in row.Chips)
         {
             var holder = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -144,10 +153,10 @@ internal sealed partial class BuildQueueCard : PanelContainer
             outline.SetCornerRadiusAll(10);
             holder.AddThemeStyleboxOverride("panel", outline);
             holder.AddChild(Text(chip, 12, ChromeColors.Text));
-            line.AddChild(holder);
+            chips.AddChild(holder);
         }
 
-        line.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+        line.AddChild(chips);
         var pill = new Button { Text = BuildPopupTexts.KeepLabel, Name = "KeepPill", FocusMode = FocusModeEnum.None, MouseFilter = MouseFilterEnum.Stop, Disabled = !row.KeepEnabled || playing, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         var look = new StyleBoxFlat { BgColor = row.KeepBuilding ? ChromeTheme.ToColor(ChromeColors.ButtonFace) : Colors.Transparent, BorderColor = ChromeTheme.ToColor(row.KeepBuilding ? ChromeColors.ButtonBorder : ChromeColors.Border), ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 1f, ContentMarginBottom = 1f };
         look.SetBorderWidthAll(1);

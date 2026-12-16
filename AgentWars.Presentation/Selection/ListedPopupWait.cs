@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
 using AgentWars.Presentation.Panels;
 
 namespace AgentWars.Presentation.Selection;
@@ -12,6 +14,12 @@ namespace AgentWars.Presentation.Selection;
 public sealed class ListedPopupWait
 {
     /// <summary>Tells when the hex's screen point is still.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides when the glide is over.</para>
+    /// <para>When to use: Fed on each poll and reset when a wait begins or ends.</para>
+    /// <para>Expected outcome: A watcher with the glide's length as its least time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly SettledPoint _settle;
 
     /// <summary>Makes a wait.</summary>
@@ -58,6 +66,33 @@ public sealed class ListedPopupWait
     {
         Waiting = null;
         _settle.Reset();
+    }
+
+    /// <summary>Follows a new view while a step waits.</summary>
+    /// <remarks>
+    /// <para>Purpose: A view can arrive during the glide. When it drops some of the waiting hexes, the hexes that remain are chosen again and the wait starts over, so the popup still opens after the glide and a multi-hex popup still seeds its template from the first hex. A view that leaves planning, or drops every hex, ends the wait.</para>
+    /// <para>When to use: Each time the build host takes a view, after its selection has dropped the hexes that are lost.</para>
+    /// <para>Expected outcome: True when a step still waits, so the caller must not open the pruned popup at once. False when nothing waits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pruned">What dropping the lost hexes left, or null when nothing was lost.</param>
+    /// <param name="planning">Whether the view is in planning.</param>
+    /// <param name="choose">Chooses the remaining hexes again and gives their step.</param>
+    public bool Follow(BuildStep? pruned, bool planning, Func<ImmutableArray<HexCell>, BuildStep> choose)
+    {
+        ArgumentNullException.ThrowIfNull(choose);
+        if (Waiting is null || !planning || pruned is { Anchor: null })
+        {
+            Drop();
+            return false;
+        }
+
+        if (pruned is not null)
+        {
+            Begin(choose(pruned.Hexes));
+        }
+
+        return true;
     }
 
     /// <summary>Takes one frame of the wait.</summary>

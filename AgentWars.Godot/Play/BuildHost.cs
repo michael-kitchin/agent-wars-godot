@@ -75,6 +75,12 @@ internal sealed class BuildHost
     private bool _replacing;
 
     /// <summary>Holds the step whose popup opens once the camera glide ends.</summary>
+    /// <remarks>
+    /// <para>Purpose: A popup opened from the Build tab must open where its hex ends, after the camera glide.</para>
+    /// <para>When to use: Begun by a listed open, followed on each view, polled each frame and dropped by any other press or close.</para>
+    /// <para>Expected outcome: A wait whose least time is the glide's length.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ListedPopupWait _wait = new(CameraGlide.FitSeconds);
 
     /// <summary>The last state of the markers' visibility.</summary>
@@ -128,7 +134,7 @@ internal sealed class BuildHost
 
     /// <summary>Takes a new view.</summary>
     /// <remarks>
-    /// <para>Purpose: Rebuilds the seat's context, drops hexes the seat lost, and draws an open popup again.</para>
+    /// <para>Purpose: Rebuilds the seat's context, drops hexes the seat lost, keeps a listed popup waiting for the hexes left, and draws an open popup again.</para>
     /// <para>When to use: Each time a view is shown.</para>
     /// <para>Expected outcome: The markers and the popup match the view.</para>
     /// <para>Exceptions: None.</para>
@@ -150,9 +156,9 @@ internal sealed class BuildHost
             _template = [];
         }
 
-        if (pruned is not null || view.Phase != MatchPhase.Planning)
+        if (_wait.Follow(pruned, view.Phase == MatchPhase.Planning, _selection.Choose))
         {
-            _wait.Drop();
+            pruned = null;
         }
 
         if (pruned is { Kind: BuildStepKind.Close } || (view.Phase != MatchPhase.Planning && _shown is not null && !_playing()))
@@ -188,11 +194,7 @@ internal sealed class BuildHost
     /// <param name="delta">The frame's time in seconds.</param>
     public void Tick(double delta)
     {
-        if (_wait.Waiting is { } waiting)
-        {
-            OpenWhenSettled(waiting, delta);
-        }
-
+        OpenWhenSettled(delta);
         Refresh(false);
     }
 
@@ -232,22 +234,21 @@ internal sealed class BuildHost
     /// <summary>Opens the waiting popup when the glide is over.</summary>
     /// <remarks>
     /// <para>Purpose: The popup layer places a popup at a fixed point, so the popup waits for the glide's length and for the hex to stand still.</para>
-    /// <para>When to use: Each frame while a step waits.</para>
-    /// <para>Expected outcome: The popup opens at the hex's point and the wait ends. Playback or a missing anchor drops the wait.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: The popup opens at the hex's point and the wait ends. Playback, no waiting step or a missing anchor drops the wait.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="step">The waiting step.</param>
     /// <param name="delta">The frame's time in seconds.</param>
-    private void OpenWhenSettled(BuildStep step, double delta)
+    private void OpenWhenSettled(double delta)
     {
-        if (step.Anchor is not { } anchor || _playing())
+        if (_wait.Waiting is not { Anchor: { } anchor } || _playing())
         {
             _wait.Drop();
             return;
         }
 
         Vector2? at = _markers.ScreenOf?.Invoke(anchor);
-        if (_wait.Poll(at is { } point ? (point.X, point.Y) : null, delta) is null || at is not { } where)
+        if (_wait.Poll(at is { } point ? (point.X, point.Y) : null, delta) is not { } step || at is not { } where)
         {
             return;
         }
