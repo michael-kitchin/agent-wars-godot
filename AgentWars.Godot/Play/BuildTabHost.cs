@@ -20,24 +20,66 @@ namespace AgentWars.Godot.Play;
 internal sealed class BuildTabHost
 {
     /// <summary>The match screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the console with the tab, the build host and the playback flag.</para>
+    /// <para>When to use: Read on every press and draw.</para>
+    /// <para>Expected outcome: The match's one chrome.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly MatchChrome _chrome;
 
     /// <summary>The map, whose camera glides to a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Glides the camera to a card's hex.</para>
+    /// <para>When to use: When a card or Edit selected together is pressed.</para>
+    /// <para>Expected outcome: The match's one map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly MatchMap _map;
 
     /// <summary>Sends an edit to the host with the turn it was made on.</summary>
+    /// <remarks>
+    /// <para>Purpose: A Keep building pill sends its change at once, as the popup's checkbox does.</para>
+    /// <para>When to use: When a pill press gives an edit.</para>
+    /// <para>Expected outcome: The edit reaches the host session.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Action<SeatEdit, int> _send;
 
     /// <summary>The tab's choices.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the filter and the selected cards across views and presses.</para>
+    /// <para>When to use: Replaced by each press, filter choice and view.</para>
+    /// <para>Expected outcome: The state the tab is drawn with.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private BuildTabState _state = BuildTabState.Start;
 
     /// <summary>The model on show, or null before the first view and while observing.</summary>
+    /// <remarks>
+    /// <para>Purpose: What the tab draws and what a press is checked against.</para>
+    /// <para>When to use: Made on each view for a playing seat.</para>
+    /// <para>Expected outcome: The current model, or null when the tab is off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private BuildTabModel? _model;
 
     /// <summary>The view on show.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the turn that an edit is sent with.</para>
+    /// <para>When to use: Set on each view and read when a pill sends an edit.</para>
+    /// <para>Expected outcome: The latest view, or null before the first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private MatchView? _view;
 
     /// <summary>Whether playback ran when the tab was last drawn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host draw again only when playback starts or ends.</para>
+    /// <para>When to use: Compared with the chrome's playback flag each frame.</para>
+    /// <para>Expected outcome: The flag that the last draw used.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private bool _playing;
 
     /// <summary>Makes the host and listens to the tab.</summary>

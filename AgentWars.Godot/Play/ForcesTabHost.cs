@@ -20,27 +20,75 @@ namespace AgentWars.Godot.Play;
 internal sealed partial class ForcesTabHost : Node
 {
     /// <summary>The match screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the console with the tab and the turn's drafts.</para>
+    /// <para>When to use: Read on every draw and each frame.</para>
+    /// <para>Expected outcome: The match's one chrome.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly MatchChrome _chrome;
 
     /// <summary>The map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the selection that rows change and the camera that glides to a unit.</para>
+    /// <para>When to use: On every press and draw.</para>
+    /// <para>Expected outcome: The match's one map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly MatchMap _map;
 
     /// <summary>Whether a dialog, menu or window that takes the keys is open.</summary>
+    /// <remarks>
+    /// <para>Purpose: The N key must not act while the end dialogs, Settings, the charts or the game menu are open.</para>
+    /// <para>When to use: Asked on each N press.</para>
+    /// <para>Expected outcome: True while any of them is open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Func<bool> _blocked;
 
     /// <summary>The tab's choices.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the filter, search, sort and folded groups for as long as the client runs.</para>
+    /// <para>When to use: Replaced by each choice in the tab.</para>
+    /// <para>Expected outcome: The state the tab is drawn with.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private ForcesTabState _state = ForcesTabState.Start;
 
     /// <summary>The model on show, or null before the first view and while observing.</summary>
+    /// <remarks>
+    /// <para>Purpose: What the tab draws and what Next idle unit walks.</para>
+    /// <para>When to use: Made on each view and each change of the drafts.</para>
+    /// <para>Expected outcome: The current model, or null when the tab is off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private ForcesTabModel? _model;
 
     /// <summary>The map and view of the last update, or null while observing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the model be made again when the drafts change between views, and finds a unit's hex.</para>
+    /// <para>When to use: Set on each view.</para>
+    /// <para>Expected outcome: The pair, or null for an observer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private (GameMap Map, MatchView View)? _last;
 
     /// <summary>The drafts that the model was made from.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells when the drafts have changed, so the model is made again only then.</para>
+    /// <para>When to use: Compared with the chrome's drafts each frame.</para>
+    /// <para>Expected outcome: The drafts of the last rebuild.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private OrderDrafts? _drafts;
 
     /// <summary>The flags of the map, loaded once.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws each row's origin flag.</para>
+    /// <para>When to use: Loaded on the first view.</para>
+    /// <para>Expected outcome: The map's flag index, or null before the first view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private FlagAtlas? _atlas;
 
     /// <summary>Makes the host and listens to the tab and the selection.</summary>

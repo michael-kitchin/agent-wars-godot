@@ -19,6 +19,12 @@ namespace AgentWars.Presentation.Forces;
 public static class UnitStatuses
 {
     /// <summary>The text of a unit with nothing to do.</summary>
+    /// <remarks>
+    /// <para>Purpose: One wording for both ways a unit can be idle.</para>
+    /// <para>When to use: When a status is idle.</para>
+    /// <para>Expected outcome: The word Idle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string IdleText = "Idle";
 
     /// <summary>Gives every own unit's status.</summary>

@@ -10,15 +10,39 @@ namespace AgentWars.Presentation.Panels;
 public sealed class SettledPoint
 {
     /// <summary>How far, in pixels, two points may differ and still count as the same.</summary>
+    /// <remarks>
+    /// <para>Purpose: A point that shakes by less than a pixel has stopped.</para>
+    /// <para>When to use: When two fed points are compared.</para>
+    /// <para>Expected outcome: One pixel on each axis.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const double Tolerance = 1.0;
 
     /// <summary>The least time to wait, in seconds.</summary>
+    /// <remarks>
+    /// <para>Purpose: The glide eases in, so stillness counts only after its length.</para>
+    /// <para>When to use: Set when the watcher is made.</para>
+    /// <para>Expected outcome: The glide's length.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly double _leastSeconds;
 
     /// <summary>The time waited so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: Adds up the frames' time since the wait began.</para>
+    /// <para>When to use: Raised by each feed and cleared by a reset.</para>
+    /// <para>Expected outcome: The seconds waited.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private double _waited;
 
     /// <summary>The point fed last, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: The point that the next one is compared with.</para>
+    /// <para>When to use: Replaced by each feed and cleared by a reset.</para>
+    /// <para>Expected outcome: A screen point, or null when the hex was not on the screen.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private (double X, double Y)? _last;
 
     /// <summary>Makes a watcher.</summary>

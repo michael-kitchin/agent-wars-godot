@@ -12,9 +12,21 @@ namespace AgentWars.Presentation.Build;
 public enum BuildTabPressKind
 {
     /// <summary>A press on the card.</summary>
+    /// <remarks>
+    /// <para>Purpose: A press on the card opens its hex, or with Shift selects it.</para>
+    /// <para>When to use: Raised by the card's own input.</para>
+    /// <para>Expected outcome: The state decides what to open or select.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     Row,
 
     /// <summary>A press on the Keep building pill.</summary>
+    /// <remarks>
+    /// <para>Purpose: A press on the pill only sends the Keep building change.</para>
+    /// <para>When to use: Raised by the pill's button.</para>
+    /// <para>Expected outcome: The state gives an edit and never an open or a selection change.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     Keep,
 }
 

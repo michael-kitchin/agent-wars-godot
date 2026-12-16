@@ -13,9 +13,21 @@ namespace AgentWars.Godot.Chrome;
 internal sealed partial class ThinBar : Control
 {
     /// <summary>The filled part, from 0 to 1.</summary>
+    /// <remarks>
+    /// <para>Purpose: How much of the bar is filled.</para>
+    /// <para>When to use: Set when the bar is made and read when it is drawn.</para>
+    /// <para>Expected outcome: A share of the bar's width, clamped to the range.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private float _fraction;
 
     /// <summary>The fill color.</summary>
+    /// <remarks>
+    /// <para>Purpose: Colors the filled part.</para>
+    /// <para>When to use: Set when the bar is made and read when it is drawn.</para>
+    /// <para>Expected outcome: The color of the filled rectangle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private Color _fill;
 
     /// <summary>Makes a bar.</summary>

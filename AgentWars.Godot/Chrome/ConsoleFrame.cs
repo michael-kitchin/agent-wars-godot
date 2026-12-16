@@ -76,9 +76,21 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     private readonly ScrollContainer _reportsScroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill, Visible = false, Name = "ReportsScroll" };
 
     /// <summary>The Build tab's subtitle, kept while another tab shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: The header shows the count of build hexes whenever the Build tab is opened, without waiting for a new draw.</para>
+    /// <para>When to use: Set by the Build tab's draw and read by the header's refresh.</para>
+    /// <para>Expected outcome: The model's subtitle, or empty before the first draw.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private string _buildSubtitle = string.Empty;
 
     /// <summary>The Forces tab's subtitle, kept while another tab shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: The header shows the unit count whenever the Forces tab is opened, without waiting for a new draw.</para>
+    /// <para>When to use: Set by the Forces tab's draw and read by the header's refresh.</para>
+    /// <para>Expected outcome: The model's subtitle, or empty before the first draw.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private string _forcesSubtitle = string.Empty;
 
     /// <summary>The count of unread reports on the Reports tab, hidden at zero.</summary>
