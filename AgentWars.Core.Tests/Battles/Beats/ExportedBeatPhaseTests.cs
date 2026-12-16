@@ -30,7 +30,7 @@ public sealed class ExportedBeatPhaseTests
     /// </remarks>
     /// <param name="roll">The die.</param>
     /// <param name="nameOf">Gives the reference's name of an owner.</param>
-    private static string Text(DieRoll roll, Func<Owner, string> nameOf)
+    internal static string Text(DieRoll roll, Func<Owner, string> nameOf)
     {
         string kind = roll.Kind switch
         {
@@ -54,7 +54,7 @@ public sealed class ExportedBeatPhaseTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="row">The row.</param>
-    private static string Text(JsonElement row) =>
+    internal static string Text(JsonElement row) =>
         $"{row[0].GetString()}|{row[1].GetString() ?? "-"}|{row[2].GetString()}|{row[3].GetInt32()}|{row[4].GetInt32()}|{row[5].GetString()}";
 
     /// <summary>Compares the phases of every exported beat.</summary>

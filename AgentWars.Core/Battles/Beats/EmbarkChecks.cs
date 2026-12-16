@@ -47,9 +47,10 @@ public static class EmbarkChecks
         ArgumentNullException.ThrowIfNull(context);
         GameLog.Trace("Checking the boarding of {0} on {1}", order.Unit, order.Carrier);
         bool human = context.State.IsHuman(side);
-        if (context.Find(order.Unit) is not { } land || context.Find(order.Carrier) is not { } carrier)
+        SubUnit? land = context.Find(order.Unit);
+        if (land is null || context.Find(order.Carrier) is not { } carrier)
         {
-            return BattleCheck.Invalid($"Embark units not found on tactical snapshot ({BattleLabels.Of(order.Unit)} / {BattleLabels.Of(order.Carrier)})");
+            return BattleCheck.Invalid($"Embark units not found on tactical snapshot ({(land is null ? order.Unit.ToString() : BattleLabels.Of(order.Unit))} / {(context.Find(order.Carrier) is null ? order.Carrier.ToString() : BattleLabels.Of(order.Carrier))})");
         }
 
         Owner party = human ? side : land.Owner;
