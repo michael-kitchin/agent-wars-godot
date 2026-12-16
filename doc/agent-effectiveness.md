@@ -228,6 +228,7 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 |---|---|---|---|---|---|
 | Battles exported from the reference, and the shared reader of their files | 0 | 0 | 0 | 0 | |
 | The battle area, its codes, the ranges and the cell terrain | 1 | 0 | 0 | 0 | |
+| The battle options, and the battle in the state and match file | 0 | 0 | 0 | 0 | |
 
 ## G4.1 Playable Map
 

@@ -27,7 +27,7 @@ internal static class MatchFileSettings
     /// <para>Expected outcome: 5. Nothing loads older files yet, so there is no migration.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const int FormatVersion = 5;
+    public const int FormatVersion = 6;
 
     /// <summary>The extension of a match file.</summary>
     /// <remarks>

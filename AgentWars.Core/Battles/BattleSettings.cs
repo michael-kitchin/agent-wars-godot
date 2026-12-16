@@ -1,0 +1,23 @@
+namespace AgentWars.Core.Battles;
+
+/// <summary>The options that decide whether and how battles are fought.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps the three battle options of a match in one value: which AI-only battles are offered, how long an AI-only battle may last and which humans may fight.</para>
+/// <para>When to use: In <see cref="State.MatchSettings.Battles"/>.</para>
+/// <para>Expected outcome: <see cref="Off"/> for a new match, which leaves every hosted match as it is without battles. The reference's own defaults, Balanced and 30 beats, come back when the battle screens exist.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="AiOnly">Which AI-only battles are offered.</param>
+/// <param name="BeatLimit">The most beats of an AI-only battle, or null for no limit.</param>
+/// <param name="WithHumans">Which humans may fight.</param>
+public sealed record BattleSettings(AiOnlyBattles AiOnly, int? BeatLimit, HumanBattles WithHumans)
+{
+    /// <summary>The settings of a new match: no battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The user's choice that battles stay off until the battle screens exist. The beat limit keeps the reference's default of 30, which counts only when AI-only battles are turned on.</para>
+    /// <para>When to use: As the default of <see cref="State.MatchSettings.Battles"/>.</para>
+    /// <para>Expected outcome: No AI-only battle, a limit of 30 and no human battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static BattleSettings Off { get; } = new(AiOnlyBattles.None, AiOnlyBeatLimit.DefaultLimit, HumanBattles.Off);
+}

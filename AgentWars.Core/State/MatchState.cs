@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Relations;
 using AgentWars.Core.Geometry;
@@ -160,4 +161,49 @@ public sealed record MatchState(string MapId, uint Seed, MatchSettings Settings,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public MatchResult? Result { get; init; }
+
+    /// <summary>The battle that is being fought, if one is.</summary>
+    /// <remarks>
+    /// <para>Purpose: The port's replacement for the reference's active tactical battle, which it keeps in memory and a database row.</para>
+    /// <para>When to use: By the host's battle runner, the views and the match file.</para>
+    /// <para>Expected outcome: Null when no battle runs. The strategic phase stays Planning while one does.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Battle? Battle { get; init; }
+
+    /// <summary>The cargo assignments that the strategic map held when the battle started.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's transport baseline. A battle changes who rides on whom, and the end of the battle puts the assignments back.</para>
+    /// <para>When to use: When a battle starts and ends.</para>
+    /// <para>Expected outcome: Null when no battle runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<TransportLink>? TransportBaseline { get; init; }
+
+    /// <summary>The callbacks of the AI parties, put away while they fight.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's callback stash.</para>
+    /// <para>When to use: When a battle starts and ends.</para>
+    /// <para>Expected outcome: Null when no battle runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CallbackStash? CallbackStash { get; init; }
+
+    /// <summary>The humans who have fought a battle in this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each human may fight at most one battle in a turn, whichever way it started.</para>
+    /// <para>When to use: When a battle is offered or requested.</para>
+    /// <para>Expected outcome: Empty at the start of a turn, and cleared when a turn resolves.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableSortedSet<SeatId> FoughtThisTurn { get; init; } = [];
+
+    /// <summary>The number of battles that have started in this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives each battle of a turn its own id.</para>
+    /// <para>When to use: When a battle starts.</para>
+    /// <para>Expected outcome: 0 at the start of a turn, and cleared when a turn resolves.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int BattlesThisTurn { get; init; }
 }

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Geometry;
@@ -228,6 +229,7 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         await using var harness = new SessionTestHarness(maps.Map, "HA", turnLimit: 2);
         TestClient client = await harness.ConnectSeatedClientAsync(1);
         MatchView view = (await client.WaitForViewAsync(_ => true)).View;
+        view = view with { Settings = view.Settings with { Battles = new BattleSettings(AiOnlyBattles.Random, null, HumanBattles.HumanAgainstAi) } };
         HostMessage message = new SeatViewUpdate(view, [new SeatStatus(new SeatId(1), SeatKind.Human, "Player 1", SeatPhase.Ready)]);
 
         byte[] encoded = MessageCodec.Encode(message);
@@ -236,6 +238,7 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Equal(encoded, MessageCodec.Encode<HostMessage>(decoded));
         Assert.Equal((view.Seat, view.TurnNumber), (decoded.View.Seat, decoded.View.TurnNumber));
         Assert.Equal(view.Own.Units, decoded.View.Own.Units);
+        Assert.Equal(view.Settings.Battles, decoded.View.Settings.Battles);
         Assert.Equal(new SeatStatus(new SeatId(1), SeatKind.Human, "Player 1", SeatPhase.Ready), Assert.Single(decoded.Seats));
     }
 
