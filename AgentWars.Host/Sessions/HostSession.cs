@@ -12,6 +12,7 @@ using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
 using AgentWars.Host.Commanders;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Sessions.Battles;
 using AgentWars.Host.Transports;
 
 namespace AgentWars.Host.Sessions;
@@ -87,6 +88,9 @@ public sealed class HostSession
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private readonly AiConsultations _consultations;
+
+    /// <summary>Consults the model-led parties of battles.</summary>
+    private readonly BattleConsultations _battling;
 
     /// <summary>The match: its map, its whole state and its random sources.</summary>
     /// <remarks>
@@ -212,10 +216,11 @@ public sealed class HostSession
         var optionRequests = new OptionRequests(match, options.HostSeat);
         _broadcast = new SessionBroadcast(match, _claims, _observers, optionRequests);
         _seatRequests = new SeatRequests(match);
+        _battling = new BattleConsultations(match, roster, _queue.PostAsync, CommanderPool.ModelDeadline, options.Time);
         _commanderEvents = new CommanderEvents(roster, _consultations, match, _seatRequests);
         Commanders = new CommanderControls(_queue, roster);
         _feed = new MessageFeed(match, _claims, _observers);
-        _cycle = new TurnCycle(new TurnCycleParts { Seats = seats, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Store = store, TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver });
+        _cycle = new TurnCycle(new TurnCycleParts { Seats = seats, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Store = store, Battling = _battling, TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver });
         _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle);
     }
 
@@ -357,6 +362,9 @@ public sealed class HostSession
                 }
 
                 break;
+            case BattleConsultationSettled battled:
+                _cycle.BattleConsulted(battled);
+                break;
             case CommanderCommand command:
                 if (_commanderEvents.Handle(command, _cycle.Commitments))
                 {
@@ -426,5 +434,6 @@ public sealed class HostSession
             await client.DisposeAsync().ConfigureAwait(false);
         })).ConfigureAwait(false);
         await _consultations.WhenAllAsync().ConfigureAwait(false);
+        await _battling.WhenAllAsync().ConfigureAwait(false);
     }
 }

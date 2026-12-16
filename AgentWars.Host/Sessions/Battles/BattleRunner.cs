@@ -222,6 +222,16 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
     /// </remarks>
     public bool BeatIsReady => match.State.Battle is not null && Parties.All(_plans.ContainsKey);
 
+    /// <summary>Tells whether a party has committed its orders for the beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the session commit for a scripted seat once.</para>
+    /// <para>When to use: While a battle is active.</para>
+    /// <para>Expected outcome: True when the seat has orders for the beat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The party's seat.</param>
+    public bool HasPlan(SeatId seat) => _plans.ContainsKey(seat);
+
     /// <summary>Commits a party's orders for the beat.</summary>
     /// <remarks>
     /// <para>Purpose: Records the orders of a party. A second commit replaces the first until the beat resolves.</para>

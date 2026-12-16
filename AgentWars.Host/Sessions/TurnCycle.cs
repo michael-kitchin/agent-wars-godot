@@ -42,6 +42,9 @@ internal sealed class TurnCycleParts
     /// <summary>The last turn of the match.</summary>
     public required int TurnLimit { get; init; }
 
+    /// <summary>Consults the model-led parties of a battle.</summary>
+    public required BattleConsultations Battling { get; init; }
+
     /// <summary>Whether an all-AI match with no observer waits for one.</summary>
     public required bool WaitsForObserver { get; init; }
 }
@@ -135,7 +138,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             return true;
         }
 
-        if (PlayBattle())
+        if (PlayBattle(stop))
         {
             return true;
         }
@@ -158,35 +161,65 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <para>Expected outcome: True when it answered an offer or played a beat, so that the loop checks again. The match file holds the state after each.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private bool PlayBattle()
+    private bool PlayBattle(CancellationToken stop)
     {
         BattleRunner battles = parts.Match.Battles;
-        if (parts.Observers.Count > 0 || parts.WaitsForObserver)
-        {
-            return false;
-        }
-
-        if (battles.AwaitsAiOnlyChoice)
+        bool console = parts.Observers.Count == 0 && !parts.WaitsForObserver;
+        if (console && battles.AwaitsAiOnlyChoice)
         {
             battles.AnswerAiOnly(true);
             parts.Store.Store(parts.Match.State);
             return true;
         }
 
-        if (parts.Match.State.Battle is null || battles.Parties.Any(seat => parts.Match.IsLed(seat) || !IsAi(seat)))
+        if (parts.Match.State.Battle is null)
         {
             return false;
         }
 
-        foreach (SeatId seat in battles.Parties)
+        bool moved = false;
+        foreach (SeatId seat in battles.Parties.Where(IsAi))
         {
-            battles.CommitBeat(seat, BeatOrders.None);
+            if (parts.Battling.Leads(seat))
+            {
+                moved |= parts.Battling.Start(seat, stop);
+            }
+            else if (!battles.HasPlan(seat))
+            {
+                battles.CommitBeat(seat, BeatOrders.None);
+                moved = true;
+            }
         }
 
+        bool allAi = battles.Parties.All(IsAi);
+        if (!battles.BeatIsReady || (allAi && !console))
+        {
+            return moved;
+        }
+
+        int beat = parts.Match.State.Battle?.Beat ?? 0;
         BeatStep step = battles.ResolveBeat();
-        GameLog.Debug("Played a beat of a battle between scripted seats, ended {0}", step.Ended);
+        parts.Battling.Resolved(beat, step.Ended);
+        GameLog.Debug("Played a beat of a battle, ended {0}", step.Ended);
         parts.Store.Store(parts.Match.State);
         return true;
+    }
+
+    /// <summary>Takes the orders of a model-led party into the beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Commits what a consultation gave, unless it is for a beat that has passed, and sends the views.</para>
+    /// <para>When to use: By the loop, when a battle consultation settles.</para>
+    /// <para>Expected outcome: The seat has orders for the beat, which are empty after a failed consultation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="settled">The event.</param>
+    public void BattleConsulted(BattleConsultationSettled settled)
+    {
+        if (parts.Battling.Take(settled) is { } orders)
+        {
+            parts.Match.Battles.CommitBeat(settled.Seat, orders);
+            SendViews();
+        }
     }
 
     /// <summary>Tells whether a seat is an AI seat.</summary>

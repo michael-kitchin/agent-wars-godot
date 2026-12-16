@@ -1,0 +1,128 @@
+using AgentWars.Core.Battles;
+using AgentWars.Core.ModelCalls;
+using AgentWars.Core.Randomness;
+using AgentWars.Core.State;
+using AgentWars.Core.Tests.Support;
+using AgentWars.Host.Tests.Support;
+
+namespace AgentWars.Host.Tests.Sessions.Battles;
+
+/// <summary>Checks that model-led parties of a battle are consulted for each beat.</summary>
+/// <remarks>
+/// <para>Purpose: Proves that a model's plan is played, that a failed or timed-out consultation still lets the beat resolve, and that a stop ends the match cleanly.</para>
+/// <para>When to use: Run by the test runner, against a model server on this machine.</para>
+/// <para>Expected outcome: Every case passes.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="maps">The map the cases play on.</param>
+public sealed class BattleConsultationTests(MapFixture maps) : IClassFixture<MapFixture>
+{
+    private const string Orders = """{"strategy":"Hold the line.","propaganda":"","orders":[]}""";
+
+    private static readonly BattleSettings Everything = new(AiOnlyBattles.None, null, HumanBattles.Every);
+
+    private ModelSessionSetup Setup(TimeProvider? time = null) => new()
+    {
+        TurnLimit = 2,
+        WaitsForObserver = false,
+        Time = time ?? TimeProvider.System,
+        Prepare = opening =>
+        {
+            MatchState contested = BattleScenes.Contested(maps.Map, opening, Everything, 1, 2);
+            return BattleSession.Start(maps.Map, contested, BattleScenes.Hex(maps.Map), new SeededRandomSources()).State ?? throw new InvalidOperationException("The battle did not start.");
+        },
+    };
+
+    /// <summary>Two model-led seats fight a battle on their own plans.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each beat asks both models, and the battle ends when quiet beats end it.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The battle ends and each model was asked at least once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TwoModelLedSeatsFightABattleToItsEnd()
+    {
+        var calls = new FakeModelCalls((_, _, _) => Task.FromResult(FakeModelCalls.Text(Orders)));
+        await using var harness = new ModelSessionHarness(maps.Map, "AA", calls, Setup());
+
+        await harness.WaitUntilAsync(() => harness.Match.State.Battle is null);
+
+        Assert.True(calls.Calls >= 2);
+    }
+
+    /// <summary>A consultation that fails gives an empty plan and the battle goes on.</summary>
+    /// <remarks>
+    /// <para>Purpose: A model that is down must not stall a battle.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The battle ends although every call failed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AFailedConsultationStillLetsTheBattleEnd()
+    {
+        var calls = new FakeModelCalls((_, _, _) => Task.FromResult(ChatResult.Failure("the model is down", 500)));
+        await using var harness = new ModelSessionHarness(maps.Map, "AA", calls, Setup());
+
+        await harness.WaitUntilAsync(() => harness.Match.State.Battle is null);
+
+        Assert.True(calls.Calls >= 1);
+    }
+
+    /// <summary>A consultation that runs out of time gives an empty plan.</summary>
+    /// <remarks>
+    /// <para>Purpose: The pool's deadline settles a model that never answers, with the clock moved by the test.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: After the deadline the beat resolves with no orders.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AConsultationThatRunsOutOfTimeGivesAnEmptyPlan()
+    {
+        var clock = new ManualTimeProvider();
+        var calls = new FakeModelCalls(async (_, _, token) =>
+        {
+            await Task.Delay(Timeout.Infinite, token);
+            return ChatResult.Failure("unreachable", 500);
+        });
+        await using var harness = new ModelSessionHarness(maps.Map, "AA", calls, Setup(clock));
+        await harness.WaitUntilAsync(() => calls.Calls >= 2);
+        int beat = harness.Match.State.Battle?.Beat ?? 0;
+
+        clock.Advance(AgentWars.Core.Commanders.CommanderPool.ModelDeadline + TimeSpan.FromSeconds(1));
+
+        await harness.WaitUntilAsync(() => harness.Match.State.Battle is null || harness.Match.State.Battle.Beat > beat);
+    }
+
+    /// <summary>A stop during a battle ends the match cleanly.</summary>
+    /// <remarks>
+    /// <para>Purpose: Consultations that wait on a model end with the host.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The session's run ends with no fault.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AStopDuringABattleEndsTheMatchCleanly()
+    {
+        var calls = new FakeModelCalls(async (_, _, token) =>
+        {
+            await Task.Delay(Timeout.Infinite, token);
+            return ChatResult.Failure("unreachable", 500);
+        });
+        await using var harness = new ModelSessionHarness(maps.Map, "AA", calls, Setup());
+        await harness.WaitUntilAsync(() => calls.Calls >= 1);
+
+        await harness.StopAsync();
+
+        try
+        {
+            await harness.Running.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            // A stop ends the run by cancelling it, which is the clean end.
+        }
+
+        Assert.True(harness.Running.IsCompleted);
+    }
+}
