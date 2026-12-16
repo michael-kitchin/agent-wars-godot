@@ -32,7 +32,7 @@ public sealed class ExportedBeatTests
     /// <param name="before">The exported facts before the beat.</param>
     /// <param name="opening">The opening state, for the seats.</param>
     /// <param name="names">The seat names of the export.</param>
-    private static MatchState WithStanding(MatchState state, JsonElement before, MatchState opening, string[] names)
+    internal static MatchState WithStanding(MatchState state, JsonElement before, MatchState opening, string[] names)
     {
         foreach (JsonElement row in before.GetProperty("standing").EnumerateArray())
         {

@@ -145,6 +145,7 @@ public static class BattleBeat
             return BeatAttempt.Refused(failure ?? "The beat was refused.");
         }
 
+        result = result with { State = BoardingPersistence.Apply(result.State, result.Battle, leadSide, lead.Embarks) };
         HashSet<SubUnitId> living = [.. result.Battle.SubUnits.Select(unit => unit.Id)];
         return new BeatAttempt(null, result, lead, opposing, legs, [.. continued.Where(move => living.Contains(move.Unit))]);
     }

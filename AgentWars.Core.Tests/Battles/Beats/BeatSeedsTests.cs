@@ -38,6 +38,24 @@ public sealed class BeatSeedsTests
         Assert.Equal(unchecked(world.State.Seed + (7919u * (uint)battle.StrategicTurn) + (104729u * 3u)), BeatSeeds.Combat(world.State, battle, false));
     }
 
+    /// <summary>Wraps the seed to 32 bits and hashes the layout as the reference does.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>tacticalCombatSeed</c> case with its numbers, and the empty layout the reference's comment names.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: The seeds equal the reference's numbers.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheSeedWrapsTo32BitsAndTheLayoutHashesAsTheReferenceDoes()
+    {
+        var world = BattleWorld.Start();
+        Battle empty = world.With().Battle;
+        Assert.Equal(330026u, BeatSeeds.Combat(world.State with { Seed = 1 }, empty with { StrategicTurn = 2, Beat = 3 }, false));
+        Assert.Equal(7918u, BeatSeeds.Combat(world.State with { Seed = uint.MaxValue }, empty with { StrategicTurn = 1, Beat = 0 }, false));
+        Assert.Equal(6957787u, 330026u + StableHash.Of("a:x|b:y"));
+        Assert.Equal(2166136261u, BeatSeeds.Layout([]));
+    }
+
     /// <summary>Deletes a carrier's parent and the cargo parent with it.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's transport outcome for a lost carrier.</para>

@@ -28,8 +28,23 @@ internal static class LossAttributor
     {
         ArgumentNullException.ThrowIfNull(summary);
         ArgumentNullException.ThrowIfNull(facts);
+        return Attribute(summary, LossContext.Of(facts));
+    }
+
+    /// <summary>Adds the attribution to every lost unit, from lookups the caller has built.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a battle beat build its own lookups, keyed by encoded sub-unit IDs, and share the rest of the rules.</para>
+    /// <para>When to use: Once for each battle beat.</para>
+    /// <para>Expected outcome: The summary with attributions.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="summary">The sorted losses.</param>
+    /// <param name="context">The lookups of the beat.</param>
+    internal static TurnLossSummary Attribute(TurnLossSummary summary, LossContext context)
+    {
+        ArgumentNullException.ThrowIfNull(summary);
+        ArgumentNullException.ThrowIfNull(context);
         GameLog.Debug("Attributing the losses of {0} owners", summary.ByOwner.Length);
-        LossContext context = LossContext.Of(facts);
         Dictionary<UnitId, (Owner Owner, LossBucket Cause)> places = [];
         foreach (OwnerLosses row in summary.ByOwner)
         {
