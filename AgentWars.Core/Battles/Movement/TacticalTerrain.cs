@@ -121,10 +121,26 @@ public sealed class TacticalTerrain
         }
 
         HashSet<HexCell> footprint = [.. BattleArea.For(map, battle.Hex).Cells];
+        return new TacticalTerrain(battle.TerrainKinds, enclosing.Terrain, new TerrainFlags(battle.Urban, battle.Rubble, battle.Seaports), LinesOf(map, footprint));
+    }
+
+    /// <summary>Reads the road and railway sides of the cells of a footprint.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>tacticalFootprintTransportOverlayRecords</c>: both sides lists of a cell are padded to one length, and cells without a line are left out.</para>
+    /// <para>When to use: When the terrain of a battle, or of its opening cells, is built.</para>
+    /// <para>Expected outcome: The lines of the cells that have any.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The loaded map.</param>
+    /// <param name="footprint">The cells to read.</param>
+    public static Dictionary<HexCell, TransportMasks> LinesOf(GameMap map, IReadOnlySet<HexCell> footprint)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(footprint);
         IEnumerable<(HexCell, ImmutableArray<bool>, ImmutableArray<bool>)> overlays = footprint
             .Where(cell => map.RoadSides.ContainsKey(cell) || map.RailSides.ContainsKey(cell))
             .Select(cell => (cell, SidesOf(map.RoadSides, cell, map.RailSides), SidesOf(map.RailSides, cell, map.RoadSides)));
-        return new TacticalTerrain(battle.TerrainKinds, enclosing.Terrain, new TerrainFlags(battle.Urban, battle.Rubble, battle.Seaports), RoadRailLinks.FootprintMasks(footprint, overlays));
+        return RoadRailLinks.FootprintMasks(footprint, overlays);
     }
 
     /// <summary>Gives the kind of a cell.</summary>

@@ -233,6 +233,7 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | March planner, beat search, plan cache, and legal destinations of a battle | 2 | 0 | 0 | 0 | |
 | Order checks of a battle beat: march outcomes, strikes, embarks, ferries | 3 | 0 | 0 | 0 | |
 | Marches of a battle beat carried out: stops, projections, cargo sync and head-on contact | 3 | 0 | 0 | 0 | |
+| Parties, previous hexes and the placement of a battle | 3 | 0 | 0 | 0 | |
 
 ## G4.1 Playable Map
 
