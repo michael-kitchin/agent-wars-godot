@@ -396,4 +396,20 @@ public sealed class RelationsRecorderTests
 
         Assert.Null(StateWalker.FirstDifference(once, twice));
     }
+
+    /// <summary>Tests that a match opens with a turn-0 posture for each active AI side.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first column of the posture strip then shows the default posture.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: One undeclared default entry for each AI seat and none for the human.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OpenedRecordsTheDefaultPostureOfEachAiSideAtTurnZero()
+    {
+        RelationsHistory history = RelationsRecorder.Opened(RelationsHistory.Empty, Match());
+
+        Assert.Equal([2, 3, 4], history.Postures.Select(entry => entry.Seat.Number));
+        Assert.All(history.Postures, entry => Assert.Equal((0, Postures.Default, false), (entry.TurnNumber, entry.Posture, entry.Declared)));
+    }
 }

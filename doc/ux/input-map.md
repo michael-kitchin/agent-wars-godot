@@ -40,6 +40,7 @@ A press on a panel never starts a pan. A drag that began on the map keeps pannin
 |---|---|---|
 | W, A, S, D, arrows | Pan. Opposite keys cancel | [map-surface.md](map-surface.md) |
 | Q, E | Turn the camera at the Rotation speed of Settings, unless Rotation is off. Turning never changes the zoom | [map-surface.md](map-surface.md) |
+| C | Opens or closes the charts dialog, unless text is being typed or the game menu is open. While it is open no other key acts on the map | [charts-dialog.md](charts-dialog.md) |
 | Home | Glides the camera back to the view that the match opened with | [map-surface.md](map-surface.md) |
 | `=`, `+`, `-`, numpad plus and minus | Zoom one step on the middle of the view, easing over 0.18 seconds | [map-surface.md](map-surface.md) |
 | T, held | Hides the terrain's fill, and shows the hex codes, the tech icons and every production label. Letting go, a lost window focus, a modifier key or a text field that has focus ends it | [map-surface.md](map-surface.md) |
@@ -53,12 +54,13 @@ Keys not listed here do nothing. A text field that has focus keeps its own keys,
 
 One thing closes per press:
 
-1. A question, when one is open, which it cancels.
-2. The game menu, when it is open.
-3. Settings, when it is open.
-4. The new-game panel when it floats over a match, which returns to the match. The panel in its result state is not closed: it needs New game.
-5. The stack callout, including one that is scheduled but not open yet.
-6. Nothing else.
+1. The charts dialog, when it is open. It stays in front of everything else while it is open.
+2. A question, when one is open, which it cancels.
+3. The game menu, when it is open.
+4. Settings, when it is open.
+5. The new-game panel when it floats over a match, which returns to the match. The panel in its result state is not closed: it needs New game.
+6. The stack callout, including one that is scheduled but not open yet.
+7. Nothing else.
 
 In a replay of a recording, Escape leaves it when nothing above is open. The replay's other keys, P among them, are in [replay-panel.md](replay-panel.md).
 

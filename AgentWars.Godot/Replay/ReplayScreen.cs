@@ -6,6 +6,7 @@ using AgentWars.Godot.Play;
 using AgentWars.Godot.Terrain;
 using AgentWars.Host.Protocol;
 using AgentWars.Core.Seats;
+using AgentWars.Presentation.Charts;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Replay;
@@ -36,6 +37,15 @@ internal sealed partial class ReplayScreen : Node
 
     /// <summary>The corner that holds the Close recording button.</summary>
     private VBoxContainer _corner = null!;
+
+    /// <summary>The charts of the recording, cut at the turn on screen.</summary>
+    private ReplayCharts? _replayCharts;
+
+    /// <summary>Opens and refreshes the charts dialog.</summary>
+    private ChartsHost? _charts;
+
+    /// <summary>The frame on screen, or null before the first one.</summary>
+    private ReplayFrame? _frame;
 
     /// <summary>Whether Follow units is on, kept until the program closes and across recordings.</summary>
     private static bool _follow;
@@ -154,6 +164,10 @@ internal sealed partial class ReplayScreen : Node
         _map.Inspection.Modes = Settings.MapModes;
         _chrome.ScaleBar.Attach(() => _map.MetersPerPixel(_chrome.Size.Y), _chrome.ConsoleLeft);
         AddCorner();
+        _replayCharts = new ReplayCharts(Opened.Recording);
+        _charts = new ChartsHost(InterfaceRoot, ChartsNow, () => _chrome.Options.Dialog.Visible, () => null);
+        _chrome.AddChild(_charts);
+        _map.Rig.KeysBlocked = () => _charts.IsOpen;
         _player = new ReplayPlayer(Opened.Frames, Opened.Step, _map, _chrome, ShowFrame);
         _panel.RewindPressed += () => _player.GoTo(0);
         _panel.StepBackPressed += () => _player.GoTo(_player.Position.Index - 1);
@@ -182,6 +196,31 @@ internal sealed partial class ReplayScreen : Node
         GameLog.Info("Replaying a recording of {0} turns", Opened.Recording.Turns.Length);
     }
 
+    /// <summary>Builds the charts of the turn on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The charts show the recorded match up to the replay's turn, and say that they could not be loaded when the facts do not fit the map.</para>
+    /// <para>When to use: When the charts open and each time a frame shows.</para>
+    /// <para>Expected outcome: A snapshot, or null after a failure that is logged by type only.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ChartsSnapshot? ChartsNow()
+    {
+        if (_frame is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return _replayCharts!.Snapshot(Opened.Loaded.Map, _frame.View, _frame.TurnNumber);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException or IndexOutOfRangeException)
+        {
+            GameLog.Info("The charts of a recording could not be built: {0}", exception.GetType().Name);
+            return null;
+        }
+    }
+
     /// <summary>Shows a frame's view in the interface.</summary>
     /// <remarks>
     /// <para>Purpose: Updates the top bar and the console, with every seat ready, so no chip shows a running clock. The player draws the board.</para>
@@ -192,6 +231,8 @@ internal sealed partial class ReplayScreen : Node
     /// <param name="frame">The frame.</param>
     private void ShowFrame(ReplayFrame frame)
     {
+        _frame = frame;
+        _charts?.MarkChanged();
         ImmutableArray<SeatStatus> seats = [.. frame.View.Seats.Select(seat => new SeatStatus(seat.Id, seat.Kind, seat.Nickname ?? string.Empty, SeatPhase.Ready))];
         _chrome.Mercenaries = frame.Mercenaries;
         _chrome.Update(Opened.Loaded.Map, frame.View, frame.Board, seats, null);

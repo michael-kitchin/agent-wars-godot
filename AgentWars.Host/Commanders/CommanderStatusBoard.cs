@@ -64,6 +64,22 @@ internal sealed class CommanderStatusBoard(CommanderNews news, TimeProvider time
         }
     }
 
+    /// <summary>Reads what a seat's model has cost so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: The statistics record each seat's cost after every resolved turn.</para>
+    /// <para>When to use: From the session loop, when a turn resolves.</para>
+    /// <para>Expected outcome: The cost in US dollars, 0 for a seat the board does not know.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public double CostOf(SeatId seat)
+    {
+        lock (_gate)
+        {
+            return _seats.TryGetValue(seat, out CommanderStatus? status) ? status.CostUsd : 0;
+        }
+    }
+
     /// <summary>Adds the cost of an answered call.</summary>
     /// <remarks>
     /// <para>Purpose: The cost readout.</para>

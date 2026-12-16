@@ -16,6 +16,7 @@ using AgentWars.Core.Randomness;
 using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Statistics;
 using AgentWars.Core.Terrain;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Storage;
@@ -329,6 +330,7 @@ public static class StoredStates
         Result = new MatchResult(GameEndReason.TurnLimit, new SeatId(4)),
         Diplomacy = Talk(),
         Relations = History(),
+        Statistics = Statistics(),
     };
 
     /// <summary>Messages, drafts and stances of every shape that the match file stores.</summary>
@@ -432,6 +434,24 @@ public static class StoredStates
             new PostureEntry(new SeatId(2), 4, Posture.Maritime, true, true),
             new PostureEntry(new SeatId(4), 4, Posture.Strangle, true, false),
         ],
+    };
+
+    /// <summary>The side statistics, with every shape of record.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the coverage test two different values for each member of the statistics records.</para>
+    /// <para>When to use: By the samples.</para>
+    /// <para>Expected outcome: Two turns of two seats, with and without losses, a cost and a side that is out, and two captures.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static StatisticsHistory Statistics() => new()
+    {
+        Sides =
+        [
+            new SideStatistics { Seat = new SeatId(1), TurnNumber = 1, BuiltUnits = new UnitTally(5, 3, 2, 1, 0), MercenaryUnits = new UnitTally(0, 0, 0, 0, 0), Hexes = 12, ProductionPerTurn = 9, StoredPoints = 4, Treasury = 100, UpkeepPerTurn = 0, CostUsd = 0, IsOut = false },
+            new SideStatistics { Seat = new SeatId(2), TurnNumber = 1, BuiltUnits = new UnitTally(4, 2, 1, 2, 1), MercenaryUnits = new UnitTally(1, 1, 1, 1, 0), Hexes = 10, ProductionPerTurn = 7, StoredPoints = 0, Treasury = 40, UpkeepPerTurn = 6, UnitsLost = 2, CostUsd = 0.25, IsOut = false },
+            new SideStatistics { Seat = new SeatId(1), TurnNumber = 2, BuiltUnits = new UnitTally(6, 2, 3, 0, 1), MercenaryUnits = new UnitTally(2, 0, 0, 0, 0), Hexes = 13, ProductionPerTurn = 10, StoredPoints = 8, Treasury = 80, UpkeepPerTurn = 3, UnitsLost = 0, CostUsd = 1.5, IsOut = true },
+        ],
+        Taken = [new HexesTaken(2, new SeatId(1), new SeatId(2), 3), new HexesTaken(3, new SeatId(2), new SeatId(1), 1)],
     };
 
     /// <summary>A state of a match that ended with no winner.</summary>

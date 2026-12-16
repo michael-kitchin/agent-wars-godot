@@ -90,4 +90,13 @@ public sealed record TurnResult(MatchState State, ImmutableArray<TurnReport> Rep
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public TurnPlayback? FullPlayback { get; init; }
+
+    /// <summary>The missiles that were launched in the turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: A launch deletes the missile, and the statistics must not count it as a lost unit.</para>
+    /// <para>When to use: By the host, when it records the statistics.</para>
+    /// <para>Expected outcome: The unit ids of the launched missiles, empty when none was launched. It is never stored and never sent to a client.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<UnitId> SpentMissiles { get; init; } = [];
 }

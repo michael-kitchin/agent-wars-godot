@@ -96,6 +96,23 @@ Neutral, the side of units that nobody plays: map `#141414`, hex outline `#1F1F1
 
 The user chose the map colors of seats 5 and 6 on December 13, 2026. The bar and text shades of those two were derived from them, so the interface has a lighter shade of each.
 
+### Chart Colors
+
+The charts dialog colors stances, postures and agreement levels, and takes seat colors from the table above.
+
+| Kind | Value | Color |
+|---|---|---|
+| Stance | hostile | `#E24B4A` |
+| Stance | wary | `#EF9F27` |
+| Stance | neutral | `#9AA5A3` |
+| Stance | cordial | `#5DCAA5` |
+| Stance | friendly | `#7FB93A` |
+| Posture | overland | `#C08A4E` |
+| Posture | maritime | `#4BA3E3` |
+| Posture | strangle | `#B07CD8` |
+| Posture | blitz | `#F2C14E` |
+| Agreements | one, two, three or more active | `#4F6F99`, `#7D9CC4`, `#B3C9E6` |
+
 ### Where Two Colors Come Close
 
 - **Seat 3 and attack crimson.** Seat 3's orange sits near the crimson of attack lines. Attack lines therefore also differ by dash pattern and arrowhead. Every order line has the same pale casing, so the casing does not tell them apart.

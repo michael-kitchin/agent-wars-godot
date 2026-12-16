@@ -12,7 +12,7 @@ The replay computes nothing. It shows the boards and turn results that the file 
 
 Shown while a recording is open. The title screen's Watch a recording button ([title-screen.md](title-screen.md)), the new-game screen's "Watch a recording…" button ([new-game-dialog.md](new-game-dialog.md)) and the `recording=` launch option ([AGENTS.md](../../AGENTS.md), Running the Map) open one. A recording opens on its last turn, or on the turn that `recording-turn=` names.
 
-The panel is not part of a live match. The replay of the port's own matches uses the same controls later (G4.3).
+The panel is not part of a live match. The replay of the port's own matches uses the same controls later.
 
 ## Information Displayed
 
@@ -101,7 +101,7 @@ None. Nobody plays in a replay, so it has no seat of its own. It shows the view 
 
 - **A screen of its own.** The reference's replay lies over a loaded match, is turned on with P or in the game menu, and goes back to that match. The port does not load Electron matches, so a recording opens from the new-game screen, and P, Escape and the Close recording button leave to it at once, also while a turn loads.
 - **Every side, always.** The reference shows an unfinished match with a human seat only as that person saw it. The port shows every side, and View as is locked to "All sides, no fog".
-- **No battles beat by beat, no turn reports, no messages and no charts.** Battles come with G5, and the others with their own screens. The slider's tip is shorter for the same reason: "Drag to a turn. The map follows the thumb."
+- **No battles beat by beat, no turn reports and no messages.** Battles come with G5, and the others with their own screens. The charts do work: C opens them over the replay ([charts-dialog.md](charts-dialog.md)), cut at the turn on screen, and they follow the slider. Only the facts of the recording's statistics, stances, postures, agreements, decisions and attacks are read. The terms and reasons of agreements are not read and never kept. The slider's tip is shorter for the same reason: "Drag to a turn. The map follows the thumb."
 
 ### Adapted for the Port
 

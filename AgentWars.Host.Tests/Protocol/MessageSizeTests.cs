@@ -104,4 +104,25 @@ public sealed class MessageSizeTests
         Assert.Equal(36 + 6, update.Records().Count);
         Assert.True(bytes < 16 * 1024, $"{bytes} bytes");
     }
+
+    /// <summary>A full part of statistics for six sides.</summary>
+    /// <remarks>
+    /// <para>Purpose: A part of 200 records must stay far under the limit of a socket line.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: Under half of the limit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ATwoHundredRecordPartOfStatisticsIsFarUnderTheLimitOfASocketLine()
+    {
+        var update = new StatisticsUpdate(false)
+        {
+            Sides = [.. Enumerable.Range(1, 200).Select(index => new AgentWars.Core.Statistics.SideStatistics { Seat = new SeatId(index % 6 + 1), TurnNumber = index, BuiltUnits = new(99, 99, 99, 99, 99), MercenaryUnits = new(99, 99, 99, 99, 0), Hexes = 9999, ProductionPerTurn = 9999, StoredPoints = 9999, Treasury = 99999, UpkeepPerTurn = 9999, UnitsLost = 999, CostUsd = 123.456789, IsOut = true })],
+        };
+
+        int bytes = MessageCodec.Encode<HostMessage>(update).Length;
+
+        Assert.Equal(200, update.Records().Count);
+        Assert.True(bytes < SocketLimits.MaxLineBytes / 2, $"{bytes} bytes");
+    }
 }

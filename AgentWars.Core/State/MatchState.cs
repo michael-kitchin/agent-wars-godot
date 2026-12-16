@@ -7,6 +7,7 @@ using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Statistics;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.State;
@@ -151,6 +152,15 @@ public sealed record MatchState(string MapId, uint Seed, MatchSettings Settings,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public RelationsHistory Relations { get; init; } = RelationsHistory.Empty;
+
+    /// <summary>The numbers of every side, turn by turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The line charts draw every turn, and the match keeps only the latest state. It sits beside <see cref="Relations"/>, which holds the stances and postures that the relationship charts read.</para>
+    /// <para>When to use: Change it only through <see cref="Statistics.StatisticsRecorder"/>. Never put it in a prompt or in a view.</para>
+    /// <para>Expected outcome: <see cref="Statistics.StatisticsHistory.Empty"/> until the host records the opening turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public StatisticsHistory Statistics { get; init; } = StatisticsHistory.Empty;
 
     /// <summary>The result of an ended match.</summary>
     /// <remarks>

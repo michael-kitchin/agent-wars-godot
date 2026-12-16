@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.State;
 
 namespace AgentWars.Core.Relations;
 
@@ -69,7 +70,7 @@ public sealed record RelationsHistory
     /// <remarks>
     /// <para>Purpose: Feeds the posture strip.</para>
     /// <para>When to use: Read by the charts.</para>
-    /// <para>Expected outcome: Sorted by turn and seat.</para>
+    /// <para>Expected outcome: Sorted by turn and seat. Turn 0 holds the postures that the AI sides open the match with.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<PostureEntry> Postures { get; init; } = [];
@@ -99,7 +100,7 @@ public sealed record RelationsHistory
     /// <para>Expected outcome: The sum of the six lists.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public int Count => Length(Stances) + Length(Agreements) + Length(Versions) + Length(Verdicts) + Length(Attacks) + Length(Postures);
+    public int Count => KeyedRecords.Length(Stances) + KeyedRecords.Length(Agreements) + KeyedRecords.Length(Versions) + KeyedRecords.Length(Verdicts) + KeyedRecords.Length(Attacks) + KeyedRecords.Length(Postures);
 
     /// <summary>Merges the records of another history into this one.</summary>
     /// <remarks>
@@ -115,12 +116,12 @@ public sealed record RelationsHistory
         ArgumentNullException.ThrowIfNull(part);
         return new RelationsHistory
         {
-            Stances = Union(Stances, part.Stances, StanceKey),
-            Agreements = Union(Agreements, part.Agreements, entry => entry.Id),
-            Versions = Union(Versions, part.Versions, VersionKey),
-            Verdicts = Union(Verdicts, part.Verdicts, VerdictKey),
-            Attacks = Union(Attacks, part.Attacks, AttackKey),
-            Postures = Union(Postures, part.Postures, PostureKey),
+            Stances = KeyedRecords.Union(Stances, part.Stances, StanceKey),
+            Agreements = KeyedRecords.Union(Agreements, part.Agreements, entry => entry.Id),
+            Versions = KeyedRecords.Union(Versions, part.Versions, VersionKey),
+            Verdicts = KeyedRecords.Union(Verdicts, part.Verdicts, VerdictKey),
+            Attacks = KeyedRecords.Union(Attacks, part.Attacks, AttackKey),
+            Postures = KeyedRecords.Union(Postures, part.Postures, PostureKey),
         };
     }
 
@@ -133,7 +134,7 @@ public sealed record RelationsHistory
     /// </remarks>
     /// <param name="entry">The entry.</param>
     /// <returns>The new history.</returns>
-    public RelationsHistory Put(StanceEntry entry) => this with { Stances = Replace(Stances, entry, StanceKey) };
+    public RelationsHistory Put(StanceEntry entry) => this with { Stances = KeyedRecords.Replace(Stances, entry, StanceKey) };
 
     /// <summary>Records an agreement the first time it is seen.</summary>
     /// <remarks>
@@ -144,7 +145,7 @@ public sealed record RelationsHistory
     /// </remarks>
     /// <param name="entry">The entry.</param>
     /// <returns>The new history.</returns>
-    public RelationsHistory Put(AgreementEntry entry) => Agreements.Any(known => known.Id == entry.Id) ? this : this with { Agreements = Replace(Agreements, entry, known => known.Id) };
+    public RelationsHistory Put(AgreementEntry entry) => Agreements.Any(known => known.Id == entry.Id) ? this : this with { Agreements = KeyedRecords.Replace(Agreements, entry, known => known.Id) };
 
     /// <summary>Records a version, replacing the one of the same agreement and turn.</summary>
     /// <remarks>
@@ -155,7 +156,7 @@ public sealed record RelationsHistory
     /// </remarks>
     /// <param name="version">The version.</param>
     /// <returns>The new history.</returns>
-    public RelationsHistory Put(AgreementVersion version) => this with { Versions = Replace(Versions, version, VersionKey) };
+    public RelationsHistory Put(AgreementVersion version) => this with { Versions = KeyedRecords.Replace(Versions, version, VersionKey) };
 
     /// <summary>Records a verdict, replacing the one of the same agreement and turn.</summary>
     /// <remarks>
@@ -166,7 +167,7 @@ public sealed record RelationsHistory
     /// </remarks>
     /// <param name="verdict">The verdict.</param>
     /// <returns>The new history.</returns>
-    public RelationsHistory Put(AgreementVerdict verdict) => this with { Verdicts = Replace(Verdicts, verdict, VerdictKey) };
+    public RelationsHistory Put(AgreementVerdict verdict) => this with { Verdicts = KeyedRecords.Replace(Verdicts, verdict, VerdictKey) };
 
     /// <summary>Records an attack, replacing the one of the same agreement and turn.</summary>
     /// <remarks>
@@ -177,7 +178,7 @@ public sealed record RelationsHistory
     /// </remarks>
     /// <param name="attack">The attack.</param>
     /// <returns>The new history.</returns>
-    public RelationsHistory Put(AgreementAttack attack) => this with { Attacks = Replace(Attacks, attack, AttackKey) };
+    public RelationsHistory Put(AgreementAttack attack) => this with { Attacks = KeyedRecords.Replace(Attacks, attack, AttackKey) };
 
     /// <summary>Records a posture, replacing the one of the same seat and turn.</summary>
     /// <remarks>
@@ -188,55 +189,7 @@ public sealed record RelationsHistory
     /// </remarks>
     /// <param name="entry">The entry.</param>
     /// <returns>The new history.</returns>
-    public RelationsHistory Put(PostureEntry entry) => this with { Postures = Replace(Postures, entry, PostureKey) };
-
-    /// <summary>Unites two lists, the later record winning for a key.</summary>
-    /// <remarks>
-    /// <para>Purpose: The one rule for merging.</para>
-    /// <para>When to use: By <see cref="Merge"/>.</para>
-    /// <para>Expected outcome: A new sorted list.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="first">The records so far.</param>
-    /// <param name="second">The records to add.</param>
-    /// <param name="key">Reads an item's key.</param>
-    /// <returns>The new list.</returns>
-    private static ImmutableArray<T> Union<T, TKey>(ImmutableArray<T> first, ImmutableArray<T> second, Func<T, TKey> key)
-        where TKey : IComparable<TKey>
-    {
-        IEnumerable<T> all = (first.IsDefault ? [] : first).Concat(second.IsDefault ? [] : second);
-        return [.. all.GroupBy(key).Select(group => group.Last()).OrderBy(key)];
-    }
-
-    /// <summary>Counts a list.</summary>
-    /// <remarks>
-    /// <para>Purpose: A default list counts as empty.</para>
-    /// <para>When to use: By <see cref="Count"/>.</para>
-    /// <para>Expected outcome: The length.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="items">The list.</param>
-    /// <returns>The length.</returns>
-    private static int Length<T>(ImmutableArray<T> items) => items.IsDefault ? 0 : items.Length;
-
-    /// <summary>Puts an item in a sorted list, in place of the one with the same key.</summary>
-    /// <remarks>
-    /// <para>Purpose: The one rule for every list.</para>
-    /// <para>When to use: By the Put methods.</para>
-    /// <para>Expected outcome: A new sorted list.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="items">The list.</param>
-    /// <param name="item">The item.</param>
-    /// <param name="key">Reads an item's key.</param>
-    /// <returns>The new list.</returns>
-    private static ImmutableArray<T> Replace<T, TKey>(ImmutableArray<T> items, T item, Func<T, TKey> key)
-        where TKey : IComparable<TKey>
-    {
-        TKey added = key(item);
-        IEnumerable<T> rest = items.IsDefault ? [] : items.Where(known => key(known).CompareTo(added) != 0);
-        return [.. rest.Append(item).OrderBy(key)];
-    }
+    public RelationsHistory Put(PostureEntry entry) => this with { Postures = KeyedRecords.Replace(Postures, entry, PostureKey) };
 
     /// <summary>The sort key of a stance.</summary>
     /// <remarks>

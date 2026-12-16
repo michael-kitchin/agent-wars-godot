@@ -122,6 +122,7 @@ public static class StrategicTurn
         {
             Playbacks = [.. combat.Select(row => new SeatPlayback(row.Seat, TurnPlaybacks.For(map, ledger, resolving, known, row.Seat, row.Report)))],
             FullPlayback = TurnPlaybacks.Full(ledger, resolving),
+            SpentMissiles = [.. ledger.Launches.Select(launch => launch.Unit)],
         };
         if (active.IsEmpty)
         {

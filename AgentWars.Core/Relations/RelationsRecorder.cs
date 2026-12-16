@@ -61,6 +61,23 @@ public static class RelationsRecorder
         return result;
     }
 
+    /// <summary>Records the postures that the AI sides open a match with.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the first column of the posture strip the default posture, as the reference does, and not a "no report" outline.</para>
+    /// <para>When to use: When a match starts.</para>
+    /// <para>Expected outcome: One turn-0 entry for each active AI seat, not declared, with the default posture. A human seat gets none.</para>
+    /// <para>Exceptions: An argument null exception when an argument is missing.</para>
+    /// </remarks>
+    /// <param name="history">The history so far.</param>
+    /// <param name="state">The state at the start.</param>
+    /// <returns>The new history.</returns>
+    public static RelationsHistory Opened(RelationsHistory history, MatchState state)
+    {
+        ArgumentNullException.ThrowIfNull(history);
+        ArgumentNullException.ThrowIfNull(state);
+        return RelationsPostures.Read(state, 0, null).Aggregate(history, (result, posture) => result.Put(posture));
+    }
+
     /// <summary>Records a turn that resolved.</summary>
     /// <remarks>
     /// <para>Purpose: Records the agreement changes, then the stances in force at the end of the turn, the attacks under active agreements and the posture of each AI side.</para>

@@ -83,6 +83,26 @@ public sealed class GameMenuAndReadoutTipsTests
         Assert.Equal("Offer tactical battles is not available in this version.", items.First(item => item.Action == GameMenuAction.OfferBattles).Tip);
     }
 
+    /// <summary>Charts works while a match is loaded, and shows checked while it is open.</summary>
+    /// <remarks>
+    /// <para>Purpose: The entry follows the state of the charts.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Enabled with its tip, and checked only when open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ChartsWorksWhileTheyMayOpen()
+    {
+        GameMenuItem closed = GameMenuModel.Create(new GameMenuState(false, true)).First(item => item.Action == GameMenuAction.Charts);
+        GameMenuItem open = GameMenuModel.Create(new GameMenuState(false, true, true)).First(item => item.Action == GameMenuAction.Charts);
+
+        Assert.True(closed.IsEnabled);
+        Assert.False(closed.IsChecked);
+        Assert.Equal(GameMenuModel.ChartsTip, closed.Tip);
+        Assert.True(open.IsChecked);
+        Assert.False(GameMenuModel.Create(new GameMenuState(false)).First(item => item.Action == GameMenuAction.Charts).IsEnabled);
+    }
+
     /// <summary>New game works while a turn resolves, and is disabled while the new-game screen is open.</summary>
     /// <remarks>
     /// <para>Purpose: Leave match follows the screen, and Quit always works.</para>
