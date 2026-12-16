@@ -14,7 +14,7 @@ namespace AgentWars.Core.Tests.Briefings.Orders;
 
 /// <summary>Ports the cases of the reference's orders messages block and orders side sections that the port can run.</summary>
 /// <remarks>
-/// <para>Purpose: Proves what the Messages section shows and hides for threads, stances, records, agreements, the hold fire list and the modes. The cases about battles, and the ones that read the database or the environment directly, are not ported.</para>
+/// <para>Purpose: Proves what the Messages section shows and hides for threads, stances, records, agreements, the hold fire list and the modes. The cases about battles are held by <c>BattleOrdersMessagesTests</c>. Reads of the database or the environment directly have no counterpart.</para>
 /// <para>When to use: Runs with the core tests.</para>
 /// <para>Expected outcome: Every case passes.</para>
 /// <para>Exceptions: None.</para>

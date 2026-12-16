@@ -54,7 +54,7 @@ Two rules the builders enforce:
 
 ## 5. Not Covered Yet
 
-The reference package also has documents for battle prompts. They come with the tactical battles, in G3.7, and the talk call has no battle form until then either.
+The prompt of a commander in a battle is in [tactical-prompt.md](tactical-prompt.md). The reference package's battle example is not copied.
 
 Read the reference copies at tag `v3.10.3` in `doc/ai-commander-prompts/` of the reference repository for those parts.
 

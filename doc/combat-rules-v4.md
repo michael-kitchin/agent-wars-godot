@@ -130,8 +130,8 @@ This only shows when the tick assigned an order to a unit of that seat, and the 
 
 #### What Is Not Ported Yet
 
-- **Agreements in a battle (G3.7).** Agreements are ported for the world map ([commander-messages.md](commander-messages.md)): a seat's active pacts steer its campaigns, operations and postures away from a partner's cities, and the game enforces nothing else. A battle's truce text and the exit rule that agrees to stop fighting wait for battles.
-- **Tactical battles (G3.7).** A hex is never fought out in a tactical battle, so every melee and siege is rolled strategically.
+- **The battle screen (G5).** The rules, the host and the protocol of a tactical battle are built (G3.7), but the client shows none. Every match therefore starts with Offer tactical battles unchecked and AI-only battles set to None, so every melee and siege is rolled strategically unless the console turns battles on ([multiplayer-v1.md](multiplayer-v1.md), Tactical Battles).
+- **The beat notes in the match file (G3.8).** A battle's beat notes, its talk and its stored beats are kept in memory by the host. The match file holds the battle itself, and a loaded match has no notes of an earlier battle.
 
 #### What a Model-Led Seat Adds to a Turn
 
@@ -171,12 +171,25 @@ The rules are unchanged, but the reference assumes exactly one human seat. In th
 | §4.9 | The player picks the weather bonus and starting month | The host seat picks |
 | §9.1 | The human edits cargo slots, and commanders give boarding orders | Every seat may do both |
 | §9.2 | A move for a unit aboard is refused to the human, and takes an AI's unit off its carrier | Kept as the reference has it, by kind of seat (`AshoreRules`) |
-| §10 | A human battle has no model bail-out; the exit control is the player's | Per the multi-human battle rule |
-| §12.1 | A battle is offered to the human when their hex holds exactly one other owner; AI-only battles run only while no human is playing | Per the multi-human battle rule |
-| §12.3 | Placement when "the controller is the human or the opposing party" | Any party of the battle |
-| §12.6 | The lead seat acts "in the human seat's place" in an AI-only beat | Unchanged for AI-only beats; per the multi-human rule otherwise |
-| §12.8, §12.9 | "Human voluntary exit" | Exit by any human party, per the multi-human rule |
+| §10 | A human battle has no model bail-out; the exit control is the player's | Kept. Any human party may exit, and a model-led party in a battle with a human has no `exitBattle` |
+| §12.1 | A battle is offered to the human when their hex holds exactly one other owner; AI-only battles run only while no human is playing | Each human who plays is offered the contested hexes it sees where it meets exactly one other owner that the option allows and a battle can be placed. Humans answer one at a time, in seat order, and a hex that a battle has claimed drops out. AI-only battles run only while no human plays |
+| §12.3 | Placement when "the controller is the human or the opposing party" | Any party of the battle. Two human seats are lead and opposing by seat order, as two AI seats are |
+| §12.6 | The lead seat acts "in the human seat's place" in an AI-only beat | Unchanged for AI-only beats. Otherwise every human party commits its own orders, a model-led party is consulted, and a vacant seat commits none, so the battle does not wait for it |
+| §12.8, §12.9 | "Human voluntary exit" | Exit by any human party. It ends the battle at once unless some human party has already committed the beat |
 | §14 | The player picks the win rule | The host seat picks |
+
+### Tactical Battles in the Port
+
+The rules of §12 are the reference's. These are the places where the port differs on purpose, and none of them changes a result that the recorded battles compare:
+
+- **No clock in the battle id.** The id is `tb-{hex}-{turn}-{n}`. The reference adds a time stamp.
+- **One battle per human per turn.** A human fights at most one battle a turn, and an entry from planning counts. The reference lets a human fight a hex again after an exit.
+- **Human against human.** The option `Every` offers battles between two humans. The default offers only a human against an AI or Neutral. Either human may exit.
+- **Everyone sees the sides.** The sides of a running battle and who fights are public to every seat, and what happens inside it goes to the parties and to the seats that see its hex. A seat that is not a party is shown as waiting.
+- **AI seats plan again after a planning battle.** A battle that a human starts during planning withdraws every AI commitment and stops its consultations. They run again once the last battle has ended, where the reference stores the plan and applies it later.
+- **Watchers.** A local observer of an all-AI match readies each beat and may exit the battle with the two-party mapping.
+- **Beat notes in memory.** See What Is Not Ported Yet.
+- **Defaults until G5.** Battles are off in every match the client starts. The console's `--battles`, `--ai-only-battles` and `--beat-limit` turn them on.
 
 ### Determinism
 

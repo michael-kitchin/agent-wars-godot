@@ -104,7 +104,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 
 - **The result state is the simple one.** The seat rows (place, name, status, commander and cost) and "Model cost this match" come with the full results screen of G4.3.
 - **The heading is plain text,** so a winner's flag shows in the result line and not in the header.
-- **Game Options is smaller than the reference's.** AI-only battles, Beat limit and Sight cues are disabled until the tactical battles and the sight lines of G3.8 exist.
+- **Game Options is smaller than the reference's.** AI-only battles, Beat limit and Sight cues are disabled until the battle screens (G5) and the sight lines of G3.8 exist. The host and the console already play battles.
 - **The preview does not follow the starting month,** because it draws no weather yet.
 
 - **The options for messages and agreements.** AI-to-AI messages and the five agreement allowances are in Game Options, as in the reference, and `LobbyOptions.ToMatchSettings` carries them into the match. Knocked-out players can message and Reveal direct messages are also match options ([../commander-messages.md](../commander-messages.md)), and the dialog does not offer them yet: the console sets them with `--knocked-out-messages` and `--reveal-direct`, and the Match tab of Settings shows them read-only.

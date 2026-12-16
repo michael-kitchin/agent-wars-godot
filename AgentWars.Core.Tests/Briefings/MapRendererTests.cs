@@ -112,7 +112,7 @@ public sealed class MapRendererTests
 
     /// <summary>Checks the overlay glyphs and the displaced features line.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports the renderer test. Bare land is x-, bare water is .-, own units show a star and cover a feature that the footnote then names. The first-row indent of cropped battle grids is not ported.</para>
+    /// <para>Purpose: Ports the renderer test. Bare land is x-, bare water is .-, own units show a star and cover a feature that the footnote then names. The first-row indent of cropped battle grids has no counterpart in the port.</para>
     /// <para>When to use: Run by the test runner.</para>
     /// <para>Expected outcome: The reference's glyphs and footnote.</para>
     /// <para>Exceptions: None.</para>

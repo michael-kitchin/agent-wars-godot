@@ -1,6 +1,6 @@
 # Hybrid AI
 
-How a model leads an AI seat in the port. The reference copy at tag `v3.10.3` is [hybrid-ai.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/hybrid-ai.md). This copy leaves out tactical battles, which are not ported, and it speaks of seats where the reference speaks of "the player" and "the opponent".
+How a model leads an AI seat in the port. The reference copy at tag `v3.10.3` is [hybrid-ai.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/hybrid-ai.md). Tactical battles are described where they differ (When a Consultation Happens, After a beat of a battle), and this copy speaks of seats where the reference speaks of "the player" and "the opponent".
 
 Where the code and this file disagree, the code wins, and the file is fixed. What the model is told is catalogued in [ai-commander-prompts](ai-commander-prompts/README.md), and the tools are in [ai-tools.md](ai-tools.md).
 
@@ -143,7 +143,7 @@ Each known difference is described in one place. These are described here:
 - **A side without a model or a key has the built-in commander.** In the reference such a side's units follow their standing orders. Here the built-in scripted commander plans for it, and the question before the start says so. The user chose this on December 14, 2026 ([ux/opponent-tab-commander.md](ux/opponent-tab-commander.md)).
 - **No counts for each seat in the match file.** The reference adds up each seat's consultations, cost and thinking time. The port's `seats` table has the columns, and they stay at 0.
 - **Two activity lines are new.** The port writes "Ignored the result of a consultation that was stopped." when an answer arrives after its seat was stopped or changed, and a line such as "Talk timed out; no messages this turn." when a seat's talk ends with nothing said. In the reference a stopped call leaves no trace and a silent talk is not told apart, so a player could not see why a commander said nothing.
-- **No new aim for a stored plan.** The reference picks new targets for the automatic attacks of a stored plan when the list of spared sides changes (`repickStoredPlanAttacks`). That can only happen while an earlier plan is stored, which needs battles, so the port leaves it for them (G3.7).
+- **No new aim for a stored plan.** The reference picks new targets for the automatic attacks of a stored plan when the list of spared sides changes (`repickStoredPlanAttacks`). In the reference a plan is stored while a battle that a human chose during planning holds the turn. The port withdraws every AI seat's commitment when such a battle starts and consults the seats again once the last battle has ended, so no plan waits to be re-aimed.
 
 These are described elsewhere:
 
