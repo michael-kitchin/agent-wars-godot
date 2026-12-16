@@ -220,7 +220,7 @@ public sealed class HostSession
         _commanderEvents = new CommanderEvents(roster, _consultations, match, _seatRequests);
         Commanders = new CommanderControls(_queue, roster);
         _feed = new MessageFeed(match, _claims, _observers);
-        _cycle = new TurnCycle(new TurnCycleParts { Seats = seats, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Store = store, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver });
+        _cycle = new TurnCycle(new TurnCycleParts { Seats = seats, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Store = store, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster });
         _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle);
     }
 
@@ -356,7 +356,8 @@ public sealed class HostSession
                 await DropAsync(dropped.Client).ConfigureAwait(false);
                 break;
             case ConsultationSettled or CommanderCancelRequested:
-                if (_consultations.Take(sessionEvent) is { } plan)
+                // While a battle holds the turn, an answer was made on the state from before it and counts for nothing.
+                if (!_match.Battles.Busy && _consultations.Take(sessionEvent) is { } plan)
                 {
                     _seatRequests.CommitPlan(plan, _cycle.Commitments);
                     _cycle.SendViews();

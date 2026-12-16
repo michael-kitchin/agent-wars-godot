@@ -473,6 +473,31 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         }
     }
 
+    /// <summary>Starts a battle on a hex now, during planning.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's planning entry. The core places the battle and refuses a hex that cannot be fought, and the sides that fight are marked as having fought this turn.</para>
+    /// <para>When to use: When a human starts a battle from a contested hex, after the request checks passed.</para>
+    /// <para>Expected outcome: Null when the battle runs. Otherwise the reference's refusal text, and the state is as it was.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hex">The contested hex.</param>
+    public string? StartNow(HexCell hex)
+    {
+        GameLog.Debug("Starting a battle on {0} during planning", hex);
+        BattleStartResult started = BattleSession.Start(map, match.State, hex, random);
+        if (started.State is not { } state)
+        {
+            return started.Refusal ?? BattleSession.CouldNotStart;
+        }
+
+        _plans.Clear();
+        _exiting.Clear();
+        ObserverReady = false;
+        match.Adopt(state);
+        GameLog.Info("Battle {0} started", state.Battle?.Id);
+        return null;
+    }
+
     /// <summary>Starts the next queued battle, if none is active.</summary>
     /// <remarks>
     /// <para>Purpose: Battles are fought one after another, in the next turn's planning.</para>

@@ -35,14 +35,39 @@ internal static class BattleScenes
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(opening);
-        HexCell hex = Hex(map);
+        return ContestedOn(opening, Hex(map), seats) with { Settings = opening.Settings with { Battles = settings } };
+    }
+
+    /// <summary>Adds one infantry unit of each named seat to a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test contest a second hex, or put more sides on the first.</para>
+    /// <para>When to use: After <see cref="Contested"/>, with <see cref="OtherHex"/>.</para>
+    /// <para>Expected outcome: The state with the units added and the options as they were.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="opening">The state.</param>
+    /// <param name="hex">The hex the units stand on.</param>
+    /// <param name="seats">The seats that have a unit on the hex, where 0 is Neutral.</param>
+    public static MatchState ContestedOn(MatchState opening, HexCell hex, params int[] seats)
+    {
+        ArgumentNullException.ThrowIfNull(opening);
         int next = opening.Units.Length + 1;
         MatchUnit[] units = [.. seats.Select((seat, index) => Unit(opening, seat, hex, next + index))];
-        return opening with
-        {
-            Units = [.. opening.Units, .. units],
-            Settings = opening.Settings with { Battles = settings },
-        };
+        return opening with { Units = [.. opening.Units, .. units] };
+    }
+
+    /// <summary>A second land hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hex apart from <see cref="Hex"/>, so that two battles can be fought in one turn.</para>
+    /// <para>When to use: By the tests that contest two hexes.</para>
+    /// <para>Expected outcome: A plains hex that is not the first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    public static HexCell OtherHex(GameMap map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        return map.Hexes.Values.Where(hex => hex.Terrain == TerrainKind.Plains).Select(hex => hex.Cell).Order().ElementAt(90);
     }
 
     /// <summary>The hex the sides stand on.</summary>

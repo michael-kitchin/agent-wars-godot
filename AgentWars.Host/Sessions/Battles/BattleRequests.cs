@@ -104,6 +104,37 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
         return match.Battles.CommitBeat(seat, request.Orders) is { } failed ? new RequestRejected(RejectionReason.NotInBattle, failed) : null;
     }
 
+    /// <summary>Starts a battle on a contested hex during planning.</summary>
+    /// <remarks>
+    /// <para>Purpose: Applies the battle options and the one battle a human fights in a turn, then asks the core to place the battle. A Ready seat, a battle that runs or waits, and a placement that fails refuse it too.</para>
+    /// <para>When to use: When a seated human sends <see cref="StartBattleRequest"/>.</para>
+    /// <para>Expected outcome: Null when the battle runs, or the rejection. A rejection leaves the state as it was.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat of the client.</param>
+    /// <param name="request">The request.</param>
+    /// <param name="ready">Whether the seat is Ready.</param>
+    public RequestRejected? Start(SeatId seat, StartBattleRequest request, bool ready)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (PlanningEntry.Refusal(match.Map, match.State, seat, request.Cell) is { } entry)
+        {
+            return new RequestRejected(RejectionReason.NoBattleOffer, entry);
+        }
+
+        if (ready)
+        {
+            return new RequestRejected(RejectionReason.SeatReady, "Withdraw your Ready before you start a battle.");
+        }
+
+        if (match.State.Battle is not null || match.Battles.Busy)
+        {
+            return new RequestRejected(RejectionReason.BattleInProgress, BattleSession.AlreadyRunning);
+        }
+
+        return match.Battles.StartNow(request.Cell) is { } refusal ? new RequestRejected(RejectionReason.NoBattleOffer, refusal) : null;
+    }
+
     /// <summary>Takes a party's commit for the beat back.</summary>
     /// <param name="seat">The seat.</param>
     /// <param name="request">The request.</param>

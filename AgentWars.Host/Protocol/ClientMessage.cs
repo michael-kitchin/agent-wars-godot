@@ -25,4 +25,5 @@ namespace AgentWars.Host.Protocol;
 [JsonDerivedType(typeof(BeatUnreadyRequest), "beatUnready")]
 [JsonDerivedType(typeof(BattleCargoSlotRequest), "battleCargoSlot")]
 [JsonDerivedType(typeof(ExitBattleRequest), "exitBattle")]
+[JsonDerivedType(typeof(StartBattleRequest), "startBattle")]
 public abstract record ClientMessage;

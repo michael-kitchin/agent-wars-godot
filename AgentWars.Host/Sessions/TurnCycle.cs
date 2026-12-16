@@ -2,6 +2,8 @@ using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Storage;
+using AgentWars.Host.Commanders;
+using AgentWars.Host.Protocol;
 using AgentWars.Host.Sessions.Battles;
 
 namespace AgentWars.Host.Sessions;
@@ -50,6 +52,9 @@ internal sealed class TurnCycleParts
 
     /// <summary>Whether an all-AI match with no observer waits for one.</summary>
     public required bool WaitsForObserver { get; init; }
+
+    /// <summary>The commanders, whose planning switch a battle started in planning keeps.</summary>
+    public required CommanderRoster Roster { get; init; }
 }
 
 /// <summary>The turn's readiness rules and its resolution.</summary>
@@ -169,6 +174,38 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         }
 
         return false;
+    }
+
+    /// <summary>Starts a battle that a human chose during planning.</summary>
+    /// <remarks>
+    /// <para>Purpose: The planning entry. Every AI seat's commitment is withdrawn and its consultations are cancelled, because the battle changes the state its plan was made on. The seats plan again when the last battle has ended.</para>
+    /// <para>When to use: When a seated human sends <see cref="StartBattleRequest"/>.</para>
+    /// <para>Expected outcome: Null when the battle runs, with the match file written. Otherwise the rejection, and nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat of the human.</param>
+    /// <param name="request">The request.</param>
+    /// <param name="ready">Whether the seat is Ready.</param>
+    public RequestRejected? StartBattle(SeatId seat, StartBattleRequest request, bool ready)
+    {
+        if (parts.Offers.Start(seat, request, ready) is { } rejection)
+        {
+            return rejection;
+        }
+
+        foreach (SeatId ai in parts.Seats.Seats.Where(candidate => candidate.Kind == SeatKind.Ai).Select(candidate => candidate.Id))
+        {
+            Commitments.Withdraw(ai);
+        }
+
+        // Stop turns the planning switch off, which is the player's setting and not the battle's, so it is put back.
+        bool planning = parts.Roster.PlanningOn;
+        parts.Consultations.Stop(out _);
+        parts.Roster.SetPlanning(planning);
+        _consultationsWait = true;
+        GameLog.Info("{0} started a battle during planning", seat);
+        parts.Store.Store(parts.Match.State);
+        return null;
     }
 
     /// <summary>Plays the parts of a battle that need no player.</summary>
