@@ -48,6 +48,9 @@ internal sealed class HintLayer : IGroundLayer
     /// <summary>The width and depth of a block in world units.</summary>
     private const float BlockWidth = 0.28f;
 
+    /// <summary>Every hint kind, read once so that a zoom allocates nothing per frame.</summary>
+    private static readonly HintKind[] AllKinds = Enum.GetValues<HintKind>();
+
     /// <summary>Places the hints and adds the multimeshes to their columns.</summary>
     /// <remarks>
     /// <para>Purpose: Applies <see cref="HintPlacement"/> to every hex that has hints and is explored, then groups the spots by column, chunk row and kind.</para>
@@ -316,7 +319,7 @@ internal sealed class HintLayer : IGroundLayer
         }
 
         _distance = cameraDistance;
-        foreach (HintKind kind in Enum.GetValues<HintKind>())
+        foreach (HintKind kind in AllKinds)
         {
             bool shown = cameraDistance <= HintKinds.ShownUntil(kind);
             if (_shown.TryGetValue(kind, out bool before) && before == shown)
