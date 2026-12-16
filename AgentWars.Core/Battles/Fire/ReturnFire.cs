@@ -7,7 +7,7 @@ namespace AgentWars.Core.Battles.Fire;
 
 /// <summary>Who may fire back in a battle, and who is left out of ranged fire.</summary>
 /// <remarks>
-/// <para>Purpose: Ported from the reference's <c>canDefenderReturnFireAtAttackerHex</c> in its tactical theater and <c>tacticalCombatInput.ts</c>. An air defender returns fire from a base with an intact airport at any distance; any other defender needs a legal direct shot. Land units on an air carrier, or on a ship at sea, take no part in ranged fire.</para>
+/// <para>Purpose: Ported from the reference's <c>canDefenderReturnFireAtAttackerHex</c> in its tactical theater and <c>tacticalCombatInput.ts</c>. An air defender returns fire at any distance while the contested hex still holds an airport, as the reference reads the hex's airport count, not the cell's; any other defender needs a legal direct shot. Land units on an air carrier, or on a ship at sea, take no part in ranged fire.</para>
 /// <para>When to use: By the ranged phase of a beat and by the tools that estimate it.</para>
 /// <para>Expected outcome: Pure functions of the battle.</para>
 /// <para>Exceptions: None.</para>
@@ -30,7 +30,7 @@ public static class ReturnFire
         ArgumentNullException.ThrowIfNull(defender);
         if (defender.Type == UnitType.Air)
         {
-            return FerryAirportRules.HasIntactAirport(context.Battle, defender.Cell);
+            return context.State.Infrastructure.GetValueOrDefault(context.Battle.Hex).Airports > 0;
         }
 
         return FireTerrain.DirectShotPasses(context.Terrain, context.Area.CellSet, defender.Type, defender.Cell, attackerCell);

@@ -237,6 +237,7 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Starting a battle: the session start, the cargo baseline, the callback stash and the restore checks | 3 | 0 | 0 | 0 | |
 | Ranged targets, line of sight, cover and the sweep of a battle | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Air strikes, drops, rubble and fortification soak of a battle, and the strikeable infrastructure test | 3 | 0 | 0 | 0 | |
+| Air and ranged phase, boarding, slot edits, ferries and composite orders of a battle | Not recorded | Not recorded | Not recorded | Not recorded | |
 
 ## G4.1 Playable Map
 

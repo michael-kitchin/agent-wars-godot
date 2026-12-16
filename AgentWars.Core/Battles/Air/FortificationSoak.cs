@@ -82,6 +82,20 @@ public sealed class FortificationSoak
     /// </remarks>
     public MatchState State { get; private set; }
 
+    /// <summary>Points the soak at a state that other parts of the phase changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's strikes and the soak write one database. The port threads one state, so the soak must read the latest one.</para>
+    /// <para>When to use: Before a call that may absorb a hit, after anything else changed the state.</para>
+    /// <para>Expected outcome: <see cref="State"/> is the given state, and the absorbed tally is kept.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null state.</para>
+    /// </remarks>
+    /// <param name="state">The latest match state.</param>
+    public void Rebase(MatchState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        State = state;
+    }
+
     /// <summary>The battle with the fortification owners that are left.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the battle's copy in step with the state.</para>

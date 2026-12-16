@@ -4,6 +4,7 @@ using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Battles.Fire;
 using AgentWars.Core.Battles.Movement;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
 using AgentWars.Core.Terrain;
 using AgentWars.Core.Tests.Battles.Beats;
 using AgentWars.Core.Tests.Battles.Movement;
@@ -30,13 +31,13 @@ public sealed class ReturnFireTests
     /// <param name="type">The defender's type.</param>
     /// <param name="at">The defender's cell.</param>
     /// <param name="kinds">The cells whose kind is not plains.</param>
-    /// <param name="airport">Whether the defender's cell is an intact airport.</param>
+    /// <param name="airport">Whether the contested hex still holds an airport.</param>
     private static (BattleContext Context, SubUnit Defender) Setup(UnitType type, HexCell at, IEnumerable<(HexCell Cell, TerrainKind Kind)> kinds, bool airport = false)
     {
         var world = BattleWorld.Start();
         SubUnit defender = BattleWorld.Sub(world.Ai, type, 11, at);
         BattleContext context = world.With(defender);
-        context = FireFixtures.Over(context with { Battle = context.Battle with { Airports = airport ? [at] : [] } }, FireFixtures.Terrain(kinds));
+        context = FireFixtures.Over(context with { State = context.State with { Infrastructure = context.State.Infrastructure.SetItem(world.Hex, new HexInfrastructure(1, airport ? 1 : 0, 1)) } }, FireFixtures.Terrain(kinds));
         return (context, defender);
     }
 
@@ -98,15 +99,15 @@ public sealed class ReturnFireTests
         }
     }
 
-    /// <summary>Lets air fire back only from an intact airport, at any distance.</summary>
+    /// <summary>Lets air fire back while the contested hex holds an airport, at any distance.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's two tactical air cases: an airport allows it even behind a mountain, none denies it.</para>
+    /// <para>Purpose: The reference's two tactical air cases: an airport anywhere in the hex allows it even behind a mountain, none denies it. The reference reads the hex's airport count, so rubble on the air unit's own cell does not deny it.</para>
     /// <para>When to use: Runs with the core tests.</para>
     /// <para>Expected outcome: True with an airport, false without.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void AirFiresBackOnlyFromAnIntactAirport()
+    public void AirFiresBackWhileTheHexHoldsAnAirport()
     {
         var world = BattleWorld.Start();
         HexCell at = world.Center;
@@ -118,7 +119,7 @@ public sealed class ReturnFireTests
 
         Assert.True(ReturnFire.CanFireAt(withAirport, air, one));
         Assert.False(ReturnFire.CanFireAt(without, grounded, one));
-        Assert.False(ReturnFire.CanFireAt(rubble, buried, one));
+        Assert.True(ReturnFire.CanFireAt(rubble, buried, one));
         Assert.True(ReturnFire.CanFireAtAny(withAirport, air, [one, at]));
     }
 

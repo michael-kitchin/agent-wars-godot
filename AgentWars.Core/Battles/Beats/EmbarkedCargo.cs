@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles.Fire;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Battles.Beats;
@@ -37,5 +38,62 @@ public static class EmbarkedCargo
         ArgumentNullException.ThrowIfNull(units);
         ArgumentNullException.ThrowIfNull(carriers);
         return carriers.Count == 0 ? [] : [.. units.Where(unit => unit.EmbarkedOn is { } carrier && carriers.Contains(carrier)).Select(unit => unit.Id)];
+    }
+
+    /// <summary>Gives a kill edge to each passenger of a carrier that a phase destroyed.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>cargoKillEdgesForRemovedCarriers</c>. A passenger dies with its carrier and takes the same killers.</para>
+    /// <para>When to use: After a ranged or melee phase removed carriers, for each kill ledger.</para>
+    /// <para>Expected outcome: One edge for each passenger that was not already a victim, in the order of the edges and then of the units.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
+    /// </remarks>
+    /// <param name="units">The sub-units before the phase.</param>
+    /// <param name="edges">The kill edges of the phase.</param>
+    /// <param name="carriers">The carriers the phase removed.</param>
+    /// <param name="alreadyVictims">The sub-units that already count as victims.</param>
+    public static ImmutableArray<BattleKill> KillsForCarriers(IReadOnlyList<SubUnit> units, IEnumerable<BattleKill> edges, IReadOnlyCollection<SubUnitId> carriers, IReadOnlySet<SubUnitId> alreadyVictims)
+    {
+        ArgumentNullException.ThrowIfNull(units);
+        ArgumentNullException.ThrowIfNull(edges);
+        ArgumentNullException.ThrowIfNull(carriers);
+        ArgumentNullException.ThrowIfNull(alreadyVictims);
+        List<BattleKill> extra = [];
+        if (carriers.Count == 0)
+        {
+            return [];
+        }
+
+        HashSet<SubUnitId> claimed = [.. alreadyVictims];
+        foreach (BattleKill edge in edges.Where(row => carriers.Contains(row.Victim)))
+        {
+            foreach (SubUnitId passenger in AboardAny(units, [edge.Victim]).Where(claimed.Add))
+            {
+                extra.Add(new BattleKill(passenger, edge.Killers));
+            }
+        }
+
+        return [.. extra];
+    }
+
+    /// <summary>Finds the place of a sub-unit in a list.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>tacticalFindSubUnitIndexById</c>.</para>
+    /// <para>When to use: Before a phase replaces one sub-unit of an immutable list.</para>
+    /// <para>Expected outcome: The index, or -1 when no sub-unit has the id.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="units">The sub-units.</param>
+    /// <param name="id">The id to find.</param>
+    public static int IndexOf(ImmutableArray<SubUnit> units, SubUnitId id)
+    {
+        for (int index = 0; index < units.Length; index++)
+        {
+            if (units[index].Id == id)
+            {
+                return index;
+            }
+        }
+
+        return -1;
     }
 }
