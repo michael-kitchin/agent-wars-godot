@@ -22,6 +22,12 @@ namespace AgentWars.Presentation.Build;
 public sealed class BuildTabModel
 {
     /// <summary>The unit types of the meters, with their short names, in order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fixes the meters' order and labels in one place.</para>
+    /// <para>When to use: When the summary is made.</para>
+    /// <para>Expected outcome: Inf, Arm, Nav, Air and Msl, in that order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly (string Label, UnitType Type)[] MeterTypes =
     [
         ("Inf", UnitType.Infantry),
@@ -97,6 +103,25 @@ public sealed class BuildTabModel
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const string EmptyText = "You hold no build hexes.";
+
+    /// <summary>What the tab says when the filter leaves no card.</summary>
+    /// <remarks>
+    /// <para>Purpose: A list emptied by a filter says so, rather than showing nothing.</para>
+    /// <para>When to use: Through <see cref="Note"/>.</para>
+    /// <para>Expected outcome: A fixed sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string NoMatchText = "No hexes match.";
+
+    /// <summary>Gives the muted line that stands in for an empty list.</summary>
+    /// <remarks>
+    /// <para>Purpose: One rule for both empty cases: a seat with no hexes, and a filter that matches none.</para>
+    /// <para>When to use: When the tab is drawn.</para>
+    /// <para>Expected outcome: <see cref="EmptyText"/> with no rows, <see cref="NoMatchText"/> when the filter shows none, and null when there are cards to show.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="filter">The chosen filter.</param>
+    public string? Note(BuildTabFilter filter) => IsEmpty ? EmptyText : Shown(filter).IsEmpty ? NoMatchText : null;
 
     /// <summary>Builds the model for a seat's view.</summary>
     /// <remarks>

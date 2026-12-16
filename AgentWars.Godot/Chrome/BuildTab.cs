@@ -14,27 +14,75 @@ namespace AgentWars.Godot.Chrome;
 internal sealed partial class BuildTab : VBoxContainer
 {
     /// <summary>The intro sentence.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the player what the tab is for and what a click on a card does.</para>
+    /// <para>When to use: As the first line of the tab, under the header.</para>
+    /// <para>Expected outcome: The fixed sentence of board 8.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Intro = "Every queue you own, in one place. Click a row to fly the camera there and open its build popup.";
 
     /// <summary>The summary block.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the production, credits, upkeep and reserved readouts and the five cap meters.</para>
+    /// <para>When to use: Filled again on each draw from the model's summary.</para>
+    /// <para>Expected outcome: A column whose children are rebuilt on each draw.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly VBoxContainer _summary = new() { Name = "BuildSummary" };
 
     /// <summary>The filter row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds one button for each filter (<see cref="FilterButtons"/>), with its count.</para>
+    /// <para>When to use: Filled again on each draw.</para>
+    /// <para>Expected outcome: A row with the chosen filter outlined.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly HBoxContainer _filters = new() { Name = "BuildFilters" };
 
     /// <summary>The cards' column.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds one card for each row that the chosen filter shows.</para>
+    /// <para>When to use: Filled again on each draw.</para>
+    /// <para>Expected outcome: A column of cards in the model's order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly VBoxContainer _cards = new() { Name = "BuildCards", SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
     /// <summary>The scroll that holds the cards.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a long list of cards scroll without growing the console.</para>
+    /// <para>When to use: Hidden while the muted line stands in for an empty list.</para>
+    /// <para>Expected outcome: A vertical scroll whose place is kept across draws.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
     /// <summary>The empty text.</summary>
-    private readonly Label _empty = new() { Name = "BuildEmpty", Visible = false };
+    /// <remarks>
+    /// <para>Purpose: Stands in for the cards when the seat holds no hexes or the filter shows none.</para>
+    /// <para>When to use: Shown when the model gives a note.</para>
+    /// <para>Expected outcome: A muted line with the model's note.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Label _empty = new() { Name = "BuildEmpty", Visible = false, SizeFlagsVertical = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Top };
 
     /// <summary>The Edit selected together button.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opens the multi-hex popup for the selected cards.</para>
+    /// <para>When to use: Enabled with two or more selected cards and no playback.</para>
+    /// <para>Expected outcome: A press raises the tab's together event.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Button _together = new() { Text = "Edit selected together", Name = "EditTogether", FocusMode = FocusModeEnum.None };
 
     /// <summary>The note beside the button.</summary>
+    /// <remarks>
+    /// <para>Purpose: Teaches Shift-click and counts the selected cards.</para>
+    /// <para>When to use: Set on each draw from the state's footer note.</para>
+    /// <para>Expected outcome: A muted label at the footer's right.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Label _note = new() { Name = "BuildNote", SizeFlagsHorizontal = SizeFlags.ExpandFill, HorizontalAlignment = HorizontalAlignment.Right };
 
     /// <summary>Raised when a card or a pill is pressed.</summary>
@@ -81,7 +129,7 @@ internal sealed partial class BuildTab : VBoxContainer
         AddChild(intro);
         _summary.AddThemeConstantOverride("separation", 8);
         AddChild(_summary);
-        _filters.AddThemeConstantOverride("separation", 2);
+        _filters.AddThemeConstantOverride("separation", 6);
         AddChild(_filters);
         _cards.AddThemeConstantOverride("separation", 8);
         _scroll.AddChild(_cards);
@@ -102,7 +150,7 @@ internal sealed partial class BuildTab : VBoxContainer
     /// <remarks>
     /// <para>Purpose: Rebuilds the summary, the filters and the cards, and keeps the scroll place.</para>
     /// <para>When to use: After each view, press and change of the playback.</para>
-    /// <para>Expected outcome: The tab shows the filter's rows, or the empty text.</para>
+    /// <para>Expected outcome: The tab shows the filter's rows, or the muted line for a seat with no hexes or a filter that matches none.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="model">The model.</param>
@@ -117,8 +165,7 @@ internal sealed partial class BuildTab : VBoxContainer
         FillSummary(model.Summary);
         foreach (BuildTabFilter filter in Enum.GetValues<BuildTabFilter>())
         {
-            var button = new Button { Text = $"{filter} {model.Count(filter)}", ToggleMode = true, ButtonPressed = filter == state.Filter, FocusMode = FocusModeEnum.None, Flat = true };
-            button.AddThemeFontSizeOverride("font_size", 12);
+            Button button = FilterButtons.Make($"{filter} {model.Count(filter)}", filter == state.Filter);
             button.Pressed += () => FilterChosen?.Invoke(filter);
             _filters.AddChild(button);
         }
@@ -131,9 +178,10 @@ internal sealed partial class BuildTab : VBoxContainer
             _cards.AddChild(card);
         }
 
-        _empty.Text = BuildTabModel.EmptyText;
-        _empty.Visible = model.IsEmpty;
-        _scroll.Visible = !model.IsEmpty;
+        string? note = model.Note(state.Filter);
+        _empty.Text = note ?? string.Empty;
+        _empty.Visible = note is not null;
+        _scroll.Visible = note is null;
         _together.Disabled = !state.CanEditTogether || playing;
         _note.Text = state.FooterNote;
         Callable.From(() => _scroll.ScrollVertical = place).CallDeferred();

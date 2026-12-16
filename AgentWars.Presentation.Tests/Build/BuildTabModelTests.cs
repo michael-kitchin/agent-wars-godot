@@ -135,6 +135,9 @@ public sealed class BuildTabModelTests
         Assert.Equal(0, idle.Progress);
         Assert.Equal(1, model.Count(BuildTabFilter.Building));
         Assert.Equal(model.Rows.Length - 1, model.Count(BuildTabFilter.Idle));
+        Assert.Null(model.Note(BuildTabFilter.All));
+        Assert.Equal(0, model.Count(BuildTabFilter.Paused));
+        Assert.Equal("No hexes match.", model.Note(BuildTabFilter.Paused));
     }
 
     /// <summary>Stored points show as progress against the next item's cost.</summary>
@@ -244,6 +247,7 @@ public sealed class BuildTabModelTests
         BuildTabModel model = BuildTabModel.Create(Over(context, gone), view, new HashSet<HexCell>());
         Assert.True(model.IsEmpty);
         Assert.Equal("You hold no build hexes.", BuildTabModel.EmptyText);
+        Assert.Equal("You hold no build hexes.", model.Note(BuildTabFilter.Hire));
         Assert.Equal("0 build hexes", model.Subtitle);
     }
 }

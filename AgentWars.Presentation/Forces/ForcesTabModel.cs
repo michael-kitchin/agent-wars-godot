@@ -20,9 +20,21 @@ namespace AgentWars.Presentation.Forces;
 public sealed class ForcesTabModel
 {
     /// <summary>The groups' unit types, in order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fixes the order of the groups and of the default rows.</para>
+    /// <para>When to use: When rows are ordered and groups listed.</para>
+    /// <para>Expected outcome: Infantry, Armor, Naval, Air and Missile.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly UnitType[] Types = [UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Air, UnitType.Missile];
 
     /// <summary>The titles of the groups.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names each group's header.</para>
+    /// <para>When to use: When a group is listed.</para>
+    /// <para>Expected outcome: The type's name as the header shows it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly Dictionary<UnitType, string> Titles = new()
     {
         [UnitType.Infantry] = "Infantry",
@@ -33,9 +45,21 @@ public sealed class ForcesTabModel
     };
 
     /// <summary>Every row, in the default order: type, then unit ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rows that every filter, search, count and the idle ring read.</para>
+    /// <para>When to use: Set when the model is made.</para>
+    /// <para>Expected outcome: Every own unit, in type and then ID order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ImmutableArray<ForcesTabRow> _rows;
 
     /// <summary>The fielded count and cap of each type.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each group's "{fielded} of {cap}", with mercenaries left out.</para>
+    /// <para>When to use: Read when a group is listed.</para>
+    /// <para>Expected outcome: One pair for each unit type.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ImmutableDictionary<UnitType, (int Fielded, int Cap)> _counts;
 
     /// <summary>Makes the model.</summary>
@@ -89,6 +113,25 @@ public sealed class ForcesTabModel
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public const string EmptyText = "You have no units.";
+
+    /// <summary>What the tab says when the filter and the search leave no row.</summary>
+    /// <remarks>
+    /// <para>Purpose: A list emptied by a choice says so, rather than showing nothing.</para>
+    /// <para>When to use: Through <see cref="Note"/>.</para>
+    /// <para>Expected outcome: A fixed sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string NoMatchText = "No units match.";
+
+    /// <summary>Gives the muted line that stands in for an empty list.</summary>
+    /// <remarks>
+    /// <para>Purpose: One rule for both empty cases: a seat with no units, and a filter or search that matches none.</para>
+    /// <para>When to use: When the tab is drawn.</para>
+    /// <para>Expected outcome: <see cref="EmptyText"/> with no units, <see cref="NoMatchText"/> when no group is left, and null when there are rows to show.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The tab's choices.</param>
+    public string? Note(ForcesTabState state) => IsEmpty ? EmptyText : Groups(state).IsEmpty ? NoMatchText : null;
 
     /// <summary>The idle units in the default order.</summary>
     /// <remarks>

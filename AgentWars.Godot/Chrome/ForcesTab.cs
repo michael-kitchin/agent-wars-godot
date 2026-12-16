@@ -16,30 +16,84 @@ namespace AgentWars.Godot.Chrome;
 internal sealed partial class ForcesTab : VBoxContainer
 {
     /// <summary>The intro sentence.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the player what the tab is for and what a click on a row does.</para>
+    /// <para>When to use: As the first line of the tab, under the header.</para>
+    /// <para>Expected outcome: The fixed sentence of board 9.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Intro = "Your order of battle. Click a unit to select it and fly the camera to it.";
 
     /// <summary>The filter row, which wraps onto a second line.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds one button for each filter (<see cref="FilterButtons"/>), with its count, and wraps so the console keeps its width.</para>
+    /// <para>When to use: Filled again on each draw.</para>
+    /// <para>Expected outcome: A flowing row with the chosen filter outlined.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly HFlowContainer _filters = new() { Name = "ForcesFilters" };
 
     /// <summary>The search field.</summary>
+    /// <remarks>
+    /// <para>Purpose: Finds a unit by name or hex code.</para>
+    /// <para>When to use: Built once and never rebuilt, so it keeps focus while the player types.</para>
+    /// <para>Expected outcome: Each change of its text raises the search event.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly LineEdit _search = new() { Name = "ForcesSearch", PlaceholderText = "Find a unit or hex", SizeFlagsHorizontal = SizeFlags.ExpandFill, ClearButtonEnabled = true };
 
     /// <summary>The sort button.</summary>
+    /// <remarks>
+    /// <para>Purpose: Chooses how rows are ordered inside each group.</para>
+    /// <para>When to use: Set to the state's sort on each draw.</para>
+    /// <para>Expected outcome: A choice raises the sort event.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly OptionButton _sort = new() { Name = "ForcesSort", FocusMode = FocusModeEnum.None };
 
     /// <summary>The groups' column.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds one column for each group that has rows.</para>
+    /// <para>When to use: Filled again on each draw.</para>
+    /// <para>Expected outcome: The groups in type order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly VBoxContainer _groups = new() { Name = "ForcesGroups", SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
     /// <summary>The scroll that holds the groups.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a long list of units scroll without growing the console.</para>
+    /// <para>When to use: Hidden while the muted line stands in for an empty list.</para>
+    /// <para>Expected outcome: A vertical scroll whose place is kept across draws.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
     /// <summary>The empty text.</summary>
-    private readonly Label _empty = new() { Name = "ForcesEmpty", Visible = false };
+    /// <remarks>
+    /// <para>Purpose: Stands in for the groups when the seat has no units or the filter and search match none.</para>
+    /// <para>When to use: Shown when the model gives a note.</para>
+    /// <para>Expected outcome: A muted line with the model's note.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly Label _empty = new() { Name = "ForcesEmpty", Visible = false, SizeFlagsVertical = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Top };
 
     /// <summary>The Next idle unit button.</summary>
+    /// <remarks>
+    /// <para>Purpose: Selects the next idle unit, as the N key does.</para>
+    /// <para>When to use: Disabled when no unit is idle.</para>
+    /// <para>Expected outcome: A press raises the next idle event.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Button _next = new() { Text = "Next idle unit", Name = "NextIdle", FocusMode = FocusModeEnum.None };
 
     /// <summary>The note beside the button.</summary>
+    /// <remarks>
+    /// <para>Purpose: Counts the idle units and names the key.</para>
+    /// <para>When to use: Set on each draw from the model's idle note.</para>
+    /// <para>Expected outcome: A muted label at the footer's right.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Label _note = new() { Name = "ForcesNote", SizeFlagsHorizontal = SizeFlags.ExpandFill, HorizontalAlignment = HorizontalAlignment.Right };
 
     /// <summary>Raised when a unit's row is pressed.</summary>
@@ -111,7 +165,8 @@ internal sealed partial class ForcesTab : VBoxContainer
         intro.AddThemeFontSizeOverride("font_size", 12);
         intro.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         AddChild(intro);
-        _filters.AddThemeConstantOverride("h_separation", 2);
+        _filters.AddThemeConstantOverride("h_separation", 6);
+        _filters.AddThemeConstantOverride("v_separation", 6);
         AddChild(_filters);
         var tools = new HBoxContainer();
         tools.AddThemeConstantOverride("separation", 6);
@@ -144,7 +199,7 @@ internal sealed partial class ForcesTab : VBoxContainer
     /// <remarks>
     /// <para>Purpose: Rebuilds the filters and the groups and keeps the scroll place. The search field's text is set only when it differs, so typing is not disturbed.</para>
     /// <para>When to use: After each view, each change of the drafts and each change of the selection or of the tab's choices.</para>
-    /// <para>Expected outcome: The tab shows the groups, or the empty text.</para>
+    /// <para>Expected outcome: The tab shows the groups, or the muted line for a seat with no units or a filter and search that match none.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="model">The model.</param>
@@ -158,8 +213,7 @@ internal sealed partial class ForcesTab : VBoxContainer
         Clear(_groups);
         foreach (ForcesFilter filter in Enum.GetValues<ForcesFilter>())
         {
-            var button = new Button { Text = $"{filter} {model.Count(filter)}", ToggleMode = true, ButtonPressed = filter == state.Filter, FocusMode = FocusModeEnum.None, Flat = true };
-            button.AddThemeFontSizeOverride("font_size", 12);
+            Button button = FilterButtons.Make($"{filter} {model.Count(filter)}", filter == state.Filter);
             button.Pressed += () => FilterChosen?.Invoke(filter);
             _filters.AddChild(button);
         }
@@ -175,9 +229,10 @@ internal sealed partial class ForcesTab : VBoxContainer
             _groups.AddChild(GroupOf(group, state.Folded.Contains(group.Type), atlas, selection));
         }
 
-        _empty.Text = ForcesTabModel.EmptyText;
-        _empty.Visible = model.IsEmpty;
-        _scroll.Visible = !model.IsEmpty;
+        string? note = model.Note(state);
+        _empty.Text = note ?? string.Empty;
+        _empty.Visible = note is not null;
+        _scroll.Visible = note is null;
         _next.Disabled = model.Idle.IsEmpty;
         _note.Text = model.IdleNote;
         Callable.From(() => _scroll.ScrollVertical = place).CallDeferred();

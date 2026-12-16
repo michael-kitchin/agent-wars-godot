@@ -13,10 +13,11 @@ Enabled in the console while a seat plays a match, knocked out or not. It is dis
 ## Information Displayed
 
 - **Header.** The title "Forces" and the subtitle "{n} units" ("1 unit"), or "{n} + {m} mercenaries" ("1 mercenary") when the seat has hired units. {n} leaves mercenaries out, as the top bar's Forces readout does. A muted sentence follows: "Your order of battle. Click a unit to select it and fly the camera to it."
-- **Filters.** All, Idle, Moving, Embarked and Mercenary, each with its count, wrapping onto a second line. One is chosen at a time, and All at first.
+- **Filters.** All, Idle, Moving, Embarked and Mercenary, each in a small raised box with its count, wrapping onto a second line. One is chosen at a time, outlined with bright text, and All at first. Idle, Moving and Embarked keep the rows whose status has that kind (see Status below), and Mercenary the hired units.
 - **Search and sort.** A field "Find a unit or hex" keeps rows whose name or hex code holds the trimmed text, ignoring case. The sort button reads "Sort: Type", "Sort: Hex" or "Sort: Status" and orders the rows inside each group by unit ID, by hex code, or by status kind (Idle, Moving, Embarked, Holding, Acting).
 - **Groups.** Infantry, Armor, Naval, Air and Missile, each with a chevron and "{fielded} of {cap}" (mercenaries left out). Every group starts open, a click on its header folds it, and a group with no row after the filter and search is hidden. Every row shows, with no cut-off.
 - **Rows.** The origin flag, the unit's name (with a "¤ merc" tag under it for a mercenary), the hex code, and the status at the right. A row is highlighted while its unit is selected on the map.
+- **Empty list.** When the filter and the search leave no row, the muted line "No units match." stands in for the groups, and the search field and the footer stay where they are.
 - **Footer.** "Next idle unit" and the note "{n} idle · key N". The button is disabled when no unit is idle.
 
 ### Status
@@ -35,7 +36,7 @@ The first rule that matches wins.
 | Hold fire order holding on its own hex | Holding | "Hold fire" |
 | Any other order holding on its own hex | Idle | "Idle" |
 | Defend order holding on another hex | Holding | "Defend → {code}" |
-| March or Defend not holding | Moving | "Moving → {code}", or "Moving" |
+| Any other March or Defend order | Moving | "Moving → {code}", or "Moving" |
 | Pursue | Acting | "Pursuing" |
 | Patrol | Acting | "Patrolling" |
 | Hold fire not holding on its own hex | Holding | "Hold fire" |
@@ -52,7 +53,7 @@ A unit is idle when it is not embarked, has no order drafted this turn, and has 
 
 ## States
 
-Empty, filtered list, group folded, row selected, and no idle unit (the button disabled).
+Empty, filtered list, empty filter ("No units match."), group folded, row selected, and no idle unit (the button disabled).
 
 ## Invariants
 

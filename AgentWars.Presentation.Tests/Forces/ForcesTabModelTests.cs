@@ -128,6 +128,10 @@ public sealed class ForcesTabModelTests
         Assert.All(byName, row => Assert.Equal(UnitType.Armor, row.Unit.Type));
         Assert.Equal(view.Own.Units.Length, model.Groups(ForcesTabState.Start.Searching("  ")).Sum(group => group.Rows.Length));
         Assert.Empty(model.Groups(ForcesTabState.Start.Searching("zzzz")));
+        Assert.Equal("No units match.", model.Note(ForcesTabState.Start.Searching("zzzz")));
+        Assert.Equal("No units match.", model.Note(ForcesTabState.Start.Choose(ForcesFilter.Mercenary)));
+        Assert.Null(model.Note(ForcesTabState.Start));
+        Assert.Null(model.Note(ForcesTabState.Start.Toggle(sample.Unit.Type)));
     }
 
     /// <summary>Sorting by hex orders each group's rows by code.</summary>
