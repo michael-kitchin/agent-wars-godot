@@ -118,6 +118,29 @@ public sealed class BattleCommanderTests
         Assert.True(plan.Orders.IsEmpty);
         Assert.Null(plan.Planning);
         Assert.Empty(calls.Requests);
+        Assert.Equal(BattleModelPlan.NoUnitsInBattle, plan.AbsenceReason);
+        Assert.False(plan.OnlyMissilesRemain);
+    }
+
+    /// <summary>Checks that a seat with only missiles is not asked.</summary>
+    /// <remarks>
+    /// <para>Purpose: A missile cannot act in a battle, so the reference does not call the model for a seat that has nothing else.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The absence reason, the missiles flag and no request.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ASeatWithOnlyMissilesIsNotAsked()
+    {
+        Recorded recorded = Read();
+        ScriptedModelCalls calls = Serve(recorded);
+        Battle battle = recorded.State.Battle!;
+        MatchState missiles = recorded.State with { Battle = battle with { SubUnits = [.. battle.SubUnits.Select(unit => unit.Owner == Owner.Of(recorded.Seat) ? unit with { Type = AgentWars.Core.Units.UnitType.Missile } : unit)] } };
+        var commander = new ModelCommander(calls, Model, new ConsultSettings(["planning"], false));
+        BattleModelPlan plan = await commander.PlanBeatAsync(recorded.Map, missiles, recorded.Seat, recorded.Input, TestContext.Current.CancellationToken);
+        Assert.True(plan.OnlyMissilesRemain);
+        Assert.Equal(BattleModelPlan.NoUnitsInBattle, plan.AbsenceReason);
+        Assert.Empty(calls.Requests);
     }
 
     /// <summary>Checks that a commander with messages off does not talk.</summary>

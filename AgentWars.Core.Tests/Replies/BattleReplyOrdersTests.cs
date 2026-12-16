@@ -214,6 +214,25 @@ public sealed class BattleReplyOrdersTests
         Assert.Empty(outcome.BattleOrders.Ferries);
     }
 
+    /// <summary>A march for a unit of the other commander is dropped.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the reference case that keeps the consulted seat's march and drops the other seat's.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: No move for the other commander's unit, and a drop reason that names it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AMarchForAUnitOfTheOtherCommanderIsDropped()
+    {
+        (_, ConsultWorkspace workspace, ReplyContext context, SubUnit shooter, SubUnit enemy) = Open();
+        string json = "{\"strategy\":\"s\",\"orders\":[{\"action\":\"explicit_move\",\"unitId\":\"" + enemy.Id + "\",\"destination\":\"" + Code(workspace, shooter.Cell) + "\"}]}";
+
+        ReplyOutcome outcome = Run(workspace, context, json);
+
+        Assert.DoesNotContain(outcome.BattleOrders!.Moves, move => move.Unit == enemy.Id);
+        Assert.True(outcome.DropReasons.Any(reason => reason.StartsWith("Tactical march ", StringComparison.Ordinal) && reason.EndsWith(": non_opponent", StringComparison.Ordinal)), string.Join(" | ", outcome.DropReasons));
+    }
+
     /// <summary>A reply marks the beat's strategy and broadcast and the consultation turn, and asking to leave sets the exit flag.</summary>
     /// <remarks>
     /// <para>Purpose: Covers the marks of a battle consultation, which the reference files under the battle and its beat.</para>

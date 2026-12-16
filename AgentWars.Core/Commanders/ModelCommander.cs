@@ -157,7 +157,9 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
         GameLog.Debug("Planning beat {0} of battle {1} for {2}", battle.Beat, battle.Id, seat);
         if (!battle.SubUnits.Any(unit => unit.Owner == Owner.Of(seat) && unit.Type != UnitType.Missile))
         {
-            return new BattleModelPlan(BeatOrders.None, null);
+            bool onlyMissiles = battle.SubUnits.Any(unit => unit.Owner == Owner.Of(seat));
+            watcher?.LineWritten(onlyMissiles ? BattleModelPlan.OnlyMissilesText : BattleModelPlan.NoUnitsText, false);
+            return new BattleModelPlan(BeatOrders.None, null) { AbsenceReason = BattleModelPlan.NoUnitsInBattle, OnlyMissilesRemain = onlyMissiles };
         }
 
         var workspace = new ConsultWorkspace(map, state, seat);
