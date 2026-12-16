@@ -1,6 +1,8 @@
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Storage;
+using AgentWars.Host.Sessions.Battles;
 
 namespace AgentWars.Host.Sessions;
 
@@ -133,6 +135,11 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             return true;
         }
 
+        if (PlayBattle())
+        {
+            return true;
+        }
+
         if (_consultationsWait && !parts.Match.Battles.Busy)
         {
             _consultationsWait = false;
@@ -143,6 +150,54 @@ internal sealed class TurnCycle(TurnCycleParts parts)
 
         return false;
     }
+
+    /// <summary>Plays the parts of a battle that need no player.</summary>
+    /// <remarks>
+    /// <para>Purpose: With no observer attached and none awaited, as in the console, the offer of an all-AI turn is fought and each beat between scripted seats is played at once. A model-led seat, a human and an observer decide for themselves, through their own calls.</para>
+    /// <para>When to use: By <see cref="Resume"/>, after every event.</para>
+    /// <para>Expected outcome: True when it answered an offer or played a beat, so that the loop checks again. The match file holds the state after each.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private bool PlayBattle()
+    {
+        BattleRunner battles = parts.Match.Battles;
+        if (parts.Observers.Count > 0 || parts.WaitsForObserver)
+        {
+            return false;
+        }
+
+        if (battles.AwaitsAiOnlyChoice)
+        {
+            battles.AnswerAiOnly(true);
+            parts.Store.Store(parts.Match.State);
+            return true;
+        }
+
+        if (parts.Match.State.Battle is null || battles.Parties.Any(seat => parts.Match.IsLed(seat) || !IsAi(seat)))
+        {
+            return false;
+        }
+
+        foreach (SeatId seat in battles.Parties)
+        {
+            battles.CommitBeat(seat, BeatOrders.None);
+        }
+
+        BeatStep step = battles.ResolveBeat();
+        GameLog.Debug("Played a beat of a battle between scripted seats, ended {0}", step.Ended);
+        parts.Store.Store(parts.Match.State);
+        return true;
+    }
+
+    /// <summary>Tells whether a seat is an AI seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle waits for a human to commit, and an AI seat commits by itself.</para>
+    /// <para>When to use: When a beat is planned.</para>
+    /// <para>Expected outcome: True for a seat of the AI kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    private bool IsAi(SeatId seat) => parts.Seats.Seats.Any(candidate => candidate.Id == seat && candidate.Kind == SeatKind.Ai);
 
     /// <summary>Tells whether the turn is held for its battle offers.</summary>
     private bool _held;
@@ -166,6 +221,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         if (!parts.Match.IsEnded && parts.Match.State.TurnNumber > parts.TurnLimit)
         {
             parts.Match.EndByHost();
+            parts.Match.Battles.Abandon();
         }
 
         parts.Store.Store(parts.Match.State);

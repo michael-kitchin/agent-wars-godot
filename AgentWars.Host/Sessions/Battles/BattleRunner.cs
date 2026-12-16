@@ -333,6 +333,22 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
     /// <param name="battle">The battle.</param>
     private static BattleEndMode ModeOf(Battle battle) => battle.Parties.Shape == BattleShape.TwoParty ? BattleEndMode.TwoParty : BattleEndMode.Human;
 
+    /// <summary>Drops the queued battles and the active one.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match that ends at the host's turn limit leaves no battle running.</para>
+    /// <para>When to use: When the match is ended while battles are queued or active.</para>
+    /// <para>Expected outcome: No battle is queued or active, and the sides are restored as a plain end does.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Abandon()
+    {
+        _queue.Clear();
+        if (match.State.Battle is not null)
+        {
+            End(BattleEndMode.Plain);
+        }
+    }
+
     /// <summary>Starts the next queued battle, if none is active.</summary>
     /// <remarks>
     /// <para>Purpose: Battles are fought one after another, in the next turn's planning.</para>

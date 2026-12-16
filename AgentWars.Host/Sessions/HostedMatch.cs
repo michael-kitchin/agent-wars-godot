@@ -257,6 +257,16 @@ internal sealed class HostedMatch
     /// <param name="seats">The led seats.</param>
     public void SetLedSeats(IEnumerable<SeatId> seats) => _ledSeats = [.. seats];
 
+    /// <summary>Tells whether a model leads a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle waits for the plan of a led seat, and a scripted seat plans at once.</para>
+    /// <para>When to use: When a beat is planned.</para>
+    /// <para>Expected outcome: True for a seat in the set given to <see cref="SetLedSeats"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    internal bool IsLed(SeatId seat) => _ledSeats.Contains(seat);
+
     /// <summary>Changes who leads one seat, and drops its plan of this turn.</summary>
     /// <remarks>
     /// <para>Purpose: A seat's lead and its plan change together, because the turn gathers a led seat's orders from its model plan and a built-in seat's from its commitment.</para>
@@ -319,27 +329,6 @@ internal sealed class HostedMatch
         return ConsultOpening.Begin(_map, State, seat, decision, led.Commander.Settings);
     }
 
-    /// <summary>Writes a draft for a human seat.</summary>
-    /// <remarks>
-    /// <para>Purpose: Runs the message rules and keeps the draft. Human messages do not depend on the option for AI messages.</para>
-    /// <para>When to use: On a stage request that passed the session's checks.</para>
-    /// <para>Expected outcome: Null when the draft was kept, or the refusal's text.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="seat">The seat that writes.</param>
-    /// <param name="to">The recipient, or null for Public.</param>
-    /// <param name="text">The text as typed.</param>
-    internal string? StageMessage(SeatId seat, SeatId? to, string? text)
-    {
-        DraftResult result = HumanDrafts.Stage(State, true, seat, to, text);
-        if (result.Refusal is null)
-        {
-            State = result.State;
-        }
-
-        return result.Refusal;
-    }
-
     /// <summary>Changes the match's options.</summary>
     /// <remarks>
     /// <para>Purpose: Applies a change that the host seat made to the live match: the options for messages and agreements, or the rules. Results that are stored later follow the options in force then.</para>
@@ -349,17 +338,6 @@ internal sealed class HostedMatch
     /// </remarks>
     /// <param name="change">The change.</param>
     internal void ChangeOptions(Func<MatchState, MatchState> change) => State = (change ?? throw new ArgumentNullException(nameof(change)))(State);
-
-    /// <summary>Takes back a human seat's draft.</summary>
-    /// <remarks>
-    /// <para>Purpose: Deletes the draft from the seat to the recipient, if there is one.</para>
-    /// <para>When to use: On a cancel request that passed the session's checks.</para>
-    /// <para>Expected outcome: The draft is gone. Nothing changes when there was none.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="seat">The seat that wrote it.</param>
-    /// <param name="to">The recipient, or null for Public.</param>
-    internal void CancelMessage(SeatId seat, SeatId? to) => State = HumanDrafts.Cancel(State, seat, to);
 
     /// <summary>Stores the results of a round of talks.</summary>
     /// <remarks>
