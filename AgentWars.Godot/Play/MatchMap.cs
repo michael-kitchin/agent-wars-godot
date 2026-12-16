@@ -207,6 +207,26 @@ internal sealed partial class MatchMap : Node3D
         _details.Update(_detail.Level, _rig.Pose, _rig.Aspect);
     }
 
+    /// <summary>Makes the coins' nodes and materials before the first view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first view's nodes and materials cost about 200 ms, which the loading screen can hide.</para>
+    /// <para>When to use: Once, before the loading screen hides, after the map is built.</para>
+    /// <para>Expected outcome: The unit and wreck layers hold hidden nodes and cached materials for every seat color.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="sides">The number of sides in the match.</param>
+    public void WarmUp(int sides)
+    {
+        List<RgbColor> colors = [SeatPalettes.Of(AgentWars.Core.State.Owner.Neutral).Map];
+        for (int seat = 1; seat <= sides; seat++)
+        {
+            colors.Add(SeatPalettes.Of(AgentWars.Core.State.Owner.Of(new AgentWars.Core.Seats.SeatId(seat))).Map);
+        }
+
+        _units.WarmUp(colors, WarmPool.Stacks(null));
+        _wrecks.WarmUp();
+    }
+
     /// <summary>Draws a board.</summary>
     /// <remarks>
     /// <para>Purpose: Updates the cell colors and flags, the coins and the marks, and frames the first view.</para>

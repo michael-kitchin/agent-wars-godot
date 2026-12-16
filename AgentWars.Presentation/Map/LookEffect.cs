@@ -50,4 +50,7 @@ public enum LookEffect
 
     /// <summary>The slow flow of march and ferry lines.</summary>
     RouteFlow,
+
+    /// <summary>The warm-up of the coins behind the loading screen.</summary>
+    Warmup,
 }

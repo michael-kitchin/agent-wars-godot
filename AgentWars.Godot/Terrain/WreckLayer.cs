@@ -102,6 +102,37 @@ internal sealed class WreckLayer
         (_before, _now) = (_now, _before);
     }
 
+    /// <summary>Makes the pools of coins and bursts before the first playback.</summary>
+    /// <remarks>
+    /// <para>Purpose: A playback's first wreck must not make nodes and a material in its frame.</para>
+    /// <para>When to use: Once, while the loading screen covers the map.</para>
+    /// <para>Expected outcome: Four hidden coins under the first column and the full pool of idle bursts. Nothing is made when the effect or the warm-up is off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void WarmUp()
+    {
+        if (!_enabled || !LookSwitches.IsOn(LookEffect.Warmup))
+        {
+            return;
+        }
+
+        Node3D column = _terrain.ColumnAt(0);
+        while (_coins.Count < 4)
+        {
+            CoinStack coin = new(_kit, stem: false);
+            coin.Root.Visible = false;
+            column.AddChild(coin.Root);
+            _coins.Add(coin);
+        }
+
+        while (_bursts.Count < BurstPool)
+        {
+            CpuParticles3D burst = MakeBurst();
+            column.AddChild(burst);
+            _bursts.Add(burst);
+        }
+    }
+
     /// <summary>Hides every wreck and forgets what was shown.</summary>
     /// <remarks>
     /// <para>Purpose: A playback that ends or a changed viewer must not leave a coin or a spark behind.</para>
@@ -161,7 +192,7 @@ internal sealed class WreckLayer
         WorldPoint at = frame.WorldAt(HexGrid.Center(wreck.Cell));
         float mix = Quantize((float)WreckMotion.FlashMix(wreck.Progress));
         float alpha = Quantize((float)WreckMotion.Alpha(wreck.Progress));
-        CoinLook look = UnitLayer.LookOfOwner(board, wreck.Unit.Owner, UnitCoinKit.NameOf(wreck.Unit.Type), alpha, 1, 1, false);
+        CoinLook look = CoinLooks.OfOwner(board, wreck.Unit.Owner, UnitCoinKit.NameOf(wreck.Unit.Type), alpha, 1, 1, false);
         coin.Set(_kit, look with { Body = Whiten(look.Body, mix) }, false);
         coin.Face(CoinStack.FacingFor(yawDegrees));
         coin.SetSize((float)WreckMotion.Scale(wreck.Progress));
