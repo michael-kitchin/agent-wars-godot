@@ -132,7 +132,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 |---|---|---|
 | Top bar ([top-bar.md](ux/top-bar.md)) | Fixed top panel; three forms kept (match, battle header, new-game) | Every seat gets a chip with a status. Planning, Ready and Knocked out look as in the reference. Away on standing orders, Stand-in playing and Vacant are new, and are written out. This seat's chip is first and marked "You". A turn-timer pill appears when the match has one |
 | Game menu ([game-menu.md](ux/game-menu.md)) | The reference's menu, opened from the menu button. Board 13 decides only what is new: Leave match, End match for everyone, and the player's own settings. Settings has two tabs, Match and This computer (see Settings below) | Save is host-only. New match and End match for everyone are host-only. Leave match keeps the seat for a rejoin. Offer tactical battles becomes a per-seat preference within the host's battle option |
-| Console ([console.md](ux/console.md)) | Docked right panel with the 56 px rail | New **Players** tab (below). Build and Forces are designed (below), not placeholders |
+| Console ([console.md](ux/console.md)) | Docked right panel with the 56 px rail | New **Players** tab (below). Build and Forces are built to the design below, not placeholders |
 | Console command bar ([console-command-bar.md](ux/console-command-bar.md)) | Ready in the console footer | Ready shows "{ready} of {humans} ready" and becomes Un-ready after it's pressed, until the turn resolves. While the turn resolves and plays back it reads "Ready" and is disabled, as in the reference |
 | Orders tab ([orders-tab.md](ux/orders-tab.md)) | Console tab | None (always this seat's orders) |
 | Build tab ([build-tab.md](ux/build-tab.md)) | Console tab (board 8) | Only this seat's hexes; the host checks every edit |
@@ -350,7 +350,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 - **City, airport and seaport marks.** Added December 13, 2026: they match the reference's symbols and behavior.
 - **Territory.** Added December 13, 2026: the reference's thick borders, with a dashed inner line for home hexes, and no tint.
 - **Reserve size.** The plan's stabilization reserve is a true 20% of the phase total.
-- **Build and Forces tabs.** Designed now (boards 8 and 9), built in G4 after reference parity.
+- **Build and Forces tabs.** Designed now (boards 8 and 9), built on December 16, 2026 ([ux/build-tab.md](ux/build-tab.md), [ux/forces-tab.md](ux/forces-tab.md)).
 - **Camera rotation.** Allowed, with Q and E.
 - **Camera tilt.** Added December 14, 2026: fixed at 55 degrees, with no setting.
 - **What is not built yet.** Added December 14, 2026: the title screen hides Continue, Load game, Host and Join, and in a match Save, Load, Playback, Help and the tactical battle options show disabled, with the tip that they are not available in this version.
