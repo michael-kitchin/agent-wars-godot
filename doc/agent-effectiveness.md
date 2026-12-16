@@ -222,6 +222,12 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Messages between humans, and what each client receives | Not recorded | Not recorded | Not recorded | Not recorded | |
 | Knocked-out players, the host seat's options and the console options | Not recorded | Not recorded | Not recorded | Not recorded | |
 
+## G3.7 Tactical Battle Rules
+
+| Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
+|---|---|---|---|---|---|
+| Battles exported from the reference, and the shared reader of their files | 0 | 0 | 0 | 0 | |
+
 ## G4.1 Playable Map
 
 | Task | Build-Fix Loops | Runtime-Error Loops | Audit-Fix Cycles | Correction Prompts | Hours (User) |
