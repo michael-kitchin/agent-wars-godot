@@ -48,6 +48,15 @@ internal sealed class UnitCoinKit
     /// <summary>The raised rim.</summary>
     public TorusMesh Rim { get; } = new() { InnerRadius = Radius * 0.86f, OuterRadius = Radius, Rings = 32, RingSegments = 6 };
 
+    /// <summary>The rounded rim of a coin: a lathe with a half-round profile and smooth normals.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lit by the map's sun, so it shows a bright and a darker side. It is built at half the coin's thickness and sits at the body's position, as the edge does, so it turns with the body and lies on the face.</para>
+    /// <para>When to use: One instance for each coin of a stack, unless <see cref="LookEffect.Rims"/> is off.</para>
+    /// <para>Expected outcome: A mesh in the coin's own space.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ArrayMesh BeveledRim { get; } = BuildBeveledRim();
+
     /// <summary>The ring that lies on the ground under a selected stack.</summary>
     /// <remarks>
     /// <para>Purpose: One shared mesh for every gold selection ring, wider than the coin so it shows around it.</para>
@@ -80,6 +89,9 @@ internal sealed class UnitCoinKit
 
     /// <summary>The rim materials by color and see-through flag.</summary>
     private readonly Dictionary<(Color, float), StandardMaterial3D> _rims = [];
+
+    /// <summary>The lit rim materials by color and see-through flag.</summary>
+    private readonly Dictionary<(Color, float), StandardMaterial3D> _litRims = [];
 
     /// <summary>The symbol materials by type, glyph color and see-through flag.</summary>
     private readonly Dictionary<(string, Color, float), StandardMaterial3D> _symbols = [];
@@ -122,6 +134,26 @@ internal sealed class UnitCoinKit
     /// <param name="alpha">How solid the coin is: 1 for a solid coin, 0.5 or 0.3 for a last-seen marker. The rim and the symbol are drawn more solid than the body, so that they read over dark sea and pale ice.</param>
     public StandardMaterial3D RimOf(RgbColor color, float alpha) =>
         Cached(_rims, (TokenLayer.ToColor(color), alpha), key => Make(key.Item1, key.Item2 < 1f ? Math.Min(1f, key.Item2 + 0.4f) : 1f));
+
+    /// <summary>Gives the lit material of a rounded rim.</summary>
+    /// <remarks>
+    /// <para>Purpose: Unlike the coin's face, the rim takes the sun, so it reads as rounded. It keeps the rim's opacity rule and its draw order, so the names still lie under it.</para>
+    /// <para>When to use: When a coin gets its color.</para>
+    /// <para>Expected outcome: The same material for the same color and opacity.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="color">The rim color.</param>
+    /// <param name="alpha">How solid the coin is.</param>
+    public StandardMaterial3D RimLitOf(RgbColor color, float alpha) =>
+        Cached(_litRims, (TokenLayer.ToColor(color), alpha), key =>
+        {
+            StandardMaterial3D material = Make(key.Item1, key.Item2 < 1f ? Math.Min(1f, key.Item2 + 0.4f) : 1f);
+            material.ShadingMode = BaseMaterial3D.ShadingModeEnum.PerPixel;
+            material.Roughness = 0.45f;
+            material.Metallic = 0f;
+            material.DisableReceiveShadows = true;
+            return material;
+        });
 
     /// <summary>Gives the material of a type's symbol.</summary>
     /// <remarks>
@@ -212,6 +244,27 @@ internal sealed class UnitCoinKit
         arrays[(int)Mesh.ArrayType.Vertex] = positions.Select(point => new Vector3((float)point.X, (float)point.Y, (float)point.Z)).ToArray();
         arrays[(int)Mesh.ArrayType.Color] = shades.Select(shade => new Color((float)shade, (float)shade, (float)shade)).ToArray();
         arrays[(int)Mesh.ArrayType.Index] = CoinEdge.Indices().ToArray();
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
+
+    /// <summary>Builds the mesh of a coin's rounded rim.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns the lathe from <see cref="CoinRim"/> into an engine mesh with its normals.</para>
+    /// <para>When to use: Once, by the kit.</para>
+    /// <para>Expected outcome: A mesh with one surface.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static ArrayMesh BuildBeveledRim()
+    {
+        var positions = CoinRim.Positions(TokenPlacement.Radius, TokenPlacement.Thickness / 2.0);
+        var normals = CoinRim.Normals(TokenPlacement.Radius);
+        var arrays = new global::Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = positions.Select(point => new Vector3((float)point.X, (float)point.Y, (float)point.Z)).ToArray();
+        arrays[(int)Mesh.ArrayType.Normal] = normals.Select(normal => new Vector3((float)normal.X, (float)normal.Y, (float)normal.Z)).ToArray();
+        arrays[(int)Mesh.ArrayType.Index] = CoinRim.Indices().ToArray();
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;

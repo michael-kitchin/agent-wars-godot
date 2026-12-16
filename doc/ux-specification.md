@@ -196,7 +196,7 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 | Coast | None |
 | Mountain | None: the relief shows it |
 
-**Tokens and stacks.** Each unit is a coin in its seat's color, with a rim and its type symbol. Coins face the camera, so each reads as a round disk at every camera angle. They hover just above the relief and the hints, with a shadow on the ground below, which keeps them visible and gives a sense of height. The face is flat and clean: no texture, shine or engraving competes with the symbol.
+**Tokens and stacks.** Each unit is a coin in its seat's color, with a rim and its type symbol. Coins face the camera, so each reads as a round disk at every camera angle. They hover just above the relief and the hints, with a shadow on the ground below, which keeps them visible and gives a sense of height. The coin's rim is rounded and lit and its count badge stays 13 to 20 px on the screen. The face is flat and clean: no texture, shine or engraving competes with the symbol.
 
 Two or more units in a hex show as two overlapping coins with the top unit's symbol and a count. A gold ring marks a selected stack on the ground below it. The details are in [ux/map-surface.md](ux/map-surface.md), Units.
 

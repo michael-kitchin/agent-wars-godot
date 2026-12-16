@@ -34,6 +34,9 @@ internal sealed class UnitLayer : IGroundLayer
     /// <summary>The shared meshes and materials.</summary>
     private readonly UnitCoinKit _kit = new();
 
+    /// <summary>The size of the count badge's font, which follows the camera.</summary>
+    private readonly BadgeSizer _badge = new();
+
     /// <summary>Every node made so far.</summary>
     private readonly List<CoinStack> _pool = [];
 
@@ -100,6 +103,28 @@ internal sealed class UnitLayer : IGroundLayer
         {
             _pool[index].Face(Facing());
             _pool[index].PlaceStem(TokenStem.Of(_terrain.Ground!, _pool[index].X, _pool[index].Z, _yaw));
+        }
+    }
+
+    /// <summary>Keeps the count badges between 13 and 20 screen pixels.</summary>
+    /// <remarks>
+    /// <para>Purpose: The coin grows with the zoom and its badge does not, as in the reference.</para>
+    /// <para>When to use: Each frame. The pool is walked only when the badge's step changes.</para>
+    /// <para>Expected outcome: Every stack's labels have the current size.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="distance">The camera's distance from its target.</param>
+    /// <param name="viewportHeight">The viewport's height in pixels.</param>
+    public void SetBadgeSize(double distance, double viewportHeight)
+    {
+        if (!_badge.Update(distance, viewportHeight))
+        {
+            return;
+        }
+
+        foreach (CoinStack stack in _pool)
+        {
+            stack.SetLabelPixelSize(_badge.PixelSize);
         }
     }
 
@@ -430,7 +455,9 @@ internal sealed class UnitLayer : IGroundLayer
     {
         if (next == _pool.Count)
         {
-            _pool.Add(new CoinStack(_kit));
+            var made = new CoinStack(_kit);
+            made.SetLabelPixelSize(_badge.PixelSize);
+            _pool.Add(made);
         }
 
         CoinStack stack = _pool[next++];

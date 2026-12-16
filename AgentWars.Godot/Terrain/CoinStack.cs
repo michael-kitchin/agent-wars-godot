@@ -68,11 +68,17 @@ internal sealed class CoinStack
     /// <summary>The symbol on the face of the top coin.</summary>
     private MeshInstance3D Symbol { get; }
 
-    /// <summary>The count _badge.</summary>
-    private readonly Label3D _badge = MapLabel(0.0226f);
+    /// <summary>The count badge.</summary>
+    private readonly Label3D _badge = MapLabel();
 
     /// <summary>The sign of a hired unit.</summary>
-    private readonly Label3D _money = MapLabel(0.0243f);
+    private readonly Label3D _money = MapLabel();
+
+    /// <summary>How much larger than the badge the credits sign is drawn.</summary>
+    private const float MoneyShare = 0.0243f / 0.0226f;
+
+    /// <summary>Whether the coins use the rounded, lit rim. Decided once, when the stack is made.</summary>
+    private readonly bool _litRims = LookSwitches.IsOn(LookEffect.Rims);
 
     /// <summary>The Euler angles that turn the coins to the camera.</summary>
     private Vector3 _rotation;
@@ -99,13 +105,15 @@ internal sealed class CoinStack
         for (int index = 0; index < MaxCoins; index++)
         {
             var body = new MeshInstance3D { Mesh = kit.Body, Position = new Vector3(index * PileDx, (index * PileStep) + (Thickness / 2f), index * PileDz) };
-            var rim = new MeshInstance3D
-            {
-                Mesh = kit.Rim,
-                Scale = new Vector3(1f, 0.45f, 1f),
-                Position = new Vector3(index * PileDx, (index * PileStep) + Thickness, index * PileDz),
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            };
+            var rim = _litRims
+                ? new MeshInstance3D { Mesh = kit.BeveledRim, Position = body.Position, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }
+                : new MeshInstance3D
+                {
+                    Mesh = kit.Rim,
+                    Scale = new Vector3(1f, 0.45f, 1f),
+                    Position = new Vector3(index * PileDx, (index * PileStep) + Thickness, index * PileDz),
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                };
             var edge = new MeshInstance3D { Mesh = kit.Edge, Position = body.Position, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             Root.AddChild(body);
             Root.AddChild(rim);
@@ -204,7 +212,7 @@ internal sealed class CoinStack
         for (int index = 0; index < _coins.Count; index++)
         {
             _coins[index].Body.Position = Screen(index * PileDx, (index * PileStep) + (Thickness / 2f), index * PileDz);
-            _coins[index].Rim.Position = Screen(index * PileDx, (index * PileStep) + Thickness, index * PileDz);
+            _coins[index].Rim.Position = _litRims ? _coins[index].Body.Position : Screen(index * PileDx, (index * PileStep) + Thickness, index * PileDz);
             _edges[index].Position = _coins[index].Body.Position;
         }
 
@@ -212,25 +220,46 @@ internal sealed class CoinStack
         _badge.Position = Screen((float)TokenPlacement.Radius * 0.9f, _top + 2.2f, 0f);
     }
 
+    /// <summary>Sets the world size of one font pixel of the badge and the credits sign.</summary>
+    /// <remarks>
+    /// <para>Purpose: The labels have a fixed screen size, which <see cref="BadgeSizer"/> keeps between 13 and 20 pixels. The stack's own scale divides out, because a fixed-size label still takes its parent's scale.</para>
+    /// <para>When to use: When the badge's step changes, and when a stack is made.</para>
+    /// <para>Expected outcome: Both labels have the size. Nothing is written when they already have it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pixelSize">The size from <see cref="BadgeSizer.PixelSize"/>.</param>
+    public void SetLabelPixelSize(float pixelSize)
+    {
+        float size = pixelSize / CoinScale;
+        if (size == _badge.PixelSize)
+        {
+            return;
+        }
+
+        _badge.PixelSize = size;
+        _money.PixelSize = size * MoneyShare;
+    }
+
     /// <summary>Makes a label that stands on the map.</summary>
     /// <remarks>
-    /// <para>Purpose: The badge and the credits sign are black with a white outline, in the reference's <c>bold 13px</c>, and nothing on the map hides them.</para>
+    /// <para>Purpose: The badge and the credits sign are black with a white outline, in the reference's <c>bold 13px</c> at a fixed screen size, and nothing on the map hides them.</para>
     /// <para>When to use: When a stack is made.</para>
     /// <para>Expected outcome: A label that faces the camera.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="pixelSize">The world size of one font pixel.</param>
-    private static Label3D MapLabel(float pixelSize) => new()
+    private static Label3D MapLabel() => new()
     {
         Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-        FontSize = 96,
-        PixelSize = pixelSize,
+        FixedSize = true,
+        TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear,
+        FontSize = BadgeSizer.FontSize,
+        PixelSize = 0.001f,
         NoDepthTest = true,
         RenderPriority = MapDrawOrder.CoinBadges,
         OutlineRenderPriority = MapDrawOrder.CoinBadgeHalos,
         Modulate = Colors.Black,
         OutlineModulate = Colors.White,
-        OutlineSize = 18,
+        OutlineSize = 6,
         Font = ChromeTheme.Bold,
     };
 
@@ -321,7 +350,7 @@ internal sealed class CoinStack
             (MeshInstance3D coinBody, MeshInstance3D coinRim) = _coins[index];
             coinBody.Visible = coinRim.Visible = _edges[index].Visible = index < coins;
             coinBody.MaterialOverride = kit.BodyOf(body, alpha);
-            coinRim.MaterialOverride = kit.RimOf(rim, alpha);
+            coinRim.MaterialOverride = _litRims ? kit.RimLitOf(rim, alpha) : kit.RimOf(rim, alpha);
             _edges[index].MaterialOverride = kit.EdgeOf(body, alpha);
         }
 

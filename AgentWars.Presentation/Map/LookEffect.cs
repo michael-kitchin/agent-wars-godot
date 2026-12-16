@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>One of the map's visual effects that can be switched off for measuring.</summary>
 /// <remarks>
-/// <para>Purpose: Each effect of the terrain, lighting and camera work costs frame time, and a run of two builds differs by more than one effect costs. Naming the effects lets <c>effects-off=</c> leave one out of the same build.</para>
+/// <para>Purpose: Each effect of the map's look (terrain, lighting, camera and units) costs frame time, and a run of two builds differs by more than one effect costs. Naming the effects lets <c>effects-off=</c> leave one out of the same build.</para>
 /// <para>When to use: Parsed from the launch option, and asked through the client's switches wherever an effect is made.</para>
 /// <para>Expected outcome: The lower-case name of each member is the name in the option.</para>
 /// <para>Exceptions: None.</para>
@@ -35,4 +35,7 @@ public enum LookEffect
 
     /// <summary>The haze toward the far edge of the view.</summary>
     Haze,
+
+    /// <summary>The coins' rounded, lit rim.</summary>
+    Rims,
 }
