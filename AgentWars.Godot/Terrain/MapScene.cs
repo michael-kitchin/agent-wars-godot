@@ -51,6 +51,9 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     private readonly List<IGroundLayer> _layers = [];
 
+    /// <summary>The proof's coins and route, or null in a match.</summary>
+    private ProofLayer? _proofLayer;
+
     /// <summary>The trees, which an unexplored hex does not have.</summary>
     private readonly HintLayer _hints = new();
 
@@ -116,6 +119,7 @@ internal sealed partial class MapScene : Node3D
         if (content.Proof is ProofContent proof)
         {
             var layer = new ProofLayer(_terrain, proof) { Name = "Proof" };
+            _proofLayer = layer;
             AddChild(layer);
             _layers.Add(layer);
         }
@@ -144,6 +148,17 @@ internal sealed partial class MapScene : Node3D
         _hints.Hide(UnexploredIn(looks));
         _looks.Update(CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
     }
+
+    /// <summary>Turns the proof's coins to the camera.</summary>
+    /// <remarks>
+    /// <para>Purpose: The sample coins face the camera and size their badges and symbols as a match's coins do.</para>
+    /// <para>When to use: Each frame, by the map proof screen.</para>
+    /// <para>Expected outcome: Nothing happens in a scene with no proof content.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pose">The camera's pose.</param>
+    /// <param name="viewportHeight">The viewport's height in pixels.</param>
+    public void UpdateCoins(CameraPose pose, double viewportHeight) => _proofLayer?.Update(pose.RotationDegrees, pose.Distance, viewportHeight);
 
     /// <summary>Shows the hint kinds that belong to a camera distance.</summary>
     /// <remarks>

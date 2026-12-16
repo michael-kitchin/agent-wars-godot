@@ -55,7 +55,7 @@ public sealed class BattleBoard
         _map = map;
         ImmutableArray<HexCell> core = BattleArea.Core(hex, map.Profile.Resolutions.Tactical).Sort((a, b) => string.CompareOrdinal(a.ToString(), b.ToString()));
         _core = [.. core];
-        Coins = [.. Enumerable.Range(0, 6).Select(index => new SampleCoin(core[(index * core.Length / 6) + (core.Length / 12)], 1, index % 2))];
+        Coins = [.. Enumerable.Range(0, 6).Select(index => new SampleCoin(core[(index * core.Length / 6) + (core.Length / 12)], 1, index % 2, SampleCoin.TypeAt(index)))];
     }
 
     /// <summary>The six sample coins.</summary>
