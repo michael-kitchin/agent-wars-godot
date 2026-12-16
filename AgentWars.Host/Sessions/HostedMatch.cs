@@ -20,6 +20,7 @@ using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Host.Runner;
+using AgentWars.Host.Sessions.Battles;
 
 namespace AgentWars.Host.Sessions;
 

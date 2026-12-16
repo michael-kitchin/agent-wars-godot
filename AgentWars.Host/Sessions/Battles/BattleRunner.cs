@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Battles.Offers;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
@@ -9,7 +10,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Turns;
 
-namespace AgentWars.Host.Sessions;
+namespace AgentWars.Host.Sessions.Battles;
 
 /// <summary>Holds a turn for its battle offers, and queues and starts the battles that were chosen.</summary>
 /// <remarks>
@@ -40,6 +41,12 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
 
     /// <summary>The hexes chosen so far, in the order they were chosen.</summary>
     private readonly List<HexCell> _chosen = [];
+
+    /// <summary>The orders each party has committed for the beat in progress.</summary>
+    private readonly Dictionary<SeatId, BeatOrders> _plans = [];
+
+    /// <summary>The parties that have asked to leave the battle.</summary>
+    private readonly HashSet<SeatId> _exiting = [];
 
     /// <summary>The hexes of the battles that are still to be fought, in order.</summary>
     private readonly Queue<HexCell> _queue = new();
@@ -189,10 +196,142 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
     public BattleEnd End(BattleEndMode mode)
     {
         BattleEnd ended = BattleSession.End(map, match.State, mode);
+        _plans.Clear();
+        _exiting.Clear();
         match.Adopt(ended.State);
         StartNext();
         return ended;
     }
+
+    /// <summary>The seats whose parties fight the active battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each of them plans every beat. Neutral has no seat and never plans.</para>
+    /// <para>When to use: While a battle is active.</para>
+    /// <para>Expected outcome: The seats of the lead and the opposing party, or none when no battle is active.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<SeatId> Parties =>
+        match.State.Battle is { } battle ? [.. new[] { battle.Parties.Lead, battle.Parties.Opposing }.Select(owner => owner.Seat).OfType<SeatId>()] : [];
+
+    /// <summary>Tells whether every party has committed its orders for the beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The session resolves a beat when every party is ready: a human with its commit, a model-led seat when its consultation settled, a scripted seat at once. The caller commits for the AI seats, and Neutral never waits.</para>
+    /// <para>When to use: After every commit.</para>
+    /// <para>Expected outcome: True when a battle is active and each party seat has orders.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool BeatIsReady => match.State.Battle is not null && Parties.All(_plans.ContainsKey);
+
+    /// <summary>Commits a party's orders for the beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Records the orders of a party. A second commit replaces the first until the beat resolves.</para>
+    /// <para>When to use: When a human is Ready for the beat, or an AI seat's plan is in.</para>
+    /// <para>Expected outcome: Null when accepted. A refusal text when no battle is active or the seat is no party to it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The party's seat.</param>
+    /// <param name="orders">The orders for the beat.</param>
+    public string? CommitBeat(SeatId seat, BeatOrders orders)
+    {
+        ArgumentNullException.ThrowIfNull(orders);
+        if (match.State.Battle is null)
+        {
+            return "No battle is active.";
+        }
+
+        if (!Parties.Contains(seat))
+        {
+            return $"{seat} is not a party to the battle.";
+        }
+
+        _plans[seat] = orders;
+        return null;
+    }
+
+    /// <summary>Takes a party's commit back before the beat resolves.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human may change its orders until every party is ready.</para>
+    /// <para>When to use: When a human takes Ready back for the beat.</para>
+    /// <para>Expected outcome: The seat has no orders for the beat. Nothing changes when it had none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The party's seat.</param>
+    public void TakeBackBeat(SeatId seat) => _plans.Remove(seat);
+
+    /// <summary>Has a party leave the battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The battle ends at once when no beat is committed, and otherwise after the beat that is in progress resolves.</para>
+    /// <para>When to use: When a human party, or the local observer of an all-AI battle, exits.</para>
+    /// <para>Expected outcome: The end of the battle, or null when it waits for the beat. A refusal text is returned in <see cref="BeatStep.Refusal"/> when the seat is no party.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The party's seat.</param>
+    public BeatStep Exit(SeatId seat)
+    {
+        if (match.State.Battle is null || !Parties.Contains(seat))
+        {
+            return new BeatStep($"{seat} is not a party to a battle.", null, null);
+        }
+
+        if (_plans.Count == 0)
+        {
+            return new BeatStep(null, null, End(ModeOf(match.State.Battle)));
+        }
+
+        _plans[seat] = _plans.GetValueOrDefault(seat, BeatOrders.None) with { ExitBattle = true };
+        _exiting.Add(seat);
+        return new BeatStep(null, null, null);
+    }
+
+    /// <summary>Resolves the beat of the active battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Plays the committed orders of the parties, keeps the new state and ends the battle when it is over. A party with no orders gives none, so a vacant seat misses its beat.</para>
+    /// <para>When to use: When <see cref="BeatIsReady"/> is true, or the session decides the beat is due.</para>
+    /// <para>Expected outcome: The beat, with the battle ended when a party was wiped out, a human party exited, or the two-party rules ended it. A refused beat keeps the state and takes the lead party's orders back, so it can plan again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BeatStep ResolveBeat()
+    {
+        Battle battle = match.State.Battle ?? throw new InvalidOperationException("No battle is active.");
+        BeatAttempt attempt = BattleBeat.Resolve(map, match.State, [.. _plans.Select(pair => (pair.Key, pair.Value))], random);
+        if (attempt.Result is not { } result)
+        {
+            if (battle.Parties.Lead.Seat is { } lead)
+            {
+                _plans.Remove(lead);
+                _exiting.Remove(lead);
+            }
+
+            return new BeatStep(attempt.Failure, null, null);
+        }
+
+        match.Adopt(result.State with { Battle = result.Battle });
+        bool ended = result.Battle.EndReason is not null || _exiting.Count > 0 || WipedOut(result.Battle);
+        _plans.Clear();
+        _exiting.Clear();
+        return new BeatStep(null, result, ended ? End(ModeOf(result.Battle)) : null);
+    }
+
+    /// <summary>Tells whether a human party has been wiped out or has won.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle with a human ends when one side has no unit left, as the reference ends it.</para>
+    /// <para>When to use: After each beat.</para>
+    /// <para>Expected outcome: True for a battle with a human whose outcome is no longer ongoing. Two-party battles end by their own reason.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">The battle after the beat.</param>
+    private static bool WipedOut(Battle battle) =>
+        battle.Parties.Shape == BattleShape.WithHuman && TacticalAnnihilation.ShouldEnd(battle.SubUnits.Select(unit => unit.Owner), battle.Parties.Lead);
+
+    /// <summary>The way a battle ends, by who fights it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Two parties that are both seats end by the two-party rule, and a human against the rest by the human rule.</para>
+    /// <para>When to use: When the battle ends.</para>
+    /// <para>Expected outcome: The mode to give <see cref="End"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">The battle.</param>
+    private static BattleEndMode ModeOf(Battle battle) => battle.Parties.Shape == BattleShape.TwoParty ? BattleEndMode.TwoParty : BattleEndMode.Human;
 
     /// <summary>Starts the next queued battle, if none is active.</summary>
     /// <remarks>
