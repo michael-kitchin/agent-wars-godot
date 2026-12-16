@@ -1,4 +1,5 @@
 using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Battles.Tools;
 using AgentWars.Core.Battles.Briefing;
 using AgentWars.Core.Briefings.Options;
@@ -84,6 +85,74 @@ public sealed class BattleBriefingTests
         Assert.Equal(2, infantry.NearestEnemy?["hexDistance"]?.GetValue<int>());
         Assert.True(infantry.NearestEnemy?["inRangedRange"]?.GetValue<bool>());
         Assert.Equal("moderate", infantry.Severities[0]);
+    }
+
+    /// <summary>Makes a view of two armor units, the consulted side's on the first cell, with the given terrain.</summary>
+    /// <remarks>
+    /// <para>Purpose: The range cases need armor, which has a ranged range, on cells with chosen terrain and urban flags.</para>
+    /// <para>When to use: By the range cases.</para>
+    /// <para>Expected outcome: A view whose own armor stands on <paramref name="origin"/> and the enemy armor on <paramref name="far"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="world">The world.</param>
+    /// <param name="origin">The own cell.</param>
+    /// <param name="far">The enemy's cell.</param>
+    /// <param name="terrain">The terrain of single cells.</param>
+    /// <param name="urban">The urban cells.</param>
+    private static BattleView ArmorsOn(BattleWorld world, HexCell origin, HexCell far, Dictionary<HexCell, AgentWars.Core.Terrain.TerrainKind> terrain, HexCell[] urban)
+    {
+        BattleContext context = world.With(BattleWorld.Sub(world.Ai, UnitType.Armor, 1, origin), BattleWorld.Sub(world.Human, UnitType.Armor, 2, far));
+        context = context with
+        {
+            Terrain = AgentWars.Core.Tests.Battles.Movement.PlannerFixtures.Ground(AgentWars.Core.Terrain.TerrainKind.Plains, context.Area.Cells.Select(cell => (cell, terrain.TryGetValue(cell, out AgentWars.Core.Terrain.TerrainKind kind) ? kind : AgentWars.Core.Terrain.TerrainKind.Plains)), flags: AgentWars.Core.Tests.Battles.Movement.PlannerFixtures.Flags(urban)),
+        };
+        return new BattleView(context, world.Ai.Seat ?? throw new InvalidOperationException("The AI has no seat."));
+    }
+
+    /// <summary>Checks that urban armor does not reach an enemy three cells away, and plain armor does.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the case that Unit Status does not treat urban armor as in range of an enemy three hops away.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The distance is 3 in both views, and only the view with no urban cell has the enemy in range.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void UrbanArmorDoesNotReachAnEnemyThreeCellsAway()
+    {
+        BattleWorld world = BattleWorld.Start();
+        HexCell origin = world.Core[0];
+        HexCell far = world.Core.First(cell => HexRange.Distance(origin, cell) == 3);
+
+        UnitAssessment urban = BattleAssessments.For(ArmorsOn(world, origin, far, [], [origin]), CodesOf(world)).Single();
+        UnitAssessment open = BattleAssessments.For(ArmorsOn(world, origin, far, [], []), CodesOf(world)).Single();
+
+        Assert.Equal(3, urban.NearestEnemy?["hexDistance"]?.GetValue<int>());
+        Assert.False(urban.NearestEnemy?["inRangedRange"]?.GetValue<bool>());
+        Assert.True(open.NearestEnemy?["inRangedRange"]?.GetValue<bool>());
+    }
+
+    /// <summary>Checks that a mountain between two armor units blocks the ranged range.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the case that Unit Status does not treat mountain-blocked armor as in ranged range.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The enemy two cells away is in range over plains and out of range once the cell between is a mountain.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AMountainBetweenArmorBlocksTheRangedRange()
+    {
+        BattleWorld world = BattleWorld.Start();
+        HexCell origin = world.Core[0];
+        HexCell far = world.Core.First(cell => HexRange.Distance(origin, cell) == 2 && HexLines.StraightPath(origin, cell) is { Length: >= 3 });
+        ImmutableArray<HexCell> path = HexLines.StraightPath(origin, far)!.Value;
+        Dictionary<HexCell, AgentWars.Core.Terrain.TerrainKind> mountains = path.Skip(1).SkipLast(1).ToDictionary(cell => cell, _ => AgentWars.Core.Terrain.TerrainKind.Mountain);
+
+        UnitAssessment blocked = BattleAssessments.For(ArmorsOn(world, origin, far, mountains, []), CodesOf(world)).Single();
+        UnitAssessment open = BattleAssessments.For(ArmorsOn(world, origin, far, [], []), CodesOf(world)).Single();
+
+        Assert.Equal(2, blocked.NearestEnemy?["hexDistance"]?.GetValue<int>());
+        Assert.False(blocked.NearestEnemy?["inRangedRange"]?.GetValue<bool>());
+        Assert.True(open.NearestEnemy?["inRangedRange"]?.GetValue<bool>());
     }
 
     /// <summary>Checks that a far enemy gives approach rows.</summary>
