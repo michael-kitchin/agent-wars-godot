@@ -18,8 +18,26 @@ namespace AgentWars.Core.Tests.Battles.Beats;
 /// </remarks>
 public sealed class SanitizeOpponentDraftTests
 {
+    /// <summary>Finds a hex next to a cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives a march a reachable destination.</para>
+    /// <para>When to use: In the cases below.</para>
+    /// <para>Expected outcome: A neighbor.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The cell.</param>
     private static HexCell Neighbor(HexCell cell) => HexGrid.Disk(cell, 1).First(candidate => candidate != cell);
 
+    /// <summary>Builds a draft with one march.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps each case short.</para>
+    /// <para>When to use: In the cases below.</para>
+    /// <para>Expected outcome: Orders with one march and the exit flag.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The marching sub-unit.</param>
+    /// <param name="to">The destination.</param>
+    /// <param name="exit">Whether the draft asks to leave.</param>
     private static BeatOrders March(SubUnitId unit, HexCell to, bool exit = false) =>
         BeatOrders.None with { Moves = [new BeatMove(unit, to)], ExitBattle = exit };
 
