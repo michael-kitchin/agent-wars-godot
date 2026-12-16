@@ -247,7 +247,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// </remarks>
     public async Task WhenAllAsync()
     {
-        GameLog.Debug("WaitingConsultation for {0} consultations", _running.Count);
+        GameLog.Debug("Waiting for {0} consultations", _running.Count);
         await Task.WhenAll(_running).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         _attempts.ReleaseAll();
     }
