@@ -92,4 +92,26 @@ internal sealed record BattleWorld(GameMap Map, MatchState State, Owner Human, O
     /// <param name="units">The sub-units.</param>
     public BattleContext With(params SubUnit[] units) =>
         BattleContext.Of(Map, State with { Infrastructure = State.Infrastructure.SetItem(Hex, new HexInfrastructure(1, 1, 1)) }, new Battle(BattleId.For(Hex, 1, 1), Hex, 1, new BattleParties(Human, Ai, BattleShape.WithHuman), [.. units]));
+
+    /// <summary>Gives a core cell that has the whole disk of three rings around it inside the battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test lay out units around a center.</para>
+    /// <para>When to use: When a test needs room around a cell.</para>
+    /// <para>Expected outcome: The middle core cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HexCell Center => Core[Core.Length / 2];
+
+    /// <summary>Gives the context of a battle whose cells around a center are all of one kind.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>coastalFootprintTerrain</c> and plains footprints.</para>
+    /// <para>When to use: When a test needs a known terrain.</para>
+    /// <para>Expected outcome: A context whose terrain is of the kind in the disk around the center.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The kind of every cell in the disk and of the enclosing hex.</param>
+    /// <param name="rings">The radius of the disk in rings.</param>
+    /// <param name="units">The sub-units.</param>
+    public BattleContext On(AgentWars.Core.Terrain.TerrainKind kind, int rings, params SubUnit[] units) =>
+        With(units) with { Terrain = AgentWars.Core.Tests.Battles.Movement.PlannerFixtures.Ground(kind, HexGrid.Disk(Center, rings).Select(cell => (cell, kind))) };
 }

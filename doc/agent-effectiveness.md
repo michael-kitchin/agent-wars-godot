@@ -232,6 +232,7 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Enter costs, budgets, and road and railway links of battle marches | 3 | 0 | 0 | 0 | |
 | March planner, beat search, plan cache, and legal destinations of a battle | 2 | 0 | 0 | 0 | |
 | Order checks of a battle beat: march outcomes, strikes, embarks, ferries | 3 | 0 | 0 | 0 | |
+| Marches of a battle beat carried out: stops, projections, cargo sync and head-on contact | 3 | 0 | 0 | 0 | |
 
 ## G4.1 Playable Map
 

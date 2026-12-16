@@ -6,6 +6,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Support;
+using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Tests.Battles.Beats;
 
@@ -46,7 +47,7 @@ public sealed class ExportedMovementOutcomeTests
 
             MovementOutcome outcome = MovementOutcomes.ForSide(context, new MarchPlanCache(), unit.Owner, new BeatMove(id, HexCell.Parse(move.Text(3))));
 
-            string? difference = Difference(move.Answer.GetProperty("outcome"), outcome, before.IsHuman(unit.Owner));
+            string? difference = Difference(move.Answer.GetProperty("outcome"), outcome, before.IsHuman(unit.Owner)) ?? FirstStopDifference(move, context, unit);
             if (difference is not null)
             {
                 differences.Add($"{move.Text(1)} {flags.GetProperty("subUnit")} to {move.Text(3)}: {difference}");
@@ -82,5 +83,34 @@ public sealed class ExportedMovementOutcomeTests
         }
 
         return expected.GetProperty("reason").GetString() == outcome.Code(human) ? null : $"reason {outcome.Code(human)}";
+    }
+
+    /// <summary>Tells how the first stop of a march differs from the exported one.</summary>
+    /// <remarks>
+    /// <para>Purpose: Compares the stop, whether it is the goal and the cells passed with the exported <c>stop</c>, <c>consumed</c> and <c>prefix</c>.</para>
+    /// <para>When to use: By the test only.</para>
+    /// <para>Expected outcome: Null when equal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="move">The exported case.</param>
+    /// <param name="context">The battle with its match, cells and terrain.</param>
+    /// <param name="unit">The sub-unit that marches.</param>
+    private static string? FirstStopDifference(GoldenCase move, BattleContext context, SubUnit unit)
+    {
+        MoverFacts facts = context.FactsOf(unit);
+        UnitType moveType = Enum.Parse<UnitType>(move.Answer.GetProperty("moveType").GetString() ?? string.Empty, true);
+        MarchSet set = MarchSet.ForMover(context.Battle, context.Cells, unit.Owner, unit.Cell);
+        var query = new MarchQuery(unit.Cell, HexCell.Parse(move.Text(3)), moveType, move.Answer.GetProperty("budget").GetInt32(), set, MarchWeather.Of(context.Battle, facts.Tags), MarchBudgets.TerrainBonusCategory(context.Battle, unit, moveType, facts.Birth));
+
+        MarchStop stop = MarchStops.FirstStop(context.Battle, context.Terrain, new MarchPlanCache(), query);
+
+        JsonElement prefix = move.Answer.GetProperty("prefix");
+        string[] expected = prefix.ValueKind == JsonValueKind.Array ? [.. prefix.EnumerateArray().Select(item => item.GetString() ?? string.Empty)] : [];
+        if (move.Answer.GetProperty("stop").GetString() != stop.Stop.ToString() || move.Answer.GetProperty("consumed").GetBoolean() != stop.ConsumedFullPath)
+        {
+            return $"stop {stop.Stop}";
+        }
+
+        return expected.SequenceEqual((stop.Prefix ?? []).Select(cell => cell.ToString())) ? null : "prefix";
     }
 }
