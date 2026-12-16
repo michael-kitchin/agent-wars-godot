@@ -164,7 +164,7 @@ public sealed partial class TerrainView : Node3D
     /// <param name="material">The material, or null before the build.</param>
     private void ApplyHaze(ShaderMaterial? material)
     {
-        material?.SetShaderParameter("haze_color", new Color(MapHaze.Color.R / 255f, MapHaze.Color.G / 255f, MapHaze.Color.B / 255f));
+        material?.SetShaderParameter("haze_color", SourceColorOf(MapHaze.Color));
         material?.SetShaderParameter("haze_strength", _haze.Strength);
         material?.SetShaderParameter("haze_pose_distance", _haze.PoseDistance);
     }
@@ -268,15 +268,15 @@ public sealed partial class TerrainView : Node3D
     /// <param name="towardSun">The unit direction from the ground toward the sun.</param>
     public void SetSunDirection(Vector3 towardSun) => _material?.SetShaderParameter("sun_direction", towardSun);
 
-    /// <summary>Gives a color as the engine's linear color.</summary>
+    /// <summary>Gives an sRGB color as an engine color for a source color uniform.</summary>
     /// <remarks>
     /// <para>Purpose: A color uniform marked as a source color is converted by the engine, so the value is given in sRGB.</para>
     /// <para>When to use: By <see cref="Build"/>.</para>
-    /// <para>Expected outcome: The same color as a engine color.</para>
+    /// <para>Expected outcome: The same color as an engine color, still in sRGB.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="color">The sRGB color.</param>
-    private static Color LinearOf(RgbColor color) => new(color.R / 255f, color.G / 255f, color.B / 255f);
+    private static Color SourceColorOf(RgbColor color) => new(color.R / 255f, color.G / 255f, color.B / 255f);
 
     /// <summary>Sets how strong the ripples on the sea are.</summary>
     /// <remarks>
@@ -354,7 +354,7 @@ public sealed partial class TerrainView : Node3D
         _material.SetShaderParameter("cell_numbers", ImageTexture.CreateFromImage(images.CellNumbers));
         _material.SetShaderParameter("shore", ImageTexture.CreateFromImage(images.Shore));
         _material.SetShaderParameter("shore_width", LookSwitches.IsOn(LookEffect.Shallow) ? (float)SeaLook.ShallowWidth : 0f);
-        _material.SetShaderParameter("shallow_tint", LinearOf(SeaLook.ShallowTint));
+        _material.SetShaderParameter("shallow_tint", SourceColorOf(SeaLook.ShallowTint));
         _material.SetShaderParameter("shallow_strength", (float)SeaLook.ShallowStrength);
         SetMaterials(frame);
         IReadOnlyList<SeaLook.Wave> waves = SeaLook.Waves(frame.WorldWidth, frame.Wraps);

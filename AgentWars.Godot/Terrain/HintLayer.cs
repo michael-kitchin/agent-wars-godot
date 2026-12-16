@@ -122,7 +122,6 @@ internal sealed class HintLayer : IGroundLayer
         }
 
         _distance = double.NaN;
-        Refresh(_terrain.Ground!);
     }
 
     /// <summary>Gives the group that a spot belongs to.</summary>
@@ -205,8 +204,6 @@ internal sealed class HintLayer : IGroundLayer
         {
             Rebuild((column, row, kind));
         }
-
-        Refresh(_terrain.Ground!);
     }
 
     /// <summary>Makes one group again from the spots of its explored hexes.</summary>
@@ -247,6 +244,7 @@ internal sealed class HintLayer : IGroundLayer
 
         var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Column}_{key.Row}", Multimesh = multi, MaterialOverride = _material.Value, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key.Kind) };
         _terrain!.ColumnAt(key.Column).AddChild(node);
+        Place(node, key.Kind, visible, _terrain.Ground!);
         _groups[key] = (node, visible);
     }
 
@@ -262,28 +260,44 @@ internal sealed class HintLayer : IGroundLayer
     {
         foreach (((int _, int _, HintKind kind), (MultiMeshInstance3D node, ImmutableArray<HintSpot> spots)) in _groups)
         {
-            float minX = float.MaxValue;
-            float minY = float.MaxValue;
-            float minZ = float.MaxValue;
-            float maxX = float.MinValue;
-            float maxY = float.MinValue;
-            float maxZ = float.MinValue;
-            for (int index = 0; index < spots.Length; index++)
-            {
-                HintSpot spot = spots[index];
-                var origin = new Vector3((float)spot.Point.X, (float)ground.HeightAt(spot.Point.X, spot.Point.Z), (float)spot.Point.Z);
-                node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).Scaled(kind == HintKind.Block ? new Vector3(BlockWidth, (float)spot.Scale, BlockWidth) : Vector3.One * (float)spot.Scale), origin));
-                float reach = (float)spot.Scale;
-                minX = Math.Min(minX, origin.X - reach);
-                minY = Math.Min(minY, origin.Y);
-                minZ = Math.Min(minZ, origin.Z - reach);
-                maxX = Math.Max(maxX, origin.X + reach);
-                maxY = Math.Max(maxY, origin.Y + reach);
-                maxZ = Math.Max(maxZ, origin.Z + reach);
-            }
-
-            node.CustomAabb = new Aabb(new Vector3(minX - 1f, minY - 1f, minZ - 1f), new Vector3(maxX - minX + 2f, maxY - minY + 2f, maxZ - minZ + 2f));
+            Place(node, kind, spots, ground);
         }
+    }
+
+    /// <summary>Stands one group's hints on the ground.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shared by <see cref="Refresh"/> for every group and by <see cref="Rebuild"/> for the one group it makes, so a turn that changes a few hexes does not move every hint of the map again.</para>
+    /// <para>When to use: After a group is made, and for every group when the relief changes.</para>
+    /// <para>Expected outcome: Each instance stands at its spot's ground height, and the node's box holds them all.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="node">The group's node.</param>
+    /// <param name="kind">The group's kind.</param>
+    /// <param name="spots">The group's visible spots, in instance order.</param>
+    /// <param name="ground">The drawn ground.</param>
+    private static void Place(MultiMeshInstance3D node, HintKind kind, ImmutableArray<HintSpot> spots, DrawnGround ground)
+    {
+        float minX = float.MaxValue;
+        float minY = float.MaxValue;
+        float minZ = float.MaxValue;
+        float maxX = float.MinValue;
+        float maxY = float.MinValue;
+        float maxZ = float.MinValue;
+        for (int index = 0; index < spots.Length; index++)
+        {
+            HintSpot spot = spots[index];
+            var origin = new Vector3((float)spot.Point.X, (float)ground.HeightAt(spot.Point.X, spot.Point.Z), (float)spot.Point.Z);
+            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).Scaled(kind == HintKind.Block ? new Vector3(BlockWidth, (float)spot.Scale, BlockWidth) : Vector3.One * (float)spot.Scale), origin));
+            float reach = (float)spot.Scale;
+            minX = Math.Min(minX, origin.X - reach);
+            minY = Math.Min(minY, origin.Y);
+            minZ = Math.Min(minZ, origin.Z - reach);
+            maxX = Math.Max(maxX, origin.X + reach);
+            maxY = Math.Max(maxY, origin.Y + reach);
+            maxZ = Math.Max(maxZ, origin.Z + reach);
+        }
+
+        node.CustomAabb = new Aabb(new Vector3(minX - 1f, minY - 1f, minZ - 1f), new Vector3(maxX - minX + 2f, maxY - minY + 2f, maxZ - minZ + 2f));
     }
 
     /// <summary>Shows the kinds that belong to a camera distance.</summary>

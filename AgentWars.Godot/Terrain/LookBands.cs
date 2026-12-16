@@ -6,9 +6,9 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>Turns the camera's pose into the strengths of the map's lighting effects.</summary>
 /// <remarks>
-/// <para>Purpose: One place that sets, each frame, the sun's shadow reach and whether ambient occlusion is on, from the distance bands in <see cref="MapLookBands"/>. It sets a value only when it changed, so a still camera costs nothing, and it gives the engine's fade-out for the occlusion again only when the map's limits or the window's shape change it.</para>
+/// <para>Purpose: One place that sets, each frame, the sun's shadow reach, whether ambient occlusion is on, and the terrain shader's glint, materials, haze and waves, from the distance bands in <see cref="MapLookBands"/>, <see cref="MapHaze"/> and <see cref="SeaLook"/>. It sets a value only when it changed, so a still camera costs nothing, and it gives the engine's fade-out for the occlusion again only when the map's limits or the window's shape change it.</para>
 /// <para>When to use: Make one with the lights of <see cref="MapLighting.AddTo"/>, and call <see cref="Update"/> in the map's per-frame update.</para>
-/// <para>Expected outcome: The sun reaches 1.5 times the camera's distance, and the occlusion is on inside its band.</para>
+/// <para>Expected outcome: The sun reaches 1.5 times the camera's distance, and the occlusion is on inside its band. A new terrain, such as a battle's, gets every value again.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class LookBands
@@ -22,6 +22,24 @@ internal sealed class LookBands
     /// <summary>The map's largest camera distance when the fade-out was last set.</summary>
     private double _fadeMax;
 
+    /// <summary>The terrain that the values below were last written to, or null.</summary>
+    private TerrainView? _terrain;
+
+    /// <summary>The glint's strength when it was last set, or -1.</summary>
+    private double _glint = -1.0;
+
+    /// <summary>Whether the materials were on when last set, or null before the first write.</summary>
+    private bool? _materials;
+
+    /// <summary>The haze's strength when it was last set, or -1.</summary>
+    private double _haze = -1.0;
+
+    /// <summary>The pose distance that the haze was last given, or -1.</summary>
+    private double _hazePose = -1.0;
+
+    /// <summary>The waves' strength when it was last set, or -1.</summary>
+    private double _waves = -1.0;
+
     /// <summary>Makes the bands for some lights.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the lights to change.</para>
@@ -32,31 +50,31 @@ internal sealed class LookBands
     /// <param name="lights">The sun and the environment.</param>
     public LookBands(MapLights lights) => _lights = lights;
 
-    /// <summary>The glint's strength when it was last set, or -1.</summary>
-    private double _glint = -1.0;
-
-    /// <summary>Whether the shader has the sun's direction.</summary>
-    private bool _sunSet;
-
-    /// <summary>Sets the sea's glint and waves from the camera's distance.</summary>
+    /// <summary>Sets the terrain shader's glint, materials, haze and waves from the camera's distance.</summary>
     /// <remarks>
-    /// <para>Purpose: The first call also gives the shader the sun's direction. A value is written only when it changed by more than 0.01, and <c>effects-off=glint</c> holds it at 0.</para>
+    /// <para>Purpose: The first call for a terrain also gives its shader the sun's direction and forgets the values written to an earlier terrain, so a battle's terrain, and the map's again after it, get them all. A strength is written only when it changed by more than 0.01, and each <c>effects-off=</c> switch holds its effect at 0.</para>
     /// <para>When to use: By <see cref="Update"/>.</para>
-    /// <para>Expected outcome: The terrain holds the strength.</para>
+    /// <para>Expected outcome: The terrain holds the strengths.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="distance">The camera's distance.</param>
     /// <param name="maxDistance">The map's largest camera distance.</param>
     /// <param name="terrain">The terrain.</param>
-    private void SetGlint(double distance, double maxDistance, TerrainView terrain)
+    private void SetShaderBands(double distance, double maxDistance, TerrainView terrain)
     {
-        double strength = LookSwitches.IsOn(LookEffect.Glint) ? SeaLook.GlintStrength(distance, maxDistance) : 0.0;
-        if (!_sunSet && terrain.Material is not null)
+        if (terrain.Material is null)
         {
-            terrain.SetSunDirection(_lights.Sun.Basis.Z);
-            _sunSet = true;
+            return;
         }
 
+        if (!ReferenceEquals(terrain, _terrain))
+        {
+            _terrain = terrain;
+            (_glint, _materials, _haze, _hazePose, _waves) = (-1.0, null, -1.0, -1.0, -1.0);
+            terrain.SetSunDirection(_lights.Sun.Basis.Z);
+        }
+
+        double strength = LookSwitches.IsOn(LookEffect.Glint) ? SeaLook.GlintStrength(distance, maxDistance) : 0.0;
         if (Math.Abs(strength - _glint) > 0.01 || (strength != _glint && (strength == 0.0 || strength == 1.0)))
         {
             _glint = strength;
@@ -86,21 +104,9 @@ internal sealed class LookBands
         }
     }
 
-    /// <summary>Whether the materials were on when last set.</summary>
-    private bool _materials = true;
-
-    /// <summary>The haze's strength and the pose distance when they were last set.</summary>
-    private double _haze = -1.0;
-
-    /// <summary>The pose distance that the haze was last given.</summary>
-    private double _hazePose = -1.0;
-
-    /// <summary>The waves' strength when it was last set, or -1.</summary>
-    private double _waves = -1.0;
-
     /// <summary>Sets the strengths for the camera's pose.</summary>
     /// <remarks>
-    /// <para>Purpose: Moves the shadow reach with the camera, and switches the occlusion at the edge of its band.</para>
+    /// <para>Purpose: Moves the shadow reach with the camera, sets the terrain shader's bands, and switches the occlusion at the edge of its band.</para>
     /// <para>When to use: Each frame, after the camera moved.</para>
     /// <para>Expected outcome: Only changed values are written to the engine.</para>
     /// <para>Exceptions: None.</para>
@@ -108,7 +114,7 @@ internal sealed class LookBands
     /// <param name="pose">The camera's pose.</param>
     /// <param name="aspect">The window's width divided by its height.</param>
     /// <param name="frame">The map's frame, which gives its largest camera distance.</param>
-    /// <param name="terrain">The terrain, which takes the sea's glint.</param>
+    /// <param name="terrain">The terrain shown now, which takes the shader's bands.</param>
     public void Update(CameraPose pose, double aspect, SurfaceFrame frame, TerrainView terrain)
     {
         float reach = (float)(pose.Distance * MapLight.ShadowReach);
@@ -118,7 +124,7 @@ internal sealed class LookBands
         }
 
         double max = new CameraLimits(frame.WorldWidth, frame.WorldDepth, frame.Wraps, aspect).MaxDistance;
-        SetGlint(pose.Distance, max, terrain);
+        SetShaderBands(pose.Distance, max, terrain);
         if (!_lights.OcclusionAvailable)
         {
             return;
