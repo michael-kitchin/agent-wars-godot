@@ -15,7 +15,7 @@ internal sealed partial class ChartsHost : Node
 {
     private readonly ChartsDialog _dialog = new();
 
-    private readonly Func<ChartsSnapshot> _snapshot;
+    private readonly Func<ChartsSnapshot?> _snapshot;
 
     private readonly Func<bool> _blocked;
 
@@ -31,10 +31,10 @@ internal sealed partial class ChartsHost : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="interfaceRoot">The root the dialog is added to.</param>
-    /// <param name="snapshot">Builds the snapshot from the match's records.</param>
+    /// <param name="snapshot">Builds the snapshot from the match's records, or gives null when it cannot be read.</param>
     /// <param name="blocked">Tells whether a dialog that needs a choice is open.</param>
     /// <param name="viewer">The seat that looks, or null for an observer.</param>
-    public ChartsHost(Control interfaceRoot, Func<ChartsSnapshot> snapshot, Func<bool> blocked, Func<AgentWars.Core.Seats.SeatId?> viewer)
+    public ChartsHost(Control interfaceRoot, Func<ChartsSnapshot?> snapshot, Func<bool> blocked, Func<AgentWars.Core.Seats.SeatId?> viewer)
     {
         _viewer = viewer;
         Name = "ChartsHost";

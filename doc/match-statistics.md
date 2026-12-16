@@ -64,6 +64,10 @@ No prompt contains another side's statistics, and no AI side reads them.
 
 The charts dialog on the C key draws these records ([ux/charts-dialog.md](ux/charts-dialog.md)).
 
+## What Is Read From a Recording
+
+An Electron recording holds `side_statistics`, `agreement_recorded`, `agreement_decision` and `losses_attributed` events. The reader takes them in the same pass as the turns, from the strategic scope only, and unpacks them into the histories above when the recording opens (`RecordingCharts`). The last statistics event of a turn wins. Stances and postures are keyed one turn lower than the statistic, as in a live match. A recording with no valid list of postures for a turn marks the turn "not recorded". Attacks are the units of the ranged, air strike and missile strike losses that name the attacker as responsible. A row that cannot be read is skipped, counted in the log by type, and never refuses the recording. The terms and reasons of agreements, and every message, prompt and reply, are not read.
+
 ## Differences From the Reference
 
 - **Losses and captures** compare with the state of the last record, kept in memory, as the reference does. They are null on the opening turn and on the first turn of a match that was made from a state that already has statistics.

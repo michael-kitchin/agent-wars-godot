@@ -144,8 +144,8 @@ internal sealed partial class ChartsDialog : Control
     /// <para>Expected outcome: Visible and in front.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="snapshot">The snapshot to show.</param>
-    public void Open(ChartsSnapshot snapshot)
+    /// <param name="snapshot">The snapshot to show, or null when it could not be read.</param>
+    public void Open(ChartsSnapshot? snapshot)
     {
         Visible = true;
         MoveToFront();
@@ -160,8 +160,8 @@ internal sealed partial class ChartsDialog : Control
     /// <para>Expected outcome: The charts show the new turns.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="snapshot">The new snapshot.</param>
-    public void Refresh(ChartsSnapshot snapshot)
+    /// <param name="snapshot">The new snapshot, or null when it could not be read.</param>
+    public void Refresh(ChartsSnapshot? snapshot)
     {
         if (Visible)
         {
@@ -218,13 +218,14 @@ internal sealed partial class ChartsDialog : Control
         return button;
     }
 
-    private void Apply(ChartsSnapshot snapshot)
+    private void Apply(ChartsSnapshot? shown)
     {
+        ChartsSnapshot snapshot = shown ?? new ChartsSnapshot([], [], 1, []);
         _snapshot = snapshot;
         if (snapshot.IsEmpty)
         {
             Clear();
-            var message = new Label { Text = ChartsText.NoTurns, Name = "Empty" };
+            var message = new Label { Text = shown is null ? ChartsText.LoadFailed : ChartsText.NoTurns, Name = "Empty" };
             _body.AddChild(message);
             return;
         }

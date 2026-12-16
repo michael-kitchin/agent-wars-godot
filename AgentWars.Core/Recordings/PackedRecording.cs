@@ -34,4 +34,14 @@ internal sealed record PackedTurn(int TurnNumber, PackedRow First, PackedRow New
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Turns">The recorded strategic turns, oldest first.</param>
-internal sealed record PackedRecording(ImmutableArray<PackedTurn> Turns);
+internal sealed record PackedRecording(ImmutableArray<PackedTurn> Turns)
+{
+    /// <summary>The packed rows of the charts: statistics, agreements, decisions and losses.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries them from the file to <see cref="RecordingCharts.Read"/>, which unpacks them into facts.</para>
+    /// <para>When to use: While a recording opens.</para>
+    /// <para>Expected outcome: Empty after the open, so no term or reason stays in memory.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<PackedChartRow> ChartRows { get; init; } = [];
+}

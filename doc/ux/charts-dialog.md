@@ -28,6 +28,10 @@ The dialog is a panel inset from the window's edges, with its title, a Close but
 
 The rows of the stacks and strips are the AI commanders, and only those that the host sent. A side's line shows only when the host sent its statistics. During a match that is every AI side and the player's own, so another human's numbers appear when the match ends, as [multiplayer-v1.md](../multiplayer-v1.md) says.
 
+### Over a Recording
+
+While a recording of the Electron game is open, C opens the same dialog over the replay, with every side shown. It shows the turns up to the turn on screen and follows the slider, keeping its zoom, dropdowns and scroll. Escape closes the charts before it leaves the recording. A recording with no recorded statistics shows "No turns have been recorded yet.", and one whose charts cannot be built shows "The charts could not be loaded." Recordings before 3.4.0 hold no postures, so their posture cells read "not recorded".
+
 ## Inputs and Responses
 
 ### Mouse
@@ -70,6 +74,10 @@ Every human has the dialog, and each sees what its seat may see.
 - **The Taken column and the strips use one color per stance, posture and agreement level** from [ui-style-guide.md](../ui-style-guide.md), and a seat's flag does not appear in the rows. Rows show the side's color and name instead.
 - **No Tab trap.** The reference keeps Tab inside the dialog. Here Tab is left alone, and every other key is taken.
 - **No focus return.** The reference gives focus back to the element that had it. The bar's buttons take no focus here, so there is nothing to give back.
+
+- **Terms and reasons are not read over a recording.** The reference's recording keeps them for the tooltip. A recording is a person's own data, so the port reads only facts, and the tooltip of a recorded agreement shows "Terms:" with nothing after it and no reason on a decision.
+- **A recorded agreement row whose terms or reason is not a string is kept.** The reference skips it. The port does not read those fields, so it cannot tell.
+- **Attacks belong to each agreement of the pair.** The reference counts the attacks of a keeper on a counterpart for every agreement between them. The port keeps them for each agreement, and a recording gives each agreement of the pair its own copy.
 
 ## Open Questions
 
