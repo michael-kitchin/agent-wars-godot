@@ -42,7 +42,8 @@ internal static class HoldFireApplication
     /// </remarks>
     /// <param name="workspace">The consultation's workspace.</param>
     /// <param name="choice">The choice, or null for none.</param>
-    public static ImmutableArray<string> Apply(ConsultWorkspace workspace, HoldChoice? choice)
+    /// <param name="battle">True for a battle reply, whose listing counts from the following turn because a battle is fought after the turn's own fire.</param>
+    public static ImmutableArray<string> Apply(ConsultWorkspace workspace, HoldChoice? choice, bool battle = false)
     {
         if (choice is null)
         {
@@ -58,10 +59,11 @@ internal static class HoldFireApplication
             return [.. reasons, NoListedCode];
         }
 
+        int listedTurn = battle ? state.TurnNumber + 1 : state.TurnNumber;
         bool changed = listed.Length != previous.Length || listed.Any(id => !previous.Any(spared => spared.Side == id));
         if (changed)
         {
-            ImmutableArray<SparedSide> next = [.. listed.OrderBy(id => id.Number).Select(id => new SparedSide(id, previous.FirstOrDefault(spared => spared.Side == id)?.ListedTurn ?? state.TurnNumber))];
+            ImmutableArray<SparedSide> next = [.. listed.OrderBy(id => id.Number).Select(id => new SparedSide(id, previous.FirstOrDefault(spared => spared.Side == id)?.ListedTurn ?? listedTurn))];
             workspace.TryApply(current => current.WithSeat(workspace.Seat, seat => seat with { Memory = seat.Memory with { SparedSides = next } }));
         }
 

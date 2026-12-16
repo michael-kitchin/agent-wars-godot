@@ -116,7 +116,7 @@ internal static class ReplyRows
         {
             string unit = JsValues.Trimmed(row["unitId"]);
             string code = JsValues.Trimmed(row["targetHexCode"]);
-            return unit.Length > 0 && context.Codes.TryCell(code) is { } cell ? new UnitCellRow(unit, cell) : null;
+            return unit.Length > 0 && context.Cell(code) is { } cell ? new UnitCellRow(unit, cell) : null;
         });
     }
 
@@ -132,7 +132,7 @@ internal static class ReplyRows
     private static UnitCellRow? ByDestination(JsonObject row, ReplyContext context)
     {
         string unit = JsValues.Trimmed(row["unitId"]);
-        return JsValues.Text(row["destination"]) is { } code && unit.Length > 0 && context.Codes.TryCell(code) is { } cell ? new UnitCellRow(unit, cell) : null;
+        return JsValues.Text(row["destination"]) is { } code && unit.Length > 0 && context.Cell(code) is { } cell ? new UnitCellRow(unit, cell) : null;
     }
 
     /// <summary>Reads one air strike row.</summary>
@@ -157,7 +157,7 @@ internal static class ReplyRows
             return null;
         }
 
-        HexCell? cell = hasHex ? context.Codes.TryCell(hexCode) : context.Find(ReplyJsonText.JsTrim(target!))?.Cell;
+        HexCell? cell = hasHex ? context.Cell(hexCode) : context.CellOfUnit(ReplyJsonText.JsTrim(target!));
         return unit.Length > 0 && type is { } kind && cell is { } found ? new AirStrikeRow(unit, found, kind) : null;
     }
 
