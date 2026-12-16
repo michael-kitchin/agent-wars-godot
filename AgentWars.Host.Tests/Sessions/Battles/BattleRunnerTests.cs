@@ -128,4 +128,48 @@ public sealed class BattleRunnerTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Null(match.Battles.AnswerAiOnly(true));
         Assert.NotNull(match.State.Battle);
     }
+
+    /// <summary>Two humans on one hex with every battle on fight each other, and one exits.</summary>
+    /// <remarks>
+    /// <para>Purpose: The human against human shape gives lead and opposing by seat order, and either party may leave.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: Both seats are parties, and an exit with no beat committed ends the battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TwoHumansWithEveryBattleFightEachOtherAndOneExits()
+    {
+        HostedMatch match = BattleScenes.Match(maps.Map, "HH", new BattleSettings(AiOnlyBattles.None, null, HumanBattles.Every), 1, 2);
+        match.Resolve(NoOrders(match));
+
+        Assert.Null(match.Battles.Answer(new SeatId(1), BattleScenes.Hex(maps.Map)));
+
+        Assert.NotNull(match.State.Battle);
+        Assert.Equal([new SeatId(1), new SeatId(2)], match.Battles.Parties);
+        Assert.Null(match.Battles.Exit(new SeatId(2)).Refusal);
+        Assert.Null(match.State.Battle);
+        Assert.False(match.Battles.Busy);
+    }
+
+    /// <summary>A hex that the first human chose is not offered to the second human of that battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human who fights a chosen battle gets no further offer, so the offers are done after one answer.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: After seat 1 chooses, no offer is open, and seat 2 has none to answer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AHexClaimedByTheFirstHumanDoesNotReachTheSecond()
+    {
+        HostedMatch match = BattleScenes.Match(maps.Map, "HH", new BattleSettings(AiOnlyBattles.None, null, HumanBattles.Every), 1, 2);
+        match.Resolve(NoOrders(match));
+        HexCell hex = BattleScenes.Hex(maps.Map);
+
+        Assert.Equal(new SeatId(1), match.Battles.Asking);
+        Assert.Null(match.Battles.Answer(new SeatId(1), hex));
+
+        Assert.False(match.Battles.OffersOpen);
+        Assert.Empty(match.Battles.OfferedTo(new SeatId(2)));
+        Assert.NotNull(match.Battles.Answer(new SeatId(2), hex));
+    }
 }
