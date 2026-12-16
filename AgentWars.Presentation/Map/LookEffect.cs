@@ -41,4 +41,10 @@ public enum LookEffect
 
     /// <summary>The raised symbols of the coins, which are flat pictures when it is off.</summary>
     Symbols,
+
+    /// <summary>The motion of the combat and loss marks.</summary>
+    MarkMotion,
+
+    /// <summary>The lost coins' flash, shrink, sink and burst.</summary>
+    LostCoins,
 }

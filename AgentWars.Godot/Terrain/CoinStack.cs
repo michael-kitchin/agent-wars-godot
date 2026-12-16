@@ -69,10 +69,10 @@ internal sealed class CoinStack
     private float _ringPulse = 1f;
 
     /// <summary>The stem from the lowest coin's lower rim to the ground.</summary>
-    private MeshInstance3D Stem { get; }
+    private MeshInstance3D? Stem { get; }
 
     /// <summary>The flat disk at the stem's foot.</summary>
-    private MeshInstance3D Foot { get; }
+    private MeshInstance3D? Foot { get; }
 
     /// <summary>The symbol on the face of the top coin.</summary>
     private MeshInstance3D Symbol { get; }
@@ -118,7 +118,8 @@ internal sealed class CoinStack
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="kit">The shared meshes.</param>
-    public CoinStack(UnitCoinKit kit)
+    /// <param name="stem">Whether the stem and its foot are made. A lost coin and the map proof's coins have none.</param>
+    public CoinStack(UnitCoinKit kit, bool stem = true)
     {
         for (int index = 0; index < MaxCoins; index++)
         {
@@ -143,10 +144,13 @@ internal sealed class CoinStack
             _outlines.Add(outline);
         }
 
-        Stem = new MeshInstance3D { Mesh = kit.Stem, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-        Foot = new MeshInstance3D { Mesh = kit.Foot, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-        Root.AddChild(Stem);
-        Root.AddChild(Foot);
+        if (stem)
+        {
+            Stem = new MeshInstance3D { Mesh = kit.Stem, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            Foot = new MeshInstance3D { Mesh = kit.Foot, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            Root.AddChild(Stem);
+            Root.AddChild(Foot);
+        }
 
         Symbol = new MeshInstance3D { Mesh = kit.Symbol, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         Root.AddChild(Symbol);
@@ -241,6 +245,26 @@ internal sealed class CoinStack
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public MeshInstance3D Ring { get; }
+
+    /// <summary>Gives the angles that turn a coin to a camera.</summary>
+    /// <remarks>
+    /// <para>Purpose: Coins stand up toward the camera, which looks down at its tilt, and follow its turn around the vertical axis.</para>
+    /// <para>When to use: For a stack that is not in the unit layer's pool, such as a lost coin.</para>
+    /// <para>Expected outcome: Euler angles for <see cref="Face"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="yawDegrees">The camera's turn around the vertical axis.</param>
+    public static Vector3 FacingFor(double yawDegrees) => new(Mathf.DegToRad(90f - (float)CameraPose.TiltDegrees), Mathf.DegToRad((float)yawDegrees), 0f);
+
+    /// <summary>Scales the whole stack.</summary>
+    /// <remarks>
+    /// <para>Purpose: A lost coin shrinks as it sinks.</para>
+    /// <para>When to use: Each frame of a wreck.</para>
+    /// <para>Expected outcome: The stack is drawn at its usual size times the factor.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="factor">The share of the usual size.</param>
+    public void SetSize(float factor) => Root.Scale = new Vector3(CoinScale * factor, CoinScale * factor, CoinScale * factor);
 
     /// <summary>Turns the coins and their symbol to the camera.</summary>
     /// <remarks>
@@ -424,6 +448,11 @@ internal sealed class CoinStack
     /// <param name="place">Where the stem stands.</param>
     public void PlaceStem(TokenStemPlace place)
     {
+        if (Stem is null || Foot is null)
+        {
+            return;
+        }
+
         float rootY = Root.Position.Y;
         float x = (float)(place.X - X) / CoinScale;
         float z = (float)(place.Z - Z) / CoinScale;
@@ -490,7 +519,10 @@ internal sealed class CoinStack
             _edges[index].MaterialOverride = kit.EdgeOf(body, alpha);
         }
 
-        Stem.MaterialOverride = Foot.MaterialOverride = kit.StemOf(body, alpha);
+        if (Stem is not null && Foot is not null)
+        {
+            Stem.MaterialOverride = Foot.MaterialOverride = kit.StemOf(body, alpha);
+        }
 
         float top = ((coins - 1) * PileStep) + Thickness + 0.02f;
         _coinCount = coins;

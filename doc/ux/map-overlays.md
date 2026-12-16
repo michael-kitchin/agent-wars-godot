@@ -79,6 +79,7 @@ Only this seat's drafts and orders are drawn. Enemy fire from a hidden hex draws
 
 - **Widths follow the zoom,** because the lines lie on the ground as ribbons. The reference draws them at 2.5 px (`ORDER_LINE_WIDTH`) at every zoom, with 1.5 px of casing on each side.
 - **A ferry is one straight line** from its start to its target. The stops on the way are not drawn.
+- **Marks move.** The reference's bolt and X are still pictures. Here each one pops in (scale 0 to 1.18 in 0.12 s, back to 1.0 at 0.24 s), flashes a soft white glow that fades by 0.25 s, then pulses by 5 percent every 0.8 s. The lit 3D map needs a sign of where a fight happened that the eye catches at a distance, and a still picture does not stand out on raised ground. `effects-off=markmotion` restores the still marks.
 - **Marks.** The lightning bolt and the X are pictures that face the camera, 0.36 and 0.42 of a hex wide, where the reference's are 35.2 and 41.6 px at every zoom.
 - **Later milestones.** The march path of a battle comes with the battle milestone (G5). The city, airport and seaport marks and the city names are drawn with the map surface ([map-surface.md](map-surface.md)). Sight cue lines in a live match wait for the match option that turns them on, which is built with G3.8.
 

@@ -120,6 +120,40 @@ internal sealed class UnitTrack
         return unit is not null && Loss is { } loss && elapsed >= _phase.LossEnd(loss.Stage) ? null : unit;
     }
 
+    /// <summary>Gives the wreck of the unit's lost coin at a time.</summary>
+    /// <remarks>
+    /// <para>Purpose: The coin stays drawn until its stage's loss time ends and then plays as a wreck, at the cell where it stood just before. A coin that was mid-path uses the path's cell nearest where it was.</para>
+    /// <para>When to use: For every track with a loss, every frame.</para>
+    /// <para>Expected outcome: The wreck from the end of the loss time until <see cref="WreckMotion.Seconds"/> later, or null. A unit that was not drawn then, such as one carried by an aircraft, has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="elapsed">The time since the playback started.</param>
+    public PlaybackWreck? WreckAt(double elapsed)
+    {
+        if (Loss is not { } loss)
+        {
+            return null;
+        }
+
+        double start = _phase.LossEnd(loss.Stage);
+        if (elapsed < start || elapsed >= start + (WreckMotion.Seconds * 1000.0) || Position(start - 1) is not { } last)
+        {
+            return null;
+        }
+
+        int index = last.Path.Length <= 1 ? 0 : (int)Math.Round(last.Along * (last.Path.Length - 1));
+        return new PlaybackWreck(last.Unit, last.Path[Math.Clamp(index, 0, last.Path.Length - 1)], (elapsed - start) / (WreckMotion.Seconds * 1000.0));
+    }
+
+    /// <summary>Gives when the unit's wreck has finished playing.</summary>
+    /// <remarks>
+    /// <para>Purpose: A wreck of the last stage plays after the stages end, so the playback runs on until it is done.</para>
+    /// <para>When to use: By <see cref="PlaybackScript"/> when it works out its length.</para>
+    /// <para>Expected outcome: The time in milliseconds, or null when the unit has no wreck.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double? WreckEnd => Loss is { } loss && WreckAt(_phase.LossEnd(loss.Stage)) is not null ? _phase.LossEnd(loss.Stage) + (WreckMotion.Seconds * 1000.0) : null;
+
     /// <summary>Works out the unit's place, ignoring its loss.</summary>
     /// <remarks>
     /// <para>Purpose: Picks the rule that applies to this unit. Infantry that landed and then moved on lands first and moves from the movement stage on.</para>

@@ -37,6 +37,15 @@ internal sealed class UnitLayer : IGroundLayer
     /// <summary>The size of the count badge's font, which follows the camera.</summary>
     private readonly BadgeSizer _badge = new();
 
+    /// <summary>The shared meshes and materials, which the lost coins use too.</summary>
+    /// <remarks>
+    /// <para>Purpose: One kit for every coin of the map.</para>
+    /// <para>When to use: When another layer draws coins.</para>
+    /// <para>Expected outcome: The kit of this layer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public UnitCoinKit Kit => _kit;
+
     /// <summary>Pulses the selection rings.</summary>
     private readonly SelectionPulse _pulse;
 
@@ -52,8 +61,8 @@ internal sealed class UnitLayer : IGroundLayer
     /// <summary>The board that the coins show, which says whose coins are the player's.</summary>
     private MapBoard? _board;
 
-    /// <summary>The hex whose coin is under the pointer, or null.</summary>
-    private HexCell? _hoverCell;
+    /// <summary>Chooses which stacks show the hover outline.</summary>
+    private readonly HoverOutlines _hover = new();
 
     /// <summary>Whether the symbols stand raised, which depends on the coins' size on the screen.</summary>
     private readonly SymbolBand _band = new();
@@ -175,30 +184,8 @@ internal sealed class UnitLayer : IGroundLayer
     /// <param name="cell">The hex whose coin is under the pointer, or null.</param>
     public void ShowHover(HexCell? cell)
     {
-        _hoverCell = cell;
-        ApplyHover();
-    }
-
-    /// <summary>Puts the hover outline on the right stacks.</summary>
-    /// <remarks>
-    /// <para>Purpose: Pool nodes are reused, so the outline is set from the hovered hex after every view.</para>
-    /// <para>When to use: By <see cref="ShowHover"/> and <see cref="Finish"/>.</para>
-    /// <para>Expected outcome: At most one hex's stacks show an outline.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private void ApplyHover()
-    {
-        bool allowed = _hoverCell is { } hovered && _board is { } board && HoverOutline.Shows(board, board.PileAt(hovered), board.Viewer);
-        for (int index = 0; index < _used; index++)
-        {
-            CoinStack stack = _pool[index];
-            stack.SetHover(allowed && !stack.IsGhost && stack.Cell == _hoverCell);
-        }
-
-        for (int index = _used; index < _pool.Count; index++)
-        {
-            _pool[index].SetHover(false);
-        }
+        _hover.Hover(cell);
+        _hover.Apply(_pool, _used, _board);
     }
 
     /// <summary>Keeps the count badges between 13 and 20 screen pixels, and the symbols raised where the coins are big.</summary>
@@ -379,7 +366,7 @@ internal sealed class UnitLayer : IGroundLayer
         _used = next;
         PutOnGround(_terrain.Ground!, kept);
         ShowSelection(_selected);
-        ApplyHover();
+        _hover.Apply(_pool, _used, _board);
     }
 
     /// <summary>Gives the look of a pile's coins.</summary>
@@ -419,7 +406,7 @@ internal sealed class UnitLayer : IGroundLayer
     /// <param name="coins">How many coins to draw.</param>
     /// <param name="count">How many units the coin stands for.</param>
     /// <param name="hired">Whether a unit of the pile was hired.</param>
-    private static CoinLook LookOfOwner(MapBoard board, Owner owner, string symbol, float alpha, int coins, int count, bool hired)
+    internal static CoinLook LookOfOwner(MapBoard board, Owner owner, string symbol, float alpha, int coins, int count, bool hired)
     {
         SeatColors colors = SeatPalettes.Of(owner);
         bool neutral = owner.Seat is null;

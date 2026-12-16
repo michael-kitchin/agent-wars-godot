@@ -563,6 +563,7 @@ Four rules keep the playback's own work near 0.25 ms per frame:
 - `PlaybackScript` gives the same piles again while no resting unit changes.
 - `UnitLayer` leaves coins alone whose picture is unchanged.
 - A turn's lines are built ahead, one per frame.
+- The combat and loss marks (`CombatMarks`) pop in, flash and pulse from `MarkMotion`, with a glow quad at `PlaybackGlow` under each. A lost unit's coin plays on as a wreck (`PlaybackWreck` from `UnitTrack.WreckAt`, curves in `WreckMotion`) in `WreckLayer`, which pools its coins without a stem and twelve one-shot particle bursts, and quantizes the flash and the fade to tenths so the materials stay in the coin kit's cache.
 - An animation does not draw its start board again when it looks like the one on the map (`MapBoard.LooksLike`).
 
 Earlier measurements explain three choices:

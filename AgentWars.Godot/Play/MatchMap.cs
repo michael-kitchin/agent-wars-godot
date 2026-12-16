@@ -64,6 +64,9 @@ internal sealed partial class MatchMap : Node3D
     /// <summary>The layer that draws the lines and marks of a playback.</summary>
     private PlaybackLayer _playback = null!;
 
+    /// <summary>The coins lost in a playback.</summary>
+    private WreckLayer _wrecks = null!;
+
     /// <summary>The sight lines of a recorded turn.</summary>
     private SightLayer _sights = null!;
 
@@ -137,6 +140,7 @@ internal sealed partial class MatchMap : Node3D
         _scene.AddLayer(_orders);
         _playback = new PlaybackLayer(_scene.Terrain);
         _scene.AddLayer(_playback);
+        _wrecks = new WreckLayer(_scene.Terrain, _units.Kit);
         _sights = new SightLayer(_scene.Terrain);
         _scene.AddLayer(_sights);
         var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection", Reserved = _details.SetReserved };
@@ -242,6 +246,7 @@ internal sealed partial class MatchMap : Node3D
     {
         _units.ShowMoment(before, moment);
         _playback.Show(moment);
+        _wrecks.Show(before, moment.Wrecks, _rig.Pose.RotationDegrees);
         _sights.Show(moment.SightMs);
     }
 
@@ -354,6 +359,7 @@ internal sealed partial class MatchMap : Node3D
     public void EndPlayback()
     {
         _playback.Clear();
+        _wrecks.Clear();
         _sights.Clear();
     }
 
