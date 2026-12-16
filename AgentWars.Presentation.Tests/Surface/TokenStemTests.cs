@@ -100,6 +100,26 @@ public sealed class TokenStemTests
         Assert.Equal(0.0, east.Z, 6);
     }
 
+    /// <summary>A lift lengthens the stem by exactly the lift.</summary>
+    /// <remarks>
+    /// <para>Purpose: A lifted coin must keep its stem, with the foot where it was.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The same ground point and foot, and a top higher by the lift.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ALiftLengthensTheStemByTheLift()
+    {
+        var ground = new DrawnGround(_maps.MillerSurface("western_europe"), 1.0);
+        TokenStemPlace rest = TokenStem.Of(ground, 10.0, 20.0, 30.0);
+        TokenStemPlace lifted = TokenStem.Of(ground, 10.0, 20.0, 30.0, 0.6);
+        Assert.Equal(rest.X, lifted.X, 9);
+        Assert.Equal(rest.Z, lifted.Z, 9);
+        Assert.Equal(rest.FootHeight, lifted.FootHeight, 9);
+        Assert.Equal(rest.Length + 0.6, lifted.Length, 9);
+        Assert.Equal(rest.TopHeight, TokenStem.Of(ground, 10.0, 20.0, 30.0, 0.0).TopHeight, 9);
+    }
+
     /// <summary>Checks the middle of a coin that chips and stems share.</summary>
     /// <remarks>
     /// <para>Purpose: A chip hangs under a coin, so it must take the coin's height from the same place as the stem.</para>

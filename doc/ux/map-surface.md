@@ -99,7 +99,7 @@ A fortified hex shows inward ticks on every edge, in the controller's map color,
 ### Selection, Scale, Names and Lines
 
 - **Hex edges.** A thin line of about 1.6 px, equally wide everywhere on the screen and at every zoom but the closest, where it grows with the hexes.
-- **Selection.** A gold ring lies on the ground under every selected stack. The selected hex has an outline in this seat's map color, 2 px wide on each side of the border, and wider close to the ground.
+- **Selection.** A gold ring lies on the ground under every selected stack and pulses slowly, and the stack lifts a little. The player's own coin under the pointer has a thin light outline. The selected hex has an outline in this seat's map color, 2 px wide on each side of the border, and wider close to the ground.
 - **Scale.** A scale in metric and imperial units sits at the middle of the map's bottom edge, 12 px in.
 - **Names and lines.** Place and city names, the coastline, national and state borders, roads and railways, as in the reference's `map-surface.md`. What shows at each zoom, the lines and the names are described below.
 - **Orders and playback.** Lines, reach outlines, flights, shots, marks and dice chips are described in [map-overlays.md](map-overlays.md) and [resolution-playback.md](resolution-playback.md).
@@ -242,6 +242,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - **The coastline has its own colors and a dark outline.** The reference draws `6D8EA6` at 1.5 px, which has a contrast of 1.17 with the sea and the pale land here. The line follows the sea as the map draws it, so it can't disagree with it, where the reference draws its own coast data. Its colors and widths are tested to read on all eleven ground colors (`GroundLineStylesTests`).
 - **National borders have their own colors and are wider.** The reference draws `4E6273` at 80% and 1.25 px, which has a contrast of 1.37 with the land here. The border is a dark plum core over a cream outline, so that it reads on every ground, and a ribbon on the relief keeps its width at any slope (`GroundLineStyles`). The global map uses the coarse border level and a region the fine one, as the reference's zoom bands do.
 - **State borders, roads and railways have their own colors.** The reference draws roads as white on black at 75% and railways as black on white, which pass for the grid and the territory borders on this map. Each kind has a light and a dark part and a width of its own, and every two kinds differ in color, dash or width (`GroundLineStylesTests`).
+- **The gold ring pulses, and a selected stack lifts.** See [selection-model.md](selection-model.md), Known Deviations. A lift is a plain height above the resting place (`CoinStack.Lift`) that the stem's top follows (`TokenStem.Of` with a lift), so the same height carries a flying coin.
 - **The gold ring lies on the ground,** because a coin hovers above it and has a rim of its own. It lies over every line and under the airport, seaport and city marks, the names, the labels and the coins, as the hex marks do, so a selected coin covers the ring's near side (`MapDrawOrder.SelectionRings`).
 - **The selected hex's outline** follows the border on both sides of it and is wider than the reference's.
 - **The scale** measures the ground at the middle of the view, because the map is tilted.

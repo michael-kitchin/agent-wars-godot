@@ -59,6 +59,15 @@ internal sealed class CoinStack
     /// <summary>The visible edge of each coin, which turns and moves with it.</summary>
     private readonly List<MeshInstance3D> _edges = [];
 
+    /// <summary>The thin outlines of the coins, shown while the pointer is over the player's own pile.</summary>
+    private readonly List<MeshInstance3D> _outlines = [];
+
+    /// <summary>Whether the hover outline shows.</summary>
+    private bool _hover;
+
+    /// <summary>The ring's pulse scale, so a frame that changes nothing writes nothing.</summary>
+    private float _ringPulse = 1f;
+
     /// <summary>The stem from the lowest coin's lower rim to the ground.</summary>
     private MeshInstance3D Stem { get; }
 
@@ -127,8 +136,11 @@ internal sealed class CoinStack
             Root.AddChild(body);
             Root.AddChild(rim);
             Root.AddChild(edge);
+            var outline = new MeshInstance3D { Mesh = kit.HoverRing, MaterialOverride = kit.HoverMaterial, Position = body.Position, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
+            Root.AddChild(outline);
             _coins.Add((body, rim));
             _edges.Add(edge);
+            _outlines.Add(outline);
         }
 
         Stem = new MeshInstance3D { Mesh = kit.Stem, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
@@ -156,6 +168,69 @@ internal sealed class CoinStack
         Root.AddChild(Ring);
         Root.Scale = new Vector3(CoinScale, CoinScale, CoinScale);
         Root.Visible = false;
+    }
+
+    /// <summary>How far the stack is lifted above its resting place, in world units.</summary>
+    /// <remarks>
+    /// <para>Purpose: A selected stack lifts a little, and a flying coin rides above its place. It is a plain height that any caller may set. <see cref="UnitLayer"/> adds it to the root's height, and the ring and the stem follow.</para>
+    /// <para>When to use: Set by <see cref="StackLifts"/>, and placed by <see cref="UnitLayer"/>.</para>
+    /// <para>Expected outcome: 0 for a stack at rest.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public float Lift { get; set; }
+
+    /// <summary>Whether the lift is heading up, which <see cref="StackLifts"/> keeps.</summary>
+    public bool LiftSelected { get; set; }
+
+    /// <summary>Puts the selection ring back on the ground under a lifted stack.</summary>
+    /// <remarks>
+    /// <para>Purpose: The root rises by the lift, so the ring, which is the root's child, sinks by the same amount to stay on the ground.</para>
+    /// <para>When to use: After the root's height is set.</para>
+    /// <para>Expected outcome: The ring lies at the ground's height under the stack.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void PlaceRing() =>
+        Ring.Position = new Vector3(0f, ((-(float)TokenPlacement.Hover + 0.2f) - Lift) / CoinScale, 0f);
+
+    /// <summary>Scales the ring for the pulse.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ring grows and shrinks a little with its opacity.</para>
+    /// <para>When to use: Each frame while the ring shows.</para>
+    /// <para>Expected outcome: Nothing is written when the scale is unchanged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="scale">The pulse's scale from 1.00 to 1.08.</param>
+    public void SetRingPulse(float scale)
+    {
+        if (scale == _ringPulse)
+        {
+            return;
+        }
+
+        _ringPulse = scale;
+        Ring.Scale = new Vector3(0.8f * scale, 0.25f, 0.8f * scale);
+    }
+
+    /// <summary>Shows or hides the hover outline.</summary>
+    /// <remarks>
+    /// <para>Purpose: Outlines the coins of the player's own pile under the pointer.</para>
+    /// <para>When to use: When the coin under the pointer or the board changes.</para>
+    /// <para>Expected outcome: Each visible coin has an outline while hovered. Nothing is written when unchanged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hover">Whether the outline shows.</param>
+    public void SetHover(bool hover)
+    {
+        if (hover == _hover)
+        {
+            return;
+        }
+
+        _hover = hover;
+        for (int index = 0; index < _outlines.Count; index++)
+        {
+            _outlines[index].Visible = hover && index < _coinCount;
+        }
     }
 
     /// <summary>The gold ring on the ground under the stack.</summary>
@@ -194,6 +269,11 @@ internal sealed class CoinStack
             edge.Rotation = rotation;
         }
 
+        foreach (MeshInstance3D outline in _outlines)
+        {
+            outline.Rotation = rotation;
+        }
+
         Symbol.Rotation = rotation;
         Relief.Rotation = rotation;
         Layout();
@@ -226,6 +306,7 @@ internal sealed class CoinStack
             _coins[index].Body.Position = Screen(index * PileDx, (index * PileStep) + (Thickness / 2f), index * PileDz);
             _coins[index].Rim.Position = _litRims ? _coins[index].Body.Position : Screen(index * PileDx, (index * PileStep) + Thickness, index * PileDz);
             _edges[index].Position = _coins[index].Body.Position;
+            _outlines[index].Position = _coins[index].Body.Position;
         }
 
         PlaceSymbol();
@@ -414,6 +495,11 @@ internal sealed class CoinStack
         float top = ((coins - 1) * PileStep) + Thickness + 0.02f;
         _coinCount = coins;
         _top = top;
+        for (int index = 0; index < _outlines.Count; index++)
+        {
+            _outlines[index].Visible = _hover && index < coins;
+        }
+
         Symbol.MaterialOverride = kit.SymbolOf(symbol, glyph, alpha);
         bool mixed = string.Equals(symbol, "mixed", StringComparison.Ordinal);
         Symbol.Scale = new Vector3((mirror && !mixed ? -1f : 1f) * (mixed ? 0.5f : 1f), 1f, mixed ? 0.5f : 1f);

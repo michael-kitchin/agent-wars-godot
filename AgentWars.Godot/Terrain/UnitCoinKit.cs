@@ -79,8 +79,34 @@ internal sealed class UnitCoinKit
     {
         AlbedoColor = TokenLayer.ToColor(ChromeColors.Selection),
         ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
         NoDepthTest = true,
         RenderPriority = MapDrawOrder.SelectionRings,
+    };
+
+    /// <summary>The thin outline around the player's coin under the pointer: a dark hairline inside a light band.</summary>
+    /// <remarks>
+    /// <para>Purpose: Two flat rings in one mesh, with the colors as vertex colors, in the coin's own space and lying in its face plane. The radii come from <see cref="HoverOutline"/>.</para>
+    /// <para>When to use: One instance for each coin of a stack, shown for the coin under the pointer.</para>
+    /// <para>Expected outcome: A mesh of 192 vertices.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ArrayMesh HoverRing { get; } = BuildHoverRing();
+
+    /// <summary>The unshaded material of the hover outline.</summary>
+    /// <remarks>
+    /// <para>Purpose: Uses the vertex colors with their opacity, so the hairline is 70 percent dark. It has no culling and sits at the coins' priority.</para>
+    /// <para>When to use: With <see cref="HoverRing"/>.</para>
+    /// <para>Expected outcome: A material.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public StandardMaterial3D HoverMaterial { get; } = new()
+    {
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        VertexColorUseAsAlbedo = true,
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+        RenderPriority = MapDrawOrder.CoinBodies,
     };
 
     /// <summary>The flat quad that carries a symbol.</summary>
@@ -345,6 +371,57 @@ internal sealed class UnitCoinKit
         arrays[(int)Mesh.ArrayType.Vertex] = positions.Select(point => new Vector3((float)point.X, (float)point.Y, (float)point.Z)).ToArray();
         arrays[(int)Mesh.ArrayType.Color] = shades.Select(shade => new Color((float)shade, (float)shade, (float)shade)).ToArray();
         arrays[(int)Mesh.ArrayType.Index] = CoinEdge.Indices().ToArray();
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
+
+    /// <summary>Builds the mesh of the hover outline.</summary>
+    /// <remarks>
+    /// <para>Purpose: A dark ring and a light ring of 48 segments each, as quads with a flat color each.</para>
+    /// <para>When to use: Once, by the kit.</para>
+    /// <para>Expected outcome: A mesh with one surface.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static ArrayMesh BuildHoverRing()
+    {
+        const int segments = 48;
+        var vertices = new List<Vector3>();
+        var colors = new List<Color>();
+        var indices = new List<int>();
+        (double Inner, double Outer, Color Color)[] bands =
+        [
+            (HoverOutline.DarkInner, HoverOutline.DarkOuter, new Color(TokenLayer.ToColor(HoverOutline.Dark), (float)HoverOutline.DarkAlpha)),
+            (HoverOutline.DarkOuter, HoverOutline.LightOuter, TokenLayer.ToColor(HoverOutline.Light)),
+        ];
+        foreach ((double inner, double outer, Color color) in bands)
+        {
+            int first = vertices.Count;
+            for (int index = 0; index < segments; index++)
+            {
+                double angle = index * 2.0 * Math.PI / segments;
+                vertices.Add(new Vector3((float)(inner * Radius * Math.Cos(angle)), 0f, (float)(inner * Radius * Math.Sin(angle))));
+                vertices.Add(new Vector3((float)(outer * Radius * Math.Cos(angle)), 0f, (float)(outer * Radius * Math.Sin(angle))));
+                colors.Add(color);
+                colors.Add(color);
+            }
+
+            for (int index = 0; index < segments; index++)
+            {
+                int next = (index + 1) % segments;
+                int a = first + (index * 2);
+                int b = a + 1;
+                int c = first + (next * 2);
+                int d = c + 1;
+                indices.AddRange([a, b, c, b, d, c]);
+            }
+        }
+
+        var arrays = new global::Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = vertices.ToArray();
+        arrays[(int)Mesh.ArrayType.Color] = colors.ToArray();
+        arrays[(int)Mesh.ArrayType.Index] = indices.ToArray();
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;

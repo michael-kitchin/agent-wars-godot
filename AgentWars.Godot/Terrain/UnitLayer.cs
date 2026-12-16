@@ -37,6 +37,24 @@ internal sealed class UnitLayer : IGroundLayer
     /// <summary>The size of the count badge's font, which follows the camera.</summary>
     private readonly BadgeSizer _badge = new();
 
+    /// <summary>Pulses the selection rings.</summary>
+    private readonly SelectionPulse _pulse;
+
+    /// <summary>Moves the stacks that lift or drop.</summary>
+    private readonly StackLifts _lifts = new();
+
+    /// <summary>The stacks whose selection ring shows.</summary>
+    private readonly List<CoinStack> _rings = [];
+
+    /// <summary>Places a stack at its lift, kept so a frame allocates no delegate.</summary>
+    private readonly Action<CoinStack> _placeLifted;
+
+    /// <summary>The board that the coins show, which says whose coins are the player's.</summary>
+    private MapBoard? _board;
+
+    /// <summary>The hex whose coin is under the pointer, or null.</summary>
+    private HexCell? _hoverCell;
+
     /// <summary>Whether the symbols stand raised, which depends on the coins' size on the screen.</summary>
     private readonly SymbolBand _band = new();
 
@@ -78,7 +96,12 @@ internal sealed class UnitLayer : IGroundLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="terrain">The built terrain.</param>
-    public UnitLayer(TerrainView terrain) => _terrain = terrain;
+    public UnitLayer(TerrainView terrain)
+    {
+        _terrain = terrain;
+        _pulse = new SelectionPulse(_kit.SelectionMaterial);
+        _placeLifted = PlaceLifted;
+    }
 
     /// <summary>The turn of the coins' faces, in degrees around the vertical axis, that matches the camera.</summary>
     private double _yaw;
@@ -105,7 +128,76 @@ internal sealed class UnitLayer : IGroundLayer
         for (int index = 0; index < _used; index++)
         {
             _pool[index].Face(Facing());
-            _pool[index].PlaceStem(TokenStem.Of(_terrain.Ground!, _pool[index].X, _pool[index].Z, _yaw));
+            _pool[index].PlaceStem(TokenStem.Of(_terrain.Ground!, _pool[index].X, _pool[index].Z, _yaw, _pool[index].Lift));
+        }
+    }
+
+    /// <summary>Pulses the rings and moves the stacks that lift or drop.</summary>
+    /// <remarks>
+    /// <para>Purpose: A selected stack lifts 0.6 world units over 0.15 seconds and its gold ring pulses slowly. Nothing is written while no ring shows and no stack moves.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: The rings pulse and the lifts reach their heights.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public void Tick(double delta)
+    {
+        _pulse.Tick(delta, _rings);
+        if (_lifts.IsMoving)
+        {
+            _lifts.Advance(delta, _placeLifted);
+        }
+    }
+
+    /// <summary>Puts one stack at its resting height plus its lift, with its stem and ring.</summary>
+    /// <remarks>
+    /// <para>Purpose: The stem reaches the lifted coin, and the ring stays on the ground.</para>
+    /// <para>When to use: When a stack's lift changes.</para>
+    /// <para>Expected outcome: The stack is placed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="stack">The stack.</param>
+    private void PlaceLifted(CoinStack stack)
+    {
+        DrawnGround ground = _terrain.Ground!;
+        stack.Root.Position = new Vector3((float)stack.X, (float)TokenPlacement.UndersideHeight(ground, stack.X, stack.Z) + stack.Lift, (float)stack.Z);
+        stack.PlaceStem(TokenStem.Of(ground, stack.X, stack.Z, _yaw, stack.Lift));
+        stack.PlaceRing();
+    }
+
+    /// <summary>Outlines the player's own coin under the pointer.</summary>
+    /// <remarks>
+    /// <para>Purpose: A thin light outline tells the player which coins are theirs to select.</para>
+    /// <para>When to use: When the coin under the pointer changes. A new board applies it again by itself.</para>
+    /// <para>Expected outcome: Only a stack of the player's own pile in that hex shows the outline.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex whose coin is under the pointer, or null.</param>
+    public void ShowHover(HexCell? cell)
+    {
+        _hoverCell = cell;
+        ApplyHover();
+    }
+
+    /// <summary>Puts the hover outline on the right stacks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Pool nodes are reused, so the outline is set from the hovered hex after every view.</para>
+    /// <para>When to use: By <see cref="ShowHover"/> and <see cref="Finish"/>.</para>
+    /// <para>Expected outcome: At most one hex's stacks show an outline.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void ApplyHover()
+    {
+        bool allowed = _hoverCell is { } hovered && _board is { } board && HoverOutline.Shows(board, board.PileAt(hovered), board.Viewer);
+        for (int index = 0; index < _used; index++)
+        {
+            CoinStack stack = _pool[index];
+            stack.SetHover(allowed && !stack.IsGhost && stack.Cell == _hoverCell);
+        }
+
+        for (int index = _used; index < _pool.Count; index++)
+        {
+            _pool[index].SetHover(false);
         }
     }
 
@@ -159,6 +251,7 @@ internal sealed class UnitLayer : IGroundLayer
     public void Show(MapBoard board)
     {
         _restingPiles = default;
+        _board = board;
         SurfaceFrame frame = _terrain.Ground!.Surface.Frame;
         int next = 0;
         foreach (UnitPile pile in board.Piles)
@@ -286,6 +379,7 @@ internal sealed class UnitLayer : IGroundLayer
         _used = next;
         PutOnGround(_terrain.Ground!, kept);
         ShowSelection(_selected);
+        ApplyHover();
     }
 
     /// <summary>Gives the look of a pile's coins.</summary>
@@ -414,10 +508,17 @@ internal sealed class UnitLayer : IGroundLayer
     public void ShowSelection(IReadOnlySet<HexCell> cells)
     {
         _selected = cells;
+        _rings.Clear();
         for (int index = 0; index < _used; index++)
         {
             CoinStack stack = _pool[index];
-            stack.Ring.Visible = !stack.IsGhost && cells.Contains(stack.Cell);
+            bool selected = !stack.IsGhost && cells.Contains(stack.Cell);
+            stack.Ring.Visible = selected;
+            _lifts.Retarget(stack, selected);
+            if (selected)
+            {
+                _rings.Add(stack);
+            }
         }
     }
 
@@ -445,8 +546,9 @@ internal sealed class UnitLayer : IGroundLayer
         for (int index = first; index < _used; index++)
         {
             CoinStack stack = _pool[index];
-            stack.Root.Position = new Vector3((float)stack.X, (float)TokenPlacement.UndersideHeight(ground, stack.X, stack.Z), (float)stack.Z);
-            stack.PlaceStem(TokenStem.Of(ground, stack.X, stack.Z, _yaw));
+            stack.Root.Position = new Vector3((float)stack.X, (float)TokenPlacement.UndersideHeight(ground, stack.X, stack.Z) + stack.Lift, (float)stack.Z);
+            stack.PlaceStem(TokenStem.Of(ground, stack.X, stack.Z, _yaw, stack.Lift));
+            stack.PlaceRing();
         }
     }
 
@@ -473,6 +575,11 @@ internal sealed class UnitLayer : IGroundLayer
         }
 
         CoinStack stack = _pool[next++];
+        if (stack.Cell != cell)
+        {
+            _lifts.Reset(stack);
+        }
+
         stack.X = x;
         stack.Z = z;
         stack.Cell = cell;
