@@ -39,7 +39,7 @@ public sealed partial class ConsultationReplayTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="node">The JSON value, or null.</param>
-    private static string Canonical(JsonNode? node) => node switch
+    internal static string Canonical(JsonNode? node) => node switch
     {
         JsonObject record => "{" + string.Join(",", record.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"\"{pair.Key}\":{Canonical(pair.Value)}")) + "}",
         JsonArray list => "[" + string.Join(",", list.Select(Canonical)) + "]",
@@ -165,7 +165,7 @@ public sealed partial class ConsultationReplayTests
     /// <param name="step">The exported consultation step.</param>
     /// <param name="system">The system message of the export.</param>
     /// <param name="promptLength">The number of messages in the exported prompt.</param>
-    private static ModelFacts FactsOf(ExportedAiStep step, string system, int promptLength)
+    internal static ModelFacts FactsOf(ExportedAiStep step, string system, int promptLength)
     {
         string[]? supported = step.Json.TryGetProperty("parameters", out JsonElement parameters) && parameters.ValueKind == JsonValueKind.Array
             ? [.. parameters.EnumerateArray().Select(item => item.GetString() ?? string.Empty)]
@@ -194,7 +194,7 @@ public sealed partial class ConsultationReplayTests
     /// <param name="source">The exported exchange, its consultation step and the reader of the exported text.</param>
     /// <param name="facts">The facts of the model.</param>
     /// <param name="previousCount">The number of messages in the previous request.</param>
-    private static void CheckRequest(List<string> found, string label, int index, ChatRequest request, (JsonElement Exchange, ExportedAiStep Step, Func<JsonElement, string> Text) source, ModelFacts facts, int previousCount)
+    internal static void CheckRequest(List<string> found, string label, int index, ChatRequest request, (JsonElement Exchange, ExportedAiStep Step, Func<JsonElement, string> Text) source, ModelFacts facts, int previousCount)
     {
         (JsonElement exchange, ExportedAiStep step, Func<JsonElement, string> text) = source;
         string wantedChoice = exchange.GetProperty("toolChoice").ValueKind == JsonValueKind.Null ? "null" : exchange.GetProperty("toolChoice").GetString() ?? "null";
@@ -249,7 +249,7 @@ public sealed partial class ConsultationReplayTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="message">The message to copy.</param>
-    private static JsonObject Anonymous(JsonNode message)
+    internal static JsonObject Anonymous(JsonNode message)
     {
         JsonObject copy = (JsonObject)message.DeepClone();
         if (copy["content"] is JsonValue value && value.TryGetValue(out string? text))
@@ -279,7 +279,7 @@ public sealed partial class ConsultationReplayTests
     /// </remarks>
     /// <param name="step">The exported consultation step.</param>
     /// <param name="text">Reads the exported text.</param>
-    private static ImmutableArray<JsonNode> PromptMessages(ExportedAiStep step, Func<JsonElement, string> text) =>
+    internal static ImmutableArray<JsonNode> PromptMessages(ExportedAiStep step, Func<JsonElement, string> text) =>
     [
         .. step.Json.GetProperty("prompt").EnumerateArray().Select(message => (JsonNode)new JsonObject { ["role"] = message[0].GetString(), ["content"] = text(message[1]) }),
     ];
@@ -293,7 +293,7 @@ public sealed partial class ConsultationReplayTests
     /// </remarks>
     /// <param name="added">The exported message.</param>
     /// <param name="text">Reads the exported text.</param>
-    private static JsonObject MessageOf(JsonElement added, Func<JsonElement, string> text)
+    internal static JsonObject MessageOf(JsonElement added, Func<JsonElement, string> text)
     {
         var record = new JsonObject();
         foreach (JsonProperty property in added.EnumerateObject())

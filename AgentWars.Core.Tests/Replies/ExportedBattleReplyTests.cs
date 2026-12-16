@@ -151,7 +151,7 @@ public sealed class ExportedBattleReplyTests
     /// <param name="answer">The recorded answer.</param>
     /// <param name="field">The list field.</param>
     /// <param name="cell">The name of the cell field.</param>
-    private static ImmutableArray<string> Rows(JsonElement answer, string field, string cell) =>
+    internal static ImmutableArray<string> Rows(JsonElement answer, string field, string cell) =>
         answer.TryGetProperty(field, out JsonElement rows) && rows.ValueKind == JsonValueKind.Array
             ? [.. rows.EnumerateArray().Select(row => $"{row.GetProperty("unitId").GetString()}>{row.GetProperty(cell).GetString()}")]
             : [];
@@ -168,7 +168,7 @@ public sealed class ExportedBattleReplyTests
     /// <param name="what">The list compared.</param>
     /// <param name="got">The port's rows.</param>
     /// <param name="wanted">The reference's rows.</param>
-    private static void Same(List<string> found, string label, string what, ImmutableArray<string> got, ImmutableArray<string> wanted)
+    internal static void Same(List<string> found, string label, string what, ImmutableArray<string> got, ImmutableArray<string> wanted)
     {
         if (got.SequenceEqual(wanted, StringComparer.Ordinal))
         {
