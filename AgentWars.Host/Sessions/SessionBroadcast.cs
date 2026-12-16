@@ -46,7 +46,7 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
     }
 
     /// <summary>The battle and beat that clients were last told of.</summary>
-    private (BattleId Id, int Beat)? _told;
+    private (BattleId Id, int Beat, string Cargo)? _told;
 
     /// <summary>The battle clients were last told of, kept for its end.</summary>
     private Battle? _toldBattle;
@@ -55,7 +55,7 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
     /// <remarks>
     /// <para>Purpose: A party and a watcher who sees the hex get the view and the beat's playback. Any other client gets only the notice of the sides and continents, and the end. Fog stays out of a battle, and a hidden hex stays hidden.</para>
     /// <para>When to use: After every change that clients can see. It sends nothing when no battle has changed.</para>
-    /// <para>Expected outcome: One update to each client with a role for each new beat, battle start and battle end.</para>
+    /// <para>Expected outcome: One update to each client with a role for each new beat, battle start, battle end and slot edit. The update of a slot edit carries no playback.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void SendBattle()
@@ -68,14 +68,17 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
             _toldBattle = null;
         }
 
-        if (now is null || _told == (now.Id, now.Beat))
+        string cargo = now is null ? string.Empty : string.Join(',', now.SubUnits.Where(unit => unit.EmbarkedOn is not null).Select(unit => $"{unit.Id}>{unit.EmbarkedOn}"));
+        if (now is null || _told == (now.Id, now.Beat, cargo))
         {
             return;
         }
 
-        _told = (now.Id, now.Beat);
+        // A slot edit changes who rides on what within a beat, and every party must see it before it commits. The beat's playback is not sent again.
+        bool sameBeat = _told is { } before && before.Id == now.Id && before.Beat == now.Beat;
+        _told = (now.Id, now.Beat, cargo);
         _toldBattle = now;
-        BeatPlayback? playback = match.Battles.LastBeat is { } last && last.Battle == now.Id ? last.Playback : null;
+        BeatPlayback? playback = !sameBeat && match.Battles.LastBeat is { } last && last.Battle == now.Id ? last.Playback : null;
         foreach ((SeatId? viewer, ClientConnection client) in Audience())
         {
             if (BattleViews.For(match.Map, match.State, viewer) is { } sight)
