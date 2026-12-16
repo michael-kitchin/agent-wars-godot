@@ -161,13 +161,14 @@ public sealed record BeatPlayback
         BeatResult result = attempt.Result ?? throw new ArgumentException("The beat was refused.", nameof(attempt));
         GameLog.Debug("Building the playback of beat {0} of battle {1}", before.Battle.Beat, before.Battle.Id);
         Owner lead = before.Battle.Parties.Lead;
+        bool twoParty = before.Battle.Parties.Shape == BattleShape.TwoParty;
         ImmutableArray<HexCell> targets = [.. attempt.Lead.Ranged.Concat(attempt.Opposing.Ranged).Select(row => row.Target).Distinct()];
         ImmutableArray<SubUnit> removed = [.. result.Fire.Removed, .. result.FerryRemoved];
         HashSet<HexCell> casualtyCells = [.. removed.Select(unit => unit.Cell)];
         return new BeatPlayback
         {
-            LeadMoves = MarchesOfLead(before, attempt, result.AfterMovement, lead),
-            OpposingMoves = MarchesOfOpposing(before, attempt, result.AfterMovement, lead),
+            LeadMoves = twoParty ? MarchesOfSeat(before, attempt.Lead, result.AfterMovement, owner => owner == lead) : MarchesOfLead(before, attempt, result.AfterMovement, lead),
+            OpposingMoves = MarchesOfSeat(before, attempt.Opposing, result.AfterMovement, owner => twoParty ? owner == before.Battle.Parties.Opposing : owner != lead),
             RangedCombatCells = targets,
             RangedCasualtyCells = [.. targets.Where(casualtyCells.Contains)],
             RangedRemoved = removed,
@@ -223,7 +224,7 @@ public sealed record BeatPlayback
         return rows.ToImmutable();
     }
 
-    /// <summary>Lists the opposing party's marches and ferries as they were played.</summary>
+    /// <summary>Lists the marches and ferries of a party that plays by its draft, as they were played.</summary>
     /// <remarks>
     /// <para>Purpose: Ports <c>buildSeatPlaybackMoves</c>: each march that changed a sub-unit's cell, with the path planned from the cell it left.</para>
     /// <para>When to use: By <see cref="Build"/>.</para>
@@ -231,16 +232,16 @@ public sealed record BeatPlayback
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="before">The battle before the beat.</param>
-    /// <param name="attempt">The beat.</param>
     /// <param name="moved">The battle after both marches.</param>
-    /// <param name="lead">The lead.</param>
-    private static ImmutableArray<PlaybackMarch> MarchesOfOpposing(BattleContext before, BeatAttempt attempt, Battle moved, Owner lead)
+    /// <param name="orders">The party's orders.</param>
+    /// <param name="isMover">Whether an owner is the party that is played.</param>
+    private static ImmutableArray<PlaybackMarch> MarchesOfSeat(BattleContext before, BeatOrders orders, Battle moved, Func<Owner, bool> isMover)
     {
         ImmutableArray<PlaybackMarch>.Builder rows = ImmutableArray.CreateBuilder<PlaybackMarch>();
         var cache = new MarchPlanCache();
-        foreach (BeatMove order in attempt.Opposing.Moves)
+        foreach (BeatMove order in orders.Moves)
         {
-            if (before.Find(order.Unit) is not { } unit || unit.Owner == lead || unit.Cell == order.To)
+            if (before.Find(order.Unit) is not { } unit || !isMover(unit.Owner) || unit.Cell == order.To)
             {
                 continue;
             }
@@ -257,7 +258,7 @@ public sealed record BeatPlayback
             rows.Add(new PlaybackMarch(order.Unit, unit.Cell, to, path));
         }
 
-        rows.AddRange(Ferries(attempt.Opposing, moved, owner => owner != lead));
+        rows.AddRange(Ferries(orders, moved, isMover));
         return rows.ToImmutable();
     }
 

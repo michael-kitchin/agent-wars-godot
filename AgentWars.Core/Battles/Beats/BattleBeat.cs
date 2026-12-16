@@ -32,7 +32,7 @@ public static class BattleBeat
     /// <param name="opposing">The opposing party's orders. A Neutral opposing party holds and gives none.</param>
     /// <param name="random">The random sources of the match.</param>
     public static BeatResult Resolve(BattleContext start, BeatOrders lead, BeatOrders opposing, IRandomSources random) =>
-        Run(start, lead, opposing, random, null).Result ?? throw new InvalidOperationException("A beat with no check cannot fail.");
+        Run(start, lead, opposing, random, (null, null)).Result ?? throw new InvalidOperationException("A beat with no check cannot fail.");
 
     /// <summary>Resolves a beat, and may refuse it once the marches are done.</summary>
     /// <remarks>
@@ -45,8 +45,8 @@ public static class BattleBeat
     /// <param name="lead">The lead party's orders.</param>
     /// <param name="opposing">The opposing party's orders.</param>
     /// <param name="random">The random sources of the match.</param>
-    /// <param name="checkMoved">Checks the battle after both marches, and returns the refusal or null.</param>
-    internal static (BeatResult? Result, string? Failure) Run(BattleContext start, BeatOrders lead, BeatOrders opposing, IRandomSources random, Func<BattleContext, string?>? checkMoved)
+    /// <param name="hooks">A check of the battle after both marches that returns a refusal or null, and a filter that keeps the lead party's legal boardings after both marches. Either may be null.</param>
+    internal static (BeatResult? Result, string? Failure) Run(BattleContext start, BeatOrders lead, BeatOrders opposing, IRandomSources random, (Func<BattleContext, string?>? CheckMoved, Func<BattleContext, IReadOnlyList<BeatEmbark>, IReadOnlyList<BeatEmbark>>? LegalLeadEmbarks) hooks)
     {
         ArgumentNullException.ThrowIfNull(start);
         ArgumentNullException.ThrowIfNull(lead);
@@ -64,12 +64,13 @@ public static class BattleBeat
         HeadOnOutcome headOn = BeatHeadOn.WithoutHolders(afterFire, cache, new SideMarch(leadSide, lead.Moves), new SideMarch(party, holds ? [] : opposing.Moves), random);
         Battle leadMoved = headOn.First.IsEmpty ? fired.Battle : BattleProjection.AfterMarches(afterFire, cache, leadSide, headOn.First);
         Battle bothMoved = headOn.Second.IsEmpty ? leadMoved : BattleProjection.AfterMarches(BattleContext.Of(start.Map, fired.State, leadMoved), cache, party, headOn.Second);
-        if (checkMoved?.Invoke(BattleContext.Of(start.Map, fired.State, bothMoved)) is { } refusal)
+        BattleContext movedContext = BattleContext.Of(start.Map, fired.State, bothMoved);
+        if (hooks.CheckMoved?.Invoke(movedContext) is { } refusal)
         {
             return (null, refusal);
         }
 
-        Battle leadBoarded = BoardingPhase.Apply(bothMoved, lead.Embarks, leadSide);
+        Battle leadBoarded = BoardingPhase.Apply(bothMoved, hooks.LegalLeadEmbarks?.Invoke(movedContext, lead.Embarks) ?? lead.Embarks, leadSide);
         HashSet<SubUnitId> striking = [.. merged.Strikes.Select(order => order.Unit)];
         FerryResult leadFerry = FerryPhase.Apply(BattleContext.Of(start.Map, fired.State, leadBoarded), [.. BattleAirDrops.WithoutFerryForDroppedUnits(lead.Ferries, lead.Drops, striking)], leadSide);
         FerryResult opposingFerry = FerryPhase.Apply(BattleContext.Of(start.Map, leadFerry.State, leadFerry.Battle), holds ? [] : [.. BattleAirDrops.WithoutFerryForDroppedUnits(opposing.Ferries, opposing.Drops, striking)], party);
@@ -139,7 +140,13 @@ public static class BattleBeat
         }
 
         BeatOrders opposing = Draft(context, cache, theirs, party) ?? BeatOrders.None;
-        (BeatResult? result, string? failure) = Run(context, lead, opposing, random, moved => BoardingRefusal(moved, leadSide, lead));
+        if (battle.Parties.Shape == BattleShape.TwoParty)
+        {
+            BeatResult played = AiOnlyBeat.Apply(context, lead, opposing, random);
+            return new BeatAttempt(null, played, lead, opposing, [], []);
+        }
+
+        (BeatResult? result, string? failure) = Run(context, lead, opposing, random, (moved => BoardingRefusal(moved, leadSide, lead), null));
         if (result is null)
         {
             return BeatAttempt.Refused(failure ?? "The beat was refused.");

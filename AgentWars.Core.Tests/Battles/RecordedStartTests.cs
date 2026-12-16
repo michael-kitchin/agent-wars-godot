@@ -32,7 +32,7 @@ public sealed class RecordedStartTests
     /// <para>Expected outcome: Four names.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static readonly string[] Names = ["opponent", "opponent2", "opponent3", "opponent4"];
+    internal static readonly string[] Names = ["opponent", "opponent2", "opponent3", "opponent4"];
 
     /// <summary>Starts every recorded battle and compares the placement.</summary>
     /// <remarks>
@@ -75,7 +75,7 @@ public sealed class RecordedStartTests
     /// </remarks>
     /// <param name="recorded">The recorded battle.</param>
     /// <param name="start">Its start record.</param>
-    private static (GameMap Map, MatchState State) StateOf(RecordedBattle recorded, JsonElement start)
+    internal static (GameMap Map, MatchState State) StateOf(RecordedBattle recorded, JsonElement start)
     {
         JsonElement match = recorded.Match;
         GameMap map = RecordedStates.MapOf(match.GetProperty("mapId").GetString() ?? string.Empty);
