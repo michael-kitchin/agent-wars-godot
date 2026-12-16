@@ -1,8 +1,10 @@
 using AgentWars.Core.Battles;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Orders;
+using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Turns;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Tests.Support;
 
@@ -171,5 +173,33 @@ public sealed class BattleRunnerTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.False(match.Battles.OffersOpen);
         Assert.Empty(match.Battles.OfferedTo(new SeatId(2)));
         Assert.NotNull(match.Battles.Answer(new SeatId(2), hex));
+    }
+
+    /// <summary>A match with the battles off plays its turns as the core's own strategic turn does.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hosting the battle code must change nothing for a match that does not use it. The same state and the same dice, resolved by the host and by the core's unpaused turn for three turns with a melee on the first, end in the same units, control and credits.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The units, the hex control and the credits are equal after each turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ATurnWithTheBattlesOffPlaysAsTheCoreTurnDoes()
+    {
+        HostedMatch match = BattleScenes.Match(maps.Map, "HA", BattleSettings.Off, 1, 2);
+        var random = new SeededRandomSources();
+        MatchState opening = new HostedMatch(maps.Map, SessionTestHarness.SeatsFor("HA"), 1, random).State;
+        MatchState replayed = BattleScenes.Contested(maps.Map, opening, BattleSettings.Off, 1, 2);
+
+        for (int turn = 1; turn <= 3; turn++)
+        {
+            Dictionary<SeatId, OrderSet> orders = NoOrders(match);
+            Assert.True(match.Resolve(orders));
+            replayed = StrategicTurn.Resolve(replayed, maps.Map, orders, random).State;
+
+            Assert.Equal(replayed.TurnNumber, match.State.TurnNumber);
+            Assert.Equal(replayed.Units.Select(unit => (unit.Id, unit.Owner, unit.Cell)), match.State.Units.Select(unit => (unit.Id, unit.Owner, unit.Cell)));
+            Assert.Equal(replayed.Control.OrderBy(pair => pair.Key), match.State.Control.OrderBy(pair => pair.Key));
+            Assert.Equal(replayed.Seats.Select(seat => seat.Credits), match.State.Seats.Select(seat => seat.Credits));
+        }
     }
 }

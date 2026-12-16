@@ -375,6 +375,13 @@ public sealed class HostSession
             case BattleConsultationSettled battled:
                 _cycle.BattleConsulted(battled);
                 break;
+            case BattleTalkSettled battleTalked:
+                if (_battling.Talked(battleTalked))
+                {
+                    _cycle.SendViews();
+                }
+
+                break;
             case CommanderCommand command:
                 if (_commanderEvents.Handle(command, _cycle.Commitments))
                 {

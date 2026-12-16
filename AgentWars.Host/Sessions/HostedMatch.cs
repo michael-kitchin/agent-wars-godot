@@ -1,10 +1,11 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
-using AgentWars.Core.Geometry;
 using AgentWars.Core.Commanders;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Edits;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Movement;
@@ -348,9 +349,10 @@ internal sealed class HostedMatch
     /// </remarks>
     /// <param name="turn">The turn of the talks.</param>
     /// <param name="results">The results by seat number.</param>
-    internal TalkStored StoreTalkRound(int turn, ImmutableSortedDictionary<int, TalkResult> results)
+    /// <param name="battle">The battle and beat the talks were made in, or null for the strategic turn.</param>
+    internal TalkStored StoreTalkRound(int turn, ImmutableSortedDictionary<int, TalkResult> results, (BattleId Id, int Beat)? battle = null)
     {
-        TalkStored stored = TalkResults.Store(_map, State, turn, results, _random);
+        TalkStored stored = TalkResults.Store(_map, State, turn, results, _random, battle);
         State = stored.State;
         return stored;
     }

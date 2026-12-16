@@ -8,6 +8,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Losses;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Talk;
 using AgentWars.Host.Commanders;
 
 namespace AgentWars.Host.Sessions.Battles;
@@ -44,6 +45,12 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// <summary>The consultations that run.</summary>
     private readonly List<Task> _running = [];
 
+    /// <summary>The seats of the beat in progress that wait for the others to be started, so that one round of talks serves them all.</summary>
+    private readonly List<SeatId> _gathering = [];
+
+    /// <summary>Cancels what the session started, kept for the consultations that follow a round of talks.</summary>
+    private CancellationToken _stop;
+
     /// <summary>Tells whether a model leads the seat.</summary>
     /// <remarks>
     /// <para>Purpose: A scripted seat commits at once, and a model-led one waits for its consultation.</para>
@@ -76,11 +83,55 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// <param name="stop">Cancels the consultation when the host stops.</param>
     public bool Start(SeatId seat, CancellationToken stop)
     {
-        if (match.State.Battle is not { } battle || !Wants(seat) || roster.SeatOf(seat) is not { } led || !_started.Add((battle.Id, battle.Beat, seat)))
+        if (match.State.Battle is not { } battle || !Wants(seat) || roster.SeatOf(seat) is null || !_started.Add((battle.Id, battle.Beat, seat)))
         {
             return false;
         }
 
+        _stop = stop;
+        GameLog.Debug("Gathering {0} for beat {1} of battle {2}", seat, battle.Beat, battle.Id);
+        _gathering.Add(seat);
+        if (_gathering.Count < Gathered(battle).Count())
+        {
+            return true;
+        }
+
+        ImmutableArray<SeatId> seats = [.. _gathering];
+        _gathering.Clear();
+        _running.RemoveAll(task => task.IsCompleted);
+        if (seats.Any(candidate => roster.SeatOf(candidate)!.Commander.Settings.Messages))
+        {
+            _running.Add(TalkAsync(battle, seats, stop));
+            return true;
+        }
+
+        ConsultAll(battle, seats, stop);
+        return true;
+    }
+
+    /// <summary>Names the seats of the beat that a model leads and the policy asks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Their talks go in one round, and their consultations start once it has settled.</para>
+    /// <para>When to use: When a beat opens.</para>
+    /// <para>Expected outcome: The led seats among the battle's two parties that <see cref="Wants"/> names.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">The battle.</param>
+    private IEnumerable<SeatId> Gathered(Battle battle) =>
+        new[] { battle.Parties.Lead, battle.Parties.Opposing }.Select(owner => owner.Seat).OfType<SeatId>().Where(seat => Wants(seat));
+
+    /// <summary>Starts the consultation of each seat from the live state.</summary>
+    /// <remarks>
+    /// <para>Purpose: A consultation reads the messages that the beat's talks stored, so it starts after the round.</para>
+    /// <para>When to use: When the talks have settled, or at once when no seat talks.</para>
+    /// <para>Expected outcome: One running consultation for each seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">The battle.</param>
+    /// <param name="seats">The seats.</param>
+    /// <param name="stop">Cancels the consultations.</param>
+    private void ConsultAll(Battle battle, ImmutableArray<SeatId> seats, CancellationToken stop)
+    {
         if (_notesBattle != battle.Id)
         {
             _notes.Clear();
@@ -89,10 +140,84 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         }
 
         MatchState snapshot = match.State;
-        var input = new BattleConsultInput(_notes.GetValueOrDefault(seat, []));
-        GameLog.Debug("Consulting {0} for beat {1} of battle {2}", seat, battle.Beat, battle.Id);
-        _running.RemoveAll(task => task.IsCompleted);
-        _running.Add(RunAsync(seat, battle, led.Commander, snapshot, input, stop));
+        foreach (SeatId seat in seats)
+        {
+            var input = new BattleConsultInput(_notes.GetValueOrDefault(seat, []));
+            GameLog.Debug("Consulting {0} for beat {1} of battle {2}", seat, battle.Beat, battle.Id);
+            _running.Add(RunAsync(seat, battle, roster.SeatOf(seat)!.Commander, snapshot, input, stop));
+        }
+    }
+
+    /// <summary>Runs the beat's round of talks and posts its results.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every talk settles before any consultation of the beat starts, as in the reference. A round that fails or is cut off gives the seats no words, and the beat goes on.</para>
+    /// <para>When to use: By <see cref="Start"/>, when the last led seat of the beat has been gathered.</para>
+    /// <para>Expected outcome: One <see cref="BattleTalkSettled"/>, or none after a stop.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">The battle.</param>
+    /// <param name="seats">The seats that talk.</param>
+    /// <param name="stop">Cancels the round.</param>
+    private async Task TalkAsync(Battle battle, ImmutableArray<SeatId> seats, CancellationToken stop)
+    {
+        if (_notesBattle != battle.Id)
+        {
+            _notes.Clear();
+            _strategies.Clear();
+            _notesBattle = battle.Id;
+        }
+
+        MatchState snapshot = match.State;
+        ImmutableArray<TalkJob> jobs = [.. seats.Select(seat => new TalkJob(seat, token => roster.SeatOf(seat)!.Commander.TalkInBattleAsync(match.Map, snapshot, seat, new BattleConsultInput(_notes.GetValueOrDefault(seat, [])), token)))];
+        ImmutableSortedDictionary<int, TalkResult> results = ImmutableSortedDictionary<int, TalkResult>.Empty;
+        try
+        {
+            results = await TalkRound.RunAsync(jobs, TalkRound.Limit, time, stop).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+            GameLog.Debug("The talks of beat {0} of battle {1} were stopped", battle.Beat, battle.Id);
+            return;
+        }
+#pragma warning disable CA1031 // A round that fails gives no words, and the beat's consultations still start.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            GameLog.Error(exception, "The talks of beat {0} of battle {1} failed", battle.Beat, battle.Id);
+        }
+
+        await post(new BattleTalkSettled(battle.Id, battle.Beat, seats, results)).ConfigureAwait(false);
+    }
+
+    /// <summary>Stores the words of a beat's talks and starts its consultations.</summary>
+    /// <remarks>
+    /// <para>Purpose: The consultations are made from the live state, which now holds the talks. Talks of a beat that has passed are dropped.</para>
+    /// <para>When to use: On the loop, when <see cref="BattleTalkSettled"/> arrives.</para>
+    /// <para>Expected outcome: True when the talks were stored, so that the views are sent again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="settled">The event.</param>
+    public bool Talked(BattleTalkSettled settled)
+    {
+        ArgumentNullException.ThrowIfNull(settled);
+        if (match.State.Battle is not { } battle || battle.Id != settled.Battle || battle.Beat != settled.Beat)
+        {
+            GameLog.Debug("Dropped the talks of beat {0} of an earlier battle or beat", settled.Beat);
+            return false;
+        }
+
+        try
+        {
+            match.StoreTalkRound(match.State.TurnNumber, settled.Results, (battle.Id, battle.Beat));
+        }
+#pragma warning disable CA1031 // A fault while the words are stored costs the round its words, and the beat goes on.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            GameLog.Error(exception, "The talks of beat {0} of battle {1} could not be stored", battle.Beat, battle.Id);
+        }
+
+        ConsultAll(battle, settled.Seats, _stop);
         return true;
     }
 
@@ -144,6 +269,7 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         }
 
         _strategies.Clear();
+        _gathering.Clear();
         if (step.Ended)
         {
             _notes.Clear();

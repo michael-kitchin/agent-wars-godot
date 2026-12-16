@@ -1,8 +1,10 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Briefings;
 using AgentWars.Core.Briefings.Orders;
+using AgentWars.Core.Consultations;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Memories;
+using AgentWars.Core.Replies;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Diplomacy;
@@ -348,6 +350,28 @@ public sealed class OrdersMessagesSectionTests
         string text = Block(before, A).Text ?? string.Empty;
         Assert.Contains("Holding automatic fire: ", text, StringComparison.Ordinal);
         Assert.DoesNotContain("is on this list, and", text, StringComparison.Ordinal);
+    }
+
+    /// <summary>A side listed during a battle is flagged only for attacks of later turns.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the case of the reference about a listing made in a battle: a battle is fought after the turn's own fire, so the listing counts from the next turn.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A loss on the turn of the battle is not flagged, and a loss on the next turn is flagged with that turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ASideListedInABattleIsFlaggedOnlyForAttacksOfLaterTurns()
+    {
+        MatchState state = WithLoss(Three(), A, B, 2);
+        var workspace = new ConsultWorkspace(StoredStates.Map("western_europe"), state, A);
+        Assert.Empty(HoldFireApplication.Apply(workspace, new HoldChoice.Replace([state.Seats[1].Code.ToString()]), battle: true));
+        MatchState listed = workspace.State with { TurnNumber = 3 };
+
+        Assert.Equal([new SparedSide(B, 3)], listed.Seats[0].Memory.SparedSides);
+        Assert.DoesNotContain("is on this list, and", Block(listed, A).Text ?? string.Empty, StringComparison.Ordinal);
+
+        string later = Block(WithLoss(listed, A, B, 3) with { TurnNumber = 4 }, A).Text ?? string.Empty;
+        Assert.Contains("since you listed it, last on turn 3.", later, StringComparison.Ordinal);
     }
 
     /// <summary>With AI messages off and a human player, the Messages section holds only the human thread.</summary>

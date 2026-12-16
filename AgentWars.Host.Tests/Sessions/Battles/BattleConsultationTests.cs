@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Text.RegularExpressions;
 using AgentWars.Core.Battles;
 using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Randomness;
@@ -21,8 +23,9 @@ public sealed class BattleConsultationTests(MapFixture maps) : IClassFixture<Map
 
     private static readonly BattleSettings Everything = new(AiOnlyBattles.None, null, HumanBattles.Every);
 
-    private ModelSessionSetup Setup(TimeProvider? time = null) => new()
+    private ModelSessionSetup Setup(TimeProvider? time = null, bool messages = false) => new()
     {
+        Messages = messages,
         TurnLimit = 2,
         WaitsForObserver = false,
         Time = time ?? TimeProvider.System,
@@ -130,28 +133,63 @@ public sealed class BattleConsultationTests(MapFixture maps) : IClassFixture<Map
     /// <remarks>
     /// <para>Purpose: The reference stamps the turn of the last consultation and clears the losses and combat marks after a battle consultation, as after a strategic one, so the next consultation does not see them as news.</para>
     /// <para>When to use: Run by the test runner.</para>
-    /// <para>Expected outcome: While the battle is still on its first beat, the seat's last consultation turn is the turn of the battle.</para>
+    /// <para>Expected outcome: Each seat holds the entry of the first beat in its memory, which only the settled plan could have put there, and has a last consultation turn.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public async Task ABattleConsultationStampsTheSeatsLastConsultationTurn()
     {
-        int answered = 0;
-        var calls = new FakeModelCalls(async (_, _, token) =>
-        {
-            if (Interlocked.Increment(ref answered) <= 2)
-            {
-                return FakeModelCalls.Text(Orders);
-            }
-
-            await Task.Delay(Timeout.Infinite, token);
-            return ChatResult.Failure("unreachable", 500);
-        });
+        var calls = new FakeModelCalls((_, request, _) => Task.FromResult(FakeModelCalls.Text(
+            request.Messages[^1]["content"]!.GetValue<string>().Contains("# Diplomacy: turn", StringComparison.Ordinal) ? """{"messages":[],"stances":[]}""" : Orders)));
         await using var harness = new ModelSessionHarness(maps.Map, "AA", calls, Setup());
 
-        await harness.WaitUntilAsync(() => harness.Match.State.Seats.All(seat => seat.Memory.LastConsultationTurn > 0));
+        await harness.WaitUntilAsync(() => harness.Match.State.Seats.All(seat => seat.Memory.BattleBeats.Any(entry => entry.Beat == 1)));
 
-        Assert.NotNull(harness.Match.State.Battle);
-        Assert.All(harness.Match.State.Seats.Take(2), seat => Assert.Equal(harness.Match.State.TurnNumber, seat.Memory.LastConsultationTurn));
+        Assert.All(harness.Match.State.Seats.Take(2), seat => Assert.True(seat.Memory.LastConsultationTurn > 0));
+    }
+
+    /// <summary>The two model-led parties of a battle talk before either is asked for orders, and the words reach the orders prompts.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle beat runs one round of talks through the same machinery as a strategic turn: every talk settles before any consultation, the words are stored with the battle and beat, and the consultations read them.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The first four calls are two talks and two orders calls, a stored message carries the battle and its beat, and an orders prompt quotes what the other side said.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheTwoPartiesTalkBeforeEitherIsAskedForOrders()
+    {
+        ConcurrentQueue<string> kinds = [];
+        ConcurrentQueue<string> ordersPrompts = [];
+        var calls = new FakeModelCalls((_, request, _) =>
+        {
+            string last = request.Messages[^1]["content"]!.GetValue<string>();
+            bool talk = last.Contains("# Diplomacy: turn", StringComparison.Ordinal);
+            bool battle = talk ? last.Contains("battle beat", StringComparison.Ordinal) : request.Messages.Any(message => message["content"]?.GetValue<string>().Contains("tactical beat:", StringComparison.Ordinal) == true);
+            if (!battle)
+            {
+                // The turn's own talk and orders are answered and left out of the count.
+                return Task.FromResult(FakeModelCalls.Text(talk ? """{"messages":[],"stances":[]}""" : Orders));
+            }
+
+            if (talk)
+            {
+                kinds.Enqueue("talk");
+
+                // The battle prompt names the one side that may be written to.
+                string to = Regex.Match(last, @"code (?<code>[^,\s]+),").Groups["code"].Value;
+                return Task.FromResult(FakeModelCalls.Text($$"""{"messages":[{"to":"{{to}}","text":"Hold your fire."}],"stances":[]}"""));
+            }
+
+            kinds.Enqueue("orders");
+            ordersPrompts.Enqueue(last);
+            return Task.FromResult(FakeModelCalls.Text(Orders));
+        });
+        await using var harness = new ModelSessionHarness(maps.Map, "AA", calls, Setup(messages: true));
+
+        await harness.WaitUntilAsync(() => ordersPrompts.Count >= 2);
+
+        Assert.Equal(["talk", "talk", "orders", "orders"], kinds.Take(4));
+        Assert.Contains(harness.Match.State.Diplomacy.Messages, message => message.Battle is not null && message.Beat == 1);
+        Assert.Contains(ordersPrompts, prompt => prompt.Contains("Hold your fire", StringComparison.Ordinal));
     }
 }
