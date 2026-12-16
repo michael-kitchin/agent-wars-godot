@@ -127,6 +127,31 @@ Each file is gzip-compressed JSON lines, and `manifest.json` has the case counts
 - **`fire`** (15 cases): standing orders of one AI seat and what they generate. `result` has `before`, `owner`, `given` (`[unit, type, hex or unit or null, engageEnRoute or null]`), `moves`, `ranged` and `strikes`. Nothing is resolved.
 - **`weather`** (18 cases): `args` is `[mapId, level, startMonth, turn]`. The level is of both weather and tech. `result` has `weather` (one state for each hex of the map in cell order), `tags` (`[cell, tags, techLevel]` for a birth in that cell) and `moves` (`[unitType, cell, destinations, target, turns or error]` for a unit without a birth cell).
 
+## `recordings/battles/`
+
+Extracts of the tactical battles of the same two recordings, written by `extract-recorded-battles.cjs`: `fog-off` (10 cases) and `fog-on` (10). Each case is one battle, from its placement to the strategic state after it. All of them are AI-only battles in the default mode (`balanced`) with 30 beats at most, so no human orders are recorded. The last case of each match is a battle that had begun when the match was saved: it has a start and no beat, and its end reason is `unknown`.
+
+The script reads only `match_started`, `resolution_input`, `random_draws`, `tactical_orders_committed`, `tactical_resolution` and the `state` frames. Of their tables it reads `units`, `unit_transport_assignments`, `res_s_control`, `res_s_infrastructure`, `res_t_feature_overrides`, `turn_state` and some `game_config` keys, and never `seats` (nicknames), `ai_memory`, a note, a message or a consultation. It writes no string that is not a cell, a unit, sub-unit or battle id, a seat id, a unit type, a target type, a terrain kind, a weather state, a bonus level, a dice kind, a line style, a draw purpose, an end reason, an AI-only mode, a map id or a road and railway side string. Each is checked against its own closed list or pattern, so a country name or a display name stops the script. `node extract-recorded-battles.cjs --self-check` proves the refusals. To write the files again, copy the two `.agentwars` files into a scratch folder and run `node extract-recorded-battles.cjs <output folder> fog-off=<copy> fog-on=<copy>` with Node 24. It needs no copy of the reference and no packages, takes about a second, and two runs give the same manifest.
+
+Each file is gzip-compressed JSON lines, and `manifest.json` has the case counts and the `sha256` of each file's text. `args` is `[match, turn, battleId]`, where `match` has `mapId`, the four bonus levels (`origin`, `terrain`, `weather`, `tech`), `startMonth`, the game `seed`, `aiOnlyBattles` and `aiOnlyBeatLimit`, and `turn` is the strategic turn of the battle. A battle begins at the start of the turn after the melee choice that picked its hex, so it agrees with the `battleHex` of `recordings/combat/` one turn earlier. `result` has:
+
+| Field | Contents |
+|---|---|
+| `start.snapshot` | The battle state of the first frame, in the fields and order of `battle-rules/` without the country names, which the port reads from the map. A recorded frame with no road or railway data gives empty lists. |
+| `start.previousHexes`, `start.state` | `[unit, hex]` and the strategic state the battle started from, in the layout of `combat-rules/`: `turn`, `units`, `cargo`, `control`, `rubble`, `damaged` and `fortified`. |
+| `start.draws` | The placement streams: `{purpose, seed, skippedDraws, values}`. |
+| `beats[]` | One entry for each beat, in number. |
+| `beats[].before`, `after` | Only the snapshot fields that differ from `start.snapshot`: the tactical turn, the quiet streak, the last beat's activity, rubble, fortification owners and the sub-units. `after` is the next frame. |
+| `beats[].state` | The strategic state of the beat's input, as `{removed, added}` rows for each list that differs from `start.state`, and the turn when it differs. |
+| `beats[].drafts`, `human` | The stored orders of each AI seat, as `{seat, moves, ranged, strikes, exit}` with `[unit, cell]` and `[unit, cell, targetType]` rows, and the human's committed orders (null in these matches). Text, callbacks and strategy are left out. |
+| `beats[].spared` | `[seat, [[owner, turns]]]`, the hold-fire orders in force. |
+| `beats[].draws` | The beat's draw streams. |
+| `beats[].moves`, `humanMoves` | `[unit, from, to, path]`. |
+| `beats[].dice` | Three lists, for air strikes, ranged fire and melee: `[kind, player, unitType, threshold, face, anchor]`. |
+| `beats[].losses`, `kills` | Removed units as `[id, player, unitType, cell]` in the same three groups, and `[victim, killers]` for air strike, direct fire, return fire and melee. |
+| `beats[].shots`, `airMoves`, `hexes`, `destroyed`, `attempts`, `aiSeats` | The shot lines, the air strike moves, six lists of combat and casualty cells, the destroyed infrastructure, the air strike attempts and the seats that fired. |
+| `end` | The `reason` (`elimination`, `beat_limit`, `quiet` or `unknown`), the `destroyedParents` and the strategic state after, as changes from `start.state`. |
+
 ## `battle-rules/`
 
 Tactical battles exported from the running reference by `export-battles.cjs`: starts with their placement draws, whole beats of human and AI-only battles, exits, turns that pause before melee, and marches on battle footprints. The script plays in a compiled copy of the reference at `v3.10.3` with Node 24, switches off `advanceOperationsAfterTurn`, and never reads the clock or `Math.random`: it holds `Date.now` still while a battle starts, so an id is `tb-<hex>-<number>` with a number the script chose, and the port passes the id of a case in. Write it again the same way as `combat-rules/`, with `node export-battles.cjs <output folder>`. It takes about 35 minutes, and two runs give the same manifest. Regional packs are extracted into a temporary stand-in for user data, so the copy needs no extracted region folders. `ONLY=starts,beats,exits,offers,moves` limits a run, and `SCALE=0.1` shrinks every file for a trial. The reference logs dropped orders on the error stream, which is expected.

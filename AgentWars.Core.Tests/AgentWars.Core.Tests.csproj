@@ -21,6 +21,7 @@
     <None Include="..\reference\strategic-rules\*.gz;..\reference\strategic-rules\manifest.json" LinkBase="StrategicRulesGolden" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\reference\recordings\*.gz;..\reference\recordings\manifest.json" LinkBase="RecordedMatches" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\reference\recordings\combat\*.gz;..\reference\recordings\combat\manifest.json" LinkBase="RecordedCombat" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\reference\recordings\battles\*.gz;..\reference\recordings\battles\manifest.json" LinkBase="RecordedBattles" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\reference\combat-rules\*.gz;..\reference\combat-rules\manifest.json" LinkBase="ExportedCombat" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\reference\sealift-rules\*.gz;..\reference\sealift-rules\manifest.json" LinkBase="ExportedSealift" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\reference\battle-rules\*.gz;..\reference\battle-rules\manifest.json" LinkBase="ExportedBattles" CopyToOutputDirectory="PreserveNewest" />
