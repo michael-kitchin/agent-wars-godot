@@ -1,0 +1,84 @@
+# Builds the Windows download of the game on a version tag (v*), or by hand, and keeps it as a workflow artifact for 14 days.
+# It signs nothing yet, publishes nothing (no GitHub release, not even a draft) and reads no secret: the owner downloads the
+# artifact, tests it and publishes it. See doc/release-checklist.md. Never start this from a pull request: a guardrail
+# test (AgentWars.Guardrails.Tests/Workflows) fails when this file has a pull request trigger.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Build the Windows download
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The history scan reads every commit. The token is not needed after the checkout.
+          fetch-depth: 0
+          persist-credentials: false
+
+      # No cache option below, so that nothing a pull request's run saved can reach this build.
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+
+      # The export's runtime check fails when the SDK on the runner ships another runtime patch than licenses/ holds.
+      - name: Show the SDK
+        run: dotnet --version
+
+      # No personal patterns file exists on the runner, so the scan says that personal data was not checked.
+      - name: Scan the history
+        run: python -m tools.history_scan
+
+      - name: Install Godot
+        run: python -m tools.godot_download --dest "$env:RUNNER_TEMP\godot" --github-env
+
+      - name: Build the client
+        run: dotnet build AgentWars.Godot
+
+      - name: Import the project
+        run: |
+          & $env:GODOT_PATH --headless --path AgentWars.Godot --import
+          if ($LASTEXITCODE -ne 0) { throw "The Godot import exited with code $LASTEXITCODE." }
+
+      # The picture check is skipped because the runner has no GPU. The owner's test on a clean machine covers it.
+      - name: Package
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            python -m tools.release_package --no-picture --tag $env:GITHUB_REF_NAME
+          } else {
+            python -m tools.release_package --no-picture --untagged $env:GITHUB_SHA
+          }
+          if ($LASTEXITCODE -ne 0) { throw "The release package exited with code $LASTEXITCODE." }
+
+      # Signing will go here, in a job that runs under environment: release with named repository settings, after the owner
+      # opens the signing account (see doc/release-checklist.md). It does not exist yet.
+
+      - name: Keep the download
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: AgentWars-windows
+          path: |
+            dist/release/*.zip
+            dist/release/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

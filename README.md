@@ -12,8 +12,36 @@ The client also keeps a proof of the 3D map, which draws any of the 24 maps with
 
 The Electron build (3.10.3) remains the live game.
 
-Start with [doc/README.md](doc/README.md). The plan is [doc/devleopment-plan-godot-v2.md](doc/devleopment-plan-godot-v2.md).
+Start with [doc/README.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/README.md). The plan is [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md).
+
+## Preview
+
+The first download is the preview, `0.1.0-preview.1`, for Windows. It is playable but not polished, and it goes out before the rules pass their parity check against the Electron game, so a difference from the reference may still turn up. The download is on the [releases page](https://github.com/michael-kitchin/agent-wars-godot/releases).
+
+**What works.** You can start a match on any of the 24 maps against scripted commanders or commanders led by a model that you give a key. You can give every kind of order, watch each turn's dice, read what the commanders say and agree on, write to them from the chat panel, see the result when a match ends, observe an all-AI match, and open a recording of the Electron game and replay it on the same map.
+
+**Coming soon.** Tactical battles, saving and loading a match, the charts dialog, replay of the port's own matches, the console's Build and Forces tabs, matches over a network between several people, the fixes to the bugs copied from the Electron game, and the Linux and macOS downloads. The plan is in [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md).
+
+**Known issues.**
+
+- On the wide global view, the Production layer is a little slower than the rest of the map, and the first time you show it one frame stalls while its labels are made.
+- Ferry routes are drawn as roads, also across the sea. The Electron game draws the same rows.
+- A match that you leave, or that is open when the client closes, can't be opened again yet. The match is written to a file, but nothing reads it back until saving and loading exist.
+
+**Installing.**
+
+1. Unzip the download anywhere and start `AgentWars.exe`.
+2. The download is not signed yet. Windows shows "Unknown publisher", and SmartScreen may say it protected your PC. Choose More info, then Run anyway.
+3. To check the download, run `Get-FileHash -Algorithm SHA256 <the zip>` in PowerShell and compare the result with `SHA256SUMS.txt` on the release page.
+
+A model key that you type is saved encrypted for your Windows account. The client's log is at `%APPDATA%\Godot\app_userdata\Agent Wars\logs\godot.log`.
+
+**Building from source.** [AGENTS.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/AGENTS.md) lists the commands, from `dotnet build` to the checks, and the setup of Godot 4.7.2 (mono). The owner's steps for publishing are in [doc/release-checklist.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/release-checklist.md).
+
+**The Electron game.** Its [README](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/README.md) and play documents at tag `v3.10.3` describe the rules and the interface that this port follows.
+
+**Data.** The terrain is derived from EarthEnv land cover, which allows non-commercial use only. See [License](https://github.com/michael-kitchin/agent-wars-godot/blob/main/README.md#license).
 
 ## License
 
-Source code written for this port is under the [MIT license](LICENSE). Data terms, including the non-commercial term on the EarthEnv land cover the terrain is derived from, are described in [doc/licensing-and-data-v1.md](doc/licensing-and-data-v1.md). The packages that ship, and the datasets behind the map packs, are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Source code written for this port is under the [MIT license](LICENSE). Data terms, including the non-commercial term on the EarthEnv land cover the terrain is derived from, are described in [doc/licensing-and-data-v1.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/licensing-and-data-v1.md). The packages that ship, and the datasets behind the map packs, are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

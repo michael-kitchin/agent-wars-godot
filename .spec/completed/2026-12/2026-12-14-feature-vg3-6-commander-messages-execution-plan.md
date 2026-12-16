@@ -209,7 +209,7 @@ Everything below happens on the host's loop, one event after the other. A phase 
 
 ### Tests
 
-`Support/ExportedTalkFileTests.cs`: the manifest hashes, the counts in **Facts Checked While Planning**, every step kind, and that no line or row holds `sk-or-`, `openrouter_api_key`, a drive path or `/Users/`. `ExportedAiFileTests` must still pass after the reader moves.
+`Support/ExportedTalkFileTests.cs`: the manifest hashes, the counts in **Facts Checked While Planning**, every step kind, and that no line or row holds `sk-or-`, `openrouter_api_key`, a drive path or a home-folder prefix. `ExportedAiFileTests` must still pass after the reader moves.
 
 ### Docs
 

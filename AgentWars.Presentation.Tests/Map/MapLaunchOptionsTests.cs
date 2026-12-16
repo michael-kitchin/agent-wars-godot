@@ -225,7 +225,7 @@ public sealed class MapLaunchOptionsTests
 
     /// <summary>A path that a space split into several arguments never enters a message.</summary>
     /// <remarks>
-    /// <para>Purpose: Unquoted, <c>recording=C:\Users\Ann Lee\a.agentwars</c> arrives as two arguments. The rest of the path must not be logged, and an empty value names nothing.</para>
+    /// <para>Purpose: Unquoted, <c>recording=D:\Saved games\a.agentwars</c> arrives as two arguments. The rest of the path must not be logged, and an empty value names nothing.</para>
     /// <para>When to use: Run after a change to the options.</para>
     /// <para>Expected outcome: A fixed sentence for the stray part, and a message with no value for an empty name.</para>
     /// <para>Exceptions: None.</para>
@@ -233,7 +233,7 @@ public sealed class MapLaunchOptionsTests
     [Fact]
     public void AStrayPartOfAPathIsNotLogged()
     {
-        MapLaunchOptions split = MapLaunchOptions.Parse(["recording=C:/Users/Ann", "Lee/a.agentwars"]);
+        MapLaunchOptions split = MapLaunchOptions.Parse(["recording=D:/Saved", "games/a.agentwars"]);
         string problem = Assert.Single(split.Problems);
         Assert.Equal("Unknown option. Use name=value, and put a path with spaces in quotes.", problem);
         Assert.Equal("Unknown option 'x'. Use name=value.", Assert.Single(MapLaunchOptions.Parse(["x"]).Problems));
