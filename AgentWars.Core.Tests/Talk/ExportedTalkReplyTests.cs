@@ -46,7 +46,8 @@ public sealed class ExportedTalkReplyTests
                 {
                     count++;
                     string where = $"{name} turn {step.Json.GetProperty("turn").GetInt32()} {entry.GetProperty("seat").GetString()}";
-                    TalkResult result = await PlayAsync(map, state, names, entry, where, differences);
+                    SeatId seat = state.Seats[Array.IndexOf(names, entry.GetProperty("seat").GetString())].Id;
+                    TalkResult result = await PlayAsync(TalkPromptReader.Read(map, state, seat), ExportedTalk.Text, entry, where, differences);
                     spoken += result.Reply is null ? 0 : 1;
                     differences.AddRange(CompareResult(where, state, names, result, entry.GetProperty("result")));
                 }
@@ -65,16 +66,13 @@ public sealed class ExportedTalkReplyTests
     /// <para>Expected outcome: The talk's result.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="map">The map.</param>
-    /// <param name="state">The state the talk is written from.</param>
-    /// <param name="names">The reference's seat names.</param>
+    /// <param name="prompt">What the talk is written from.</param>
+    /// <param name="text">Reads a text of the exported file.</param>
     /// <param name="entry">The exported talk.</param>
     /// <param name="where">Names the talk.</param>
     /// <param name="differences">Receives the differences.</param>
-    private static async Task<TalkResult> PlayAsync(GameMap map, MatchState state, string[] names, JsonElement entry, string where, List<string> differences)
+    internal static async Task<TalkResult> PlayAsync(TalkPromptRead prompt, Func<JsonElement, string> text, JsonElement entry, string where, List<string> differences)
     {
-        SeatId seat = state.Seats[Array.IndexOf(names, entry.GetProperty("seat").GetString())].Id;
-        TalkPromptRead prompt = TalkPromptReader.Read(map, state, seat);
         ModelFacts facts = FactsOf(entry);
         bool refused = entry.TryGetProperty("refused", out JsonElement flag) && flag.GetBoolean();
         var calls = new ScriptedModelCalls(facts, (_, _) => refused
@@ -82,15 +80,25 @@ public sealed class ExportedTalkReplyTests
             : ChatResult.Success(new ChatCompletion { Content = entry.GetProperty("reply").GetString(), HasMessage = true }));
         var model = new SeatModel(new ApiKey("test-key-not-real"), "test/model", null, ProviderSort.Throughput);
         TalkResult result = await TalkRequest.RunAsync(prompt, model, calls, TimeProvider.System, TestContext.Current.CancellationToken);
+        if (!entry.TryGetProperty("prompt", out _))
+        {
+            if (calls.Requests.Count != 0)
+            {
+                differences.Add($"{where}: {calls.Requests.Count} calls, the reference sent none");
+            }
+
+            return result;
+        }
+
         if (calls.Requests.Count != 1)
         {
             differences.Add($"{where}: {calls.Requests.Count} calls");
             return result;
         }
 
-        JsonNode wantedRequest = JsonNode.Parse(ExportedTalk.Text(entry.GetProperty("request"))) ?? new JsonObject();
+        JsonNode wantedRequest = JsonNode.Parse(text(entry.GetProperty("request"))) ?? new JsonObject();
         ChatRequest got = calls.Requests[0];
-        JsonArray wantedMessages = [.. entry.GetProperty("prompt").EnumerateArray().Select(message => (JsonNode?)new JsonObject { ["role"] = message[0].GetString(), ["content"] = ExportedTalk.Text(message[1]) })];
+        JsonArray wantedMessages = [.. entry.GetProperty("prompt").EnumerateArray().Select(message => (JsonNode?)new JsonObject { ["role"] = message[0].GetString(), ["content"] = text(message[1]) })];
         if (!string.Equals(Canonical(new JsonArray([.. got.Messages.Select(message => (JsonNode?)message.DeepClone())])), Canonical(wantedMessages), StringComparison.Ordinal))
         {
             string a = Canonical(new JsonArray([.. got.Messages.Select(message => (JsonNode?)message.DeepClone())]));
@@ -141,7 +149,7 @@ public sealed class ExportedTalkReplyTests
     /// <param name="names">The reference's seat names.</param>
     /// <param name="got">The port's result.</param>
     /// <param name="wanted">The exported result.</param>
-    private static IEnumerable<string> CompareResult(string where, MatchState state, string[] names, TalkResult got, JsonElement wanted)
+    internal static IEnumerable<string> CompareResult(string where, MatchState state, string[] names, TalkResult got, JsonElement wanted)
     {
         string Name(SeatId id) => names[state.Seats.ToList().FindIndex(seat => seat.Id == id)];
         string? Optional(SeatId? id) => id is { } known ? Name(known) : null;
