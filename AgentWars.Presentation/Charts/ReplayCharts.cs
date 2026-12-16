@@ -15,12 +15,40 @@ namespace AgentWars.Presentation.Charts;
 /// </remarks>
 public sealed class ReplayCharts
 {
+    /// <summary>The recording's side statistics, applied once as a client record.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets every snapshot reuse the same record instead of applying the history again.</para>
+    /// <para>When to use: By <see cref="Snapshot"/>.</para>
+    /// <para>Expected outcome: Every recorded statistic, uncut.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly StatisticsRecord _statistics;
 
+    /// <summary>The recording's stances, postures and agreements, applied once as a client record.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets every snapshot reuse the same record instead of applying the history again.</para>
+    /// <para>When to use: By <see cref="Snapshot"/>.</para>
+    /// <para>Expected outcome: Every recorded relation fact, uncut.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly RelationsRecord _relations;
 
+    /// <summary>The turns whose recorded events hold no valid list of postures.</summary>
+    /// <remarks>
+    /// <para>Purpose: Those turns read "not recorded" in the posture strip.</para>
+    /// <para>When to use: Passed to the snapshot builder.</para>
+    /// <para>Expected outcome: The statistic turns, as the recording's charts give them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ImmutableHashSet<int> _withoutPostures;
 
+    /// <summary>The last turn of the recording.</summary>
+    /// <remarks>
+    /// <para>Purpose: The snapshot builder needs the match's last turn, and a recording has no live one.</para>
+    /// <para>When to use: Passed to the snapshot builder before the cut at the replay's turn.</para>
+    /// <para>Expected outcome: The recording's last turn, or 1 for a recording with no turns.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly int _lastTurn;
 
     /// <summary>Builds the charts of a recording.</summary>

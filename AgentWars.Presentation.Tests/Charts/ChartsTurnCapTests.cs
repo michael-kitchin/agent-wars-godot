@@ -16,8 +16,24 @@ namespace AgentWars.Presentation.Tests.Charts;
 /// </remarks>
 public sealed class ChartsTurnCapTests
 {
+    /// <summary>Makes an active version of an agreement that ends at turn 9.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cap cases vary only the id and turn of a version.</para>
+    /// <para>When to use: Inside the agreements of <see cref="Sample"/>.</para>
+    /// <para>Expected outcome: A kept version with the reason r.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="id">The agreement id.</param>
+    /// <param name="turn">The turn of the version.</param>
     private static AgreementVersion Version(int id, int turn) => new(id, turn, AgreementStatus.Active, 9, new AgreementIntention(AgreementIntent.Keep, "r"));
 
+    /// <summary>Makes a five-turn snapshot of two AI sides with two agreements between them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives each kind of record a turn before and after the cap: seat 1 is out at turn 4, the first agreement has versions, verdicts and attacks on both sides of turn 3, and the second starts at turn 4.</para>
+    /// <para>When to use: By the cap cases.</para>
+    /// <para>Expected outcome: A snapshot whose last turn is 5.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static ChartsSnapshot Sample() => new(
         [new ChartSeat(new SeatId(1), true, "A", ChartsTestData.Seats("A")[0].Code, 4), new ChartSeat(new SeatId(2), true, "B", ChartsTestData.Seats("AA")[1].Code, null)],
         [.. Enumerable.Range(1, 5).Select(turn => new ChartTurn(turn, [], [], [], false, null))],

@@ -15,12 +15,29 @@ namespace AgentWars.Presentation.Tests.Charts;
 /// </remarks>
 public sealed class PostureStripTests
 {
+    /// <summary>Makes a snapshot with one human and two AI sides, the second knocked out at turn 7.</summary>
+    /// <remarks>
+    /// <para>Purpose: The posture strip reads only the seats and the turns' postures.</para>
+    /// <para>When to use: By the cases below.</para>
+    /// <para>Expected outcome: A snapshot whose current turn is 9, with no agreements.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turns">The turns.</param>
     private static ChartsSnapshot Snapshot(params ChartTurn[] turns) => new(
         [.. ChartsTestData.Seats("HAA").Select(seat => seat.Seat.Number == 3 ? seat with { OutTurn = 7 } : seat)],
         [.. turns],
         9,
         []);
 
+    /// <summary>Makes a turn that holds only its postures.</summary>
+    /// <remarks>
+    /// <para>Purpose: The strip cases need no numbers, stances or captures.</para>
+    /// <para>When to use: Inside <see cref="Snapshot"/>.</para>
+    /// <para>Expected outcome: The turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turn">The turn number.</param>
+    /// <param name="postures">The postures, or null for a turn that has no posture list.</param>
     private static ChartTurn Turn(int turn, ImmutableArray<PostureEntry>? postures) => new(turn, [], [], [], false, postures);
 
     /// <summary>Reference: turns without a posture list are not recorded.</summary>

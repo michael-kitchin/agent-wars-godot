@@ -18,15 +18,53 @@ namespace AgentWars.Core.Tests.Statistics;
 /// </remarks>
 public sealed class SideStatisticsReaderTests
 {
+    /// <summary>The human seat, whose numbers most cases read.</summary>
+    /// <remarks>
+    /// <para>Purpose: Seat 1 of the fixture's match.</para>
+    /// <para>When to use: By the cases below.</para>
+    /// <para>Expected outcome: Seat 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId One = new(1);
 
+    /// <summary>The first AI seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: A second side to compare with, or to knock out.</para>
+    /// <para>When to use: By the stored points and knockout cases.</para>
+    /// <para>Expected outcome: Seat 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId Two = new(2);
 
+    /// <summary>Opens a match with one human and two AI sides, without fog.</summary>
+    /// <remarks>
+    /// <para>Purpose: The state of every case, on its first turn.</para>
+    /// <para>When to use: At the start of each case.</para>
+    /// <para>Expected outcome: The map and its opening state.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static (GameMap Map, MatchState State) Start() => MercenaryFixture.Start(false, SeatKind.Human, SeatKind.Ai, SeatKind.Ai);
 
+    /// <summary>Reads one seat's row from a state.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cases check one side at a time, at turn 1 with no model cost.</para>
+    /// <para>When to use: By the cases below.</para>
+    /// <para>Expected outcome: The seat's row of side statistics.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The state to read.</param>
+    /// <param name="seat">The seat whose row is wanted.</param>
     private static SideStatistics Of(GameMap map, MatchState state, SeatId seat) =>
         SideStatisticsReader.Read(map, state, 1, _ => 0).Single(row => row.Seat == seat);
 
+    /// <summary>Built units and mercenaries are counted in separate tallies.</summary>
+    /// <remarks>
+    /// <para>Purpose: The built units and mercenary units charts must not count a unit twice.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: A hired armor counts only as a mercenary, and a built missile only as a built unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void BuiltUnitsAndMercenariesAreCountedApartByType()
     {
@@ -44,6 +82,13 @@ public sealed class SideStatisticsReaderTests
         Assert.Equal(opening.Units.Count(unit => unit.Owner.Seat == One) + 1, row.BuiltUnits.Total);
     }
 
+    /// <summary>A mercenary missile is not counted.</summary>
+    /// <remarks>
+    /// <para>Purpose: The mercenary units chart has no missile series, as in the reference.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The mercenary tally's missile count stays zero.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AMercenaryTallyHasNoMissiles()
     {
@@ -56,6 +101,13 @@ public sealed class SideStatisticsReaderTests
         Assert.Equal(0, row.MercenaryUnits.Missile);
     }
 
+    /// <summary>A neutral border hex counts as held but yields no production.</summary>
+    /// <remarks>
+    /// <para>Purpose: Production follows the production rules, which leave neutral border hexes out.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: One more hex held, and the same production per turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ANeutralBorderHexAddsNoProduction()
     {
@@ -69,6 +121,13 @@ public sealed class SideStatisticsReaderTests
         Assert.Equal(before.Hexes + 1, row.Hexes);
     }
 
+    /// <summary>Production reads a hex's stored infrastructure, and a negative count adds nothing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Damage changes what a hex yields, so the chart must read the state and not the map.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Three urban cells add three points, and minus two adds none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ADamagedHexUsesItsStoredInfrastructureAndANegativeCountGivesZero()
     {
@@ -83,6 +142,13 @@ public sealed class SideStatisticsReaderTests
         Assert.Equal(others, negative);
     }
 
+    /// <summary>Stored points are summed over the hexes a side controls.</summary>
+    /// <remarks>
+    /// <para>Purpose: Points stored in another side's hex belong to that side.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Seven points for seat 1 and five for seat 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void StoredPointsCountOnlyControlledHexes()
     {
@@ -97,6 +163,13 @@ public sealed class SideStatisticsReaderTests
         Assert.Equal(5, Of(map, state, Two).StoredPoints);
     }
 
+    /// <summary>The credits and upkeep come from the seat and the hire rules.</summary>
+    /// <remarks>
+    /// <para>Purpose: The charts must show the same upkeep that the hire rules charge.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The seat's credits, and the upkeep that the hire fees give, which is above zero with a hired unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void CreditsAndUpkeepAgreeWithTheHireRules()
     {
@@ -112,6 +185,13 @@ public sealed class SideStatisticsReaderTests
         Assert.True(row.UpkeepPerTurn > 0);
     }
 
+    /// <summary>Every seat gets a row, and a knocked-out seat is marked out.</summary>
+    /// <remarks>
+    /// <para>Purpose: The charts keep drawing a side after its knockout, as the reference does.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: Three rows in seat order with the turn and the cost given, the second marked out, and no units lost.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void AKnockedOutSeatIsStillListedAndMarkedOut()
     {

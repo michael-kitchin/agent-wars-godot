@@ -20,10 +20,32 @@ namespace AgentWars.Host.Tests.Sessions;
 /// <param name="maps">The map that the matches are played on.</param>
 public sealed class StatisticsRecordingTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>The human seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Seat 1, whose unit the loss case takes away.</para>
+    /// <para>When to use: By the loss case.</para>
+    /// <para>Expected outcome: Seat 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId One = new(1);
 
+    /// <summary>Opens a hosted match with one human and two AI sides.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match of every case, with a fixed seed.</para>
+    /// <para>When to use: At the start of each case.</para>
+    /// <para>Expected outcome: A new match on its first turn with its opening records.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private HostedMatch Open() => new(maps.Map, SessionTestHarness.SeatsFor("HAA"), 7, new SeededRandomSources());
 
+    /// <summary>Gives every seat an empty set of orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a turn resolve with nothing changed by the players.</para>
+    /// <para>When to use: When a case resolves a turn.</para>
+    /// <para>Expected outcome: One empty order set per seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="match">The match.</param>
     private static Dictionary<SeatId, OrderSet> Idle(HostedMatch match) => match.State.Seats.ToDictionary(seat => seat.Id, _ => OrderSet.Empty);
 
     /// <summary>A new match has its opening records.</summary>

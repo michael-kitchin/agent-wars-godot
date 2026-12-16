@@ -138,6 +138,13 @@ public sealed class StrategicTurnTests
     private static string Summary(MatchState state) =>
         string.Join('\n', state.Units.Select(unit => $"{unit.Id}|{unit.Owner.Seat}|{unit.Cell}|{unit.FormedTurn}").Concat(state.Control.Select(pair => $"{pair.Key}|{pair.Value.Seat}")).Concat(state.Seats.Select(seat => $"{seat.Id}|{seat.Credits}")));
 
+    /// <summary>A turn's result lists the missiles that were launched.</summary>
+    /// <remarks>
+    /// <para>Purpose: The statistics recorder must not count a spent missile as a loss, so the turn names the missiles it spent.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The launched missile after a launch, and none after a quiet turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public void ATurnListsTheMissilesThatWereLaunchedAndNoOthers()
     {

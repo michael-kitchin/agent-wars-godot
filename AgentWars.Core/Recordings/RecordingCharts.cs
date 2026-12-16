@@ -19,6 +19,16 @@ namespace AgentWars.Core.Recordings;
 /// </remarks>
 public sealed class RecordingCharts
 {
+    /// <summary>Keeps the histories that a read produced.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only <see cref="Read"/> and <see cref="Empty"/> make charts, so the histories are always sorted and hold facts only.</para>
+    /// <para>When to use: At the end of a read, and once for the empty charts.</para>
+    /// <para>Expected outcome: Charts that hand back the three values unchanged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="statistics">The sorted side statistics and hexes taken.</param>
+    /// <param name="relations">The sorted stances, postures, agreements, decisions and attacks.</param>
+    /// <param name="turnsWithoutPostures">The statistic turns whose events hold no valid list of postures.</param>
     private RecordingCharts(StatisticsHistory statistics, RelationsHistory relations, ImmutableHashSet<int> turnsWithoutPostures)
     {
         Statistics = statistics;
@@ -148,6 +158,15 @@ public sealed class RecordingCharts
         return new RecordingCharts(statistics.Sorted(), relations.Sorted(), withoutPostures.ToImmutable());
     }
 
+    /// <summary>Unpacks one chart row into its JSON payload.</summary>
+    /// <remarks>
+    /// <para>Purpose: Turns a damaged row into a false result, so the read can skip and count it without refusing the recording.</para>
+    /// <para>When to use: Before each row is read as a statistic, agreement, decision or loss.</para>
+    /// <para>Expected outcome: True with the payload when the row unpacks, or false with a null payload when it raises a recording exception.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The packed row.</param>
+    /// <param name="payload">The unpacked payload, or null when the row is damaged.</param>
     private static bool Try<T>(PackedChartRow row, out T? payload)
         where T : class
     {
@@ -163,6 +182,19 @@ public sealed class RecordingCharts
         }
     }
 
+    /// <summary>Reads the side rows, hexes taken, stances and postures of one turn's last statistics event.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads everything into copies and keeps them only when the whole event is valid, so a damaged event leaves no partial turn behind. Stances and postures are keyed one turn lower, as the live history keys them.</para>
+    /// <para>When to use: Once for each turn, with the last statistics event of that turn.</para>
+    /// <para>Expected outcome: True with the histories extended, or false with them unchanged when the event lacks its sides or relationships or holds a damaged field. A turn with no valid posture list is added to <paramref name="withoutPostures"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="payload">The statistics event.</param>
+    /// <param name="turn">The turn of the event.</param>
+    /// <param name="names">The seat lookup of the recording.</param>
+    /// <param name="statistics">The statistics history, replaced on success.</param>
+    /// <param name="relations">The relations history, replaced on success.</param>
+    /// <param name="withoutPostures">The turns whose events hold no valid list of postures.</param>
     private static bool TryStatistics(RecordedStatisticsJson payload, int turn, RecordingNames names, ref StatisticsHistory statistics, ref RelationsHistory relations, ImmutableHashSet<int>.Builder withoutPostures)
     {
         if (payload.Sides is null || payload.Relationships is null)
@@ -172,34 +204,18 @@ public sealed class RecordingCharts
 
         try
         {
-            StatisticsHistory nextStatistics = statistics;
-            RelationsHistory nextRelations = relations;
-            foreach (RecordedSideJson side in payload.Sides)
-            {
-                nextStatistics = nextStatistics.Put(SideOf(side, turn, names));
-            }
-
-            foreach (RecordedTakenJson taken in payload.HexesTaken ?? [])
-            {
-                nextStatistics = nextStatistics.Put(new HexesTaken(turn, names.Seat(taken.BySeatId), names.Seat(taken.FromSeatId), taken.Hexes ?? throw RecordingNames.Damaged()));
-            }
-
-            foreach (RecordedRelationshipJson stance in payload.Relationships)
-            {
-                nextRelations = nextRelations.Put(new StanceEntry(names.Seat(stance.SeatId), names.Seat(stance.TowardSeatId), turn - 1, RecordingNames.Parse(text => StanceNames.TryParse(text) ?? throw RecordingNames.Damaged(), stance.Stance), stance.ReportedTurn ?? throw RecordingNames.Damaged()) { Trust = stance.Trust, Threat = stance.Threat });
-            }
-
-            if (PosturesOf(payload.Postures, turn, names) is { } postures)
-            {
-                nextRelations = postures.Aggregate(nextRelations, (history, posture) => history.Put(posture));
-            }
-            else
+            var sides = RecordingNames.Guard(payload.Sides).Select(side => SideOf(side, turn, names)).ToList();
+            var taken = RecordingNames.Guard(payload.HexesTaken).Select(entry => new HexesTaken(turn, names.Seat(entry.BySeatId), names.Seat(entry.FromSeatId), entry.Hexes ?? throw RecordingNames.Damaged())).ToList();
+            var stances = RecordingNames.Guard(payload.Relationships).Select(stance => new StanceEntry(names.Seat(stance.SeatId), names.Seat(stance.TowardSeatId), turn - 1, RecordingNames.Parse(text => StanceNames.TryParse(text) ?? throw RecordingNames.Damaged(), stance.Stance), stance.ReportedTurn ?? throw RecordingNames.Damaged()) { Trust = stance.Trust, Threat = stance.Threat }).ToList();
+            List<PostureEntry>? postures = PosturesOf(payload.Postures, turn, names);
+            if (postures is null)
             {
                 withoutPostures.Add(turn);
             }
 
-            statistics = nextStatistics;
-            relations = nextRelations;
+            // One merge for each turn: a put for each entry would sort the whole history again every time.
+            statistics = statistics.Merge(new StatisticsHistory { Sides = [.. sides], Taken = [.. taken] });
+            relations = relations.Merge(new RelationsHistory { Stances = [.. stances], Postures = [.. postures ?? []] });
             return true;
         }
         catch (RecordingException)
@@ -208,6 +224,16 @@ public sealed class RecordingCharts
         }
     }
 
+    /// <summary>Converts one recorded side into a row of side statistics.</summary>
+    /// <remarks>
+    /// <para>Purpose: Maps the reference's field names onto the live row, so a recording and a match chart the same numbers.</para>
+    /// <para>When to use: By the statistics read, for each side of an event.</para>
+    /// <para>Expected outcome: The row for the side at the turn. The units lost stay null when the recording has none.</para>
+    /// </remarks>
+    /// <exception cref="RecordingException">A required number is missing or the seat is unknown.</exception>
+    /// <param name="side">The recorded side.</param>
+    /// <param name="turn">The turn of the event.</param>
+    /// <param name="names">The seat lookup of the recording.</param>
     private static SideStatistics SideOf(RecordedSideJson side, int turn, RecordingNames names) => new()
     {
         Seat = names.Seat(side.SeatId),
@@ -224,6 +250,14 @@ public sealed class RecordingCharts
         IsOut = side.Out == true,
     };
 
+    /// <summary>Converts a recorded count by unit type into a tally.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference keys its counts by lower-case type names, and a missing type means none.</para>
+    /// <para>When to use: By <see cref="SideOf"/>, for the built and the mercenary units.</para>
+    /// <para>Expected outcome: A tally with zero for every type the counts do not name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="counts">The counts keyed by type name.</param>
     private static UnitTally TallyOf(Dictionary<string, int> counts) =>
         new(counts.GetValueOrDefault("infantry"), counts.GetValueOrDefault("armor"), counts.GetValueOrDefault("naval"), counts.GetValueOrDefault("air"), counts.GetValueOrDefault("missile"));
 
@@ -267,6 +301,18 @@ public sealed class RecordingCharts
         return entries;
     }
 
+    /// <summary>Reads one agreement event into an entry and a version.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the agreement's fixed facts the first time its id appears, and a version for each event, with the intent's reason left empty so no text of the recording is kept.</para>
+    /// <para>When to use: For each agreement row, in recorded order, before the decisions and losses that refer to it.</para>
+    /// <para>Expected outcome: True with the entry and version put into the relations, or false when an id, a turn, the zone, the kind, the status, the intent or a seat is missing or unknown.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="payload">The agreement event, or null.</param>
+    /// <param name="turn">The turn of the row.</param>
+    /// <param name="names">The seat lookup of the recording.</param>
+    /// <param name="agreements">The entries read so far, keyed by agreement id.</param>
+    /// <param name="relations">The relations history, replaced on success.</param>
     private static bool TryAgreement(RecordedAgreementJson? payload, int turn, RecordingNames names, Dictionary<int, AgreementEntry> agreements, ref RelationsHistory relations)
     {
         if (payload is not { AgreementId: { } id, StartTurn: { } startTurn, EndTurn: { } endTurn, ZoneH3: { } zone })
@@ -291,6 +337,17 @@ public sealed class RecordingCharts
         }
     }
 
+    /// <summary>Reads one decision event into a verdict.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the decision of an agreement already read, with its reason left empty.</para>
+    /// <para>When to use: For each decision row, after every agreement row is read.</para>
+    /// <para>Expected outcome: True with the verdict put into the relations, or false when the agreement is unknown or the decision cannot be parsed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="payload">The decision event, or null.</param>
+    /// <param name="turn">The turn of the row.</param>
+    /// <param name="agreements">The entries read so far, keyed by agreement id.</param>
+    /// <param name="relations">The relations history, replaced on success.</param>
     private static bool TryDecision(RecordedDecisionJson? payload, int turn, Dictionary<int, AgreementEntry> agreements, ref RelationsHistory relations)
     {
         if (payload?.AgreementId is not { } id || !agreements.ContainsKey(id) || AgreementNames.TryParseDecision(payload.Decision) is not { } decision)
@@ -302,6 +359,17 @@ public sealed class RecordingCharts
         return true;
     }
 
+    /// <summary>Counts the units each seat lost to another in one losses event.</summary>
+    /// <remarks>
+    /// <para>Purpose: Feeds the attacks that the agreement strip marks as breaches. Only losses of a strategic turn from the attacked causes count, and a loss a side caused itself is ignored.</para>
+    /// <para>When to use: For each losses row, before the attacks are matched with agreements.</para>
+    /// <para>Expected outcome: True with <paramref name="attacks"/> raised by one for each responsible attacker of each lost unit, true with nothing added for another source, or false for a missing payload or an unknown owner.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="payload">The losses event, or null.</param>
+    /// <param name="turn">The turn of the row.</param>
+    /// <param name="names">The seat lookup of the recording.</param>
+    /// <param name="attacks">The units lost, keyed by turn, attacker and victim.</param>
     private static bool TryLosses(RecordedLossesJson? payload, int turn, RecordingNames names, Dictionary<(int Turn, SeatId By, SeatId From), int> attacks)
     {
         if (payload is null)
@@ -318,13 +386,20 @@ public sealed class RecordingCharts
         {
             foreach ((string victim, Dictionary<string, List<RecordedLossUnitJson>> causes) in payload.ByOwner)
             {
-                SeatId from = names.Seat(victim);
+                if (names.Owner(victim).Seat is not { } from)
+                {
+                    continue;
+                }
+
                 foreach (string cause in RecordingRows.AttackedCauses)
                 {
                     foreach (string attacker in (causes.GetValueOrDefault(cause) ?? []).SelectMany(unit => unit.Attribution?.ResponsibleOwnerIds ?? []).Where(owner => !string.Equals(owner, victim, StringComparison.Ordinal)))
                     {
-                        (int, SeatId, SeatId) key = (turn, names.Seat(attacker), from);
-                        attacks[key] = attacks.GetValueOrDefault(key) + 1;
+                        if (names.Owner(attacker).Seat is { } by)
+                        {
+                            (int, SeatId, SeatId) key = (turn, by, from);
+                            attacks[key] = attacks.GetValueOrDefault(key) + 1;
+                        }
                     }
                 }
             }

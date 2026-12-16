@@ -30,14 +30,71 @@ public enum ReportAge
 /// <para>Expected outcome: An immutable value. A score or stance the commander never gave is null.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Reporter">The commander.</param>
-/// <param name="Stance">The stance, or null.</param>
-/// <param name="Trust">The trust, or null.</param>
-/// <param name="Threat">The threat, or null.</param>
-/// <param name="HexesTaken">The hexes the reporter took from the subject in the window, or null when none of those turns is known.</param>
-/// <param name="ReportedTurn">The turn of the report, or null.</param>
-/// <param name="Age">How old the report is.</param>
-public sealed record RelationshipRow(SeatId Reporter, Stance? Stance, int? Trust, int? Threat, int? HexesTaken, int? ReportedTurn, ReportAge Age);
+public sealed record RelationshipRow
+{
+    /// <summary>The commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact of the row that the relationship card draws.</para>
+    /// <para>When to use: Set by <see cref="RelationshipRules.Rows"/>.</para>
+    /// <para>Expected outcome: Fixed once the row is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required SeatId Reporter { get; init; }
+
+    /// <summary>The stance, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact of the row that the relationship card draws.</para>
+    /// <para>When to use: Set by <see cref="RelationshipRules.Rows"/>.</para>
+    /// <para>Expected outcome: Fixed once the row is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required Stance? Stance { get; init; }
+
+    /// <summary>The trust, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact of the row that the relationship card draws.</para>
+    /// <para>When to use: Set by <see cref="RelationshipRules.Rows"/>.</para>
+    /// <para>Expected outcome: Fixed once the row is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int? Trust { get; init; }
+
+    /// <summary>The threat, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact of the row that the relationship card draws.</para>
+    /// <para>When to use: Set by <see cref="RelationshipRules.Rows"/>.</para>
+    /// <para>Expected outcome: Fixed once the row is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int? Threat { get; init; }
+
+    /// <summary>The hexes the reporter took from the subject in the window, or null when none of those turns is known.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact of the row that the relationship card draws.</para>
+    /// <para>When to use: Set by <see cref="RelationshipRules.Rows"/>.</para>
+    /// <para>Expected outcome: Fixed once the row is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int? HexesTaken { get; init; }
+
+    /// <summary>The turn of the report, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact of the row that the relationship card draws.</para>
+    /// <para>When to use: Set by <see cref="RelationshipRules.Rows"/>.</para>
+    /// <para>Expected outcome: Fixed once the row is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int? ReportedTurn { get; init; }
+
+    /// <summary>How old the report is.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact of the row that the relationship card draws.</para>
+    /// <para>When to use: Set by <see cref="RelationshipRules.Rows"/>.</para>
+    /// <para>Expected outcome: Fixed once the row is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ReportAge Age { get; init; }
+}
 
 /// <summary>One cell of the stance strip.</summary>
 /// <remarks>

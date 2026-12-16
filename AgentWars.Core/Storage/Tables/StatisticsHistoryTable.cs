@@ -13,8 +13,22 @@ namespace AgentWars.Core.Storage.Tables;
 /// </remarks>
 internal sealed class StatisticsHistoryTable : IMatchTable
 {
+    /// <summary>The kind of a row that holds one side's statistics for a turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the rows of side statistics apart from the rows of hexes taken in the one table.</para>
+    /// <para>When to use: When a side row is written, and when the read groups the rows by kind.</para>
+    /// <para>Expected outcome: The text side, which the table's check constraint allows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Side = "side";
 
+    /// <summary>The kind of a row that holds the hexes one seat took from another in a turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the rows of hexes taken apart from the rows of side statistics in the one table.</para>
+    /// <para>When to use: When a capture row is written, and when the read groups the rows by kind.</para>
+    /// <para>Expected outcome: The text taken, which the table's check constraint allows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Taken = "taken";
 
     /// <summary>The name of the table.</summary>

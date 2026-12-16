@@ -18,6 +18,15 @@ namespace AgentWars.Host.Tests.Sessions;
 /// <param name="maps">The map that the matches are played on.</param>
 public sealed class StatisticsFeedTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>Makes a row of side statistics whose hexes equal its turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Fills a history with many distinct records for the case of the parts of at most 200 records.</para>
+    /// <para>When to use: By that case.</para>
+    /// <para>Expected outcome: A row with one infantry and every other number zero.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turn">The turn, also used as the hexes held.</param>
+    /// <param name="seat">The seat number.</param>
     private static SideStatistics Row(int turn, int seat) => new()
     {
         Seat = new SeatId(seat),
@@ -33,17 +42,49 @@ public sealed class StatisticsFeedTests(MapFixture maps) : IClassFixture<MapFixt
         IsOut = false,
     };
 
+    /// <summary>Waits until the host has answered everything the client sent before.</summary>
+    /// <remarks>
+    /// <para>Purpose: Claims seat 3, which is an AI seat and is refused, so the refusal proves that every earlier update has arrived.</para>
+    /// <para>When to use: Before a case reads what a client received.</para>
+    /// <para>Expected outcome: Returns once the refusal arrives.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client.</param>
     private static async Task BarrierAsync(TestClient client)
     {
         await client.SendAsync(new ClaimSeatRequest(new SeatId(3)));
         await client.WaitForAsync<RequestRejected>(_ => true);
     }
 
+    /// <summary>Lists the statistics updates a client has received.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cases count and inspect only these messages.</para>
+    /// <para>When to use: After <see cref="BarrierAsync"/>.</para>
+    /// <para>Expected outcome: The updates in the order they arrived.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client.</param>
     private static StatisticsUpdate[] Updates(TestClient client) => [.. client.Received.OfType<StatisticsUpdate>()];
 
+    /// <summary>Rebuilds the history a client holds from its updates.</summary>
+    /// <remarks>
+    /// <para>Purpose: Applies the updates as the client does: a restart empties the store, and each part is merged.</para>
+    /// <para>When to use: When a case checks the client's whole history.</para>
+    /// <para>Expected outcome: The merged history.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The client.</param>
     private static StatisticsHistory Store(TestClient client) =>
         Updates(client).Aggregate(StatisticsHistory.Empty, (store, update) => (update.IsRestart ? StatisticsHistory.Empty : store).Merge(update.Records()));
 
+    /// <summary>Lists the seats that have side rows in a history.</summary>
+    /// <remarks>
+    /// <para>Purpose: The visibility checks compare seat numbers, not whole rows.</para>
+    /// <para>When to use: After a client's updates are read.</para>
+    /// <para>Expected outcome: The distinct seat numbers in order of first appearance.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="history">The history.</param>
     private static int[] Seats(StatisticsHistory history) => [.. history.Sides.Select(row => row.Seat.Number).Distinct()];
 
     /// <summary>The first flush.</summary>
@@ -168,5 +209,28 @@ public sealed class StatisticsFeedTests(MapFixture maps) : IClassFixture<MapFixt
 
         Assert.True(Updates(again)[0].IsRestart);
         Assert.Equal(had.Sides, Store(again).Sides);
+    }
+
+    /// <summary>A client that starts observing.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client with no role gets nothing, and the whole history, every side included, once it observes.</para>
+    /// <para>When to use: Runs with the host tests.</para>
+    /// <para>Expected outcome: No update before, then a restart with every seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AClientThatStartsObservingGetsTheWholeHistoryAgain()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "AAA", turnLimit: 3, waitsForObserver: true);
+        TestClient watcher = await harness.ConnectClientAsync();
+        await BarrierAsync(watcher);
+        Assert.Empty(Updates(watcher));
+
+        await watcher.SendAsync(new ObserveRequest(null));
+        await watcher.WaitForAsync<ObserverViewUpdate>(_ => true);
+        await BarrierAsync(watcher);
+
+        Assert.True(Updates(watcher)[0].IsRestart);
+        Assert.Equal([1, 2, 3], Seats(Store(watcher)).Order());
     }
 }

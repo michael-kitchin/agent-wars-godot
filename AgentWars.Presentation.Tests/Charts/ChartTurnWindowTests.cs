@@ -11,6 +11,15 @@ namespace AgentWars.Presentation.Tests.Charts;
 /// </remarks>
 public sealed class ChartTurnWindowTests
 {
+    /// <summary>Lists the turns from one number to another, both included.</summary>
+    /// <remarks>
+    /// <para>Purpose: The window rules take the list of turns that have data.</para>
+    /// <para>When to use: By the cases below.</para>
+    /// <para>Expected outcome: The turns in order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="first">The first turn.</param>
+    /// <param name="last">The last turn.</param>
     private static int[] TurnsFrom(int first, int last) => [.. Enumerable.Range(first, last - first + 1)];
 
     /// <summary>Reference: the opening window holds 12 turns.</summary>

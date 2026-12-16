@@ -202,15 +202,6 @@ internal static class RecordingRows
         return new PackedRecording(turns.MoveToImmutable()) { ChartRows = ReadChartRows(connection, budget, token) };
     }
 
-    /// <summary>Runs a statement with no result.</summary>
-    /// <remarks>
-    /// <para>Purpose: Sets a pragma.</para>
-    /// <para>When to use: By <see cref="ReadDatabase"/>.</para>
-    /// <para>Expected outcome: The statement ran.</para>
-    /// </remarks>
-    /// <exception cref="SqliteException">SQLite refused it.</exception>
-    /// <param name="connection">The open connection.</param>
-    /// <param name="sql">The statement.</param>
     /// <summary>Reads the packed chart rows.</summary>
     /// <remarks>
     /// <para>Purpose: Takes the payload of each statistics, agreement, decision and losses row of the strategic scope, never the display text. A row that is not a packed blob, or does not fit the byte budget, is left out and counted, and a failing query empties the charts. No chart row ever refuses the recording.</para>
@@ -226,7 +217,7 @@ internal static class RecordingRows
         {
             using SqliteCommand command = connection.CreateCommand();
             command.CommandText =
-                "SELECT record_id, record_type, turn_number, typeof(payload), length(payload) FROM match_records " +
+                "SELECT record_id, record_type, ifnull(turn_number, -1), typeof(payload), ifnull(length(payload), 0) FROM match_records " +
                 "WHERE kind = 'event' AND scope = 'strategic' AND format_version = $version " +
                 "AND record_type IN ('side_statistics', 'agreement_recorded', 'agreement_decision', 'losses_attributed') ORDER BY record_id";
             command.Parameters.AddWithValue("$version", RowFormatVersion);
@@ -265,6 +256,11 @@ internal static class RecordingRows
             GameLog.Info("The chart rows of a recording could not be read: {0}", ProblemOf(exception.SqliteErrorCode));
             return [];
         }
+        catch (Exception exception) when (exception is InvalidOperationException or InvalidCastException or FormatException)
+        {
+            GameLog.Info("The chart rows of a recording could not be read: {0}", exception.GetType().Name);
+            return [];
+        }
 
         if (skipped > 0)
         {
@@ -274,6 +270,15 @@ internal static class RecordingRows
         return rows.ToImmutable();
     }
 
+    /// <summary>Runs a statement with no result.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sets a pragma.</para>
+    /// <para>When to use: By <see cref="ReadDatabase"/>.</para>
+    /// <para>Expected outcome: The statement ran.</para>
+    /// </remarks>
+    /// <exception cref="SqliteException">SQLite refused it.</exception>
+    /// <param name="connection">The open connection.</param>
+    /// <param name="sql">The statement.</param>
     private static void Execute(SqliteConnection connection, string sql)
     {
         using SqliteCommand command = connection.CreateCommand();

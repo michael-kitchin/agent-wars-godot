@@ -17,12 +17,42 @@ namespace AgentWars.Presentation.Tests.Charts;
 /// </remarks>
 public sealed class ChartsSnapshotBuilderTests
 {
+    /// <summary>The first AI side.</summary>
+    /// <remarks>
+    /// <para>Purpose: Seat 2, which reports stances and postures in the cases.</para>
+    /// <para>When to use: By the cases below.</para>
+    /// <para>Expected outcome: Seat 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId Two = new(2);
 
+    /// <summary>The second AI side.</summary>
+    /// <remarks>
+    /// <para>Purpose: Seat 3, the subject of seat 2's stance and the loser of its capture.</para>
+    /// <para>When to use: By the cases below.</para>
+    /// <para>Expected outcome: Seat 3.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId Three = new(3);
 
+    /// <summary>Makes a client's statistics record from some side rows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Applies the rows as a restart, as the first part a client receives.</para>
+    /// <para>When to use: For the statistics passed to the builder.</para>
+    /// <para>Expected outcome: A record that holds the rows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rows">The side rows.</param>
     private static StatisticsRecord Statistics(params SideStatistics[] rows) => StatisticsRecord.Empty.Apply(true, new StatisticsHistory { Sides = [.. rows] });
 
+    /// <summary>Makes a client's relations record from a history.</summary>
+    /// <remarks>
+    /// <para>Purpose: Applies the history as a restart, as the first part a client receives.</para>
+    /// <para>When to use: For the relations passed to the builder.</para>
+    /// <para>Expected outcome: A record that holds the history.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="history">The relations history.</param>
     private static RelationsRecord Relations(RelationsHistory history) => RelationsRecord.Empty.Apply(true, history);
 
     /// <summary>The turn shift.</summary>

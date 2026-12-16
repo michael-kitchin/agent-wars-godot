@@ -17,6 +17,14 @@ namespace AgentWars.Host.Tests.Sessions;
 /// <param name="maps">The map that the matches are played on.</param>
 public sealed class StatisticsVisibilityTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>Opens a match and adds three captures at turn 2.</summary>
+    /// <remarks>
+    /// <para>Purpose: The captures name each pair of seats, so a case can see which of them a seat is shown.</para>
+    /// <para>When to use: At the start of each case.</para>
+    /// <para>Expected outcome: The opening state with its turn 1 side rows and the three captures.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kinds">The seat kinds, one letter per seat: H for human and A for AI.</param>
     private MatchState Open(string kinds)
     {
         MatchState state = new HostedMatch(maps.Map, SessionTestHarness.SeatsFor(kinds), 7, new SeededRandomSources()).State;
@@ -29,6 +37,14 @@ public sealed class StatisticsVisibilityTests(MapFixture maps) : IClassFixture<M
         };
     }
 
+    /// <summary>Lists the seats that have side rows in a history.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cases compare seat numbers, not whole rows.</para>
+    /// <para>When to use: After the history is filtered for a seat.</para>
+    /// <para>Expected outcome: The distinct seat numbers in order of first appearance.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="history">The history.</param>
     private static int[] Seats(StatisticsHistory history) => [.. history.Sides.Select(row => row.Seat.Number).Distinct()];
 
     /// <summary>One human and two AI sides.</summary>

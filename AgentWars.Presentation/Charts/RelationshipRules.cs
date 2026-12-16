@@ -85,7 +85,16 @@ public static class RelationshipRules
             {
                 StanceEntry? report = last?.Stances.FirstOrDefault(entry => entry.Seat == reporter && entry.Toward == subject);
                 bool fresh = report is not null && lastTurn - 1 - report.ReportedTurn <= OldAfterTurns;
-                return new RelationshipRow(reporter, report?.Stance, report?.Trust, report?.Threat, HexesTakenInWindow(snapshot, lastTurn, reporter, subject), report?.ReportedTurn, report is null ? ReportAge.None : fresh ? ReportAge.Fresh : ReportAge.Old);
+                return new RelationshipRow
+                {
+                    Reporter = reporter,
+                    Stance = report?.Stance,
+                    Trust = report?.Trust,
+                    Threat = report?.Threat,
+                    HexesTaken = HexesTakenInWindow(snapshot, lastTurn, reporter, subject),
+                    ReportedTurn = report?.ReportedTurn,
+                    Age = report is null ? ReportAge.None : fresh ? ReportAge.Fresh : ReportAge.Old,
+                };
             }),
         ];
     }

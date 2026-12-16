@@ -15,6 +15,15 @@ namespace AgentWars.Presentation.Tests.Charts;
 /// </remarks>
 public sealed class LineChartsTests
 {
+    /// <summary>Makes one side's row whose numbers depend on the seat and turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives each chart a value the cases can predict: the built infantry and the hexes grow with the turn, the credits and the cost differ by seat, and seat 2's losses are missing at turn 10.</para>
+    /// <para>When to use: By <see cref="Snapshot"/>.</para>
+    /// <para>Expected outcome: The row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat number.</param>
+    /// <param name="turn">The turn.</param>
     private static SideStatistics Side(int seat, int turn) => new()
     {
         Seat = new SeatId(seat),
@@ -31,6 +40,14 @@ public sealed class LineChartsTests
         IsOut = false,
     };
 
+    /// <summary>Makes a snapshot of turns 10 to 13 with one human and two AI sides.</summary>
+    /// <remarks>
+    /// <para>Purpose: The base data of the line chart cases, which a case may reshape one turn at a time.</para>
+    /// <para>When to use: By the cases below.</para>
+    /// <para>Expected outcome: A snapshot whose current turn is 14, with captures known and no stances, postures or agreements.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="shape">A change applied to each turn, or null to keep the turns as made.</param>
     private static ChartsSnapshot Snapshot(Func<ChartTurn, ChartTurn>? shape = null)
     {
         Func<ChartTurn, ChartTurn> change = shape ?? (turn => turn);
@@ -38,6 +55,14 @@ public sealed class LineChartsTests
         return new ChartsSnapshot(ChartsTestData.Seats("HAA"), turns, 14, []);
     }
 
+    /// <summary>Names a seat for the tooltips.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tooltip lines carry the side names that the dialog would show.</para>
+    /// <para>When to use: As the name lookup of the tooltip cases.</para>
+    /// <para>Expected outcome: You, Iberia, or Levant for any other seat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
     private static string Name(SeatId seat) => seat.Number switch { 1 => "You", 2 => "Iberia", _ => "Levant" };
 
     /// <summary>Reference: built units sums the types, or returns one type.</summary>

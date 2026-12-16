@@ -118,22 +118,24 @@ public static class AgreementStripRules
     {
         int units = standing == AgreementStanding.Active ? entry.Attacks.Where(attack => attack.TurnNumber == turn).Sum(attack => attack.Units) : 0;
         bool decidedBreak = entry.Verdicts.Any(verdict => verdict.TurnNumber == turn && verdict.Decision == AgreementDecision.Break);
-        return new AgreementCellItem(
-            entry.Entry.Id,
-            entry.Entry.Counterpart,
-            entry.Entry.Against,
-            entry.Entry.Kind,
-            entry.Entry.StartTurn,
-            version.EndTurn,
-            standing,
-            version.Intention.Intent,
-            displayText(version.Terms),
-            [.. version.Zone.Select(cell => cell.ToString())],
-            entry.Verdicts.Where(verdict => verdict.TurnNumber <= turn).OrderBy(verdict => verdict.TurnNumber).LastOrDefault(),
-            units,
-            decidedBreak,
-            standing == AgreementStanding.Active && (units > 0 || decidedBreak),
-            CounterpartRecordAt(snapshot, entry, turn));
+        return new AgreementCellItem
+        {
+            Id = entry.Entry.Id,
+            Counterpart = entry.Entry.Counterpart,
+            Against = entry.Entry.Against,
+            Kind = entry.Entry.Kind,
+            StartTurn = entry.Entry.StartTurn,
+            EndTurn = version.EndTurn,
+            Standing = standing,
+            Intent = version.Intention.Intent,
+            Terms = displayText(version.Terms),
+            ZoneCodes = [.. version.Zone.Select(cell => cell.ToString())],
+            LatestDecision = entry.Verdicts.Where(verdict => verdict.TurnNumber <= turn).OrderBy(verdict => verdict.TurnNumber).LastOrDefault(),
+            UnitsDestroyedByAttack = units,
+            DecidedBreakThisTurn = decidedBreak,
+            Breached = standing == AgreementStanding.Active && (units > 0 || decidedBreak),
+            CounterpartRecord = CounterpartRecordAt(snapshot, entry, turn),
+        };
     }
 
     /// <summary>Finds how the counterpart records an agreement.</summary>

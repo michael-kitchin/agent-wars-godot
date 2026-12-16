@@ -64,22 +64,143 @@ public enum CounterpartRecordKind
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Id">The agreement's number.</param>
-/// <param name="Counterpart">The other side.</param>
-/// <param name="Against">The side a joint action is against, or null.</param>
-/// <param name="Kind">The kind.</param>
-/// <param name="StartTurn">The turn it was first recorded.</param>
-/// <param name="EndTurn">The turn it ends.</param>
-/// <param name="Standing">Active or proposed.</param>
-/// <param name="Intent">The keeper's intent.</param>
-/// <param name="Terms">The terms, with side codes replaced by names.</param>
-/// <param name="ZoneCodes">The zone's hex codes.</param>
-/// <param name="LatestDecision">The latest keep-or-break decision, or null.</param>
-/// <param name="UnitsDestroyedByAttack">The units the keeper destroyed of the counterpart, in this turn, while the agreement was active.</param>
-/// <param name="DecidedBreakThisTurn">Whether the keeper decided to break it in this turn.</param>
-/// <param name="Breached">Whether it was breached in this turn.</param>
-/// <param name="CounterpartRecord">How the counterpart records it.</param>
-public sealed record AgreementCellItem(int Id, SeatId Counterpart, SeatId? Against, AgreementKind Kind, int StartTurn, int EndTurn, AgreementStanding Standing, AgreementIntent Intent, string Terms, ImmutableArray<string> ZoneCodes, AgreementVerdict? LatestDecision, int UnitsDestroyedByAttack, bool DecidedBreakThisTurn, bool Breached, CounterpartRecord CounterpartRecord);
+public sealed record AgreementCellItem
+{
+    /// <summary>The agreement's number.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact the tooltip and the cell label read.</para>
+    /// <para>When to use: Set by <see cref="AgreementStripRules"/> when it builds a cell.</para>
+    /// <para>Expected outcome: Fixed once the item is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int Id { get; init; }
+
+    /// <summary>The other side.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact the tooltip and the cell label read.</para>
+    /// <para>When to use: Set by <see cref="AgreementStripRules"/> when it builds a cell.</para>
+    /// <para>Expected outcome: Fixed once the item is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required SeatId Counterpart { get; init; }
+
+    /// <summary>The side a joint action is against, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact the tooltip and the cell label read.</para>
+    /// <para>When to use: Set by <see cref="AgreementStripRules"/> when it builds a cell.</para>
+    /// <para>Expected outcome: Fixed once the item is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required SeatId? Against { get; init; }
+
+    /// <summary>The kind.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact the tooltip and the cell label read.</para>
+    /// <para>When to use: Set by <see cref="AgreementStripRules"/> when it builds a cell.</para>
+    /// <para>Expected outcome: Fixed once the item is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required AgreementKind Kind { get; init; }
+
+    /// <summary>The turn it was first recorded.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact the tooltip and the cell label read.</para>
+    /// <para>When to use: Set by <see cref="AgreementStripRules"/> when it builds a cell.</para>
+    /// <para>Expected outcome: Fixed once the item is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int StartTurn { get; init; }
+
+    /// <summary>The turn it ends.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact the tooltip and the cell label read.</para>
+    /// <para>When to use: Set by <see cref="AgreementStripRules"/> when it builds a cell.</para>
+    /// <para>Expected outcome: Fixed once the item is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int EndTurn { get; init; }
+
+    /// <summary>Active or proposed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact the tooltip and the cell label read.</para>
+    /// <para>When to use: Set by <see cref="AgreementStripRules"/> when it builds a cell.</para>
+    /// <para>Expected outcome: Fixed once the item is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required AgreementStanding Standing { get; init; }
+
+    /// <summary>The keeper's intent.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact the tooltip and the cell label read.</para>
+    /// <para>When to use: Set by <see cref="AgreementStripRules"/> when it builds a cell.</para>
+    /// <para>Expected outcome: Fixed once the item is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required AgreementIntent Intent { get; init; }
+
+    /// <summary>The terms, with side codes replaced by names.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact the tooltip and the cell label read.</para>
+    /// <para>When to use: Set by <see cref="AgreementStripRules"/> when it builds a cell.</para>
+    /// <para>Expected outcome: Fixed once the item is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string Terms { get; init; }
+
+    /// <summary>The zone's hex codes.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact the tooltip and the cell label read.</para>
+    /// <para>When to use: Set by <see cref="AgreementStripRules"/> when it builds a cell.</para>
+    /// <para>Expected outcome: Fixed once the item is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required ImmutableArray<string> ZoneCodes { get; init; }
+
+    /// <summary>The latest keep-or-break decision, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact the tooltip and the cell label read.</para>
+    /// <para>When to use: Set by <see cref="AgreementStripRules"/> when it builds a cell.</para>
+    /// <para>Expected outcome: Fixed once the item is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required AgreementVerdict? LatestDecision { get; init; }
+
+    /// <summary>The units the keeper destroyed of the counterpart, in this turn, while the agreement was active.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact the tooltip and the cell label read.</para>
+    /// <para>When to use: Set by <see cref="AgreementStripRules"/> when it builds a cell.</para>
+    /// <para>Expected outcome: Fixed once the item is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required int UnitsDestroyedByAttack { get; init; }
+
+    /// <summary>Whether the keeper decided to break it in this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact the tooltip and the cell label read.</para>
+    /// <para>When to use: Set by <see cref="AgreementStripRules"/> when it builds a cell.</para>
+    /// <para>Expected outcome: Fixed once the item is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool DecidedBreakThisTurn { get; init; }
+
+    /// <summary>Whether it was breached in this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact the tooltip and the cell label read.</para>
+    /// <para>When to use: Set by <see cref="AgreementStripRules"/> when it builds a cell.</para>
+    /// <para>Expected outcome: Fixed once the item is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required bool Breached { get; init; }
+
+    /// <summary>How the counterpart records it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fact the tooltip and the cell label read.</para>
+    /// <para>When to use: Set by <see cref="AgreementStripRules"/> when it builds a cell.</para>
+    /// <para>Expected outcome: Fixed once the item is made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required CounterpartRecord CounterpartRecord { get; init; }
+}
 
 /// <summary>One cell of the agreement strip.</summary>
 /// <remarks>

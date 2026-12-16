@@ -85,7 +85,6 @@ internal sealed class HostedMatch
     {
     }
 
-
     /// <summary>Creates a match whose seats ask for homes, doctrines and nicknames.</summary>
     /// <remarks>
     /// <para>Purpose: The new-game screen lets a seat ask for a home. The fixed match settings stay.</para>

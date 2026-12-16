@@ -15,8 +15,22 @@ namespace AgentWars.Presentation.Charts;
 /// </remarks>
 public static class LineCharts
 {
+    /// <summary>The unit types of the built units chart's dropdown, in its order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lists every type a side can build, missiles included.</para>
+    /// <para>When to use: For the built units chart's options and its count of one type.</para>
+    /// <para>Expected outcome: Infantry, armor, naval, air and missile.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly UnitType[] BuiltTypes = [UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Air, UnitType.Missile];
 
+    /// <summary>The unit types of the mercenary units chart's dropdown, in its order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaves out missiles, which no mercenary can be.</para>
+    /// <para>When to use: For the mercenary units chart's options and its count of one type.</para>
+    /// <para>Expected outcome: Infantry, armor, naval and air.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly UnitType[] MercenaryTypes = [UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Air];
 
     /// <summary>The nine charts, in the order of the dialog.</summary>

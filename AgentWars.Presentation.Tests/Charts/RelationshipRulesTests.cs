@@ -16,18 +16,78 @@ namespace AgentWars.Presentation.Tests.Charts;
 /// </remarks>
 public sealed class RelationshipRulesTests
 {
+    /// <summary>The human seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Seat 1, the subject of every stance and the loser of every capture.</para>
+    /// <para>When to use: By the cases below.</para>
+    /// <para>Expected outcome: Seat 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId Human = new(1);
 
+    /// <summary>The first AI side.</summary>
+    /// <remarks>
+    /// <para>Purpose: Seat 2, whose stance is old by the later turns.</para>
+    /// <para>When to use: By the cases below.</para>
+    /// <para>Expected outcome: Seat 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId Iberia = new(2);
 
+    /// <summary>The second AI side.</summary>
+    /// <remarks>
+    /// <para>Purpose: Seat 3, whose stance is fresh and changes.</para>
+    /// <para>When to use: By the cases below.</para>
+    /// <para>Expected outcome: Seat 3.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId Levant = new(3);
 
+    /// <summary>Makes a stance with trust 3 and threat 1.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rows depend on the stance and the turn it was reported, not on the scores.</para>
+    /// <para>When to use: Inside the turns of <see cref="Snapshot"/> and the cases.</para>
+    /// <para>Expected outcome: The stance entry.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The side that holds the stance.</param>
+    /// <param name="toward">The side it is held toward.</param>
+    /// <param name="stance">The stance.</param>
+    /// <param name="reported">The turn it was reported.</param>
     private static StanceEntry Report(SeatId seat, SeatId toward, Stance stance, int reported) => new(seat, toward, 0, stance, reported) { Trust = 3, Threat = 1 };
 
+    /// <summary>Makes a turn with stances and captures and no numbers or postures.</summary>
+    /// <remarks>
+    /// <para>Purpose: The relationship rows read only the stances and the captures.</para>
+    /// <para>When to use: Inside <see cref="Snapshot"/> and the cases.</para>
+    /// <para>Expected outcome: The turn, whose captures are known only when they are given.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turn">The turn number.</param>
+    /// <param name="stances">The stances in force.</param>
+    /// <param name="taken">The captures, or null when they are not known.</param>
     private static ChartTurn Turn(int turn, StanceEntry[] stances, HexesTaken[]? taken) => new(turn, [], [.. stances], [.. taken ?? []], taken is not null, []);
 
+    /// <summary>Makes a capture of hexes from one side by another.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads better than the record's constructor in the turn lists.</para>
+    /// <para>When to use: Inside the captures of a turn.</para>
+    /// <para>Expected outcome: The capture.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turn">The turn.</param>
+    /// <param name="by">The side that took the hexes.</param>
+    /// <param name="from">The side that lost them.</param>
+    /// <param name="hexes">The number of hexes.</param>
     private static HexesTaken Took(int turn, SeatId by, SeatId from, int hexes) => new(turn, by, from, hexes);
 
+    /// <summary>Makes the reference's four-turn sample of stances and captures toward the human.</summary>
+    /// <remarks>
+    /// <para>Purpose: Covers fresh, old and changed stances and known, unknown and empty captures in one window.</para>
+    /// <para>When to use: By the cases below.</para>
+    /// <para>Expected outcome: A snapshot of turns 10 to 13 whose current turn is 14.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static ChartsSnapshot Snapshot() => new(
         ChartsTestData.Seats("HAA"),
         [

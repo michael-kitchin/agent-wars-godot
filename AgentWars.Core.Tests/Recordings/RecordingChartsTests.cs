@@ -20,16 +20,61 @@ namespace AgentWars.Core.Tests.Recordings;
 /// </remarks>
 public sealed class RecordingChartsTests
 {
+    /// <summary>A text that the recording's terms and reasons carry and that must never come out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes any leak of an agreement's terms or a decision's reason easy to find in what the charts keep.</para>
+    /// <para>When to use: As the default terms and reason of <see cref="Agreement"/>, and as a decision's reason.</para>
+    /// <para>Expected outcome: A text that appears nowhere else.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string Marker = "ZZ-MARKER-TEXT-ZZ";
 
+    /// <summary>The Western Europe map that the sample recordings are drawn on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The recording's snapshots need a real map.</para>
+    /// <para>When to use: By <see cref="Base"/>.</para>
+    /// <para>Expected outcome: The loaded map, read once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly GameMap Map = GameMapLoader.Load(PackFolder.Root(), "western_europe");
 
+    /// <summary>The seat of the recording's human side.</summary>
+    /// <remarks>
+    /// <para>Purpose: The recorded id human is seat 1.</para>
+    /// <para>When to use: In the expected values of the cases.</para>
+    /// <para>Expected outcome: Seat 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId Human = new(1);
 
+    /// <summary>The seat of the recording's first AI side.</summary>
+    /// <remarks>
+    /// <para>Purpose: The recorded id opponent is seat 2.</para>
+    /// <para>When to use: In the expected values of the cases.</para>
+    /// <para>Expected outcome: Seat 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId Opponent = new(2);
 
+    /// <summary>The seat of the recording's second AI side.</summary>
+    /// <remarks>
+    /// <para>Purpose: The recorded id opponent2 is seat 3.</para>
+    /// <para>When to use: In the expected values of the cases.</para>
+    /// <para>Expected outcome: Seat 3.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly SeatId Opponent2 = new(3);
 
+    /// <summary>Makes the payload of one side in a statistics event, in the reference's field names.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every number is fixed except the hexes and the units lost, which the cases vary.</para>
+    /// <para>When to use: By <see cref="Statistics"/>, for each of its two sides.</para>
+    /// <para>Expected outcome: An anonymous object that packs to the reference's JSON.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The recorded seat id.</param>
+    /// <param name="hexes">The hexes the side holds.</param>
+    /// <param name="lost">The units lost, or null for none recorded.</param>
     private static object Side(string seat, int hexes, int? lost = 0) => new
     {
         seatId = seat,
@@ -45,6 +90,17 @@ public sealed class RecordingChartsTests
         costUsd = 0.25,
     };
 
+    /// <summary>Makes the payload of one statistics event with two sides, one stance and the given postures.</summary>
+    /// <remarks>
+    /// <para>Purpose: The opponent holds one hex more than the human, is wary of the human, and took two hexes from it.</para>
+    /// <para>When to use: For each statistics row that a case writes.</para>
+    /// <para>Expected outcome: An anonymous object that packs to the reference's JSON.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turn">The turn of the event.</param>
+    /// <param name="hexes">The hexes the human holds.</param>
+    /// <param name="postures">The postures list, or null for a turn with no valid list.</param>
+    /// <param name="withTaken">Whether the event holds the hexes taken.</param>
     private static object Statistics(int turn, int hexes, object? postures, bool withTaken = true) => new
     {
         turnNumber = turn,
@@ -54,6 +110,18 @@ public sealed class RecordingChartsTests
         postures,
     };
 
+    /// <summary>Makes the payload of one non-aggression agreement event between the two AI sides.</summary>
+    /// <remarks>
+    /// <para>Purpose: The terms and reason default to <see cref="Marker"/>, so a case can prove they are dropped.</para>
+    /// <para>When to use: For each agreement row that a case writes.</para>
+    /// <para>Expected outcome: An anonymous object that packs to the reference's JSON, with no zone and no target.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="id">The agreement id.</param>
+    /// <param name="status">The recorded status.</param>
+    /// <param name="endTurn">The turn the agreement ends.</param>
+    /// <param name="terms">The terms text.</param>
+    /// <param name="reason">The reason text.</param>
     private static object Agreement(int id, string status, int endTurn, string terms = Marker, string reason = Marker) => new
     {
         agreementId = id,
@@ -70,11 +138,33 @@ public sealed class RecordingChartsTests
         reason,
     };
 
+    /// <summary>Makes the lost units of one cause, each blamed on the opponent.</summary>
+    /// <remarks>
+    /// <para>Purpose: The attacks that the agreement strip shows are counted from these units.</para>
+    /// <para>When to use: Inside a losses event's byOwner payload.</para>
+    /// <para>Expected outcome: Count units whose responsible owners are <see cref="AttackerIds"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="count">The number of units.</param>
     private static object[] Units(int count) =>
         [.. Enumerable.Range(0, count).Select(_ => new { attribution = new { responsibleOwnerIds = AttackerIds } })];
 
+    /// <summary>The responsible owners of each unit that <see cref="Units"/> makes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Blames every loss on the opponent.</para>
+    /// <para>When to use: By <see cref="Units"/>.</para>
+    /// <para>Expected outcome: The single id opponent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly string[] AttackerIds = ["opponent"];
 
+    /// <summary>Starts a recording with snapshots for turns 1 and 2.</summary>
+    /// <remarks>
+    /// <para>Purpose: A recording opens only when it has frames, and every case adds its chart rows to these.</para>
+    /// <para>When to use: At the start of each case.</para>
+    /// <para>Expected outcome: A builder with two snapshot rows and no chart rows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static RecordingBuilder Base()
     {
         var builder = new RecordingBuilder();
@@ -82,9 +172,30 @@ public sealed class RecordingChartsTests
         return builder;
     }
 
+    /// <summary>Writes a recording into a folder and opens it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads the rows through the same open that the replay uses.</para>
+    /// <para>When to use: After a case has added its rows.</para>
+    /// <para>Expected outcome: The opened recording, with its charts read.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="builder">The recording to write.</param>
+    /// <param name="folder">The temporary folder for the file.</param>
     private static MatchRecording Open(RecordingBuilder builder, TemporaryFolder folder) =>
         MatchRecording.Open(builder.Write(folder.Path, Guid.NewGuid().ToString("N")), CancellationToken.None);
 
+    /// <summary>Adds one packed event row in the strategic phase.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shortens the cases, which add many rows of different types.</para>
+    /// <para>When to use: For each statistics, agreement, decision or losses row.</para>
+    /// <para>Expected outcome: The same builder, with one more row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="builder">The recording.</param>
+    /// <param name="type">The event type.</param>
+    /// <param name="turn">The turn of the row.</param>
+    /// <param name="payload">The payload to pack.</param>
+    /// <param name="visibility">The row's visibility.</param>
     private static RecordingBuilder Event(RecordingBuilder builder, string type, int turn, object payload, string visibility = "public") =>
         builder.AddRow(type, "strategic", turn, visibility, RecordingBuilder.Pack(payload));
 
@@ -173,6 +284,27 @@ public sealed class RecordingChartsTests
         Assert.Equal([(1, AgreementStatus.Proposed, 5), (2, AgreementStatus.Active, 6)], relations.Versions.Select(version => (version.TurnNumber, version.Status, version.EndTurn)));
         Assert.Equal(new AgreementVerdict(7, 2, AgreementDecision.Break, string.Empty), Assert.Single(relations.Verdicts));
         Assert.Equal(new AgreementAttack(7, 2, 2), Assert.Single(relations.Attacks));
+    }
+
+    /// <summary>Losses of Neutral units, or losses that Neutral caused, are passed over.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference names an owner by seat ID or as Neutral, and only the seats' attacks breach an agreement, so a Neutral owner must not cost the row its other attacks.</para>
+    /// <para>When to use: Runs with the core tests.</para>
+    /// <para>Expected outcome: The attack on the counterpart is counted, and nothing for Neutral.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void NeutralOwnersInTheLossesArePassedOver()
+    {
+        using var folder = new TemporaryFolder();
+        RecordingBuilder builder = Base();
+        Event(builder, "agreement_recorded", 1, Agreement(7, "active", 6));
+        var byNeutral = new { attribution = new { responsibleOwnerIds = new[] { "neutral" } } };
+        Event(builder, "losses_attributed", 2, new { source = "strategicTurn", byOwner = new Dictionary<string, object> { ["neutral"] = new { ranged = Units(3) }, ["opponent2"] = new { ranged = Units(1).Append(byNeutral).ToArray() } } });
+
+        RelationsHistory relations = Open(builder, folder).Charts.Relations;
+
+        Assert.Equal(new AgreementAttack(7, 2, 1), Assert.Single(relations.Attacks));
     }
 
     /// <summary>Terms and reasons are not kept.</summary>

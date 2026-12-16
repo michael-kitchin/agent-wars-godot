@@ -9,18 +9,107 @@ namespace AgentWars.Core.Recordings;
 /// <para>Expected outcome: Missing numbers read as null, and the row is skipped.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="SeatId">The Electron seat ID.</param>
-/// <param name="Out">Whether the side was out.</param>
-/// <param name="BuiltUnits">The built units by type.</param>
-/// <param name="MercenaryUnits">The mercenary units by type.</param>
-/// <param name="Hexes">The hexes held.</param>
-/// <param name="ProductionPerTurn">The production each turn.</param>
-/// <param name="StoredPoints">The stored production points.</param>
-/// <param name="Treasury">The credits.</param>
-/// <param name="UpkeepPerTurn">The upkeep each turn.</param>
-/// <param name="UnitsLost">The units lost, or null.</param>
-/// <param name="CostUsd">The model cost so far.</param>
-internal sealed record RecordedSideJson(string? SeatId, bool? Out, Dictionary<string, int>? BuiltUnits, Dictionary<string, int>? MercenaryUnits, int? Hexes, int? ProductionPerTurn, int? StoredPoints, int? Treasury, int? UpkeepPerTurn, int? UnitsLost, double? CostUsd);
+internal sealed record RecordedSideJson
+{
+    /// <summary>The Electron seat ID.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? SeatId { get; init; }
+
+    /// <summary>Whether the side was out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool? Out { get; init; }
+
+    /// <summary>The built units by type.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Dictionary<string, int>? BuiltUnits { get; init; }
+
+    /// <summary>The mercenary units by type.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Dictionary<string, int>? MercenaryUnits { get; init; }
+
+    /// <summary>The hexes held.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? Hexes { get; init; }
+
+    /// <summary>The production each turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? ProductionPerTurn { get; init; }
+
+    /// <summary>The stored production points.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? StoredPoints { get; init; }
+
+    /// <summary>The credits.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? Treasury { get; init; }
+
+    /// <summary>The upkeep each turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? UpkeepPerTurn { get; init; }
+
+    /// <summary>The units lost, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? UnitsLost { get; init; }
+
+    /// <summary>The model cost so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double? CostUsd { get; init; }
+}
 
 /// <summary>One recorded stance of a commander toward a side.</summary>
 /// <remarks>
@@ -83,17 +172,98 @@ internal sealed record RecordedStatisticsJson(int? TurnNumber, List<RecordedSide
 /// <para>Expected outcome: No text.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="AgreementId">The agreement's number.</param>
-/// <param name="SeatId">The keeper.</param>
-/// <param name="CounterpartSeatId">The other side.</param>
-/// <param name="Kind">The kind's name.</param>
-/// <param name="Status">The status' name.</param>
-/// <param name="Intent">The intent's name.</param>
-/// <param name="StartTurn">The first turn.</param>
-/// <param name="EndTurn">The last turn.</param>
-/// <param name="ZoneH3">The zone's hex codes.</param>
-/// <param name="AgainstSeatId">The side a joint action is against, or null.</param>
-internal sealed record RecordedAgreementJson(int? AgreementId, string? SeatId, string? CounterpartSeatId, string? Kind, string? Status, string? Intent, int? StartTurn, int? EndTurn, List<string>? ZoneH3, string? AgainstSeatId);
+internal sealed record RecordedAgreementJson
+{
+    /// <summary>The agreement's number.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? AgreementId { get; init; }
+
+    /// <summary>The keeper.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? SeatId { get; init; }
+
+    /// <summary>The other side.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? CounterpartSeatId { get; init; }
+
+    /// <summary>The kind's name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Kind { get; init; }
+
+    /// <summary>The status' name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Status { get; init; }
+
+    /// <summary>The intent's name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Intent { get; init; }
+
+    /// <summary>The first turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? StartTurn { get; init; }
+
+    /// <summary>The last turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? EndTurn { get; init; }
+
+    /// <summary>The zone's hex codes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public List<string>? ZoneH3 { get; init; }
+
+    /// <summary>The side a joint action is against, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds this fact as the recorded event names it, so the deserializer reads it and nothing else.</para>
+    /// <para>When to use: Read by <see cref="RecordingCharts"/> when it unpacks the row.</para>
+    /// <para>Expected outcome: Null when the event leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? AgainstSeatId { get; init; }
+}
 
 /// <summary>A recorded keep-or-break decision.</summary>
 /// <remarks>

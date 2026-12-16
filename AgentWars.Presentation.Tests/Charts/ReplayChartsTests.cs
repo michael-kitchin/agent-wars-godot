@@ -15,8 +15,24 @@ namespace AgentWars.Presentation.Tests.Charts;
 /// </remarks>
 public sealed class ReplayChartsTests
 {
+    /// <summary>The Western Europe map that the sample recordings are drawn on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The recording's snapshots and the charts' seats need a real map.</para>
+    /// <para>When to use: By <see cref="Recorded"/> and the cases.</para>
+    /// <para>Expected outcome: The loaded map, read once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly GameMap Map = GameMapLoader.Load(PackFolder.Root(), "western_europe");
 
+    /// <summary>Makes the payload of one side in a statistics event, in the reference's field names.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only the hexes vary, so a case can tell the turns apart.</para>
+    /// <para>When to use: By <see cref="Recorded"/>.</para>
+    /// <para>Expected outcome: An anonymous object that packs to the reference's JSON.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The recorded seat id.</param>
+    /// <param name="hexes">The hexes the side holds.</param>
     private static object Side(string seat, int hexes) => new
     {
         seatId = seat,
@@ -32,6 +48,15 @@ public sealed class ReplayChartsTests
         costUsd = 0.0,
     };
 
+    /// <summary>Makes a recording with a snapshot for each turn, and a statistics event for each when asked.</summary>
+    /// <remarks>
+    /// <para>Purpose: The human's hexes equal the turn, so the cut at a replay turn is visible in the numbers.</para>
+    /// <para>When to use: By the cases below, before the recording is written and opened.</para>
+    /// <para>Expected outcome: The builder.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turns">The number of turns.</param>
+    /// <param name="withStatistics">Whether each turn has a statistics event.</param>
     private static RecordingBuilder Recorded(int turns, bool withStatistics)
     {
         var builder = new RecordingBuilder();
