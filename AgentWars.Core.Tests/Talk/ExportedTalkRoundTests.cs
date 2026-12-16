@@ -75,7 +75,7 @@ public sealed class ExportedTalkRoundTests
     /// <param name="step">The exported step.</param>
     /// <param name="state">The state, for its seats.</param>
     /// <param name="names">The reference's seat names.</param>
-    private static ImmutableSortedDictionary<int, TalkResult> ResultsOf(ExportedAiStep step, MatchState state, string[] names)
+    internal static ImmutableSortedDictionary<int, TalkResult> ResultsOf(ExportedAiStep step, MatchState state, string[] names)
     {
         SeatId Seat(JsonElement element) => state.Seats[Array.IndexOf(names, element.GetString())].Id;
         ImmutableSortedDictionary<int, TalkResult>.Builder results = ImmutableSortedDictionary.CreateBuilder<int, TalkResult>();

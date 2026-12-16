@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Briefings;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Logging;
@@ -30,7 +31,8 @@ public static class TalkResults
     /// <param name="turn">The turn of the talks.</param>
     /// <param name="results">The results by seat number.</param>
     /// <param name="random">The random sources, for the draw that picks which new agreements pass a limit.</param>
-    public static TalkStored Store(GameMap map, MatchState state, int turn, ImmutableSortedDictionary<int, TalkResult> results, IRandomSources random)
+    /// <param name="battle">The battle and beat that the talk was written in, or null for a talk of a turn.</param>
+    public static TalkStored Store(GameMap map, MatchState state, int turn, ImmutableSortedDictionary<int, TalkResult> results, IRandomSources random, (BattleId Id, int Beat)? battle = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
@@ -54,7 +56,7 @@ public static class TalkResults
 
             try
             {
-                (MatchState next, ImmutableArray<SideMessage> messages, ImmutableArray<AgreementRecorded> changes) = StoreSeat(current, codes, seat.Id, turn, reply, random);
+                (MatchState next, ImmutableArray<SideMessage> messages, ImmutableArray<AgreementRecorded> changes) = StoreSeat(current, codes, seat.Id, turn, reply, random, battle);
                 current = next;
                 if (!messages.IsEmpty)
                 {
@@ -91,7 +93,8 @@ public static class TalkResults
     /// <param name="turn">The turn of the talk.</param>
     /// <param name="reply">What the seat said.</param>
     /// <param name="random">The random sources.</param>
-    private static (MatchState State, ImmutableArray<SideMessage> Messages, ImmutableArray<AgreementRecorded> Recorded) StoreSeat(MatchState state, MapCodes codes, SeatId seat, int turn, ParsedTalkReply reply, IRandomSources random)
+    /// <param name="battle">The battle and beat that the talk was written in, or null.</param>
+    private static (MatchState State, ImmutableArray<SideMessage> Messages, ImmutableArray<AgreementRecorded> Recorded) StoreSeat(MatchState state, MapCodes codes, SeatId seat, int turn, ParsedTalkReply reply, IRandomSources random, (BattleId Id, int Beat)? battle)
     {
         MatchState current = state;
         HashSet<SeatId> active = [.. state.Seats.Where(other => other.IsActive).Select(other => other.Id)];
@@ -103,7 +106,7 @@ public static class TalkResults
                 continue;
             }
 
-            (MatchDiplomacy withMessage, SideMessage stored) = MessageRules.AddSent(current.Diplomacy, seat, message.To, message.Text, turn);
+            (MatchDiplomacy withMessage, SideMessage stored) = MessageRules.AddSent(current.Diplomacy, seat, message.To, message.Text, turn, battle);
             current = current with { Diplomacy = withMessage };
             messages.Add(stored);
         }
