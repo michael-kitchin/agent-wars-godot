@@ -142,6 +142,27 @@ Each file is gzip-compressed JSON lines, and `manifest.json` has the case counts
 - **`offers`:** `args` is `[match, seed, decision]`. A turn is played to the melee pause with `ready`, and then `resolveMeleeIntercept` answers it. `result` has `before`, `orders`, `awaiting`, `candidates` (`[hex, [[owner, summary]], eligible]`), `chosen` (the AI-only battle's hex), `firstDraws`, `resumeDraws` (with their `skippedDraws`), `autoStart`, `start` (the battle that a fight starts) and `after`.
 - **`moves`:** `args` is `[mapId, unitType, from, to, flags]`, where `flags` names the start case (`battle`) and the sub-unit. `result` has the budget, the planned path, its cost, the first stop, the refusal and the reference's order check.
 
+## `battle-ai/`
+
+What the reference's AI commanders are told, answer and say inside a tactical battle, exported by `export-battle-ai.cjs` from the running reference. It is the sibling of `ai-rules/` and `talk-rules/` for battles, and plays through the same code that a battle uses: the commander pool's planning, the consultation after each beat with its policy (mandatory overrides, subscriptions, an idle or unobserved opponent), the background planning that follows it, and the talk round. A scripted model answers in place of OpenRouter, so no key, network or model is used, and the files hold no model id. The script plays four battles in a compiled copy of the reference at `v3.10.3` with Node 24:
+
+- **`duel`** (western Europe, two AI sides, messages off): both sides fire, lose units, answer with tool calls and bad replies, and then agree by `holdAutomaticFireAgainst` to stop. The battle ends quiet.
+- **`truce`** (global map, three AI sides, every agreement kind unlimited, a non-aggression pact made first): the sides talk in the battle (no agreements are offered there), one answers with only an exit, and the battle ends when it exits.
+- **`player`** (northern America, a human against an AI side, messages off): the AI side has no one to write to, so each talk is silent with `no_recipients`. The battle ends at its beat limit.
+- **`neutral`** (a human against Neutral): no model is called, and the battle ends at its beat limit.
+
+The scripted model calls each of the six battle tools (`plan_route`, `check_distance`, `get_map`, `rules`, `assess_unit` and `estimate_combat`) at least twice. It answers with every order action, with the fields a battle drops (standing orders, missile launches, memory updates, production, `agreementDecisions`), with bad targets and marches that are clamped, with an exit and no orders, and once with a reply that cannot be read. The export refuses to finish when any of that is missing.
+
+The format is that of `ai-rules/`: the first line of a match has `match` and `opening`, each later line has a `step` and its `changes`, and prompts, requests and talk replies are lists of places in `lines.jsonl.gz`. `ExportedBattleAiFileTests` checks the totals. The steps are:
+
+- **`start`** has the `battle` id, its `hex` and its `parties`.
+- **`talk`** has the `mode` (`all`, `human_only` or `off`) and the `spoken` parts of each seat: `parameters`, `addressable` sides, `codes`, the `prompt`, `request` and `reply`, and the `result`. A seat with no one to write to has only the `result`.
+- **`consult`** has the `beat`, the `source` (`planning` or `afterBeat`), the `seat`, its `plan` (the scripted behavior of the reply), the `groups` of tools offered, the request `parameters`, the `prompt`, the first `request`, the `exchanges` and the `answer` (with `dropReasons`).
+- **`beat`** has the `human` draft, the `drafts` of the AI seats, the `facts` of the beat and its `draws`. **`afterBeat`** has the `results` that the policy gave each seat (a new consultation or `no_new_consult`).
+- **`end`** has the `reason` (`quiet`, `exit`, `elimination` or `beats`), the `mode` and the `destroyed` rows.
+
+To write the files again, make the compiled copy as described under `scenarios/`, set `TEMP` and `TMP` to a new folder, and run `node export-battle-ai.cjs <output folder>` there with Node 24. It takes about one minute, and two runs give the same manifest. `ONLY=duel` runs one match and skips the coverage check. The reference logs refused tool arguments and telemetry on the error stream, which is expected.
+
 ## `sealift-rules/`
 
 Boarding, cargo slot edits, landing hexes and Neutral transports, exported from the running reference by `export-sealift.cjs`. No recorded or exported turn holds an embark order, so this folder makes its own. The script plays in a compiled copy of the reference at `v3.10.3` with Node 24, switches off `advanceOperationsAfterTurn`, and stops when the reference reads other rows than it was given. Write it again the same way as `combat-rules/`, with `node export-sealift.cjs <output folder>`. It takes about four minutes.
