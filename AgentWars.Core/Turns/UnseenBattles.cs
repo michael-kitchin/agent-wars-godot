@@ -47,16 +47,29 @@ internal static class UnseenBattles
         SortedSet<string> names = new(StringComparer.InvariantCulture);
         foreach (HexCell cell in fights.Distinct().Where(cell => !seen(cell) && !own.Contains(cell)))
         {
-            if (map.Places.TryGetValue(cell, out HexPlace? place) && place.Continents.Length > 0)
-            {
-                names.UnionWith(place.Continents.Select(name => name.Trim()).Where(name => name.Length > 0));
-            }
-            else
-            {
-                names.Add(string.Empty);
-            }
+            names.UnionWith(NamesOf(map, cell));
         }
 
         return [.. names];
     }
+
+    /// <summary>Gives the continent names of one hex, as a turn's unseen battles give them.</summary>
+    /// <remarks>
+    /// <para>Purpose: A watcher who cannot see a tactical battle learns the continents of its hex and nothing else, by the same rule as a strategic fight it cannot see.</para>
+    /// <para>When to use: For a battle on one hex.</para>
+    /// <para>Expected outcome: The sorted names, or one empty name for a hex with no continent.</para>
+    /// <para>Exceptions: An argument null exception when the map is missing.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="cell">The hex.</param>
+    public static ImmutableArray<string> ForHex(GameMap map, HexCell cell)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        return [.. new SortedSet<string>(NamesOf(map, cell), StringComparer.InvariantCulture)];
+    }
+
+    private static IEnumerable<string> NamesOf(GameMap map, HexCell cell) =>
+        map.Places.TryGetValue(cell, out HexPlace? place) && place.Continents.Length > 0
+            ? place.Continents.Select(name => name.Trim()).Where(name => name.Length > 0)
+            : [string.Empty];
 }

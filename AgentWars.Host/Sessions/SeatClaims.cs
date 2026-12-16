@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
+using AgentWars.Core.State;
 using AgentWars.Host.Protocol;
 
 namespace AgentWars.Host.Sessions;
@@ -143,16 +145,21 @@ internal sealed class SeatClaims(SeatList seats)
 
     /// <summary>Lists the public status of every seat.</summary>
     /// <remarks>
-    /// <para>Purpose: Tells every client who is vacant, planning or Ready. A seat's kind comes from the seat list and never from the state.</para>
+    /// <para>Purpose: Tells every client who is vacant, planning, Ready, in the battle or waiting for it. A seat's kind comes from the seat list and never from the state.</para>
     /// <para>When to use: When a view is sent.</para>
     /// <para>Expected outcome: One status for each seat, in seat order.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="commitments">The orders committed this turn.</param>
-    public ImmutableArray<SeatStatus> Statuses(TurnCommitments commitments)
+    /// <param name="battle">The battle in progress, or null. Its party seats are in battle and every other seat that is not vacant waits for it.</param>
+    public ImmutableArray<SeatStatus> Statuses(TurnCommitments commitments, Battle? battle = null)
     {
         GameLog.Trace("Listing the status of every seat");
-        return [.. seats.Seats.Select(seat => new SeatStatus(
-            seat.Id, seat.Kind, seat.Nickname, IsVacant(seat) ? SeatPhase.Vacant : commitments.HasCommitted(seat.Id) ? SeatPhase.Ready : SeatPhase.Planning))];
+        return [.. seats.Seats.Select(seat => new SeatStatus(seat.Id, seat.Kind, seat.Nickname, PhaseOf(seat, commitments, battle)))];
     }
+
+    private SeatPhase PhaseOf(Seat seat, TurnCommitments commitments, Battle? battle) =>
+        IsVacant(seat) ? SeatPhase.Vacant
+        : battle is not null ? (battle.IsParty(Owner.Of(seat.Id)) ? SeatPhase.InBattle : SeatPhase.Waiting)
+        : commitments.HasCommitted(seat.Id) ? SeatPhase.Ready : SeatPhase.Planning;
 }

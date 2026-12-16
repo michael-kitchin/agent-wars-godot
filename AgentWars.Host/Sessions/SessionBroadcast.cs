@@ -1,5 +1,8 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Seats;
+using AgentWars.Core.State;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
@@ -41,6 +44,62 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
             client.Send(ObserverViewFor(client, viewAs, statuses));
         }
     }
+
+    /// <summary>The battle and beat that clients were last told of.</summary>
+    private (BattleId Id, int Beat)? _told;
+
+    /// <summary>The battle clients were last told of, kept for its end.</summary>
+    private Battle? _toldBattle;
+
+    /// <summary>Sends the battle in progress, and the end of one that has passed, by what each viewer may see.</summary>
+    /// <remarks>
+    /// <para>Purpose: A party and a watcher who sees the hex get the view and the beat's playback. Any other client gets only the notice of the sides and continents, and the end. Fog stays out of a battle, and a hidden hex stays hidden.</para>
+    /// <para>When to use: After every change that clients can see. It sends nothing when no battle has changed.</para>
+    /// <para>Expected outcome: One update to each client with a role for each new beat, battle start and battle end.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void SendBattle()
+    {
+        Battle? now = match.State.Battle;
+        if (_toldBattle is { } passed && (now is null || now.Id != passed.Id))
+        {
+            SendEnd(passed);
+            _told = null;
+            _toldBattle = null;
+        }
+
+        if (now is null || _told == (now.Id, now.Beat))
+        {
+            return;
+        }
+
+        _told = (now.Id, now.Beat);
+        _toldBattle = now;
+        BeatPlayback? playback = match.Battles.LastBeat is { } last && last.Battle == now.Id ? last.Playback : null;
+        foreach ((SeatId? viewer, ClientConnection client) in Audience())
+        {
+            if (BattleViews.For(match.Map, match.State, viewer) is { } sight)
+            {
+                client.Send(new BattleUpdate(sight.View, sight.Notice, sight.Sees ? playback : null));
+            }
+        }
+    }
+
+    private void SendEnd(Battle passed)
+    {
+        BeatPlayback? playback = match.Battles.LastBeat is { } last && last.Battle == passed.Id ? last.Playback : null;
+        BattleNotice notice = BattleViews.Notice(match.Map, passed, true);
+        foreach ((SeatId? viewer, ClientConnection client) in Audience())
+        {
+            client.Send(new BattleUpdate(null, notice, BattleViews.Sees(match.Map, match.State, passed, viewer) ? playback : null));
+        }
+    }
+
+    private IEnumerable<(SeatId? Viewer, ClientConnection Client)> Audience() =>
+        [
+            .. claims.Holders.Where(pair => !observers.Contains(pair.Value)).Select(pair => ((SeatId?)pair.Key, pair.Value)),
+            .. observers.Watching.Select(watch => (watch.ViewAs, watch.Client)),
+        ];
 
     /// <summary>Sends each client what it may watch of the turn that resolved.</summary>
     /// <remarks>

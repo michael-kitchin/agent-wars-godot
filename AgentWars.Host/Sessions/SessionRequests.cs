@@ -46,7 +46,7 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
         TurnCommitments commitments = cycle.Commitments;
         RequestRejected? rejection = (request, claims.SeatOf(client)) switch
         {
-            (ObserveRequest observe, _) => _observerRequests.Observe(client, observe, cycle.AnyHumanPlays(), claims.Statuses(commitments)),
+            (ObserveRequest observe, _) => _observerRequests.Observe(client, observe, cycle.AnyHumanPlays(), claims.Statuses(commitments, match.State.Battle)),
             (EditRequest, _) when observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer gives no orders."),
             (StageMessageRequest or CancelMessageRequest, _) when observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer writes no messages."),
             (ReadyRequest ready, _) when observers.Contains(client) => _observerRequests.Ask(client, ready.TurnNumber, true),
@@ -73,7 +73,7 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
             if (!ReferenceEquals(before, match.State) && claims.SeatOf(client) is { } partlyApplied)
             {
                 // A queue edit keeps the entries that fit and refuses the rest, so the seat must see the queue it now has.
-                client.Send(broadcast.SeatView(partlyApplied, claims.Statuses(commitments)));
+                client.Send(broadcast.SeatView(partlyApplied, claims.Statuses(commitments, match.State.Battle)));
             }
 
             return;
@@ -82,7 +82,7 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
         if ((request is EditRequest { Edit: not DismissMercenaryEdit } || MessageRequests.IsMessageRequest(request)) && claims.SeatOf(client) is { } editor)
         {
             // Only a dismissal changes what other seats may see, so any other edit answers its own seat alone.
-            client.Send(broadcast.SeatView(editor, claims.Statuses(commitments)));
+            client.Send(broadcast.SeatView(editor, claims.Statuses(commitments, match.State.Battle)));
             return;
         }
 

@@ -303,7 +303,8 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// </remarks>
     public void SendViews()
     {
-        parts.Broadcast.SendViews(parts.Claims.Statuses(Commitments));
+        parts.Broadcast.SendViews(parts.Claims.Statuses(Commitments, parts.Match.State.Battle));
+        parts.Broadcast.SendBattle();
         parts.Feed.Flush();
     }
 }

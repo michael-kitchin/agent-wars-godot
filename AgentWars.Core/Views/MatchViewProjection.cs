@@ -55,6 +55,7 @@ public static class MatchViewProjection
         {
             Damage = [.. state.Infrastructure.Where(pair => perspective.KnowsFortifications(pair.Key) && map.Hexes.TryGetValue(pair.Key, out StrategicHex? hex) && hex.Infrastructure != pair.Value).Select(pair => new HexDamage(pair.Key, pair.Value))],
             Diplomacy = own.Kind == SeatKind.Human ? SeatDiplomacyProjection.For(state, seat) : SeatDiplomacy.None,
+            ActiveBattle = BattleViews.Summary(map, state, seat),
         };
     }
 

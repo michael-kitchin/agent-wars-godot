@@ -65,6 +65,9 @@ public sealed record MatchView(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public SeatDiplomacy Diplomacy { get; init; } = SeatDiplomacy.None;
+
+    /// <summary>The battle in progress, with its sides for everyone and its hex only for a seat that sees it, or null.</summary>
+    public ActiveBattle? ActiveBattle { get; init; }
 }
 
 /// <summary>The public facts about one seat.</summary>

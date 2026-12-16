@@ -207,5 +207,14 @@ public sealed class BattleOfferProtocolTests(MapFixture maps) : IClassFixture<Ma
 
         Assert.DoesNotContain(first.Received, message => message is BattleOfferUpdate);
         Assert.DoesNotContain(second.Received, message => message is BattleOfferUpdate);
+        foreach (HostMessage message in first.Received.Concat(second.Received))
+        {
+            Assert.IsNotType<BattleUpdate>(message);
+            string json = System.Text.Encoding.UTF8.GetString(MessageCodec.Encode(message));
+            Assert.DoesNotContain("\"inBattle\"", json, StringComparison.Ordinal);
+            Assert.DoesNotContain("\"waiting\"", json, StringComparison.Ordinal);
+            Assert.DoesNotContain("\"kind\":\"battle", json, StringComparison.Ordinal);
+            Assert.DoesNotContain("\"activeBattle\":{", json, StringComparison.Ordinal);
+        }
     }
 }
