@@ -63,6 +63,8 @@ public sealed class BattleArea
     /// </remarks>
     private readonly FrozenSet<HexCell> _coreSet;
 
+    private readonly FrozenSet<HexCell> _cellSet;
+
     /// <summary>Makes the area from its cells.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the lookups in step with the lists.</para>
@@ -79,6 +81,7 @@ public sealed class BattleArea
         Core = core;
         Cells = cells;
         _coreSet = core.ToFrozenSet();
+        _cellSet = cells.ToFrozenSet();
         _codes = cells.Select((cell, index) => KeyValuePair.Create(cell, HexCodes.IndexToCode(index))).ToFrozenDictionary();
         _cells = _codes.ToFrozenDictionary(pair => pair.Value, pair => pair.Key, StringComparer.Ordinal);
     }
@@ -146,6 +149,15 @@ public sealed class BattleArea
     /// </remarks>
     /// <param name="code">The text.</param>
     public HexCell? TryCell(string? code) => code is not null && MapCodes.HasCodeShape(code) && _cells.TryGetValue(code, out HexCell cell) ? cell : null;
+
+    /// <summary>Every cell of the area, for fast membership tests.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a rule that tests many cells against the footprint avoid a scan of the ordered array.</para>
+    /// <para>When to use: In range and target checks of ranged fire.</para>
+    /// <para>Expected outcome: The same cells as <see cref="Cells"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlySet<HexCell> CellSet => _cellSet;
 
     /// <summary>Tells whether a cell is in the area.</summary>
     /// <remarks>

@@ -27,9 +27,20 @@ public static class ExportedBattleSnapshots
     /// </remarks>
     /// <param name="snapshot">The snapshot, in the reference's field names.</param>
     /// <param name="start">The opening state with the seats.</param>
-    public static Battle Read(JsonElement snapshot, MatchState start)
+    public static Battle Read(JsonElement snapshot, MatchState start) => Read(snapshot, start, CombatStates.NamesOf(start.Seats.Length));
+
+    /// <summary>Builds the battle of a snapshot.</summary>
+    /// <remarks>
+    /// <para>Purpose: Same as the overload without names, for a match whose seats are not named human, opponent, opponent2.</para>
+    /// <para>When to use: After <see cref="CombatStates.Start(JsonElement, uint)"/>, for an all-AI match.</para>
+    /// <para>Expected outcome: A battle that is not started by the port.</para>
+    /// <para>Exceptions: <see cref="InvalidDataException"/> for a value the port does not know.</para>
+    /// </remarks>
+    /// <param name="snapshot">The snapshot, in the reference's field names.</param>
+    /// <param name="start">The opening state with the seats.</param>
+    /// <param name="names">The seat names in seat order; an all-AI match has no human first.</param>
+    public static Battle Read(JsonElement snapshot, MatchState start, string[] names)
     {
-        string[] names = CombatStates.NamesOf(start.Seats.Length);
         Owner Of(string? name) => CombatStates.OwnerOf(start, names, name);
         string? lead = Text(snapshot, "leadPartyId");
         var parties = new BattleParties(Of(lead ?? "human"), Of(Text(snapshot, "opposingPartyId")), lead is null ? BattleShape.WithHuman : BattleShape.TwoParty);
