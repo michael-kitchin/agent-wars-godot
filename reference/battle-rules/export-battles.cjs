@@ -174,7 +174,8 @@ function snapshotFacts(battle) {
     tacticalRoadSidesByH3: roads(battle.tacticalRoadSidesByH3),
     tacticalRailSidesByH3: roads(battle.tacticalRailSidesByH3),
     initialPlacedSubUnitCountByParentId: sortedPairs(battle.initialPlacedSubUnitCountByParentId),
-    subUnits: battle.subUnits.map((sub) => [sub.id, sub.parentUnitId, sub.player, sub.unitType, sub.h3Index, sub.embarkedOnSubUnitId ?? null, sub.isMercenary === true ? 1 : 0]),
+    subUnits: battle.subUnits.map((sub) => [sub.id, sub.parentUnitId, sub.player, sub.unitType, sub.h3Index, sub.embarkedOnSubUnitId ?? null, sub.isMercenary === true ? 1 : 0,
+      sub.origin ? [sub.origin.birthH3Index ?? null, sub.origin.birthTacticalH3Index ?? null] : null]),
   };
 }
 

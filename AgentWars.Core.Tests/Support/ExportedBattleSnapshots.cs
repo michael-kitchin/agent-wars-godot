@@ -3,6 +3,7 @@ using System.Text.Json;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
 using AgentWars.Core.State;
 using AgentWars.Core.Terrain;
 using AgentWars.Core.Units;
@@ -75,6 +76,29 @@ public static class ExportedBattleSnapshots
     /// <param name="state">The state with the parents.</param>
     public static Battle WithOrigins(Battle battle, MatchState state) =>
         battle with { SubUnits = [.. battle.SubUnits.Select(unit => state.Units.FirstOrDefault(parent => parent.Id == unit.Parent) is { } found ? unit with { Origin = found.Origin } : unit)] };
+
+    /// <summary>Gives each sub-unit the origin the export holds for it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The export's sub-unit rows end with the birth hex and birth cell of the snapshot's own origin, which survives the parent's loss. A row without one takes its parent's origin.</para>
+    /// <para>When to use: After <see cref="Read(JsonElement, MatchState, string[])"/>, for a snapshot whose rows may hold an origin.</para>
+    /// <para>Expected outcome: The same battle, with the exported origin on each sub-unit that has one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">The battle read from the snapshot.</param>
+    /// <param name="state">The state that holds the parents.</param>
+    /// <param name="snapshot">The snapshot the battle was read from.</param>
+    /// <param name="map">The map that gives the origin its country and terrain.</param>
+    public static Battle WithOrigins(Battle battle, MatchState state, JsonElement snapshot, GameMap map)
+    {
+        JsonElement[] rows = [.. snapshot.GetProperty("subUnits").EnumerateArray()];
+        Battle parented = WithOrigins(battle, state);
+        return parented with
+        {
+            SubUnits = [.. parented.SubUnits.Select((unit, index) => rows[index].GetArrayLength() > 7 && rows[index][7].ValueKind == JsonValueKind.Array
+                ? unit with { Origin = CombatStates.OriginOf(map, Cell(rows[index][7][0]), rows[index][7][1].ValueKind == JsonValueKind.Null ? null : Cell(rows[index][7][1])) }
+                : unit)],
+        };
+    }
 
     /// <summary>Reads a terrain kind by its stored name.</summary>
     /// <remarks>

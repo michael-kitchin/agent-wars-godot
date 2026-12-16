@@ -81,14 +81,9 @@ public sealed class ExportedBeatPhaseTests
             JsonElement before = answer.GetProperty("before");
             string[] names = [.. before.GetProperty("seats").EnumerateArray().Select(row => row[0].GetString() ?? string.Empty)];
             MatchState state = CombatStates.With(map, opening, before, names, before.GetProperty("control"), before.GetProperty("turn").GetInt32());
-            Battle battle = ExportedBattleSnapshots.WithOrigins(ExportedBattleSnapshots.Read(answer.GetProperty("battle"), opening, names), state);
+            Battle battle = ExportedBattleSnapshots.WithOrigins(ExportedBattleSnapshots.Read(answer.GetProperty("battle"), opening, names), state, answer.GetProperty("battle"), map);
             state = state with { Seed = (uint)beat.Number(1) };
             var context = BattleContext.Of(map, state, battle);
-            if (battle.SubUnits.Any(unit => state.Units.All(row => row.Id != unit.Parent)))
-            {
-                continue;
-            }
-
             JsonElement kept = answer.GetProperty("kept");
             JsonElement orders = answer.GetProperty("orders");
             bool twoParty = battle.Parties.Shape == BattleShape.TwoParty;

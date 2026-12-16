@@ -3,7 +3,7 @@
   "files": {
     "starts": {
       "cases": 72,
-      "sha256": "ded78f95ee2108b6a44041eb9936cb614a36e76e4110d26ee20abc9255c2903a"
+      "sha256": "324c546eef5596010fe652d3df705c6f6b93c4231b908644d7c051ed79705d6e"
     },
     "moves": {
       "cases": 408,
@@ -11,15 +11,15 @@
     },
     "beats": {
       "cases": 177,
-      "sha256": "3816e4c58132e6a858b613ae75dcc3fd8af25f5ca87f18abd716f32d36e0f12d"
+      "sha256": "9c50ac5a306a614ea10431f3cd95981d9a20250864f1d62c6b08da2045691b8c"
     },
     "exits": {
       "cases": 24,
-      "sha256": "1a23357419255187a9a998e7cc67b9118068a7dd442459de0a099a19c82dc860"
+      "sha256": "c00cc8011e43ab31df2f68330e21898c0c322dd803c92ff259346c3e4c3140a5"
     },
     "offers": {
       "cases": 48,
-      "sha256": "719c377a0a779e3089536e704d530d34b8d1e4c845ddca12b8312ef2e2fa21fa"
+      "sha256": "1cc2a653151ea97a2f17e6f2f6dc1110966138d6bb6af4f49f82edc89437c746"
     }
   }
 }
