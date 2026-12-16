@@ -138,6 +138,6 @@ public sealed class BattleToolListTests
         Assert.Contains("Does not cover air strikes", ToolPromptLines.For("estimate_combat", false, false, true), StringComparison.Ordinal);
         Assert.Contains("Best Options already gives Odds", ToolPromptLines.For("estimate_combat", false, false, true), StringComparison.Ordinal);
         Assert.Contains("one of your units", ToolPromptLines.For("assess_unit", false, false), StringComparison.Ordinal);
-        Assert.Equal(ToolPromptLines.For("plan_route", true, true), ToolPromptLines.For("plan_route", true, true, true));
+        Assert.Equal(ToolPromptLines.For("plan_route", true, false), ToolPromptLines.For("plan_route", true, true, true));
     }
 }

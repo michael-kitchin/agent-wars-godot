@@ -341,7 +341,8 @@ public static class StrategicCoachingText
     /// <para>Expected outcome: One bullet with numbered lines.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static string StrategyBlock() => "- Your strategy is:\n    (1) Attack where you outnumber the defenders, and avoid fights where you do not.\n    (2) Strike gaps the enemy cannot reinforce quickly.\n    (3) Keep the initiative: move toward your objective every turn.";
+    /// <param name="battle">True to say beat in place of turn.</param>
+    internal static string StrategyBlock(bool battle = false) => $"- Your strategy is:\n    (1) Attack where you outnumber the defenders, and avoid fights where you do not.\n    (2) Strike gaps the enemy cannot reinforce quickly.\n    (3) Keep the initiative: move toward your objective every {(battle ? "beat" : "turn")}.";
 
     /// <summary>Writes the tempo bullet.</summary>
     /// <remarks>

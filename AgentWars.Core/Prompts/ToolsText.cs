@@ -178,16 +178,21 @@ public static class ToolsText
     /// </remarks>
     /// <param name="flags">The tool flags</param>
     /// <param name="hasBriefing">Whether the host wrote a briefing</param>
-    public static string MovementInstruction(ToolFlags flags, bool hasBriefing)
+    /// <param name="battle">True for a battle, which has no advance row and asks for a reachable code.</param>
+    public static string MovementInstruction(ToolFlags flags, bool hasBriefing, bool battle = false)
     {
         ArgumentNullException.ThrowIfNull(flags);
         GameLog.Debug("Writing the movement instruction, planning {0}, orders {1}", flags.PlanningEnabled, flags.OrdersEnabled);
         string memorySuffix = flags.MemoryEnabled ? MovementMemorySuffix : string.Empty;
         if (flags.PlanningEnabled)
         {
-            return hasBriefing
-                ? " For each explicit_move entry: set \"destination\" to a Target Hex from that unit's Best Options This Turn approach, advance, or move/melee row (copy the two-character code exactly), or to the exact orderToHexCode from that unit's plan_route result when the dest is not listed there."
-                : " For each explicit_move entry: set \"destination\" to the exact orderToHexCode from that unit's plan_route result (copy the two-character code exactly).";
+            string reachable = !battle ? string.Empty : hasBriefing
+                ? " Copy a Best Options This Turn approach or move/melee Target Hex for that unit, or plan_route's orderToHexCode, not a guessed adjacent code."
+                : " Copy plan_route's orderToHexCode exactly, not a guessed adjacent code.";
+            string moveKinds = battle ? "approach or move/melee" : "approach, advance, or move/melee";
+            return (hasBriefing
+                ? $" For each explicit_move entry: set \"destination\" to a Target Hex from that unit's Best Options This Turn {moveKinds} row (copy the two-character code exactly), or to the exact orderToHexCode from that unit's plan_route result when the dest is not listed there."
+                : " For each explicit_move entry: set \"destination\" to the exact orderToHexCode from that unit's plan_route result (copy the two-character code exactly).") + reachable;
         }
 
         if (flags.OrdersEnabled)
@@ -203,6 +208,16 @@ public static class ToolsText
 
         return " You have no movement planning tools: submit orders[] without explicit_move unless coordinates are trivially valid from the briefing." + memorySuffix;
     }
+
+    /// <summary>The coordinates paragraphs of a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>buildTacticalLatLngPreamble</c>: tells the commander that a battle's cells are two-character tactical codes.</para>
+    /// <para>When to use: Under the Coordinates heading of a battle's system prompt.</para>
+    /// <para>Expected outcome: Two paragraphs, in the reference's words.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string BattleCoordinatesPreamble =
+        "Tactical battle map: the enclosing strategic hex's tactical cells plus up to three neighboring rings (cells beyond a regional map's edge are not part of the battle). Positions are two-character tactical briefing hex codes (A\u2013Z and 0\u20139) from the operational map and Unit Status table \u2014 copy exactly; never invent codes. Distances are tactical hex steps where shown.\n\nFinal JSON: use tactical briefing hex codes for cells and enemy sub-unit ids for targetUnitId. Never emit raw H3 strings or latitude/longitude pairs.";
 
     /// <summary>Writes the line that tells the commander which map it plays on.</summary>
     /// <remarks>

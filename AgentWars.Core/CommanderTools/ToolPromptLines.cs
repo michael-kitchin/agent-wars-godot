@@ -82,7 +82,7 @@ public static class ToolPromptLines
         return name switch
         {
             "plan_route" => "plan_route(unitId, destination, options?) - Path and orderToHexCode. Skip this tool when the dest is already a Best Options This Turn Target Hex for that unit (copy approach/move/melee into explicit_move, ferry into ferryOrders). Otherwise copy orderToHexCode into explicit_move.destination."
-                + (hasNaval ? NavalPlanRouteSuffix : string.Empty) + (hasAir ? AirPlanRouteSuffix : string.Empty),
+                + (hasNaval ? NavalPlanRouteSuffix : string.Empty) + (hasAir && !battle ? AirPlanRouteSuffix : string.Empty),
             "check_distance" => "check_distance(from, to, unitType) - Quick distance and turn estimate between two hexes. Use to compare options; skip plan_route when the dest is already a Best Options Target Hex for that unit.",
             "get_map" => "get_map(center, radius?) - The map around a cell. Radius is 0 to 8 grid steps, default 2. Use it for cells outside the map in the briefing.",
             "rules" => $"rules(topic) - Full rules for one topic. Topics: {string.Join(", ", RulesTool.Topics)}.",

@@ -82,6 +82,24 @@ public sealed record EnvelopeGates(bool IncludeAirActions, bool IncludeMemoryUpd
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool IncludeAgreementDecisions { get; init; }
+
+    /// <summary>Whether the answer is a battle's.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's answer has no standing orders, memory, production, missile, campaign, operation, posture or agreement fields.</para>
+    /// <para>When to use: Set for a consultation in a tactical battle.</para>
+    /// <para>Expected outcome: False for the strategic answer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Battle { get; init; }
+
+    /// <summary>Whether the answer may carry <c>exitBattle</c>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only a battle between two commanders that may end early asks for the field.</para>
+    /// <para>When to use: Set for a battle in which the commander may ask to leave.</para>
+    /// <para>Expected outcome: False leaves the field out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool IncludeExitBattle { get; init; }
 }
 
 /// <summary>The shape of an answer and the clauses that teach it.</summary>
@@ -121,14 +139,15 @@ public static class EnvelopeContract
         return [.. FieldOrder.Where(field => field switch
         {
             "strategy" or "propaganda" or "orders" or "callbacks" or "holdAutomaticFireAgainst" => true,
+            "exitBattle" => gates.IncludeExitBattle,
             "airStrikes" or "ferryOrders" or "airDrops" => gates.IncludeAirActions,
-            "missileLaunches" => gates.IncludeMissileActions,
-            "memoryUpdates" => gates.IncludeMemoryUpdates,
-            "productionOrders" => gates.IncludeProductionOrders,
-            "campaignTarget" => gates.IncludeCampaignTarget,
-            "operations" => gates.IncludeOperations,
-            "posture" => gates.IncludePosture,
-            "agreementDecisions" => gates.IncludeAgreementDecisions,
+            "missileLaunches" => !gates.Battle && gates.IncludeMissileActions,
+            "memoryUpdates" => !gates.Battle && gates.IncludeMemoryUpdates,
+            "productionOrders" => !gates.Battle && gates.IncludeProductionOrders,
+            "campaignTarget" => !gates.Battle && gates.IncludeCampaignTarget,
+            "operations" => !gates.Battle && gates.IncludeOperations,
+            "posture" => !gates.Battle && gates.IncludePosture,
+            "agreementDecisions" => !gates.Battle && gates.IncludeAgreementDecisions,
             _ => false,
         })];
     }
@@ -206,18 +225,29 @@ public static class EnvelopeContract
             "Raw H3 strings and latitude/longitude pairs are never valid field values.",
             "Friendly stacking is legal; a cell holding an enemy is legal as move/melee contact.",
         ];
-        var rest = new List<string>(shared[2..]) { "A march or explicit_move to the unit's current cell is ignored as already arrived; the unit holds." };
-        if (gates.IncludeAirActions)
+        var rest = new List<string>(shared[2..]);
+        if (gates.Battle)
         {
-            rest.Add("Air units cannot be given march, patrol, or pursue orders.");
+            rest.Add("Memory updates and production orders are not accepted this beat.");
+            rest.Add("Strategic hex codes are never valid field values this beat.");
+            rest.Add("An explicit_move to the sub-unit's current cell is ignored as already arrived; the unit holds.");
+        }
+        else
+        {
+            rest.Add("A march or explicit_move to the unit's current cell is ignored as already arrived; the unit holds.");
+            if (gates.IncludeAirActions)
+            {
+                rest.Add("Air units cannot be given march, patrol, or pursue orders.");
+            }
+
+            if (gates.IncludeMissileActions)
+            {
+                rest.Add("Missiles cannot be given march, patrol, pursue, defend, or ranged orders; use missileLaunches.");
+            }
+
+            rest.Add("Infantry cannot be given a strategic ranged_attack.");
         }
 
-        if (gates.IncludeMissileActions)
-        {
-            rest.Add("Missiles cannot be given march, patrol, pursue, defend, or ranged orders; use missileLaunches.");
-        }
-
-        rest.Add("Infantry cannot be given a strategic ranged_attack.");
         string drops = string.Join(' ', rest);
         return omitSchemaRestatement ? drops : $"{shared[0]} {shared[1]}\n\n{drops}";
     }
@@ -229,10 +259,15 @@ public static class EnvelopeContract
     /// <para>Expected outcome: Two paragraphs.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static string CallbackContract()
+    /// <param name="battle">True for the contract of a battle, whose subscriptions name sub-units and end with the battle.</param>
+    public static string CallbackContract(bool battle = false)
     {
-        GameLog.Debug("Writing the callback contract");
-        return "Include optional \"callbacks\" for re-consultation planning. Each response replaces the whole callbacks list; omit the array or send [] to clear every subscription.\n\n" + CallbackVocabularyText.Clause();
+        GameLog.Debug("Writing the callback contract, battle {0}", battle);
+        const string replaceRule = "Each response replaces the whole callbacks list; omit the array or send [] to clear every subscription.";
+        string lead = battle
+            ? "Include optional \"callbacks\" for re-consultation: use tactical sub-unit ids (not strategic parent ids) for unit-scoped events (e.g. unit_destroyed, unit_engaged); subscriptions are evaluated after each tactical beat when event-driven mode is on and are cleared when the battle ends. " + replaceRule
+            : "Include optional \"callbacks\" for re-consultation planning. " + replaceRule;
+        return lead + "\n\n" + CallbackVocabularyText.Clause(battle);
     }
 
     /// <summary>Writes the clause that gives the limits of a memory write.</summary>
@@ -301,7 +336,15 @@ public static class EnvelopeContract
             new JsonObject { ["unitId"] = "a1-t1", ["action"] = "explicit_move", ["destination"] = "CG" },
             new JsonObject { ["unitId"] = "a1-t1", ["action"] = "ranged_attack", ["targetHexCode"] = "CH" },
         ];
-        if (gates.IncludeStandingOrderActions)
+        if (gates.Battle)
+        {
+            orders =
+            [
+                new JsonObject { ["unitIds"] = new JsonArray("a1-t1-s1", "a1-t1-s2"), ["action"] = "explicit_move", ["destination"] = "AB" },
+                new JsonObject { ["unitId"] = "a1-t1-s3", ["action"] = "ranged_attack", ["targetUnitId"] = "h1-i1-s1" },
+            ];
+        }
+        else if (gates.IncludeStandingOrderActions)
         {
             orders.Insert(0, new JsonObject { ["unitId"] = "a1-t1", ["action"] = "assign_order", ["order"] = new JsonObject { ["type"] = "march", ["destination"] = "CF" } });
             orders.Add(new JsonObject { ["unitId"] = "a1-t1", ["action"] = "cancel_order" });
@@ -315,6 +358,7 @@ public static class EnvelopeContract
                 case "strategy": example["strategy"] = "..."; break;
                 case "propaganda": example["propaganda"] = "..."; break;
                 case "orders": example["orders"] = orders; break;
+                case "exitBattle": example["exitBattle"] = false; break;
                 case "airStrikes": example["airStrikes"] = new JsonArray(new JsonObject { ["unitId"] = "a1-a1", ["targetHexCode"] = "CI", ["targetType"] = "units" }); break;
                 case "ferryOrders": example["ferryOrders"] = new JsonArray(new JsonObject { ["unitId"] = "a1-a2", ["destination"] = "CJ" }); break;
                 case "airDrops": example["airDrops"] = new JsonArray(new JsonObject { ["unitId"] = "a1-a2", ["destination"] = "CK" }); break;

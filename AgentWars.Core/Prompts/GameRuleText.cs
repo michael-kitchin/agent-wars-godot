@@ -290,7 +290,7 @@ public static class GameRuleText
     /// </remarks>
     /// <param name="title">The subsection title.</param>
     /// <param name="paragraphs">The paragraphs in order.</param>
-    private static string Subsection(string title, IEnumerable<string> paragraphs)
+    internal static string Subsection(string title, IEnumerable<string> paragraphs)
     {
         List<string> body = [.. paragraphs.Select(paragraph => paragraph.Trim()).Where(paragraph => paragraph.Length > 0)];
         return body.Count == 0 ? string.Empty : $"{HeadingText.Sub(title)}\n\n{string.Join("\n\n", body)}";

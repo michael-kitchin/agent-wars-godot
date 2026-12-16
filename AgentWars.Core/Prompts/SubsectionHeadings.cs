@@ -243,6 +243,15 @@ public static class SubsectionHeadings
     /// </remarks>
     public const string MemoryAndCallbacks = "Memory and Callbacks";
 
+    /// <summary>The title <c>Callbacks and Messages</c>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the heading text of a battle's callback guidance in one place, because prompts and tests name it.</para>
+    /// <para>When to use: Wherever the callback section of a battle's orders guidance is written or looked up.</para>
+    /// <para>Expected outcome: The exact text <c>Callbacks and Messages</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string CallbacksAndMessages = "Callbacks and Messages";
+
     /// <summary>The title <c>Messages and Rounds</c>.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the heading text in one place, because prompts and tests name it. The reference calls it by this title even when messages are off, because it also holds the tool budget bullet.</para>

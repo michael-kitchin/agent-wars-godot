@@ -23,7 +23,7 @@ public static class CoachingText
     public static string OrdersGuidance(CoachingGates gates)
     {
         ArgumentNullException.ThrowIfNull(gates);
-        ImmutableArray<CoachingSection> sections = StrategicCoachingText.Sections(gates);
+        ImmutableArray<CoachingSection> sections = gates.Battle ? BattleCoachingText.Sections(gates) : StrategicCoachingText.Sections(gates);
         GameLog.Debug("Writing the orders guidance of {0} sections", sections.Length);
         if (sections.IsEmpty)
         {

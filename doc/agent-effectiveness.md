@@ -241,6 +241,7 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Melee, quiet beats and the phase order of a beat, and the origin of a sub-unit | Not recorded | Not recorded | Not recorded | Not recorded | |
 | The commander's view of a battle and the battle tools | 4 | 0 | 0 | 0 | |
 | The battle briefing: assessments, Best Options, Recent Beat Notes and Active Callbacks | 6 | 0 | 0 | 0 | |
+| The battle system prompt and answer format | 5 | 0 | 0 | 0 | |
 
 ## G4.1 Playable Map
 
