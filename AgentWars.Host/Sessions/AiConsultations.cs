@@ -71,7 +71,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// <para>Expected outcome: Empty when no round is open.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private ImmutableArray<Waiting> _waiting = [];
+    private ImmutableArray<WaitingConsultation> _waiting = [];
 
     /// <summary>Cancels what the session started.</summary>
     /// <remarks>
@@ -118,7 +118,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
             roster.SetPlanning(false);
         }
 
-        List<Waiting> led = [];
+        List<WaitingConsultation> led = [];
         if (roster.PlanningOn && roster.LedSeats.Any(match.IsActive))
         {
             roster.Board?.BeginRound();
@@ -182,7 +182,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
             return false;
         }
 
-        ImmutableArray<Waiting> waiting = _waiting;
+        ImmutableArray<WaitingConsultation> waiting = _waiting;
         _waiting = [];
         foreach (SeatId seat in _cancelledTalking)
         {
@@ -209,11 +209,11 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// </remarks>
     /// <param name="seat">The seat.</param>
     /// <param name="led">The commander that leads it.</param>
-    private Waiting? Evaluate(SeatId seat, ModelSeat led, (int Number, CancellationToken Token) attempt)
+    private WaitingConsultation? Evaluate(SeatId seat, ModelSeat led, (int Number, CancellationToken Token) attempt)
     {
         try
         {
-            return new Waiting(seat, led, match.EvaluateConsultation(seat, led), attempt.Number, attempt.Token);
+            return new WaitingConsultation(seat, led, match.EvaluateConsultation(seat, led), attempt.Number, attempt.Token);
         }
 #pragma warning disable CA1031 // One seat's fault must not stop the match for the others, whatever went wrong.
         catch (Exception exception)
@@ -233,7 +233,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="waiting">The seats.</param>
-    private void OpenAll(ImmutableArray<Waiting> waiting)
+    private void OpenAll(ImmutableArray<WaitingConsultation> waiting)
     {
         TimeSpan deadline = TimeSpan.FromMilliseconds(Math.Max(1, (CommanderPool.ModelDeadline - _rounds.Elapsed).TotalMilliseconds));
         _running.AddRange(waiting.Select(seat => ConsultModelAsync(seat, deadline)));
@@ -247,7 +247,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// </remarks>
     public async Task WhenAllAsync()
     {
-        GameLog.Debug("Waiting for {0} consultations", _running.Count);
+        GameLog.Debug("WaitingConsultation for {0} consultations", _running.Count);
         await Task.WhenAll(_running).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         _attempts.ReleaseAll();
     }
@@ -278,7 +278,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// </remarks>
     /// <param name="waiting">The seat, its commander, its decision and its attempt, whose token cancels the consultation.</param>
     /// <param name="deadline">How long the model has.</param>
-    private Task ConsultModelAsync(Waiting waiting, TimeSpan deadline)
+    private Task ConsultModelAsync(WaitingConsultation waiting, TimeSpan deadline)
     {
         int turnNumber = match.State.TurnNumber;
         try
@@ -309,7 +309,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// <param name="request">The seat's workspace and the reasons it is consulted.</param>
     /// <param name="deadline">How long the model has.</param>
     /// <exception cref="OperationCanceledException">The match ended first, which the session ignores.</exception>
-    private async Task SettleModelAsync(Waiting waiting, int turnNumber, ConsultRequest request, TimeSpan deadline)
+    private async Task SettleModelAsync(WaitingConsultation waiting, int turnNumber, ConsultRequest request, TimeSpan deadline)
     {
         ModelPlan plan;
         try
@@ -525,14 +525,14 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// </remarks>
     /// <param name="seat">The seat.</param>
     /// <param name="model">The commander that leads it.</param>
-    private Waiting? Reopen(SeatId seat, ModelSeat model)
+    private WaitingConsultation? Reopen(SeatId seat, ModelSeat model)
     {
         try
         {
             ConsultDecision decision = _decisions.TryGetValue(seat, out ConsultDecision? kept) ? kept : match.EvaluateConsultation(seat, model);
             _decisions[seat] = decision;
             (int number, CancellationToken token) = _attempts.Begin(seat, _stop);
-            return new Waiting(seat, model, decision, number, token);
+            return new WaitingConsultation(seat, model, decision, number, token);
         }
 #pragma warning disable CA1031 // One seat's fault must not stop the match for the others, whatever went wrong.
         catch (Exception exception)

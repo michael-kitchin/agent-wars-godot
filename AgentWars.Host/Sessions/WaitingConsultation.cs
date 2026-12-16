@@ -20,7 +20,7 @@ namespace AgentWars.Host.Sessions;
 /// <param name="Decision">What the policy decided.</param>
 /// <param name="Attempt">The number of the seat's attempt, which its answer must carry to be accepted.</param>
 /// <param name="Token">Cancels the attempt when the seat is stopped or restarted.</param>
-internal sealed record Waiting(SeatId Seat, ModelSeat Led, ConsultDecision Decision, int Attempt, CancellationToken Token)
+internal sealed record WaitingConsultation(SeatId Seat, ModelSeat Led, ConsultDecision Decision, int Attempt, CancellationToken Token)
 {
 /// <summary>Runs a seat's talk and ends it when the seat is cancelled.</summary>
 /// <remarks>
