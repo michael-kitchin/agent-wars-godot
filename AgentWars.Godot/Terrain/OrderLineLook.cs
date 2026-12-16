@@ -63,13 +63,28 @@ internal static class OrderLineLook
     /// <param name="alpha">How solid the line is.</param>
     /// <param name="pattern">The dash and gap in world units.</param>
     /// <param name="speed">How fast the dashes run, 0 for dashes that stand still.</param>
-    public static ShaderMaterial MaterialOf(RgbColor color, float alpha, (float Dash, float Gap) pattern, float speed)
+    public static ShaderMaterial MaterialOf(RgbColor color, float alpha, (float Dash, float Gap) pattern, float speed) =>
+        MaterialOf(color, alpha, pattern, new LineMotion(speed));
+
+    /// <summary>Makes a line's material with a motion that may include a band.</summary>
+    /// <remarks>
+    /// <para>Purpose: A solid line that flows needs the shader's band as well as a speed.</para>
+    /// <para>When to use: Once for each look, for the order lines.</para>
+    /// <para>Expected outcome: A material.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="color">The color.</param>
+    /// <param name="alpha">How solid the line is.</param>
+    /// <param name="pattern">The dash and gap in world units.</param>
+    /// <param name="motion">How the pattern moves.</param>
+    public static ShaderMaterial MaterialOf(RgbColor color, float alpha, (float Dash, float Gap) pattern, LineMotion motion)
     {
         var material = new ShaderMaterial { Shader = LineShader, RenderPriority = MapDrawOrder.OrderLines };
         material.SetShaderParameter("line_color", TokenLayer.ToColor(color) with { A = alpha });
         material.SetShaderParameter("dash", pattern.Dash);
         material.SetShaderParameter("gap", pattern.Gap);
-        material.SetShaderParameter("speed", speed);
+        material.SetShaderParameter("speed", motion.Speed);
+        material.SetShaderParameter("band_period", motion.BandPeriod);
         return material;
     }
 

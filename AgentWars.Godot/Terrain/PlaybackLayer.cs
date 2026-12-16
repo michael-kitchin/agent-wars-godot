@@ -192,6 +192,11 @@ internal sealed class PlaybackLayer : IGroundLayer
         };
         float speed = pattern.Dash > 0f ? OrderLineLook.FlowSpeed : 0f;
         ImmutableArray<RoutePart> parts = RouteLine.Build(_terrain.Ground!, new[] { line.From, line.To });
+        if (line.Kind is PlaybackLineKind.Outbound or PlaybackLineKind.Return or PlaybackLineKind.Launch)
+        {
+            parts = FlightArc.Raise(parts, _terrain.Ground!.Surface.Frame.WorldWidth);
+        }
+
         var nodes = new LineNodes();
         double offset = 0.0;
         for (int index = 0; index < parts.Length; index++)

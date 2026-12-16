@@ -311,7 +311,7 @@ internal sealed class UnitLayer : IGroundLayer
 
     /// <summary>Places a group of movers between two hexes.</summary>
     /// <remarks>
-    /// <para>Purpose: A moving coin follows the ground at its usual height, along the same great circle as its line (<see cref="RouteLine"/>). A fading coin uses a material step of its opacity.</para>
+    /// <para>Purpose: A moving coin follows the ground at its usual height, or rises in the arc of its flight when it flies, along the same great circle as its line (<see cref="RouteLine"/>). A fading coin uses a material step of its opacity.</para>
     /// <para>When to use: By <see cref="ShowMoment"/>.</para>
     /// <para>Expected outcome: The next node shows the group, with the hex it is nearest to as its cell.</para>
     /// <para>Exceptions: None.</para>
@@ -325,6 +325,15 @@ internal sealed class UnitLayer : IGroundLayer
         WorldPoint at = RouteLine.PointBetween(frame, from, to, fraction);
         CoinStack stack = Take(ref next, fraction < 0.5 ? from : to, at.X, at.Z, frame);
         stack.Set(_kit, LookOf(board, group.Pile, FadeStep(group.Opacity)), false);
+        if (group.Flies)
+        {
+            stack.Lift = (float)FlightArc.HeightAt(fraction, FlightArc.ChordBetween(frame, from, to));
+            stack.Flying = true;
+        }
+        else if (!stack.LiftSelected)
+        {
+            stack.Lift = 0f;
+        }
     }
 
     /// <summary>Places the last-seen markers of a board.</summary>
@@ -562,9 +571,10 @@ internal sealed class UnitLayer : IGroundLayer
         }
 
         CoinStack stack = _pool[next++];
-        if (stack.Cell != cell)
+        if (stack.Cell != cell || stack.Flying)
         {
             _lifts.Reset(stack);
+            stack.Flying = false;
         }
 
         stack.X = x;

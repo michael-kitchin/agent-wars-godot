@@ -186,6 +186,15 @@ internal sealed class CoinStack
     /// <summary>Whether the lift is heading up, which <see cref="StackLifts"/> keeps.</summary>
     public bool LiftSelected { get; set; }
 
+    /// <summary>Whether the stack's <see cref="Lift"/> is the height of a flight's arc.</summary>
+    /// <remarks>
+    /// <para>Purpose: A node that stops flying and is reused for a resting pile must drop to the ground at once.</para>
+    /// <para>When to use: Set by the unit layer when it places a flying mover, and cleared when the node is taken for another use.</para>
+    /// <para>Expected outcome: False for a stack on the ground.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Flying { get; set; }
+
     /// <summary>Puts the selection ring back on the ground under a lifted stack.</summary>
     /// <remarks>
     /// <para>Purpose: The root rises by the lift, so the ring, which is the root's child, sinks by the same amount to stay on the ground.</para>

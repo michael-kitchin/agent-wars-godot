@@ -17,6 +17,15 @@ namespace AgentWars.Presentation.Playback;
 /// <param name="Opacity">1 for a solid coin, less while it fades in or out.</param>
 public sealed record MoverGroup(UnitPile Pile, ImmutableArray<HexCell> Path, double Along, double Opacity)
 {
+    /// <summary>Tells whether the group flies along its path.</summary>
+    /// <remarks>
+    /// <para>Purpose: A flying group's coin follows the arc of its flight line.</para>
+    /// <para>When to use: Read by the unit layer when it places a mover.</para>
+    /// <para>Expected outcome: The flag of the group's units, which share a flight.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Flies { get; init; }
+
     /// <summary>Gives the leg of the path that the group is on.</summary>
     /// <remarks>
     /// <para>Purpose: A coin is drawn between two hex centers, so the layer needs the two hexes and how far along the leg it is.</para>

@@ -19,7 +19,7 @@ The playback is built from the host's playback message for this seat, the board 
 In this order, skipping any stage with nothing to show:
 
 1. Sight lines, only in a replay of an Electron recording ([replay-panel.md](replay-panel.md)).
-2. Air units fly out on the dashed crimson arrow, and missile launches fly with them on a dotted crimson line. Then come air combat and air casualties, and last the air units return on a movement line in their seat's color.
+2. Air units fly out on the dashed crimson arrow, and missile launches fly with them on a dotted crimson line. Both rise in an arc, and the flying coin follows it (`FlightArc`), as do the units' coins on their way home. Then come air combat and air casualties, and last the air units return on a movement line in their seat's color.
    - **A missile's own coin** flies with its line, stands on the target until the strike's losses have shown, and is then gone. Its target is marked in air combat like a strike's, and the infrastructure and based air lost to it are part of that strike and stand until the air casualties end. A launch whose start is not known has no flight and begins with its mark.
    - **An air drop** plays here. The air unit flies to the target, and back when it survives, and each infantry unit it carried lands on the target.
    - **Units aboard** are not drawn while their air unit is away, also on a strike.

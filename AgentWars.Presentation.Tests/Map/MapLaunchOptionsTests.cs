@@ -322,6 +322,7 @@ public sealed class MapLaunchOptionsTests
         Assert.Equal([LookEffect.Rims], options.EffectsOff);
         Assert.Equal([LookEffect.Symbols], MapLaunchOptions.Parse(["effects-off=symbols"]).EffectsOff);
         Assert.Equal([LookEffect.MarkMotion, LookEffect.LostCoins], MapLaunchOptions.Parse(["effects-off=markmotion,lostcoins"]).EffectsOff);
+        Assert.Equal([LookEffect.RouteFlow], MapLaunchOptions.Parse(["effects-off=routeflow"]).EffectsOff);
     }
 
     /// <summary>An unknown effect is a problem and the known ones still count.</summary>

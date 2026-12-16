@@ -62,6 +62,22 @@ public sealed class MoverGroupsTests
         Assert.Equal(UnitType.Naval, group.Pile.TopType);
     }
 
+    /// <summary>A flying mover keeps its flag in its group, and flyers do not join walkers.</summary>
+    /// <remarks>
+    /// <para>Purpose: The unit layer lifts a group in the arc of its flight only when the group flies.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: A flying mover's group flies, and a flyer and a walker on one path make two groups.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AGroupFliesWhenItsUnitsDo()
+    {
+        PlaybackUnit flyer = Mover(UnitType.Air, 1, 0.3) with { Flies = true };
+        Assert.True(Assert.Single(MoverGroups.Of([flyer], null)).Flies);
+        Assert.False(Assert.Single(MoverGroups.Of([Mover(UnitType.Armor, 2, 0.3)], null)).Flies);
+        Assert.Equal(2, MoverGroups.Of([flyer, Mover(UnitType.Infantry, 3, 0.3)], null).Length);
+    }
+
     /// <summary>Movers at different points stay apart.</summary>
     /// <remarks>
     /// <para>Purpose: Only a shared path and moment join movers.</para>

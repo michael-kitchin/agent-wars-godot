@@ -130,7 +130,7 @@ public static class HoverRoutes
         string? problem = AirRules.Check(map, state, seat, new FerryOrder(unit.Id, hover));
         if (problem is null)
         {
-            return ([new OrderLineSpec(OrderLineStyle.MovementSolid, [unit.Cell, hover], true, true)], null);
+            return ([new OrderLineSpec(OrderLineStyle.MovementSolid, [unit.Cell, hover], true, true, Arcs: true)], null);
         }
 
         return string.Equals(problem, FerryRoutes.AlreadyBased, StringComparison.Ordinal) ? ([], null) : (null, problem);

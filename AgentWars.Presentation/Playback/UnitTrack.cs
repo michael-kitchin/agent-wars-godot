@@ -232,7 +232,7 @@ internal sealed class UnitTrack
 
         if (elapsed < _phase.AirCombatStart)
         {
-            return Glide(unit, [home, flight.To], PlaybackPhase.Progress(elapsed, _phase.AirOutboundStart, _phase.AirCombatStart));
+            return Glide(unit, [home, flight.To], PlaybackPhase.Progress(elapsed, _phase.AirOutboundStart, _phase.AirCombatStart), flies: true);
         }
 
         if (elapsed < _phase.AirReturnStart)
@@ -247,7 +247,7 @@ internal sealed class UnitTrack
 
         if (elapsed < _phase.AirEnd)
         {
-            return Glide(unit, [flight.To, home], PlaybackPhase.Progress(elapsed, _phase.AirReturnStart, _phase.AirEnd));
+            return Glide(unit, [flight.To, home], PlaybackPhase.Progress(elapsed, _phase.AirReturnStart, _phase.AirEnd), flies: true);
         }
 
         return Stand(After ?? unit, (After ?? unit).Cell);
@@ -366,7 +366,7 @@ internal sealed class UnitTrack
     /// <param name="unit">The unit.</param>
     /// <param name="path">The hexes, at least two.</param>
     /// <param name="progress">How far, from 0 to 1.</param>
-    private static PlaybackUnit Glide(BoardUnit unit, ImmutableArray<HexCell> path, double progress) => new(unit with { Cell = path[0] }, path, progress, 1);
+    private static PlaybackUnit Glide(BoardUnit unit, ImmutableArray<HexCell> path, double progress, bool flies = false) => new(unit with { Cell = path[0] }, path, progress, 1) { Flies = flies };
 
     /// <summary>Makes a unit that fades at a hex.</summary>
     /// <remarks>

@@ -17,6 +17,15 @@ namespace AgentWars.Presentation.Playback;
 /// <param name="Opacity">1 for a solid coin, less while it fades in or out.</param>
 public sealed record PlaybackUnit(BoardUnit Unit, ImmutableArray<HexCell> Path, double Along, double Opacity)
 {
+    /// <summary>Tells whether the coin flies along its path.</summary>
+    /// <remarks>
+    /// <para>Purpose: An air unit on its outbound or return leg, and a missile in flight, rise in the arc of their lines. A march or a sea move stays on the ground.</para>
+    /// <para>When to use: Read by <see cref="MoverGroups"/> and by the unit layer.</para>
+    /// <para>Expected outcome: False unless the track set it for a flight.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Flies { get; init; }
+
     /// <summary>Tells whether the coin stands solid in one hex.</summary>
     /// <remarks>
     /// <para>Purpose: Such a unit joins the pile of its hex.</para>

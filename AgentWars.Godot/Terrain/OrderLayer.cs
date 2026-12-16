@@ -31,7 +31,7 @@ internal sealed class OrderLayer : IGroundLayer
     private readonly List<MeshInstance3D> _nodes = [];
 
     /// <summary>The materials made so far, by their settings.</summary>
-    private readonly Dictionary<(RgbColor Color, float Alpha, (float Dash, float Gap) Pattern, float Speed), ShaderMaterial> _materials = [];
+    private readonly Dictionary<(RgbColor Color, float Alpha, (float Dash, float Gap) Pattern, LineMotion Motion), ShaderMaterial> _materials = [];
 
     /// <summary>The lines last shown.</summary>
     private ImmutableArray<OrderLineSpec> _lines = [];
@@ -103,7 +103,13 @@ internal sealed class OrderLayer : IGroundLayer
         _nodes.Clear();
         foreach (OrderLineSpec line in _lines)
         {
-            Add(RouteLine.Build(ground, line.Hexes), line.Style, line.Preview || IsAttack(line.Style) ? FaintAlpha : 1f, line.Arrow, 0f);
+            ImmutableArray<RoutePart> parts = RouteLine.Build(ground, line.Hexes);
+            if (line.Arcs)
+            {
+                parts = FlightArc.Raise(parts, ground.Surface.Frame.WorldWidth);
+            }
+
+            Add(parts, line.Style, line.Preview || IsAttack(line.Style) ? FaintAlpha : 1f, line.Arrow, MotionOf(line));
         }
 
         if (_invalid is { } invalid && _seat is not null)
@@ -111,13 +117,13 @@ internal sealed class OrderLayer : IGroundLayer
             // The X is a plain stroke in the seat's map color, with no casing and no arrow, as in the reference.
             foreach (ImmutableArray<LatLng> stroke in InvalidCross.Strokes(invalid))
             {
-                Add(RouteLine.Build(ground, stroke), OrderLineStyle.MovementSolid, 1f, false, 0f, withCasing: false);
+                Add(RouteLine.Build(ground, stroke), OrderLineStyle.MovementSolid, 1f, false, default, withCasing: false);
             }
         }
 
         foreach (ImmutableArray<LatLng> loop in _reach)
         {
-            Add(RouteLine.Build(ground, loop), OrderLineStyle.AttackDashed, ReachAlpha, false, OrderLineLook.FlowSpeed);
+            Add(RouteLine.Build(ground, loop), OrderLineStyle.AttackDashed, ReachAlpha, false, new LineMotion(OrderLineLook.FlowSpeed));
         }
     }
 
@@ -134,7 +140,7 @@ internal sealed class OrderLayer : IGroundLayer
     /// <param name="arrow">Whether the line ends in an arrowhead.</param>
     /// <param name="speed">How fast the dashes move, in world units for each second.</param>
     /// <param name="withCasing">Whether the white casing is drawn under the core.</param>
-    private void Add(ImmutableArray<RoutePart> parts, OrderLineStyle style, float alpha, bool arrow, float speed, bool withCasing = true)
+    private void Add(ImmutableArray<RoutePart> parts, OrderLineStyle style, float alpha, bool arrow, LineMotion motion, bool withCasing = true)
     {
         // Only a seat that plays has march lines, and a view without a seat has no lines at all.
         RgbColor core = IsAttack(style) || _seat is not { } seat ? ChromeColors.Attack : SeatPalettes.Of(seat).Map;
@@ -144,8 +150,8 @@ internal sealed class OrderLayer : IGroundLayer
             OrderLineStyle.AttackDotted => OrderLineLook.Dotted,
             _ => OrderLineLook.Solid,
         };
-        ShaderMaterial casing = MaterialOf(OrderLineLook.Casing, alpha * OrderLineLook.CasingAlpha, pattern, speed);
-        ShaderMaterial body = MaterialOf(core, alpha, pattern, speed);
+        ShaderMaterial casing = MaterialOf(OrderLineLook.Casing, alpha * OrderLineLook.CasingAlpha, pattern, motion.WithoutBand());
+        ShaderMaterial body = MaterialOf(core, alpha, pattern, motion);
         for (int index = 0; index < parts.Length; index++)
         {
             RoutePart part = parts[index];
@@ -157,7 +163,7 @@ internal sealed class OrderLayer : IGroundLayer
             _nodes.Add(OrderLineLook.Attach(_terrain, part, RibbonMeshes.Ribbon(part.Points, OrderLineLook.CoreHalfWidth), body, OrderLineLook.CoreLift));
             if (arrow && index == parts.Length - 1)
             {
-                _nodes.Add(OrderLineLook.Attach(_terrain, part, OrderLineLook.Arrow(part), MaterialOf(core, alpha, OrderLineLook.Solid, 0f), OrderLineLook.ArrowLift));
+                _nodes.Add(OrderLineLook.Attach(_terrain, part, OrderLineLook.Arrow(part), MaterialOf(core, alpha, OrderLineLook.Solid, default), OrderLineLook.ArrowLift));
             }
         }
     }
@@ -170,6 +176,24 @@ internal sealed class OrderLayer : IGroundLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="style">The stroke.</param>
+    /// <summary>Gives how a line's pattern moves.</summary>
+    /// <remarks>
+    /// <para>Purpose: A flowing line's dashes run toward its target, and a solid one carries a pale band. Nothing moves with the effect off, or on a line that does not flow.</para>
+    /// <para>When to use: By <see cref="Rebuild"/>.</para>
+    /// <para>Expected outcome: A still motion, the dashes' or the band's.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="line">The line.</param>
+    private static LineMotion MotionOf(OrderLineSpec line)
+    {
+        if (!line.Flows || !LookSwitches.IsOn(LookEffect.RouteFlow))
+        {
+            return default;
+        }
+
+        return line.Style is OrderLineStyle.MovementSolid or OrderLineStyle.AttackSolid ? LineMotion.Band : LineMotion.Dashes;
+    }
+
     private static bool IsAttack(OrderLineStyle style) => style is OrderLineStyle.AttackSolid or OrderLineStyle.AttackDashed or OrderLineStyle.AttackDotted;
 
     /// <summary>Gives the material of a look, made once.</summary>
@@ -183,12 +207,12 @@ internal sealed class OrderLayer : IGroundLayer
     /// <param name="alpha">How solid the line is.</param>
     /// <param name="pattern">The dash and gap.</param>
     /// <param name="speed">How fast the dashes run.</param>
-    private ShaderMaterial MaterialOf(RgbColor color, float alpha, (float Dash, float Gap) pattern, float speed)
+    private ShaderMaterial MaterialOf(RgbColor color, float alpha, (float Dash, float Gap) pattern, LineMotion motion)
     {
-        if (!_materials.TryGetValue((color, alpha, pattern, speed), out ShaderMaterial? material))
+        if (!_materials.TryGetValue((color, alpha, pattern, motion), out ShaderMaterial? material))
         {
-            material = OrderLineLook.MaterialOf(color, alpha, pattern, speed);
-            _materials[(color, alpha, pattern, speed)] = material;
+            material = OrderLineLook.MaterialOf(color, alpha, pattern, motion);
+            _materials[(color, alpha, pattern, motion)] = material;
         }
 
         return material;

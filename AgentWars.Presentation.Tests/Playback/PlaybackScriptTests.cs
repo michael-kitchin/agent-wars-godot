@@ -295,6 +295,9 @@ public sealed class PlaybackScriptTests
         Assert.Equal(A, Find(script, 3000, plane)!.Unit.Cell);
         Assert.Equal(PlaybackLineKind.Outbound, Assert.Single(script.At(500).Lines).Kind);
         Assert.Equal(PlaybackLineKind.Return, Assert.Single(script.At(2000).Lines).Kind);
+        Assert.True(Find(script, 750, plane)!.Flies);
+        Assert.True(Find(script, 2250, plane)!.Flies);
+        Assert.False(Find(script, 3000, plane)!.Flies);
     }
 
     /// <summary>Infantry lost with its carrier is not drawn landing.</summary>

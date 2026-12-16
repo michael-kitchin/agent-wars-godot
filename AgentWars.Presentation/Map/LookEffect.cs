@@ -47,4 +47,7 @@ public enum LookEffect
 
     /// <summary>The lost coins' flash, shrink, sink and burst.</summary>
     LostCoins,
+
+    /// <summary>The slow flow of march and ferry lines.</summary>
+    RouteFlow,
 }
