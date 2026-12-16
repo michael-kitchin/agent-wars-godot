@@ -54,6 +54,58 @@ public sealed class ExportedBeatTests
         return state;
     }
 
+    /// <summary>Compares the marches of each human beat's playback with the reference's.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves each sub-unit that the reference lists as marching has the same start, stop and path in the port's playback.</para>
+    /// <para>When to use: Always.</para>
+    /// <para>Expected outcome: No difference. The reference lists only sub-units still alive to move, so only those are compared.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ThePlaybackMarchesOfEveryHumanBeatEqualTheReferences()
+    {
+        int compared = 0;
+        List<string> differences = [];
+        foreach (GoldenCase beat in ExportedBattles.Beats())
+        {
+            JsonElement answer = beat.Answer;
+            if (answer.GetProperty("edits").GetArrayLength() > 0 || answer.GetProperty("failure").ValueKind != JsonValueKind.Null || answer.GetProperty("battle").GetProperty("leadPartyId").ValueKind != JsonValueKind.Null)
+            {
+                continue;
+            }
+
+            (GameMap map, MatchState opening) = CombatStates.Start(beat.Args[0], (uint)beat.Number(1));
+            JsonElement before = answer.GetProperty("before");
+            string[] names = [.. before.GetProperty("seats").EnumerateArray().Select(row => row[0].GetString() ?? string.Empty)];
+            MatchState state = CombatStates.With(map, opening, before, names, before.GetProperty("control"), before.GetProperty("turn").GetInt32());
+            Battle battle = ExportedBattleSnapshots.WithOrigins(ExportedBattleSnapshots.Read(answer.GetProperty("battle"), opening, names), state, answer.GetProperty("battle"), map);
+            state = WithStanding(state with { Seed = (uint)beat.Number(1), Battle = battle }, before, opening, names);
+            JsonElement orders = answer.GetProperty("orders");
+            List<(SeatId Seat, BeatOrders Orders)> plans = [(battle.Parties.Lead.Seat ?? throw new InvalidDataException("No lead seat"), ExportedBeatOrders.Read(orders.GetProperty("human")))];
+            if (battle.Parties.Opposing.Seat is { } seat)
+            {
+                plans.Add((seat, ExportedBeatOrders.Read(orders.GetProperty("opposing"))));
+            }
+
+            BeatAttempt attempt = BattleBeat.Resolve(map, state, plans, new SeededRandomSources());
+            BeatPlayback playback = BeatPlayback.Build(BattleContext.Of(map, state, battle), attempt);
+            ILookup<string, PlaybackMarch> got = playback.LeadMoves.Concat(playback.OpposingMoves).ToLookup(row => row.Unit.ToString());
+            foreach (IGrouping<string, JsonElement> rows in answer.GetProperty("moves").EnumerateArray().GroupBy(row => row[0].GetString() ?? string.Empty))
+            {
+                string[] want = [.. rows.Select(row => $"{row[1].GetString()}>{row[2].GetString()} [{string.Join(",", row[3].ValueKind == JsonValueKind.Array ? row[3].EnumerateArray().Select(cell => cell.GetString()) : [])}]")];
+                string[] have = [.. got[rows.Key].Select(march => $"{march.From}>{march.To} [{string.Join(",", march.Path ?? [])}]")];
+                compared += want.Length;
+                if (!want.SequenceEqual(have))
+                {
+                    differences.Add($"{battle.Id} {rows.Key}: wanted {string.Join(";", want)}, got {string.Join(";", have)}");
+                }
+            }
+        }
+
+        Assert.True(compared >= 100, "Too few marches were compared: " + compared);
+        Assert.True(differences.Count == 0, $"{differences.Count} of {compared} marches differ. First: {string.Join(" | ", differences.Take(5))}");
+    }
+
     /// <summary>Compares each human beat with the reference's.</summary>
     /// <remarks>
     /// <para>Purpose: The refusal text, or the dice, the combat draws, the melee losses and the surviving sub-units with their cells.</para>
