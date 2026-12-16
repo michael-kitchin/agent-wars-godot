@@ -15,6 +15,30 @@ namespace AgentWars.Core.Combat;
 /// </remarks>
 internal static class Melee
 {
+    /// <summary>Finds the hexes where two or more owners still have units that may fight.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's list of melee candidates, which neither draws nor changes anything. Units that sit out, such as cargo at sea or in an air unit, are left out.</para>
+    /// <para>When to use: By melee itself and by the turn that pauses before it.</para>
+    /// <para>Expected outcome: The ids of the units that may fight, and each contested hex in cell order with the units that fight there.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The turn's ledger, after the moves.</param>
+    public static (HashSet<UnitId> Fighters, SortedDictionary<HexCell, List<MatchUnit>> Contested) Contest(CombatLedger ledger)
+    {
+        MatchState start = ledger.State;
+        HashSet<UnitId> fighters = [.. start.Units.Where(unit => !Cargo.SitsOut(ledger.Map, start, unit)).Select(unit => unit.Id)];
+        SortedDictionary<HexCell, List<MatchUnit>> contested = [];
+        foreach (IGrouping<HexCell, MatchUnit> group in start.Units.Where(unit => fighters.Contains(unit.Id) && ledger.Map.Hexes.ContainsKey(unit.Cell)).GroupBy(unit => unit.Cell))
+        {
+            if (group.Select(unit => unit.Owner).Distinct().Count() >= 2)
+            {
+                contested[group.Key] = [.. group];
+            }
+        }
+
+        return (fighters, contested);
+    }
+
     /// <summary>Resolves every contested hex except those left to a battle.</summary>
     /// <remarks>
     /// <para>Purpose: Units that sit out, such as cargo at sea or in an air unit, do not fight. The shuffle counts the owners of the hexes left to a battle too, because the reference shuffles before it skips. Hexes go in cell order.</para>
@@ -28,15 +52,7 @@ internal static class Melee
     {
         GameLog.Debug("Resolving melee with {0} hexes left to a battle", hexesLeftToBattle.Count);
         MatchState start = ledger.State;
-        HashSet<UnitId> fighters = [.. start.Units.Where(unit => !Cargo.SitsOut(ledger.Map, start, unit)).Select(unit => unit.Id)];
-        SortedDictionary<HexCell, List<MatchUnit>> contested = [];
-        foreach (IGrouping<HexCell, MatchUnit> group in start.Units.Where(unit => fighters.Contains(unit.Id) && ledger.Map.Hexes.ContainsKey(unit.Cell)).GroupBy(unit => unit.Cell))
-        {
-            if (group.Select(unit => unit.Owner).Distinct().Count() >= 2)
-            {
-                contested[group.Key] = [.. group];
-            }
-        }
+        (HashSet<UnitId> fighters, SortedDictionary<HexCell, List<MatchUnit>> contested) = Contest(ledger);
 
         List<Owner> shuffled = [.. contested.Values.SelectMany(units => units.Select(unit => unit.Owner)).Distinct().OrderBy(owner => OwnerTexts.Of(start, owner), StringComparer.Ordinal)];
         for (int index = shuffled.Count - 1; index > 0; index--)

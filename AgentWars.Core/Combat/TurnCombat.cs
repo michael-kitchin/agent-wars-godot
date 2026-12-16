@@ -46,6 +46,24 @@ internal static class TurnCombat
     /// <param name="hexesLeftToBattle">The hexes whose melee and siege are left to a tactical battle, or null for none.</param>
     public static CombatLedger Resolve(GameMap map, MatchState state, IReadOnlyList<(Owner Owner, OrderSet Orders)> orders, IRandomSources random, IReadOnlySet<HexCell>? hexesLeftToBattle = null)
     {
+        CombatLedger ledger = ResolveToMelee(map, state, orders, random);
+        ResolveMelee(ledger, hexesLeftToBattle ?? new HashSet<HexCell>());
+        return ledger;
+    }
+
+    /// <summary>Resolves the combat of a turn up to the moment before melee.</summary>
+    /// <remarks>
+    /// <para>Purpose: Boardings, missiles, air strikes and drops, ranged fire and the moves, on the turn's one combat stream, which the ledger keeps so that <see cref="ResolveMelee"/> can go on with it, or the turn can pause and resume the stream elsewhere.</para>
+    /// <para>When to use: By <see cref="Resolve"/> and by the turn that may pause before melee.</para>
+    /// <para>Expected outcome: The ledger with the state after the moves, and the draws made so far in its dice.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The state after the moves were chosen, before anything moved.</param>
+    /// <param name="orders">The orders of each owner, in the order they are resolved in.</param>
+    /// <param name="random">The random sources.</param>
+    public static CombatLedger ResolveToMelee(GameMap map, MatchState state, IReadOnlyList<(Owner Owner, OrderSet Orders)> orders, IRandomSources random)
+    {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(orders);
@@ -64,12 +82,26 @@ internal static class TurnCombat
         TurnMovement.Resolve(ledger, [.. orders.SelectMany(row => row.Orders.Normalized().Moves)], [.. orders.SelectMany(row => row.Orders.Normalized().Ferries)], random);
         ledger.UnitsAfterMovement = ledger.State.Units;
         ledger.EndStage(PlaybackStage.Movement);
-        IReadOnlySet<HexCell> battles = hexesLeftToBattle ?? new HashSet<HexCell>();
+        return ledger;
+    }
+
+    /// <summary>Resolves melee and sieges, the last steps of the turn's combat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Runs melee on the ledger's present dice, skipping the hexes left to a battle, then the sieges and the loss of stranded cargo.</para>
+    /// <para>When to use: After <see cref="ResolveToMelee"/>, on the same stream or on a stream opened again.</para>
+    /// <para>Expected outcome: The ledger holds the state after the combat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The ledger from <see cref="ResolveToMelee"/>.</param>
+    /// <param name="battles">The hexes whose melee and siege are left to a tactical battle.</param>
+    public static void ResolveMelee(CombatLedger ledger, IReadOnlySet<HexCell> battles)
+    {
+        ArgumentNullException.ThrowIfNull(ledger);
+        ArgumentNullException.ThrowIfNull(battles);
         (HashSet<HexCell> fought, HashSet<UnitId> fighters) = Melee.Resolve(ledger, battles);
         List<HexCell> besieged = Sieges.Resolve(ledger, fought, battles, fighters);
         ledger.FoughtHexes = new HashSet<HexCell>([.. fought, .. besieged]);
         CombatLosses.RemoveStrandedCargo(ledger);
         ledger.EndStage(PlaybackStage.Melee);
-        return ledger;
     }
 }

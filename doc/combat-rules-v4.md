@@ -870,6 +870,8 @@ Two entry paths:
 
 The AI opponent does not choose whether to enter. If the human declines, standard strategic resolution applies.
 
+In the C# core, `StrategicTurn.ResolveToMelee` stops the turn after the moves and returns a `PausedTurn`, `BattleOffers.For` works out the offers, and `StrategicTurn.Finish` opens the combat stream again with the same seed and the draws already made skipped, then runs melee and everything after it. Each hex is probed once, in candidate order, by placing its battle, even for a seat that does not offer battles. With battles off nothing is probed, and `StrategicTurn.Resolve` keeps its one combat stream. Which seats are offered which hexes follows the battle options of the match (`HumanBattles`, `AiOnlyBattles`).
+
 A battle starts in one of two shapes. The hex holds the human and exactly one other owner. That owner may be another seat or Neutral. `opposingPartyId` on the battle snapshot is that owner, and `leadPartyId` is omitted. Neutral sub-units hold their cells and fire through the tempo sweep. The other shape is a hex that holds exactly two AI seats. `leadPartyId` is the seat with the lower `seatOrder`, and `localeCompare` of the seat ids breaks a tie (`tacticalBattlePartiesForOwners`). `opposingPartyId` is the other seat. A hex with three or more owners is not a battle. An AI seat and Neutral are not a battle.
 
 Both sides must be able to place at least one sub-unit or the battle does not start.

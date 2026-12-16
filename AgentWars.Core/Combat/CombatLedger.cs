@@ -45,7 +45,7 @@ internal sealed class CombatLedger(GameMap map, MatchState state, IRandomSource 
     /// <para>Expected outcome: The dice over the combat stream.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public CombatDice Dice { get; } = new(draws);
+    public CombatDice Dice { get; set; } = new(draws);
 
     /// <summary>The air dice rolled so far.</summary>
     /// <remarks>
