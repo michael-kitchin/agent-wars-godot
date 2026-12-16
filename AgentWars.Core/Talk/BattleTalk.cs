@@ -38,6 +38,40 @@ public static class BattleTalk
         };
     }
 
+    /// <summary>Tells whether the commanders of a battle may talk, reading the match's seats.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference reads the one human seat of its match. Here a party counts as the human when its seat is a human seat.</para>
+    /// <para>When to use: When the prompt of a battle consultation is written.</para>
+    /// <para>Expected outcome: Always true in mode all, always false in mode off, and in human-only mode true when a party is a human seat.</para>
+    /// <para>Exceptions: An argument null exception when an argument is missing.</para>
+    /// </remarks>
+    /// <param name="state">The match state, with the talk mode in its settings.</param>
+    /// <param name="battle">The battle.</param>
+    public static bool IsEnabled(MatchState state, Battle battle)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(battle);
+        SideMessageMode mode = DiplomacyGates.Mode(state, true);
+        SeatId? human = state.Seats.FirstOrDefault(seat => seat.Kind == SeatKind.Human && seat.IsActive && (battle.Parties.Lead.Seat == seat.Id || battle.Parties.Opposing.Seat == seat.Id))?.Id;
+        return IsEnabled(mode, battle, human);
+    }
+
+    /// <summary>Words the battle part of the message rules for a prompt.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's battle truce flag needs a commander who may leave and talk, and its agreement flag follows the match's allowances.</para>
+    /// <para>When to use: When the system prompt of a battle consultation or talk is written.</para>
+    /// <para>Expected outcome: The wording flags.</para>
+    /// <para>Exceptions: An argument null exception when an argument is missing.</para>
+    /// </remarks>
+    /// <param name="state">The match state.</param>
+    /// <param name="battle">The battle.</param>
+    public static Prompts.BattleTalkWording Wording(MatchState state, Battle battle)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(battle);
+        return new Prompts.BattleTalkWording(battle.Parties.Shape == BattleShape.TwoParty && IsEnabled(state, battle), DiplomacyGates.AgreementsEnabled(state, true));
+    }
+
     /// <summary>Names the seat that a commander of a battle may write to.</summary>
     /// <remarks>
     /// <para>Purpose: Ports <c>battleOpponentSeatId</c>: the other party that is a seat.</para>

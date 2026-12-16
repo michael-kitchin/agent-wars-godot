@@ -29,6 +29,15 @@ public sealed record AnswerFormatClauses(string MovementOrderInstruction, string
 /// </remarks>
 public static class AnswerFormatText
 {
+    /// <summary>The sentence that forbids standing orders in a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's tactical standing order prohibition, which the actions list and the opening message both end with.</para>
+    /// <para>When to use: In the prompt of a battle consultation.</para>
+    /// <para>Expected outcome: A fixed sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string BattleStandingOrderBan = "Do not emit assign_order or cancel_order for tactical sub-unit ids.";
+
     /// <summary>The slot of each field in the header line.</summary>
     /// <remarks>
     /// <para>Purpose: Shows each field with a placeholder.</para>
@@ -93,7 +102,7 @@ public static class AnswerFormatText
         }
 
         string tail = gates.Battle
-            ? "Do not emit assign_order or cancel_order for tactical sub-unit ids."
+            ? BattleStandingOrderBan
             : standing
             ? "assign_order place fields are operational-map briefing hex codes, not plan_route orderToHexCode; they may be multi-turn goals. Best Options Target Hexes are this-turn dests only."
             : "Best Options Target Hexes are this-turn dests only.";

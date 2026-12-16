@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles.Briefing;
 
 namespace AgentWars.Core.Consultations;
 
@@ -15,7 +16,7 @@ namespace AgentWars.Core.Consultations;
 /// <param name="JoinSituation">Whether the lead-in and the situation are one message.</param>
 /// <param name="ToolCalling">Whether the model can call tools. When it cannot, no tool is listed and every tool group is off.</param>
 /// <param name="Messages">Whether talk between sides is in play at all. It stands for the reference's environment flag that turns every talk off, which golden data and tests use. When it is false the mode is off, agreements are not in play, and no text or section about messages appears, whatever the match options say. The runner never sets it.</param>
-public sealed record ConsultSettings(ImmutableArray<string>? EnabledGroups = null, bool UsePrecomputation = true, bool StructuredOutputs = false, bool JoinSituation = false, bool ToolCalling = true, bool Messages = true)
+public sealed record ConsultSettings(ImmutableArray<string>? EnabledGroups = null, bool UsePrecomputation = true, bool StructuredOutputs = false, bool JoinSituation = false, bool ToolCalling = true, bool Messages = true, BattleConsultInput? Battle = null)
 {
     /// <summary>The tool rounds a consultation may use.</summary>
     public const int MaxToolRounds = 20;
