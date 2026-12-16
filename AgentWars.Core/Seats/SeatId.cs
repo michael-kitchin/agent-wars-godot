@@ -10,7 +10,7 @@ namespace AgentWars.Core.Seats;
 /// <para>Expected outcome: A value that compares by its number and prints as <c>seat1</c> and so on.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-public readonly record struct SeatId
+public readonly record struct SeatId : IComparable<SeatId>
 {
     /// <summary>The largest seat number, which is also the largest seat count.</summary>
     /// <remarks>
@@ -71,4 +71,58 @@ public readonly record struct SeatId
     /// <summary>Prints the ID as <c>seat1</c> and so on.</summary>
     /// <returns>The text form that <see cref="TryParse"/> accepts.</returns>
     public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"seat{Number}");
+
+    /// <summary>Compares two seats by their numbers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets seats be kept in sorted sets, such as the humans who have fought a battle this turn.</para>
+    /// <para>When to use: Through <see cref="IComparable{T}"/>, such as in a sorted set.</para>
+    /// <para>Expected outcome: A negative number when this seat comes first, zero when equal, and a positive number otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="other">The other seat.</param>
+    public int CompareTo(SeatId other) => Number.CompareTo(other.Number);
+
+    /// <summary>Tells whether a seat comes before another.</summary>
+    /// <remarks>
+    /// <para>Purpose: The comparison operator that goes with <see cref="IComparable{T}"/>.</para>
+    /// <para>When to use: When two seats are ordered by their numbers.</para>
+    /// <para>Expected outcome: The result of comparing the numbers.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="left">The first seat.</param>
+    /// <param name="right">The second seat.</param>
+    public static bool operator <(SeatId left, SeatId right) => left.CompareTo(right) < 0;
+
+    /// <summary>Tells whether a seat comes before or is another.</summary>
+    /// <remarks>
+    /// <para>Purpose: The comparison operator that goes with <see cref="IComparable{T}"/>.</para>
+    /// <para>When to use: When two seats are ordered by their numbers.</para>
+    /// <para>Expected outcome: The result of comparing the numbers.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="left">The first seat.</param>
+    /// <param name="right">The second seat.</param>
+    public static bool operator <=(SeatId left, SeatId right) => left.CompareTo(right) <= 0;
+
+    /// <summary>Tells whether a seat comes after another.</summary>
+    /// <remarks>
+    /// <para>Purpose: The comparison operator that goes with <see cref="IComparable{T}"/>.</para>
+    /// <para>When to use: When two seats are ordered by their numbers.</para>
+    /// <para>Expected outcome: The result of comparing the numbers.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="left">The first seat.</param>
+    /// <param name="right">The second seat.</param>
+    public static bool operator >(SeatId left, SeatId right) => left.CompareTo(right) > 0;
+
+    /// <summary>Tells whether a seat comes after or is another.</summary>
+    /// <remarks>
+    /// <para>Purpose: The comparison operator that goes with <see cref="IComparable{T}"/>.</para>
+    /// <para>When to use: When two seats are ordered by their numbers.</para>
+    /// <para>Expected outcome: The result of comparing the numbers.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="left">The first seat.</param>
+    /// <param name="right">The second seat.</param>
+    public static bool operator >=(SeatId left, SeatId right) => left.CompareTo(right) >= 0;
 }
