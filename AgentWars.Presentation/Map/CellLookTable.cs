@@ -27,7 +27,7 @@ public static class CellLookTable
             CellLook look = column == 0 ? offMap : looks[column - 1];
             int ground = column * 4;
             int side = (width + column) * 4;
-            (bytes[ground], bytes[ground + 1], bytes[ground + 2], bytes[ground + 3]) = (look.Ground.R, look.Ground.G, look.Ground.B, 255);
+            (bytes[ground], bytes[ground + 1], bytes[ground + 2], bytes[ground + 3]) = (look.Ground.R, look.Ground.G, look.Ground.B, column == 0 ? (byte)0 : TerrainMaterials.CodeOf(look.Terrain));
             (bytes[side], bytes[side + 1], bytes[side + 2], bytes[side + 3]) = (look.Side.R, look.Side.G, look.Side.B, look.HasBorder ? (byte)255 : (byte)0);
             int home = ((2 * width) + column) * 4;
             (bytes[home], bytes[home + 1], bytes[home + 2], bytes[home + 3]) = (look.Home.R, look.Home.G, look.Home.B, look.HasHome ? (byte)255 : (byte)0);

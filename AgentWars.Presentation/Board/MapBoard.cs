@@ -1,3 +1,4 @@
+using AgentWars.Core.Terrain;
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using AgentWars.Core.Fog;
@@ -253,11 +254,12 @@ public sealed class MapBoard
     {
         bool explored = IsExplored(cell) && _map.Hexes.ContainsKey(cell);
         RgbColor ground = !_map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.OffMap : explored ? _grounds[cell] : TerrainPalette.Unexplored;
+        TerrainKind? terrain = hex is not null && explored ? TerrainPalette.MaterialKindOf(cell, hex.Terrain) : null;
         bool known = _controllers.TryGetValue(cell, out Owner controller);
         ImmutableArray<SeatId> homes = _homeSeats.GetValueOrDefault(cell, []);
         if (!known && homes.IsEmpty)
         {
-            return new CellLook(ground, default, false, explored, selected);
+            return new CellLook(ground, default, false, explored, selected, Terrain: terrain);
         }
 
         RgbColor border = !known ? UnknownBorder : SeatPalettes.Of(controller).Outline;
@@ -267,7 +269,7 @@ public sealed class MapBoard
         }
 
         RgbColor home = homes.Length == 1 ? SeatPalettes.Of(homes[0]).Map : SharedHome;
-        return new CellLook(ground, border, true, explored, selected, home, !homes.IsEmpty);
+        return new CellLook(ground, border, true, explored, selected, home, !homes.IsEmpty, terrain);
     }
 
     /// <summary>Lists the seats whose home holds each home hex.</summary>

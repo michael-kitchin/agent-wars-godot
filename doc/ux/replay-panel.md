@@ -53,7 +53,7 @@ A damaged turn in the middle does not stop the rest. The replay shows the toast 
 - **Step back, Step forward, Rewind and Fast forward** show a turn at once, with no animation. They are disabled while playing and while a turn loads. Rewind and Step back are also disabled on the first turn, and Step forward and Fast forward on the last.
 - **Play** plays the turns forward. Each turn is held for 500 ms, and then the animation into the next one plays, as in the Electron replay. Pause stops after the turn that runs. Playing ends by itself on the last turn, where Play is disabled.
 - **The slider** previews the turn under its thumb while it is dragged, with at most one start every 250 ms, and shows the turn that it is let go on. It is disabled while playing.
-- **Follow units** fits the camera to the visible units when it is turned on and after each turn that shows. The replay does not move the camera otherwise. The toggle stays on across recordings until the program closes.
+- **Follow units** fits the camera to the visible units when it is turned on and after each turn that shows, gliding there over 0.45 seconds as an observer's fit does ([map-surface.md](map-surface.md), Camera). The replay does not move the camera otherwise. The toggle stays on across recordings until the program closes.
 - **The grip** moves the panel inside the area between the top bar, the console and the window's edges. The place is also kept until the program closes, and is not saved.
 - **Close recording** leaves the recording and shows the new-game screen with its choices kept.
 

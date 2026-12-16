@@ -3,44 +3,6 @@ using Godot;
 
 namespace AgentWars.Godot.Terrain;
 
-/// <summary>The view that Home returns to.</summary>
-/// <remarks>
-/// <para>Purpose: Keeps the name of the view instead of its distance, because the distance of the wide and middle views depends on the window's shape.</para>
-/// <para>When to use: Set when a map or battle opens, and turned into a pose on each press of Home.</para>
-/// <para>Expected outcome: An immutable record.</para>
-/// <para>Exceptions: None.</para>
-/// </remarks>
-/// <param name="View">The view name: wide, middle or close.</param>
-/// <param name="TargetX">The world X to look at.</param>
-/// <param name="TargetZ">The world Z to look at.</param>
-/// <param name="Turn">The rotation in degrees.</param>
-internal readonly record struct CameraHome(string View, double TargetX, double TargetZ, double Turn)
-{
-    /// <summary>Gives the pose of this view inside some limits.</summary>
-    /// <remarks>
-    /// <para>Purpose: After the window changed shape, the wide view still shows the whole region, and still stops before the ends of the world.</para>
-    /// <para>When to use: With the limits of the window's current shape.</para>
-    /// <para>Expected outcome: A pose inside the limits.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="limits">The limits of the map and the window.</param>
-    public CameraPose PoseIn(CameraLimits limits) => CameraPose.ForView(View, limits, TargetX, TargetZ).Rotated(Turn);
-}
-
-/// <summary>The camera state of a map, saved while a battle is open.</summary>
-/// <remarks>
-/// <para>Purpose: Lets the camera return to the same view of the strategic map.</para>
-/// <para>When to use: <see cref="CameraRig.Capture"/> before a battle opens and <see cref="CameraRig.Restore"/> when it closes.</para>
-/// <para>Expected outcome: An immutable record.</para>
-/// <para>Exceptions: None.</para>
-/// </remarks>
-/// <param name="WorldWidth">The map's width in world units.</param>
-/// <param name="WorldDepth">The map's depth in world units.</param>
-/// <param name="Wraps">Whether the map wraps.</param>
-/// <param name="Home">The view that Home returns to.</param>
-/// <param name="Pose">The pose when saved.</param>
-internal readonly record struct CameraState(double WorldWidth, double WorldDepth, bool Wraps, CameraHome Home, CameraPose Pose);
-
 /// <summary>The map camera and its input.</summary>
 /// <remarks>
 /// <para>Purpose: Applies a <see cref="CameraPose"/> to a <c>Camera3D</c> and changes it from input: the wheel zooms, dragging with the left button pans so that the grabbed ground point stays under the pointer (on the plane at height 0), Q and E rotate while held, and Home resets. A press that moves less than 5 pixels is a click. The limits are worked out again whenever the viewport changes shape, and the distance is brought inside them in the same frame.</para>
@@ -149,6 +111,15 @@ public sealed partial class CameraRig : Node3D
     /// </remarks>
     private bool _pressedTwice;
 
+    /// <summary>The glide that is running, with its clock.</summary>
+    /// <remarks>
+    /// <para>Purpose: The wheel, Home, the box zoom and the fit to units glide to their pose. A drag, the arrow keys, <see cref="Configure"/> and <see cref="Restore"/> drop it.</para>
+    /// <para>When to use: By <see cref="_Process"/> and the moves that glide.</para>
+    /// <para>Expected outcome: Not running when the camera is still.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly CameraGlider _glider = new();
+
     /// <summary>The Shift-drag zoom box.</summary>
     private ZoomBoxDrag _boxDrag = null!;
 
@@ -253,6 +224,7 @@ public sealed partial class CameraRig : Node3D
         UpdateAspect();
         _limits = new CameraLimits(worldWidth, worldDepth, wraps, _aspect);
         _home = new CameraHome(view, target.X, target.Z, turn);
+        _glider.Cancel();
         Apply(_home.PoseIn(_limits));
     }
 
@@ -278,12 +250,13 @@ public sealed partial class CameraRig : Node3D
         UpdateAspect();
         _limits = new CameraLimits(state.WorldWidth, state.WorldDepth, state.Wraps, _aspect);
         _home = state.Home;
+        _glider.Cancel();
         Apply(state.Pose.WithDistance(state.Pose.Distance, _limits).ClampedTo(_limits));
     }
 
-    /// <summary>Moves and zooms the camera to show a fitted area, keeping its turn.</summary>
+    /// <summary>Glides the camera to show a fitted area, keeping its turn.</summary>
     /// <remarks>
-    /// <para>Purpose: The automatic frame of an observer's turn shows the box around the units, as the reference's fit does. The distance stays inside the camera's limits.</para>
+    /// <para>Purpose: The automatic frame of an observer's turn shows the box around the units, as the reference's fit does, and glides there. The distance stays inside the camera's limits.</para>
     /// <para>When to use: When the map frames the units.</para>
     /// <para>Expected outcome: The target is the fit's middle, taking the shortest way around a map that wraps, and the distance fits its width and depth.</para>
     /// <para>Exceptions: None.</para>
@@ -296,20 +269,30 @@ public sealed partial class CameraRig : Node3D
             return;
         }
 
-        double dx = fit.X - Pose.TargetX;
-        if (_limits.Wraps)
-        {
-            dx -= Math.Round(dx / _limits.WorldWidth) * _limits.WorldWidth;
-        }
+        GlideTo((Pose with { TargetX = fit.X, TargetZ = fit.Z, Distance = CameraFit.Distance(fit.Width, fit.Depth, 0.0, _limits) }).ClampedTo(_limits));
+    }
 
-        Apply((Pose with { TargetX = Pose.TargetX + dx, TargetZ = fit.Z, Distance = CameraFit.Distance(fit.Width, fit.Depth, 0.0, _limits) }).ClampedTo(_limits));
+    /// <summary>Starts a glide to a pose by the shortest way.</summary>
+    /// <remarks>
+    /// <para>Purpose: Home, the box zoom and the fit to units glide for 0.45 seconds, easing in and out.</para>
+    /// <para>When to use: By those moves.</para>
+    /// <para>Expected outcome: The camera reaches the pose, inside the limits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pose">The pose to reach.</param>
+    private void GlideTo(CameraPose pose)
+    {
+        if (_limits is not null)
+        {
+            _glider.Start(CameraGlide.Between(Pose, pose, CameraGlide.FitSeconds, CameraEase.EaseInOut, _limits));
+        }
     }
 
     /// <summary>Moves the camera's target on the ground.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the frame time measurement pan the view without a mouse.</para>
     /// <para>When to use: Each frame during a measurement.</para>
-    /// <para>Expected outcome: The target moves by the amounts, kept inside the limits.</para>
+    /// <para>Expected outcome: The target moves by the amounts, kept inside the limits. A glide that runs moves with it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="x">The world X to add.</param>
@@ -318,6 +301,7 @@ public sealed partial class CameraRig : Node3D
     {
         if (_limits is not null)
         {
+            _glider.Shift(x, z);
             Apply((Pose with { TargetX = Pose.TargetX + x, TargetZ = Pose.TargetZ + z }).ClampedTo(_limits));
         }
     }
@@ -349,12 +333,14 @@ public sealed partial class CameraRig : Node3D
         Control? focus = GetViewport().GuiGetFocusOwner();
         bool typing = focus is LineEdit or TextEdit;
         double turn = typing || !RotationOn ? 0.0 : (Input.IsKeyPressed(Key.E) ? 1.0 : 0.0) - (Input.IsKeyPressed(Key.Q) ? 1.0 : 0.0);
-        if (turn != 0.0)
+        pose = _glider.Step(pose, delta, turn * DegreesPerSecond * delta, _limits);
+        CameraPose panned = typing ? pose : KeyPan.Step(pose, _limits, delta, focus is not global::Godot.Range);
+        if (panned != pose)
         {
-            pose = pose.Rotated(turn * DegreesPerSecond * delta);
+            _glider.Cancel();
+            pose = panned;
         }
 
-        pose = typing ? pose : KeyPan.Step(pose, _limits, delta, focus is not global::Godot.Range);
         if (pose != Pose || Math.Abs(previous - _aspect) > 1e-9)
         {
             Apply(pose);
@@ -399,36 +385,38 @@ public sealed partial class CameraRig : Node3D
                 _moved = false;
                 break;
             case InputEventKey { Pressed: true, Keycode: Key.Home }:
-                Apply(_home.PoseIn(_limits));
+                GlideTo(_home.PoseIn(_limits));
                 break;
             case InputEventKey { Pressed: true, Keycode: Key.Equal or Key.Plus or Key.KpAdd }:
-                Apply(Pose.Zoomed(-1, _limits));
+                ZoomAt(-1, null);
                 break;
             case InputEventKey { Pressed: true, Keycode: Key.Minus or Key.KpSubtract }:
-                Apply(Pose.Zoomed(1, _limits));
+                ZoomAt(1, null);
                 break;
             default:
                 break;
         }
     }
 
-    /// <summary>Zooms one wheel step toward the pointer.</summary>
+    /// <summary>Glides one wheel step toward the pointer.</summary>
     /// <remarks>
-    /// <para>Purpose: The ground point under the pointer stays under it, as in the reference. A pointer above the horizon zooms on the middle of the view.</para>
+    /// <para>Purpose: The ground point under the pointer stays under it, as in the reference, while the zoom eases over 0.18 seconds. A pointer above the horizon, or none, zooms on the middle of the view. A step during a wheel glide starts from the pose now and adds to where that glide was going, so quick steps add up.</para>
     /// <para>When to use: On a wheel step.</para>
     /// <para>Expected outcome: The camera is closer or farther, within its limits.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="steps">Negative zooms in, positive out.</param>
-    /// <param name="pointer">The window position of the pointer.</param>
-    private void ZoomAt(int steps, Vector2 pointer)
+    /// <param name="pointer">The window position of the pointer, or null for the keys.</param>
+    private void ZoomAt(int steps, Vector2? pointer)
     {
         if (_limits is null)
         {
             return;
         }
 
-        Apply(GroundUnder(pointer) is Vector3 ground ? Pose.ZoomedAt(steps, _limits, ground.X, ground.Z) : Pose.Zoomed(steps, _limits));
+        double from = _glider.ZoomEnd ?? Pose.Distance;
+        (double x, double z) = pointer is Vector2 at && GroundUnder(at) is Vector3 ground ? (ground.X, ground.Z) : (Pose.TargetX, Pose.TargetZ);
+        _glider.Start(CameraGlide.ZoomAround(Pose, from * Math.Pow(CameraPose.WheelFactor, steps), x, z, CameraGlide.WheelSeconds, _limits));
     }
 
     /// <summary>Gives the ray under a viewport position, in world space.</summary>
@@ -499,7 +487,7 @@ public sealed partial class CameraRig : Node3D
 
         if (_boxDrag.Armed && _moved && _pressedAt is Vector2 from && _limits is not null && _boxDrag.Release(from, button.Position, GetViewport().GetVisibleRect().Size, GroundUnder, Pose, _limits) is { } boxed)
         {
-            Apply(boxed);
+            GlideTo(boxed);
         }
 
         _boxDrag.Cancel();
@@ -533,6 +521,7 @@ public sealed partial class CameraRig : Node3D
         }
 
         _moved = true;
+        _glider.Cancel();
         if (_boxDrag.Armed)
         {
             _boxDrag.Drag(start, motion.Position);

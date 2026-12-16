@@ -6,6 +6,9 @@
 shader_type spatial;
 
 #include "res://Terrain/hex_marks.gdshaderinc"
+#include "res://Terrain/sea_look.gdshaderinc"
+#include "res://Terrain/ground_materials.gdshaderinc"
+#include "res://Terrain/haze.gdshaderinc"
 
 // The selected hex's outline, in the viewing seat's map color.
 uniform vec3 selection_color = vec3(1.0, 0.85, 0.25);
@@ -27,6 +30,11 @@ varying vec2 map_uv;
 void vertex() {
 	map_uv = UV;
 	VERTEX.y = meters(textureLod(heights, on_map(UV), 0.0).r) * height_scale;
+	// Waves lift the water only: they fade out where the water share falls from 0.6 to 0.5, so the coastline stays on flat water.
+	if (wave_strength > 0.0 && wave_height_on > 0.5) {
+		float share = textureLod(cover, on_map(UV), 0.0).r;
+		VERTEX.y += wave_height(UV * world_size, TIME) * wave_strength * smoothstep(0.5, 0.6, share);
+	}
 }
 
 void fragment() {
@@ -36,11 +44,19 @@ void fragment() {
 	vec2 surface = texture(cover, on_map(map_uv)).rg;
 	float water = smoothstep(0.45, 0.55, surface.r);
 	vec3 up = normalize(vec3(-east / (2.0 * pace.x * world_size.x), 1.0, -south / (2.0 * pace.y * world_size.y)));
-	NORMAL = normalize((VIEW_MATRIX * vec4(mix(up, vec3(0.0, 1.0, 0.0), water), 0.0)).xyz);
+	vec2 swell = vec2(0.0);
+	if (wave_strength > 0.0 && water > 0.0) {
+		swell = wave_slope(map_uv * world_size, TIME) * wave_strength * smoothstep(0.5, 0.6, surface.r);
+	}
+	NORMAL = normalize((VIEW_MATRIX * vec4(mix(up, normalize(vec3(-swell.x, 1.0, -swell.y)), water), 0.0)).xyz);
 	HexMarks marks;
 	hex_marks_at(map_uv, surface, -VERTEX.z, PROJECTION_MATRIX[1][1], VIEWPORT_SIZE.y, marks);
 	int number = marks.number;
-	vec3 ground = texelFetch(cell_colors, ivec2(number, 0), 0).rgb;
+	vec4 cell_ground = texelFetch(cell_colors, ivec2(number, 0), 0);
+	vec3 ground = cell_ground.rgb;
+	if (water < 0.99) {
+		ground = ground_material(int(cell_ground.a * 255.0 + 0.5), ground, map_uv * world_size, 1.0 - up.y);
+	}
 	vec4 side = marks.side;
 	vec4 home = marks.home;
 
@@ -53,6 +69,9 @@ void fragment() {
 		float broad = texture(ripple_noise, world / 16.0 + vec2(0.12, 0.05) * TIME / 16.0).r;
 		float fine = texture(ripple_noise, world / 6.0 - vec2(0.4, 0.17) * TIME / 6.0).r;
 		sea *= 1.0 + (broad + fine - 1.0) * 0.14 * ripple_strength;
+	}
+	if (shore_width > 0.0 && water > 0.0) {
+		sea = shallow_sea(sea, texture(shore, on_map(map_uv)).r * shore_width);
 	}
 	vec3 color = mix(ground, sea, water);
 	// The coastline lies over ground and water and under every hex mark. Where the share of water is near 0 or 1 the
@@ -83,8 +102,15 @@ void fragment() {
 	float ring_alpha = marks.ring * RING_OPACITY;
 	mark = selection_color * ring_alpha + mark * (1.0 - ring_alpha);
 	mark_alpha = ring_alpha + mark_alpha * (1.0 - ring_alpha);
-	ALBEDO = color * (1.0 - mark_alpha);
-	EMISSION = mark;
+	// The haze moves the lit ground toward its color, and leaves the marks that tell a seat's color as they are.
+	float haze = haze_amount(VERTEX);
+	ALBEDO = color * (1.0 - mark_alpha) * (1.0 - haze);
+	EMISSION = mark + haze_color * haze * (1.0 - mark_alpha);
+	if (glint_strength > 0.0 && water > 0.0) {
+		vec3 tilted = normalize(glint_normal(ripple_noise, map_uv * world_size, TIME) + vec3(-swell.x, 0.0, -swell.y));
+		vec3 tilted_view = normalize((VIEW_MATRIX * vec4(tilted, 0.0)).xyz);
+		EMISSION += sun_glint(tilted_view, normalize(VIEW), VIEW_MATRIX) * water * (1.0 - mark_alpha);
+	}
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

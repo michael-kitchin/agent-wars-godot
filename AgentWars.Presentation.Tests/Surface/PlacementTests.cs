@@ -129,7 +129,7 @@ public sealed class PlacementTests
 
     /// <summary>Trees are the same twice, stand in their own hex, and avoid water and the coin.</summary>
     /// <remarks>
-    /// <para>Purpose: Checks <see cref="TreePlacement"/> on every forest hex of Western Europe.</para>
+    /// <para>Purpose: Checks <see cref="HintPlacement"/> for trees on every forest hex of Western Europe.</para>
     /// <para>When to use: Run after a change to the placement.</para>
     /// <para>Expected outcome: Up to 40 trees in each forest hex, equal on two calls, with texels of their own cell, on land, and outside the coin's circle.</para>
     /// <para>Exceptions: None.</para>
@@ -146,9 +146,9 @@ public sealed class PlacementTests
         {
             forests++;
             WorldPoint coin = frame.WorldAt(HexGrid.Center(cell));
-            ImmutableArray<WorldPoint> placed = TreePlacement.Place(surface, cell, coin);
-            Assert.Equal(placed, TreePlacement.Place(surface, cell, coin));
-            Assert.InRange(placed.Length, 0, TreePlacement.PerHex);
+            ImmutableArray<WorldPoint> placed = [.. HintPlacement.Place(surface, cell, coin, HintKind.Tree, 40).Select(spot => spot.Point)];
+            Assert.Equal(placed, HintPlacement.Place(surface, cell, coin, HintKind.Tree, 40).Select(spot => spot.Point));
+            Assert.InRange(placed.Length, 0, 40);
             trees += placed.Length;
             foreach (WorldPoint tree in placed)
             {

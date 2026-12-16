@@ -691,7 +691,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 - **Place names on the map,** to the short visual pass (G7.4), done. Since the merge the names keep clear of the hex codes, production labels and status icons, holding T hides the city names, and a dice chip hangs under its coin's lower rim.
 - **Sight cues and loading,** to G3.8 and G4.3.
 - **The console's Build and Forces tabs,** to G4.4, and its **Players tab,** to G6.1. Until then the three are shown disabled with their tip ([ux/console.md](ux/console.md)).
-- **The game menu's entry icons,** to the visual pass after the preview (G7.1 and G7.2), because the chrome's icon set has none for those entries yet ([ux/game-menu.md](ux/game-menu.md)).
+- **The game menu's entry icons,** done in G7.1 ([ux/game-menu.md](ux/game-menu.md)).
 - **What a person must try,** because an agent cannot: whether the two chimes sound pleasant and loud enough, a real model with a real key, the key file after signing in as another Windows user or after an administrator resets the password, the system's file dialog behind "Watch a recording…", and the look of each new panel beside the running Electron game where no copy was at hand.
 
 **Known issues.** These are known in the built client, and the preview's README lists the ones a player can notice:
@@ -736,7 +736,7 @@ Recordings hold the prompts and replies of the commanders. The reader does not l
 
 - **To G4.2, done:** the "Watch a recording…" button is on the title screen, and an observer's Forces number no longer counts other sides' mercenaries ([ux/top-bar.md](ux/top-bar.md)). No test drives the system's file dialog, so a person tries it there.
 - **To G4.3:** the standings under the result.
-- **To G7.1 and G7.2:** the slow frames where a turn changes.
+- **To G7.1 and G7.2:** the slow frames where a turn changes. G7.1 made the infrastructure glyphs and the marks change only where a hex changed, and left the target unreached: the replay's restart and each view's first frame (about 100 ms at the closest view, from the units' and detail layers' first build) remain (see [architecture-v1.md](architecture-v1.md), A recording that plays).
 - **When one is available:** a real recording of a regional match or of one with six sides. Only built files were tried.
 
 **To film the same match in both games:**
@@ -815,12 +815,12 @@ Playtesters used tactical battles in the reference build (confirmed December 12,
 
 | Milestone | Scope |
 |---|---|
-| G7.1 Terrain, lighting and camera | Materials, water, lighting, camera feel, national and state borders, fog styling, and the terrain hints for each terrain class |
+| G7.1 Terrain, lighting and camera | Materials, water, lighting, camera feel, fog styling, and the terrain hints for each terrain class. **Built** on December 15, 2026: the camera glides, hints for every class and blocks on a match's urban cells, ground materials with a rebalanced palette, a shallow band, glint and waves on the sea, softer shadows with ambient occlusion at the close views, and a faint distance haze, with the slow frames of a turn change only partly fixed (see the notes below). National and state borders were built in the short visual pass (G7.4). The user's one review round for G7.1 follows |
 | G7.2 Units and feedback | Final coin tokens with raised unit symbols, stacks, selection, routes, combat and destruction markers, the battle view |
 | G7.3 Playtester comparison | The same players, the same match, both builds |
 | G7.4 Short visual pass | Built before the preview, and required for it: a first version of the light, water and unit tokens (a visible, shaded edge that makes each token a solid piece, and a short stem from the token down to its hex), and place and city names, coastlines, national and state borders, roads and railways on the map. **Built** on December 14, 2026, with its one review round by the user. What differs from the reference, and why, is in [ux/map-surface.md](ux/map-surface.md), and the frame times are in [architecture-v1.md](architecture-v1.md), Measured Frame Times. G7.1 and G7.2 finish the rest after the preview |
 
-G7.4 left the map's color palette as it was. The user may have the whole palette rebalanced later, but not now, and no milestone holds it yet. Earlier changes to the palette touched only some colors, such as the darker seas.
+G7.4 left the map's color palette as it was. The user may have the whole palette rebalanced later, but not now, and no milestone holds it yet. Earlier changes to the palette touched only some colors, such as the darker seas. G7.1 then rebalanced it by the user's decision, with ground materials (see [ux/map-surface.md](ux/map-surface.md), Known Deviations).
 
 The terrain hints and the coin tokens are new art inside the same limit. The hints are small low-polygon models, self-made or under a license that allows redistribution ([licensing-and-data-v1.md](licensing-and-data-v1.md)). If time is short, ship fewer kinds of hint rather than rougher tokens: the tokens carry information, and the hints don't.
 

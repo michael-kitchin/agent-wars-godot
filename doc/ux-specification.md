@@ -165,7 +165,7 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 
 **Relief.** The ground is raised from real elevation and exaggerated, so mountains and valleys read at a glance. The amount differs by scale: strong on the global map, less on regional maps, and slight in battles. Hex borders and territory borders lie on the raised ground.
 
-**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are thin lines with no jagged steps at any zoom: dark on explored hexes, and light gray on unexplored ones. A seat's map color shows on the screen as it is on its borders, home dashes and coins, whatever the lighting.
+**Colors and edges.** Terrain colors are bold enough to tell apart at the widest zoom, and water is a deep blue. Hex edges are thin lines with no jagged steps at any zoom: dark on explored hexes, and light gray on unexplored ones. Each terrain class has a ground material, a pattern around its palette color, and the classes stay easy to tell apart. A seat's map color shows on the screen as it is on its borders, home dashes and coins, whatever the lighting.
 
 **Explored and unexplored.** An explored hex has its full terrain color, whether or not this seat sees it now. An unexplored hex has a neutral pale land and a dark blue sea, and nothing that tells its terrain. There is no gray fog. Fog decides which units show, and last-seen coins fade by age. The exact rule is in [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration.
 
@@ -181,7 +181,9 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 | Default | About what boards 3 and 4 show |
 | High | Twice the Default |
 
-**Terrain hints.** Small 3D details suggest each hex's terrain. They sit on the relief, so a forested mountain is a mountain with trees on it. They're suggestive, never obscuring: sparse, low, muted, and drawn under everything the player acts on.
+**Haze.** A faint haze, `#B9C8D6` at 5 to 16 percent, grows toward the far edge of the view on the ground, the sea, the lines and the hints, and never on coins, names, marks or seat colors (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration). It is not the fog of war, which keeps the reference's look.
+
+**Terrain hints.** Small 3D details suggest each hex's terrain. They sit on the relief, so a forested mountain is a mountain with trees on it. They're suggestive, never obscuring: sparse, low, muted, and drawn under everything the player acts on. Trees, dunes, rocks, grass tufts, ice floes and reeds are built, and blocks on a match's urban cells (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration).
 
 | Terrain | Hint |
 |---|---|
@@ -204,7 +206,7 @@ Nothing on the map relies on relief or hints alone. The terrain legend and the h
 
 ### Camera
 
-The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as in the reference, Q and E rotate the camera, and Home returns to the view that the match opened with. The minimap stays top-down and outlines the camera's footprint. Tactical battles use the same tilted camera.
+The strategic map uses a tilted 3D camera. The mouse wheel zooms, drag pans as in the reference, Q and E rotate the camera, and Home returns to the view that the match opened with. The wheel, Home, the box zoom and an observer's fit glide, and a drag does not (the user's decision of December 15, 2026). The minimap stays top-down and outlines the camera's footprint. Tactical battles use the same tilted camera.
 
 The global map scrolls east and west without end. Its zoom stops before the ends of the world come into view, so the whole world is never on screen at once. It does end visibly at the north and south. A regional map can be seen whole.
 

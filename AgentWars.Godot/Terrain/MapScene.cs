@@ -1,4 +1,5 @@
 using AgentWars.Core.Geometry;
+using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 using Godot;
@@ -51,7 +52,7 @@ internal sealed partial class MapScene : Node3D
     private readonly List<IGroundLayer> _layers = [];
 
     /// <summary>The trees, which an unexplored hex does not have.</summary>
-    private readonly TreeLayer _trees = new();
+    private readonly HintLayer _hints = new();
 
     /// <summary>The content that the scene was built from.</summary>
     /// <remarks>
@@ -110,8 +111,8 @@ internal sealed partial class MapScene : Node3D
         _picker = new SurfacePicker(content.Ground.Surface);
         var looks = content.Looks(null);
         _looks = new CellLookLayer(_terrain.Material!, CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
-        _trees.Build(_terrain, new ForestGround(content.ForestCells, content.KeepFree), UnexploredIn(looks));
-        _layers.Add(_trees);
+        _hints.Build(_terrain, content.Hints, UnexploredIn(looks));
+        _layers.Add(_hints);
         if (content.Proof is ProofContent proof)
         {
             var layer = new ProofLayer(_terrain, proof) { Name = "Proof" };
@@ -140,8 +141,37 @@ internal sealed partial class MapScene : Node3D
     /// <param name="looks">One look for each surface cell, in surface order.</param>
     public void ApplyLooks(IReadOnlyList<CellLook> looks)
     {
-        _trees.Hide(UnexploredIn(looks));
+        _hints.Hide(UnexploredIn(looks));
         _looks.Update(CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
+    }
+
+    /// <summary>Shows the hint kinds that belong to a camera distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: Grass, reeds and rocks show only at the nearer views.</para>
+    /// <para>When to use: Each frame, with the camera's distance.</para>
+    /// <para>Expected outcome: Only a kind whose answer changed is touched.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cameraDistance">The camera's distance from its target.</param>
+    public void ShowHintsFor(double cameraDistance) => _hints.ShowFor(cameraDistance);
+
+    /// <summary>The last board's urban blocks, which finds the hexes that changed.</summary>
+    private readonly UrbanBlockChanges _blocks = new();
+
+    /// <summary>Shows the urban blocks of a board.</summary>
+    /// <remarks>
+    /// <para>Purpose: Stands a block on each standing urban cell of the explored hexes, and rebuilds only the chunks of hexes that changed.</para>
+    /// <para>When to use: When a match's board arrives. It does nothing for a map without urban spots.</para>
+    /// <para>Expected outcome: The hint layer shows the board's blocks.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="board">The board.</param>
+    public void ShowBlocks(MapBoard board)
+    {
+        if (_content?.Urban is UrbanSpots spots)
+        {
+            _hints.ShowBlocks(_blocks.Next(board, spots));
+        }
     }
 
     /// <summary>Lists the hexes that the seat has not explored.</summary>

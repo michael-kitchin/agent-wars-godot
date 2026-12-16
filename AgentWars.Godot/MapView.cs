@@ -17,14 +17,14 @@ namespace AgentWars.Godot;
 /// </remarks>
 public sealed partial class MapView : Node3D, IMeasuredScreen
 {
-    /// <summary>The light.</summary>
+    /// <summary>The look bands of the lights.</summary>
     /// <remarks>
-    /// <para>Purpose: The sun, with one orthogonal shadow split whose distance follows the camera.</para>
+    /// <para>Purpose: Moves the sun's shadow reach with the camera and switches the ambient occlusion by its band.</para>
     /// <para>When to use: By <see cref="_Process"/>.</para>
     /// <para>Expected outcome: Set in <see cref="_Ready"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private DirectionalLight3D _sun = null!;
+    private LookBands _bands = null!;
 
     /// <summary>The camera rig.</summary>
     /// <remarks>
@@ -195,7 +195,7 @@ public sealed partial class MapView : Node3D, IMeasuredScreen
         }
 
         GetViewport().ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Fxaa;
-        _sun = MapLighting.AddTo(this);
+        _bands = new LookBands(MapLighting.AddTo(this));
         _rig = new CameraRig { Name = "CameraRig" };
         AddChild(_rig);
         var layer = new CanvasLayer();
@@ -238,7 +238,8 @@ public sealed partial class MapView : Node3D, IMeasuredScreen
         }
 
         _scene.Terrain.PlaceColumns(_scene.Ground.Surface.Frame.Wraps ? CameraFootprint.MiddleX(_rig.Pose, _rig.Aspect) : 0.0);
-        _sun.DirectionalShadowMaxDistance = (float)(_rig.Pose.Distance * 1.5);
+        _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
+        _scene.ShowHintsFor(_rig.Pose.Distance);
     }
 
     /// <summary>Stops the work when the node leaves the tree.</summary>

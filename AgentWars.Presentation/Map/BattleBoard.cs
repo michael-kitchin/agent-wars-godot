@@ -1,3 +1,4 @@
+using AgentWars.Core.Terrain;
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -90,5 +91,6 @@ public sealed class BattleBoard
             default,
             false,
             _core.Contains(cell),
-            selected == cell))];
+            selected == cell,
+            Terrain: _map.TacticalCells.TryGetValue(cell, out TacticalCell material) ? material.Terrain : null))];
 }
