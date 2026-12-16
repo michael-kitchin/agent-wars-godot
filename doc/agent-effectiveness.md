@@ -235,6 +235,8 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | Marches of a battle beat carried out: stops, projections, cargo sync and head-on contact | 3 | 0 | 0 | 0 | |
 | Parties, previous hexes and the placement of a battle | 3 | 0 | 0 | 0 | |
 | Starting a battle: the session start, the cargo baseline, the callback stash and the restore checks | 3 | 0 | 0 | 0 | |
+| Ranged targets, line of sight, cover and the sweep of a battle | Not recorded | Not recorded | Not recorded | Not recorded | |
+| Air strikes, drops, rubble and fortification soak of a battle, and the strikeable infrastructure test | 3 | 0 | 0 | 0 | |
 
 ## G4.1 Playable Map
 

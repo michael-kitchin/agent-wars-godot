@@ -22,4 +22,20 @@ public static class EmbarkedCargo
     /// <param name="units">The sub-units of a battle.</param>
     public static ImmutableArray<SubUnit> Sync(ImmutableArray<SubUnit> units) =>
         [.. units.Select(unit => unit.EmbarkedOn is { } carrierId && units.FirstOrDefault(candidate => candidate.Id == carrierId) is { Type: UnitType.Naval or UnitType.Air } carrier ? unit with { Cell = carrier.Cell } : unit)];
+
+    /// <summary>Lists the land sub-units that ride on any of the given carriers.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>embarkedLandIdsForCarriers</c>. A carrier that is lost takes its cargo with it.</para>
+    /// <para>When to use: When a naval or air sub-unit is removed.</para>
+    /// <para>Expected outcome: The ids in unit order. Empty when there are no carriers.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
+    /// </remarks>
+    /// <param name="units">The sub-units of the battle.</param>
+    /// <param name="carriers">The carriers' ids.</param>
+    public static ImmutableArray<SubUnitId> AboardAny(IEnumerable<SubUnit> units, IReadOnlyCollection<SubUnitId> carriers)
+    {
+        ArgumentNullException.ThrowIfNull(units);
+        ArgumentNullException.ThrowIfNull(carriers);
+        return carriers.Count == 0 ? [] : [.. units.Where(unit => unit.EmbarkedOn is { } carrier && carriers.Contains(carrier)).Select(unit => unit.Id)];
+    }
 }
