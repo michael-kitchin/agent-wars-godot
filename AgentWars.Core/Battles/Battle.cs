@@ -157,6 +157,15 @@ public sealed record Battle(BattleId Id, HexCell Hex, int StrategicTurn, BattleP
     /// </remarks>
     public ImmutableSortedDictionary<UnitId, int> InitialPlaced { get; init; } = ImmutableSortedDictionary<UnitId, int>.Empty;
 
+    /// <summary>The strategic units this battle has removed, in the order they were recorded.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's list of destroyed battle parents: beats append to it, and ending the battle hands it back once.</para>
+    /// <para>When to use: By <see cref="BattleDestroyed.Record"/> and by the end of the battle.</para>
+    /// <para>Expected outcome: Empty at the start. Like the reference's list it is held in memory only, so a battle loaded from a match file reports only the parents destroyed after the load.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<DestroyedBattleParent> DestroyedParents { get; init; } = [];
+
     /// <summary>Tells whether a side is a party of the battle.</summary>
     /// <remarks>
     /// <para>Purpose: Every party sees the whole battle and may act in it, and a watcher may not.</para>

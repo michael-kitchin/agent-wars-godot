@@ -50,7 +50,7 @@ public static class OrdersSideSections
         ArgumentNullException.ThrowIfNull(view);
         string? broadcasts = BroadcastsSection.Build(view.State, view.Seat, 1);
         Result messages = DiplomacyGates.Mode(view.State, talkEnabled) == SideMessageMode.Off
-            ? new Result(SideRecordsSection.Build(view, []), [])
+            ? new Result(SideRecordsSection.Build(view, view.BattleRows), [])
             : BuildMessages(view, talkEnabled);
         List<string> parts = [.. new[] { broadcasts, messages.Text }.OfType<string>()];
         return new Result(parts.Count == 0 ? null : string.Join("\n\n", parts), messages.ShownMessageIds);
@@ -77,7 +77,7 @@ public static class OrdersSideSections
         List<TalkSide> recordSides = [.. sides.Where(side => !side.IsOwn && side.Record is not null)];
         ImmutableArray<AgreementView> agreements = agreementsEnabled ? Agreements(view) : [];
         string? contact = agreementsEnabled ? PactContactLines.Read(view.Map, state, view.Seat, other => SideName(state, sides, other)) : null;
-        string? hold = SideRecordsSection.HoldText(view, SideRecordsSection.Records(view, []));
+        string? hold = SideRecordsSection.HoldText(view, SideRecordsSection.Records(view, view.BattleRows));
         if (threads.Count == 0 && stances.Count == 0 && recordSides.Count == 0 && agreements.IsEmpty && contact is null && hold is null)
         {
             return new Result(null, []);
@@ -132,7 +132,7 @@ public static class OrdersSideSections
     public static ImmutableArray<AgreementView> Agreements(CommanderView view)
     {
         MatchSeat own = view.State.Seats.First(seat => seat.Id == view.Seat);
-        ImmutableArray<CombatRecordTurn> turns = TurnNoteHistory.CombatRecordTurns(own.Memory.TurnNotes, view.State.TurnNumber, []);
+        ImmutableArray<CombatRecordTurn> turns = TurnNoteHistory.CombatRecordTurns(own.Memory.TurnNotes, view.State.TurnNumber, view.BattleRows);
         return AgreementLedger.Build(view.State, view.Seat, turns, cells => [.. cells.Select(view.Codes.Code)]);
     }
 

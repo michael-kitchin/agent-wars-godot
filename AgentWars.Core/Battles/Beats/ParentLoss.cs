@@ -36,17 +36,32 @@ public static class ParentLoss
         List<MatchUnit> destroyed = [];
         foreach (UnitId parentId in eliminated)
         {
-            if (current.Units.FirstOrDefault(unit => unit.Id == parentId) is not { } parent)
-            {
-                continue;
-            }
-
-            destroyed.Add(parent);
-            MatchState without = current with { Units = [.. current.Units.Where(unit => unit.Id != parentId)] };
-            (current, ImmutableArray<(MatchUnit Passenger, UnitId Carrier)> cargo) = parent.Type is UnitType.Naval or UnitType.Air ? Cargo.RemovePassengers(without, [parentId]) : (without, []);
-            destroyed.AddRange(cargo.Select(row => row.Passenger));
+            (current, ImmutableArray<MatchUnit> removed) = Delete(current, parentId);
+            destroyed.AddRange(removed);
         }
 
         return (current, [.. destroyed]);
+    }
+
+    /// <summary>Deletes one strategic parent and the cargo it carried.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>deleteStrategicParentUnitAndApplyTransportOutcome</c>: the parent goes, and when it is a naval or air carrier the land units aboard it go with it.</para>
+    /// <para>When to use: When a battle phase or a bailout removes a whole parent.</para>
+    /// <para>Expected outcome: The state without them and the removed units, the parent first. Nothing changes when the parent is already gone.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null state.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="parentId">The parent to delete.</param>
+    public static (MatchState State, ImmutableArray<MatchUnit> Removed) Delete(MatchState state, UnitId parentId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (state.Units.FirstOrDefault(unit => unit.Id == parentId) is not { } parent)
+        {
+            return (state, []);
+        }
+
+        MatchState without = state with { Units = [.. state.Units.Where(unit => unit.Id != parentId)] };
+        (MatchState current, ImmutableArray<(MatchUnit Passenger, UnitId Carrier)> cargo) = parent.Type is UnitType.Naval or UnitType.Air ? Cargo.RemovePassengers(without, [parentId]) : (without, []);
+        return (current, [parent, .. cargo.Select(row => row.Passenger)]);
     }
 }

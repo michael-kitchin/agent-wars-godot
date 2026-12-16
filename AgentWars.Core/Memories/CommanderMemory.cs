@@ -44,6 +44,15 @@ public sealed record CommanderMemory
     /// </remarks>
     public ImmutableArray<TurnNote> TurnNotes { get; init; } = [];
 
+    /// <summary>The loss notes of the tactical battles of this match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's strategic loss rows with a battle id, one for each battle and turn, kept apart from the turn's own row.</para>
+    /// <para>When to use: When a battle destroys a parent, and when the notes of a seat are shown.</para>
+    /// <para>Expected outcome: Empty until a battle destroys a parent. It is held in memory only, so it is gone after a match file is loaded.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<BattleLossEntry> BattleLosses { get; init; } = [];
+
     /// <summary>The units lost since the last consultation.</summary>
     /// <remarks>
     /// <para>Purpose: Event rules and the briefing read them.</para>

@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Losses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -41,6 +42,15 @@ public sealed record CommanderView(GameMap Map, SeatPerspective Perspective, Map
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public MatchState State => Perspective.State;
+
+    /// <summary>The loss notes of the tactical battles of this seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference reads the strategic loss rows that carry a battle id next to the turn rows when it builds the notes and records of a seat.</para>
+    /// <para>When to use: Where the briefings build the recent turns and the side records.</para>
+    /// <para>Expected outcome: One row for each battle of the seat, with no battle id. Empty until a battle destroys a parent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlyList<BattleLossRow> BattleRows => [.. State.Seats.First(seat => seat.Id == Seat).Memory.BattleLosses.Select(entry => entry.Row)];
 
     /// <summary>The units the seat can see, its own included.</summary>
     /// <remarks>

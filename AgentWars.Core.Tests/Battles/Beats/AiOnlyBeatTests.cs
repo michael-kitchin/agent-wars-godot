@@ -37,7 +37,7 @@ public sealed class AiOnlyBeatTests
     /// <para>Expected outcome: A world whose two owners are the AI seats 1 and 2.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static BattleWorld TwoAiWorld()
+    internal static BattleWorld TwoAiWorld()
     {
         (AgentWars.Core.Maps.GameMap map, MatchState state) = AgentWars.Core.Tests.Support.MercenaryFixture.Start(false, AgentWars.Core.Seats.SeatKind.Ai, AgentWars.Core.Seats.SeatKind.Ai);
         return new BattleWorld(map, state, Owner.Of(state.Seats[0].Id), Owner.Of(state.Seats[1].Id), state.Seats[0].Home.Hexes[0]);

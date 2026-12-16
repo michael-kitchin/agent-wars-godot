@@ -157,4 +157,20 @@ public static class BattleSession
         bool consistent = state.Phase == MatchPhase.Planning && state.TurnNumber == battle.StrategicTurn && battle.SubUnits.All(unit => present.Contains(unit.Id.Parent));
         return consistent ? state : state with { Battle = null, TransportBaseline = null, CallbackStash = null };
     }
+
+    /// <summary>Closes the battle of a match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>endTacticalBattleSession</c> and its two bailout forms: the transport links come back, the weakened parents may be removed, and the battle is cleared.</para>
+    /// <para>When to use: When a battle ends, whichever way.</para>
+    /// <para>Expected outcome: The state with no battle and the parents the battle destroyed, those of its beats and of the exit.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
+    /// </remarks>
+    /// <param name="map">The map.</param>
+    /// <param name="state">The match.</param>
+    /// <param name="mode">How the battle is closed.</param>
+    public static BattleEnd End(GameMap map, MatchState state, BattleEndMode mode)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        return BattleEnd.Close(state, mode);
+    }
 }
