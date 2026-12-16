@@ -48,6 +48,7 @@ internal static class MatchTables
         new SideStancesTable(),
         new SideAgreementsTable(),
         new RelationsHistoryTable(),
+        new StatisticsHistoryTable(),
     ];
 
     /// <summary>Creates every table, the map's hexes and the fixed keys, in one transaction.</summary>
