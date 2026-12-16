@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Terrain;
+using AgentWars.Core.Units;
 
 namespace AgentWars.Presentation.Map;
 
@@ -15,7 +16,28 @@ namespace AgentWars.Presentation.Map;
 /// <param name="Cell">The hex that holds the coin.</param>
 /// <param name="Count">The number of coins, 1 for a single coin and 3 for a stack.</param>
 /// <param name="Side">The side index whose color the coin takes.</param>
-public readonly record struct SampleCoin(HexCell Cell, int Count, int Side);
+/// <param name="Type">The type of unit whose symbol the coin shows.</param>
+public readonly record struct SampleCoin(HexCell Cell, int Count, int Side, UnitType Type)
+{
+    /// <summary>The types that sample coins show, in turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the proof show every kind of symbol that the match's coins have.</para>
+    /// <para>When to use: By the boards that make sample coins.</para>
+    /// <para>Expected outcome: Infantry, armor, air and missile.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImmutableArray<UnitType> Types { get; } = [UnitType.Infantry, UnitType.Armor, UnitType.Air, UnitType.Missile];
+
+    /// <summary>Gives the type of the sample coin at a place in a list.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same rule for the map proof and for battles.</para>
+    /// <para>When to use: When a board makes its coins.</para>
+    /// <para>Expected outcome: The types in turn, wrapping around.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="index">The coin's place in its board's list.</param>
+    public static UnitType TypeAt(int index) => Types[index % Types.Length];
+}
 
 /// <summary>Made-up board content for trying the map.</summary>
 /// <remarks>
@@ -194,7 +216,7 @@ public sealed class SampleBoard
         {
             if (cell is HexCell chosen && map.Hexes.ContainsKey(chosen) && used.Add(chosen))
             {
-                coins.Add(new SampleCoin(chosen, count, side));
+                coins.Add(new SampleCoin(chosen, count, side, SampleCoin.TypeAt(coins.Count)));
             }
         }
 

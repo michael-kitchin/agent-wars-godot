@@ -29,10 +29,8 @@ internal sealed class PlaybackLayer : IGroundLayer
     /// <summary>The lines made so far, by what they show.</summary>
     private readonly Dictionary<PlaybackLine, LineNodes> _lines = [];
 
-    /// <summary>The hex outlines made so far.</summary>
-    private readonly Dictionary<PlaybackMark, List<Node3D>> _marks = [];
-
-    /// <summary>The materials of the outlines, by kind.</summary>
+    /// <summary>The combat and loss marks.</summary>
+    private readonly CombatMarks _marks;
 
     /// <summary>The lines shown in the last frame.</summary>
     private readonly List<LineNodes> _shownLines = [];
@@ -46,12 +44,6 @@ internal sealed class PlaybackLayer : IGroundLayer
     /// <summary>The lines that are still to be built.</summary>
     private readonly Queue<PlaybackLine> _nextLines = [];
 
-    /// <summary>The marks that are still to be built.</summary>
-    private readonly Queue<PlaybackMark> _nextMarks = [];
-
-    /// <summary>The outlines shown in the last frame.</summary>
-    private readonly List<PlaybackMark> _shownMarks = [];
-
     /// <summary>Joins the layer to a terrain.</summary>
     /// <remarks>
     /// <para>Purpose: Lines and outlines become children of the terrain's columns.</para>
@@ -60,7 +52,11 @@ internal sealed class PlaybackLayer : IGroundLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="terrain">The built terrain.</param>
-    public PlaybackLayer(TerrainView terrain) => _terrain = terrain;
+    public PlaybackLayer(TerrainView terrain)
+    {
+        _terrain = terrain;
+        _marks = new CombatMarks(terrain);
+    }
 
     /// <summary>Takes what a playback will show, so that it can be built before its stage starts.</summary>
     /// <remarks>
@@ -74,16 +70,12 @@ internal sealed class PlaybackLayer : IGroundLayer
     public void Prepare(ImmutableArray<PlaybackLine> lines, ImmutableArray<PlaybackMark> marks)
     {
         _nextLines.Clear();
-        _nextMarks.Clear();
         foreach (PlaybackLine line in lines)
         {
             _nextLines.Enqueue(line);
         }
 
-        foreach (PlaybackMark mark in marks)
-        {
-            _nextMarks.Enqueue(mark);
-        }
+        _marks.Prepare(marks);
     }
 
     /// <summary>Builds the next few lines and marks, hidden.</summary>
@@ -105,13 +97,9 @@ internal sealed class PlaybackLayer : IGroundLayer
             }
         }
 
-        while (built < BuiltAhead && _nextMarks.TryDequeue(out PlaybackMark? mark))
+        if (built < BuiltAhead)
         {
-            if (!_marks.ContainsKey(mark))
-            {
-                _marks[mark] = BuildOutline(mark);
-                built++;
-            }
+            _marks.BuildNext();
         }
     }
 
@@ -150,27 +138,7 @@ internal sealed class PlaybackLayer : IGroundLayer
         }
 
         BuildAhead();
-        if (moment.Marks.AsSpan().SequenceEqual(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_shownMarks)))
-        {
-            return;
-        }
-
-        foreach (PlaybackMark mark in _shownMarks)
-        {
-            SetMarkVisible(mark, false);
-        }
-
-        _shownMarks.Clear();
-        foreach (PlaybackMark mark in moment.Marks)
-        {
-            if (!_marks.ContainsKey(mark))
-            {
-                _marks[mark] = BuildOutline(mark);
-            }
-
-            SetMarkVisible(mark, true);
-            _shownMarks.Add(mark);
-        }
+        _marks.Show(moment.Marks);
     }
 
     /// <summary>Removes every line and outline.</summary>
@@ -187,20 +155,10 @@ internal sealed class PlaybackLayer : IGroundLayer
             nodes.Free();
         }
 
-        foreach (List<Node3D> outline in _marks.Values)
-        {
-            foreach (Node3D node in outline)
-            {
-                node.QueueFree();
-            }
-        }
-
-        _lines.Clear();
         _marks.Clear();
+        _lines.Clear();
         _nextLines.Clear();
-        _nextMarks.Clear();
         _shownLines.Clear();
-        _shownMarks.Clear();
     }
 
     /// <summary>Drops what was built for the old ground.</summary>
@@ -212,56 +170,6 @@ internal sealed class PlaybackLayer : IGroundLayer
     /// </remarks>
     /// <param name="ground">The new ground.</param>
     public void Refresh(DrawnGround ground) => Clear();
-
-    /// <summary>Shows or hides the outline of a mark.</summary>
-    /// <remarks>
-    /// <para>Purpose: Outlines are made once and then only shown or hidden.</para>
-    /// <para>When to use: By <see cref="Show"/>.</para>
-    /// <para>Expected outcome: The outline's nodes change visibility.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="mark">The mark.</param>
-    /// <param name="visible">Whether it shows.</param>
-    private void SetMarkVisible(PlaybackMark mark, bool visible)
-    {
-        if (_marks.TryGetValue(mark, out List<Node3D>? nodes))
-        {
-            foreach (Node3D node in nodes)
-            {
-                node.Visible = visible;
-            }
-        }
-    }
-
-    /// <summary>Builds the outline of a marked hex.</summary>
-    /// <remarks>
-    /// <para>Purpose: A picture above the hex: the reference's lightning bolt for a fight, and its X for a loss.</para>
-    /// <para>When to use: The first time a mark shows.</para>
-    /// <para>Expected outcome: Hidden nodes in the terrain's columns.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="mark">The mark.</param>
-    private List<Node3D> BuildOutline(PlaybackMark mark)
-    {
-        SurfaceFrame frame = _terrain.Ground!.Surface.Frame;
-        WorldPoint at = frame.WorldAt(HexGrid.Center(mark.Cell));
-        bool loss = mark.Kind == PlaybackMarkKind.Loss;
-        float size = loss ? 4.2f : 3.6f;
-        var sprite = new Sprite3D
-        {
-            Texture = GD.Load<Texture2D>(loss ? "res://Assets/Marks/x_destroyed.svg" : "res://Assets/Marks/lightning_bolt.svg"),
-            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-            Shaded = false,
-            NoDepthTest = true,
-            Transparent = true,
-            RenderPriority = MapDrawOrder.Playback,
-            PixelSize = size / 256f,
-            Position = new Vector3((float)at.X, (float)TokenPlacement.UndersideHeight(_terrain.Ground!, at.X, at.Z) + 4f, (float)at.Z),
-            Visible = false,
-        };
-        _terrain.ColumnAt(TerrainColumns.IndexOf(frame, at.X)).AddChild(sprite);
-        return [sprite];
-    }
 
     /// <summary>Builds the ribbons of a line.</summary>
     /// <remarks>
@@ -284,6 +192,11 @@ internal sealed class PlaybackLayer : IGroundLayer
         };
         float speed = pattern.Dash > 0f ? OrderLineLook.FlowSpeed : 0f;
         ImmutableArray<RoutePart> parts = RouteLine.Build(_terrain.Ground!, new[] { line.From, line.To });
+        if (line.Kind is PlaybackLineKind.Outbound or PlaybackLineKind.Return or PlaybackLineKind.Launch)
+        {
+            parts = FlightArc.Raise(parts, _terrain.Ground!.Surface.Frame.WorldWidth);
+        }
+
         var nodes = new LineNodes();
         double offset = 0.0;
         for (int index = 0; index < parts.Length; index++)

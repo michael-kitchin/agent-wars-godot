@@ -63,6 +63,9 @@ internal sealed partial class MapInput : Node
     /// <summary>Follows the pointer over the ground for the hex tooltip, with or without a selection.</summary>
     private readonly MapHover _pointer;
 
+    /// <summary>The coin that the unit layer outlines, or null.</summary>
+    private HexCell? _outlinedCoin;
+
     /// <summary>The click that waits for its delay, or null.</summary>
     private PendingClick? _pending;
 
@@ -225,6 +228,12 @@ internal sealed partial class MapInput : Node
 
         _hover.Update(GetViewport(), Enabled && !Selection.IsEmpty && Aim == AimMode.None);
         _pointer.Update(GetViewport(), true);
+        HexCell? coin = Enabled ? _pointer.Coin : null;
+        if (coin != _outlinedCoin)
+        {
+            _outlinedCoin = coin;
+            _units.ShowHover(coin);
+        }
     }
 
     /// <summary>Stops listening to the camera rig.</summary>

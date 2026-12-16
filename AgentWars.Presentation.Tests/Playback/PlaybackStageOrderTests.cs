@@ -227,7 +227,7 @@ public sealed class PlaybackStageOrderTests
             Losses = [new PlaybackLoss(PlaybackStage.Missiles, victim.Id, Enemy, A)],
         };
         var script = PlaybackScript.Create(Board(victim), Board(), playback);
-        Assert.Equal(4500, script.TotalMs);
+        Assert.Equal(4500 + (WreckMotion.Seconds * 1000.0), script.TotalMs);
         Assert.Contains(script.At(4499).Piles.SelectMany(pile => pile.Units), unit => unit.Id == victim.Id);
         Assert.DoesNotContain(script.At(4500).Piles.SelectMany(pile => pile.Units), unit => unit.Id == victim.Id);
         Assert.DoesNotContain(new PlaybackMark(A, PlaybackMarkKind.Loss), script.At(2999).Marks);

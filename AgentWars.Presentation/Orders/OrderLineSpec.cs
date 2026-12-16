@@ -14,4 +14,6 @@ namespace AgentWars.Presentation.Orders;
 /// <param name="Hexes">The hexes the line passes, in order.</param>
 /// <param name="Arrow">Whether the line ends in an arrowhead.</param>
 /// <param name="Preview">Whether the line is a hover preview, drawn paler.</param>
-public sealed record OrderLineSpec(OrderLineStyle Style, ImmutableArray<HexCell> Hexes, bool Arrow, bool Preview = false);
+/// <param name="Flows">Whether the line's dashes, or a band on a solid line, move slowly toward the target. March lines and ferry drafts flow, and hover previews and attack lines do not.</param>
+/// <param name="Arcs">Whether the line rises into the arc of a flight. Ferries, air strikes, air drops and missile launches arc, and ground routes stay on the relief.</param>
+public sealed record OrderLineSpec(OrderLineStyle Style, ImmutableArray<HexCell> Hexes, bool Arrow, bool Preview = false, bool Flows = false, bool Arcs = false);

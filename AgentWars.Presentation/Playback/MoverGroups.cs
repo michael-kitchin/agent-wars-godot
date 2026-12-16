@@ -42,7 +42,7 @@ public static class MoverGroups
         foreach (List<PlaybackUnit> list in order)
         {
             PlaybackUnit first = list[0];
-            groups.Add(new MoverGroup(Board.MapBoard.PileOf(first.Unit.Cell, list.Select(mover => mover.Unit), viewer), first.Path, first.Along, first.Opacity));
+            groups.Add(new MoverGroup(Board.MapBoard.PileOf(first.Unit.Cell, list.Select(mover => mover.Unit), viewer), first.Path, first.Along, first.Opacity) { Flies = first.Flies });
         }
 
         return groups.MoveToImmutable();
@@ -62,7 +62,7 @@ public static class MoverGroups
 
         /// <inheritdoc/>
         public bool Equals(PlaybackUnit? x, PlaybackUnit? y) =>
-            ReferenceEquals(x, y) || (x is not null && y is not null && x.Along.Equals(y.Along) && x.Opacity.Equals(y.Opacity) && x.Path.AsSpan().SequenceEqual(y.Path.AsSpan()));
+            ReferenceEquals(x, y) || (x is not null && y is not null && x.Along.Equals(y.Along) && x.Opacity.Equals(y.Opacity) && x.Flies == y.Flies && x.Path.AsSpan().SequenceEqual(y.Path.AsSpan()));
 
         /// <inheritdoc/>
         public int GetHashCode(PlaybackUnit obj) => HashCode.Combine(obj.Path.Length, obj.Path[0], obj.Path[^1], obj.Along, obj.Opacity);

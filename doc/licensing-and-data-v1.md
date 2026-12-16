@@ -62,7 +62,7 @@ Using another field from a source already in the table adds no new terms. A new 
 
 `AgentWars.Host` references `System.Security.Cryptography.ProtectedData` 10.0.x (MIT) to keep a model key encrypted for the Windows user ([architecture-v1.md](architecture-v1.md), Model Calls as Built). It ships with the host and has a section in the notices.
 
-pocketken.H3 depends on NetTopologySuite (BSD-3-Clause), so NetTopologySuite ships with the core and has a section in the notices. The port does not use the polygon functions that need it (settled in G2.2). `AgentWars.Core/Geometry` also adapts the disk order and line algorithms of Uber's H3 C library, which is Apache-2.0 like the package, and the pocketken.H3 notice says so.
+pocketken.H3 depends on NetTopologySuite (BSD-3-Clause), so NetTopologySuite ships with the core and has a section in the notices. The core does not use the polygon functions that need it (settled in G2.2). The presentation project uses NetTopologySuite's union, polygonizer and triangulator to build the meshes of the unit symbols, and references the same version directly. `AgentWars.Core/Geometry` also adapts the disk order and line algorithms of Uber's H3 C library, which is Apache-2.0 like the package, and the pocketken.H3 notice says so.
 
 ---
 

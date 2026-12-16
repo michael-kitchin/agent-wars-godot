@@ -307,6 +307,25 @@ public sealed class MapLaunchOptionsTests
         Assert.Empty(MapLaunchOptions.Parse([]).EffectsOff);
     }
 
+    /// <summary>The unit effects have names in the option.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each effect of the coins and their feedback can be switched off for a measurement.</para>
+    /// <para>When to use: Run after a change to the options.</para>
+    /// <para>Expected outcome: Each name is read without a problem, in any case.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheUnitEffectsHaveNames()
+    {
+        MapLaunchOptions options = MapLaunchOptions.Parse(["effects-off=Rims"]);
+        Assert.Empty(options.Problems);
+        Assert.Equal([LookEffect.Rims], options.EffectsOff);
+        Assert.Equal([LookEffect.Symbols], MapLaunchOptions.Parse(["effects-off=symbols"]).EffectsOff);
+        Assert.Equal([LookEffect.MarkMotion, LookEffect.LostCoins], MapLaunchOptions.Parse(["effects-off=markmotion,lostcoins"]).EffectsOff);
+        Assert.Equal([LookEffect.RouteFlow], MapLaunchOptions.Parse(["effects-off=routeflow"]).EffectsOff);
+        Assert.Equal([LookEffect.Warmup], MapLaunchOptions.Parse(["effects-off=warmup"]).EffectsOff);
+    }
+
     /// <summary>An unknown effect is a problem and the known ones still count.</summary>
     /// <remarks>
     /// <para>Purpose: A typo never stops the program or drops the other names.</para>

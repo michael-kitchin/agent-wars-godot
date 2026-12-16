@@ -59,20 +59,44 @@ internal sealed class CoinStack
     /// <summary>The visible edge of each coin, which turns and moves with it.</summary>
     private readonly List<MeshInstance3D> _edges = [];
 
+    /// <summary>The thin outlines of the coins, shown while the pointer is over the player's own pile.</summary>
+    private readonly List<MeshInstance3D> _outlines = [];
+
+    /// <summary>Whether the hover outline shows.</summary>
+    private bool _hover;
+
+    /// <summary>The ring's pulse scale, so a frame that changes nothing writes nothing.</summary>
+    private float _ringPulse = 1f;
+
     /// <summary>The stem from the lowest coin's lower rim to the ground.</summary>
-    private MeshInstance3D Stem { get; }
+    private MeshInstance3D? Stem { get; }
 
     /// <summary>The flat disk at the stem's foot.</summary>
-    private MeshInstance3D Foot { get; }
+    private MeshInstance3D? Foot { get; }
 
     /// <summary>The symbol on the face of the top coin.</summary>
     private MeshInstance3D Symbol { get; }
 
-    /// <summary>The count _badge.</summary>
-    private readonly Label3D _badge = MapLabel(0.0226f);
+    /// <summary>The raised symbol on the face of the top coin, shown in place of <see cref="Symbol"/> at the nearer views.</summary>
+    private MeshInstance3D Relief { get; }
+
+    /// <summary>The name and direction of the symbol that <see cref="Relief"/> would show.</summary>
+    private (string Name, bool Mirrored)? _reliefKey;
+
+    /// <summary>Whether the band asks for raised symbols.</summary>
+    private bool _raised;
+
+    /// <summary>The count badge.</summary>
+    private readonly Label3D _badge = MapLabel();
 
     /// <summary>The sign of a hired unit.</summary>
-    private readonly Label3D _money = MapLabel(0.0243f);
+    private readonly Label3D _money = MapLabel();
+
+    /// <summary>How much larger than the badge the credits sign is drawn.</summary>
+    private const float MoneyShare = 0.0243f / 0.0226f;
+
+    /// <summary>Whether the coins use the rounded, lit rim. Decided once, when the stack is made.</summary>
+    private readonly bool _litRims = LookSwitches.IsOn(LookEffect.Rims);
 
     /// <summary>The Euler angles that turn the coins to the camera.</summary>
     private Vector3 _rotation;
@@ -94,33 +118,44 @@ internal sealed class CoinStack
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="kit">The shared meshes.</param>
-    public CoinStack(UnitCoinKit kit)
+    /// <param name="stem">Whether the stem and its foot are made. A lost coin and the map proof's coins have none.</param>
+    public CoinStack(UnitCoinKit kit, bool stem = true)
     {
         for (int index = 0; index < MaxCoins; index++)
         {
             var body = new MeshInstance3D { Mesh = kit.Body, Position = new Vector3(index * PileDx, (index * PileStep) + (Thickness / 2f), index * PileDz) };
-            var rim = new MeshInstance3D
-            {
-                Mesh = kit.Rim,
-                Scale = new Vector3(1f, 0.45f, 1f),
-                Position = new Vector3(index * PileDx, (index * PileStep) + Thickness, index * PileDz),
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            };
+            var rim = _litRims
+                ? new MeshInstance3D { Mesh = kit.BeveledRim, Position = body.Position, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }
+                : new MeshInstance3D
+                {
+                    Mesh = kit.Rim,
+                    Scale = new Vector3(1f, 0.45f, 1f),
+                    Position = new Vector3(index * PileDx, (index * PileStep) + Thickness, index * PileDz),
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                };
             var edge = new MeshInstance3D { Mesh = kit.Edge, Position = body.Position, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             Root.AddChild(body);
             Root.AddChild(rim);
             Root.AddChild(edge);
+            var outline = new MeshInstance3D { Mesh = kit.HoverRing, MaterialOverride = kit.HoverMaterial, Position = body.Position, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
+            Root.AddChild(outline);
             _coins.Add((body, rim));
             _edges.Add(edge);
+            _outlines.Add(outline);
         }
 
-        Stem = new MeshInstance3D { Mesh = kit.Stem, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-        Foot = new MeshInstance3D { Mesh = kit.Foot, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-        Root.AddChild(Stem);
-        Root.AddChild(Foot);
+        if (stem)
+        {
+            Stem = new MeshInstance3D { Mesh = kit.Stem, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            Foot = new MeshInstance3D { Mesh = kit.Foot, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            Root.AddChild(Stem);
+            Root.AddChild(Foot);
+        }
 
         Symbol = new MeshInstance3D { Mesh = kit.Symbol, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         Root.AddChild(Symbol);
+        Relief = new MeshInstance3D { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
+        Root.AddChild(Relief);
         Root.AddChild(_badge);
         _money.Text = "\u00a4";
         _money.Visible = false;
@@ -139,6 +174,78 @@ internal sealed class CoinStack
         Root.Visible = false;
     }
 
+    /// <summary>How far the stack is lifted above its resting place, in world units.</summary>
+    /// <remarks>
+    /// <para>Purpose: A selected stack lifts a little, and a flying coin rides above its place. It is a plain height that any caller may set. <see cref="UnitLayer"/> adds it to the root's height, and the ring and the stem follow.</para>
+    /// <para>When to use: Set by <see cref="StackLifts"/>, and placed by <see cref="UnitLayer"/>.</para>
+    /// <para>Expected outcome: 0 for a stack at rest.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public float Lift { get; set; }
+
+    /// <summary>Whether the lift is heading up, which <see cref="StackLifts"/> keeps.</summary>
+    public bool LiftSelected { get; set; }
+
+    /// <summary>Whether the stack's <see cref="Lift"/> is the height of a flight's arc.</summary>
+    /// <remarks>
+    /// <para>Purpose: A node that stops flying and is reused for a resting pile must drop to the ground at once.</para>
+    /// <para>When to use: Set by the unit layer when it places a flying mover, and cleared when the node is taken for another use.</para>
+    /// <para>Expected outcome: False for a stack on the ground.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Flying { get; set; }
+
+    /// <summary>Puts the selection ring back on the ground under a lifted stack.</summary>
+    /// <remarks>
+    /// <para>Purpose: The root rises by the lift, so the ring, which is the root's child, sinks by the same amount to stay on the ground.</para>
+    /// <para>When to use: After the root's height is set.</para>
+    /// <para>Expected outcome: The ring lies at the ground's height under the stack.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void PlaceRing() =>
+        Ring.Position = new Vector3(0f, ((-(float)TokenPlacement.Hover + 0.2f) - Lift) / CoinScale, 0f);
+
+    /// <summary>Scales the ring for the pulse.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ring grows and shrinks a little with its opacity.</para>
+    /// <para>When to use: Each frame while the ring shows.</para>
+    /// <para>Expected outcome: Nothing is written when the scale is unchanged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="scale">The pulse's scale from 1.00 to 1.08.</param>
+    public void SetRingPulse(float scale)
+    {
+        if (scale == _ringPulse)
+        {
+            return;
+        }
+
+        _ringPulse = scale;
+        Ring.Scale = new Vector3(0.8f * scale, 0.25f, 0.8f * scale);
+    }
+
+    /// <summary>Shows or hides the hover outline.</summary>
+    /// <remarks>
+    /// <para>Purpose: Outlines the coins of the player's own pile under the pointer.</para>
+    /// <para>When to use: When the coin under the pointer or the board changes.</para>
+    /// <para>Expected outcome: Each visible coin has an outline while hovered. Nothing is written when unchanged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hover">Whether the outline shows.</param>
+    public void SetHover(bool hover)
+    {
+        if (hover == _hover)
+        {
+            return;
+        }
+
+        _hover = hover;
+        for (int index = 0; index < _outlines.Count; index++)
+        {
+            _outlines[index].Visible = hover && index < _coinCount;
+        }
+    }
+
     /// <summary>The gold ring on the ground under the stack.</summary>
     /// <remarks>
     /// <para>Purpose: Marks a stack that holds a selected unit.</para>
@@ -147,6 +254,26 @@ internal sealed class CoinStack
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public MeshInstance3D Ring { get; }
+
+    /// <summary>Gives the angles that turn a coin to a camera.</summary>
+    /// <remarks>
+    /// <para>Purpose: Coins stand up toward the camera, which looks down at its tilt, and follow its turn around the vertical axis.</para>
+    /// <para>When to use: For a stack that is not in the unit layer's pool, such as a lost coin.</para>
+    /// <para>Expected outcome: Euler angles for <see cref="Face"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="yawDegrees">The camera's turn around the vertical axis.</param>
+    public static Vector3 FacingFor(double yawDegrees) => new(Mathf.DegToRad(90f - (float)CameraPose.TiltDegrees), Mathf.DegToRad((float)yawDegrees), 0f);
+
+    /// <summary>Scales the whole stack.</summary>
+    /// <remarks>
+    /// <para>Purpose: A lost coin shrinks as it sinks.</para>
+    /// <para>When to use: Each frame of a wreck.</para>
+    /// <para>Expected outcome: The stack is drawn at its usual size times the factor.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="factor">The share of the usual size.</param>
+    public void SetSize(float factor) => Root.Scale = new Vector3(CoinScale * factor, CoinScale * factor, CoinScale * factor);
 
     /// <summary>Turns the coins and their symbol to the camera.</summary>
     /// <remarks>
@@ -175,7 +302,13 @@ internal sealed class CoinStack
             edge.Rotation = rotation;
         }
 
+        foreach (MeshInstance3D outline in _outlines)
+        {
+            outline.Rotation = rotation;
+        }
+
         Symbol.Rotation = rotation;
+        Relief.Rotation = rotation;
         Layout();
     }
 
@@ -204,33 +337,55 @@ internal sealed class CoinStack
         for (int index = 0; index < _coins.Count; index++)
         {
             _coins[index].Body.Position = Screen(index * PileDx, (index * PileStep) + (Thickness / 2f), index * PileDz);
-            _coins[index].Rim.Position = Screen(index * PileDx, (index * PileStep) + Thickness, index * PileDz);
+            _coins[index].Rim.Position = _litRims ? _coins[index].Body.Position : Screen(index * PileDx, (index * PileStep) + Thickness, index * PileDz);
             _edges[index].Position = _coins[index].Body.Position;
+            _outlines[index].Position = _coins[index].Body.Position;
         }
 
         PlaceSymbol();
         _badge.Position = Screen((float)TokenPlacement.Radius * 0.9f, _top + 2.2f, 0f);
     }
 
+    /// <summary>Sets the world size of one font pixel of the badge and the credits sign.</summary>
+    /// <remarks>
+    /// <para>Purpose: The labels have a fixed screen size, which <see cref="BadgeSizer"/> keeps between 13 and 20 pixels. The stack's own scale divides out, because a fixed-size label still takes its parent's scale.</para>
+    /// <para>When to use: When the badge's step changes, and when a stack is made.</para>
+    /// <para>Expected outcome: Both labels have the size. Nothing is written when they already have it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pixelSize">The size from <see cref="BadgeSizer.PixelSize"/>.</param>
+    public void SetLabelPixelSize(float pixelSize)
+    {
+        float size = pixelSize / CoinScale;
+        if (size == _badge.PixelSize)
+        {
+            return;
+        }
+
+        _badge.PixelSize = size;
+        _money.PixelSize = size * MoneyShare;
+    }
+
     /// <summary>Makes a label that stands on the map.</summary>
     /// <remarks>
-    /// <para>Purpose: The badge and the credits sign are black with a white outline, in the reference's <c>bold 13px</c>, and nothing on the map hides them.</para>
+    /// <para>Purpose: The badge and the credits sign are black with a white outline, in the reference's <c>bold 13px</c> at a fixed screen size, and nothing on the map hides them.</para>
     /// <para>When to use: When a stack is made.</para>
     /// <para>Expected outcome: A label that faces the camera.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="pixelSize">The world size of one font pixel.</param>
-    private static Label3D MapLabel(float pixelSize) => new()
+    private static Label3D MapLabel() => new()
     {
         Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-        FontSize = 96,
-        PixelSize = pixelSize,
+        FixedSize = true,
+        TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear,
+        FontSize = BadgeSizer.FontSize,
+        PixelSize = 0.001f,
         NoDepthTest = true,
         RenderPriority = MapDrawOrder.CoinBadges,
         OutlineRenderPriority = MapDrawOrder.CoinBadgeHalos,
         Modulate = Colors.Black,
         OutlineModulate = Colors.White,
-        OutlineSize = 18,
+        OutlineSize = 6,
         Font = ChromeTheme.Bold,
     };
 
@@ -247,6 +402,49 @@ internal sealed class CoinStack
         Vector3 center = Screen(top * PileDx, (top * PileStep) + (Thickness / 2f), top * PileDz);
         Vector3 normal = Basis.FromEuler(_rotation) * Vector3.Up;
         Symbol.Position = center + (normal * ((Thickness / 2f) + 0.03f));
+        Relief.Position = center + (normal * (Thickness / 2f));
+    }
+
+    /// <summary>Shows the raised symbol or the flat picture.</summary>
+    /// <remarks>
+    /// <para>Purpose: The raised symbol shows only at the nearer views, where a coin is big on the screen.</para>
+    /// <para>When to use: When the band changes, and when the stack is made.</para>
+    /// <para>Expected outcome: One of the two symbols is visible. Nothing is written when the state is unchanged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kit">The shared meshes.</param>
+    /// <param name="raised">Whether symbols stand raised.</param>
+    public void SetRaised(UnitCoinKit kit, bool raised)
+    {
+        _raised = raised;
+        ApplyRaised(kit);
+    }
+
+    /// <summary>Puts the visible symbol in step with the band and the stack's look.</summary>
+    /// <remarks>
+    /// <para>Purpose: Chooses the mesh by the symbol's name and direction, and keeps the flat picture when the raised one is not wanted or not ready.</para>
+    /// <para>When to use: When the band or the look changes.</para>
+    /// <para>Expected outcome: The raised symbol shows when the band asks for it, the kit is ready and the stack has a look.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kit">The shared meshes.</param>
+    private void ApplyRaised(UnitCoinKit kit)
+    {
+        bool show = _raised && _reliefKey is not null && kit.ReliefReady;
+        if (show)
+        {
+            ArrayMesh mesh = kit.ReliefMeshOf(_reliefKey!.Value.Name, _reliefKey.Value.Mirrored);
+            if (Relief.Mesh != mesh)
+            {
+                Relief.Mesh = mesh;
+            }
+        }
+
+        if (Relief.Visible != show)
+        {
+            Relief.Visible = show;
+            Symbol.Visible = !show;
+        }
     }
 
     /// <summary>Puts the stem and its foot at a place.</summary>
@@ -259,6 +457,11 @@ internal sealed class CoinStack
     /// <param name="place">Where the stem stands.</param>
     public void PlaceStem(TokenStemPlace place)
     {
+        if (Stem is null || Foot is null)
+        {
+            return;
+        }
+
         float rootY = Root.Position.Y;
         float x = (float)(place.X - X) / CoinScale;
         float z = (float)(place.Z - Z) / CoinScale;
@@ -321,18 +524,30 @@ internal sealed class CoinStack
             (MeshInstance3D coinBody, MeshInstance3D coinRim) = _coins[index];
             coinBody.Visible = coinRim.Visible = _edges[index].Visible = index < coins;
             coinBody.MaterialOverride = kit.BodyOf(body, alpha);
-            coinRim.MaterialOverride = kit.RimOf(rim, alpha);
+            coinRim.MaterialOverride = _litRims ? kit.RimLitOf(rim, alpha) : kit.RimOf(rim, alpha);
             _edges[index].MaterialOverride = kit.EdgeOf(body, alpha);
         }
 
-        Stem.MaterialOverride = Foot.MaterialOverride = kit.StemOf(body, alpha);
+        if (Stem is not null && Foot is not null)
+        {
+            Stem.MaterialOverride = Foot.MaterialOverride = kit.StemOf(body, alpha);
+        }
 
         float top = ((coins - 1) * PileStep) + Thickness + 0.02f;
         _coinCount = coins;
         _top = top;
+        for (int index = 0; index < _outlines.Count; index++)
+        {
+            _outlines[index].Visible = _hover && index < coins;
+        }
+
         Symbol.MaterialOverride = kit.SymbolOf(symbol, glyph, alpha);
         bool mixed = string.Equals(symbol, "mixed", StringComparison.Ordinal);
         Symbol.Scale = new Vector3((mirror && !mixed ? -1f : 1f) * (mixed ? 0.5f : 1f), 1f, mixed ? 0.5f : 1f);
+        _reliefKey = (symbol, mirror && !mixed);
+        Relief.MaterialOverride = kit.ReliefOf(glyph, alpha);
+        Relief.Scale = mixed ? new Vector3(0.5f, 0.5f, 0.5f) : Vector3.One;
+        ApplyRaised(kit);
         _money.Visible = hired;
         _money.Position = new Vector3(0f, top + 1.0f, 0f);
         _badge.Visible = count > 1;

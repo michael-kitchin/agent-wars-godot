@@ -19,20 +19,65 @@ namespace AgentWars.Godot.Terrain;
 /// </remarks>
 internal sealed class UnitLayer : IGroundLayer
 {
-    /// <summary>The white of a seat's rim and glyph.</summary>
-    private static readonly RgbColor RimWhite = new(255, 255, 255);
-
-    /// <summary>The gray body of a pile of several owners.</summary>
-    private static readonly RgbColor MixedBody = RgbColor.FromHex("B0B0B0");
-
-    /// <summary>The dark glyph of a pile of several owners.</summary>
-    private static readonly RgbColor MixedGlyph = RgbColor.FromHex("222222");
-
     /// <summary>The terrain that coins stand on.</summary>
     private readonly TerrainView _terrain;
 
     /// <summary>The shared meshes and materials.</summary>
     private readonly UnitCoinKit _kit = new();
+
+    /// <summary>The size of the count badge's font, which follows the camera.</summary>
+    private readonly BadgeSizer _badge = new();
+
+    /// <summary>The shared meshes and materials, which the lost coins use too.</summary>
+    /// <remarks>
+    /// <para>Purpose: One kit for every coin of the map.</para>
+    /// <para>When to use: When another layer draws coins.</para>
+    /// <para>Expected outcome: The kit of this layer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public UnitCoinKit Kit => _kit;
+
+    /// <summary>Tells whether the coins' symbols stand raised at the camera's distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: A lost coin keeps the symbol that its pile showed, raised or flat.</para>
+    /// <para>When to use: When another layer draws coins of this kit.</para>
+    /// <para>Expected outcome: The state of the layer's band.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool SymbolsRaised => _band.Raised;
+
+    /// <summary>Makes the pool's stacks and their materials before the first view arrives.</summary>
+    /// <remarks>
+    /// <para>Purpose: Moves the cost of the first view's nodes and materials behind the loading screen. Nothing shows.</para>
+    /// <para>When to use: Once, while the loading screen covers the map.</para>
+    /// <para>Expected outcome: The pool holds the stacks, hidden under the first column, and the kit holds a body, rim, edge, stem and symbol material for every seat color and symbol name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seatColors">The map colors of the seats and of Neutral.</param>
+    /// <param name="stacks">How many stacks to make.</param>
+    public void WarmUp(IReadOnlyList<RgbColor> seatColors, int stacks) =>
+        UnitWarmUp.Run(_pool, _kit, _terrain.ColumnAt(0), (_badge.PixelSize, _band.Raised), seatColors, stacks);
+
+    /// <summary>Pulses the selection rings.</summary>
+    private readonly SelectionPulse _pulse;
+
+    /// <summary>Moves the stacks that lift or drop.</summary>
+    private readonly StackLifts _lifts = new();
+
+    /// <summary>The stacks whose selection ring shows.</summary>
+    private readonly List<CoinStack> _rings = [];
+
+    /// <summary>Places a stack at its lift, kept so a frame allocates no delegate.</summary>
+    private readonly Action<CoinStack> _placeLifted;
+
+    /// <summary>The board that the coins show, which says whose coins are the player's.</summary>
+    private MapBoard? _board;
+
+    /// <summary>Chooses which stacks show the hover outline.</summary>
+    private readonly HoverOutlines _hover = new();
+
+    /// <summary>Whether the symbols stand raised, which depends on the coins' size on the screen.</summary>
+    private readonly SymbolBand _band = new();
 
     /// <summary>Every node made so far.</summary>
     private readonly List<CoinStack> _pool = [];
@@ -72,7 +117,12 @@ internal sealed class UnitLayer : IGroundLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="terrain">The built terrain.</param>
-    public UnitLayer(TerrainView terrain) => _terrain = terrain;
+    public UnitLayer(TerrainView terrain)
+    {
+        _terrain = terrain;
+        _pulse = new SelectionPulse(_kit.SelectionMaterial);
+        _placeLifted = PlaceLifted;
+    }
 
     /// <summary>The turn of the coins' faces, in degrees around the vertical axis, that matches the camera.</summary>
     private double _yaw;
@@ -99,7 +149,84 @@ internal sealed class UnitLayer : IGroundLayer
         for (int index = 0; index < _used; index++)
         {
             _pool[index].Face(Facing());
-            _pool[index].PlaceStem(TokenStem.Of(_terrain.Ground!, _pool[index].X, _pool[index].Z, _yaw));
+            _pool[index].PlaceStem(TokenStem.Of(_terrain.Ground!, _pool[index].X, _pool[index].Z, _yaw, _pool[index].Lift));
+        }
+    }
+
+    /// <summary>Pulses the rings and moves the stacks that lift or drop.</summary>
+    /// <remarks>
+    /// <para>Purpose: A selected stack lifts 0.6 world units over 0.15 seconds and its gold ring pulses slowly. Nothing is written while no ring shows and no stack moves.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: The rings pulse and the lifts reach their heights.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="delta">The seconds since the last frame.</param>
+    public void Tick(double delta)
+    {
+        _pulse.Tick(delta, _rings);
+        if (_lifts.IsMoving)
+        {
+            _lifts.Advance(delta, _placeLifted);
+        }
+    }
+
+    /// <summary>Puts one stack at its resting height plus its lift, with its stem and ring.</summary>
+    /// <remarks>
+    /// <para>Purpose: The stem reaches the lifted coin, and the ring stays on the ground.</para>
+    /// <para>When to use: When a stack's lift changes.</para>
+    /// <para>Expected outcome: The stack is placed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="stack">The stack.</param>
+    private void PlaceLifted(CoinStack stack)
+    {
+        DrawnGround ground = _terrain.Ground!;
+        stack.Root.Position = new Vector3((float)stack.X, (float)TokenPlacement.UndersideHeight(ground, stack.X, stack.Z) + stack.Lift, (float)stack.Z);
+        stack.PlaceStem(TokenStem.Of(ground, stack.X, stack.Z, _yaw, stack.Lift));
+        stack.PlaceRing();
+    }
+
+    /// <summary>Outlines the player's own coin under the pointer.</summary>
+    /// <remarks>
+    /// <para>Purpose: A thin light outline tells the player which coins are theirs to select.</para>
+    /// <para>When to use: When the coin under the pointer changes. A new board applies it again by itself.</para>
+    /// <para>Expected outcome: Only a stack of the player's own pile in that hex shows the outline.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex whose coin is under the pointer, or null.</param>
+    public void ShowHover(HexCell? cell)
+    {
+        _hover.Hover(cell);
+        _hover.Apply(_pool, _used, _board);
+    }
+
+    /// <summary>Keeps the count badges between 13 and 20 screen pixels, and the symbols raised where the coins are big.</summary>
+    /// <remarks>
+    /// <para>Purpose: The coin grows with the zoom and its badge does not, as in the reference. The symbols stand raised from the coins at the nearer views and lie flat at the far ones.</para>
+    /// <para>When to use: Each frame. The pool is walked only when the badge's step changes.</para>
+    /// <para>Expected outcome: Every stack's labels have the current size.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="distance">The camera's distance from its target.</param>
+    /// <param name="viewportHeight">The viewport's height in pixels.</param>
+    public void SetScreenScale(double distance, double viewportHeight)
+    {
+        if (_band.Update(_kit, CoinBadgeSize.CoinPixels(distance, viewportHeight)))
+        {
+            foreach (CoinStack stack in _pool)
+            {
+                stack.SetRaised(_kit, _band.Raised);
+            }
+        }
+
+        if (!_badge.Update(distance, viewportHeight))
+        {
+            return;
+        }
+
+        foreach (CoinStack stack in _pool)
+        {
+            stack.SetLabelPixelSize(_badge.PixelSize);
         }
     }
 
@@ -123,6 +250,7 @@ internal sealed class UnitLayer : IGroundLayer
     public void Show(MapBoard board)
     {
         _restingPiles = default;
+        _board = board;
         SurfaceFrame frame = _terrain.Ground!.Surface.Frame;
         int next = 0;
         foreach (UnitPile pile in board.Piles)
@@ -190,12 +318,12 @@ internal sealed class UnitLayer : IGroundLayer
     {
         WorldPoint at = frame.WorldAt(HexGrid.Center(pile.Cell));
         CoinStack stack = Take(ref next, pile.Cell, at.X, at.Z, frame);
-        stack.Set(_kit, LookOf(board, pile, 1f), false);
+        stack.Set(_kit, CoinLooks.OfPile(board, pile, 1f), false);
     }
 
     /// <summary>Places a group of movers between two hexes.</summary>
     /// <remarks>
-    /// <para>Purpose: A moving coin follows the ground at its usual height, along the same great circle as its line (<see cref="RouteLine"/>). A fading coin uses a material step of its opacity.</para>
+    /// <para>Purpose: A moving coin follows the ground at its usual height, or rises in the arc of its flight when it flies, along the same great circle as its line (<see cref="RouteLine"/>). A fading coin uses a material step of its opacity.</para>
     /// <para>When to use: By <see cref="ShowMoment"/>.</para>
     /// <para>Expected outcome: The next node shows the group, with the hex it is nearest to as its cell.</para>
     /// <para>Exceptions: None.</para>
@@ -208,7 +336,16 @@ internal sealed class UnitLayer : IGroundLayer
         (HexCell from, HexCell to, double fraction) = group.Leg;
         WorldPoint at = RouteLine.PointBetween(frame, from, to, fraction);
         CoinStack stack = Take(ref next, fraction < 0.5 ? from : to, at.X, at.Z, frame);
-        stack.Set(_kit, LookOf(board, group.Pile, FadeStep(group.Opacity)), false);
+        stack.Set(_kit, CoinLooks.OfPile(board, group.Pile, FadeStep(group.Opacity)), false);
+        if (group.Flies)
+        {
+            stack.Lift = (float)FlightArc.HeightAt(fraction, FlightArc.ChordBetween(frame, from, to));
+            stack.Flying = true;
+        }
+        else if (!stack.LiftSelected)
+        {
+            stack.Lift = 0f;
+        }
     }
 
     /// <summary>Places the last-seen markers of a board.</summary>
@@ -227,7 +364,7 @@ internal sealed class UnitLayer : IGroundLayer
         {
             WorldPoint at = frame.WorldAt(HexGrid.Center(group.Cell));
             CoinStack stack = Take(ref next, group.Cell, at.X, at.Z, frame);
-            stack.Set(_kit, LookOfGroup(board, group), true);
+            stack.Set(_kit, CoinLooks.OfGroup(board, group), true);
         }
     }
 
@@ -250,71 +387,7 @@ internal sealed class UnitLayer : IGroundLayer
         _used = next;
         PutOnGround(_terrain.Ground!, kept);
         ShowSelection(_selected);
-    }
-
-    /// <summary>Gives the look of a pile's coins.</summary>
-    /// <remarks>
-    /// <para>Purpose: A pile of one owner takes that owner's map color with a white rim. A pile of several owners is gray with a dark symbol. A pile of more than one unit shows two coins.</para>
-    /// <para>When to use: When a pile is placed.</para>
-    /// <para>Expected outcome: The colors, symbol, mirroring and counts of the pile.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="board">The board, which says which owners are mirrored.</param>
-    /// <param name="pile">The pile.</param>
-    /// <param name="alpha">How solid it is.</param>
-    private static CoinLook LookOf(MapBoard board, UnitPile pile, float alpha)
-    {
-        string symbol = pile.Units.Select(unit => unit.Type).Distinct().Skip(1).Any() ? "mixed" : UnitCoinKit.NameOf(pile.TopType);
-        bool hired = pile.Units.Any(unit => unit.IsMercenary);
-        int coins = Math.Min(pile.Count, CoinStack.MaxCoins);
-        if (pile.IsMixed)
-        {
-            return new CoinLook(MixedBody, RimWhite, symbol, MixedGlyph, false, alpha, coins, pile.Count, hired);
-        }
-
-        return LookOfOwner(board, pile.TopOwner, symbol, alpha, coins, pile.Count, hired);
-    }
-
-    /// <summary>Gives the look of the coins of one owner.</summary>
-    /// <remarks>
-    /// <para>Purpose: The seat's map color with a white rim, or Neutral's near black with a light gray rim and glyph.</para>
-    /// <para>When to use: By <see cref="LookOf"/> and for last-seen markers.</para>
-    /// <para>Expected outcome: A coin look.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="board">The board.</param>
-    /// <param name="owner">The owner.</param>
-    /// <param name="symbol">The symbol's picture name.</param>
-    /// <param name="alpha">How solid it is.</param>
-    /// <param name="coins">How many coins to draw.</param>
-    /// <param name="count">How many units the coin stands for.</param>
-    /// <param name="hired">Whether a unit of the pile was hired.</param>
-    private static CoinLook LookOfOwner(MapBoard board, Owner owner, string symbol, float alpha, int coins, int count, bool hired)
-    {
-        SeatColors colors = SeatPalettes.Of(owner);
-        bool neutral = owner.Seat is null;
-        return new CoinLook(colors.Map, neutral ? colors.Text : RimWhite, symbol, neutral ? colors.Text : RimWhite, board.IsMirrored(owner), alpha, coins, count, hired);
-    }
-
-    /// <summary>Gives the look of a last-seen group.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference's stale marker uses the mixed symbol when the types differ and the mixed fill when the owners do.</para>
-    /// <para>When to use: By <see cref="PlaceLastSeen"/>.</para>
-    /// <para>Expected outcome: A look at the group's fade.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="board">The board.</param>
-    /// <param name="group">The group.</param>
-    private static CoinLook LookOfGroup(MapBoard board, LastSeenGroup group)
-    {
-        string symbol = group.Units.Select(intel => intel.Unit.Type).Distinct().Skip(1).Any() ? "mixed" : UnitCoinKit.NameOf(group.Units[0].Unit.Type);
-        float alpha = (float)group.Opacity;
-        if (group.Units.Select(intel => intel.Owner).Distinct().Skip(1).Any())
-        {
-            return new CoinLook(MixedBody, RimWhite, symbol, MixedGlyph, false, alpha, 1, group.Units.Length, false);
-        }
-
-        return LookOfOwner(board, group.Units[0].Owner, symbol, alpha, 1, group.Units.Length, false);
+        _hover.Apply(_pool, _used, _board);
     }
 
     /// <summary>Rounds a fade to one of the steps that the coin materials are made for.</summary>
@@ -371,17 +444,24 @@ internal sealed class UnitLayer : IGroundLayer
     /// <remarks>
     /// <para>Purpose: The selection model asks for a ring on the ground under every selected stack, not only a color.</para>
     /// <para>When to use: When the selection or the board changes.</para>
-    /// <para>Expected outcome: The ring shows under the stacks in the given hexes and nowhere else.</para>
+    /// <para>Expected outcome: The ring shows under the stacks in the given hexes and nowhere else. A selected stack lifts, except a coin in flight, which keeps the height of its arc.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cells">The hexes that hold a selected unit.</param>
     public void ShowSelection(IReadOnlySet<HexCell> cells)
     {
         _selected = cells;
+        _rings.Clear();
         for (int index = 0; index < _used; index++)
         {
             CoinStack stack = _pool[index];
-            stack.Ring.Visible = !stack.IsGhost && cells.Contains(stack.Cell);
+            bool selected = !stack.IsGhost && cells.Contains(stack.Cell);
+            stack.Ring.Visible = selected;
+            _lifts.Retarget(stack, selected && !stack.Flying);
+            if (selected)
+            {
+                _rings.Add(stack);
+            }
         }
     }
 
@@ -409,8 +489,9 @@ internal sealed class UnitLayer : IGroundLayer
         for (int index = first; index < _used; index++)
         {
             CoinStack stack = _pool[index];
-            stack.Root.Position = new Vector3((float)stack.X, (float)TokenPlacement.UndersideHeight(ground, stack.X, stack.Z), (float)stack.Z);
-            stack.PlaceStem(TokenStem.Of(ground, stack.X, stack.Z, _yaw));
+            stack.Root.Position = new Vector3((float)stack.X, (float)TokenPlacement.UndersideHeight(ground, stack.X, stack.Z) + stack.Lift, (float)stack.Z);
+            stack.PlaceStem(TokenStem.Of(ground, stack.X, stack.Z, _yaw, stack.Lift));
+            stack.PlaceRing();
         }
     }
 
@@ -430,10 +511,19 @@ internal sealed class UnitLayer : IGroundLayer
     {
         if (next == _pool.Count)
         {
-            _pool.Add(new CoinStack(_kit));
+            var made = new CoinStack(_kit);
+            made.SetLabelPixelSize(_badge.PixelSize);
+            made.SetRaised(_kit, _band.Raised);
+            _pool.Add(made);
         }
 
         CoinStack stack = _pool[next++];
+        if (stack.Cell != cell || stack.Flying)
+        {
+            _lifts.Reset(stack);
+            stack.Flying = false;
+        }
+
         stack.X = x;
         stack.Z = z;
         stack.Cell = cell;

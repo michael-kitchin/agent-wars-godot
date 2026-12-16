@@ -210,6 +210,7 @@ internal sealed partial class PlayedMatch : Node
         _map = new MatchMap { Name = "Match" };
         AddChild(_map);
         _map.Build(Start.Loaded.Content, Options.View, Options.Turn);
+        _map.WarmUp(Start.Loaded.Map.Profile.MaxSides);
         _chrome = new MatchChrome { Name = "MatchChrome", Preferences = Settings };
         _chrome.ReadyChosen += OnReadyChosen;
         InterfaceRoot.AddChild(_chrome);

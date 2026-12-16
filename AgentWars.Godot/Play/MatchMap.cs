@@ -64,6 +64,9 @@ internal sealed partial class MatchMap : Node3D
     /// <summary>The layer that draws the lines and marks of a playback.</summary>
     private PlaybackLayer _playback = null!;
 
+    /// <summary>The coins lost in a playback.</summary>
+    private WreckLayer _wrecks = null!;
+
     /// <summary>The sight lines of a recorded turn.</summary>
     private SightLayer _sights = null!;
 
@@ -137,6 +140,7 @@ internal sealed partial class MatchMap : Node3D
         _scene.AddLayer(_orders);
         _playback = new PlaybackLayer(_scene.Terrain);
         _scene.AddLayer(_playback);
+        _wrecks = new WreckLayer(_scene.Terrain, _units.Kit, () => _units.SymbolsRaised);
         _sights = new SightLayer(_scene.Terrain);
         _scene.AddLayer(_sights);
         var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection", Reserved = _details.SetReserved };
@@ -195,10 +199,32 @@ internal sealed partial class MatchMap : Node3D
         _scene.ShowHintsFor(_rig.Pose.Distance);
         _scene.Terrain.SetPixelWorld(UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y)));
         _units.Face(_rig.Pose.RotationDegrees);
+        _units.Tick(delta);
+        _units.SetScreenScale(_rig.Pose.Distance, Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y));
         _detail.Update(_rig.Pose, _rig.Aspect);
         _scene.Terrain.SetRippleStrength(_detail.RippleStrength);
         _infra.SetClose(_detail.Level.IsDetail);
         _details.Update(_detail.Level, _rig.Pose, _rig.Aspect);
+    }
+
+    /// <summary>Makes the coins' nodes and materials before the first view.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first view's nodes and materials cost about 200 ms, which the loading screen can hide.</para>
+    /// <para>When to use: Once, after the map is built, by the screen that the loading screen still covers (a played match or a recording).</para>
+    /// <para>Expected outcome: The unit and wreck layers hold hidden nodes and cached materials for Neutral and every seat up to <paramref name="sides"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="sides">The most sides the match may have, such as the map's maximum.</param>
+    public void WarmUp(int sides)
+    {
+        List<RgbColor> colors = [SeatPalettes.Of(AgentWars.Core.State.Owner.Neutral).Map];
+        for (int seat = 1; seat <= sides; seat++)
+        {
+            colors.Add(SeatPalettes.Of(AgentWars.Core.State.Owner.Of(new AgentWars.Core.Seats.SeatId(seat))).Map);
+        }
+
+        _units.WarmUp(colors, WarmPool.Stacks(null));
+        _wrecks.WarmUp();
     }
 
     /// <summary>Draws a board.</summary>
@@ -240,6 +266,7 @@ internal sealed partial class MatchMap : Node3D
     {
         _units.ShowMoment(before, moment);
         _playback.Show(moment);
+        _wrecks.Show(before, moment.Wrecks, _rig.Pose.RotationDegrees);
         _sights.Show(moment.SightMs);
     }
 
@@ -352,6 +379,7 @@ internal sealed partial class MatchMap : Node3D
     public void EndPlayback()
     {
         _playback.Clear();
+        _wrecks.Clear();
         _sights.Clear();
     }
 

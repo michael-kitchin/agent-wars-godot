@@ -45,6 +45,9 @@ public sealed class PlaybackScript
     /// <summary>The track of every unit.</summary>
     private readonly ImmutableArray<UnitTrack> _tracks;
 
+    /// <summary>The tracks of units that were lost, which may give a wreck.</summary>
+    private readonly ImmutableArray<UnitTrack> _lossTracks;
+
     /// <summary>The hex marks with their times.</summary>
     private readonly ImmutableArray<TimedMark> _marks;
 
@@ -76,8 +79,9 @@ public sealed class PlaybackScript
         _phase = new PlaybackPhase(playback, extras);
         _tracks = TracksOf(before, after, playback, _phase);
         (_chips, double chipEnd) = ChipsOf(playback, _phase, _viewer);
+        _lossTracks = [.. _tracks.Where(track => track.Loss is not null)];
         _marks = MarksOf(playback, extras, _phase);
-        TotalMs = Math.Max(_phase.TotalMs, chipEnd);
+        TotalMs = Math.Max(Math.Max(_phase.TotalMs, chipEnd), _lossTracks.Select(track => track.WreckEnd ?? 0.0).DefaultIfEmpty(0.0).Max());
     }
 
     /// <summary>How long the playback lasts, in milliseconds.</summary>
@@ -200,9 +204,28 @@ public sealed class PlaybackScript
         }
 
         ImmutableArray<PlaybackMark> marks = [.. _marks.Where(timed => elapsed >= timed.Start && elapsed < timed.End).Select(timed => timed.Mark).Distinct()];
+        ImmutableArray<PlaybackWreck> wrecks = [];
+        if (elapsed < TotalMs)
+        {
+            List<PlaybackWreck>? found = null;
+            foreach (UnitTrack track in _lossTracks)
+            {
+                if (track.WreckAt(elapsed) is { } wreck)
+                {
+                    (found ??= []).Add(wreck);
+                }
+            }
+
+            if (found is not null)
+            {
+                wrecks = [.. found];
+            }
+        }
+
         return new PlaybackMoment(_restingPiles, [.. movers], LinesAt(elapsed), marks, [.. chips], elapsed >= TotalMs)
         {
             SightMs = elapsed < _phase.SightEnd ? elapsed : null,
+            Wrecks = wrecks,
         };
     }
 

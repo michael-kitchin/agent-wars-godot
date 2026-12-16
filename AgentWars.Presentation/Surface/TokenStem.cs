@@ -56,7 +56,21 @@ public static class TokenStem
     /// <param name="x">The world X of the coin's hex.</param>
     /// <param name="z">The world Z of the coin's hex.</param>
     /// <param name="rotationDegrees">The camera's rotation.</param>
-    public static TokenStemPlace Of(DrawnGround ground, double x, double z, double rotationDegrees)
+    public static TokenStemPlace Of(DrawnGround ground, double x, double z, double rotationDegrees) => Of(ground, x, z, rotationDegrees, 0.0);
+
+    /// <summary>Gives where the stem of a lifted coin stands.</summary>
+    /// <remarks>
+    /// <para>Purpose: A selected stack lifts, and a flying coin rides above its resting place. The stem still reaches the coin, so its top rises by the lift and the foot stays on the ground.</para>
+    /// <para>When to use: Whenever a stack with a lift is placed.</para>
+    /// <para>Expected outcome: As <see cref="Of(DrawnGround, double, double, double)"/>, with the top raised by exactly the lift and the foot unchanged.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null ground.</para>
+    /// </remarks>
+    /// <param name="ground">The drawn ground.</param>
+    /// <param name="x">The world X of the coin's hex.</param>
+    /// <param name="z">The world Z of the coin's hex.</param>
+    /// <param name="rotationDegrees">The camera's rotation.</param>
+    /// <param name="lift">How far the coin is lifted above its resting place, in world units.</param>
+    public static TokenStemPlace Of(DrawnGround ground, double x, double z, double rotationDegrees, double lift)
     {
         ArgumentNullException.ThrowIfNull(ground);
         (double towardX, double towardZ) = CameraPose.Rotate(0.0, 1.0, rotationDegrees);
@@ -65,7 +79,7 @@ public static class TokenStem
         double stemZ = z + (towardZ * reach);
         double middle = MiddleHeight(ground, x, z);
         double foot = ground.HeightAt(stemX, stemZ);
-        double top = Math.Max(middle - (BelowMiddle * DrawnRadius), foot + MinLength);
+        double top = Math.Max(middle - (BelowMiddle * DrawnRadius), foot + MinLength) + lift;
         return new TokenStemPlace(stemX, stemZ, top, foot);
     }
 

@@ -69,8 +69,11 @@ public static class MapDrawOrder
     /// <summary>The colored sight line.</summary>
     public const int SightLines = 6;
 
+    /// <summary>The soft glow behind a playback's marks, just under them.</summary>
+    public const int PlaybackGlow = 7;
+
     /// <summary>The sprites and rings of a playback.</summary>
-    public const int Playback = 7;
+    public const int Playback = 8;
 
     /// <summary>Gives the priority of a kind of ground line.</summary>
     /// <remarks>
@@ -113,6 +116,6 @@ public static class MapDrawOrder
     [
         StateBorders, DisputedStateBorders, NationalBorders, DisputedNationalBorders, Roads, Railways,
         SelectionRings, InfraMarks, NameHalos, Names, InspectionHalos, InspectionLabels,
-        CoinBodies, CoinSymbols, CoinBadgeHalos, CoinBadges, OrderLines, SightLines, Playback,
+        CoinBodies, CoinSymbols, CoinBadgeHalos, CoinBadges, OrderLines, SightLines, PlaybackGlow, Playback,
     ];
 }
