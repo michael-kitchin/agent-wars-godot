@@ -125,4 +125,33 @@ public sealed class BattleConsultationTests(MapFixture maps) : IClassFixture<Map
 
         Assert.True(harness.Running.IsCompleted);
     }
+
+    /// <summary>A seat that was consulted in a battle keeps the consultation's marks in the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference stamps the turn of the last consultation and clears the losses and combat marks after a battle consultation, as after a strategic one, so the next consultation does not see them as news.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: While the battle is still on its first beat, the seat's last consultation turn is the turn of the battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task ABattleConsultationStampsTheSeatsLastConsultationTurn()
+    {
+        int answered = 0;
+        var calls = new FakeModelCalls(async (_, _, token) =>
+        {
+            if (Interlocked.Increment(ref answered) <= 2)
+            {
+                return FakeModelCalls.Text(Orders);
+            }
+
+            await Task.Delay(Timeout.Infinite, token);
+            return ChatResult.Failure("unreachable", 500);
+        });
+        await using var harness = new ModelSessionHarness(maps.Map, "AA", calls, Setup());
+
+        await harness.WaitUntilAsync(() => harness.Match.State.Seats.All(seat => seat.Memory.LastConsultationTurn > 0));
+
+        Assert.NotNull(harness.Match.State.Battle);
+        Assert.All(harness.Match.State.Seats.Take(2), seat => Assert.Equal(harness.Match.State.TurnNumber, seat.Memory.LastConsultationTurn));
+    }
 }

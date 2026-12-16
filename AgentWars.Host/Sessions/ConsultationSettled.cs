@@ -32,4 +32,13 @@ internal sealed record ConsultationSettled(SeatId Seat, int TurnNumber, Commande
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public int Attempt { get; init; }
+
+    /// <summary>The round of consultations that a scripted commander's answer was made in.</summary>
+    /// <remarks>
+    /// <para>Purpose: A scripted answer has no attempt, so a planning-time battle could not tell one made before it from one made after it. Each start of the consultations is a new round.</para>
+    /// <para>When to use: Read by the session loop. Set only for a scripted commander's answer.</para>
+    /// <para>Expected outcome: Null for a model's answer and a stand-in plan, which are checked by attempt. A number for a scripted answer, which counts only in the round that is current.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int? Round { get; init; }
 }

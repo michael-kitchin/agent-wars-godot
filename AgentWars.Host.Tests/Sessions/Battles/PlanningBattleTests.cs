@@ -1,8 +1,13 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Battles;
+using AgentWars.Core.Commanders;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
 using AgentWars.Core.ModelCalls;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Core.Views;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Sessions.Battles;
 using AgentWars.Host.Tests.Support;
@@ -255,5 +260,75 @@ public sealed class PlanningBattleTests(MapFixture maps) : IClassFixture<MapFixt
 
         await client.WaitForViewAsync(view => view.Seats.Any(seat => seat.Seat == new SeatId(2) && seat.Phase == SeatPhase.Ready));
         Assert.Null(harness.Match.State.Battle);
+    }
+
+    /// <summary>A scripted answer made before a battle is dropped when it arrives after the battle.</summary>
+    [Fact]
+    public async Task AScriptedAnswerFromBeforeTheBattleIsNotAdoptedAfterIt()
+    {
+        var commander = new HeldFirstAnswerCommander();
+        await using var harness = new SessionTestHarness(maps.Map, "HA", turnLimit: 3, commander: commander, prepare: opening => BattleScenes.Contested(maps.Map, opening, Every, 1, 2));
+        TestClient client = await harness.ConnectSeatedClientAsync(1);
+        await commander.FirstStarted.Task.WaitAsync(harness.Token);
+        ImmutableArray<HexCell> before = [.. harness.Match.State.Units.Where(unit => unit.Owner == Owner.Of(new SeatId(2)) && unit.Cell != BattleScenes.Hex(maps.Map)).Select(unit => unit.Cell)];
+
+        await client.SendAsync(new StartBattleRequest(BattleScenes.Hex(maps.Map)));
+        await client.WaitForViewAsync(view => view.Seats.Any(seat => seat.Phase == SeatPhase.InBattle));
+        await client.SendAsync(new ExitBattleRequest());
+        await harness.WaitUntilAsync(() => harness.Match.State.Battle is null);
+        await commander.SecondStarted.Task.WaitAsync(harness.Token);
+        commander.ReleaseFirst();
+        await commander.FirstReturned.Task.WaitAsync(harness.Token);
+
+        // The human's Ready comes after the late answer in the session's queue, so the answer has been handled when it shows.
+        await client.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await client.WaitForViewAsync(view => view.Seats.Any(seat => seat.Seat == new SeatId(1) && seat.Phase == SeatPhase.Ready));
+        commander.ReleaseSecond();
+        await client.WaitForAsync<BattleOfferUpdate>(_ => true);
+        await client.SendAsync(new BattleChoiceRequest(1, null));
+        await harness.WaitUntilAsync(() => harness.Match.State.TurnNumber == 2);
+
+        ImmutableArray<HexCell> after = [.. harness.Match.State.Units.Where(unit => unit.Owner == Owner.Of(new SeatId(2)) && unit.Cell != BattleScenes.Hex(maps.Map)).Select(unit => unit.Cell)];
+        Assert.Equal(before, after);
+    }
+
+    /// <summary>A commander whose first answer, a plan with a move, and whose second answer, an empty plan, are each held until a test lets them go.</summary>
+    private sealed class HeldFirstAnswerCommander : ICommander
+    {
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _releaseSecond = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _calls;
+
+        /// <summary>Completes when the first call has begun.</summary>
+        public TaskCompletionSource FirstStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Completes when the first call is about to return.</summary>
+        public TaskCompletionSource FirstReturned { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Completes when the second call has begun.</summary>
+        public TaskCompletionSource SecondStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Lets the second call return.</summary>
+        public void ReleaseSecond() => _releaseSecond.TrySetResult();
+
+        /// <summary>Lets the first call return.</summary>
+        public void ReleaseFirst() => _release.TrySetResult();
+
+        /// <inheritdoc/>
+        public async Task<CommanderPlan> PlanAsync(MatchView view, GameMap map, CancellationToken cancellationToken)
+        {
+            if (Interlocked.Increment(ref _calls) > 1)
+            {
+                SecondStarted.TrySetResult();
+                await _releaseSecond.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+                return CommanderPlan.Empty;
+            }
+
+            FirstStarted.TrySetResult();
+            await _release.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            CommanderPlan plan = ScriptedPlay.Plan(view, map);
+            FirstReturned.TrySetResult();
+            return plan;
+        }
     }
 }

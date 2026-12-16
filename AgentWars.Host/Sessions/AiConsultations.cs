@@ -82,6 +82,15 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// </remarks>
     private CancellationToken _stop;
 
+    /// <summary>The number of the current round of consultations, which each start of them raises.</summary>
+    /// <remarks>
+    /// <para>Purpose: A scripted answer made before a battle stopped the consultations must not be taken after they start again.</para>
+    /// <para>When to use: Raised by <see cref="Start"/> and read by <see cref="Accept"/>, on the loop only.</para>
+    /// <para>Expected outcome: Starts at 0 and only rises.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private int _round;
+
     /// <summary>The running consultations.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the end of the match wait for consultations that are still running.</para>
@@ -103,6 +112,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     {
         GameLog.Debug("Starting the consultations of turn {0}", match.State.TurnNumber);
         _running.RemoveAll(task => task.IsCompleted);
+        _round++;
         _stop = stop;
         _waiting = [];
         _cancelledTalking = [];
@@ -133,7 +143,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
             else if (roster.SeatOf(seat.Id) is not { } model)
             {
                 _marks.Mark(seat.Id, CommanderState.BuiltIn);
-                _running.Add(ConsultAsync(seat.Id, match.State.TurnNumber, match.ViewFor(seat.Id), stop));
+                _running.Add(ConsultAsync(seat.Id, match.State.TurnNumber, match.ViewFor(seat.Id), _round, stop));
             }
             else if (!roster.PlanningOn)
             {
@@ -261,12 +271,13 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// <param name="seat">The AI seat.</param>
     /// <param name="turnNumber">The turn it is consulted for.</param>
     /// <param name="view">The AI seat's view.</param>
+    /// <param name="round">The round of consultations it belongs to.</param>
     /// <param name="stop">Cancels the consultation.</param>
     /// <exception cref="OperationCanceledException">The match ended first, which the session ignores.</exception>
-    private async Task ConsultAsync(SeatId seat, int turnNumber, MatchView view, CancellationToken stop)
+    private async Task ConsultAsync(SeatId seat, int turnNumber, MatchView view, int round, CancellationToken stop)
     {
         CommanderPlan plan = await commanders.ConsultAsync(view, match.Map, stop).ConfigureAwait(false);
-        await post(new ConsultationSettled(seat, turnNumber, plan)).ConfigureAwait(false);
+        await post(new ConsultationSettled(seat, turnNumber, plan) { Round = round }).ConfigureAwait(false);
     }
 
     /// <summary>Opens one model's consultation and lets it run.</summary>
@@ -514,7 +525,7 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// </remarks>
     /// <param name="seat">The seat.</param>
     private void PostWithoutModel(SeatId seat) =>
-        _running.Add(roster.SeatOf(seat) is null ? ConsultAsync(seat, match.State.TurnNumber, match.ViewFor(seat), _stop) : PostStandingAsync(seat));
+        _running.Add(roster.SeatOf(seat) is null ? ConsultAsync(seat, match.State.TurnNumber, match.ViewFor(seat), _round, _stop) : PostStandingAsync(seat));
 
     /// <summary>Prepares a new consultation for a restarted seat that a model leads.</summary>
     /// <remarks>
@@ -573,7 +584,8 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
 
         // The built-in commander's answer has no attempt. It counts only while the seat is still the built-in commander's, so a
         // model that took the seat over in the meantime is not beaten by it.
-        bool current = settled.Attempt == 0 ? roster.SeatOf(settled.Seat) is null : _attempts.Settle(settled.Seat, settled.Attempt);
+        bool current = (settled.Round is null || settled.Round == _round)
+            && (settled.Attempt == 0 ? roster.SeatOf(settled.Seat) is null : _attempts.Settle(settled.Seat, settled.Attempt));
         if (current)
         {
             if (!_standing.Contains(settled.Seat))

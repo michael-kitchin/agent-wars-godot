@@ -100,7 +100,7 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// <remarks>
     /// <para>Purpose: A plan for a beat or a battle that has passed is dropped. Otherwise the loop commits its orders.</para>
     /// <para>When to use: On the loop, when the event arrives.</para>
-    /// <para>Expected outcome: The orders to commit, which are empty for a consultation that gave none, or null when the plan is old.</para>
+    /// <para>Expected outcome: The orders to commit, which are empty for a consultation that gave none, or null when the plan is old. The seat's part of the consultation is in the match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="settled">The event.</param>
@@ -114,6 +114,13 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         }
 
         _strategies[settled.Seat] = settled.Plan.Strategy;
+
+        // The consultation worked on a copy, so its marks (the last consultation turn, the cleared losses and combat, the beat's entry) are put into the live state here.
+        if (settled.Plan.Planning is { } planning)
+        {
+            match.Adopt(planning.PutInto(match.Map, match.State));
+        }
+
         return settled.Plan.Orders ?? BeatOrders.None;
     }
 
