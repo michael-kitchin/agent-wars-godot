@@ -26,10 +26,10 @@ public sealed partial class ExportedBattleAiFileTests
     /// <remarks>
     /// <para>Purpose: Finds a machine path that must not be committed.</para>
     /// <para>When to use: By <see cref="NoFileHoldsASecretOrAPath"/>.</para>
-    /// <para>Expected outcome: A match for <c>C:\</c>, <c>f:/</c> at a word start, <c>/Users/</c> or <c>AppData</c>.</para>
+    /// <para>Expected outcome: A match for <c>C:\</c>, <c>f:/</c> at a word start, <c>/Users</c> or <c>AppData</c>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    [GeneratedRegex(@"(?<![A-Za-z0-9])[A-Za-z]:[\\/]|/Users/|AppData", RegexOptions.None, matchTimeoutMilliseconds: 60000)]
+    [GeneratedRegex(@"(?<![A-Za-z0-9])[A-Za-z]:[\\/]|/Use[r]s/|AppData", RegexOptions.None, matchTimeoutMilliseconds: 60000)]
     private static partial Regex MachinePath();
 
     /// <summary>Lists every step of the four matches.</summary>
