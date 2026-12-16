@@ -85,7 +85,9 @@ public static class MatchRunner
     internal static HostSession CreateSession(RunnerOptions options, SeatList seats, GameMap map, IMatchStore store, ModelWiring? wiring = null)
     {
         var random = new SeededRandomSources();
-        return new HostSession(seats, new SessionOptions(options.Turns, wiring?.Led) { HostSeat = FirstHuman(seats) }, CreateCommanderPool(), new HostedMatch(map, seats, options.Seed, random, wiring?.Doctrines ?? default, options.Diplomacy), store);
+        var match = new HostedMatch(map, seats, options.Seed, random, wiring?.Doctrines ?? default, options.Diplomacy);
+        match.Adopt(match.State with { Settings = match.State.Settings with { Battles = options.Battles } });
+        return new HostSession(seats, new SessionOptions(options.Turns, wiring?.Led) { HostSeat = FirstHuman(seats) }, CreateCommanderPool(), match, store);
     }
 
     /// <summary>Names the seat whose holder may change the options during the match.</summary>

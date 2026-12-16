@@ -1,3 +1,4 @@
+using AgentWars.Core.Battles;
 using AgentWars.Core.Diplomacy;
 
 namespace AgentWars.Host.Protocol;
@@ -11,4 +12,7 @@ namespace AgentWars.Host.Protocol;
 /// </remarks>
 /// <param name="AiMessages">Whether AI commanders talk to each other.</param>
 /// <param name="Agreements">The allowance for each kind of agreement.</param>
-public sealed record ChangeOptionsRequest(bool AiMessages, AgreementOptions Agreements) : ClientMessage;
+/// <param name="AiOnlyBattles">The new mode of AI-only battles, which counts from the next offer, or null to leave it.</param>
+/// <param name="BeatLimit">The new beat limit, 20, 30, 40, 50, 100 or <c>unlimited</c>, which counts from the next beat, or null to leave it.</param>
+/// <param name="HumanBattles">The new mode of battles with humans, which counts from the next offer, or null to leave it.</param>
+public sealed record ChangeOptionsRequest(bool AiMessages, AgreementOptions Agreements, AiOnlyBattles? AiOnlyBattles = null, string? BeatLimit = null, HumanBattles? HumanBattles = null) : ClientMessage;

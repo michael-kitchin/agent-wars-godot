@@ -226,6 +226,11 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
     /// <param name="mode">How a battle that ends with both sides still in is settled.</param>
     public BattleEnd End(BattleEndMode mode)
     {
+        if (match.State.Battle is { } finishing)
+        {
+            BattleLog.Ended(finishing);
+        }
+
         BattleEnd ended = BattleSession.End(map, match.State, mode);
         _plans.Clear();
         _exiting.Clear();

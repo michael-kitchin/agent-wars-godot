@@ -185,4 +185,27 @@ public sealed class BattleOfferProtocolTests(MapFixture maps) : IClassFixture<Ma
             Assert.Null(harness.Match.State.Battle);
         }
     }
+
+    /// <summary>A match with the battles off sends no battle message.</summary>
+    /// <remarks>
+    /// <para>Purpose: A client of the preview, which knows no battle message, must never get one over a socket.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: Two humans on a contested hex play the turn, and no offer reaches either.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task BattlesOffSendNothingNew()
+    {
+        await using SessionTestHarness harness = Harness("socket", "HH", BattleSettings.Off, 1, 2);
+        TestClient first = await harness.ConnectSeatedClientAsync(1);
+        TestClient second = await harness.ConnectSeatedClientAsync(2);
+
+        await first.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await second.SendAsync(new ReadyRequest(1, OrderSet.Empty));
+        await first.WaitForViewAsync(update => update.View.TurnNumber == 2);
+        await second.WaitForViewAsync(update => update.View.TurnNumber == 2);
+
+        Assert.DoesNotContain(first.Received, message => message is BattleOfferUpdate);
+        Assert.DoesNotContain(second.Received, message => message is BattleOfferUpdate);
+    }
 }

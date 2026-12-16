@@ -277,6 +277,7 @@ public sealed class HostSession
         {
             _store.Store(_match.State);
             DiplomacyLog.Options(_match.State);
+            BattleLog.Options(_match.State);
             _consultations.Start(_seats, stop.Token);
             while (!_match.IsEnded)
             {
