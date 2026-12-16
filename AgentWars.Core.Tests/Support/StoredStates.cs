@@ -183,6 +183,7 @@ public static class StoredStates
             CallbackStash = new CallbackStash([new SeatCallbacks(new SeatId(2), [callback])]),
             FoughtThisTurn = [new SeatId(1)],
             BattlesThisTurn = 1,
+            PreviousHexes = ImmutableSortedDictionary<UnitId, HexCell>.Empty.Add(human, state.Units.First(unit => unit.Id == other).Cell),
         }).WithSeat(new SeatId(3), seat => seat with { OffersBattles = false });
     }
 
@@ -210,6 +211,7 @@ public static class StoredStates
             CallbackStash = new CallbackStash([new SeatCallbacks(new SeatId(2), [one, two]), new SeatCallbacks(new SeatId(1), [])]),
             FoughtThisTurn = [new SeatId(2)],
             BattlesThisTurn = 2,
+            PreviousHexes = ImmutableSortedDictionary<UnitId, HexCell>.Empty.Add(first, state.Units.First(unit => unit.Id == second).Cell).Add(second, state.Units.First(unit => unit.Id == first).Cell),
         };
     }
 

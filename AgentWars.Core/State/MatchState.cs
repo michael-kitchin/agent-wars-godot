@@ -206,4 +206,13 @@ public sealed record MatchState(string MapId, uint Seed, MatchSettings Settings,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public int BattlesThisTurn { get; init; }
+
+    /// <summary>The hex each unit stood in before its latest move.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's strategic previous-hex memory. It decides the side from which a unit enters a battle. A unit's entry is written when its hex changes, in a march, an air ferry or cargo that follows its carrier, and stays until the unit moves again.</para>
+    /// <para>When to use: When a battle is placed, and when the match file is written.</para>
+    /// <para>Expected outcome: Empty at the start of a match. Entries of units that no longer exist stay, as in the reference. It is never sent to a view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableSortedDictionary<UnitId, HexCell> PreviousHexes { get; init; } = ImmutableSortedDictionary<UnitId, HexCell>.Empty;
 }

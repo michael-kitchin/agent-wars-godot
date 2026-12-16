@@ -1,3 +1,4 @@
+using AgentWars.Core.Geometry;
 using System.Collections.Immutable;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Maps;
@@ -89,6 +90,15 @@ internal sealed class BattleConfig : IConfigGroup
     /// </remarks>
     private const string CountKey = "battles_this_turn";
 
+    /// <summary>The key of the hexes the units stood in before their latest move.</summary>
+    /// <remarks>
+    /// <para>Purpose: The port's own key.</para>
+    /// <para>When to use: By the writer and reader.</para>
+    /// <para>Expected outcome: <c>strategic_previous_hexes_json_v1</c>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const string PreviousKey = "strategic_previous_hexes_json_v1";
+
     /// <inheritdoc />
     public IEnumerable<KeyValuePair<string, string>> Write(GameMap map, MatchState state)
     {
@@ -99,6 +109,7 @@ internal sealed class BattleConfig : IConfigGroup
         yield return new(HumanKey, HumanText(settings.WithHumans));
         yield return new(FoughtKey, StoredJson.Write(state.FoughtThisTurn.Select(StoredText.Of).ToArray()));
         yield return new(CountKey, ConfigValues.Text(state.BattlesThisTurn));
+        yield return new(PreviousKey, StoredJson.Write(state.PreviousHexes.Select(pair => new[] { StoredText.Of(pair.Key), StoredText.Of(pair.Value) }).ToArray()));
         if (state.Battle is { } battle)
         {
             yield return new(BattleKey, BattleJson.Write(battle));
@@ -136,6 +147,9 @@ internal sealed class BattleConfig : IConfigGroup
                 : null,
             FoughtThisTurn = values.TryGetValue(FoughtKey, out string? fought) ? [.. StoredJson.Read<string[]>(fought).Select(StoredText.ParseSeat)] : [],
             BattlesThisTurn = ConfigValues.OptionalInt(values, CountKey) ?? 0,
+            PreviousHexes = values.TryGetValue(PreviousKey, out string? previous)
+                ? StoredJson.Read<string[][]>(previous).ToImmutableSortedDictionary(pair => StoredText.ParseUnit(pair[0]), pair => StoredText.ParseCell(pair[1]))
+                : ImmutableSortedDictionary<UnitId, HexCell>.Empty,
         };
     }
 
