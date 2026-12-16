@@ -93,6 +93,29 @@ public static class BattleConsults
         return Decide(state, battle, playback, seat);
     }
 
+    /// <summary>Consults a seat that has an unread message, whatever the policy said.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the reference's override after the talk round: a commander whom the policy left alone is still consulted when the talk wrote a message that it has not read.</para>
+    /// <para>When to use: After the beat's talk round, with the state that holds the talk's messages.</para>
+    /// <para>Expected outcome: A decision to consult when the policy said no new consult, messages are on and the seat has an unread message, and the decision unchanged otherwise.</para>
+    /// <para>Exceptions: An argument null exception when an argument is missing.</para>
+    /// </remarks>
+    /// <param name="state">The state after the talk round.</param>
+    /// <param name="decision">The policy's decision.</param>
+    /// <param name="messages">Whether the commander may read messages.</param>
+    public static BattleConsultDecision WithUnreadMessages(MatchState state, BattleConsultDecision decision, bool messages)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(decision);
+        if (decision.Status != BattleConsultStatus.NoNewConsult || decision.Seat is not { } seat || !messages || ConsultOpening.UnreadPromptMessages(state, seat) <= 0)
+        {
+            return decision;
+        }
+
+        GameLog.Info("{0} on turn {1}: consulted because a message is unread", seat, state.TurnNumber);
+        return decision with { Status = BattleConsultStatus.Consult };
+    }
+
     /// <summary>Reads the events of the beat and the policy for a seat that is asked.</summary>
     /// <remarks>
     /// <para>Purpose: The second half of <c>afterTacticalBeatResolution</c>.</para>

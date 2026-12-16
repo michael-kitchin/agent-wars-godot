@@ -176,7 +176,7 @@ public sealed class ModelCommander(IModelCalls calls, SeatModel model, ConsultSe
             _ => null,
         };
         workspace.Close();
-        return new BattleModelPlan(orders, SeatPlanning.Take(workspace)) { Outcome = result.Kind };
+        return new BattleModelPlan(orders, SeatPlanning.Take(workspace)) { Outcome = result.Kind, Strategy = result.Outcome?.Strategy, ToolCounts = result.ToolCounts };
     }
 
     /// <summary>Lets the commander talk to the other commander of a battle.</summary>

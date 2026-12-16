@@ -23,6 +23,24 @@ public sealed record BattleModelPlan(BeatOrders? Orders, SeatPlanning? Planning)
     /// </remarks>
     public ConsultOutcomeKind Outcome { get; init; } = ConsultOutcomeKind.Finished;
 
+    /// <summary>The strategy text the commander wrote for the beat, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference forwards the strategy of a battle consultation to the screen with the beat's plan.</para>
+    /// <para>When to use: Read by the host when it reports the consultation.</para>
+    /// <para>Expected outcome: The strategy of a finished consultation, and null otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Strategy { get; init; }
+
+    /// <summary>How many tool calls of each group the consultation made.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference forwards the counts with the beat's plan.</para>
+    /// <para>When to use: Read by the host when it reports the consultation.</para>
+    /// <para>Expected outcome: One count for each tool group, empty when no model was asked.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public System.Collections.Immutable.ImmutableDictionary<string, int> ToolCounts { get; init; } = System.Collections.Immutable.ImmutableDictionary<string, int>.Empty;
+
     /// <summary>The reason that no model was asked, or null when one was.</summary>
     /// <remarks>
     /// <para>Purpose: The reference answers a seat with no unit that can act with a success and the absence reason <c>no_units_in_battle</c>.</para>

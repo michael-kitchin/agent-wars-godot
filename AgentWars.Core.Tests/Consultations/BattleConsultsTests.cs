@@ -372,6 +372,27 @@ public sealed class BattleConsultsTests
         Assert.False(decision.PolicyOnly);
     }
 
+    /// <summary>A seat that the policy left alone is consulted for an unread message.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the reference's override after the talk round.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The decision to consult only when the seat has an unread message and may read messages.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnUnreadMessageConsultsASeatThatThePolicyLeftAlone()
+    {
+        MatchState quiet = Diplomacy.DiplomacyMatches.Match(SeatKind.Ai, SeatKind.Ai, SeatKind.Ai);
+        MatchState told = quiet with { Diplomacy = AgentWars.Core.Diplomacy.MessageRules.AddSent(quiet.Diplomacy, new SeatId(2), new SeatId(1), "Hello.", 1).Diplomacy };
+        var left = new BattleConsultDecision(BattleConsultStatus.NoNewConsult, new SeatId(1), [], [], false);
+
+        Assert.Equal(BattleConsultStatus.Consult, BattleConsults.WithUnreadMessages(told, left, true).Status);
+        Assert.Equal(BattleConsultStatus.NoNewConsult, BattleConsults.WithUnreadMessages(quiet, left, true).Status);
+        Assert.Equal(BattleConsultStatus.NoNewConsult, BattleConsults.WithUnreadMessages(told, left, false).Status);
+        var skipped = new BattleConsultDecision(BattleConsultStatus.NoUnits, new SeatId(1), [], [], false);
+        Assert.Equal(BattleConsultStatus.NoUnits, BattleConsults.WithUnreadMessages(told, skipped, true).Status);
+    }
+
     /// <summary>Makes the battle between two sides that several cases share.</summary>
     /// <remarks>
     /// <para>Purpose: Two sub-units for each side.</para>

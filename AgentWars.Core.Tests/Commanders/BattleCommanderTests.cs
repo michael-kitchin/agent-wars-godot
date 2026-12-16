@@ -94,6 +94,8 @@ public sealed class BattleCommanderTests
         Assert.Equal(ConsultOutcomeKind.Finished, plan.Outcome);
         Assert.NotNull(plan.Orders);
         Assert.Equal(recorded.Step.Json.GetProperty("answer").GetProperty("orders").GetArrayLength(), plan.Orders.Moves.Length);
+        Assert.Equal(recorded.Step.Json.GetProperty("answer").GetProperty("strategy").GetString(), plan.Strategy);
+        Assert.Equal(plan.ToolCounts["planning"], recorded.Step.Json.GetProperty("answer").GetProperty("toolInvocationCounts").GetProperty("planning").GetInt32());
         Assert.NotNull(plan.Planning);
         Assert.Contains(plan.Planning.Memory.BattleBeats, row => row.Beat == recorded.State.Battle!.Beat && row.Strategy is { Length: > 0 });
     }
