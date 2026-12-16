@@ -282,7 +282,7 @@ internal sealed partial class MatchChrome : Control
     public override void _Process(double delta)
     {
         _waited += delta;
-        _builds.Tick();
+        _builds.Tick(delta);
         if (_toast.Visible)
         {
             _toast.Place(ConsoleLeft(), Size);

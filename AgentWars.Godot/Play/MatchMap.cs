@@ -484,6 +484,26 @@ internal sealed partial class MatchMap : Node3D
         _shiftedPixels = 0f;
     }
 
+    /// <summary>Glides the camera to one hex, keeping its zoom.</summary>
+    /// <remarks>
+    /// <para>Purpose: A row of the Build or Forces tab brings its hex into view. The glide takes the shortest way around a map that wraps, and the console's shift is reset so the hex ends in the middle of the part of the map that the console does not cover.</para>
+    /// <para>When to use: When a tab row is pressed.</para>
+    /// <para>Expected outcome: The camera targets the hex at its present distance. Nothing happens when the hex is not on the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The hex.</param>
+    public void FocusOn(HexCell cell)
+    {
+        Vector2 window = _rig.GetViewport().GetVisibleRect().Size;
+        if (UnitFits.Of(_scene.Ground.Surface.Frame, [cell], window.X, window.Y) is not { } fit)
+        {
+            return;
+        }
+
+        _rig.FitTo(fit, keepZoom: true);
+        _shiftedPixels = 0f;
+    }
+
     /// <summary>Points the camera at the seat's opening units, or at a named hex.</summary>
     /// <remarks>
     /// <para>Purpose: The map opens near the seat's own units. A named hex wins.</para>

@@ -265,20 +265,21 @@ public sealed partial class CameraRig : Node3D
 
     /// <summary>Glides the camera to show a fitted area, keeping its turn.</summary>
     /// <remarks>
-    /// <para>Purpose: The automatic frame of an observer's turn shows the box around the units, as the reference's fit does, and glides there. The distance stays inside the camera's limits.</para>
+    /// <para>Purpose: The automatic frame of an observer's turn shows the box around the units, as the reference's fit does, and glides there. The distance stays inside the camera's limits, and with keepZoom it stays as it is.</para>
     /// <para>When to use: When the map frames the units.</para>
     /// <para>Expected outcome: The target is the fit's middle, taking the shortest way around a map that wraps, and the distance fits its width and depth.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="fit">The area to show.</param>
-    internal void FitTo(UnitFit fit)
+    /// <param name="keepZoom">Whether to keep the camera's distance and only move its target.</param>
+    internal void FitTo(UnitFit fit, bool keepZoom = false)
     {
         if (_limits is null)
         {
             return;
         }
 
-        GlideTo((Pose with { TargetX = fit.X, TargetZ = fit.Z, Distance = CameraFit.Distance(fit.Width, fit.Depth, 0.0, _limits) }).ClampedTo(_limits));
+        GlideTo((Pose with { TargetX = fit.X, TargetZ = fit.Z, Distance = keepZoom ? Pose.Distance : CameraFit.Distance(fit.Width, fit.Depth, 0.0, _limits) }).ClampedTo(_limits));
     }
 
     /// <summary>Starts a glide to a pose by the shortest way.</summary>

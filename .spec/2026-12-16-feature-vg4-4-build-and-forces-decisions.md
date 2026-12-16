@@ -29,3 +29,4 @@
 | Review the plan | Agent (opus) | The Forces row record is named ForcesTabRow. | AgentWars.Presentation.Lobby.ForcesRow already exists. |
 | Review the plan | Agent (opus) | The README's Coming soon sentence drops the Build and Forces tabs when they land, and the preview list in the development plan stays as it is. | The charts change set that precedent. |
 | Review the plan | Agent (opus) | The Forces N key's blocked check reads the game menu through ChartsHost.MenuOpen and ConfirmOpen instead of a new GameMenuHost property. | The game menu host already publishes both, and GameMenuHost then stays unchanged. |
+| Implement the plan | Agent (sonnet) | The wait for the camera glide lives in a small ListedPopupWait class in Presentation, and the hire-only popup is built by HirePopups.Alone, so BuildHost stays under 600 lines. | The plan allowed moving the hire-only popup out of BuildHost, and the wait logic needed more room than that move freed. |
