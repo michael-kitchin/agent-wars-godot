@@ -270,7 +270,7 @@ public static class OptionRows
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="rows">The rows found.</param>
-    private static List<RawOptionRow> OmitStrikingFerries(List<RawOptionRow> rows)
+    internal static List<RawOptionRow> OmitStrikingFerries(List<RawOptionRow> rows)
     {
         HashSet<string> striking = [.. rows.Where(row => row.Action == AirStrike).Select(row => row.UnitId)];
         return striking.Count == 0 ? rows : [.. rows.Where(row => !(row.Action == Ferry && striking.Contains(row.UnitId)))];
@@ -284,7 +284,7 @@ public static class OptionRows
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="rows">The raw rows.</param>
-    private static ImmutableArray<OptionTableRow> Merge(List<RawOptionRow> rows)
+    internal static ImmutableArray<OptionTableRow> Merge(List<RawOptionRow> rows)
     {
         Dictionary<(string, HexCell), (RawOptionRow First, OptionBucket Bucket, string Enemy, string Features, int Enemies, int Urban, List<string> Actions)> byKey = [];
         List<(string, HexCell)> order = [];

@@ -133,7 +133,7 @@ internal static class RecentTurnLossLines
 
         if (units.Count <= EntryListMax && units.All(unit => unit.Unit is not null))
         {
-            return string.Join(", ", units.Select(unit => unit.Unit.ToString()));
+            return string.Join(", ", units.Select(unit => unit.Unit is { } id ? TacticalLossIds.TextOf(id) : string.Empty));
         }
 
         return TypeTotals(units.Select(unit => unit.Type));

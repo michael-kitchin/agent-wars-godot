@@ -171,7 +171,7 @@ public static class StrikeChecks
     /// </remarks>
     /// <param name="context">The battle with its match.</param>
     /// <param name="unit">The air sub-unit.</param>
-    private static int BaseAirports(BattleContext context, SubUnit unit) =>
+    internal static int BaseAirports(BattleContext context, SubUnit unit) =>
         context.State.Infrastructure.GetValueOrDefault(context.Map.Profile.Resolutions.StrategicParentCell(unit.Cell)).Airports;
 
     /// <summary>Gives the refusal for an infrastructure strike on a hex that lacks the target.</summary>

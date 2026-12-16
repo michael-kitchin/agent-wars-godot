@@ -98,6 +98,15 @@ When a consultation belongs to a battle, `ConsultWorkspace.Battle` holds a `Batt
 - **`rules`:** The topics are written in their battle forms (`BattleRuleText`).
 - **Tests:** `ExportedBattleToolTests` replays every battle tool call of the exported battles against the recorded answer.
 
+### The Battle Briefing
+
+`BattleBriefingFormatter` writes the Commander's Briefing of a battle: the narrative, Unit Status and Threats, Attention Flags, the Operational Map with Best Options, Recent Beat Notes when earlier beats left notes, and Active Callbacks. The shared builders take a `battle` flag where the reference passes a tactical one, so a battle never uses the grid hop budget, the same-hex-contact rule or the word "turn".
+
+- **Own units only:** Unit Status assesses the consulted seat's sub-units, each with the nearest enemy, the threat and the shot it can take.
+- **Best Options:** `BattleOptionRows` takes the moves of the battle's march rules. Where an enemy is on a cell the row is `move/melee`; where none can be reached the rows are `approach` toward the nearest enemies. Odds come from the battle's estimate, and only ranged and `move/melee` rows have them. An air strike row counts no urban cell, as the reference reads its strategic map.
+- **Recent Beat Notes:** The section is built from notes the caller passes in (`BattleBeatNote`). The port does not store notes of a battle yet, so the later consultation work chooses where they live. The loss legend starts its Return fire sentence on a new line, as the recorded battle prompts do.
+- **Tests:** `ExportedBattleBriefingTests` compares the briefing of every consultation of the four exported battles with the recorded text.
+
 ## Related
 
 - How a consultation uses them: [hybrid-ai.md](hybrid-ai.md)
