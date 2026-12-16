@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Commanders;
 using AgentWars.Core.Edits;
@@ -61,7 +62,12 @@ public static class ScriptedPlayer
                 case BattleOfferUpdate offer:
                     await transport.SendAsync(new BattleChoiceRequest(offer.TurnNumber, fightFirstOffer && !offer.Offered.IsEmpty ? offer.Offered[0].Hex : null), cancellationToken).ConfigureAwait(false);
                     break;
-                case RequestRejected { Reason: RejectionReason.BattleInProgress or RejectionReason.NoBattleOffer }:
+                case BattleUpdate { View: { } fight } when fight.Lead.Seat == seat || fight.Opposing.Seat == seat:
+                    // A scripted party commits an empty beat, and leaves after its third so that a battle always ends.
+                    ClientMessage answer = fight.Beat > 3 ? new ExitBattleRequest() : new BeatReadyRequest(fight.Beat, BeatOrders.None);
+                    await transport.SendAsync(answer, cancellationToken).ConfigureAwait(false);
+                    break;
+                case RequestRejected { Reason: RejectionReason.BattleInProgress or RejectionReason.NoBattleOffer or RejectionReason.NotInBattle }:
                     // A battle came first, or its offer had passed.
                     break;
                 case RequestRejected { Reason: RejectionReason.StaleTurn or RejectionReason.InvalidEdit }:

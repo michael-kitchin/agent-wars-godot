@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Battles.Offers;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -75,6 +77,116 @@ internal sealed class BattleRequests(HostedMatch match, SeatClaims claims, Obser
 
         match.Battles.AnswerAiOnly(choice.Fight is not null);
         return null;
+    }
+
+    /// <summary>Commits a party's orders for the beat in progress.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks the beat and the orders, as the reference's commit does, and refuses the whole request for a bad row.</para>
+    /// <para>When to use: When a party sends <see cref="BeatReadyRequest"/>.</para>
+    /// <para>Expected outcome: Null when committed, or the rejection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="request">The request.</param>
+    public RequestRejected? BeatReady(SeatId seat, BeatReadyRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (PartyRefusal(seat, request.Beat) is { } refusal)
+        {
+            return refusal;
+        }
+
+        if (match.Battles.CheckBeat(seat, request.Orders) is { } problem)
+        {
+            return new RequestRejected(RejectionReason.InvalidOrders, problem);
+        }
+
+        return match.Battles.CommitBeat(seat, request.Orders) is { } failed ? new RequestRejected(RejectionReason.NotInBattle, failed) : null;
+    }
+
+    /// <summary>Takes a party's commit for the beat back.</summary>
+    /// <param name="seat">The seat.</param>
+    /// <param name="request">The request.</param>
+    public RequestRejected? BeatUnready(SeatId seat, BeatUnreadyRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (PartyRefusal(seat, request.Beat) is { } refusal)
+        {
+            return refusal;
+        }
+
+        match.Battles.TakeBackBeat(seat);
+        return null;
+    }
+
+    /// <summary>Has a party leave the battle.</summary>
+    /// <param name="seat">The seat.</param>
+    public RequestRejected? Exit(SeatId seat) =>
+        match.Battles.Exit(seat).Refusal is { } refusal ? new RequestRejected(RejectionReason.NotInBattle, refusal) : null;
+
+    /// <summary>Edits a cargo slot for a party.</summary>
+    /// <param name="seat">The seat.</param>
+    /// <param name="request">The request.</param>
+    public RequestRejected? CargoSlot(SeatId seat, BattleCargoSlotRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (PartyRefusal(seat, null) is { } refusal)
+        {
+            return refusal;
+        }
+
+        return match.Battles.EditSlot(seat, new SlotEdit(request.Cell, request.Carrier, request.Slot, request.Unit)) is { } problem ? new RequestRejected(RejectionReason.InvalidEdit, problem) : null;
+    }
+
+    /// <summary>Answers a request that the local observer sends during a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The local observer of an all-AI battle readies each beat, takes the Ready back and exits. Any other observer, and any other battle, refuses.</para>
+    /// <para>When to use: For a beat request, a slot edit or an exit from an observer's client.</para>
+    /// <para>Expected outcome: Null when applied, or the rejection.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="isLocalObserver">Whether the client is the local observer.</param>
+    /// <param name="request">The request.</param>
+    public RequestRejected? AsObserver(bool isLocalObserver, ClientMessage request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (match.State.Battle is not { } battle || battle.Parties.Shape != BattleShape.TwoParty || battle.Parties.Lead.Seat is not { } lead || !AllAi(battle))
+        {
+            return new RequestRejected(RejectionReason.NotInBattle, "No battle between AI sides is in progress.");
+        }
+
+        if (!isLocalObserver || request is BattleCargoSlotRequest)
+        {
+            return new RequestRejected(RejectionReason.ObserveRefused, "An observer gives no battle orders.");
+        }
+
+        switch (request)
+        {
+            case BeatReadyRequest ready when ready.Beat == battle.Beat:
+                match.Battles.SetObserverReady(true);
+                return null;
+            case BeatUnreadyRequest unready when unready.Beat == battle.Beat:
+                match.Battles.SetObserverReady(false);
+                return null;
+            case ExitBattleRequest:
+                match.Battles.ExitAsObserver();
+                return null;
+            default:
+                return new RequestRejected(RejectionReason.StaleTurn, "The beat has changed.");
+        }
+    }
+
+    private bool AllAi(Battle battle) =>
+        new[] { battle.Parties.Lead, battle.Parties.Opposing }.All(owner => owner.Seat is { } seat && match.State.Seats.Any(row => row.Id == seat && row.Kind == SeatKind.Ai));
+
+    private RequestRejected? PartyRefusal(SeatId seat, int? beat)
+    {
+        if (match.State.Battle is not { } battle || !match.Battles.Parties.Contains(seat))
+        {
+            return new RequestRejected(RejectionReason.NotInBattle, "You are not a party to a battle.");
+        }
+
+        return beat is { } wanted && wanted != battle.Beat ? new RequestRejected(RejectionReason.StaleTurn, "The beat has changed.") : null;
     }
 
     /// <summary>Changes whether a seat is offered battles.</summary>

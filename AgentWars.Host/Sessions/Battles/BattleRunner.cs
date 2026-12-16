@@ -234,6 +234,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         BattleEnd ended = BattleSession.End(map, match.State, mode);
         _plans.Clear();
         _exiting.Clear();
+        ObserverReady = false;
         match.Adopt(ended.State);
         StartNext();
         return ended;
@@ -328,7 +329,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
             return new BeatStep($"{seat} is not a party to a battle.", null, null);
         }
 
-        if (_plans.Count == 0)
+        if (!_plans.Keys.Any(IsHuman))
         {
             return new BeatStep(null, null, End(ModeOf(match.State.Battle)));
         }
@@ -337,6 +338,71 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         _exiting.Add(seat);
         return new BeatStep(null, null, null);
     }
+
+    /// <summary>Tells whether the local observer has said that an all-AI battle may play its next beat.</summary>
+    public bool ObserverReady { get; private set; }
+
+    /// <summary>Records the local observer's Ready for the beat of an all-AI battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: An observed all-AI battle waits for its observer, beat by beat.</para>
+    /// <para>When to use: When the local observer readies the beat or takes it back.</para>
+    /// <para>Expected outcome: The beat plays when the AI parties have their plans.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ready">Whether the observer is ready.</param>
+    public void SetObserverReady(bool ready) => ObserverReady = ready;
+
+    /// <summary>Has the local observer leave an all-AI battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ends the battle at once with the two-party mapping.</para>
+    /// <para>When to use: When the local observer exits.</para>
+    /// <para>Expected outcome: The end, or null when no battle is active.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleEnd? ExitAsObserver() => match.State.Battle is null ? null : End(BattleEndMode.TwoParty);
+
+    /// <summary>Checks a party's orders for the beat without playing it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A bad row refuses the whole commit, as the reference's commit does, so the human can fix it before the beat is due. The check plays the orders against a copy of the state with a throwaway random source, so the match's own draws and state do not change.</para>
+    /// <para>When to use: Before <see cref="CommitBeat"/> for a human party's orders.</para>
+    /// <para>Expected outcome: Null when the orders hold, or the refusal text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The party's seat.</param>
+    /// <param name="orders">The orders.</param>
+    public string? CheckBeat(SeatId seat, BeatOrders orders)
+    {
+        ArgumentNullException.ThrowIfNull(orders);
+        return orders.HasAnyOrders ? BattleBeat.Resolve(map, match.State, [(seat, orders)], new SeededRandomSources()).Failure : null;
+    }
+
+    /// <summary>Edits a cargo slot of a party's stack in the active battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Boarding and debarking change the battle at once, as in the reference.</para>
+    /// <para>When to use: When a human party sends a slot edit.</para>
+    /// <para>Expected outcome: Null when the edit was applied, or the reference's refusal text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The party's seat.</param>
+    /// <param name="edit">The edit.</param>
+    public string? EditSlot(SeatId seat, SlotEdit edit)
+    {
+        if (match.State.Battle is not { } battle)
+        {
+            return "No battle is active.";
+        }
+
+        SlotEditResult result = SlotEdits.Apply(BattleContext.Of(map, match.State, battle), Owner.Of(seat), edit);
+        if (result.Refusal is not null || result.State is not { } state || result.Battle is not { } edited)
+        {
+            return result.Refusal ?? "The edit changed nothing.";
+        }
+
+        match.Adopt(state with { Battle = edited });
+        return null;
+    }
+
+    private bool IsHuman(SeatId seat) => match.State.Seats.Any(row => row.Id == seat && row.Kind == SeatKind.Human);
 
     /// <summary>Resolves the beat of the active battle.</summary>
     /// <remarks>
@@ -366,6 +432,7 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         bool ended = result.Battle.EndReason is not null || _exiting.Count > 0 || WipedOut(result.Battle);
         _plans.Clear();
         _exiting.Clear();
+        ObserverReady = false;
         return new BeatStep(null, result, ended ? End(ModeOf(result.Battle)) : null, playback);
     }
 

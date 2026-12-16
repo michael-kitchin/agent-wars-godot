@@ -136,4 +136,13 @@ public enum RejectionReason
 
     /// <summary>The request answers a battle offer that is not open for this client, or names a hex that is not in it.</summary>
     NoBattleOffer,
+
+    /// <summary>The request is about a battle, and no battle is in progress or the seat is no party to it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the client that its battle request has no battle to apply to.</para>
+    /// <para>When to use: For a beat request, a slot edit or an exit outside a battle.</para>
+    /// <para>Expected outcome: Nothing changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    NotInBattle,
 }

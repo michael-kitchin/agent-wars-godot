@@ -38,6 +38,9 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// <summary>The beat that the consult policy has decided for, and the seats it asks.</summary>
     private (BattleId Battle, int Beat, HashSet<SeatId> Asked)? _decided;
 
+    /// <summary>The battle whose notes are kept, so that a battle that ended without a beat leaves none to the next.</summary>
+    private BattleId? _notesBattle;
+
     /// <summary>The consultations that run.</summary>
     private readonly List<Task> _running = [];
 
@@ -76,6 +79,13 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         if (match.State.Battle is not { } battle || !Wants(seat) || roster.SeatOf(seat) is not { } led || !_started.Add((battle.Id, battle.Beat, seat)))
         {
             return false;
+        }
+
+        if (_notesBattle != battle.Id)
+        {
+            _notes.Clear();
+            _strategies.Clear();
+            _notesBattle = battle.Id;
         }
 
         MatchState snapshot = match.State;

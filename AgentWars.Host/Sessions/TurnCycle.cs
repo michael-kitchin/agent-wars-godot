@@ -208,8 +208,15 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             }
         }
 
+        foreach (SeatId seat in battles.Parties.Where(seat => parts.Claims.EveryHumanSeatWasClaimed && !IsAi(seat) && !battles.HasPlan(seat) && parts.Claims.IsVacant(parts.Seats.Seats.First(row => row.Id == seat))))
+        {
+            // A vacant human misses its beats with empty orders, and the battle does not wait for it.
+            battles.CommitBeat(seat, BeatOrders.None);
+            moved = true;
+        }
+
         bool allAi = battles.Parties.All(IsAi);
-        if (!battles.BeatIsReady || (allAi && !console))
+        if (!battles.BeatIsReady || (allAi && !console && !battles.ObserverReady))
         {
             return moved;
         }
@@ -219,6 +226,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         parts.Battling.Resolved(beat, step);
         GameLog.Debug("Played a beat of a battle, ended {0}", step.Ended);
         parts.Store.Store(parts.Match.State);
+        SendViews();
         return true;
     }
 
