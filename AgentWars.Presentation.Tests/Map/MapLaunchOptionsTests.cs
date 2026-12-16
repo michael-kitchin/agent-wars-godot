@@ -320,6 +320,7 @@ public sealed class MapLaunchOptionsTests
         MapLaunchOptions options = MapLaunchOptions.Parse(["effects-off=Rims"]);
         Assert.Empty(options.Problems);
         Assert.Equal([LookEffect.Rims], options.EffectsOff);
+        Assert.Equal([LookEffect.Symbols], MapLaunchOptions.Parse(["effects-off=symbols"]).EffectsOff);
     }
 
     /// <summary>An unknown effect is a problem and the known ones still count.</summary>

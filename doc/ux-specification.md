@@ -196,7 +196,7 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 | Coast | None |
 | Mountain | None: the relief shows it |
 
-**Tokens and stacks.** Each unit is a coin in its seat's color, with a rim and its type symbol. Coins face the camera, so each reads as a round disk at every camera angle. They hover just above the relief and the hints, with a shadow on the ground below, which keeps them visible and gives a sense of height. The coin's rim is rounded and lit and its count badge stays 13 to 20 px on the screen. The face is flat and clean: no texture, shine or engraving competes with the symbol.
+**Tokens and stacks.** Each unit is a coin in its seat's color, with a rim and its type symbol. Coins face the camera, so each reads as a round disk at every camera angle. They hover just above the relief and the hints, with a shadow on the ground below, which keeps them visible and gives a sense of height. The coin's rim is rounded and lit and its count badge stays 13 to 20 px on the screen. The face is clean, with no texture or shine, and the white symbol stands raised on it at the nearer views and lies flat at the far ones, so nothing competes with it.
 
 Two or more units in a hex show as two overlapping coins with the top unit's symbol and a count. A gold ring marks a selected stack on the ground below it. The details are in [ux/map-surface.md](ux/map-surface.md), Units.
 
@@ -321,6 +321,7 @@ Decided on December 11, 2026, unless an entry gives another date, and recorded i
 
 - **Map presentation.** A tilted 3D camera (see Camera above). The minimap stays top-down. The map proof built in G2.4 uses the Miller projection, which the user chose on December 12, 2026, and met its frame time target.
 - **Map look.** Exaggerated relief from the elevation data behind the hillshade, subtle 3D terrain hints on top of it, and coin-like tokens and stacks that hover just above both (see Map Look above). Added December 13, 2026: the coins face the camera with no further lean, a hex with two or more units shows two of them, and the short visual pass gives them a solid edge and a stem down to their hex.
+- **Raised symbols and a rounded rim.** Added December 15, 2026: the unit symbols are raised 3D shapes, extruded from the reference's SVG paths, on coins that are big enough on the screen, and flat pictures on smaller ones. The coin's rim is rounded and lit while its face stays unlit, and the count badge is held to 13 to 20 px.
 - **Unit symbols.** Added December 13, 2026: human seats' symbols are unmirrored, and those of AI seats and Neutral are mirrored.
 - **Exploration and water.** Added December 13, 2026: only explored hexes have terrain colors, there is no gray fog, and the sea is darker than the reference's.
 - **New-game screen.** Added December 13, 2026: no key starts a match.

@@ -68,6 +68,15 @@ internal sealed class CoinStack
     /// <summary>The symbol on the face of the top coin.</summary>
     private MeshInstance3D Symbol { get; }
 
+    /// <summary>The raised symbol on the face of the top coin, shown in place of <see cref="Symbol"/> at the nearer views.</summary>
+    private MeshInstance3D Relief { get; }
+
+    /// <summary>The name and direction of the symbol that <see cref="Relief"/> would show.</summary>
+    private (string Name, bool Mirrored)? _reliefKey;
+
+    /// <summary>Whether the band asks for raised symbols.</summary>
+    private bool _raised;
+
     /// <summary>The count badge.</summary>
     private readonly Label3D _badge = MapLabel();
 
@@ -129,6 +138,8 @@ internal sealed class CoinStack
 
         Symbol = new MeshInstance3D { Mesh = kit.Symbol, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         Root.AddChild(Symbol);
+        Relief = new MeshInstance3D { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
+        Root.AddChild(Relief);
         Root.AddChild(_badge);
         _money.Text = "\u00a4";
         _money.Visible = false;
@@ -184,6 +195,7 @@ internal sealed class CoinStack
         }
 
         Symbol.Rotation = rotation;
+        Relief.Rotation = rotation;
         Layout();
     }
 
@@ -276,6 +288,49 @@ internal sealed class CoinStack
         Vector3 center = Screen(top * PileDx, (top * PileStep) + (Thickness / 2f), top * PileDz);
         Vector3 normal = Basis.FromEuler(_rotation) * Vector3.Up;
         Symbol.Position = center + (normal * ((Thickness / 2f) + 0.03f));
+        Relief.Position = center + (normal * (Thickness / 2f));
+    }
+
+    /// <summary>Shows the raised symbol or the flat picture.</summary>
+    /// <remarks>
+    /// <para>Purpose: The raised symbol shows only at the nearer views, where a coin is big on the screen.</para>
+    /// <para>When to use: When the band changes, and when the stack is made.</para>
+    /// <para>Expected outcome: One of the two symbols is visible. Nothing is written when the state is unchanged.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kit">The shared meshes.</param>
+    /// <param name="raised">Whether symbols stand raised.</param>
+    public void SetRaised(UnitCoinKit kit, bool raised)
+    {
+        _raised = raised;
+        ApplyRaised(kit);
+    }
+
+    /// <summary>Puts the visible symbol in step with the band and the stack's look.</summary>
+    /// <remarks>
+    /// <para>Purpose: Chooses the mesh by the symbol's name and direction, and keeps the flat picture when the raised one is not wanted or not ready.</para>
+    /// <para>When to use: When the band or the look changes.</para>
+    /// <para>Expected outcome: The raised symbol shows when the band asks for it, the kit is ready and the stack has a look.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kit">The shared meshes.</param>
+    private void ApplyRaised(UnitCoinKit kit)
+    {
+        bool show = _raised && _reliefKey is not null && kit.ReliefReady;
+        if (show)
+        {
+            ArrayMesh mesh = kit.ReliefMeshOf(_reliefKey!.Value.Name, _reliefKey.Value.Mirrored);
+            if (Relief.Mesh != mesh)
+            {
+                Relief.Mesh = mesh;
+            }
+        }
+
+        if (Relief.Visible != show)
+        {
+            Relief.Visible = show;
+            Symbol.Visible = !show;
+        }
     }
 
     /// <summary>Puts the stem and its foot at a place.</summary>
@@ -362,6 +417,10 @@ internal sealed class CoinStack
         Symbol.MaterialOverride = kit.SymbolOf(symbol, glyph, alpha);
         bool mixed = string.Equals(symbol, "mixed", StringComparison.Ordinal);
         Symbol.Scale = new Vector3((mirror && !mixed ? -1f : 1f) * (mixed ? 0.5f : 1f), 1f, mixed ? 0.5f : 1f);
+        _reliefKey = (symbol, mirror && !mixed);
+        Relief.MaterialOverride = kit.ReliefOf(glyph, alpha);
+        Relief.Scale = mixed ? new Vector3(0.5f, 0.5f, 0.5f) : Vector3.One;
+        ApplyRaised(kit);
         _money.Visible = hired;
         _money.Position = new Vector3(0f, top + 1.0f, 0f);
         _badge.Visible = count > 1;

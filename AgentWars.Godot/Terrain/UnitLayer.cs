@@ -37,6 +37,9 @@ internal sealed class UnitLayer : IGroundLayer
     /// <summary>The size of the count badge's font, which follows the camera.</summary>
     private readonly BadgeSizer _badge = new();
 
+    /// <summary>Whether the symbols stand raised, which depends on the coins' size on the screen.</summary>
+    private readonly SymbolBand _band = new();
+
     /// <summary>Every node made so far.</summary>
     private readonly List<CoinStack> _pool = [];
 
@@ -106,17 +109,25 @@ internal sealed class UnitLayer : IGroundLayer
         }
     }
 
-    /// <summary>Keeps the count badges between 13 and 20 screen pixels.</summary>
+    /// <summary>Keeps the count badges between 13 and 20 screen pixels, and the symbols raised where the coins are big.</summary>
     /// <remarks>
-    /// <para>Purpose: The coin grows with the zoom and its badge does not, as in the reference.</para>
+    /// <para>Purpose: The coin grows with the zoom and its badge does not, as in the reference. The symbols stand raised from the coins at the nearer views and lie flat at the far ones.</para>
     /// <para>When to use: Each frame. The pool is walked only when the badge's step changes.</para>
     /// <para>Expected outcome: Every stack's labels have the current size.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="distance">The camera's distance from its target.</param>
     /// <param name="viewportHeight">The viewport's height in pixels.</param>
-    public void SetBadgeSize(double distance, double viewportHeight)
+    public void SetScreenScale(double distance, double viewportHeight)
     {
+        if (_band.Update(_kit, CoinBadgeSize.CoinPixels(distance, viewportHeight)))
+        {
+            foreach (CoinStack stack in _pool)
+            {
+                stack.SetRaised(_kit, _band.Raised);
+            }
+        }
+
         if (!_badge.Update(distance, viewportHeight))
         {
             return;
@@ -457,6 +468,7 @@ internal sealed class UnitLayer : IGroundLayer
         {
             var made = new CoinStack(_kit);
             made.SetLabelPixelSize(_badge.PixelSize);
+            made.SetRaised(_kit, _band.Raised);
             _pool.Add(made);
         }
 
