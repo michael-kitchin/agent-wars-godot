@@ -216,6 +216,30 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Throws<FormatException>(() => MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes("""{"kind":"changeOptions","aiMessages":true,"agreements":{"nonAggression":"off"}}""")));
     }
 
+    /// <summary>A line from a client that predates the battle options still decodes.</summary>
+    /// <remarks>
+    /// <para>Purpose: An older client sends the change of options with no battle fields. The host must read it as a change of the messages and agreements alone, and leave the battle options as they are.</para>
+    /// <para>When to use: Run it after a change to the request or to the codec.</para>
+    /// <para>Expected outcome: The line, with the three battle fields cut out of its wire form, decodes to a request whose battle fields are null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AChangeOptionsLineWithNoBattleFieldsDecodesWithThemNull()
+    {
+        var request = new ChangeOptionsRequest(true, AgreementOptions.Default, AiOnlyBattles.Balanced, "30", HumanBattles.Every);
+        string text = Encoding.UTF8.GetString(MessageCodec.Encode<ClientMessage>(request));
+        string old = System.Text.RegularExpressions.Regex.Replace(text, ",\"(aiOnlyBattles|beatLimit|humanBattles)\":(null|\"[^\"]*\")", string.Empty);
+
+        var decoded = (ChangeOptionsRequest)MessageCodec.Decode<ClientMessage>(Encoding.UTF8.GetBytes(old));
+
+        Assert.Contains("\"humanBattles\":", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("humanBattles", old, StringComparison.Ordinal);
+        Assert.Equal(new ChangeOptionsRequest(true, AgreementOptions.Default), decoded);
+        Assert.Null(decoded.AiOnlyBattles);
+        Assert.Null(decoded.BeatLimit);
+        Assert.Null(decoded.HumanBattles);
+    }
+
     /// <summary>A real view and its seat statuses survive a round trip.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the whole view, with its cells, units, owners and enums, has a wire form that reads back the same.</para>
