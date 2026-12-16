@@ -350,7 +350,15 @@ public sealed class HostSession
                 attached.Client.Start();
                 break;
             case RequestReceived received:
+                MatchState before = _match.State;
                 _requests.Handle(received.Client, received.Request);
+
+                // A battle's start, its slot edits and its end come from requests and are written as they happen.
+                if (!ReferenceEquals(before, _match.State) && (before.Battle is not null || _match.State.Battle is not null))
+                {
+                    _store.Store(_match.State);
+                }
+
                 break;
             case ClientDropped dropped:
                 await DropAsync(dropped.Client).ConfigureAwait(false);

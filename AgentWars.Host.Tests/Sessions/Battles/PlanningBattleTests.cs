@@ -68,6 +68,19 @@ public sealed class PlanningBattleTests(MapFixture maps) : IClassFixture<MapFixt
         Assert.Equal(1, harness.Match.State.TurnNumber);
     }
 
+    /// <summary>The match file holds the battle from the moment a human starts it.</summary>
+    [Fact]
+    public async Task TheMatchFileHoldsTheBattleFromItsStart()
+    {
+        await using SessionTestHarness harness = Harness("inProcess", "HA", Every, 1, 2);
+        TestClient client = await harness.ConnectSeatedClientAsync(1);
+
+        await client.SendAsync(new StartBattleRequest(BattleScenes.Hex(maps.Map)));
+        await client.WaitForAsync<BattleUpdate>(battle => battle.View is not null);
+
+        await harness.WaitUntilAsync(() => harness.Store.States.Any(state => state.Battle is not null));
+    }
+
     /// <summary>A hex with Neutral is fought when battles with AI are allowed.</summary>
     [Theory]
     [InlineData("HA", 2)]
