@@ -357,7 +357,7 @@ public sealed class CommanderSecretsTests
             Assert.Equal((TermsMarker, ReasonMarker, AgreementIntent.PlanToBreak), (version.Terms, version.Intention.Reason, version.Intention.Intent));
             Assert.Equal(DecisionMarker, Assert.Single(relations.Verdicts).Reason);
             Assert.Equal((Stance.Hostile, 0, 4), (relations.Stances[0].Stance, relations.Stances[0].Trust, relations.Stances[0].Threat));
-            Assert.Equal(Posture.Strangle, relations.Postures[0].Posture);
+            Assert.Equal(Posture.Strangle, relations.Postures.First(entry => entry.TurnNumber == 1).Posture);
             Assert.DoesNotContain(StanceMarker, string.Join('\n', client.Received.Select(message => Encoding.UTF8.GetString(MessageCodec.Encode(message)))), StringComparison.Ordinal);
         Assert.Contains(Whisper, client.Received.OfType<MessagesUpdate>().SelectMany(update => update.Messages).Select(message => message.Text));
             Assert.DoesNotContain(Marker, string.Join('\n', client.Received.OfType<SeatViewUpdate>().Select(update => Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(update)))), StringComparison.Ordinal);

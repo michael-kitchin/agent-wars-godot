@@ -55,6 +55,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/control-tooltips.md](ux/control-tooltips.md) | The tip on every control: timing, placement and sentences | **Current.** Built for the controls that exist, except what its Known Deviations list |
 | [ux/settings.md](ux/settings.md) | Settings: the options of the match on its Match tab, and the camera, sound and display choices of This computer | **Current.** Built, except what its Known Deviations list |
 | [ux/new-game-dialog.md](ux/new-game-dialog.md) | Map, sides, homes, Observe and Start | **Current.** Built, except what its Known Deviations list |
+| [match-statistics.md](match-statistics.md) | What the host records about every side at the match start and after each turn, and what each number is | **Current,** without tactical steps |
 | [combat-rules-v4.md](combat-rules-v4.md) | Combat, movement, production, fog, lift, missiles, economy, win rules and tactical battles | **Current rules,** carried over from the reference with port notes. Reference symbols until parity |
 | [hybrid-ai.md](hybrid-ai.md) | How a model leads an AI seat: when it is consulted, what comes back to the host, what it can never see, and the writes and reads | **Current,** without battles |
 | [ai-tools.md](ai-tools.md) | What an AI seat's model can call during a consultation: the tool list, the groups, and what each tool answers | **Current,** for the strategic tools. The tactical battle is left out |
@@ -106,7 +107,8 @@ The reference repository's `doc/` folder is the port's primary input. Each refer
 | `hybrid-ai.md` | [hybrid-ai.md](hybrid-ai.md), without battles | Done (G3.5), with the talk round in G3.6 |
 | `ai-commander-prompts/` | [ai-commander-prompts/](ai-commander-prompts/README.md), the strategic documents first | Strategic part done (G3.5), and the talk prompt (G3.6). Battle prompts G3.7 |
 | `commander-messages.md` | [commander-messages.md](commander-messages.md), restated for several human seats and without battles | Done (G3.6) |
-| `save-files.md`, `match-recording.md`, `match-statistics.md` | Same names, for the host's formats | G3 |
+| `save-files.md`, `match-recording.md` | Same names, for the host's formats | G3 |
+| `match-statistics.md` | [match-statistics.md](match-statistics.md) | Done (G4.3) |
 | `how-to-play.md` | `how-to-play.md`. Hosting and joining are added in G6, and running the dedicated host in G8. The preview links to the reference copy instead | G4, after the preview |
 | `releasing.md`, `release-notes/` | Same names | G8, starting with the preview (G8.4 and G8.5) |
 | `match-video.md` | Only if the video tools move to this repository | When needed |
