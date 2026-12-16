@@ -103,7 +103,7 @@ public sealed class ExportedBattleBriefingTests
     /// <param name="battle">The battle.</param>
     /// <param name="state">The state the port built, whose seats the export's names are swapped for.</param>
     /// <param name="names">The export's seat names.</param>
-    private static List<BattleBeatNote> NotesOf(ExportedAiStep step, string seatName, Battle battle, MatchState state, string[] names) =>
+    internal static List<BattleBeatNote> NotesOf(ExportedAiStep step, string seatName, Battle battle, MatchState state, string[] names) =>
         [.. step.Before.Of("turn_notes_history")
             .Where(row => AiStates.Text(row, "seat_id") == seatName && AiStates.OptionalText(row, "scope") == "tactical" && AiStates.OptionalText(row, "battle_id") == battle.Id.ToString())
             .Select(row => new BattleBeatNote(

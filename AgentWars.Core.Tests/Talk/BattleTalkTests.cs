@@ -170,7 +170,7 @@ public sealed class BattleTalkTests
     /// <remarks>
     /// <para>Purpose: Covers <c>battleOpponentSeatId</c>: the other seat, none against the neutral garrison and none for a seat that is no party.</para>
     /// <para>When to use: Run by the test runner.</para>
-    /// <para>Expected outcome: Seat 1 for seat 2, null against the garrison.</para>
+    /// <para>Expected outcome: Seat 2 for seat 3, null against the garrison and against a human.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -178,7 +178,9 @@ public sealed class BattleTalkTests
     {
         BattleWorld world = BattleWorld.Start();
         Battle battle = world.With().Battle;
-        Assert.Equal(new SeatId(1), BattleTalk.OpponentSeat(new SeatId(2), battle));
+        Assert.Null(BattleTalk.OpponentSeat(new SeatId(2), battle));
+        Battle between = battle with { Parties = new BattleParties(Owner.Of(new SeatId(2)), Owner.Of(new SeatId(3)), BattleShape.TwoParty) };
+        Assert.Equal(new SeatId(2), BattleTalk.OpponentSeat(new SeatId(3), between));
         Battle neutral = battle with { Parties = new BattleParties(Owner.Of(new SeatId(1)), Owner.Neutral, BattleShape.WithHuman) };
         Assert.Null(BattleTalk.OpponentSeat(new SeatId(1), neutral));
     }

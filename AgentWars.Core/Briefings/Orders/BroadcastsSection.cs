@@ -1,8 +1,10 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Memories;
 using AgentWars.Core.Prompts;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Talk;
 
 namespace AgentWars.Core.Briefings.Orders;
 
@@ -31,15 +33,18 @@ public static class BroadcastsSection
     /// <param name="state">The state.</param>
     /// <param name="seat">The seat that reads.</param>
     /// <param name="headingLevel">The number of marks of the section heading.</param>
-    public static string? Build(MatchState state, SeatId seat, int headingLevel)
+    /// <param name="battle">The battle the seat is briefed in, or null on the world map. Only its opponent is then listed, and a broadcast of a beat is dated with the beat.</param>
+    public static string? Build(MatchState state, SeatId seat, int headingLevel, Battle? battle = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         MatchSeat own = state.Seats.First(candidate => candidate.Id == seat);
-        List<(MatchSeat Seat, ImmutableArray<Broadcast> Lines)> rivals = [.. state.Seats
+        SeatId? opponent = battle is null ? null : BattleTalk.OpponentSeat(seat, battle);
+        List<(MatchSeat Seat, ImmutableArray<Line> Lines)> rivals = [.. state.Seats
             .Where(candidate => candidate.Kind == SeatKind.Ai && candidate.IsActive && candidate.Id != seat)
-            .Select(candidate => (candidate, Recent(candidate)))
+            .Where(candidate => battle is null || candidate.Id == opponent)
+            .Select(candidate => (candidate, Recent(candidate, battle is not null)))
             .Where(row => row.Item2.Length > 0)];
-        ImmutableArray<Broadcast> yours = Recent(own);
+        ImmutableArray<Line> yours = Recent(own, battle is not null);
         if (yours.IsEmpty && rivals.Count == 0)
         {
             return null;
@@ -65,7 +70,26 @@ public static class BroadcastsSection
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="seat">The seat whose broadcasts are read.</param>
-    private static ImmutableArray<Broadcast> Recent(MatchSeat seat) => [.. seat.Memory.Broadcasts.TakeLast(PromptLines)];
+    private static ImmutableArray<Line> Recent(MatchSeat seat, bool withBeats)
+    {
+        IEnumerable<Line> turns = seat.Memory.Broadcasts.Select(line => new Line(line.TurnNumber, null, line.Body));
+        IEnumerable<Line> beats = withBeats
+            ? seat.Memory.BattleBeats.Where(entry => entry.Propaganda.Length > 0).Select(entry => new Line(entry.StrategicTurn, entry.Beat, entry.Propaganda))
+            : [];
+        return [.. turns.Concat(beats).TakeLast(PromptLines)];
+    }
+
+    /// <summary>One broadcast of a turn or of a battle beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the section date a battle broadcast with its beat.</para>
+    /// <para>When to use: By <see cref="Recent"/> and <see cref="Bullet"/>.</para>
+    /// <para>Expected outcome: A value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Turn">The strategic turn.</param>
+    /// <param name="Beat">The battle beat, or null for a turn's broadcast.</param>
+    /// <param name="Body">The broadcast.</param>
+    private sealed record Line(int Turn, int? Beat, string Body);
 
     /// <summary>Writes one broadcast as a bullet.</summary>
     /// <remarks>
@@ -75,5 +99,5 @@ public static class BroadcastsSection
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="line">The broadcast.</param>
-    private static string Bullet(Broadcast line) => $"- Turn {line.TurnNumber}: \"{line.Body.Replace('"', '\'')}\"";
+    private static string Bullet(Line line) => $"- {(line.Beat is { } beat ? $"Turn {line.Turn}, battle beat {beat}" : $"Turn {line.Turn}")}: \"{line.Body.Replace('"', '\'')}\"";
 }

@@ -4,7 +4,12 @@ What one side can say to another, what a commander keeps to itself, when those w
 
 This is the port's counterpart of the reference's `doc/commander-messages.md` at tag `v3.10.3`. The engine is the authority, and the symbols named below are the ones to check when this page and the code disagree. Nothing in these rules makes a message binding. A message is a claim. It does not change orders, alliances or the match.
 
-Battles are not ported (G3.7). Everything below is the world map only: a battle talk, a battle truce and the battle exit rule have no counterpart yet, and the reference copy describes them.
+Everything below is the world map unless it says battle. The battle forms are ported as the reference has them, and the code is the authority:
+
+- **Who may be written to.** In a battle a commander may write only to the other party, and only when that party is a seat that may be written to in the match's message mode (`BattleTalk.OpponentSeat`). Against the neutral garrison, a side that has left the match and a human party the talk is silent with no recipient, so an AI commander talks to nobody in a battle against a human. This keeps the reference's behavior, where the human party has no seat id in the battle.
+- **What the talk prompt shows.** The heading names the beat, the opponent and the one side that may be written to. There is no Standings section, no Your agreements section and no limits text. A battle between two commanders shows a truce section instead (`BattleTalk.TruceText`): the commander's own agreements with the opponent, shown for reference, and the game's count of the attack shots of the last beat. With no agreement kind offered the section is headed Last beat and holds only the count.
+- **What the orders prompt shows.** The Messages section of a battle gives the same truce section in place of the agreement and contact lines, and a listed opponent carries its attack shots of the last beat in the Holding automatic fire text. The Broadcasts section lists the commander's own and the opponent's broadcasts only.
+- **Battle broadcasts and strategies** stay in the commander's memory (`CommanderMemory.BattleBeats`) until the match file can hold them, and are dated with the turn and the beat.
 
 ## What Changes With Several Humans
 
@@ -186,5 +191,5 @@ The host writes the file at the start and after each resolved turn, so a draft o
 - **The reveal of direct messages.** The option is new, and off by default, so that what two humans wrote to each other stays private unless the match said otherwise from the start.
 - **Who changes the options.** The reference's one human does. Here it is the host seat alone, because the options hold for everyone in the match.
 - **A talk round stores one seat at a time.** The reference stores a round in one transaction, so one failed write costs every seat its talk. Here it costs only that seat.
-- **No battles.** The battle talk, the battle truce text and the battle exit rule wait for G3.7.
+- **Battle messages are in memory.** A human's drafts are still delivered when the turn resolves. Delivery at a beat, with the battle and beat on each line, waits until the match file can hold them.
 - **No event table.** The reference records a `message_sent`, `stance_declared`, `agreement_recorded` and `agreement_decision` event. The port has no event table, and the match file holds the rows.

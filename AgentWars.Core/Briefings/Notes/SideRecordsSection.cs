@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Losses;
 using AgentWars.Core.Prompts;
+using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Talk;
 using AgentWars.Core.Text;
@@ -34,12 +36,13 @@ public static class SideRecordsSection
     /// </remarks>
     /// <param name="view">The seat's view.</param>
     /// <param name="battleRows">The battle loss rows of the match.</param>
-    public static string? Build(CommanderView view, IEnumerable<BattleLossRow> battleRows)
+    /// <param name="battle">The battle the seat is briefed in, or null on the world map.</param>
+    public static string? Build(CommanderView view, IEnumerable<BattleLossRow> battleRows, Battle? battle = null)
     {
         ArgumentNullException.ThrowIfNull(view);
         MatchSeat reader = view.State.Seats.First(seat => seat.Id == view.Seat);
         SideCombatRecordSet? set = Records(view, battleRows);
-        string? hold = HoldText(view, set);
+        string? hold = HoldText(view, set, battle);
         if (set is null)
         {
             return hold is null ? null : $"{HeadingText.TopLevel(SideSectionHeadings.SideRecords)}\n\n{hold}";
@@ -99,10 +102,13 @@ public static class SideRecordsSection
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="view">The seat's view.</param>
-    /// <param name="set">The combat records, or null.</param>
-    public static string? HoldText(CommanderView view, SideCombatRecordSet? set)
+    /// <param name="set">The combat records, or null. A battle reads none.</param>
+    /// <param name="battle">The battle the seat is briefed in, or null on the world map. The opponent then carries its attack shots of the last beat.</param>
+    public static string? HoldText(CommanderView view, SideCombatRecordSet? set, Battle? battle = null)
     {
         ArgumentNullException.ThrowIfNull(view);
+        BeatActivity? activity = battle?.LastBeatActivity;
+        SeatId? opponent = battle is null ? null : BattleTalk.OpponentSeat(view.Seat, battle);
         MatchSeat reader = view.State.Seats.First(seat => seat.Id == view.Seat);
         List<HoldFireSide> listed = [];
         foreach (MatchSeat seat in view.State.Seats.Where(seat => seat.Id != view.Seat))
@@ -112,8 +118,11 @@ public static class SideRecordsSection
                 continue;
             }
 
-            int? struck = set?.Records.FirstOrDefault(record => record.Side == Owner.Of(seat.Id))?.LatestTurnStruckYou;
-            listed.Add(new HoldFireSide(seat.Home.DisplayName, seat.Code.ToString(), struck is { } turn && turn >= spared.ListedTurn ? turn : null));
+            int? shots = activity is { } beat && battle is not null && opponent == seat.Id
+                ? (battle.Parties.Lead.Seat == view.Seat ? beat.OpposingShots : beat.LeadShots)
+                : null;
+            int? struck = battle is not null ? null : set?.Records.FirstOrDefault(record => record.Side == Owner.Of(seat.Id))?.LatestTurnStruckYou;
+            listed.Add(new HoldFireSide(seat.Home.DisplayName, seat.Code.ToString(), struck is { } turn && turn >= spared.ListedTurn ? turn : null, shots));
         }
 
         return HoldFireText.Build(listed);

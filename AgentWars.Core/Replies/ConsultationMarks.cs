@@ -68,7 +68,7 @@ internal static class ConsultationMarks
         ArgumentNullException.ThrowIfNull(workspace);
         Battles.Battle battle = workspace.Battle?.Battle ?? throw new InvalidOperationException("The workspace holds no battle.");
         int turn = workspace.View.State.TurnNumber;
-        var entry = new BattleBeatEntry(battle.Id, battle.Beat, strategy, ReplyReader.CleanPropaganda(propaganda));
+        var entry = new BattleBeatEntry(battle.Id, battle.Beat, strategy, ReplyReader.CleanPropaganda(propaganda)) { StrategicTurn = battle.StrategicTurn };
         return workspace.TryApply(state => WithSeen(state.WithSeat(workspace.Seat, seat => seat with
         {
             Memory = seat.Memory with

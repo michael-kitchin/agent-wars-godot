@@ -16,13 +16,13 @@ internal static class ReferenceBattleSnapshots
     /// <remarks>
     /// <para>Purpose: Names the scalar facts both forms share.</para>
     /// <para>When to use: By <see cref="ToExported"/>.</para>
-    /// <para>Expected outcome: Twelve keys.</para>
+    /// <para>Expected outcome: Thirteen keys.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static readonly string[] Scalars =
     [
         "battleId", "opposingPartyId", "leadPartyId", "quietBeatStreak", "enclosingStrategicH3Index", "strategicTurnNumber",
-        "tacticalTurnNumber", "weather", "weatherBonusLevel", "techBonusLevel", "terrainBonusEnabled", "weatherBonusEnabled",
+        "tacticalTurnNumber", "weather", "weatherBonusLevel", "techBonusLevel", "terrainBonusEnabled", "weatherBonusEnabled", "lastBeatActivity",
     ];
 
     /// <summary>Turns the reference's snapshot into the exported form.</summary>

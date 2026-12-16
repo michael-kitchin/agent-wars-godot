@@ -24,7 +24,7 @@ public static class TalkPromptText
     {
         ArgumentNullException.ThrowIfNull(input);
         GameLog.Trace("Writing the talk situation of turn {0}", input.TurnNumber);
-        List<string> blocks = [$"# Diplomacy: turn {input.TurnNumber}", $"## Sides\n{SidesTable(input.Sides)}"];
+        List<string> blocks = [Heading(input), $"## Sides\n{SidesTable(input.Sides)}"];
         if (!string.IsNullOrEmpty(input.StandingsText))
         {
             blocks.Add($"## Standings\n{input.StandingsText}");
@@ -34,6 +34,11 @@ public static class TalkPromptText
         {
             string limits = string.IsNullOrEmpty(input.AgreementLimitsText) ? string.Empty : $"\n\n{input.AgreementLimitsText}";
             blocks.Add($"## Your agreements\n{AgreementLines.Format(agreements)}{limits}");
+        }
+
+        if (input.Battle is { TruceText: { Length: > 0 } truce } battle)
+        {
+            blocks.Add($"## {(battle.AgreementsShown ? "Agreements and last beat" : "Last beat")}\n{truce}");
         }
 
         if (!string.IsNullOrEmpty(input.HoldFireText))
@@ -55,6 +60,35 @@ public static class TalkPromptText
 
         blocks.Add($"## Messages\n\n{SideMessageText.FormatThreads(input.Threads, input.Sides, 3)}");
         return string.Join("\n\n", blocks);
+    }
+
+    /// <summary>Writes the heading block, which names the beat and the opponent in a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's talk says whom the commander fights and that it may write only to that side.</para>
+    /// <para>When to use: By <see cref="Situation"/>.</para>
+    /// <para>Expected outcome: The turn heading, with the battle lines when the input has a battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="input">The prompt input.</param>
+    private static string Heading(TalkPromptInput input)
+    {
+        if (input.Battle is not { } battle)
+        {
+            return $"# Diplomacy: turn {input.TurnNumber}";
+        }
+
+        List<string> lines = [$"# Diplomacy: turn {input.TurnNumber}, battle beat {battle.BeatNumber}"];
+        if (!string.IsNullOrEmpty(battle.OpponentLabel))
+        {
+            lines.Add($"You are fighting {battle.OpponentLabel} in this battle.");
+        }
+
+        if (!string.IsNullOrEmpty(battle.OpponentCode))
+        {
+            lines.Add($"During a battle you can write only to the side you are fighting, code {battle.OpponentCode}, and set your stance only toward that side.");
+        }
+
+        return string.Join('\n', lines);
     }
 
     /// <summary>Writes the table of the sides.</summary>

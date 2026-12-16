@@ -51,6 +51,9 @@ public static class ExportedBattleSnapshots
         return new Battle(new BattleId(Text(snapshot, "battleId") ?? string.Empty), hex, turn, parties, [.. snapshot.GetProperty("subUnits").EnumerateArray().Select(row => SubUnitOf(row, Of))])
         {
             Beat = snapshot.GetProperty("tacticalTurnNumber").GetInt32(),
+            LastBeatActivity = snapshot.TryGetProperty("lastBeatActivity", out JsonElement activity) && activity.ValueKind == JsonValueKind.Object
+                ? new BeatActivity(activity.GetProperty("beatNumber").GetInt32(), activity.GetProperty("leadShots").GetInt32(), activity.GetProperty("opposingShots").GetInt32(), activity.GetProperty("meleeFought").GetBoolean())
+                : null,
             FortificationOwners = snapshot.GetProperty("tacticalFortificationOwnerByH3").EnumerateArray().ToImmutableSortedDictionary(row => Cell(row[0]), row => Of(row[1].GetString())),
             Weather = weather is null ? null : Enum.Parse<WeatherState>(weather, true),
             WeatherLevel = Level(Text(snapshot, "weatherBonusLevel")),

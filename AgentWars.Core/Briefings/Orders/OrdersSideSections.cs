@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Briefings.Notes;
 using AgentWars.Core.Diplomacy;
 using AgentWars.Core.Logging;
@@ -12,7 +13,7 @@ namespace AgentWars.Core.Briefings.Orders;
 
 /// <summary>The sections of an orders prompt about the other sides: broadcasts, then messages or side records.</summary>
 /// <remarks>
-/// <para>Purpose: Ports <c>ordersSideSections.ts</c> and <c>ordersMessagesBlock.ts</c> of the reference, without the battle parts. With messages off, the prompt shows the Side Records section. Otherwise it shows the Messages section, which holds the threads, stances, records, agreements, contact lines and the stored hold fire list.</para>
+/// <para>Purpose: Ports <c>ordersSideSections.ts</c> and <c>ordersMessagesBlock.ts</c> of the reference. In a battle the broadcasts are the opponent's alone, the agreements and contact lines give way to the truce text, and the hold fire text carries the opponent's shots of the last beat. With messages off, the prompt shows the Side Records section. Otherwise it shows the Messages section, which holds the threads, stances, records, agreements, contact lines and the stored hold fire list.</para>
 /// <para>When to use: By the consultation prompt.</para>
 /// <para>Expected outcome: The text of both sections, and the numbers of the messages that the text shows as new, which the consultation marks as seen when it succeeds.</para>
 /// <para>Exceptions: None.</para>
@@ -45,13 +46,14 @@ public static class OrdersSideSections
     /// </remarks>
     /// <param name="view">The seat's view.</param>
     /// <param name="talkEnabled">Whether the talk stage is on.</param>
-    public static Result Build(CommanderView view, bool talkEnabled)
+    /// <param name="battle">The battle the seat is briefed in, or null on the world map.</param>
+    public static Result Build(CommanderView view, bool talkEnabled, Battle? battle = null)
     {
         ArgumentNullException.ThrowIfNull(view);
-        string? broadcasts = BroadcastsSection.Build(view.State, view.Seat, 1);
+        string? broadcasts = BroadcastsSection.Build(view.State, view.Seat, 1, battle);
         Result messages = DiplomacyGates.Mode(view.State, talkEnabled) == SideMessageMode.Off
-            ? new Result(SideRecordsSection.Build(view, view.BattleRows), [])
-            : BuildMessages(view, talkEnabled);
+            ? new Result(SideRecordsSection.Build(view, view.BattleRows, battle), [])
+            : BuildMessages(view, talkEnabled, battle);
         List<string> parts = [.. new[] { broadcasts, messages.Text }.OfType<string>()];
         return new Result(parts.Count == 0 ? null : string.Join("\n\n", parts), messages.ShownMessageIds);
     }
@@ -65,20 +67,22 @@ public static class OrdersSideSections
     /// </remarks>
     /// <param name="view">The seat's view.</param>
     /// <param name="talkEnabled">Whether the talk stage is on.</param>
-    public static Result BuildMessages(CommanderView view, bool talkEnabled)
+    /// <param name="battle">The battle the seat is briefed in, or null on the world map.</param>
+    public static Result BuildMessages(CommanderView view, bool talkEnabled, Battle? battle = null)
     {
         ArgumentNullException.ThrowIfNull(view);
         GameLog.Trace("Building the Messages section of {0}", view.Seat);
         MatchState state = view.State;
-        bool agreementsEnabled = DiplomacyGates.AgreementsEnabled(state, talkEnabled);
+        bool agreementsEnabled = battle is null && DiplomacyGates.AgreementsEnabled(state, talkEnabled);
         ImmutableArray<TalkSide> sides = TalkSides.Read(view, talkEnabled);
         List<TalkThread> threads = [.. TalkSides.Threads(state, view.Seat, talkEnabled).Where(thread => !thread.Lines.IsDefaultOrEmpty)];
         List<TalkSide> stances = [.. sides.Where(side => !side.IsOwn && side.Stance is not null)];
         List<TalkSide> recordSides = [.. sides.Where(side => !side.IsOwn && side.Record is not null)];
         ImmutableArray<AgreementView> agreements = agreementsEnabled ? Agreements(view) : [];
         string? contact = agreementsEnabled ? PactContactLines.Read(view.Map, state, view.Seat, other => SideName(state, sides, other)) : null;
-        string? hold = SideRecordsSection.HoldText(view, SideRecordsSection.Records(view, view.BattleRows));
-        if (threads.Count == 0 && stances.Count == 0 && recordSides.Count == 0 && agreements.IsEmpty && contact is null && hold is null)
+        string? truce = battle is null ? null : TruceText(view, battle, sides, talkEnabled);
+        string? hold = SideRecordsSection.HoldText(view, SideRecordsSection.Records(view, view.BattleRows), battle);
+        if (threads.Count == 0 && stances.Count == 0 && recordSides.Count == 0 && agreements.IsEmpty && contact is null && truce is null && hold is null)
         {
             return new Result(null, []);
         }
@@ -112,6 +116,11 @@ public static class OrdersSideSections
             parts.Add(contact);
         }
 
+        if (truce is not null)
+        {
+            parts.Add(truce);
+        }
+
         if (hold is not null)
         {
             parts.Add(hold);
@@ -119,6 +128,30 @@ public static class OrdersSideSections
 
         parts.Add(Closing);
         return new Result(string.Join("\n\n", parts), [.. threads.SelectMany(thread => thread.Lines.Where(line => line.IsNew).Select(line => line.MessageId))]);
+    }
+
+    /// <summary>Writes the truce text of a battle for the orders prompt.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>battleOrdersTruceText</c>: shown only when the opponent is a seat that the commander may write to and has a row in the Sides table.</para>
+    /// <para>When to use: By <see cref="BuildMessages"/> in a battle.</para>
+    /// <para>Expected outcome: The text of <see cref="BattleTruceReader"/>, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="battle">The battle.</param>
+    /// <param name="sides">The sides of the prompt.</param>
+    /// <param name="talkEnabled">Whether the talk stage is on.</param>
+    private static string? TruceText(CommanderView view, Battle battle, ImmutableArray<TalkSide> sides, bool talkEnabled)
+    {
+        SeatId? opponent = BattleTalk.OpponentSeat(view.Seat, battle);
+        if (opponent is not { } other || !DiplomacyGates.MayExchange(view.State, talkEnabled, view.Seat, other))
+        {
+            return null;
+        }
+
+        string code = view.State.Seats.First(seat => seat.Id == other).Code.ToString();
+        TalkSide? side = sides.FirstOrDefault(row => string.Equals(row.Code, code, StringComparison.Ordinal));
+        return side is null ? null : BattleTruceReader.Read(view, battle, other, side.Label);
     }
 
     /// <summary>Lists the agreements of the seat as the prompt shows them.</summary>

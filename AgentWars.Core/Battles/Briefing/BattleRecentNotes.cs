@@ -26,7 +26,8 @@ public static class BattleRecentNotes
     /// </remarks>
     /// <param name="view">The seat's view of the battle.</param>
     /// <param name="notes">The notes the seat wrote in this battle, in any order.</param>
-    public static string Build(BattleView view, IEnumerable<BattleBeatNote> notes)
+    /// <param name="orders">True for the orders briefing, whose recorded text starts the Return fire sentence of the legend on a new line. The talk prompt keeps the legend on one line.</param>
+    public static string Build(BattleView view, IEnumerable<BattleBeatNote> notes, bool orders = true)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(notes);
@@ -46,7 +47,7 @@ public static class BattleRecentNotes
             string strategy = string.IsNullOrWhiteSpace(note.StrategyText) ? "(none)" : note.StrategyText.Trim();
             return (string.Join('\n', [$"Beat {note.Beat}:", $"- Strategy: {strategy}", .. lossLines]), lossLines.Count > 0);
         })];
-        string legend = blocks.Any(block => block.HasLossLines) ? $"{BattleLegend}\n\n" : string.Empty;
+        string legend = blocks.Any(block => block.HasLossLines) ? $"{(orders ? BattleLegend : RecentTurnLossLines.Legend)}\n\n" : string.Empty;
         return $"{HeadingText.Sub(SectionHeadings.RecentBeatNotes)}\n\n{legend}{string.Join("\n\n", blocks.Select(block => block.Text))}";
     }
 
