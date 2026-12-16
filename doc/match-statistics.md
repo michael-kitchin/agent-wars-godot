@@ -46,6 +46,20 @@ Stances, trust, threat and postures stay in the relations history (`RelationsHis
 
 Hexes taken carry the turn of the frame too. A row of the relationship table sums the captures of the last five turns.
 
+## Who May See It
+
+During a match, a client gets the numbers of every AI side and of its own seat, and nothing of another human's side. This follows the decision in [multiplayer-v1.md](multiplayer-v1.md) (Charts, Relationship Graph and Replay): the player sees the AI sides as the reference shows them, and another human's units, production and credits stay hidden until the match ends. The line charts and the legend leave a hidden human's side out entirely.
+
+`StatisticsVisibility.For` decides what a client may see:
+
+- An observer, and every client after the match has ended, get the whole history.
+- Any other client gets the `SideStatistics` of the AI seats and of its own seat, and the `HexesTaken` whose taker is one of those seats. Only AI takers ever appear in the relationship rows, because only AI sides report.
+- A knocked-out human that does not observe keeps its seat's filter until the end.
+
+`StatisticsFeed` sends the filtered history in a `statistics` message ([architecture-v1.md](architecture-v1.md), Protocol), in parts of at most 200 records. It flushes right after the relations feed, so a client that redraws on a statistics update already has that turn's relations. It sends a whole history again with the restart flag when a client gains or changes a seat, starts observing, or the match ends, so the numbers of a hidden human arrive at the end.
+
+No prompt contains another side's statistics, and no AI side reads them.
+
 ## Where It Is Drawn
 
 The charts dialog on the C key draws these records.

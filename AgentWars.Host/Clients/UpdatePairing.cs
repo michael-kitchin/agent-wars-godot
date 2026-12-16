@@ -61,6 +61,7 @@ internal sealed class UpdatePairing
             MessagesUpdate messages => new MessagesArrived(messages.IsRestart, messages.Messages),
             CommanderWordsUpdate words => new CommanderWordsArrived(words.IsRestart, words.Lines),
             RelationsUpdate relations => new RelationsArrived(relations.IsRestart, relations.Records()),
+            StatisticsUpdate statistics => new StatisticsArrived(statistics.IsRestart, statistics.Records()),
             RequestRejected rejected => new RequestRefused(rejected.Reason, rejected.Detail),
             _ => null,
         };
