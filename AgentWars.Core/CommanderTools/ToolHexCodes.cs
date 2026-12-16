@@ -77,6 +77,22 @@ internal static class ToolHexCodes
     public static JsonObject? Gate(string toolName, JsonNode? arguments, MapCodes codes)
     {
         ArgumentNullException.ThrowIfNull(codes);
+        return Gate(toolName, arguments, codes.IsValid);
+    }
+
+    /// <summary>Checks the hex codes of a call against any rule of validity.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle has its own codes, so the check takes a test for a code instead of a map's codes.</para>
+    /// <para>When to use: Called before a tool runs.</para>
+    /// <para>Expected outcome: The error answer, or null when the call may run.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="toolName">The tool</param>
+    /// <param name="arguments">The parsed arguments</param>
+    /// <param name="isValid">Tells whether a code of the right shape is on the map</param>
+    public static JsonObject? Gate(string toolName, JsonNode? arguments, Func<string, bool> isValid)
+    {
+        ArgumentNullException.ThrowIfNull(isValid);
         GameLog.Trace("Checking the hex codes of {0}", toolName);
         if (arguments is not JsonObject || !KeysByTool.TryGetValue(toolName, out string[]? keys))
         {
@@ -85,7 +101,7 @@ internal static class ToolHexCodes
 
         foreach (string key in keys)
         {
-            if (ToolArguments.Text(arguments, key) is { } code && HasCodeShape(code) && !codes.IsValid(code))
+            if (ToolArguments.Text(arguments, key) is { } code && HasCodeShape(code) && !isValid(code))
             {
                 return ToolArguments.Error(InvalidCode);
             }

@@ -39,6 +39,19 @@ public static class ToolPromptLines
     /// </remarks>
     public const string NavalPlanRouteLandTargetHint = " To move a naval unit toward a land target, copy a Best Options Target Hex for that naval unit if listed; otherwise call plan_route with that land unit's briefing hex code as the destination.";
 
+    /// <summary>The lines that a battle writes in place of the shared ones.</summary>
+    /// <remarks>
+    /// <para>Purpose: Battle tools follow battle rules (cells, beats, battle range and line of sight), so their lines say so.</para>
+    /// <para>When to use: Read by <see cref="For"/> for a battle.</para>
+    /// <para>Expected outcome: Two lines. A tool without one keeps its shared line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly ImmutableDictionary<string, string> BattleLines = ImmutableDictionary.CreateRange(StringComparer.Ordinal,
+    [
+        KeyValuePair.Create("assess_unit", "assess_unit(unitId, radius?) - Battle briefing on one sub-unit: enemies and friendlies within radius cells, which enemies it can shoot and which can shoot it this beat, whether it can make melee contact this beat, and beats to reach each unit."),
+        KeyValuePair.Create("estimate_combat", "estimate_combat(engagementType, attackers, targetHex, defenders?) - Predict a ranged or melee engagement under battle range, terrain, and line-of-sight rules, from beat-start positions. Returns win probability, expected casualties, and an assessment. Does not cover air strikes. Best Options already gives Odds for a listed fight. Use this for a fight the table does not list."),
+    ]);
+
     /// <summary>The tools in the order that the prompt lists them.</summary>
     /// <remarks>
     /// <para>Purpose: Fixes the numbering of the list.</para>
@@ -58,9 +71,14 @@ public static class ToolPromptLines
     /// <param name="name">The tool's name</param>
     /// <param name="hasNaval">Whether the seat owns a ship</param>
     /// <param name="hasAir">Whether the seat owns an air unit</param>
-    public static string For(string name, bool hasNaval, bool hasAir)
+    public static string For(string name, bool hasNaval, bool hasAir, bool battle = false)
     {
-        GameLog.Trace("Writing the prompt line of {0}", name);
+        GameLog.Trace("Writing the prompt line of {0}, battle {1}", name, battle);
+        if (battle && BattleLines.TryGetValue(name, out string? line))
+        {
+            return line;
+        }
+
         return name switch
         {
             "plan_route" => "plan_route(unitId, destination, options?) - Path and orderToHexCode. Skip this tool when the dest is already a Best Options This Turn Target Hex for that unit (copy approach/move/melee into explicit_move, ferry into ferryOrders). Otherwise copy orderToHexCode into explicit_move.destination."

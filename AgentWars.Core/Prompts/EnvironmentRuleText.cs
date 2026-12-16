@@ -9,7 +9,7 @@ namespace AgentWars.Core.Prompts;
 /// <remarks>
 /// <para>Purpose: States the movement, attack and air-strike changes that weather brings and the cover that terrain gives.</para>
 /// <para>When to use: Called by the rules sections and the rules tool.</para>
-/// <para>Expected outcome: Static text that equals the reference's. The wording about battles is kept, but battles are not ported yet.</para>
+/// <para>Expected outcome: Static text that equals the reference's. The battle form of the weather and cover rules is chosen with a flag.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class EnvironmentRuleText
@@ -58,7 +58,8 @@ public static class EnvironmentRuleText
     /// </remarks>
     /// <param name="level">The weather bonus level.</param>
     /// <param name="includeAirSentence">Whether the air-strike penalty is named.</param>
-    public static string? Weather(BonusLevel level, bool includeAirSentence)
+    /// <param name="battle">True for the battle form, which leaves out the strategic movement and ferry sentences.</param>
+    public static string? Weather(BonusLevel level, bool includeAirSentence, bool battle = false)
     {
         GameLog.Trace("Writing the weather rule at level {0}", level);
         if (level == BonusLevel.Off)
@@ -70,17 +71,20 @@ public static class EnvironmentRuleText
         string naval = OrList([.. WeatherRules.SlowingStates(UnitType.Naval, level).Select(Word)]);
         int budget = BattleBudgetCap(level);
         int penalty = WeatherRules.PenaltyOf(level);
-        string movement = $"Armor strategic movement is 1 in {armor}, and naval strategic movement is 1 in {naval}. " +
-            $"In battle, armor's point budget is {budget} in {armor} and naval's is {budget} in {naval}; infantry pays 2 to enter open ground in snow or rain.";
+        string inBattle = $"In battle, armor's point budget is {budget} in {armor} and naval's is {budget} in {naval}; infantry pays 2 to enter open ground in snow or rain.";
+        string movement = battle ? inBattle : $"Armor strategic movement is 1 in {armor}, and naval strategic movement is 1 in {naval}. {inBattle}";
         string airStrike = includeAirSentence ? $" An air strike is {penalty} lower once when its base or its target is snow, rain, or heat the unit lacks." : string.Empty;
         return string.Join(
             "\n\n",
-            "Weather bonus is on: the date is on the turn line, weather changes when that date enters a new month, and every beat of a battle shares the enclosing hex's weather.",
-            movement,
-            "A strategic ferry into snow is 2 hexes.",
-            $"Armor ranged attack is {penalty} lower in snow or heat, including return fire and air-strike counter-fire.{airStrike}",
-            "None of these penalties applies to a unit tagged for that weather; a tag is earned by the birth hex. Weather does not change defense, melee, or casualty order.",
-            "The Unit Status Weather column names the weather where that unit stands. Birth tags, when the unit has any, follow in parentheses.");
+            new[]
+            {
+                "Weather bonus is on: the date is on the turn line, weather changes when that date enters a new month, and every beat of a battle shares the enclosing hex's weather.",
+                movement,
+                battle ? string.Empty : "A strategic ferry into snow is 2 hexes.",
+                $"Armor ranged attack is {penalty} lower in snow or heat, including return fire and air-strike counter-fire.{airStrike}",
+                "None of these penalties applies to a unit tagged for that weather; a tag is earned by the birth hex. Weather does not change defense, melee, or casualty order.",
+                "The Unit Status Weather column names the weather where that unit stands. Birth tags, when the unit has any, follow in parentheses.",
+            }.Where(paragraph => paragraph.Length > 0));
     }
 
     /// <summary>Lists the terrain names of the cover rule in the reference's order.</summary>
@@ -90,7 +94,7 @@ public static class EnvironmentRuleText
     /// <para>Expected outcome: Each terrain category with the word the prompt uses for it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static IEnumerable<(string Name, TerrainCoverPair Pair)> CoverEntries() =>
+    private static IEnumerable<(string Name, TerrainCoverPair Pair)> CoverEntries(bool battle) =>
     [
         ("plains", TerrainCoverRules.ForCategory(TacticalMovementCategory.Plains)),
         ("forest", TerrainCoverRules.ForCategory(TacticalMovementCategory.Forests)),
@@ -100,6 +104,7 @@ public static class EnvironmentRuleText
         ("arctic", TerrainCoverRules.ForCategory(TacticalMovementCategory.Arctic)),
         ("coastal", TerrainCoverRules.ForCategory(TacticalMovementCategory.Coastal)),
         ("water", TerrainCoverRules.ForCategory(TacticalMovementCategory.Water)),
+        .. battle ? (IEnumerable<(string Name, TerrainCoverPair Pair)>)[("urban", TerrainCoverRules.UrbanOrRubble), ("rubble", TerrainCoverRules.UrbanOrRubble)] : [],
     ];
 
     /// <summary>Writes one clause of the cover rule for one kind of shooter.</summary>
@@ -111,10 +116,11 @@ public static class EnvironmentRuleText
     /// </remarks>
     /// <param name="shooter">Whether the clause is for surface fire or air strikes.</param>
     /// <param name="lead">The words that start the clause.</param>
-    private static string? CoverClause(TerrainCoverShooter shooter, string lead)
+    /// <param name="battle">True to name a cell instead of a hex.</param>
+    private static string? CoverClause(TerrainCoverShooter shooter, string lead, bool battle)
     {
         List<(int Cover, List<string> Names)> groups = [];
-        foreach ((string name, TerrainCoverPair pair) in CoverEntries())
+        foreach ((string name, TerrainCoverPair pair) in CoverEntries(battle))
         {
             int cover = shooter == TerrainCoverShooter.Air ? pair.Air : pair.Surface;
             if (cover <= 0)
@@ -140,7 +146,8 @@ public static class EnvironmentRuleText
 
         List<(int Cover, List<string> Names)> ordered = [.. groups.OrderByDescending(group => group.Cover)];
         string tail = string.Concat(ordered.Skip(1).Select(group => $", or {group.Cover} lower for {OrList(group.Names)}"));
-        return $"{lead} a hex whose main terrain is {OrList(ordered[0].Names)} needs a roll {ordered[0].Cover} lower{tail}.";
+        string place = battle ? $"a {OrList(ordered[0].Names)} cell" : $"a hex whose main terrain is {OrList(ordered[0].Names)}";
+        return $"{lead} {place} needs a roll {ordered[0].Cover} lower{tail}.";
     }
 
     /// <summary>Writes the terrain cover rule.</summary>
@@ -150,21 +157,24 @@ public static class EnvironmentRuleText
     /// <para>Expected outcome: One paragraph that starts with <c>Terrain cover:</c>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static string TerrainCover()
+    /// <param name="battle">True for the battle form, which adds urban and rubble cells and leaves out the strategic notes.</param>
+    public static string TerrainCover(bool battle = false)
     {
         GameLog.Trace("Writing the terrain cover rule");
         List<string> clauses = [];
-        if (CoverClause(TerrainCoverShooter.Surface, "ranged fire at") is { } surface)
+        if (CoverClause(TerrainCoverShooter.Surface, "ranged fire at", battle) is { } surface)
         {
             clauses.Add(surface);
         }
 
-        if (CoverClause(TerrainCoverShooter.Air, "An air strike on units in") is { } air)
+        if (CoverClause(TerrainCoverShooter.Air, "An air strike on units in", battle) is { } air)
         {
             clauses.Add(air);
         }
 
-        clauses.Add("Melee, return fire, anti-air fire, and strikes on infrastructure ignore cover. A city hex uses the higher of its terrain cover and city cover in each column. A rugged hex uses the higher of its terrain cover and rugged ground cover.");
+        clauses.Add(battle
+            ? "Melee, return fire, anti-air fire, and shots at infrastructure ignore cover."
+            : "Melee, return fire, anti-air fire, and strikes on infrastructure ignore cover. A city hex uses the higher of its terrain cover and city cover in each column. A rugged hex uses the higher of its terrain cover and rugged ground cover.");
         return "Terrain cover: " + string.Join(' ', clauses);
     }
 }

@@ -1,3 +1,4 @@
+using AgentWars.Core.Battles.Tools;
 using AgentWars.Core.Briefings;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
@@ -70,6 +71,7 @@ public sealed class ConsultWorkspace
         Seat = seat;
         _state = state;
         View = CommanderView.For(map, state, seat);
+        Battle = state.Battle is { } battle && battle.IsParty(Owner.Of(seat)) ? BattleView.For(map, state, seat) : null;
     }
 
     /// <summary>The loaded map.</summary>
@@ -98,6 +100,15 @@ public sealed class ConsultWorkspace
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public CommanderView View { get; }
+
+    /// <summary>The seat's view of the battle, when the match holds one that the seat fights in.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the battle form of the commander's view: the footprint's cells, the sub-units with cargo placed on its carrier, and no fog. The tools answer from it during a battle consultation.</para>
+    /// <para>When to use: Read by the tool dispatcher and the battle briefing.</para>
+    /// <para>Expected outcome: Null in a strategic consultation. It is fixed when the workspace opens, because a battle consultation applies no orders to the battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleView? Battle { get; }
 
     /// <summary>The state as the tools have changed it so far.</summary>
     /// <remarks>

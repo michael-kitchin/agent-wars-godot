@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AgentWars.Core.Battles.Tools;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Logging;
 using AgentWars.Core.ModelCalls;
@@ -41,6 +42,24 @@ public static class ToolRunner
         ["hire_mercenaries"] = MercenaryTools.HireMercenaries,
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
+    /// <summary>The tools that answer in a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Maps each tool name to its battle form. assess_hex is offered by no battle group but still answers the reference's refusal if a model names it.</para>
+    /// <para>When to use: Looked up when the workspace holds a battle view.</para>
+    /// <para>Expected outcome: One entry for each tool that has a battle form.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly FrozenDictionary<string, Func<JsonNode?, BattleView, JsonObject>> BattleTools = new Dictionary<string, Func<JsonNode?, BattleView, JsonObject>>(StringComparer.Ordinal)
+    {
+        ["plan_route"] = BattleRouteTool.PlanRoute,
+        ["check_distance"] = BattleRouteTool.CheckDistance,
+        ["get_map"] = BattleMapTool.Run,
+        ["rules"] = (arguments, view) => RulesTool.Run(arguments, view.Context.Map.Profile.Rules, view.Context.State.Settings.Bonuses, true),
+        ["assess_unit"] = BattleAssessTool.Run,
+        ["assess_hex"] = (_, _) => ToolArguments.Error("assess_hex is not available during tactical battles."),
+        ["estimate_combat"] = BattleEstimateTool.Run,
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
     /// <summary>Runs one tool call.</summary>
     /// <remarks>
     /// <para>Purpose: A call to a tool that is not enabled gets the reference's refusal. Arguments that do not parse as JSON count as an empty object, so the tool answers with its own usage error. A hex code of the right shape that is not on the map refuses the whole call. A tool that throws answers with an error, as the reference's tools do, so the model can go on without it.</para>
@@ -64,9 +83,11 @@ public static class ToolRunner
 
         // Logged only here, because a name that is not enabled is the model's own text.
         GameLog.Debug("Running the tool {0}", toolName);
-        Func<JsonNode?, ConsultWorkspace, JsonObject> tool = Tools.TryGetValue(toolName, out Func<JsonNode?, ConsultWorkspace, JsonObject>? found)
-            ? found
-            : (_, _) => ToolArguments.Error($"Unknown tool: {toolName}");
+        Func<JsonNode?, ConsultWorkspace, JsonObject> tool = workspace.Battle is not null
+            ? BattleTool(toolName)
+            : Tools.TryGetValue(toolName, out Func<JsonNode?, ConsultWorkspace, JsonObject>? found)
+                ? found
+                : (_, _) => ToolArguments.Error($"Unknown tool: {toolName}");
         return Execute(workspace, toolName, argumentsText, tool);
     }
 
@@ -86,7 +107,9 @@ public static class ToolRunner
         try
         {
             JsonNode? arguments = Parse(argumentsText);
-            JsonObject? refused = ToolHexCodes.Gate(toolName, arguments, workspace.View.Codes);
+            JsonObject? refused = workspace.Battle is { } battle
+                ? ToolHexCodes.Gate(toolName, arguments, code => battle.Area.TryCell(code) is not null)
+                : ToolHexCodes.Gate(toolName, arguments, workspace.View.Codes);
             if (refused is not null)
             {
                 return ReferenceJson.Write(refused);
@@ -102,6 +125,19 @@ public static class ToolRunner
             return ReferenceJson.Write(ToolArguments.Error("The tool failed due to an internal error."));
         }
     }
+
+    /// <summary>Finds the battle form of a tool.</summary>
+    /// <remarks>
+    /// <para>Purpose: Binds a battle tool to the workspace's battle view.</para>
+    /// <para>When to use: When the workspace holds a battle.</para>
+    /// <para>Expected outcome: The tool, or one that answers the unknown tool refusal.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="toolName">The tool that was named</param>
+    private static Func<JsonNode?, ConsultWorkspace, JsonObject> BattleTool(string toolName) =>
+        BattleTools.TryGetValue(toolName, out Func<JsonNode?, BattleView, JsonObject>? found)
+            ? (arguments, workspace) => found(arguments, workspace.Battle ?? throw new InvalidOperationException("The workspace holds no battle."))
+            : (_, _) => ToolArguments.Error($"Unknown tool: {toolName}");
 
     /// <summary>Reads the arguments of a call.</summary>
     /// <remarks>

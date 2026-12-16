@@ -1,6 +1,6 @@
 # AI Tools (Engine)
 
-What an AI seat's model can call during a consultation, and how the engine answers. The reference copy at tag `v3.10.3` is [ai-tools.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ai-tools.md). This copy leaves out the tactical battle, which is not ported.
+What an AI seat's model can call during a consultation, and how the engine answers. The reference copy at tag `v3.10.3` is [ai-tools.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/ai-tools.md). The tools of a tactical battle are described under Tools in a Battle.
 
 The tools live in `AgentWars.Core/CommanderTools`. Where the code and this file disagree, the code wins, and the file is fixed.
 
@@ -85,6 +85,18 @@ A model whose listing does not include `tools` is consulted with every callable 
 - **`query_orders`:** Standing order statuses, with the cached route. The route's hexes are codes, but `cachedOriginH3` holds the raw H3 index of its first hex, as in the reference.
 - **`query_production`, `set_build_queue`:** Controlled hexes and their queues. `set_build_queue` replaces a hex's queue with one type and a count of 1 to 99.
 - **`query_mercenaries`, `hire_mercenaries`:** The treasury and hire orders, and raising, rehiring and cancelling. The fee is taken when the order is placed and returned when it is cancelled.
+
+## Tools in a Battle
+
+When a consultation belongs to a battle, `ConsultWorkspace.Battle` holds a `BattleView` and `ToolRunner` answers from it. The view is the battle form of the commander's view: the footprint's cells, each sub-unit on its own cell (cargo on its carrier's cell), and no fog of war.
+
+- **Offered:** `plan_route`, `check_distance`, `get_map`, `rules`, `assess_unit` and `estimate_combat`. The memory, orders and production groups and `assess_hex` are left out (`ToolGroups.ForBattle`). A call to `assess_hex` answers `assess_hex is not available during tactical battles.`
+- **`plan_route`, `check_distance`:** Use the battle march planner (`BattleMarch`). Air units and embarked cargo are refused.
+- **`get_map`:** Codes name cells of the battle. A cell outside it answers `That cell is not on this battle map.`, the radius is 0 to 8 and defaults to 2, and the drawing marks fortified cells with `F` (own) and `f`.
+- **`assess_unit`:** Default radius 4, distances in battle cells, and the battle's range, cover and weather rules.
+- **`estimate_combat`:** Ranged and melee attacks by ground and naval units. Air attackers are refused. Reach is the battle range, and fortification soak counts only for a defender that is not the asking seat.
+- **`rules`:** The topics are written in their battle forms (`BattleRuleText`).
+- **Tests:** `ExportedBattleToolTests` replays every battle tool call of the exported battles against the recorded answer.
 
 ## Related
 

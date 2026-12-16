@@ -47,7 +47,8 @@ public static class RulesTool
     /// <param name="arguments">The parsed arguments of the call.</param>
     /// <param name="rules">The rules of the loaded map.</param>
     /// <param name="bonuses">The bonus levels of the match.</param>
-    public static JsonObject Run(JsonNode? arguments, MapRules rules, MatchBonuses bonuses)
+    /// <param name="battle">True to answer with the battle form of each rule.</param>
+    public static JsonObject Run(JsonNode? arguments, MapRules rules, MatchBonuses bonuses, bool battle = false)
     {
         GameLog.Debug("Answering a rules call");
         string error = $"Unknown topic. Topics: {string.Join(", ", Topics)}.";
@@ -67,7 +68,7 @@ public static class RulesTool
             IncludeFortificationRule = true,
             IncludeWeatherAirSentence = true,
         };
-        string? body = TextOf(topic, gates);
+        string? body = TextOf(topic, gates, battle);
         return string.IsNullOrEmpty(body) ? Error(error) : new JsonObject { ["status"] = "ok", ["topic"] = topic, ["text"] = body };
     }
 
@@ -90,7 +91,8 @@ public static class RulesTool
     /// </remarks>
     /// <param name="topic">The topic name.</param>
     /// <param name="gates">The gates with every clause open.</param>
-    private static string? TextOf(string topic, RuleTextGates gates) => topic switch
+    /// <param name="battle">True for the battle forms.</param>
+    private static string? TextOf(string topic, RuleTextGates gates, bool battle) => battle ? BattleTextOf(topic, gates) : topic switch
     {
         "weather" => EnvironmentRuleText.Weather(gates.Bonuses.Weather, true),
         "movement" => GameRuleText.MovementBudget(true),
@@ -104,6 +106,32 @@ public static class RulesTool
         "mercenaries" => MercenaryRuleText.Full(),
         "resolution" => GameRuleText.ResolutionOrder(),
         "combat-stats" => GameRuleText.CombatStatsLine(true),
+        _ => null,
+    };
+
+    /// <summary>Writes the text of one topic for a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Maps each topic to the tactical form of its builder.</para>
+    /// <para>When to use: Called by <see cref="TextOf"/> in a battle.</para>
+    /// <para>Expected outcome: The text, or null for an unknown topic.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="topic">The topic name.</param>
+    /// <param name="gates">The gates with every clause open.</param>
+    private static string? BattleTextOf(string topic, RuleTextGates gates) => topic switch
+    {
+        "weather" => EnvironmentRuleText.Weather(gates.Bonuses.Weather, true, true),
+        "movement" => BattleRuleText.MovementBudget(),
+        "line-of-sight" => BattleRuleText.RangedReach(true),
+        "casualties" => GameRuleText.CasualtySort(true),
+        "stacking" => GameRuleText.DestinationOccupancy(),
+        "naval" => BattleRuleText.NavalClause().Trim(),
+        "air" => BattleRuleText.Air(gates),
+        "fortifications" => BattleRuleText.Fortification(true, true),
+        "missiles" => BattleRuleText.Missile(gates),
+        "mercenaries" => MercenaryRuleText.Full(),
+        "resolution" => BattleRuleText.ResolutionOrder(),
+        "combat-stats" => BattleRuleText.CombatStatsLine(true, []),
         _ => null,
     };
 }

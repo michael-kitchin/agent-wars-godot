@@ -74,16 +74,20 @@ public static class OptionCopyText
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="hasAirUnits">Whether the seat has an air unit</param>
-    public static string ToolsIntroCopySentence(bool hasAirUnits)
+    /// <param name="battle">Whether the sentence is for a battle, which names sub-units and has no advance move</param>
+    public static string ToolsIntroCopySentence(bool hasAirUnits, bool battle = false)
     {
-        GameLog.Debug("Writing the tools introduction copy sentence");
+        GameLog.Debug("Writing the tools introduction copy sentence, battle {0}", battle);
+        string actor = battle ? "sub-unit" : "unit";
+        string oneStep = battle ? string.Empty : " when you need a one-step move";
+        string movePhrase = battle ? "approach and move/melee" : "approach, advance, and move/melee";
         string ferry = hasAirUnits ? "; copy ferry Target Hexes into ferryOrders and air drop Target Hexes into airDrops" : string.Empty;
         string air = hasAirUnits ? "; copy air strike Target Hexes into airStrikes" : string.Empty;
-        string airChoice = hasAirUnits ? " An air unit picks only one of air strike, air drop, and ferry." : string.Empty;
-        return "Copy Best Options This Turn approach, advance, and move/melee Target Hexes into explicit_move when you need a one-step move; "
+        string airChoice = hasAirUnits ? $" An air {actor} picks only one of air strike, air drop, and ferry." : string.Empty;
+        return $"Copy Best Options This Turn {movePhrase} Target Hexes into explicit_move{oneStep}; "
             + $"copy ranged Target Hexes or Target Units into ranged_attack{ferry}{air}; "
-            + "pick one row per unit per action."
+            + $"pick one row per {actor} per action."
             + airChoice
-            + " Never copy a Target Hex from a row that does not list that unit.";
+            + $" Never copy a Target Hex from a row that does not list that {actor}.";
     }
 }
