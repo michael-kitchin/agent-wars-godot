@@ -50,6 +50,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/opponent-tab-commander.md](ux/opponent-tab-commander.md) | Commander Popover: the Commanders tab with Start or Stop and its cards, and the popover with a commander's nickname, key, model and doctrine | **Current.** Built, except what its Known Deviations list |
 | [ux/opponent-tab-tool-groups.md](ux/opponent-tab-tool-groups.md) | The tool group cells of the Commanders tab and the rule for when commanders are consulted | **Current.** Built, except what its Known Deviations list |
 | [ux/ai-activity-log.md](ux/ai-activity-log.md) | The log of the commanders' consultations at the bottom of the Commanders tab | **Current.** Built, except what its Known Deviations list |
+| [ux/forces-tab.md](ux/forces-tab.md) | The seat's order of battle, with statuses and Next idle unit | **Current.** Built, except what its Known Deviations list |
 | [ux/build-tab.md](ux/build-tab.md) | Every build queue of the seat, with summary, filters and cards | **Current.** Built, except what its Known Deviations list |
 | [ux/orders-tab.md](ux/orders-tab.md) | The four groups of queued orders | **Current.** Built, except what its Known Deviations list |
 | [ux/top-bar.md](ux/top-bar.md) | Seat chips, View as, the date and Settings | **Current.** Built, except what its Known Deviations list |

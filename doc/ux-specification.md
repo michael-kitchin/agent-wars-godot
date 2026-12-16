@@ -136,6 +136,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 | Console command bar ([console-command-bar.md](ux/console-command-bar.md)) | Ready in the console footer | Ready shows "{ready} of {humans} ready" and becomes Un-ready after it's pressed, until the turn resolves. While the turn resolves and plays back it reads "Ready" and is disabled, as in the reference |
 | Orders tab ([orders-tab.md](ux/orders-tab.md)) | Console tab | None (always this seat's orders) |
 | Build tab ([build-tab.md](ux/build-tab.md)) | Console tab (board 8) | Only this seat's hexes; the host checks every edit |
+| Forces tab ([forces-tab.md](ux/forces-tab.md)) | Console tab (board 9) | Only this seat's units |
 | Reports tab ([reports-tab.md](ux/reports-tab.md)) | Console tab (board 12) | Filter lists every seat. Human-to-human messages are filed like commander messages |
 | Commanders tab ([opponent-tab-commander.md](ux/opponent-tab-commander.md), [opponent-tab-tool-groups.md](ux/opponent-tab-tool-groups.md)) | Console tab (board 10, with a commander message toast and a hex tooltip) | Host seat edits keys, models and doctrine; other humans see each AI seat's status and model, read-only, and never a key. The host also sets up the stand-in commander here during a match. With no AI seat and no stand-in, the tab says the match has no AI commanders |
 | AI activity log ([ai-activity-log.md](ux/ai-activity-log.md)) | Bottom of the Commanders tab | Host seat only. Other humans see status lines, not the log |
@@ -241,6 +242,8 @@ A side-wide list of every build queue (board 8). The reference has only per-hex 
 - Shift-click selects several rows. The footer's one action, Edit selected together, opens the reference's multi-hex build popup for them.
 
 ### Forces Tab
+
+**Built:** see [forces-tab.md](ux/forces-tab.md).
 
 The order of battle (board 9). Also a placeholder in the reference.
 
