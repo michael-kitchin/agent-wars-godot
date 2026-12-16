@@ -79,4 +79,22 @@ public sealed record GameMap(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public FrozenDictionary<HexCell, string> CityNames { get; init; } = FrozenDictionary<HexCell, string>.Empty;
+
+    /// <summary>The sides of each tactical cell that carry a road.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a battle march use roads and see which neighbor a road leads to.</para>
+    /// <para>When to use: By battle movement and the battle's snapshot.</para>
+    /// <para>Expected outcome: One entry for each cell that the optional pack covers, and none when the pack is missing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public FrozenDictionary<HexCell, RoadRailSides> RoadSides { get; init; } = FrozenDictionary<HexCell, RoadRailSides>.Empty;
+
+    /// <summary>The sides of each tactical cell that carry a railway.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a battle march use railways and see which neighbor a railway leads to.</para>
+    /// <para>When to use: By battle movement and the battle's snapshot.</para>
+    /// <para>Expected outcome: The same cells as <see cref="RoadSides"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public FrozenDictionary<HexCell, RoadRailSides> RailSides { get; init; } = FrozenDictionary<HexCell, RoadRailSides>.Empty;
 }
