@@ -183,7 +183,7 @@ The map has three layers, from the ground up. Boards 3 and 4 show them on the st
 
 **Haze.** A faint haze, `#B9C8D6` at 5 to 16 percent, grows toward the far edge of the view on the ground, the sea, the lines and the hints, and never on coins, names, marks or seat colors (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration). It is not the fog of war, which keeps the reference's look.
 
-**Terrain hints.** Small 3D details suggest each hex's terrain. They sit on the relief, so a forested mountain is a mountain with trees on it. They're suggestive, never obscuring: sparse, low, muted, and drawn under everything the player acts on. Trees, dunes, rocks, grass tufts, ice floes and reeds are built (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration).
+**Terrain hints.** Small 3D details suggest each hex's terrain. They sit on the relief, so a forested mountain is a mountain with trees on it. They're suggestive, never obscuring: sparse, low, muted, and drawn under everything the player acts on. Trees, dunes, rocks, grass tufts, ice floes and reeds are built, and blocks on a match's urban cells (see [ux/map-surface.md](ux/map-surface.md), Terrain and Exploration).
 
 | Terrain | Hint |
 |---|---|
