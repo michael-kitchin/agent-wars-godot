@@ -153,7 +153,7 @@ The camera is tilted 55 degrees and fixed at that angle. Drag pans, the wheel zo
 
 **Home** glides back to the opening view.
 
-**The camera glides.** A wheel step, and the plus and minus keys, ease the zoom over 0.18 seconds, and the ground under the pointer, or under the middle of the view for the keys, stays where it is all the while. A step during a glide adds to where that glide was going, so quick steps add up. Home, the end of a Shift-drag and the fit to units glide for 0.45 seconds, easing in and out, by the shortest way across the date line and the shorter arc of a turn. A drag, the arrow keys and the start of a Shift-drag stop a glide where the camera is, and Q and E turn it. The opening view, the return from a battle and the console's move stay instant, and a drag stays locked to the pointer with no inertia.
+**The camera glides.** A wheel step, and the plus and minus keys, ease the zoom over 0.18 seconds, and the ground under the pointer, or under the middle of the view for the keys, stays where it is all the while. A step during a glide adds to where that glide was going, so quick steps add up. Home, the end of a Shift-drag, the fit to units, and a press on a Build or Forces row or Next idle unit glide for 0.45 seconds, easing in and out, by the shortest way across the date line and the shorter arc of a turn. A drag, the arrow keys and the start of a Shift-drag stop a glide where the camera is, and Q and E turn it. The opening view, the return from a battle and the console's move stay instant, and a drag stays locked to the pointer with no inertia.
 
 **While the next turn starts by itself.** Once each turn, the camera glides to the box around the visible units, as in the opening view's fit, within the same limits.
 
@@ -204,7 +204,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 ### The User's Decisions
 
 - **The 3D map itself.** The tilted relief, the terrain colors and dark edges, the terrain hints, the coins and the camera replace the reference's flat map, its paler fills and its flat markers.
-- **The camera glides.** The wheel zoom, Home, the box zoom and the observer's fit ease over 0.18 to 0.45 seconds. The reference's map sets `zoomAnimation: false` and `inertia: false`, so it moves at once.
+- **The camera glides.** The wheel zoom, Home, the box zoom, the observer's fit and the glide to a Build or Forces row ease over 0.18 to 0.45 seconds. The reference's map sets `zoomAnimation: false` and `inertia: false`, so it moves at once.
 - **A rebalanced palette with ground materials.** Each terrain class has a material: a pattern between a dark and a light color whose mean, in linear light, is the class's palette color (`TerrainMaterials`). The dark color is the mean times one minus the strength and the light one the mean times one plus it, so flat ground, the legend's chips and the minimap keep the palette color. The patterns are straight functions of one tileable noise, so they average to the mean at far views and do not shimmer. The user chose stronger materials that visibly change the ground, which rebalances the palette that the short visual pass left as it was. The reference paints each class in one flat color. The classes stay at least 10 CIE76 units apart from each other and from the unexplored land, and a test holds that. The state border's cream outline went from 45% to 60% so that it still reads on the darker forest, mountain and wetland patterns.
 
   | Class | Before | Mean now | Pattern, strength, feature size |

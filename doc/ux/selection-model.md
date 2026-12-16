@@ -4,7 +4,7 @@ How this seat selects its units, and what clears or keeps that selection.
 
 ## Purpose
 
-One selection drives the selection panel, the gold ring under selected stacks on the map, the highlight of the Orders tab's rows, the aim buttons, and double-click orders. A click on a hex also records the hex under the pointer, which is separate from the unit selection.
+One selection drives the selection panel, the gold ring under selected stacks on the map, the highlight of the Orders tab's rows and the Forces tab's rows, the aim buttons, and double-click orders. A click on a hex also records the hex under the pointer, which is separate from the unit selection. A Forces row or Next idle unit changes the selection the same way as an Orders row ([forces-tab.md](forces-tab.md)).
 
 ## Availability
 
