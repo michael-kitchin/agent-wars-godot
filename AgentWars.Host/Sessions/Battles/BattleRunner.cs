@@ -351,11 +351,12 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
             return new BeatStep(attempt.Failure, null, null);
         }
 
+        BeatPlayback playback = BeatPlayback.Build(BattleContext.Of(map, match.State, battle), attempt);
         match.Adopt(result.State with { Battle = result.Battle });
         bool ended = result.Battle.EndReason is not null || _exiting.Count > 0 || WipedOut(result.Battle);
         _plans.Clear();
         _exiting.Clear();
-        return new BeatStep(null, result, ended ? End(ModeOf(result.Battle)) : null);
+        return new BeatStep(null, result, ended ? End(ModeOf(result.Battle)) : null, playback);
     }
 
     /// <summary>Tells whether a human party has been wiped out or has won.</summary>

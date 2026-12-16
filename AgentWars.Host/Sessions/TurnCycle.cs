@@ -197,7 +197,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         bool moved = false;
         foreach (SeatId seat in battles.Parties.Where(IsAi))
         {
-            if (parts.Battling.Leads(seat))
+            if (parts.Battling.Wants(seat))
             {
                 moved |= parts.Battling.Start(seat, stop);
             }
@@ -216,7 +216,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
 
         int beat = parts.Match.State.Battle?.Beat ?? 0;
         BeatStep step = battles.ResolveBeat();
-        parts.Battling.Resolved(beat, step.Ended);
+        parts.Battling.Resolved(beat, step);
         GameLog.Debug("Played a beat of a battle, ended {0}", step.Ended);
         parts.Store.Store(parts.Match.State);
         return true;

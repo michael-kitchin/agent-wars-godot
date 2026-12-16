@@ -13,7 +13,8 @@ namespace AgentWars.Host.Sessions.Battles;
 /// <param name="Refusal">Why the beat was refused, or null.</param>
 /// <param name="Result">The beat, or null when it was refused.</param>
 /// <param name="End">What the end of the battle gave, or null when the battle goes on.</param>
-internal sealed record BeatStep(string? Refusal, BeatResult? Result, BattleEnd? End)
+/// <param name="Playback">What the beat did, for the consult policy and the loss notes, or null when it was refused or none was played.</param>
+internal sealed record BeatStep(string? Refusal, BeatResult? Result, BattleEnd? End, BeatPlayback? Playback = null)
 {
     /// <summary>Tells whether the battle ended with this beat.</summary>
     /// <remarks>

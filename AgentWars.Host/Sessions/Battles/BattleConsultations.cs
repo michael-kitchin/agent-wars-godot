@@ -35,6 +35,9 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// <summary>The strategy text each seat wrote for the beat in progress.</summary>
     private readonly Dictionary<SeatId, string?> _strategies = [];
 
+    /// <summary>The beat that the consult policy has decided for, and the seats it asks.</summary>
+    private (BattleId Battle, int Beat, HashSet<SeatId> Asked)? _decided;
+
     /// <summary>The consultations that run.</summary>
     private readonly List<Task> _running = [];
 
@@ -48,6 +51,17 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// <param name="seat">The seat.</param>
     public bool Leads(SeatId seat) => roster.SeatOf(seat) is not null;
 
+    /// <summary>Tells whether a model-led seat is asked for the beat in progress.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first beat asks every led party. A later beat asks the seats that the reference's policy asked after the beat before, and the others keep no plan, as a plan that was applied is not used again.</para>
+    /// <para>When to use: When a beat opens, before <see cref="Start"/>.</para>
+    /// <para>Expected outcome: True for a led seat that is asked, false for a seat that is not led or that the policy left alone.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public bool Wants(SeatId seat) =>
+        Leads(seat) && (match.State.Battle is not { } battle || _decided is not { } decided || decided.Battle != battle.Id || decided.Beat != battle.Beat || decided.Asked.Contains(seat));
+
     /// <summary>Starts the consultation of a seat for the beat in progress, once.</summary>
     /// <remarks>
     /// <para>Purpose: Takes the state now, on the loop's thread, and lets the model think apart from it.</para>
@@ -59,7 +73,7 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
     /// <param name="stop">Cancels the consultation when the host stops.</param>
     public bool Start(SeatId seat, CancellationToken stop)
     {
-        if (match.State.Battle is not { } battle || roster.SeatOf(seat) is not { } led || !_started.Add((battle.Id, battle.Beat, seat)))
+        if (match.State.Battle is not { } battle || !Wants(seat) || roster.SeatOf(seat) is not { } led || !_started.Add((battle.Id, battle.Beat, seat)))
         {
             return false;
         }
@@ -93,28 +107,60 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         return settled.Plan.Orders ?? BeatOrders.None;
     }
 
-    /// <summary>Keeps each consulted seat's note of the beat that resolved.</summary>
+    /// <summary>Keeps each consulted seat's note of the beat that resolved, and decides who is asked next.</summary>
     /// <remarks>
-    /// <para>Purpose: The seat's next consultation reads what it planned. The notes stay in memory only, and a battle that ended takes them with it.</para>
+    /// <para>Purpose: The seat's next consultation reads what it planned and what it lost. The notes stay in memory only, and a battle that ended takes them with it. The reference's policy then names the seats that are consulted for the next beat.</para>
     /// <para>When to use: After each beat resolves.</para>
     /// <para>Expected outcome: Each seat that was consulted for the beat has a note, and a finished battle leaves none.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="beat">The beat that resolved.</param>
-    /// <param name="ended">Whether the battle ended with it.</param>
-    public void Resolved(int beat, bool ended)
+    /// <param name="step">The resolved beat.</param>
+    public void Resolved(int beat, BeatStep step)
     {
+        ArgumentNullException.ThrowIfNull(step);
+        BeatLossNote? losses = step.Result is { } result && step.Playback is { } playback ? BeatLossNote.Capture(result, playback) : null;
         foreach ((SeatId seat, string? strategy) in _strategies)
         {
-            _notes[seat] = _notes.GetValueOrDefault(seat, []).Add(new BattleBeatNote(beat, strategy, PlayerLossSummary.Empty, PlayerLossSummary.Empty));
+            Owner own = Owner.Of(seat);
+            _notes[seat] = _notes.GetValueOrDefault(seat, []).Add(new BattleBeatNote(beat, strategy, losses?.Own(own) ?? PlayerLossSummary.Empty, losses?.Others(own) ?? PlayerLossSummary.Empty));
         }
 
         _strategies.Clear();
-        if (ended)
+        if (step.Ended)
         {
             _notes.Clear();
             _started.Clear();
+            _decided = null;
+            return;
         }
+
+        Decide(step);
+    }
+
+    /// <summary>Asks the reference's consult policy which seats are consulted for the next beat.</summary>
+    /// <param name="step">The beat that resolved.</param>
+    private void Decide(BeatStep step)
+    {
+        if (match.State.Battle is not { } battle || step.Playback is not { } playback)
+        {
+            _decided = null;
+            return;
+        }
+
+        HashSet<SeatId> asked = [];
+        foreach (SeatId seat in BattleConsults.Seats(match.State, battle))
+        {
+            bool led = roster.SeatOf(seat) is not null;
+            BattleConsultDecision decision = BattleConsults.Evaluate(match.State, battle, playback, seat, led);
+            decision = BattleConsults.WithUnreadMessages(match.State, decision, led && roster.SeatOf(seat)!.Commander.Settings.Messages);
+            if (decision.Status == BattleConsultStatus.Consult)
+            {
+                asked.Add(decision.Seat ?? seat);
+            }
+        }
+
+        _decided = (battle.Id, battle.Beat, asked);
     }
 
     /// <summary>Waits for the consultations that still run.</summary>
