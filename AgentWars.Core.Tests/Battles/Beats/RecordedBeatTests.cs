@@ -85,6 +85,99 @@ public sealed class RecordedBeatTests
         return battle with { SubUnits = units, Beat = beat };
     }
 
+    /// <summary>Plays one recorded battle from its start to its end and compares each beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Starts the battle from the recorded state, plays every recorded beat with its drafts and compares the dice, draws, losses, marches and sub-units. At the end it closes the battle and compares the destroyed parents and the units removed.</para>
+    /// <para>When to use: By the case above and by the tests that join the battles with the recorded turns.</para>
+    /// <para>Expected outcome: The map, the state after the battle closed, or null when the recording has no end, and the number of beats played. Each difference is added to the list.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the battle cannot be placed.</para>
+    /// </remarks>
+    /// <param name="recorded">The recorded battle.</param>
+    /// <param name="differences">The list to add the differences to.</param>
+    internal static (GameMap Map, MatchState? Ended, int Beats) Play(RecordedBattle recorded, List<string> differences)
+    {
+        int beats = 0;
+        MatchState? endedState = null;
+        JsonElement start = recorded.Result.GetProperty("start");
+        (GameMap map, MatchState state) = RecordedStartTests.StateOf(recorded, start);
+        BattlePlacement placed = BattleStart.Place(map, state, HexCell.Parse(start.GetProperty("snapshot").GetProperty("enclosingStrategicH3Index").GetString() ?? string.Empty), new BattleId(recorded.BattleId), new SeededRandomSources());
+        Battle battle = placed.Battle ?? throw new InvalidOperationException("No battle: " + placed.Failure);
+        state = state with { Seed = recorded.Match.GetProperty("seed").GetUInt32(), Settings = state.Settings with { Battles = state.Settings.Battles with { BeatLimit = recorded.Match.GetProperty("aiOnlyBeatLimit").ValueKind == JsonValueKind.Null ? null : recorded.Match.GetProperty("aiOnlyBeatLimit").GetInt32() } } };
+        Dictionary<SubUnitId, SubUnit> origins = battle.SubUnits.ToDictionary(unit => unit.Id);
+        HashSet<UnitId> opening = [.. state.Units.Select(unit => unit.Id)];
+        foreach (JsonElement beat in recorded.Result.GetProperty("beats").EnumerateArray())
+        {
+            int number = beat.GetProperty("beat").GetInt32();
+            JsonElement before = beat.GetProperty("before");
+            if (before.TryGetProperty("subUnits", out JsonElement rows))
+            {
+                battle = WithRecorded(battle, rows, number, origins);
+            }
+
+            foreach (JsonElement row in beat.GetProperty("spared").EnumerateArray())
+            {
+                SeatId seat = SeatOf(row[0].GetString());
+                SparedSide[] spared = [.. row[1].EnumerateArray().Select(item => new SparedSide(SeatOf(item[0].GetString()), item[1].GetInt32()))];
+                state = state with { Seats = [.. state.Seats.Select(own => own.Id == seat ? own with { Memory = own.Memory with { SparedSides = [.. spared] } } : own)] };
+            }
+
+            state = state with { Battle = battle };
+            List<(SeatId Seat, BeatOrders Orders)> plans = [.. beat.GetProperty("drafts").EnumerateArray().Select(draft => (SeatOf(draft.GetProperty("seat").GetString()), OrdersOf(draft)))];
+            var random = new RememberingRandomSources(new SeededRandomSources());
+            BeatAttempt attempt = BattleBeat.Resolve(map, state, plans, random);
+            beats++;
+            string where = $"{recorded.BattleId} beat {number}";
+            if (attempt.Result is not { } result)
+            {
+                differences.Add($"{where}: refused '{attempt.Failure}'");
+                break;
+            }
+
+            Compare(differences, where, beat, attempt, result, BattleContext.Of(map, state, battle), random);
+            battle = result.Battle;
+            state = result.State;
+            if (battle.EndReason is not null)
+            {
+                string recordedReason = recorded.Result.GetProperty("end").GetProperty("reason").GetString() ?? string.Empty;
+                string reason = battle.EndReason switch
+                {
+                    BattleEndReason.Elimination => "elimination",
+                    BattleEndReason.BeatLimit => "beat_limit",
+                    BattleEndReason.Quiet => "quiet",
+                    BattleEndReason.Exit => "exit",
+                    BattleEndReason.Mutual => "mutual",
+                    BattleEndReason other => other.ToString(),
+                };
+                if (recordedReason != "unknown" && recordedReason != reason)
+                {
+                    differences.Add($"{where}: ended as {reason}, recorded {recordedReason}");
+                }
+            }
+        }
+
+        if (state.Battle is not null && recorded.Result.GetProperty("end").ValueKind == JsonValueKind.Object)
+        {
+            BattleEnd ended = BattleSession.End(map, state with { Battle = battle }, BattleEndMode.TwoParty);
+            endedState = ended.State;
+            JsonElement end = recorded.Result.GetProperty("end");
+            string[] wantDestroyed = [.. end.GetProperty("destroyedParents").EnumerateArray().Select(row => row.GetString() ?? string.Empty).Order(StringComparer.Ordinal)];
+            string[] gotDestroyed = [.. ended.Destroyed.Select(parent => parent.Id.ToString()).Order(StringComparer.Ordinal)];
+            if (!wantDestroyed.SequenceEqual(gotDestroyed))
+            {
+                differences.Add($"{recorded.BattleId} ({end.GetProperty("reason").GetString()}): destroyed parents differ: want {string.Join(",", wantDestroyed)} got {string.Join(",", gotDestroyed)}");
+            }
+
+            HashSet<UnitId> left = [.. ended.State.Units.Select(unit => unit.Id)];
+            string[] wantRemoved = [.. (end.GetProperty("state").TryGetProperty("units", out JsonElement changed) ? changed.GetProperty("removed").EnumerateArray() : Enumerable.Empty<JsonElement>()).Select(row => row[0].GetString() ?? string.Empty).Order(StringComparer.Ordinal)];
+            string[] gotRemoved = [.. opening.Where(id => !left.Contains(id)).Select(id => id.ToString()).Order(StringComparer.Ordinal)];
+            if (!wantRemoved.SequenceEqual(gotRemoved))
+            {
+                differences.Add($"{recorded.BattleId}: units removed differ: want {string.Join(",", wantRemoved)} got {string.Join(",", gotRemoved)}");
+            }
+        }
+        return (map, endedState, beats);
+    }
+
     /// <summary>Every beat of every recorded battle is played as recorded.</summary>
     /// <remarks>
     /// <para>Purpose: See the type.</para>
@@ -100,83 +193,8 @@ public sealed class RecordedBeatTests
         List<string> differences = [];
         foreach (RecordedBattle recorded in RecordedBattles.FogOff().Concat(RecordedBattles.FogOn()))
         {
-            JsonElement start = recorded.Result.GetProperty("start");
-            (GameMap map, MatchState state) = RecordedStartTests.StateOf(recorded, start);
-            BattlePlacement placed = BattleStart.Place(map, state, HexCell.Parse(start.GetProperty("snapshot").GetProperty("enclosingStrategicH3Index").GetString() ?? string.Empty), new BattleId(recorded.BattleId), new SeededRandomSources());
-            Battle battle = placed.Battle ?? throw new InvalidOperationException("No battle: " + placed.Failure);
-            state = state with { Seed = recorded.Match.GetProperty("seed").GetUInt32(), Settings = state.Settings with { Battles = state.Settings.Battles with { BeatLimit = recorded.Match.GetProperty("aiOnlyBeatLimit").ValueKind == JsonValueKind.Null ? null : recorded.Match.GetProperty("aiOnlyBeatLimit").GetInt32() } } };
-            Dictionary<SubUnitId, SubUnit> origins = battle.SubUnits.ToDictionary(unit => unit.Id);
-            HashSet<UnitId> opening = [.. state.Units.Select(unit => unit.Id)];
             battles++;
-            foreach (JsonElement beat in recorded.Result.GetProperty("beats").EnumerateArray())
-            {
-                int number = beat.GetProperty("beat").GetInt32();
-                JsonElement before = beat.GetProperty("before");
-                if (before.TryGetProperty("subUnits", out JsonElement rows))
-                {
-                    battle = WithRecorded(battle, rows, number, origins);
-                }
-
-                foreach (JsonElement row in beat.GetProperty("spared").EnumerateArray())
-                {
-                    SeatId seat = SeatOf(row[0].GetString());
-                    SparedSide[] spared = [.. row[1].EnumerateArray().Select(item => new SparedSide(SeatOf(item[0].GetString()), item[1].GetInt32()))];
-                    state = state with { Seats = [.. state.Seats.Select(own => own.Id == seat ? own with { Memory = own.Memory with { SparedSides = [.. spared] } } : own)] };
-                }
-
-                state = state with { Battle = battle };
-                List<(SeatId Seat, BeatOrders Orders)> plans = [.. beat.GetProperty("drafts").EnumerateArray().Select(draft => (SeatOf(draft.GetProperty("seat").GetString()), OrdersOf(draft)))];
-                var random = new RememberingRandomSources(new SeededRandomSources());
-                BeatAttempt attempt = BattleBeat.Resolve(map, state, plans, random);
-                beats++;
-                string where = $"{recorded.BattleId} beat {number}";
-                if (attempt.Result is not { } result)
-                {
-                    differences.Add($"{where}: refused '{attempt.Failure}'");
-                    break;
-                }
-
-                Compare(differences, where, beat, attempt, result, BattleContext.Of(map, state, battle), random);
-                battle = result.Battle;
-                state = result.State;
-                if (battle.EndReason is not null)
-                {
-                    string recordedReason = recorded.Result.GetProperty("end").GetProperty("reason").GetString() ?? string.Empty;
-                    string reason = battle.EndReason switch
-                    {
-                        BattleEndReason.Elimination => "elimination",
-                        BattleEndReason.BeatLimit => "beat_limit",
-                        BattleEndReason.Quiet => "quiet",
-                        BattleEndReason.Exit => "exit",
-                        BattleEndReason.Mutual => "mutual",
-                        BattleEndReason other => other.ToString(),
-                    };
-                    if (recordedReason != "unknown" && recordedReason != reason)
-                    {
-                        differences.Add($"{where}: ended as {reason}, recorded {recordedReason}");
-                    }
-                }
-            }
-
-            if (state.Battle is not null && recorded.Result.GetProperty("end").ValueKind == JsonValueKind.Object)
-            {
-                BattleEnd ended = BattleSession.End(map, state with { Battle = battle }, BattleEndMode.TwoParty);
-                JsonElement end = recorded.Result.GetProperty("end");
-                string[] wantDestroyed = [.. end.GetProperty("destroyedParents").EnumerateArray().Select(row => row.GetString() ?? string.Empty).Order(StringComparer.Ordinal)];
-                string[] gotDestroyed = [.. ended.Destroyed.Select(parent => parent.Id.ToString()).Order(StringComparer.Ordinal)];
-                if (!wantDestroyed.SequenceEqual(gotDestroyed))
-                {
-                    differences.Add($"{recorded.BattleId} ({end.GetProperty("reason").GetString()}): destroyed parents differ: want {string.Join(",", wantDestroyed)} got {string.Join(",", gotDestroyed)}");
-                }
-
-                HashSet<UnitId> left = [.. ended.State.Units.Select(unit => unit.Id)];
-                string[] wantRemoved = [.. (end.GetProperty("state").TryGetProperty("units", out JsonElement changed) ? changed.GetProperty("removed").EnumerateArray() : Enumerable.Empty<JsonElement>()).Select(row => row[0].GetString() ?? string.Empty).Order(StringComparer.Ordinal)];
-                string[] gotRemoved = [.. opening.Where(id => !left.Contains(id)).Select(id => id.ToString()).Order(StringComparer.Ordinal)];
-                if (!wantRemoved.SequenceEqual(gotRemoved))
-                {
-                    differences.Add($"{recorded.BattleId}: units removed differ: want {string.Join(",", wantRemoved)} got {string.Join(",", gotRemoved)}");
-                }
-            }
+            beats += Play(recorded, differences).Beats;
         }
 
         Assert.True(battles >= 20, "Too few battles were played: " + battles);

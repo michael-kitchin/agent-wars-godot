@@ -85,6 +85,26 @@ internal static class TurnCombat
         return ledger;
     }
 
+    /// <summary>Goes on with a paused turn on the combat stream opened again, and resolves melee and sieges.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's resolve step opens the combat stream again with the same seed and as many draws skipped as were made before the pause. This does the same for the ledger of a paused turn.</para>
+    /// <para>When to use: By <see cref="StrategicTurn.Finish"/>, and by the tests that replay a recorded turn's combat with a battle hex.</para>
+    /// <para>Expected outcome: The ledger holds the state after the combat, and its dice draw on from where the first stream stopped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="ledger">The ledger from <see cref="ResolveToMelee"/>.</param>
+    /// <param name="seed">The turn's combat seed.</param>
+    /// <param name="drawn">The draws made before the pause.</param>
+    /// <param name="battles">The hexes whose melee and siege are left to a tactical battle.</param>
+    /// <param name="random">The random sources.</param>
+    public static void ResumeMelee(CombatLedger ledger, uint seed, int drawn, IReadOnlySet<HexCell> battles, IRandomSources random)
+    {
+        ArgumentNullException.ThrowIfNull(ledger);
+        ArgumentNullException.ThrowIfNull(random);
+        ledger.Dice = new CombatDice(random.Open(new RandomSequence(RandomPurpose.Combat, seed, drawn)));
+        ResolveMelee(ledger, battles);
+    }
+
     /// <summary>Resolves melee and sieges, the last steps of the turn's combat.</summary>
     /// <remarks>
     /// <para>Purpose: Runs melee on the ledger's present dice, skipping the hexes left to a battle, then the sieges and the loss of stranded cargo.</para>

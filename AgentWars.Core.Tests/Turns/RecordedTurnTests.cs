@@ -8,6 +8,7 @@ using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Movement;
 using AgentWars.Core.Production;
 using AgentWars.Core.Randomness;
+using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Production;
 using AgentWars.Core.Tests.Support;
@@ -157,7 +158,7 @@ public sealed class RecordedTurnTests
     /// </remarks>
     /// <param name="replay">The recorded turn with its combat facts.</param>
     /// <param name="turn">The recorded turn.</param>
-    private static (MatchState State, List<SeatHireOrder> Placed, Dictionary<string, Owner> Owners, Dictionary<UnitId, JsonElement> Before) Prepare(ReplayCase replay, RecordedTurn turn)
+    internal static (MatchState State, List<SeatHireOrder> Placed, Dictionary<string, Owner> Owners, Dictionary<UnitId, JsonElement> Before) Prepare(ReplayCase replay, RecordedTurn turn)
     {
         JsonElement result = turn.Result;
         string[] names = replay.Names;
@@ -186,7 +187,7 @@ public sealed class RecordedTurnTests
 
     /// <summary>Resolves a recorded turn from its recorded state.</summary>
     /// <remarks>
-    /// <para>Purpose: Runs the whole turn with the recorded orders, battle hex and hire order, for the comparison and for the report checks.</para>
+    /// <para>Purpose: Runs the turn with the recorded orders and hire order up to melee, checks that the recorded battle hex is one of the melee candidates, and finishes it with that hex left to the battle, for the comparison and for the report checks.</para>
     /// <para>When to use: By the cases of this class.</para>
     /// <para>Expected outcome: The result of the turn.</para>
     /// <para>Exceptions: None.</para>
@@ -194,11 +195,14 @@ public sealed class RecordedTurnTests
     /// <param name="replay">The recorded turn with its combat facts.</param>
     /// <param name="state">The state to start from, with the recorded hires, credits and counters.</param>
     /// <param name="placed">The hire orders in the order they were placed.</param>
-    private static TurnResult Play(ReplayCase replay, MatchState state, List<SeatHireOrder> placed)
+    internal static TurnResult Play(ReplayCase replay, MatchState state, List<SeatHireOrder> placed)
     {
         JsonElement facts = replay.Result;
-        IReadOnlySet<HexCell> battle = facts.TryGetProperty("battleHex", out JsonElement hex) && hex.ValueKind == JsonValueKind.String ? new HashSet<HexCell> { HexCell.Parse(hex.GetString() ?? string.Empty) } : new HashSet<HexCell>();
-        return StrategicTurn.ResolveMerged(state, replay.Map, replay.Orders, battle, new SeededRandomSources(), placed);
+        HashSet<HexCell> battle = facts.TryGetProperty("battleHex", out JsonElement hex) && hex.ValueKind == JsonValueKind.String ? new HashSet<HexCell> { HexCell.Parse(hex.GetString() ?? string.Empty) } : new HashSet<HexCell>();
+        var random = new SeededRandomSources();
+        PausedTurn paused = StrategicTurn.ResolveMergedToMelee(state, replay.Map, replay.Orders, random, new TurnExtras(placed, ImmutableHashSet<SeatId>.Empty));
+        Assert.True(battle.Count == 0 || paused.Candidates.Any(candidate => battle.Contains(candidate.Cell)), "The recorded battle hex is not a melee candidate");
+        return StrategicTurn.Finish(paused, battle, random);
     }
 
     /// <summary>Compares the cargo pairs after the turn.</summary>

@@ -85,9 +85,26 @@ public static class StrategicTurn
         ArgumentNullException.ThrowIfNull(ledSeats);
         GameLog.Debug("Resolving turn {0} up to melee", state.TurnNumber);
         (MatchState followed, List<(Owner Owner, OrderSet Orders)> merged) = MergeOrders(state, map, orders, ledSeats);
-        MatchState resolving = TurnLifecycle.BeginResolution(followed);
+        return ResolveMergedToMelee(followed, map, merged, random, new TurnExtras(null, ledSeats));
+    }
+
+    /// <summary>Pauses a turn whose orders are already merged, before melee.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first half of <see cref="ResolveMerged(MatchState, GameMap, IReadOnlyList{ValueTuple{Owner, OrderSet}}, IReadOnlySet{HexCell}, IRandomSources, TurnExtras)"/> for the replay tests, which give the recorded orders in their recorded order and the recorded hires.</para>
+    /// <para>When to use: By <see cref="ResolveToMelee"/> and by the tests that play recorded turns through <see cref="Finish"/>.</para>
+    /// <para>Expected outcome: A paused turn that <see cref="Finish"/> ends.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the match is not planning, as <see cref="TurnLifecycle.BeginResolution"/> says.</para>
+    /// </remarks>
+    /// <param name="state">The match, in planning, after the standing orders were followed.</param>
+    /// <param name="map">The map being played.</param>
+    /// <param name="merged">The merged orders in resolution order.</param>
+    /// <param name="random">The random sources.</param>
+    /// <param name="extras">The hires in order and the led seats.</param>
+    internal static PausedTurn ResolveMergedToMelee(MatchState state, GameMap map, IReadOnlyList<(Owner Owner, OrderSet Orders)> merged, IRandomSources random, TurnExtras extras)
+    {
+        MatchState resolving = TurnLifecycle.BeginResolution(state);
         CombatLedger ledger = TurnCombat.ResolveToMelee(map, resolving, merged, random);
-        return new PausedTurn(resolving, ledger, merged, new TurnExtras(null, ledSeats));
+        return new PausedTurn(resolving, ledger, merged, extras);
     }
 
     /// <summary>Ends a paused turn.</summary>
@@ -112,11 +129,21 @@ public static class StrategicTurn
 
         paused.Finished = true;
         GameLog.Debug("Finishing the paused turn {0} after {1} draws", paused.TurnNumber, paused.DrawsBeforeMelee);
-        paused.Ledger.Dice = new CombatDice(random.Open(new RandomSequence(RandomPurpose.Combat, paused.CombatSeed, paused.DrawsBeforeMelee)));
-        TurnCombat.ResolveMelee(paused.Ledger, battleHexes);
+        TurnCombat.ResumeMelee(paused.Ledger, paused.CombatSeed, paused.DrawsBeforeMelee, battleHexes, random);
         return Complete(paused.Resolving, paused.Ledger.Map, paused.Merged, paused.Ledger, paused.Extras, random);
     }
 
+    /// <summary>Follows the standing orders and merges them with the explicit orders.</summary>
+    /// <remarks>
+    /// <para>Purpose: The first steps of a turn, shared by the turn that never pauses and the one that may.</para>
+    /// <para>When to use: By <see cref="Resolve(MatchState, GameMap, IReadOnlyDictionary{SeatId, OrderSet}, IRandomSources, IReadOnlySet{SeatId})"/> and <see cref="ResolveToMelee"/>.</para>
+    /// <para>Expected outcome: The state after the standing orders were followed, and the merged orders in resolution order.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when the match is not planning and cannot begin resolution.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="map">The map being played.</param>
+    /// <param name="orders">The explicit orders of each seat.</param>
+    /// <param name="ledSeats">The seats that a model leads.</param>
     private static (MatchState Followed, List<(Owner Owner, OrderSet Orders)> Merged) MergeOrders(MatchState state, GameMap map, IReadOnlyDictionary<SeatId, OrderSet> orders, IReadOnlySet<SeatId> ledSeats)
     {
         if (state.Phase != MatchPhase.Planning)
