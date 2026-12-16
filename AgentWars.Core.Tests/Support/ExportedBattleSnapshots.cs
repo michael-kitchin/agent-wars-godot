@@ -64,6 +64,18 @@ public static class ExportedBattleSnapshots
         };
     }
 
+    /// <summary>Gives each sub-unit the origin of its parent.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's snapshot keeps an origin on each sub-unit, and the exported rows do not. A sub-unit whose parent is in the roster takes that parent's origin, as a battle start gives it.</para>
+    /// <para>When to use: After <see cref="Read(JsonElement, MatchState, string[])"/>, with the state that holds the parents.</para>
+    /// <para>Expected outcome: The same battle, with an origin on each sub-unit whose parent was found. A sub-unit whose parent left the roster keeps none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">The battle.</param>
+    /// <param name="state">The state with the parents.</param>
+    public static Battle WithOrigins(Battle battle, MatchState state) =>
+        battle with { SubUnits = [.. battle.SubUnits.Select(unit => state.Units.FirstOrDefault(parent => parent.Id == unit.Parent) is { } found ? unit with { Origin = found.Origin } : unit)] };
+
     /// <summary>Reads a terrain kind by its stored name.</summary>
     /// <remarks>
     /// <para>Purpose: The snapshot stores the kind as text.</para>

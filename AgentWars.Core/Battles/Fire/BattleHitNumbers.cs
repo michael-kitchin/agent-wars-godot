@@ -21,7 +21,7 @@ public static class BattleHitNumbers
     /// <remarks>
     /// <para>Purpose: The reference's tactical origin hit bonus lookup.</para>
     /// <para>When to use: In every attack roll.</para>
-    /// <para>Expected outcome: 0, 2 or 4. Zero for a unit with no parent in the match.</para>
+    /// <para>Expected outcome: 0, 2 or 4. Zero for a unit with no origin.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
     /// </remarks>
     /// <param name="context">The battle.</param>
@@ -33,13 +33,13 @@ public static class BattleHitNumbers
         ArgumentNullException.ThrowIfNull(unit);
         GameLog.Trace("Origin bonus of {0} in a battle", unit.Id);
         MatchBonuses bonuses = context.State.Settings.Bonuses;
-        if (context.State.Units.FirstOrDefault(candidate => candidate.Id == unit.Id.Parent) is not { } parent)
+        if (context.OriginOf(unit) is not { } origin)
         {
             return 0;
         }
 
         int best = 0;
-        if (bonuses.Origin != BonusLevel.Off && parent.Origin.AreaId is { } area)
+        if (bonuses.Origin != BonusLevel.Off && origin.AreaId is { } area)
         {
             var names = BattleCountries.NamesFor(context.Map, [cell]);
             if (names.Length > 0 && string.Equals(names[0].Name, area, StringComparison.Ordinal))
@@ -48,7 +48,7 @@ public static class BattleHitNumbers
             }
         }
 
-        if (bonuses.Terrain != BonusLevel.Off && parent.Origin.Terrain == context.Terrain.KindAt(cell))
+        if (bonuses.Terrain != BonusLevel.Off && origin.Terrain == context.Terrain.KindAt(cell))
         {
             best = Math.Max(best, Amount(bonuses.Terrain));
         }
@@ -69,12 +69,12 @@ public static class BattleHitNumbers
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(unit);
-        if (context.State.Units.FirstOrDefault(candidate => candidate.Id == unit.Id.Parent) is not { } parent)
+        if (context.OriginOf(unit) is not { } origin)
         {
             return 0;
         }
 
-        return TechRules.AttackBonus(TechRules.IsAdvanced(context.Map, parent.Origin.StrategicCell), context.Battle.TechLevel);
+        return TechRules.AttackBonus(TechRules.IsAdvanced(context.Map, origin.StrategicCell), context.Battle.TechLevel);
     }
 
     /// <summary>Gives the hit number of a ranged shot or a counter-fire from a sub-unit.</summary>
@@ -137,12 +137,12 @@ public static class BattleHitNumbers
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(unit);
-        if (context.State.Units.FirstOrDefault(candidate => candidate.Id == unit.Id.Parent) is not { } parent)
+        if (context.OriginOf(unit) is not { } origin)
         {
             return 0;
         }
 
-        return TechRules.DefenseBonus(TechRules.IsAdvanced(context.Map, parent.Origin.StrategicCell), context.Battle.TechLevel);
+        return TechRules.DefenseBonus(TechRules.IsAdvanced(context.Map, origin.StrategicCell), context.Battle.TechLevel);
     }
 
     /// <summary>Gives the hit number of a melee attack.</summary>

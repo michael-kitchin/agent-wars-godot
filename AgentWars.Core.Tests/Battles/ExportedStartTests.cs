@@ -45,7 +45,7 @@ public sealed class ExportedStartTests
 
             BattlePlacement placed = BattleStart.Place(map, state, hex, new BattleId(start.Text(3)), random);
 
-            string? difference = Difference(start.Answer, placed, random, opening);
+            string? difference = Difference(start.Answer, placed, random, state);
             compared++;
             if (difference is not null)
             {
@@ -96,7 +96,7 @@ public sealed class ExportedStartTests
             return placed.Battle is null ? null : "a battle was made";
         }
 
-        Battle want = ExportedBattleSnapshots.Read(expected.GetProperty("snapshot"), opening);
+        Battle want = ExportedBattleSnapshots.WithOrigins(ExportedBattleSnapshots.Read(expected.GetProperty("snapshot"), opening), opening);
         return placed.Battle is { } got ? Compare(want, got, expected.GetProperty("skipped").GetInt32() == placed.Skipped) : "no battle";
     }
 

@@ -58,7 +58,7 @@ internal static class BattleJson
             SubUnits =
             [
                 .. battle.SubUnits.Select(unit => new StoredSubUnit(
-                    unit.Id.ToString(), unit.Parent.ToString(), StoredText.Of(unit.Owner), StoredText.Of(unit.Type), unit.Cell.ToString(), unit.EmbarkedOn?.ToString(), unit.IsMercenary)),
+                    unit.Id.ToString(), unit.Parent.ToString(), StoredText.Of(unit.Owner), StoredText.Of(unit.Type), unit.Cell.ToString(), unit.EmbarkedOn?.ToString(), unit.IsMercenary, unit.Origin is { } origin ? WriteOrigin(origin) : null)),
             ],
         };
         return StoredJson.Write(stored);
@@ -180,6 +180,33 @@ internal static class BattleJson
         {
             EmbarkedOn = stored.EmbarkedOnSubUnitId is { } carrier ? ParseSubUnit(carrier) : null,
             IsMercenary = stored.IsMercenary,
+            Origin = stored.Origin is { } origin ? ReadOrigin(origin) : null,
+        };
+
+    /// <summary>Writes a sub-unit's origin.</summary>
+    /// <remarks>
+    /// <para>Purpose: The origin of a sub-unit in the match file.</para>
+    /// <para>When to use: When a battle is written.</para>
+    /// <para>Expected outcome: Plain data with the cells and the terrain as text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="origin">The origin.</param>
+    private static StoredOrigin WriteOrigin(UnitOrigin origin) =>
+        new(origin.StrategicCell.ToString(), origin.TacticalCell?.ToString(), StoredText.Of(origin.Terrain), origin.IsUrban, origin.Country, origin.Area);
+
+    /// <summary>Reads a sub-unit's origin.</summary>
+    /// <remarks>
+    /// <para>Purpose: The inverse of <see cref="WriteOrigin"/>.</para>
+    /// <para>When to use: When a battle is read.</para>
+    /// <para>Expected outcome: The origin.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for a cell or terrain that is not one.</para>
+    /// </remarks>
+    /// <param name="stored">The stored origin.</param>
+    private static UnitOrigin ReadOrigin(StoredOrigin stored) =>
+        new(StoredText.ParseCell(stored.StrategicCell), stored.TacticalCell is { } tactical ? StoredText.ParseCell(tactical) : null, StoredText.ParseTerrain(stored.Terrain), stored.IsUrban)
+        {
+            Country = stored.Country,
+            Area = stored.Area,
         };
 
     /// <summary>Reads a sub-unit id.</summary>

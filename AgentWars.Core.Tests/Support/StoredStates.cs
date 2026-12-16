@@ -130,7 +130,7 @@ public static class StoredStates
         UnitType type = variant ? UnitType.Armor : UnitType.Infantry;
         List<SubUnit> subUnits =
         [
-            new(new SubUnitId(first, 1), parties.Lead, type, cells[0]),
+            new(new SubUnitId(first, 1), parties.Lead, type, cells[0]) { Origin = new UnitOrigin(hex, variant ? cells[1] : null, variant ? TerrainKind.Arctic : TerrainKind.Plains, variant) },
             new(new SubUnitId(first, 2), parties.Lead, UnitType.Infantry, cells[1]) { EmbarkedOn = new SubUnitId(first, 1), IsMercenary = true },
             new(new SubUnitId(second, 1), parties.Opposing, UnitType.Infantry, cells[2]),
         ];

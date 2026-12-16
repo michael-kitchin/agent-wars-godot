@@ -1,3 +1,5 @@
+using AgentWars.Core.Maps;
+
 namespace AgentWars.Core.Storage;
 
 /// <summary>The stored form of a battle, in the reference's field names.</summary>
@@ -235,4 +237,20 @@ internal sealed record StoredBeatActivity(int BeatNumber, int LeadShots, int Opp
 /// <param name="H3Index">The cell.</param>
 /// <param name="EmbarkedOnSubUnitId">The carrier's sub-unit id, or null.</param>
 /// <param name="IsMercenary">Whether the parent is hired.</param>
-internal sealed record StoredSubUnit(string Id, string ParentUnitId, string Player, string UnitType, string H3Index, string? EmbarkedOnSubUnitId, bool IsMercenary);
+/// <param name="Origin">The origin the sub-unit took from its parent, or null in a file that holds none.</param>
+internal sealed record StoredSubUnit(string Id, string ParentUnitId, string Player, string UnitType, string H3Index, string? EmbarkedOnSubUnitId, bool IsMercenary, StoredOrigin? Origin = null);
+
+/// <summary>A sub-unit's stored origin.</summary>
+/// <remarks>
+/// <para>Purpose: The reference's <c>origin</c> of a sub-unit snapshot, in the port's types. A sub-unit keeps it after the roster row of its parent is gone.</para>
+/// <para>When to use: In <see cref="StoredSubUnit"/>.</para>
+/// <para>Expected outcome: Plain data.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="StrategicCell">The birth hex.</param>
+/// <param name="TacticalCell">The birth tactical cell, or null.</param>
+/// <param name="Terrain">The birth terrain's name.</param>
+/// <param name="IsUrban">Whether the birth cell is urban.</param>
+/// <param name="Country">The birth country, or null.</param>
+/// <param name="Area">The birth area, or null.</param>
+internal sealed record StoredOrigin(string StrategicCell, string? TacticalCell, string Terrain, bool IsUrban, BirthCountry? Country, OriginArea? Area);

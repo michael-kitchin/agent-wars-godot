@@ -60,8 +60,21 @@ public sealed record BattleContext(GameMap Map, MatchState State, Battle Battle,
     public MoverFacts FactsOf(SubUnit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        MatchUnit? parent = State.Units.FirstOrDefault(candidate => candidate.Id == unit.Id.Parent);
-        return parent is null ? new MoverFacts([], null) : new MoverFacts(WeatherRules.TagsFor(Map, parent.Origin.StrategicCell), parent.Origin.Terrain);
+        return OriginOf(unit) is not { } origin ? new MoverFacts([], null) : new MoverFacts(WeatherRules.TagsFor(Map, origin.StrategicCell), origin.Terrain);
+    }
+
+    /// <summary>Gives the origin that a sub-unit's bonuses read.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference reads the origin stored in the sub-unit's snapshot, and the strategic row of its parent may be gone by then.</para>
+    /// <para>When to use: For every origin, terrain, weather or tech bonus of a sub-unit.</para>
+    /// <para>Expected outcome: The sub-unit's own origin, else its parent's, else null.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null sub-unit.</para>
+    /// </remarks>
+    /// <param name="unit">The sub-unit.</param>
+    public UnitOrigin? OriginOf(SubUnit unit)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+        return unit.Origin ?? State.Units.FirstOrDefault(candidate => candidate.Id == unit.Id.Parent)?.Origin;
     }
 
     /// <summary>Finds a sub-unit of the battle.</summary>

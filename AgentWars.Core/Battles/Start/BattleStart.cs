@@ -247,7 +247,7 @@ public static class BattleStart
                 shared.Held.Add(cell.Value);
             }
 
-            shared.SubUnits.Add(new SubUnit(new SubUnitId(parent.Id, placed), side, parent.Id.Type, cell.Value) { IsMercenary = parent.IsMercenary });
+            shared.SubUnits.Add(new SubUnit(new SubUnitId(parent.Id, placed), side, parent.Id.Type, cell.Value) { IsMercenary = parent.IsMercenary, Origin = parent.Origin });
         }
 
         return placed;
