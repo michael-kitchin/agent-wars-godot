@@ -105,7 +105,7 @@ internal sealed class CombatMarks
 
     /// <summary>Shows the marks of a moment and moves them.</summary>
     /// <remarks>
-    /// <para>Purpose: Hides the marks that are gone, shows the new ones and notes when they first showed, and sets each shown mark's scale and glow.</para>
+    /// <para>Purpose: Hides the marks that are gone, shows the new ones and notes when they first showed, and sets each shown mark's scale and glow. A mark that stays shown keeps its clock, so it does not pop in again when another mark comes or goes.</para>
     /// <para>When to use: Every frame while a playback runs.</para>
     /// <para>Expected outcome: The marks of the moment are visible.</para>
     /// <para>Exceptions: None.</para>
@@ -117,10 +117,12 @@ internal sealed class CombatMarks
         {
             foreach (PlaybackMark mark in _shown)
             {
-                SetVisible(mark, false);
+                if (!marks.Contains(mark))
+                {
+                    SetVisible(mark, false);
+                }
             }
 
-            _shown.Clear();
             ulong now = Time.GetTicksMsec();
             foreach (PlaybackMark mark in marks)
             {
@@ -130,10 +132,15 @@ internal sealed class CombatMarks
                     _nodes[mark] = nodes;
                 }
 
-                nodes.ShownAtMs = now;
-                SetVisible(mark, true);
-                _shown.Add(mark);
+                if (!_shown.Contains(mark))
+                {
+                    nodes.ShownAtMs = now;
+                    SetVisible(mark, true);
+                }
             }
+
+            _shown.Clear();
+            _shown.AddRange(marks);
         }
 
         if (!_moves)

@@ -37,6 +37,15 @@ internal sealed class UnitLayer : IGroundLayer
     /// </remarks>
     public UnitCoinKit Kit => _kit;
 
+    /// <summary>Tells whether the coins' symbols stand raised at the camera's distance.</summary>
+    /// <remarks>
+    /// <para>Purpose: A lost coin keeps the symbol that its pile showed, raised or flat.</para>
+    /// <para>When to use: When another layer draws coins of this kit.</para>
+    /// <para>Expected outcome: The state of the layer's band.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool SymbolsRaised => _band.Raised;
+
     /// <summary>Makes the pool's stacks and their materials before the first view arrives.</summary>
     /// <remarks>
     /// <para>Purpose: Moves the cost of the first view's nodes and materials behind the loading screen. Nothing shows.</para>
@@ -435,7 +444,7 @@ internal sealed class UnitLayer : IGroundLayer
     /// <remarks>
     /// <para>Purpose: The selection model asks for a ring on the ground under every selected stack, not only a color.</para>
     /// <para>When to use: When the selection or the board changes.</para>
-    /// <para>Expected outcome: The ring shows under the stacks in the given hexes and nowhere else.</para>
+    /// <para>Expected outcome: The ring shows under the stacks in the given hexes and nowhere else. A selected stack lifts, except a coin in flight, which keeps the height of its arc.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cells">The hexes that hold a selected unit.</param>
@@ -448,7 +457,7 @@ internal sealed class UnitLayer : IGroundLayer
             CoinStack stack = _pool[index];
             bool selected = !stack.IsGhost && cells.Contains(stack.Cell);
             stack.Ring.Visible = selected;
-            _lifts.Retarget(stack, selected);
+            _lifts.Retarget(stack, selected && !stack.Flying);
             if (selected)
             {
                 _rings.Add(stack);

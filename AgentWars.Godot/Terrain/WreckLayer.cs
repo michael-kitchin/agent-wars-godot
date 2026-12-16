@@ -30,6 +30,9 @@ internal sealed class WreckLayer
     /// <summary>The terrain that the coins stand on.</summary>
     private readonly TerrainView _terrain;
 
+    /// <summary>Tells whether the unit layer's symbols stand raised.</summary>
+    private readonly Func<bool> _raised;
+
     /// <summary>The coins, made when first needed.</summary>
     private readonly List<CoinStack> _coins = [];
 
@@ -50,17 +53,19 @@ internal sealed class WreckLayer
 
     /// <summary>Joins the layer to a terrain and the coins' kit.</summary>
     /// <remarks>
-    /// <para>Purpose: The wrecks share the unit layer's meshes and materials.</para>
+    /// <para>Purpose: The wrecks share the unit layer's meshes and materials, and show its symbols raised or flat as its coins do, so a lost coin's symbol does not change when it becomes a wreck.</para>
     /// <para>When to use: Once, by the match map.</para>
     /// <para>Expected outcome: An empty layer.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="terrain">The terrain.</param>
     /// <param name="kit">The shared meshes and materials.</param>
-    public WreckLayer(TerrainView terrain, UnitCoinKit kit)
+    /// <param name="raised">Tells whether the unit layer's symbols stand raised.</param>
+    public WreckLayer(TerrainView terrain, UnitCoinKit kit, Func<bool> raised)
     {
         _terrain = terrain;
         _kit = kit;
+        _raised = raised;
     }
 
     /// <summary>Draws the wrecks of a moment.</summary>
@@ -194,6 +199,7 @@ internal sealed class WreckLayer
         float alpha = Quantize((float)WreckMotion.Alpha(wreck.Progress));
         CoinLook look = CoinLooks.OfOwner(board, wreck.Unit.Owner, UnitCoinKit.NameOf(wreck.Unit.Type), alpha, 1, 1, false);
         coin.Set(_kit, look with { Body = Whiten(look.Body, mix) }, false);
+        coin.SetRaised(_kit, _raised());
         coin.Face(CoinStack.FacingFor(yawDegrees));
         coin.SetSize((float)WreckMotion.Scale(wreck.Progress));
         float yaw = Mathf.DegToRad((float)yawDegrees);

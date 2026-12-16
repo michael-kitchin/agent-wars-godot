@@ -140,7 +140,7 @@ internal sealed partial class MatchMap : Node3D
         _scene.AddLayer(_orders);
         _playback = new PlaybackLayer(_scene.Terrain);
         _scene.AddLayer(_playback);
-        _wrecks = new WreckLayer(_scene.Terrain, _units.Kit);
+        _wrecks = new WreckLayer(_scene.Terrain, _units.Kit, () => _units.SymbolsRaised);
         _sights = new SightLayer(_scene.Terrain);
         _scene.AddLayer(_sights);
         var inspection = new InspectionLayer(_scene.Terrain) { Name = "Inspection", Reserved = _details.SetReserved };
@@ -210,11 +210,11 @@ internal sealed partial class MatchMap : Node3D
     /// <summary>Makes the coins' nodes and materials before the first view.</summary>
     /// <remarks>
     /// <para>Purpose: The first view's nodes and materials cost about 200 ms, which the loading screen can hide.</para>
-    /// <para>When to use: Once, before the loading screen hides, after the map is built.</para>
-    /// <para>Expected outcome: The unit and wreck layers hold hidden nodes and cached materials for every seat color.</para>
+    /// <para>When to use: Once, after the map is built, by the screen that the loading screen still covers (a played match or a recording).</para>
+    /// <para>Expected outcome: The unit and wreck layers hold hidden nodes and cached materials for Neutral and every seat up to <paramref name="sides"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="sides">The number of sides in the match.</param>
+    /// <param name="sides">The most sides the match may have, such as the map's maximum.</param>
     public void WarmUp(int sides)
     {
         List<RgbColor> colors = [SeatPalettes.Of(AgentWars.Core.State.Owner.Neutral).Map];

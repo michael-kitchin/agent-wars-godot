@@ -366,6 +366,7 @@ internal sealed class UnitTrack
     /// <param name="unit">The unit.</param>
     /// <param name="path">The hexes, at least two.</param>
     /// <param name="progress">How far, from 0 to 1.</param>
+    /// <param name="flies">Whether the unit flies the path, rising in the arc of its flight.</param>
     private static PlaybackUnit Glide(BoardUnit unit, ImmutableArray<HexCell> path, double progress, bool flies = false) => new(unit with { Cell = path[0] }, path, progress, 1) { Flies = flies };
 
     /// <summary>Makes a unit that fades at a hex.</summary>

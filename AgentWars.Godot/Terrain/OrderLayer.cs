@@ -138,7 +138,7 @@ internal sealed class OrderLayer : IGroundLayer
     /// <param name="style">The stroke.</param>
     /// <param name="alpha">How solid the line is.</param>
     /// <param name="arrow">Whether the line ends in an arrowhead.</param>
-    /// <param name="speed">How fast the dashes move, in world units for each second.</param>
+    /// <param name="motion">How the dashes or the band move. The casing takes its speed without the band.</param>
     /// <param name="withCasing">Whether the white casing is drawn under the core.</param>
     private void Add(ImmutableArray<RoutePart> parts, OrderLineStyle style, float alpha, bool arrow, LineMotion motion, bool withCasing = true)
     {
@@ -168,14 +168,6 @@ internal sealed class OrderLayer : IGroundLayer
         }
     }
 
-    /// <summary>Tells whether a stroke is an attack's.</summary>
-    /// <remarks>
-    /// <para>Purpose: Attacks are crimson and see-through, and movement has the seat's color.</para>
-    /// <para>When to use: When a line is drawn.</para>
-    /// <para>Expected outcome: True for the three attack strokes.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="style">The stroke.</param>
     /// <summary>Gives how a line's pattern moves.</summary>
     /// <remarks>
     /// <para>Purpose: A flowing line's dashes run toward its target, and a solid one carries a pale band. Nothing moves with the effect off, or on a line that does not flow.</para>
@@ -194,6 +186,14 @@ internal sealed class OrderLayer : IGroundLayer
         return line.Style is OrderLineStyle.MovementSolid or OrderLineStyle.AttackSolid ? LineMotion.Band : LineMotion.Dashes;
     }
 
+    /// <summary>Tells whether a stroke is an attack's.</summary>
+    /// <remarks>
+    /// <para>Purpose: Attacks are crimson and see-through, and movement has the seat's color.</para>
+    /// <para>When to use: When a line is drawn.</para>
+    /// <para>Expected outcome: True for the three attack strokes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="style">The stroke.</param>
     private static bool IsAttack(OrderLineStyle style) => style is OrderLineStyle.AttackSolid or OrderLineStyle.AttackDashed or OrderLineStyle.AttackDotted;
 
     /// <summary>Gives the material of a look, made once.</summary>
@@ -206,7 +206,7 @@ internal sealed class OrderLayer : IGroundLayer
     /// <param name="color">The color.</param>
     /// <param name="alpha">How solid the line is.</param>
     /// <param name="pattern">The dash and gap.</param>
-    /// <param name="speed">How fast the dashes run.</param>
+    /// <param name="motion">How the dashes or the band move.</param>
     private ShaderMaterial MaterialOf(RgbColor color, float alpha, (float Dash, float Gap) pattern, LineMotion motion)
     {
         if (!_materials.TryGetValue((color, alpha, pattern, motion), out ShaderMaterial? material))
