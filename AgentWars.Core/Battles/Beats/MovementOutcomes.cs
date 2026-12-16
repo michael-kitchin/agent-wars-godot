@@ -204,10 +204,7 @@ public static class MovementOutcomes
             return Refused(MovementBlock.AirNoMarch, order, unit.Cell);
         }
 
-        MoverFacts facts = context.FactsOf(mover);
-        int budget = MarchBudgets.Effective(battle, context.Terrain, mover, battle.SubUnits, moveType, facts.Tags);
-        TacticalMovementCategory? bonus = MarchBudgets.TerrainBonusCategory(battle, mover, moveType, facts.Birth);
-        var query = new MarchQuery(unit.Cell, order.To, moveType, Math.Max(0, budget), set, MarchWeather.Of(battle, facts.Tags), bonus);
+        MarchQuery query = QueryOf(context, mover, moveType, set, order.To);
         MarchPlan plan = cache.Plan(battle, context.Terrain, query);
         if (!plan.Reachable)
         {
@@ -228,6 +225,26 @@ public static class MovementOutcomes
         }
 
         return new MovementOutcome(null, plan.StopCell);
+    }
+
+    /// <summary>Builds the march query of a mover for one beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The budget, weather and terrain bonus of a march, shared by the check of an order and the planning of its first stop.</para>
+    /// <para>When to use: After the order passed the checks of <see cref="ForSide"/>.</para>
+    /// <para>Expected outcome: A query whose budget is never negative.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="context">The battle before the beat.</param>
+    /// <param name="mover">The sub-unit as it moves.</param>
+    /// <param name="moveType">The unit type it moves as.</param>
+    /// <param name="set">The cells it may enter.</param>
+    /// <param name="to">The destination.</param>
+    internal static MarchQuery QueryOf(BattleContext context, SubUnit mover, UnitType moveType, MarchSet set, HexCell to)
+    {
+        MoverFacts facts = context.FactsOf(mover);
+        int budget = MarchBudgets.Effective(context.Battle, context.Terrain, mover, context.Battle.SubUnits, moveType, facts.Tags);
+        TacticalMovementCategory? bonus = MarchBudgets.TerrainBonusCategory(context.Battle, mover, moveType, facts.Birth);
+        return new MarchQuery(mover.Cell, to, moveType, Math.Max(0, budget), set, MarchWeather.Of(context.Battle, facts.Tags), bonus);
     }
 
     /// <summary>Checks one march order of the side opposing the battle's lead.</summary>

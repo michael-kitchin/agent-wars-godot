@@ -103,7 +103,7 @@ public sealed class ExportedSweepTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="before">The exported state.</param>
-    private static HashSet<UnitId> HoldFireOf(JsonElement before) =>
+    internal static HashSet<UnitId> HoldFireOf(JsonElement before) =>
         [.. before.GetProperty("standing").EnumerateArray().Where(row => row[1].GetString() == "hold_fire").Select(row => CombatStates.Id(row[0]))];
 
     /// <summary>Lists the sides that a side's automatic fire spares.</summary>
@@ -117,7 +117,7 @@ public sealed class ExportedSweepTests
     /// <param name="opening">The starting state, whose seats the names map to.</param>
     /// <param name="names">The seat names in seat order.</param>
     /// <param name="party">The side's name.</param>
-    private static HashSet<SeatId> SparedOf(JsonElement before, MatchState opening, string[] names, string party) =>
+    internal static HashSet<SeatId> SparedOf(JsonElement before, MatchState opening, string[] names, string party) =>
         [.. before.GetProperty("spared").EnumerateArray()
             .Where(row => row[0].GetString() == party)
             .SelectMany(row => row[1].EnumerateArray())

@@ -76,7 +76,7 @@ internal sealed record BeatPhases
 
 /// <summary>Plays the phases of one beat in the reference's order, for the tests of the phases.</summary>
 /// <remarks>
-/// <para>Purpose: Chains the opposing boarding, the air and ranged phase, the head-on contact, the marches, the boarding of the lead, the ferries, the cargo sync and the melee, with the order checks left to the test data, which holds orders the reference already accepted.</para>
+/// <para>Purpose: Chains the opposing boarding, the air and ranged phase, the head-on contact, the marches, the boarding of the lead, the ferries, the cargo sync and the melee, with the order checks left to the test data, which holds orders the reference already accepted. It runs <see cref="BattleBeat.Resolve"/> and keeps the draws.</para>
 /// <para>When to use: By the tests that compare a whole exported beat phase by phase. The beat runner of the host replaces it.</para>
 /// <para>Expected outcome: The result of every phase.</para>
 /// <para>Exceptions: None.</para>
@@ -95,33 +95,13 @@ internal static class BeatPhaseRun
     /// <param name="random">The random sources of the beat, which record the draws.</param>
     public static BeatPhases Play(BattleContext start, (BeatOrders Lead, BeatOrders Opposing) orders, RememberingRandomSources random)
     {
-        Owner lead = start.Battle.Parties.Lead;
-        Owner party = start.Battle.Parties.Opposing;
-        bool holds = party == Owner.Neutral;
-        var cache = new MarchPlanCache();
-        IRandomSource next = random.Open(new RandomSequence(RandomPurpose.Combat, BeatSeeds.Combat(start.State, start.Battle)));
-        Battle opposingBoarded = BoardingPhase.Apply(start.Battle, holds ? [] : orders.Opposing.Embarks, party);
-        AirRangedOrders merged = new(
-            [.. orders.Lead.Strikes, .. orders.Opposing.Strikes],
-            [.. orders.Lead.Ranged, .. orders.Opposing.Ranged],
-            [.. orders.Lead.Drops, .. orders.Opposing.Drops]);
-        AirRangedResult fired = AirRangedPhase.Run(start with { Battle = opposingBoarded }, merged, null, next);
-        BattleContext afterFire = BattleContext.Of(start.Map, fired.State, fired.Battle);
-        HeadOnOutcome headOn = BeatHeadOn.WithoutHolders(afterFire, cache, new SideMarch(lead, orders.Lead.Moves), new SideMarch(party, holds ? [] : orders.Opposing.Moves), random);
-        Battle leadMoved = headOn.First.IsEmpty ? fired.Battle : BattleProjection.AfterMarches(afterFire, cache, lead, headOn.First);
-        Battle bothMoved = headOn.Second.IsEmpty ? leadMoved : BattleProjection.AfterMarches(BattleContext.Of(start.Map, fired.State, leadMoved), cache, party, headOn.Second);
-        Battle leadBoarded = BoardingPhase.Apply(bothMoved, orders.Lead.Embarks, lead);
-        HashSet<SubUnitId> striking = [.. merged.Strikes.Select(order => order.Unit)];
-        FerryResult leadFerry = FerryPhase.Apply(BattleContext.Of(start.Map, fired.State, leadBoarded), [.. BattleAirDrops.WithoutFerryForDroppedUnits(orders.Lead.Ferries, orders.Lead.Drops, striking)], lead);
-        FerryResult opposingFerry = FerryPhase.Apply(BattleContext.Of(start.Map, leadFerry.State, leadFerry.Battle), holds ? [] : [.. BattleAirDrops.WithoutFerryForDroppedUnits(orders.Opposing.Ferries, orders.Opposing.Drops, striking)], party);
-        Battle synced = opposingFerry.Battle with { SubUnits = EmbarkedCargo.Sync(opposingFerry.Battle.SubUnits) };
-        MeleeResult melee = BattleMelee.Run(BattleContext.Of(start.Map, opposingFerry.State, synced), new BattleDice(next));
+        BeatResult result = BattleBeat.Resolve(start, orders.Lead, orders.Opposing, random);
         return new BeatPhases
         {
-            State = melee.State,
-            Battle = melee.Battle,
-            Fire = fired,
-            Melee = melee,
+            State = result.State,
+            Battle = result.AfterMelee,
+            Fire = result.Fire,
+            Melee = result.Melee,
             CombatDraws = random.Drawn(RandomPurpose.Combat),
             HeadOnDraws = random.Drawn(RandomPurpose.HeadOnContact),
         };
