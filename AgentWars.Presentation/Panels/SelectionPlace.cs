@@ -37,6 +37,18 @@ public static class SelectionPlace
             : [];
     }
 
+    /// <summary>Gives the plain name of a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The caption's text without its styling, for the build popup's first line and the Build tab's cards.</para>
+    /// <para>When to use: When a line needs a hex's place name.</para>
+    /// <para>Expected outcome: The joined text of <see cref="Caption"/>, or null when the hex has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="context">The tooltip's context.</param>
+    /// <param name="cell">The hex.</param>
+    public static string? Name(HexTooltipContext context, HexCell cell) =>
+        string.Concat(Caption(context, cell).Select(run => run.Text)) is { Length: > 0 } text ? text : null;
+
     /// <summary>Gives the weather, tech and production chips of a hex.</summary>
     /// <remarks>
     /// <para>Purpose: Weather shows while the bonus is on and the viewer has explored the hex. Tech shows while the bonus is on and the printed map has a city there. Production shows an amount above 0, and never on the neutral border.</para>

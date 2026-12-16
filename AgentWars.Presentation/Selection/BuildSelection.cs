@@ -72,6 +72,30 @@ public sealed class BuildSelection
         return new BuildStep(BuildStepKind.ManyHexes, cell, Hexes, seed, prior == 1 ? null : cell);
     }
 
+    /// <summary>Selects the given hexes at once.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a list, such as the Build tab, open the popup for one hex or the multi-hex popup for several without clicking markers.</para>
+    /// <para>When to use: When something other than a marker click picks the hexes.</para>
+    /// <para>Expected outcome: None closes, one opens the single popup, and two or more open the multi-hex popup anchored and seeded on the first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hexes">The hexes, in the order to keep. Repeats are dropped.</param>
+    public BuildStep Choose(ImmutableArray<HexCell> hexes)
+    {
+        ImmutableArray<HexCell> distinct = [.. hexes.Distinct()];
+        if (distinct.IsEmpty)
+        {
+            Clear();
+            return new BuildStep(BuildStepKind.Close, null, [], null, null);
+        }
+
+        Hexes = distinct;
+        PopupHex = distinct[0];
+        return distinct.Length == 1
+            ? new BuildStep(BuildStepKind.OneHex, distinct[0], distinct, null, null)
+            : new BuildStep(BuildStepKind.ManyHexes, distinct[0], distinct, distinct[0], null);
+    }
+
     /// <summary>Clears the selection and the popup hex.</summary>
     /// <remarks>
     /// <para>Purpose: Every way of closing the popup empties the selection, as <c>hideBuildPopup</c> does.</para>

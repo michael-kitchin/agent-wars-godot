@@ -374,7 +374,7 @@ internal sealed class BuildHost
             return;
         }
 
-        string? naming = SelectionPlaceName(cell);
+        string? naming = AgentWars.Presentation.Panels.SelectionPlace.Name(_context, cell);
         string? code = _context.Codes.GetValueOrDefault(cell);
         int turn = _view.TurnNumber;
         HirePanelModel? hire = _hires.Panel(cell, code, naming);
@@ -411,17 +411,6 @@ internal sealed class BuildHost
         _shown = cell;
         _many = false;
     }
-
-    /// <summary>Names a hex for the popup's first line.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference shows the hex's name under its code.</para>
-    /// <para>When to use: By <see cref="ShowOne"/>.</para>
-    /// <para>Expected outcome: The place line, or null when the hex has no name.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="cell">The hex.</param>
-    private string? SelectionPlaceName(HexCell cell) =>
-        _context is null ? null : string.Concat(AgentWars.Presentation.Panels.SelectionPlace.Caption(_context, cell).Select(run => run.Text)) is { Length: > 0 } text ? text : null;
 
     /// <summary>Opens the popup of a hex that only hires.</summary>
     /// <remarks>

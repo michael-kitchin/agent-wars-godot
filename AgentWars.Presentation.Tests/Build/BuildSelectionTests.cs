@@ -163,4 +163,28 @@ public sealed class BuildSelectionTests
         Assert.Equal(Hex('a'), step.Anchor);
         Assert.Equal([Hex('a')], selection.Hexes);
     }
+
+    /// <summary>Choosing hexes gives the step that a list needs.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Build tab picks hexes without marker clicks.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: None closes, one opens the single popup, and several open the multi-hex popup seeded on the first hex, with repeats dropped.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ChooseGivesCloseOneHexAndManyHexesSteps()
+    {
+        var selection = new BuildSelection();
+        Assert.Equal(BuildStepKind.Close, selection.Choose([]).Kind);
+        BuildStep one = selection.Choose([Hex('a')]);
+        Assert.Equal(BuildStepKind.OneHex, one.Kind);
+        Assert.Equal(Hex('a'), one.Anchor);
+        Assert.Equal(Hex('a'), selection.PopupHex);
+        BuildStep many = selection.Choose([Hex('c'), Hex('a'), Hex('c'), Hex('b')]);
+        Assert.Equal(BuildStepKind.ManyHexes, many.Kind);
+        Assert.Equal([Hex('c'), Hex('a'), Hex('b')], selection.Hexes);
+        Assert.Equal(Hex('c'), many.Anchor);
+        Assert.Equal(Hex('c'), many.Seed);
+        Assert.Null(many.Joined);
+    }
 }
