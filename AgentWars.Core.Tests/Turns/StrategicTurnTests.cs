@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Combat;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Movement;
@@ -136,4 +137,21 @@ public sealed class StrategicTurnTests
     /// <param name="state">The state.</param>
     private static string Summary(MatchState state) =>
         string.Join('\n', state.Units.Select(unit => $"{unit.Id}|{unit.Owner.Seat}|{unit.Cell}|{unit.FormedTurn}").Concat(state.Control.Select(pair => $"{pair.Key}|{pair.Value.Seat}")).Concat(state.Seats.Select(seat => $"{seat.Id}|{seat.Credits}")));
+
+    [Fact]
+    public void ATurnListsTheMissilesThatWereLaunchedAndNoOthers()
+    {
+        OrderFixture fixture = OrderFixture.Start(false);
+        HexCell target = fixture.Map.FeatureCells.Keys.Order().First(hex => CellFeatures.Count(fixture.Map, fixture.State, hex) is { UrbanCells: > 0, Airports: > 0 });
+        HexCell from = HexGrid.Disk(target, 1).First(cell => cell != target && fixture.Map.Hexes.ContainsKey(cell));
+        MatchUnit missile = MercenaryFixture.Unit(fixture.State, Owner.Of(new SeatId(2)), fixture.State.Seats[1].Code, UnitType.Missile, from, 71);
+        MatchState state = fixture.State with { Units = [.. fixture.State.Units, missile] };
+        var launch = new Dictionary<SeatId, OrderSet> { [new SeatId(2)] = new OrderSet { MissileLaunches = [new MissileLaunch(missile.Id, target)] } };
+
+        TurnResult launched = StrategicTurn.Resolve(state, fixture.Map, launch, new SeededRandomSources());
+        TurnResult quiet = StrategicTurn.Resolve(state, fixture.Map, MoveOrders.Wrap(NoMoves), new SeededRandomSources());
+
+        Assert.Equal([missile.Id], launched.SpentMissiles);
+        Assert.Empty(quiet.SpentMissiles);
+    }
 }
