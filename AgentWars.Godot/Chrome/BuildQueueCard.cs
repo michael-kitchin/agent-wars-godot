@@ -105,15 +105,19 @@ internal sealed partial class BuildQueueCard : PanelContainer
         line.AddThemeConstantOverride("separation", 5);
         if (row.Name is { } name)
         {
-            line.AddChild(Text(name, 14, ChromeColors.Text, true));
+            Label title = Text(name, 14, ChromeColors.Text, true);
+            title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            title.CustomMinimumSize = new Vector2(40f, 0f);
+            line.AddChild(title);
             line.AddChild(Text($"({row.Code})", 12, ChromeColors.MutedText));
         }
         else
         {
             line.AddChild(Text(row.Code, 14, ChromeColors.Text, true));
+            line.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
         }
 
-        line.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
         line.AddChild(Text(row.ProductionText, 12, ChromeColors.MutedText));
         return line;
     }
