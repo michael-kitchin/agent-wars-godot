@@ -65,13 +65,14 @@ internal sealed class TurnCycle(TurnCycleParts parts)
 
     /// <summary>Tells whether the current turn can resolve.</summary>
     /// <remarks>
-    /// <para>Purpose: Waits for every human seat to have joined once, then for each seat to commit, be a vacant human seat or be knocked out.</para>
+    /// <para>Purpose: Waits for any battle to end, for every human seat to have joined once, then for each seat to commit, be a vacant human seat or be knocked out.</para>
     /// <para>When to use: Before the loop reads each event.</para>
     /// <para>Expected outcome: True when the turn may resolve.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool CanResolve() =>
-        parts.Claims.EveryHumanSeatWasClaimed
+        !parts.Match.Battles.Busy
+        && parts.Claims.EveryHumanSeatWasClaimed
         && parts.Seats.Seats.All(seat => Commitments.HasCommitted(seat.Id) || parts.Claims.IsVacant(seat) || !parts.Match.IsActive(seat.Id))
         && ObserversAllow();
 
@@ -96,7 +97,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
 
     /// <summary>Resolves the turn and starts the next one.</summary>
     /// <remarks>
-    /// <para>Purpose: Resolves the turn with all committed moves, ends the match at the turn limit, then consults AI seats and sends new views.</para>
+    /// <para>Purpose: Resolves the turn with all committed moves, ends the match at the turn limit, then consults AI seats and sends new views. A turn with battle offers waits for their answers, and <see cref="Resume"/> finishes it.</para>
     /// <para>When to use: When <see cref="CanResolve"/> is true.</para>
     /// <para>Expected outcome: The state moves to the next turn. After the last turn no consultation starts and no view is sent, because the match-end message replaces it.</para>
     /// <para>Exceptions: None.</para>
@@ -104,7 +105,61 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <param name="stop">Ends the new consultations when the match ends.</param>
     public void ResolveTurn(CancellationToken stop)
     {
-        parts.Match.Resolve(Commitments.Orders);
+        if (!parts.Match.Resolve(Commitments.Orders))
+        {
+            // The turn finishes when its battle offers are answered, and its commitments stay until then.
+            _held = true;
+            SendViews();
+            return;
+        }
+
+        Complete(stop);
+    }
+
+    /// <summary>Finishes what a battle held back.</summary>
+    /// <remarks>
+    /// <para>Purpose: Completes a held turn once its offers are answered, and starts the consultations of the new turn once the last battle has ended.</para>
+    /// <para>When to use: By the loop after every event.</para>
+    /// <para>Expected outcome: True when it did something, so that the loop checks again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="stop">Ends the new consultations when the match ends.</param>
+    public bool Resume(CancellationToken stop)
+    {
+        if (_held && !parts.Match.Battles.OffersOpen)
+        {
+            _held = false;
+            Complete(stop);
+            return true;
+        }
+
+        if (_consultationsWait && !parts.Match.Battles.Busy)
+        {
+            _consultationsWait = false;
+            parts.Consultations.Start(parts.Seats, stop);
+            SendViews();
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Tells whether the turn is held for its battle offers.</summary>
+    private bool _held;
+
+    /// <summary>Tells whether the consultations of the new turn wait for the last battle to end.</summary>
+    private bool _consultationsWait;
+
+    /// <summary>Takes the resolved turn into the session.</summary>
+    /// <remarks>
+    /// <para>Purpose: The end of a resolution, whether the turn ran at once or waited for its offers.</para>
+    /// <para>When to use: By <see cref="ResolveTurn"/> and <see cref="Resume"/>.</para>
+    /// <para>Expected outcome: Stored, with the playbacks sent, and the consultations started unless a battle is queued, in which case they start when it has ended.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="stop">Ends the new consultations when the match ends.</param>
+    private void Complete(CancellationToken stop)
+    {
         Commitments = new TurnCommitments();
         parts.Observers.DropOutSeats(parts.Match.IsActive);
         parts.Broadcast.SendPlaybacks();
@@ -121,7 +176,15 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             return;
         }
 
-        parts.Consultations.Start(parts.Seats, stop);
+        if (parts.Match.Battles.Busy)
+        {
+            _consultationsWait = true;
+        }
+        else
+        {
+            parts.Consultations.Start(parts.Seats, stop);
+        }
+
         SendViews();
     }
 

@@ -125,4 +125,12 @@ public enum RejectionReason
     /// <para>Exceptions: None.</para>
     /// </remarks>
     InvalidOptions,
+    /// <summary>A battle is in the way of a strategic change.</summary>
+    /// <remarks>
+    /// <para>Purpose: While battle offers are open or a battle runs, the strategic turn does not change.</para>
+    /// <para>When to use: On an edit, Ready or Unready of a seat while offers are open or a battle is queued or active.</para>
+    /// <para>Expected outcome: Nothing changes. A seat that was Ready stays Ready with the same orders, and may take Ready back once no battle runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    BattleInProgress,
 }

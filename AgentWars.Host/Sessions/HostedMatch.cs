@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Commanders;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Diplomacy;
@@ -139,7 +140,17 @@ internal sealed class HostedMatch
         _map = map;
         _random = random;
         State = state;
+        Battles = new BattleRunner(this, map, random);
     }
+
+    /// <summary>The battles of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds a turn that waits for battle offers, the battles that are queued and the one that is fought.</para>
+    /// <para>When to use: By the session and its requests, to ask whether a battle is in the way.</para>
+    /// <para>Expected outcome: Idle in a match with the battles off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal BattleRunner Battles { get; }
 
     /// <summary>Makes the opening state of a match.</summary>
     /// <remarks>
@@ -531,12 +542,12 @@ internal sealed class HostedMatch
 
     /// <summary>Resolves the turn with the committed orders.</summary>
     /// <remarks>
-    /// <para>Purpose: Plays the strategic turn: orders, combat, control, production, hires and the end-of-turn rules.</para>
+    /// <para>Purpose: Plays the strategic turn: orders, combat, control, production, hires and the end-of-turn rules. It stops before the melee when a seat is offered a battle, and <see cref="BattleRunner"/> holds the turn until the offers are answered.</para>
     /// <para>When to use: When every seat that counts has committed.</para>
-    /// <para>Expected outcome: The state of the next turn, or an ended match.</para>
+    /// <para>Expected outcome: True with the state of the next turn, or an ended match. False when the turn waits for the answers to its battle offers.</para>
     /// </remarks>
     /// <param name="orders">The orders of each seat that committed.</param>
-    public void Resolve(IReadOnlyDictionary<SeatId, OrderSet> orders)
+    public bool Resolve(IReadOnlyDictionary<SeatId, OrderSet> orders)
     {
         GameLog.Debug("Resolving turn {0}", State.TurnNumber);
         Dictionary<SeatId, OrderSet> complete = new(orders);
@@ -547,7 +558,27 @@ internal sealed class HostedMatch
             (gathered, complete[seat]) = OrderGathering.Gather(_map, gathered, seat, _modelPlans.GetValueOrDefault(seat));
         }
 
-        TurnResult result = StrategicTurn.Resolve(gathered, _map, complete, _random, _ledSeats);
+        PausedTurn paused = StrategicTurn.ResolveToMelee(gathered, _map, complete, _random, _ledSeats);
+        if (Battles.Hold(gathered, paused))
+        {
+            return false;
+        }
+
+        Conclude(gathered, StrategicTurn.Finish(paused, ImmutableHashSet<HexCell>.Empty, _random));
+        return true;
+    }
+
+    /// <summary>Takes the result of a resolved turn into the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The end of the resolution, whether the turn ran at once or waited for battle offers.</para>
+    /// <para>When to use: By <see cref="Resolve"/> and by <see cref="BattleRunner"/> when the last offer is answered.</para>
+    /// <para>Expected outcome: The state of the next turn, with the playbacks and facts of the turn kept.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="gathered">The state the resolution started from.</param>
+    /// <param name="result">The result of the turn.</param>
+    internal void Conclude(MatchState gathered, TurnResult result)
+    {
         LastResult = result;
         Births.Note(gathered, result.State);
         MatchState resolved = HumanDrafts.Prune(result.State);
@@ -555,6 +586,16 @@ internal sealed class HostedMatch
         LastFacts = result.Facts;
         _modelPlans.Clear();
     }
+
+    /// <summary>Puts a state in the place of the match's own.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets <see cref="BattleRunner"/> start and end a battle, which change the state outside a resolution.</para>
+    /// <para>When to use: Only by the runner.</para>
+    /// <para>Expected outcome: The state is the one given, with changes of agreements recorded.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The new state.</param>
+    internal void Adopt(MatchState state) => State = state;
 
     /// <summary>Ends the match at the host's turn limit.</summary>
     /// <remarks>

@@ -54,6 +54,7 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
             (ChangeRulesRequest rules, var held) => _ruleRequests.Change(held, IsLocalObserver(client), rules),
             (ClaimSeatRequest claim, _) => claims.TryClaim(client, claim.Seat) is { } reason ? new RequestRejected(reason, $"{claim.Seat} cannot be claimed.") : null,
             (_, null) => new RequestRejected(RejectionReason.NoSeat, "Claim a seat first."),
+            (EditRequest or ReadyRequest or UnreadyRequest, _) when match.Battles.Busy => new RequestRejected(RejectionReason.BattleInProgress, "A battle is in progress."),
             (EditRequest edit, { } seat) => seats.Edit(seat, edit, commitments),
             (ReadyRequest ready, { } seat) => seats.Commit(seat, ready, commitments),
             (UnreadyRequest unready, { } seat) => seats.Withdraw(seat, unready, commitments),

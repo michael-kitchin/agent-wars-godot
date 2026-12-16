@@ -1,0 +1,131 @@
+using AgentWars.Core.Battles;
+using AgentWars.Core.Geometry;
+using AgentWars.Core.Orders;
+using AgentWars.Core.Seats;
+using AgentWars.Core.State;
+using AgentWars.Host.Sessions;
+using AgentWars.Host.Tests.Support;
+
+namespace AgentWars.Host.Tests.Sessions.Battles;
+
+/// <summary>Checks how the host holds a turn for its battle offers and starts the battles that were chosen.</summary>
+/// <remarks>
+/// <para>Purpose: Proves that offers pause the turn, that each answer is checked, and that a chosen battle starts in the next turn's planning.</para>
+/// <para>When to use: Run by the test runner.</para>
+/// <para>Expected outcome: Every case passes.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="maps">The map the cases play on.</param>
+public sealed class BattleRunnerTests(MapFixture maps) : IClassFixture<MapFixture>
+{
+    private static readonly BattleSettings HumansVersusAi = new(AiOnlyBattles.None, null, HumanBattles.HumanAgainstAi);
+
+    private static Dictionary<SeatId, OrderSet> NoOrders(HostedMatch match) => match.State.Seats.ToDictionary(seat => seat.Id, _ => OrderSet.Empty);
+
+    /// <summary>A match with the battles off resolves its turn at once.</summary>
+    /// <remarks>
+    /// <para>Purpose: The battles change nothing for a match that does not use them.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The turn resolves, and no battle is in the way.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ATurnWithTheBattlesOffResolvesAtOnce()
+    {
+        HostedMatch match = BattleScenes.Match(maps.Map, "HA", BattleSettings.Off, 1, 2);
+
+        bool done = match.Resolve(NoOrders(match));
+
+        Assert.True(done);
+        Assert.False(match.Battles.Busy);
+        Assert.Equal(2, match.State.TurnNumber);
+    }
+
+    /// <summary>An offered hex holds the turn until its human answers.</summary>
+    /// <remarks>
+    /// <para>Purpose: The turn waits for the offer, and the chosen battle then starts in the next turn.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The turn is held, the human is asked, and the answer starts the battle on turn 2.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnOfferHoldsTheTurnAndAChosenHexStartsABattle()
+    {
+        HostedMatch match = BattleScenes.Match(maps.Map, "HA", HumansVersusAi, 1, 2);
+        HexCell hex = BattleScenes.Hex(maps.Map);
+
+        bool done = match.Resolve(NoOrders(match));
+
+        Assert.False(done);
+        Assert.True(match.Battles.OffersOpen);
+        Assert.True(match.Battles.Busy);
+        Assert.Equal(new SeatId(1), match.Battles.Asking);
+        Assert.Equal([hex], match.Battles.OfferedTo(new SeatId(1)));
+        Assert.Null(match.Battles.Answer(new SeatId(1), hex));
+        Assert.False(match.Battles.OffersOpen);
+        Assert.Equal(2, match.State.TurnNumber);
+        Assert.Equal(hex, match.State.Battle?.Hex);
+        Assert.True(match.Battles.Busy);
+    }
+
+    /// <summary>Ignoring an offer leaves the hex to the strategic dice.</summary>
+    /// <remarks>
+    /// <para>Purpose: A human who does not want the battle gets the turn's own melee.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The turn finishes, and no battle is active or queued.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void IgnoringAnOfferFinishesTheTurnWithNoBattle()
+    {
+        HostedMatch match = BattleScenes.Match(maps.Map, "HA", HumansVersusAi, 1, 2);
+        match.Resolve(NoOrders(match));
+
+        string? refusal = match.Battles.Answer(new SeatId(1), null);
+
+        Assert.Null(refusal);
+        Assert.False(match.Battles.Busy);
+        Assert.Null(match.State.Battle);
+        Assert.Equal(2, match.State.TurnNumber);
+    }
+
+    /// <summary>Only the human whose turn it is may answer, and only with an offered hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each answer is checked, and a refusal changes nothing.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: Both wrong answers are refused, and the offer stays open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AnAnswerFromTheWrongSeatOrForAHexNotOfferedIsRefused()
+    {
+        HostedMatch match = BattleScenes.Match(maps.Map, "HA", HumansVersusAi, 1, 2);
+        match.Resolve(NoOrders(match));
+        HexCell other = maps.Map.Hexes.Keys.Order().First(cell => cell != BattleScenes.Hex(maps.Map));
+
+        Assert.NotNull(match.Battles.Answer(new SeatId(2), BattleScenes.Hex(maps.Map)));
+        Assert.Equal(AgentWars.Core.Battles.Offers.BattleOffers.NotACandidate, match.Battles.Answer(new SeatId(1), other));
+        Assert.True(match.Battles.OffersOpen);
+    }
+
+    /// <summary>The offer of an all-AI turn waits for its choice.</summary>
+    /// <remarks>
+    /// <para>Purpose: With no human playing, the observer or the host's rule answers the offer.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The turn is held with no human asked, and the choice starts the battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheOfferOfAnAllAiTurnWaitsForItsChoice()
+    {
+        HostedMatch match = BattleScenes.Match(maps.Map, "AA", new BattleSettings(AiOnlyBattles.Balanced, 30, HumanBattles.Off), 1, 2);
+
+        bool done = match.Resolve(NoOrders(match));
+
+        Assert.False(done);
+        Assert.True(match.Battles.AwaitsAiOnlyChoice);
+        Assert.Null(match.Battles.Asking);
+        Assert.Null(match.Battles.AnswerAiOnly(true));
+        Assert.NotNull(match.State.Battle);
+    }
+}

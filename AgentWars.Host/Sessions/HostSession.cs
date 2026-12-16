@@ -275,6 +275,11 @@ public sealed class HostSession
             _consultations.Start(_seats, stop.Token);
             while (!_match.IsEnded)
             {
+                if (_cycle.Resume(stop.Token))
+                {
+                    continue;
+                }
+
                 if (_cycle.CanResolve())
                 {
                     _cycle.ResolveTurn(stop.Token);
