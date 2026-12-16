@@ -47,6 +47,8 @@ In **every turn** mode, the seat is always consulted. In **events** mode, it is 
 
 **An unread message also calls for one.** When the policy would skip the seat, the host still consults it if its prompt would show a message that it has not seen (`ConsultOpening.UnreadPromptMessages`). That holds only for a commander that runs with messages (`ConsultSettings.Messages`) and may exchange them. Such a seat does not talk first. A consultation that finishes or runs out of its rounds marks the messages it showed as seen.
 
+**After a beat of a battle.** The same policy asks the seats of a battle again, with three differences (`BattleConsults`). A battle with a human asks only its AI opposing party, and a battle between two commanders asks the lead and then the opposing party. The only mandatory reason is the loss of one of the seat's own sub-units, named by its sub-unit ID, and the subscriptions read sub-unit IDs. A seat that marched, fired or scored a kill is not idle, and a march of another seat to a new cell, an order of another seat to fire or strike, or a kill by another seat is something to see. A battle that ended, a battle against the neutral garrison, a seat with no model and a roster with one side left are skipped, in that order of the reference's checks.
+
 Some cases need a word more:
 
 - A seat with no units left is still consulted, so it can set production on its cities. A seat that is knocked out is not.
