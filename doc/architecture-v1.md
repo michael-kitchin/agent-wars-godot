@@ -543,6 +543,21 @@ The first picture of the global map took 15.2 s with the names on and 15.1 s wit
 
 The effects add about 1 to 2 ms to the average of every view, and the busy-map check (model calls and saves running) passes. The 99th percentiles are not reliable in this run: the three runs of a view differ by up to 80 ms (global middle was 38 to 122 ms with no effects at all, which no effect of this milestone can explain), because the machine ran other programs and the graphics card is a GTX 1060. The averages are the better evidence: the wide views of both maps stay under 17 ms on average, and the global wide view's 99th percentile of 20 to 22 ms was already 19.6 ms before the milestone's effects. The materials band saved little (about 0.2 ms of the average at the global wide view), and stays because it costs nothing in looks. The effects at the wide views are limited by their bands already: ambient occlusion and the wave and shadow work are on only at the near views. A user's machine with a newer card should have room to spare, but this one passes the 16.7 ms target on average and not at the 99th percentile on the global map's wide and middle views.
 
+**The units and feedback look.** On December 15, 2026 `measure=` timed the same two matches (global with six sides, Western Europe with two, seed 1, observing) with every effect of the coin and feedback pass on and with `effects-off=rims,symbols,markmotion,lostcoins,routeflow,warmup`, three alternating runs each. Each value is the median 99th percentile of three runs, with the median average in brackets:
+
+| Map | View | Effects off | Effects on |
+|---|---|---|---|
+| Global | Wide | 18.1 ms (14.4) | 23.1 ms (14.5) |
+| Global | Middle | 36.0 ms (14.1) | 34.6 ms (14.1) |
+| Global | Close | 23.7 ms (11.1) | 27.8 ms (11.0) |
+| Global | Closest | 12.2 ms (8.5) | 10.8 ms (8.4) |
+| Western Europe | Wide | 13.2 ms (10.7) | 17.6 ms (10.8) |
+| Western Europe | Middle | 25.2 ms (14.0) | 24.2 ms (14.1) |
+| Western Europe | Close | 11.9 ms (10.5) | 12.0 ms (10.8) |
+| Western Europe | Closest | 34.2 ms (12.8) | 24.3 ms (12.9) |
+
+The effects add at most 0.3 ms to the average of any view, which is inside the run-to-run noise. The 99th percentiles are not a fair comparison: they swing by 10 ms or more between runs of the same build on this machine (a GTX 1060 with other programs running), in both columns and in either direction, and the global map's wide, middle and close views were above 16.7 ms with the effects off as well. The raised symbols are switched on only at the nearer views, and the flowing lines are drawn only while a draft or a playback holds a line, so the wide views pay only for the rim and the smaller badge.
+
 **A recording that plays.** On December 14, 2026 `measure=` with `recording=` timed the global map while a recorded match played by itself with the animation of each turn, three runs for each recording, on the same machine and window. The fog-on recording started on turn 10, where the animations into turns 11 and 12 hold 62 and 104 sight lines, and the fog-off one on turn 1. The table gives the lowest and the highest value of the three runs.
 
 | Recording | View | Frames | Average | 99th percentile | Worst frame |
