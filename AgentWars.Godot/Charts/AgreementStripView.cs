@@ -15,12 +15,16 @@ namespace AgentWars.Godot.Charts;
 /// </remarks>
 internal sealed partial class AgreementStripView : StripView
 {
+    /// <summary>The distance, in pixels, between the red hatch lines of a breached cell.</summary>
     private const float HatchSpacing = 6f;
 
+    /// <summary>The length, in pixels, of each leg of the amber corner on a cell the other side does not record.</summary>
     private const float CornerLeg = 7f;
 
+    /// <summary>The cell width, in pixels, below which a cell shows its short label.</summary>
     private const float NarrowCellWidth = 22f;
 
+    /// <summary>The agreement rows and turns for the chosen filter.</summary>
     private AgreementStripData _strip = new([], []);
 
     /// <summary>Replaces side codes in a text with names.</summary>
@@ -104,6 +108,15 @@ internal sealed partial class AgreementStripView : StripView
         return (tip.Heading, tip.Lines.Select(line => (line.Lead is null ? string.Empty : line.Lead + " ") + (line.Bullet ? "• " : string.Empty) + line.Text));
     }
 
+    /// <summary>Draws a dashed outline around a cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Marks a cell that holds a proposal, as the reference's dashed edge does.</para>
+    /// <para>When to use: From <see cref="PaintCell"/> when the cell has a proposal.</para>
+    /// <para>Expected outcome: Four dashed one-pixel lines along the cell's edges, one pixel short at the bottom.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The cell.</param>
+    /// <param name="color">The line color.</param>
     private void DashedOutline(Rect2 cell, Color color)
     {
         Vector2 a = cell.Position;

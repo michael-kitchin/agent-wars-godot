@@ -18,16 +18,22 @@ namespace AgentWars.Godot.Charts;
 /// </remarks>
 internal sealed partial class RelationshipStackView : VBoxContainer
 {
+    /// <summary>The distance, in pixels, from the hub to each reporter's node.</summary>
     private const float SpokeRadius = 58f;
 
+    /// <summary>The radius, in pixels, of the subject's circle at the hub.</summary>
     private const float HubRadius = 14f;
 
+    /// <summary>The radius, in pixels, of each reporter's circle, which is also its hover distance less two pixels.</summary>
     private const float NodeRadius = 11f;
 
+    /// <summary>The spoke graph under the heading.</summary>
     private readonly SpokeGraph _graph = new();
 
+    /// <summary>The row card: six columns of headings, then one row for each reporter.</summary>
     private readonly GridContainer _card = new() { Columns = 6 };
 
+    /// <summary>The stack's heading, which names the subject or says it is the viewer's side.</summary>
     private readonly Label _heading = new();
 
     /// <summary>Builds an empty stack.</summary>
@@ -115,6 +121,16 @@ internal sealed partial class RelationshipStackView : VBoxContainer
         }
     }
 
+    /// <summary>Builds one text cell of the row card.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives every heading and value of the card the same 12-point text.</para>
+    /// <para>When to use: For each heading and text value of the card.</para>
+    /// <para>Expected outcome: A label in the given color.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The text.</param>
+    /// <param name="color">The text color.</param>
+    /// <returns>The label.</returns>
     private static Label Cell(string text, RgbColor color)
     {
         var label = new Label { Text = text };
@@ -123,6 +139,15 @@ internal sealed partial class RelationshipStackView : VBoxContainer
         return label;
     }
 
+    /// <summary>Builds the stance pill of a reporter's row.</summary>
+    /// <remarks>
+    /// <para>Purpose: A reported stance is a rounded pill filled with its color and dark text. A missing report is a muted outline with muted text.</para>
+    /// <para>When to use: For the Stance column of each row.</para>
+    /// <para>Expected outcome: A pill holding the Presentation's stance text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="row">The reporter's row.</param>
+    /// <returns>The pill.</returns>
     private static PanelContainer Pill(RelationshipRow row)
     {
         var pill = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
@@ -150,6 +175,13 @@ internal sealed partial class RelationshipStackView : VBoxContainer
     /// </remarks>
     private sealed partial class ScoreBar : Control
     {
+        /// <summary>The score shown, or null when the reporter gave none.</summary>
+        /// <remarks>
+        /// <para>Purpose: Sets the bar's length against the highest relationship score and the number beside it.</para>
+        /// <para>When to use: Set once when the card is built.</para>
+        /// <para>Expected outcome: A filled bar and number, or a dashed empty bar and a dash when null.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public int? Value { get; init; }
 
         public override void _Draw()
@@ -180,16 +212,40 @@ internal sealed partial class RelationshipStackView : VBoxContainer
     /// </remarks>
     private sealed partial class SpokeGraph : Control
     {
+        /// <summary>The side at the hub.</summary>
         private SeatId _subject;
 
+        /// <summary>The reporters' rows, one spoke each, in ring order.</summary>
         private ImmutableArray<RelationshipRow> _rows = [];
 
+        /// <summary>Names a reporter in the hover sentence.</summary>
         private Func<SeatId, string> _nameOf = seat => "Side " + seat.Number;
 
+        /// <summary>The shared tooltip that shows a spoke's sentence.</summary>
+        /// <remarks>
+        /// <para>Purpose: Where the hover text of a reporter's node appears.</para>
+        /// <para>When to use: Set through the stack's own property.</para>
+        /// <para>Expected outcome: Null shows no tooltip.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public ChartTooltip? Tooltip { get; set; }
 
+        /// <summary>The control whose coordinates the tooltip uses.</summary>
+        /// <remarks>
+        /// <para>Purpose: Places the tooltip beside the pointer inside the dialog.</para>
+        /// <para>When to use: Set through the stack's own property.</para>
+        /// <para>Expected outcome: Null shows no tooltip.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public Control? Host { get; set; }
 
+        /// <summary>Builds an empty graph that takes the pointer.</summary>
+        /// <remarks>
+        /// <para>Purpose: Sizes the control to fit the ring and its nodes, and hides the tooltip when the pointer leaves.</para>
+        /// <para>When to use: Once for each stack.</para>
+        /// <para>Expected outcome: A square graph with no spokes.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         public SpokeGraph()
         {
             float side = (SpokeRadius + NodeRadius + 6f) * 2f;
@@ -199,6 +255,16 @@ internal sealed partial class RelationshipStackView : VBoxContainer
             MouseExited += () => Tooltip?.Hide();
         }
 
+        /// <summary>Shows the spokes of one subject.</summary>
+        /// <remarks>
+        /// <para>Purpose: Replaces the subject, the rows and the namer, and redraws.</para>
+        /// <para>When to use: From the stack's fill.</para>
+        /// <para>Expected outcome: The graph redraws with one spoke for each row.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        /// <param name="subject">The side at the hub.</param>
+        /// <param name="rows">The reporters' rows.</param>
+        /// <param name="nameOf">Names a reporter.</param>
         public void Show(SeatId subject, ImmutableArray<RelationshipRow> rows, Func<SeatId, string> nameOf)
         {
             _subject = subject;

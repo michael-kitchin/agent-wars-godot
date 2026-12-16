@@ -15,10 +15,13 @@ namespace AgentWars.Godot.Charts;
 /// </remarks>
 internal sealed partial class PostureStripView : StripView
 {
+    /// <summary>The opacity of a declared posture's cell on a turn its lead activity did not run.</summary>
     private const float IdleOpacity = 0.45f;
 
+    /// <summary>The posture rows and turns built from the snapshot.</summary>
     private PostureStripData _strip = new([], []);
 
+    /// <summary>The snapshot the strip was built from, read for each side's knockout turn in the tooltip.</summary>
     private ChartsSnapshot _snapshot = new([], [], 1, []);
 
     /// <inheritdoc />

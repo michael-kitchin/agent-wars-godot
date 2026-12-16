@@ -15,8 +15,10 @@ namespace AgentWars.Godot.Charts;
 /// </remarks>
 internal abstract partial class StripView : Control
 {
+    /// <summary>The column under the pointer, highlighted when drawn, or -1 when none.</summary>
     private int _hoverColumn = -1;
 
+    /// <summary>The height the plot may use, behind <see cref="PlotHeight"/>.</summary>
     private int _plotHeight;
 
     /// <summary>The shared tooltip.</summary>

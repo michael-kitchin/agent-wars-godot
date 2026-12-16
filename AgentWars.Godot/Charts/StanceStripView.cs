@@ -17,8 +17,10 @@ namespace AgentWars.Godot.Charts;
 /// </remarks>
 internal sealed partial class StanceStripView : StripView
 {
+    /// <summary>The narrowest cell, in pixels, that shows the stance's first letter.</summary>
     private const float LetterMinimumCellWidth = 14f;
 
+    /// <summary>The stance strip of the chosen subject, empty until the dialog sets one.</summary>
     private StanceStrip _strip = new([], []);
 
     /// <inheritdoc />

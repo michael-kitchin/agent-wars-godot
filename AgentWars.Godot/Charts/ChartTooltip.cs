@@ -13,6 +13,7 @@ namespace AgentWars.Godot.Charts;
 /// </remarks>
 internal sealed partial class ChartTooltip : PanelContainer
 {
+    /// <summary>The column of the heading, the lines and the total, refilled on each show.</summary>
     private readonly VBoxContainer _box = new();
 
     /// <summary>Builds a hidden tooltip.</summary>
@@ -86,6 +87,16 @@ internal sealed partial class ChartTooltip : PanelContainer
     /// </remarks>
     public new void Hide() => Visible = false;
 
+    /// <summary>Builds one line of the tooltip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the heading, each line and the total the same 12-point text, with a color swatch first when the line belongs to a side.</para>
+    /// <para>When to use: From <see cref="ShowAt"/> for each line.</para>
+    /// <para>Expected outcome: A mouse-transparent row whose last child is the label.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The line's text.</param>
+    /// <param name="swatch">The swatch color, or null for none.</param>
+    /// <returns>The row.</returns>
     private static HBoxContainer Line(string text, Color? swatch)
     {
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };

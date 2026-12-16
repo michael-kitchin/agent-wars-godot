@@ -330,10 +330,9 @@ public sealed partial class CameraRig : Node3D
             return;
         }
 
-        double previous = _aspect;
-        UpdateAspect();
+        bool reshaped = UpdateAspect();
         CameraPose pose = Pose;
-        if (Math.Abs(previous - _aspect) > 1e-9)
+        if (reshaped)
         {
             _limits = new CameraLimits(_limits.WorldWidth, _limits.WorldDepth, _limits.Wraps, _aspect);
             pose = pose.WithDistance(pose.Distance, _limits).ClampedTo(_limits);
@@ -350,7 +349,7 @@ public sealed partial class CameraRig : Node3D
             pose = panned;
         }
 
-        if (pose != Pose || Math.Abs(previous - _aspect) > 1e-9)
+        if (pose != Pose || reshaped)
         {
             Apply(pose);
         }
@@ -564,23 +563,21 @@ public sealed partial class CameraRig : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="screen">The viewport position.</param>
-    private Vector3? GroundUnder(Vector2 screen) =>
-        new Plane(Vector3.Up, 0f).IntersectsRay(_camera.ProjectRayOrigin(screen), _camera.ProjectRayNormal(screen));
+    private Vector3? GroundUnder(Vector2 screen) => new Plane(Vector3.Up, 0f).IntersectsRay(_camera.ProjectRayOrigin(screen), _camera.ProjectRayNormal(screen));
 
     /// <summary>Reads the viewport's shape, keeping the last one when it has no size.</summary>
     /// <remarks>
     /// <para>Purpose: A minimized window has no size, and the limit must not be worked out for it.</para>
     /// <para>When to use: Each frame.</para>
-    /// <para>Expected outcome: <c>_aspect</c> holds the shape.</para>
+    /// <para>Expected outcome: <c>_aspect</c> holds the shape, and the result tells whether it changed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private void UpdateAspect()
+    private bool UpdateAspect()
     {
+        double previous = _aspect;
         Vector2 size = GetViewport().GetVisibleRect().Size;
-        if (size.X > 0f && size.Y > 0f)
-        {
-            _aspect = size.X / size.Y;
-        }
+        _aspect = size.X > 0f && size.Y > 0f ? size.X / size.Y : _aspect;
+        return Math.Abs(previous - _aspect) > 1e-9;
     }
 
     /// <summary>Applies a pose to the camera node.</summary>

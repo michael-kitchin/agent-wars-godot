@@ -43,6 +43,7 @@ internal sealed partial class GameMenuHost : Node
     /// <summary>Tells whether the new-game screen is open.</summary>
     private readonly Func<bool> _newGameOpen;
 
+    /// <summary>Opens the charts from the Charts entry, and tells the entry whether they may open.</summary>
     private readonly ChartsHost _charts;
 
     /// <summary>Puts the menu and its dialog into the chrome.</summary>
@@ -57,6 +58,7 @@ internal sealed partial class GameMenuHost : Node
     /// <param name="leave">Ends the match and shows the new-game screen.</param>
     /// <param name="quit">Closes the program.</param>
     /// <param name="newGame">Opens the new-game screen over the match, and tells whether it is open.</param>
+    /// <param name="charts">The charts, which the menu opens and which the open menu and its question keep from opening on C.</param>
     public GameMenuHost(MatchChrome chrome, Func<bool> runs, Action leave, Action quit, (Action Open, Func<bool> IsOpen) newGame, ChartsHost charts)
     {
         _charts = charts;
@@ -69,6 +71,8 @@ internal sealed partial class GameMenuHost : Node
         Name = "GameMenuHost";
         chrome.AddChild(_menu);
         chrome.AddChild(_confirm);
+        _charts.MenuOpen = () => _menu.IsOpen;
+        _charts.ConfirmOpen = () => _confirm.Visible;
         _confirm.Confirmed += () =>
         {
             Action? act = _pending;

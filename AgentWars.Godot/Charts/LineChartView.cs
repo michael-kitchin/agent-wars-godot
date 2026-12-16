@@ -16,26 +16,37 @@ namespace AgentWars.Godot.Charts;
 /// </remarks>
 internal sealed partial class LineChartView : Control
 {
+    /// <summary>The width, in pixels, left of the plot for the value labels.</summary>
     private const float LeftMargin = 46f;
 
+    /// <summary>The gap, in pixels, right of the plot.</summary>
     private const float RightMargin = 10f;
 
+    /// <summary>The gap, in pixels, above the plot.</summary>
     private const float TopMargin = 8f;
 
+    /// <summary>The height, in pixels, below the plot for the turn labels.</summary>
     private const float BottomMargin = 20f;
 
+    /// <summary>The number of horizontal grid steps, so the grid has one more line than this.</summary>
     private const int GridLines = 4;
 
+    /// <summary>The turns and each side's series that the chart draws.</summary>
     private LineChartData _data = new([], []);
 
+    /// <summary>The zoomed or panned turn window, or null to follow the newest window.</summary>
     private TurnRange? _view;
 
+    /// <summary>The index of the turn under the pointer, or -1 when none.</summary>
     private int _hover = -1;
 
+    /// <summary>Whether the left button is held for a pan.</summary>
     private bool _dragging;
 
+    /// <summary>The pointer position where the pan began.</summary>
     private Vector2 _dragStart;
 
+    /// <summary>The turn window when the pan began, which the pan offsets.</summary>
     private TurnRange _dragRange;
 
     /// <summary>Names a side.</summary>
@@ -181,14 +192,58 @@ internal sealed partial class LineChartView : Control
         }
     }
 
+    /// <summary>The turn window drawn now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every drawing and pointer rule works in this window.</para>
+    /// <para>When to use: Whenever the chart maps turns to pixels.</para>
+    /// <para>Expected outcome: The zoomed or panned window, or the Presentation's initial window when the view follows the data.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <returns>The window.</returns>
     private TurnRange Current() => _view ?? ChartTurnWindow.InitialTurnWindow(_data.Turns);
 
+    /// <summary>The widest turn window that zoom and pan may reach.</summary>
+    /// <remarks>
+    /// <para>Purpose: Bounds the zoom and the pan with the Presentation's extent rule.</para>
+    /// <para>When to use: When zooming or panning.</para>
+    /// <para>Expected outcome: The zoom extent of the recorded turns.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <returns>The window.</returns>
     private TurnRange Full() => ChartTurnWindow.ZoomExtentTurnRange(_data.Turns);
 
+    /// <summary>The plot's rectangle inside the margins.</summary>
+    /// <remarks>
+    /// <para>Purpose: Leaves room for the value labels on the left and the turn labels below.</para>
+    /// <para>When to use: Before drawing or mapping the pointer.</para>
+    /// <para>Expected outcome: A rectangle that is never negative in size.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <returns>The rectangle.</returns>
     private Rect2 PlotRect() => new(LeftMargin, TopMargin, Math.Max(0f, Size.X - LeftMargin - RightMargin), Math.Max(0f, Size.Y - TopMargin - BottomMargin));
 
+    /// <summary>Maps a turn to a horizontal pixel.</summary>
+    /// <remarks>
+    /// <para>Purpose: Places lines, labels and the hover mark in the current window.</para>
+    /// <para>When to use: When drawing or finding the turn under the pointer.</para>
+    /// <para>Expected outcome: The x coordinate, scaled across the plot's width, with a tiny floor on the window's span so it never divides by zero.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turn">The turn.</param>
+    /// <param name="plot">The plot's rectangle.</param>
+    /// <param name="range">The window drawn.</param>
+    /// <returns>The x coordinate.</returns>
     private static float XOf(double turn, Rect2 plot, TurnRange range) => plot.Position.X + (float)((turn - range.Min) / Math.Max(0.0001, range.Max - range.Min) * plot.Size.X);
 
+    /// <summary>Zooms the window around the pointer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the turn under the pointer in place while the wheel narrows or widens the window, through the Presentation's zoom rules.</para>
+    /// <para>When to use: On a wheel step over a chart with turns.</para>
+    /// <para>Expected outcome: The new window, snapped to the whole range when the zoom reaches it, and a redraw.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pointerX">The pointer's x in the chart.</param>
+    /// <param name="factor">Below 1 zooms in, above 1 zooms out.</param>
     private void Zoom(float pointerX, double factor)
     {
         Rect2 plot = PlotRect();
@@ -200,6 +255,14 @@ internal sealed partial class LineChartView : Control
         QueueRedraw();
     }
 
+    /// <summary>Pans the window with the drag.</summary>
+    /// <remarks>
+    /// <para>Purpose: Moves the window the started drag's distance, converted to turns, within the full range.</para>
+    /// <para>When to use: While the left button is held and the pointer moves.</para>
+    /// <para>Expected outcome: The window shifted opposite to the drag, and a redraw.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pointerX">The pointer's x in the chart.</param>
     private void Pan(float pointerX)
     {
         Rect2 plot = PlotRect();
@@ -208,6 +271,14 @@ internal sealed partial class LineChartView : Control
         QueueRedraw();
     }
 
+    /// <summary>Finds the turn under the pointer and shows its tooltip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Picks the visible turn nearest the pointer, marks it, and shows each side's value with its color and the total.</para>
+    /// <para>When to use: When the pointer moves without a drag.</para>
+    /// <para>Expected outcome: The hover mark and tooltip follow the pointer, and the tooltip hides when no turn is near or there is no host.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="at">The pointer in the chart.</param>
     private void Hover(Vector2 at)
     {
         Rect2 plot = PlotRect();
@@ -240,6 +311,13 @@ internal sealed partial class LineChartView : Control
         Tooltip.ShowAt(text.Heading, _data.Series.Select(series => (text.Lines[_data.Series.IndexOf(series)], (Color?)SeatColor(series.Seat))), text.Total, GetGlobalMousePosition() - Host.GetGlobalPosition(), Host.Size);
     }
 
+    /// <summary>Forgets the hover and the drag.</summary>
+    /// <remarks>
+    /// <para>Purpose: The pointer left the chart.</para>
+    /// <para>When to use: When the mouse exits.</para>
+    /// <para>Expected outcome: No hover mark, no drag, a hidden tooltip and a redraw.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void ClearHover()
     {
         _hover = -1;
@@ -248,6 +326,15 @@ internal sealed partial class LineChartView : Control
         QueueRedraw();
     }
 
+    /// <summary>The value range of the visible turns.</summary>
+    /// <remarks>
+    /// <para>Purpose: Scales the vertical axis to the values in the window, always including zero.</para>
+    /// <para>When to use: Before drawing.</para>
+    /// <para>Expected outcome: The lowest and highest values, with a span of at least one.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="range">The window drawn.</param>
+    /// <returns>The lowest and highest values.</returns>
     private (double Min, double Max) ValueBounds(TurnRange range)
     {
         double max = 0d;
@@ -272,6 +359,19 @@ internal sealed partial class LineChartView : Control
         return (min, max <= min ? min + 1d : max);
     }
 
+    /// <summary>Draws the horizontal grid lines and their value labels.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the values a scale. A label equal to the one below it is left out.</para>
+    /// <para>When to use: From the drawing, before the lines.</para>
+    /// <para>Expected outcome: Evenly spaced lines with right-aligned labels at the chart's decimals.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="font">The label font.</param>
+    /// <param name="muted">The label color.</param>
+    /// <param name="grid">The line color.</param>
+    /// <param name="plot">The plot's rectangle.</param>
+    /// <param name="min">The lowest value.</param>
+    /// <param name="max">The highest value.</param>
     private void DrawGrid(Font font, Color muted, Color grid, Rect2 plot, double min, double max)
     {
         string previous = string.Empty;
@@ -290,6 +390,17 @@ internal sealed partial class LineChartView : Control
         }
     }
 
+    /// <summary>Draws the turn numbers under the plot.</summary>
+    /// <remarks>
+    /// <para>Purpose: Labels the turns, skipping some so labels stay about 40 pixels apart.</para>
+    /// <para>When to use: From the drawing.</para>
+    /// <para>Expected outcome: The first whole turn of the window and every turn on the step.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="font">The label font.</param>
+    /// <param name="muted">The label color.</param>
+    /// <param name="plot">The plot's rectangle.</param>
+    /// <param name="range">The window drawn.</param>
     private void DrawTurnLabels(Font font, Color muted, Rect2 plot, TurnRange range)
     {
         int step = Math.Max(1, (int)Math.Ceiling(40d / Math.Max(1d, plot.Size.X / Math.Max(1d, range.Max - range.Min))));
@@ -305,6 +416,18 @@ internal sealed partial class LineChartView : Control
         }
     }
 
+    /// <summary>Draws one side's line.</summary>
+    /// <remarks>
+    /// <para>Purpose: Joins the side's values in runs and breaks the line at a missing value, then marks the hovered turn.</para>
+    /// <para>When to use: From the drawing, once for each series.</para>
+    /// <para>Expected outcome: The side's line in its color, and a dot on the hovered value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="series">The side's values.</param>
+    /// <param name="plot">The plot's rectangle.</param>
+    /// <param name="range">The window drawn.</param>
+    /// <param name="min">The lowest value.</param>
+    /// <param name="max">The highest value.</param>
     private void DrawSeries(LineSeries series, Rect2 plot, TurnRange range, double min, double max)
     {
         Color color = SeatColor(series.Seat);
@@ -327,6 +450,15 @@ internal sealed partial class LineChartView : Control
         }
     }
 
+    /// <summary>Draws a run of points and empties it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A single point shows as a dot and a longer run as an antialiased polyline.</para>
+    /// <para>When to use: When a series meets a gap and at its end.</para>
+    /// <para>Expected outcome: The run is drawn and cleared.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="run">The points of the run.</param>
+    /// <param name="color">The side's color.</param>
     private void Flush(List<Vector2> run, Color color)
     {
         if (run.Count == 1)

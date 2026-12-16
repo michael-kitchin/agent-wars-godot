@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using AgentWars.Core.Seats;
 using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Charts;
-using AgentWars.Presentation.Messages;
 using AgentWars.Presentation.Style;
 using Godot;
 
@@ -17,44 +16,40 @@ namespace AgentWars.Godot.Charts;
 /// </remarks>
 internal sealed partial class ChartsDialog : Control
 {
+    /// <summary>The framed panel inset from the window edges, whose height sizes every plot.</summary>
     private readonly PanelContainer _panel = new() { Name = "Dialog" };
 
+    /// <summary>The column of blocks inside the scroll area, emptied by <see cref="Clear"/>.</summary>
     private readonly VBoxContainer _body = new() { Name = "Body", SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
+    /// <summary>The vertical scroll area that holds the body below the header.</summary>
     private readonly ScrollContainer _scroll = new() { Name = "Scroll", SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
 
+    /// <summary>The one tooltip that every chart, strip and stack of the dialog shares.</summary>
     private readonly ChartTooltip _tooltip = new();
 
+    /// <summary>Each line chart's block, title row and plot, resized together by <see cref="ResizeBlocks"/>.</summary>
     private readonly List<(PanelContainer Block, HBoxContainer TitleRow, Control Plot)> _blocks = [];
 
+    /// <summary>Each strip with its title row, so a resize can give the strip its plot height.</summary>
     private readonly List<(StripView Strip, HBoxContainer TitleRow)> _strips = [];
 
+    /// <summary>Each line chart with its definition, its unit type dropdown when it has one, and that dropdown's options.</summary>
     private readonly List<(LineChartDefinition Definition, LineChartView View, OptionButton? Select, ImmutableArray<ChartSelectorOption> Options)> _lines = [];
 
+    /// <summary>The color key of the line charts, kept out of the tree while the dialog is closed and reused.</summary>
     private readonly ChartLegend _legend = new();
 
-    private VBoxContainer? _stacks;
+    /// <summary>The relationship stacks and the stance, agreement and posture strips, or null before the body is built.</summary>
+    private ChartTimelines? _timelines;
 
-    private StanceStripView? _stance;
-
-    private AgreementStripView? _agreements;
-
-    private PostureStripView? _postures;
-
-    private OptionButton? _subjectSelect;
-
-    private OptionButton? _kindSelect;
-
-    private OptionButton? _withSelect;
-
-    private ImmutableArray<SeatId> _subjects = [];
-
-    private ImmutableArray<SeatId> _withSeats = [];
-
+    /// <summary>The snapshot shown now, which names the sides for every chart.</summary>
     private ChartsSnapshot _snapshot = new([], [], 1, []);
 
+    /// <summary>Whether the body's blocks exist, so a refresh fills them and does not build them again.</summary>
     private bool _built;
 
+    /// <summary>The header's Close button, which takes the focus when the dialog opens.</summary>
     private Button? _close;
 
     /// <summary>Raised when the dialog closes itself.</summary>
@@ -84,6 +79,15 @@ internal sealed partial class ChartsDialog : Control
     /// </remarks>
     public SeatId? Viewer { get; set; }
 
+    /// <summary>The snapshot the dialog shows now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the timelines read the same snapshot as the line charts when a dropdown changes or a tooltip names a side.</para>
+    /// <para>When to use: Read by <see cref="ChartTimelines"/> after the dialog has applied a snapshot.</para>
+    /// <para>Expected outcome: The last snapshot applied, or an empty one before the first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal ChartsSnapshot Snapshot => _snapshot;
+
     /// <summary>Names a side for the charts.</summary>
     /// <remarks>
     /// <para>Purpose: Supplies the names the Presentation texts need.</para>
@@ -91,7 +95,8 @@ internal sealed partial class ChartsDialog : Control
     /// <para>Expected outcome: The name from the seat list.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private string NameOf(SeatId seat) => _snapshot.Seats.FirstOrDefault(candidate => candidate.Seat == seat)?.Name ?? "Side " + seat.Number;
+    /// <param name="seat">The side to name.</param>
+    internal string NameOf(SeatId seat) => _snapshot.Seats.FirstOrDefault(candidate => candidate.Seat == seat)?.Name ?? "Side " + seat.Number;
 
     /// <summary>Builds the hidden dialog.</summary>
     /// <remarks>
@@ -189,6 +194,94 @@ internal sealed partial class ChartsDialog : Control
         Closed?.Invoke();
     }
 
+    /// <summary>Takes every key while the dialog is open.</summary>
+    /// <remarks>
+    /// <para>Purpose: The dialog is in front, so it sees a key before the new-game screen, the game menu or the map. Escape closes it, and so does C unless text is being typed, and a held key's repeats do not. C closes it with Shift held but not with Ctrl, Alt or Meta, while <see cref="AgentWars.Godot.Play.ChartsHost"/> opens it only with no modifier: the reference's key handler checks the two cases the same way. Every other key but Tab is taken, so no map key acts.</para>
+    /// <para>When to use: Called by the engine for each input event.</para>
+    /// <para>Expected outcome: Nothing behind the dialog sees a key while it is open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="event">The input event.</param>
+    public override void _Input(InputEvent @event)
+    {
+        if (!Visible || @event is not InputEventKey { Pressed: true } key)
+        {
+            return;
+        }
+
+        bool typing = GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit;
+        bool closes = key.Keycode == Key.Escape || (key is { Keycode: Key.C, CtrlPressed: false, AltPressed: false, MetaPressed: false } && !typing);
+        if (closes && !key.Echo)
+        {
+            Close();
+        }
+
+        if (key.Keycode != Key.Tab)
+        {
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    /// <summary>Frees the legend when the dialog goes.</summary>
+    /// <remarks>
+    /// <para>Purpose: A closed dialog keeps its legend out of the tree to reuse it, so the legend is not freed with the dialog.</para>
+    /// <para>When to use: Called by the engine.</para>
+    /// <para>Expected outcome: The legend is freed when it has no parent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public override void _ExitTree()
+    {
+        if (IsInstanceValid(_legend) && _legend.GetParent() is null)
+        {
+            _legend.QueueFree();
+        }
+    }
+
+    /// <summary>Wraps a content control in a titled block and registers a strip for resizing.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the relationship, stance, agreement and posture blocks the same title row as the line charts: a semibold title followed by its dropdowns and captions.</para>
+    /// <para>When to use: By <see cref="ChartTimelines"/> while it builds the body. The caller adds the returned block to the body.</para>
+    /// <para>Expected outcome: A panel named after the title holding the title row over the content. A <see cref="StripView"/> content is added to the strips that <see cref="ResizeBlocks"/> sizes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="title">The block's title, which also names the panel.</param>
+    /// <param name="content">The control under the title row.</param>
+    /// <param name="titleControls">Captions and dropdowns placed after the title, in order.</param>
+    /// <returns>The block, not yet in the tree.</returns>
+    internal PanelContainer Block(string title, Control content, params Control[] titleControls)
+    {
+        var titleRow = new HBoxContainer();
+        titleRow.AddThemeConstantOverride("separation", 10);
+        var label = new Label { Text = title };
+        label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
+        label.AddThemeFontSizeOverride("font_size", 15);
+        titleRow.AddChild(label);
+        foreach (Control control in titleControls)
+        {
+            titleRow.AddChild(control);
+        }
+
+        var block = new PanelContainer { Name = title + "Block" };
+        var column = new VBoxContainer();
+        column.AddChild(titleRow);
+        column.AddChild(content);
+        block.AddChild(column);
+        if (content is StripView strip)
+        {
+            _strips.Add((strip, titleRow));
+        }
+
+        return block;
+    }
+
+    /// <summary>Builds the header row with the dialog's title and its Close button.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the title and the way out above the scroll area, so they stay in view while the body scrolls.</para>
+    /// <para>When to use: Once, from the constructor.</para>
+    /// <para>Expected outcome: A row whose Close button closes the dialog and is kept in <c>_close</c> for focus.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <returns>The header row.</returns>
     private HBoxContainer Header()
     {
         var header = new HBoxContainer { Name = "Header" };
@@ -202,6 +295,15 @@ internal sealed partial class ChartsDialog : Control
         return header;
     }
 
+    /// <summary>Builds a padded button in the chrome's modal style.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the dialog's button the button face at rest and in focus, and the hover face when hovered or pressed.</para>
+    /// <para>When to use: For a button in the dialog's header.</para>
+    /// <para>Expected outcome: A button 30 pixels tall named after its text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The button's text and name.</param>
+    /// <returns>The button.</returns>
     private static Button ModalButton(string text)
     {
         var button = new Button { Text = text, Name = text, CustomMinimumSize = new Vector2(0f, 30f) };
@@ -218,6 +320,14 @@ internal sealed partial class ChartsDialog : Control
         return button;
     }
 
+    /// <summary>Shows a snapshot in the body.</summary>
+    /// <remarks>
+    /// <para>Purpose: An empty or unreadable snapshot replaces the body with one message. Otherwise it builds the blocks once, then fills the timelines, the legend and every line chart, and sizes the plots.</para>
+    /// <para>When to use: By <see cref="Open"/> and <see cref="Refresh"/>.</para>
+    /// <para>Expected outcome: The body shows the snapshot, keeping the dropdowns' choices and the charts' zoom across refreshes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="shown">The snapshot, or null when it could not be read.</param>
     private void Apply(ChartsSnapshot? shown)
     {
         ChartsSnapshot snapshot = shown ?? new ChartsSnapshot([], [], 1, []);
@@ -235,7 +345,7 @@ internal sealed partial class ChartsDialog : Control
             Build();
         }
 
-        FillTimelines(snapshot);
+        _timelines?.Fill(snapshot);
         _legend.Fill(snapshot);
         foreach ((LineChartDefinition definition, LineChartView view, OptionButton? select, ImmutableArray<ChartSelectorOption> options) in _lines)
         {
@@ -245,16 +355,35 @@ internal sealed partial class ChartsDialog : Control
         ResizeBlocks();
     }
 
+    /// <summary>Gives a line chart the data for its chosen unit type.</summary>
+    /// <remarks>
+    /// <para>Purpose: A chart with a unit type dropdown shows the series of the chosen type. A chart without one shows all units.</para>
+    /// <para>When to use: When a snapshot is applied and when the chart's dropdown changes.</para>
+    /// <para>Expected outcome: The view holds the Presentation data for the current snapshot and choice.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="definition">The chart's definition.</param>
+    /// <param name="select">The chart's unit type dropdown, or null when it has none.</param>
+    /// <param name="options">The dropdown's options, empty when it has none.</param>
+    /// <param name="view">The chart to fill.</param>
     private void UnitTypeChoice(LineChartDefinition definition, OptionButton? select, ImmutableArray<ChartSelectorOption> options, LineChartView view)
     {
         int at = select is null ? 0 : Math.Max(0, select.Selected);
         view.SetData(LineCharts.Data(_snapshot, definition.Kind, options.IsEmpty ? null : options[at].Type));
     }
 
+    /// <summary>Builds the body's blocks in their fixed order.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lays out the relationship and strip blocks, then the legend, then one block for each line chart with its title and, when it has options, its unit type dropdown.</para>
+    /// <para>When to use: Once after the body was cleared, the first time a non-empty snapshot is applied.</para>
+    /// <para>Expected outcome: Empty blocks registered for filling and resizing, and the dialog marked as built.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void Build()
     {
         Clear();
-        BuildTimelines();
+        _timelines = new ChartTimelines(this, _tooltip);
+        _timelines.Build(_body);
         _body.AddChild(_legend);
         foreach (LineChartDefinition definition in LineCharts.Definitions)
         {
@@ -295,178 +424,13 @@ internal sealed partial class ChartsDialog : Control
         _built = true;
     }
 
-    private PanelContainer Block(string title, Control content, params Control[] titleControls)
-    {
-        var titleRow = new HBoxContainer();
-        titleRow.AddThemeConstantOverride("separation", 10);
-        var label = new Label { Text = title };
-        label.AddThemeFontOverride("font", ChromeTheme.SemiBold);
-        label.AddThemeFontSizeOverride("font_size", 15);
-        titleRow.AddChild(label);
-        foreach (Control control in titleControls)
-        {
-            titleRow.AddChild(control);
-        }
-
-        var block = new PanelContainer { Name = title + "Block" };
-        var column = new VBoxContainer();
-        column.AddChild(titleRow);
-        column.AddChild(content);
-        block.AddChild(column);
-        if (content is StripView strip)
-        {
-            _strips.Add((strip, titleRow));
-        }
-
-        return block;
-    }
-
-    private static OptionButton Dropdown(string caption, string tip, Action<int> chosen)
-    {
-        var pick = new OptionButton { SizeFlagsHorizontal = SizeFlags.ShrinkBegin, FocusMode = FocusModeEnum.None, FitToLongestItem = false, ClipText = true, Name = caption, CustomMinimumSize = new Vector2(150f, 26f) };
-        pick.SetTip(tip);
-        pick.ItemSelected += index => chosen((int)index);
-        return pick;
-    }
-
-    private static Label Caption(string text)
-    {
-        var label = new Label { Text = text };
-        label.AddThemeFontSizeOverride("font_size", 13);
-        return label;
-    }
-
-    private void BuildTimelines()
-    {
-        _stacks = new VBoxContainer { Name = "Stacks" };
-        _stacks.AddThemeConstantOverride("separation", 16);
-        _body.AddChild(Block(ChartsText.RelationshipsBlock, _stacks));
-        _subjectSelect = Dropdown("Subject", ChartsText.SubjectTip, _ => RefreshStance());
-        _stance = new StanceStripView { Name = "StanceStrip", NameOf = NameOf, Tooltip = _tooltip, Host = this, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _body.AddChild(Block(ChartsText.StanceBlock, _stance, Caption(ChartsText.HowTheySee), _subjectSelect));
-        _kindSelect = Dropdown("Kind", ChartsText.KindTip, _ => RefreshAgreements());
-        _kindSelect.AddItem("All");
-        foreach (AgentWars.Core.Diplomacy.AgreementKind kind in AgentWars.Core.Diplomacy.AgreementNames.Kinds)
-        {
-            _kindSelect.AddItem(AgentWars.Core.Diplomacy.AgreementNames.Label(kind));
-        }
-
-        _withSelect = Dropdown("With", ChartsText.WithTip, _ => RefreshAgreements());
-        _agreements = new AgreementStripView { Name = "AgreementStrip", NameOf = NameOf, Tooltip = _tooltip, Host = this, SizeFlagsHorizontal = SizeFlags.ExpandFill, DisplayText = DisplayText };
-        PanelContainer agreementBlock = Block(ChartsText.AgreementsBlock, _agreements, Caption("Kind"), _kindSelect, Caption("With"), _withSelect);
-        _body.AddChild(agreementBlock);
-        _body.AddChild(KeyLine(ChartsText.AgreementLegend));
-        _postures = new PostureStripView { Name = "PostureStrip", NameOf = NameOf, Tooltip = _tooltip, Host = this, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _body.AddChild(Block(ChartsText.PostureBlock, _postures));
-        _body.AddChild(PostureKey());
-    }
-
-    private static Label KeyLine(string text, bool wrap = true)
-    {
-        var label = new Label { Text = text, AutowrapMode = wrap ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off };
-        label.AddThemeFontSizeOverride("font_size", 12);
-        label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
-        return label;
-    }
-
-    private static HFlowContainer PostureKey()
-    {
-        var key = new HFlowContainer();
-        key.AddThemeConstantOverride("h_separation", 6);
-        foreach (AgentWars.Core.Campaigns.Posture posture in Enum.GetValues<AgentWars.Core.Campaigns.Posture>())
-        {
-            key.AddChild(new ColorRect { Color = ChromeTheme.ToColor(ChartColors.PostureColor(posture)), CustomMinimumSize = new Vector2(10f, 10f), SizeFlagsVertical = SizeFlags.ShrinkCenter });
-            key.AddChild(KeyLine(AgentWars.Core.Campaigns.Postures.Name(posture), false));
-        }
-
-        key.AddChild(KeyLine(ChartsText.PostureLegend, false));
-        return key;
-    }
-
-    private string DisplayText(string text) =>
-        SideCodeText.Replace(text, SideCodeText.Names([.. _snapshot.Seats.Select(seat => (seat.Code.Kind, seat.Name))]));
-
-    private void FillTimelines(ChartsSnapshot snapshot)
-    {
-        if (_stacks is null || _subjectSelect is null || _withSelect is null)
-        {
-            return;
-        }
-
-        foreach (Node child in _stacks.GetChildren())
-        {
-            _stacks.RemoveChild(child);
-            child.QueueFree();
-        }
-
-        _subjects = RelationshipRules.Subjects(snapshot);
-        if (_subjects.IsEmpty)
-        {
-            _stacks.AddChild(KeyLine(ChartsText.NoReporterOnAnySide));
-        }
-
-        var grid = new HFlowContainer();
-        grid.AddThemeConstantOverride("h_separation", 28);
-        grid.AddThemeConstantOverride("v_separation", 16);
-        foreach (SeatId subject in _subjects)
-        {
-            var stack = new RelationshipStackView { Tooltip = _tooltip, Host = this };
-            stack.Fill(snapshot, snapshot.Seats.First(seat => seat.Seat == subject), Viewer == subject);
-            grid.AddChild(stack);
-        }
-
-        _stacks.AddChild(grid);
-        int subjectAt = Math.Max(0, _subjectSelect.Selected);
-        string? subjectKept = subjectAt < _subjectSelect.ItemCount && _subjectSelect.Selected >= 0 ? _subjectSelect.GetItemText(subjectAt) : null;
-        _subjectSelect.Clear();
-        foreach (SeatId subject in _subjects)
-        {
-            _subjectSelect.AddItem(NameOf(subject));
-        }
-
-        if (_subjectSelect.ItemCount > 0)
-        {
-            _subjectSelect.Selected = Math.Max(0, Enumerable.Range(0, _subjects.Length).FirstOrDefault(index => NameOf(_subjects[index]) == subjectKept));
-        }
-        int withAt = _withSelect.Selected;
-        SeatId? withKept = withAt > 0 && withAt - 1 < _withSeats.Length ? _withSeats[withAt - 1] : null;
-        _withSeats = [.. snapshot.Seats.OrderBy(seat => seat.Seat.Number).Select(seat => seat.Seat)];
-        _withSelect.Clear();
-        _withSelect.AddItem("All sides");
-        foreach (SeatId seat in _withSeats)
-        {
-            _withSelect.AddItem(NameOf(seat));
-        }
-
-        _withSelect.Selected = withKept is { } kept && _withSeats.IndexOf(kept) >= 0 ? _withSeats.IndexOf(kept) + 1 : 0;
-        RefreshStance();
-        RefreshAgreements();
-        _postures?.SetSnapshot(snapshot);
-    }
-
-    private void RefreshStance()
-    {
-        if (_stance is null || _subjectSelect is null || _subjects.IsEmpty || _subjectSelect.Selected < 0)
-        {
-            _stance?.SetStrip(new StanceStrip([], []));
-            return;
-        }
-
-        _stance.SetStrip(RelationshipRules.Strip(_snapshot, _subjects[_subjectSelect.Selected]));
-    }
-
-    private void RefreshAgreements()
-    {
-        if (_agreements is null || _kindSelect is null || _withSelect is null)
-        {
-            return;
-        }
-
-        AgentWars.Core.Diplomacy.AgreementKind? kind = _kindSelect.Selected > 0 ? AgentWars.Core.Diplomacy.AgreementNames.Kinds[_kindSelect.Selected - 1] : null;
-        SeatId? with = _withSelect.Selected > 0 && _withSelect.Selected - 1 < _withSeats.Length ? _withSeats[_withSelect.Selected - 1] : null;
-        _agreements.SetStrip(AgreementStripRules.Build(_snapshot, new AgreementStripFilter(kind, with), DisplayText));
-    }
-
+    /// <summary>Sizes every strip and line chart plot to the dialog's height.</summary>
+    /// <remarks>
+    /// <para>Purpose: Applies <see cref="ChartsLayout.PlotHeight"/> to each plot, less its own title row, so a block fits the panel.</para>
+    /// <para>When to use: When the panel resizes and after each snapshot is applied.</para>
+    /// <para>Expected outcome: Each strip's plot height and each line chart's minimum height follow the panel.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void ResizeBlocks()
     {
         float dialogHeight = _panel.Size.Y;
@@ -481,6 +445,13 @@ internal sealed partial class ChartsDialog : Control
         }
     }
 
+    /// <summary>Empties the body and forgets every block.</summary>
+    /// <remarks>
+    /// <para>Purpose: Frees every block but the legend, which is only taken out of the tree to be reused, and drops the timelines so the next snapshot builds afresh.</para>
+    /// <para>When to use: On close, before an empty-snapshot message, and before a build.</para>
+    /// <para>Expected outcome: An empty body and a dialog marked as not built.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void Clear()
     {
         foreach (Node child in _body.GetChildren())
@@ -495,13 +466,7 @@ internal sealed partial class ChartsDialog : Control
         _blocks.Clear();
         _strips.Clear();
         _lines.Clear();
-        _stacks = null;
-        _stance = null;
-        _agreements = null;
-        _postures = null;
-        _subjectSelect = null;
-        _kindSelect = null;
-        _withSelect = null;
+        _timelines = null;
         _built = false;
     }
 }

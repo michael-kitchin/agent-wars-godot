@@ -196,14 +196,6 @@ internal sealed partial class ReplayScreen : Node
         GameLog.Info("Replaying a recording of {0} turns", Opened.Recording.Turns.Length);
     }
 
-    /// <summary>Shows a frame's view in the interface.</summary>
-    /// <remarks>
-    /// <para>Purpose: Updates the top bar and the console, with every seat ready, so no chip shows a running clock. The player draws the board.</para>
-    /// <para>When to use: When a step is shown or an animation into it starts.</para>
-    /// <para>Expected outcome: The interface shows the frame's view.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="frame">The frame.</param>
     /// <summary>Builds the charts of the turn on screen.</summary>
     /// <remarks>
     /// <para>Purpose: The charts show the recorded match up to the replay's turn, and say that they could not be loaded when the facts do not fit the map.</para>
@@ -229,6 +221,14 @@ internal sealed partial class ReplayScreen : Node
         }
     }
 
+    /// <summary>Shows a frame's view in the interface.</summary>
+    /// <remarks>
+    /// <para>Purpose: Updates the top bar and the console, with every seat ready, so no chip shows a running clock. The player draws the board.</para>
+    /// <para>When to use: When a step is shown or an animation into it starts.</para>
+    /// <para>Expected outcome: The interface shows the frame's view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The frame.</param>
     private void ShowFrame(ReplayFrame frame)
     {
         _frame = frame;

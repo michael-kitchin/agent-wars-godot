@@ -8,9 +8,9 @@ Let a player see how every side has done: its units, hexes, production, credits,
 
 ## Availability
 
-Opens with the C key or the Charts… entry of the game menu ([game-menu.md](game-menu.md)) while a match is loaded, and over the new-game screen of a running or finished match. It does not open while a dialog that needs a choice is open: the knocked-out dialog, the match-stopped dialog, a confirm question or the Settings dialog. C, the Charts… entry, the Close button, a click outside the panel and Escape close it.
+Opens with the C key or the Charts… entry of the game menu ([game-menu.md](game-menu.md)) while a match is loaded, and over the new-game screen of a running or finished match. It does not open while a dialog that needs a choice is open: the knocked-out dialog, the match-stopped dialog, a confirm question or the Settings dialog. C does not open it while the game menu is open, though the menu's Charts… entry does. When the knocked-out or match-stopped dialog appears, the charts close first. C, the Charts… entry, the Close button, a click outside the panel and Escape close it.
 
-While it is open, no key reaches the map: Q, E, the pan keys and Home do nothing, and Escape closes the dialog before it closes anything else. Typing in a text field takes C first.
+While it is open, the dialog stays in front, also when the new-game screen opens at the end of the match, and no key reaches anything behind it: Q, E, the pan keys and Home do nothing, and Escape closes the dialog before it closes anything else. Typing in a text field takes C first, and holding C does not open and close it again.
 
 ## Information Displayed
 
@@ -41,8 +41,9 @@ While a recording of the Electron game is open, C opens the same dialog over the
 
 ### Keyboard
 
-- **C** toggles the dialog, unless text is being typed.
+- **C** toggles the dialog, unless text is being typed. It does not open the dialog while the game menu is open or with a modifier key held, and a held C does not repeat. Shift+C closes the open dialog, as in the reference, while Ctrl, Alt or Meta with C does not.
 - **Escape** closes it.
+- **Every other key but Tab** is taken while the dialog is open, so nothing behind it acts.
 
 ## States
 
@@ -72,9 +73,9 @@ Every human has the dialog, and each sees what its seat may see.
 - **The legend has swatches, not flags.** The reference draws each side's flag next to its name. The flag picture is a separate piece of the interface, and a swatch of the line color tells the lines apart.
 - **The panel is inset by a fixed margin,** not 90% of the window, so that the margin keeps the same size on small windows.
 - **The Taken column and the strips use one color per stance, posture and agreement level** from [ui-style-guide.md](../ui-style-guide.md), and a seat's flag does not appear in the rows. Rows show the side's color and name instead.
-- **No Tab trap.** The reference keeps Tab inside the dialog. Here Tab is left alone, and every other key is taken.
+- **No Tab trap.** The reference keeps Tab inside the dialog. Here Tab is left alone, and every other key is taken, so the dialog's buttons and dropdowns work with the mouse only. Taking every key is the one sure way in Godot to keep the map's keys and any focused control behind the dialog from acting.
+- **P does not reach a replay under the charts.** The reference lets P play or pause a recording under the open dialog. Here P is taken with every other key.
 - **No focus return.** The reference gives focus back to the element that had it. The bar's buttons take no focus here, so there is nothing to give back.
-
 - **Terms and reasons are not read over a recording.** The reference's recording keeps them for the tooltip. A recording is a person's own data, so the port reads only facts, and the tooltip of a recorded agreement shows "Terms:" with nothing after it and no reason on a decision.
 - **A recorded agreement row whose terms or reason is not a string is kept.** The reference skips it. The port does not read those fields, so it cannot tell.
 - **Attacks belong to each agreement of the pair.** The reference counts the attacks of a keeper on a counterpart for every agreement between them. The port keeps them for each agreement, and a recording gives each agreement of the pair its own copy.
@@ -85,4 +86,4 @@ None.
 
 ## Code Entry Points
 
-`ChartsSnapshot`, `ChartsSnapshotBuilder`, `LineCharts`, `ChartTurnWindow`, `RelationshipRules`, `AgreementStripRules`, `PostureStrips`, `ChartsLayout`, `ChartsOpening` and `ChartsText` in `AgentWars.Presentation/Charts`. `ChartsDialog`, `LineChartView`, `RelationshipStackView`, `StripView` with its stance, agreement and posture views, `ChartLegend` and `ChartTooltip` in `AgentWars.Godot/Charts`, and `ChartsHost` in `AgentWars.Godot/Play`.
+`ChartsSnapshot`, `ChartsSnapshotBuilder`, `LineCharts`, `ChartTurnWindow`, `RelationshipRules`, `AgreementStripRules`, `PostureStrips`, `ChartsLayout`, `ChartsOpening`, `ChartsText` and, over a recording, `ReplayCharts` in `AgentWars.Presentation/Charts`, which reads `RecordingCharts` in `AgentWars.Core/Recordings`. `ChartsDialog`, `ChartTimelines`, `LineChartView`, `RelationshipStackView`, `StripView` with its stance, agreement and posture views, `ChartLegend` and `ChartTooltip` in `AgentWars.Godot/Charts`, and `ChartsHost` in `AgentWars.Godot/Play`.
