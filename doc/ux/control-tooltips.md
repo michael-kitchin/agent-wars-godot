@@ -14,10 +14,11 @@ A tip shows whenever the pointer rests on the control, or keyboard focus arrives
 
 - One panel above everything, made once and reused, in Electron's style: the bar color, a one pixel border, a two pixel corner, 12 pixel type, padding of 6 by 8, and at most 320 pixels wide. It never takes the mouse.
 - The text is one sentence, letter for letter from Electron. A tip is lines of runs (plain, bold, muted, with an optional flag), which the hex tooltip uses too, with icons and a half-line gap ([hex-tooltips.md](hex-tooltips.md)).
-- Disabled placeholders say "{name} is not available in this version.": Help, the Build, Players and Forces tabs, the Replay button of a turn report, and the game menu's Save game, Load game, Playback, Charts, Offer tactical battles and How to play ([game-menu.md](game-menu.md)).
+- Disabled placeholders say "{name} is not available in this version.": Help, the Players and Forces tabs, the Replay button of a turn report, and the game menu's Save game, Load game, Playback, Charts, Offer tactical battles and How to play ([game-menu.md](game-menu.md)).
 - The top bar's readouts and the player's own chip show tips too, though they are not controls ([top-bar.md](top-bar.md)). An observer's AI chips show them as well.
 - Add another opponent shows "Up to N sides" while it is disabled, where N is the map's own limit, and Start game shows "At least 2 sides", "Each side needs a home" or "Two sides share a home".
 - The aim buttons give Aim while off and Stop while on. A greyed reticle gives its reason, and none when it has no reason.
+- The Build tab says "Show every build queue you own, with production, credits and fielded units against their caps. Click the selected tab to hide the console and widen the map." It is the form of the Orders, Reports and Command tips ([build-tab.md](build-tab.md)).
 - The chat panel's controls take the reference's sentences, with its delivery wording changed: the field says "It is sent when the turn resolves.", and so do the send arrow's and the staged lines'. A tab says "Show the messages of this side, and write to it." and the Public tab "Public reaches every human. AI commanders never see it.". While the seat is Ready, the send arrow, Edit and cancel give "Withdraw your Ready before you write." ([chat-panel.md](chat-panel.md)).
 - The replay panel keeps the tips of its model.
 

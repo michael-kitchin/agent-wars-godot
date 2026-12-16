@@ -132,6 +132,15 @@ internal sealed partial class PlayedMatch : Node
     /// </remarks>
     private MatchChat? _chat;
 
+    /// <summary>The Build tab's host.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lists the seat's build queues and carries out presses on them.</para>
+    /// <para>When to use: Read by <see cref="ShowView"/> and each frame.</para>
+    /// <para>Expected outcome: Null until the match screen is built.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private BuildTabHost? _buildTab;
+
     /// <summary>The agreements, stances and postures of the AI commanders that the host has sent.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the records for the charts, which draw them turn by turn. No screen shows them yet.</para>
@@ -256,6 +265,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => GetTree().Quit(), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen()), _charts));
         _chrome.Attach(_map.Input);
         _chrome.Builds.Attach(_map.ScreenOf, () => (_map.Rig.Pose.Distance, _map.Rig.OpeningDistance));
+        _buildTab = new BuildTabHost(_chrome, _map, (edit, turn) => _session?.Edit(turn, edit));
         _tips = new HexTips(() => _map.Input.PointerHex, () => new OrderAiming(_map.Input.Selection.Units, _map.Input.Aim, _chrome.StrikeTarget), () => (_chrome.PopupOpen, _chrome.Playing), () => _map.Input.LoneCoin);
         if (Tips is not null)
         {
@@ -328,6 +338,7 @@ internal sealed partial class PlayedMatch : Node
         _commanders?.Process(delta);
         _messages?.Process(delta, _runner?.Busy == true);
         _chat?.Process(_runner?.Busy == true);
+        _buildTab?.Process();
         if (_chrome is not null)
         {
             _chrome.Markers.Lowered = _map!.Inspection.Layers.Held;
@@ -376,6 +387,7 @@ internal sealed partial class PlayedMatch : Node
         _messages = null;
         _chat?.Dispose();
         _chat = null;
+        _buildTab = null;
         _charts = null;
         _session?.Close();
         _session = null;
@@ -480,6 +492,7 @@ internal sealed partial class PlayedMatch : Node
         _commanders?.OnView(Start.Loaded.Map, view.View, view.Board.IsObserving);
         _messages?.OnView(Start.Loaded.Map, view.View, player);
         _chat?.OnView(Start.Loaded.Map, view.View, player, view.Seats);
+        _buildTab?.OnView(Start.Loaded.Map, view.View, player);
         _chrome?.ViewShown(view.View.Result is not null);
         _chartSeats = [.. view.View.Seats.Select(seat => ChartSeat.From(Start.Loaded.Map, seat))];
         _shownTurn = view.View.TurnNumber;

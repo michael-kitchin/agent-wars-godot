@@ -195,13 +195,19 @@ public sealed class ReadyStateTests
         state = state.Click(ConsoleTab.Orders);
         Assert.False(state.IsFolded);
         Assert.True(state.Click(ConsoleTab.Orders).IsFolded);
-        Assert.Same(state, state.Click(ConsoleTab.Build));
+        Assert.Same(state, state.Click(ConsoleTab.Players));
         Assert.False(ConsoleState.Start.Click(ConsoleTab.Orders).IsFolded);
         Assert.True(ConsoleState.IsEnabled(ConsoleTab.Orders));
         Assert.True(ConsoleState.IsEnabled(ConsoleTab.Reports));
         Assert.True(ConsoleState.IsEnabled(ConsoleTab.Command));
-        Assert.False(ConsoleState.IsEnabled(ConsoleTab.Build));
+        Assert.True(ConsoleState.IsEnabled(ConsoleTab.Build));
+        Assert.False(ConsoleState.IsEnabled(ConsoleTab.Build, observing: true));
+        Assert.False(ConsoleState.IsEnabled(ConsoleTab.Players));
         Assert.False(ConsoleState.IsEnabled(ConsoleTab.Forces));
+        ConsoleState building = ConsoleState.Start.Click(ConsoleTab.Build);
+        Assert.Equal(ConsoleTab.Build, building.Selected);
+        Assert.Equal(ConsoleTab.Command, building.Observing(true).Selected);
+        Assert.Same(ConsoleState.Start.Observing(false), ConsoleState.Start);
         Assert.Equal("3 queued for turn 7", ConsoleState.OrdersSubtitle(3, 7));
     }
 }

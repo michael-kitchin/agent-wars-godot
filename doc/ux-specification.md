@@ -135,6 +135,7 @@ Each row is a reference element document. "Godot" says what changes in the port'
 | Console ([console.md](ux/console.md)) | Docked right panel with the 56 px rail | New **Players** tab (below). Build and Forces are designed (below), not placeholders |
 | Console command bar ([console-command-bar.md](ux/console-command-bar.md)) | Ready in the console footer | Ready shows "{ready} of {humans} ready" and becomes Un-ready after it's pressed, until the turn resolves. While the turn resolves and plays back it reads "Ready" and is disabled, as in the reference |
 | Orders tab ([orders-tab.md](ux/orders-tab.md)) | Console tab | None (always this seat's orders) |
+| Build tab ([build-tab.md](ux/build-tab.md)) | Console tab (board 8) | Only this seat's hexes; the host checks every edit |
 | Reports tab ([reports-tab.md](ux/reports-tab.md)) | Console tab (board 12) | Filter lists every seat. Human-to-human messages are filed like commander messages |
 | Commanders tab ([opponent-tab-commander.md](ux/opponent-tab-commander.md), [opponent-tab-tool-groups.md](ux/opponent-tab-tool-groups.md)) | Console tab (board 10, with a commander message toast and a hex tooltip) | Host seat edits keys, models and doctrine; other humans see each AI seat's status and model, read-only, and never a key. The host also sets up the stand-in commander here during a match. With no AI seat and no stand-in, the tab says the match has no AI commanders |
 | AI activity log ([ai-activity-log.md](ux/ai-activity-log.md)) | Bottom of the Commanders tab | Host seat only. Other humans see status lines, not the log |
@@ -228,6 +229,8 @@ The key and model of an AI commander are in that commander's own settings, as in
 **Built so far:** the dialog with both tabs, and on This computer the rows of board 13 except tilt and hex codes: Rotation, Rotation speed, the two chimes and Volume, Window and Relief exaggeration ([ux/settings.md](ux/settings.md)). Each control saves when it changes. The Match tab shows the options of the match in play: Game size, Starting month, the victory rule and turn limit, the four bonuses, the five agreement allowances, Fog of war and AI-to-AI messages, with AI-only battles, Beat limit and Sight cues as unavailable, and Knocked-out players can message, Reveal direct messages and Auto-start AI read-only. The host seat, and the observer of a match with no human seat, changes the rule, the limit, the bonuses, the allowances and AI-to-AI messages while it plans a turn, with Cancel and Apply, and everyone else sees every row locked, with Close and a note that says why. The dialog opens on Match in a match, and on This computer without one.
 
 ### Build Tab
+
+**Built:** see [build-tab.md](ux/build-tab.md).
 
 A side-wide list of every build queue (board 8). The reference has only per-hex build popups and a placeholder tab.
 

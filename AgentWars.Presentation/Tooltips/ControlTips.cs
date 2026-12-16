@@ -33,6 +33,7 @@ public static class ControlTips
         ControlTipKind.OrdersTab => "Show the orders queued for this turn or beat. Click the selected tab to hide the console and widen the map.",
         ControlTipKind.ReportsTab => "Show the turn reports, opponent messages, and notices from this match, newest first. Click the selected tab to hide the console and widen the map.",
         ControlTipKind.CommandersTab => "Show each commander's status, cost, and settings, the tool groups, and the AI activity log. Click the selected tab to hide the console and widen the map.",
+        ControlTipKind.BuildTab => "Show every build queue you own, with production, credits and fielded units against their caps. Click the selected tab to hide the console and widen the map.",
         ControlTipKind.SelectionClose => "Clear the selection. Queued orders stay.",
         ControlTipKind.SelectionGrip => "Drag to resize this panel. The size lasts until the app closes.",
         ControlTipKind.SelectionExpand => "Show the hex, its terrain, and each selected unit's orders.",

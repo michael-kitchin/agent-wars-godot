@@ -135,6 +135,15 @@ public enum ControlTipKind
     /// </remarks>
     CommandersTab,
 
+    /// <summary>The tip of the build tab control.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says what the Build tab lists, in the form of the other tab tips.</para>
+    /// <para>When to use: Pass to <see cref="ControlTips.Text(ControlTipKind)"/>.</para>
+    /// <para>Expected outcome: One kind.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    BuildTab,
+
     /// <summary>The tip of the selection close control.</summary>
     /// <remarks>
     /// <para>Purpose: Electron's own sentence.</para>

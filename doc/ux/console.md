@@ -12,10 +12,10 @@ Shown in a match, docked on the right, with 320 px of content and a 56 px tab ra
 
 ## Information Displayed
 
-- **Tab rail** on the outer edge. Each tab is 56 by 58 px, an icon above a 9 px label. The tabs are Orders, Reports, Command, Build, Players and Forces. A tab whose content is not built is shown disabled. Orders, Reports and Command are built. While observing, Orders is disabled too, and a console on Orders moves to Command.
-- **Header** with the selected tab's name and a subtitle. On Orders the subtitle reads "N queued for turn T", where N counts every row of the four order groups. On Reports it reads "this match", and on Command "{n} opponents", or "{n} sides, observing" when no human plays.
+- **Tab rail** on the outer edge. Each tab is 56 by 58 px, an icon above a 9 px label. The tabs are Orders, Reports, Command, Build, Players and Forces. A tab whose content is not built is shown disabled. Orders, Reports, Command and Build are built. While observing, Orders and Build are disabled too, and a console on either moves to Command.
+- **Header** with the selected tab's name and a subtitle. On Orders the subtitle reads "N queued for turn T", where N counts every row of the four order groups. On Reports it reads "this match", on Command "{n} opponents", or "{n} sides, observing" when no human plays, and on Build "{n} build hexes".
 - **A count** on the Orders tab in the rail: the same N, hidden at zero. The Reports tab has one too, for the reports filed while it was not shown.
-- **Tab content.** The Orders tab is in [orders-tab.md](orders-tab.md), the Reports tab in [reports-tab.md](reports-tab.md), and the Commanders tab, with Start or Stop and one card for each AI commander, in [opponent-tab-commander.md](opponent-tab-commander.md).
+- **Tab content.** The Orders tab is in [orders-tab.md](orders-tab.md), the Reports tab in [reports-tab.md](reports-tab.md), the Commanders tab, with Start or Stop and one card for each AI commander, in [opponent-tab-commander.md](opponent-tab-commander.md), and the Build tab in [build-tab.md](build-tab.md).
 - **Footer** under the content. It holds the commander status line, then, while observing, the checkbox "Start the next turn when every commander is ready", then the Ready button (see [console-command-bar.md](console-command-bar.md)).
 
   The status line is read-only and has no tip. It holds a dot, a label, the model's name and the cost of the match. The dot is grey while planning is off, teal while it is on, and rose while a commander plans. The label reads "Commanders off" while planning is off and a model could plan, "Commanders planning · {ready} of {active} ready" while a model plans, and "Commanders ready" otherwise, and while observing the planning label is "Planning · {ready} of {active} ready". The model's name is the one model that leads a seat that still plays, "{n} models" when several do, and "No model" when only the built-in commander plays. The cost is the sum of the seats' cost, as "$0.00". Only the host's seat sees the cost.
@@ -56,10 +56,10 @@ The Players tab and the host-only controls come with the multiplayer milestone. 
 
 ## Known Deviations
 
-- **The Players tab is new,** for several humans. Build and Forces will work in the port, and are only placeholders in the reference.
+- **The Players tab is new,** for several humans. Build works in the port and Forces will, and both are only placeholders in the reference.
 - **The Players icon** is drawn in the style of the others, which are the reference's own.
 - **The status line names the models of the seats.** The reference has one selected model and names it. A seat has its own model here, so the line names the one model that leads the seats that play, or counts several. A match with only built-in commanders reads "Commanders ready" and not "Commanders off", because the built-in commander always plays.
-- **Disabled tabs.** Build and Forces come with G4.4, and Players with the multiplayer milestone (G6). Each tab shows its tip ([control-tooltips.md](control-tooltips.md)): the three that exist, Orders, Reports and Command, give Electron's sentences, and Build, Players and Forces give "{name} is not available in this version." while disabled.
+- **Disabled tabs.** Forces comes with G4.4, and Players with the multiplayer milestone (G6). Each tab shows its tip ([control-tooltips.md](control-tooltips.md)): Orders, Reports and Command give Electron's sentences, Build gives "Show every build queue you own, with production, credits and fielded units against their caps. Click the selected tab to hide the console and widen the map.", and Players and Forces give "{name} is not available in this version." while disabled.
 
 ## Open Questions
 

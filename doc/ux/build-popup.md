@@ -8,7 +8,7 @@ Let a player queue unit production on a hex that they control, and raise or rehi
 
 ## Availability
 
-Build markers show in planning on each hex that the seat controls, has explored and that has production. They appear once the camera is at least one zoom level closer than the opening view, which is half the opening distance (about five wheel steps), and they hide again when it moves away. They hide while a fight's dice chips show. During playback they stay, and clicks on them and edits in an open popup are ignored. An observer and a knocked-out seat have none. A marker replaces the production text of its hex.
+Build markers show in planning on each hex that the seat controls, has explored and that has production. They appear once the camera is at least one zoom level closer than the opening view, which is half the opening distance (about five wheel steps), and they hide again when it moves away. They hide while a fight's dice chips show. During playback they stay, and clicks on them and edits in an open popup are ignored. An observer and a knocked-out seat have none. A marker replaces the production text of its hex. The popup also opens from a card of the Build tab, after the camera glides to the hex ([build-tab.md](build-tab.md)).
 
 A Hire marker shows on each explored hex that the seat cannot build on but where hiring is open: nothing blocks it, and the hex can raise a unit or holds a Neutral unit in sight, or the seat already has an order there. A hex that the seat can build on and hire from keeps its Build marker, whose tip says so.
 

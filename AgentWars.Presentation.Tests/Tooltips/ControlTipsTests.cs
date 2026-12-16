@@ -40,6 +40,7 @@ public sealed class ControlTipsTests
     {
         Assert.Equal("Clear the selection. Queued orders stay.", ControlTips.Text(ControlTipKind.SelectionClose));
         Assert.Equal("Show the orders queued for this turn or beat. Click the selected tab to hide the console and widen the map.", ControlTips.Text(ControlTipKind.OrdersTab));
+        Assert.Equal("Show every build queue you own, with production, credits and fielded units against their caps. Click the selected tab to hide the console and widen the map.", ControlTips.Text(ControlTipKind.BuildTab));
         Assert.Equal("Start the match with the choices on this screen. If the start fails, the screen stays open.", ControlTips.Text(ControlTipKind.StartGame));
         Assert.Equal("Help is not available in this version.", ControlTips.Unavailable("Help"));
     }

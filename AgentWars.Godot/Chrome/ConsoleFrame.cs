@@ -75,6 +75,9 @@ internal sealed partial class ConsoleFrame : HBoxContainer
     /// <summary>The scrolling box of the Reports tab, shown only while that tab is open.</summary>
     private readonly ScrollContainer _reportsScroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill, Visible = false, Name = "ReportsScroll" };
 
+    /// <summary>The Build tab's subtitle, kept while another tab shows.</summary>
+    private string _buildSubtitle = string.Empty;
+
     /// <summary>The count of unread reports on the Reports tab, hidden at zero.</summary>
     private readonly Label _reportCount = new() { Name = "ReportsCount", Visible = false };
 
@@ -83,6 +86,15 @@ internal sealed partial class ConsoleFrame : HBoxContainer
 
     /// <summary>Whether the Reports tab showed at the last refresh, so opening and leaving it are raised once.</summary>
     private bool _reportsOpen;
+
+    /// <summary>The Build tab's content, which lists every build queue of the seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match's build host listens to its events and fills it through <see cref="ShowBuild"/>.</para>
+    /// <para>When to use: Read once after the frame is built.</para>
+    /// <para>Expected outcome: The one tab control.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BuildTab Build { get; } = new() { Name = "BuildTab", Visible = false };
 
     /// <summary>The status line above Ready, with the dot, the commanders' state, the model and the cost.</summary>
     public ConsoleStatusLine StatusLine { get; } = new() { Name = "StatusLine" };
@@ -208,6 +220,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         _commandersScroll.AddChild(_commandersTab);
         _commandersTab.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         bodyColumn.AddChild(_commandersScroll);
+        bodyColumn.AddChild(Build);
         body.AddChild(bodyColumn);
         content.AddChild(body);
         content.AddChild(footerBox);
@@ -272,6 +285,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
                 ConsoleTab.Orders => ControlTips.Text(ControlTipKind.OrdersTab),
                 ConsoleTab.Reports => ControlTips.Text(ControlTipKind.ReportsTab),
                 ConsoleTab.Command => ControlTips.Text(ControlTipKind.CommandersTab),
+                ConsoleTab.Build => ControlTips.Text(ControlTipKind.BuildTab),
                 _ => ControlTips.Unavailable(tab.ToString()),
             });
             _rail.AddChild(button);
@@ -386,6 +400,23 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         }
     }
 
+    /// <summary>Draws the Build tab.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tab lists the seat's build hexes, and the header's subtitle counts them.</para>
+    /// <para>When to use: After each view, press and change of the playback.</para>
+    /// <para>Expected outcome: The tab and the subtitle follow the model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="model">The model.</param>
+    /// <param name="state">The tab's choices.</param>
+    /// <param name="playing">Whether a turn plays back.</param>
+    public void ShowBuild(Presentation.Build.BuildTabModel model, Presentation.Build.BuildTabState state, bool playing)
+    {
+        _buildSubtitle = model.Subtitle;
+        Build.Show(model, state, playing);
+        Refresh();
+    }
+
     /// <summary>Draws the tool groups of the Commanders tab.</summary>
     /// <remarks>
     /// <para>Purpose: The cells show the counts and which groups are on.</para>
@@ -432,9 +463,11 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         _panel.Visible = !_state.IsFolded;
         bool reports = !_state.IsFolded && _state.Selected == ConsoleTab.Reports;
         bool commanders = !_state.IsFolded && _state.Selected == ConsoleTab.Command;
-        _title.Text = reports ? "Reports" : commanders ? "Command" : "Orders";
-        _subtitle.Text = reports ? "this match" : commanders ? _commandersModel.Subtitle : _ordersSubtitle;
-        _orders.GetParent<Control>().Visible = !reports && !commanders && !_observing;
+        bool build = !_state.IsFolded && _state.Selected == ConsoleTab.Build;
+        _title.Text = reports ? "Reports" : commanders ? "Command" : build ? "Build" : "Orders";
+        _subtitle.Text = reports ? "this match" : commanders ? _commandersModel.Subtitle : build ? _buildSubtitle : _ordersSubtitle;
+        _orders.GetParent<Control>().Visible = !reports && !commanders && !build && !_observing;
+        Build.Visible = build;
         _reportsScroll.Visible = reports;
         _commandersScroll.Visible = commanders;
         if (reports != _reportsOpen)

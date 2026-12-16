@@ -49,26 +49,28 @@ public sealed record ConsoleState
 
     /// <summary>Tells whether a tab can be clicked.</summary>
     /// <remarks>
-    /// <para>Purpose: Orders, Reports and Command work. Orders is off while observing, as the reference's is.</para>
+    /// <para>Purpose: Orders, Reports, Command and Build work. Orders is off while observing, as the reference's is, and Build is off then too, because it lists only this seat's own hexes.</para>
     /// <para>When to use: When drawing the rail and handling a click.</para>
-    /// <para>Expected outcome: True for Reports and Command, and for Orders unless observing. False for Build and Forces.</para>
+    /// <para>Expected outcome: True for Reports and Command, and for Orders and Build unless observing. False for Players and Forces.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="tab">The tab.</param>
     /// <param name="observing">Whether no human plays.</param>
-    public static bool IsEnabled(ConsoleTab tab, bool observing = false) => tab is ConsoleTab.Reports or ConsoleTab.Command || (tab is ConsoleTab.Orders && !observing);
+    public static bool IsEnabled(ConsoleTab tab, bool observing = false) => tab is ConsoleTab.Reports or ConsoleTab.Command || (tab is ConsoleTab.Orders or ConsoleTab.Build && !observing);
 
     /// <summary>Tells the console whether a human plays.</summary>
     /// <remarks>
-    /// <para>Purpose: While observing, Orders is off and a console on Orders moves to Commanders. A folded console stays folded.</para>
+    /// <para>Purpose: While observing, Orders and Build are off and a console on either moves to Commanders. A folded console stays folded.</para>
     /// <para>When to use: When a match starts, with the first view's answer.</para>
     /// <para>Expected outcome: The same state when nothing changes.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="observing">Whether no human plays.</param>
-    public ConsoleState Observing(bool observing) => observing == IsObserving && !(observing && Selected == ConsoleTab.Orders)
-        ? this
-        : this with { IsObserving = observing, Selected = observing && Selected == ConsoleTab.Orders ? ConsoleTab.Command : Selected };
+    public ConsoleState Observing(bool observing)
+    {
+        bool leaves = observing && Selected is ConsoleTab.Orders or ConsoleTab.Build;
+        return observing == IsObserving && !leaves ? this : this with { IsObserving = observing, Selected = leaves ? ConsoleTab.Command : Selected };
+    }
 
     /// <summary>Folds the console and keeps the selected tab.</summary>
     /// <remarks>
