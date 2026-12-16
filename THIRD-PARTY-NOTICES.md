@@ -293,7 +293,7 @@ SOFTWARE.
 
 ## NetTopologySuite
 
-`pocketken.H3` depends on `NetTopologySuite` 2.6.0, so it ships with the core. This work does not call its polygon functions. The package's copyright line is: Copyright © 2006 - 2025 NetTopologySuite - Team, Diego Guidi, John Diss (www.newgrove.com), Felix Obermaier (www.ivv-aachen.de), Todd Jackson, Joe Amenta. It is licensed under the BSD 3-Clause license. The text below is `License.md` at tag `v2.6.0` of <https://github.com/NetTopologySuite/NetTopologySuite>, which also states the licensing of the JTS Topology Suite that NTS derives from.
+`pocketken.H3` depends on `NetTopologySuite` 2.6.0, so it ships with the core. The core does not call its polygon functions. The presentation project references it directly and calls its union, polygonizer and triangulator to build the unit symbols' meshes. The package's copyright line is: Copyright © 2006 - 2025 NetTopologySuite - Team, Diego Guidi, John Diss (www.newgrove.com), Felix Obermaier (www.ivv-aachen.de), Todd Jackson, Joe Amenta. It is licensed under the BSD 3-Clause license. The text below is `License.md` at tag `v2.6.0` of <https://github.com/NetTopologySuite/NetTopologySuite>, which also states the licensing of the JTS Topology Suite that NTS derives from.
 
 ```text
 # NTS - .NET Topology Suite Licensing
