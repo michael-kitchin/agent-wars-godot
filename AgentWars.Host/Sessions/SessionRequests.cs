@@ -1,0 +1,96 @@
+using AgentWars.Core.Logging;
+using AgentWars.Core.Edits;
+using AgentWars.Core.State;
+using AgentWars.Host.Protocol;
+
+namespace AgentWars.Host.Sessions;
+
+/// <summary>Decides what each request from a client does.</summary>
+/// <remarks>
+/// <para>Purpose: Decides the seat from the connection, then sends the request to the code that applies it, and answers the sender and the other clients. It holds no state of its own.</para>
+/// <para>When to use: By <see cref="HostSession"/>, on its one thread, for each request the loop reads.</para>
+/// <para>Expected outcome: An accepted request sends new views to every seated client, except an edit that only its own seat hears about. A rejection goes back only to the sender.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="match">The match.</param>
+/// <param name="claims">The seat claims.</param>
+/// <param name="observers">The observers.</param>
+/// <param name="broadcast">Builds the views the answers carry.</param>
+/// <param name="options">Changes the match's options.</param>
+/// <param name="seats">Applies the orders of a seat.</param>
+/// <param name="cycle">Holds the turn's commitments and sends the views.</param>
+internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Observers observers, SessionBroadcast broadcast, OptionRequests options, SeatRequests seats, TurnCycle cycle)
+{
+    /// <summary>Answers observer requests.</summary>
+    private readonly ObserverRequests _observerRequests = new(match, observers, broadcast);
+
+    /// <summary>Answers requests to change the rules.</summary>
+    private readonly RuleRequests _ruleRequests = new(match, options);
+
+    /// <summary>Answers requests to stage and cancel messages.</summary>
+    private readonly MessageRequests _messageRequests = new(match);
+
+    /// <summary>Handles one request from a client.</summary>
+    /// <remarks>
+    /// <para>Purpose: Decides the seat from the connection, then claims, edits, commits or withdraws.</para>
+    /// <para>When to use: For each request the loop reads.</para>
+    /// <para>Expected outcome: An accepted request sends new views to every seated client, except an edit that only its own seat hears about. A rejection goes back only to the sender. It changes nothing, except that a queue edit may apply in part: its seat then gets the rejection and after it a new view.</para>
+    /// </remarks>
+    /// <param name="client">The connection that sent the request.</param>
+    /// <param name="request">The request.</param>
+    /// <exception cref="InvalidOperationException">The type is one the loop does not know, which means a type was added without a case here.</exception>
+    public void Handle(ClientConnection client, ClientMessage request)
+    {
+        MatchState before = match.State;
+        TurnCommitments commitments = cycle.Commitments;
+        RequestRejected? rejection = (request, claims.SeatOf(client)) switch
+        {
+            (ObserveRequest observe, _) => _observerRequests.Observe(client, observe, cycle.AnyHumanPlays(), claims.Statuses(commitments)),
+            (EditRequest, _) when observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer gives no orders."),
+            (StageMessageRequest or CancelMessageRequest, _) when observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer writes no messages."),
+            (ReadyRequest ready, _) when observers.Contains(client) => _observerRequests.Ask(client, ready.TurnNumber, true),
+            (UnreadyRequest unready, _) when observers.Contains(client) => _observerRequests.Ask(client, unready.TurnNumber, false),
+            (ChangeOptionsRequest change, var held) => options.Change(held, IsLocalObserver(client), change),
+            (ChangeRulesRequest rules, var held) => _ruleRequests.Change(held, IsLocalObserver(client), rules),
+            (ClaimSeatRequest claim, _) => claims.TryClaim(client, claim.Seat) is { } reason ? new RequestRejected(reason, $"{claim.Seat} cannot be claimed.") : null,
+            (_, null) => new RequestRejected(RejectionReason.NoSeat, "Claim a seat first."),
+            (EditRequest edit, { } seat) => seats.Edit(seat, edit, commitments),
+            (ReadyRequest ready, { } seat) => seats.Commit(seat, ready, commitments),
+            (UnreadyRequest unready, { } seat) => seats.Withdraw(seat, unready, commitments),
+            (StageMessageRequest stage, { } seat) => _messageRequests.Stage(seat, stage, seats.IsReady(seat, commitments)),
+            (CancelMessageRequest cancel, { } seat) => _messageRequests.Cancel(seat, cancel, seats.IsReady(seat, commitments)),
+            _ => throw new InvalidOperationException($"Unknown request {request.GetType().Name}."),
+        };
+        if (rejection is not null)
+        {
+            GameLog.Debug("Rejected a {0}: {1}", request.GetType().Name, rejection.Reason);
+            client.Send(rejection);
+            if (!ReferenceEquals(before, match.State) && claims.SeatOf(client) is { } partlyApplied)
+            {
+                // A queue edit keeps the entries that fit and refuses the rest, so the seat must see the queue it now has.
+                client.Send(broadcast.SeatView(partlyApplied, claims.Statuses(commitments)));
+            }
+
+            return;
+        }
+
+        if ((request is EditRequest { Edit: not DismissMercenaryEdit } || MessageRequests.IsMessageRequest(request)) && claims.SeatOf(client) is { } editor)
+        {
+            // Only a dismissal changes what other seats may see, so any other edit answers its own seat alone.
+            client.Send(broadcast.SeatView(editor, claims.Statuses(commitments)));
+            return;
+        }
+
+        cycle.SendViews();
+    }
+
+    /// <summary>Tells whether a connection is the host's own observer.</summary>
+    /// <remarks>
+    /// <para>Purpose: With no human seat the local observer counts as the host for the options.</para>
+    /// <para>When to use: When a change of options arrives or a view is made.</para>
+    /// <para>Expected outcome: True for a local connection that observes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="client">The connection.</param>
+    private bool IsLocalObserver(ClientConnection client) => client.IsLocal && observers.Contains(client);
+}
