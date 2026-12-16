@@ -33,6 +33,7 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ux/chat-panel.md](ux/chat-panel.md) | The panel where a player reads messages and writes one, with its tabs and staged lines | **Current.** Built, except what its Known Deviations list |
 | [ux/map-surface.md](ux/map-surface.md) | The 3D map, its camera, and what it draws from a view | **Current.** Built, except what its Known Deviations list |
 | [ux/map-overlays.md](ux/map-overlays.md) | Order lines, reach outlines and the marks of a resolved turn | **Current.** Built, except what its Known Deviations list |
+| [ux/charts-dialog.md](ux/charts-dialog.md) | The charts dialog: the line charts, legend, tooltip, zoom and keys | **Current.** Built, except what its Known Deviations list |
 | [ux/replay-panel.md](ux/replay-panel.md) | The replay of a recording of the Electron game: its controls, the sight lines, the result and the files that are refused | **Current.** Built, except what its Known Deviations list. The replay of the port's own matches comes with G4.3 |
 | [ux/minimap.md](ux/minimap.md) | The top-down picture with the camera outline, and the map-mode tabs | **Current.** Built, except what its Known Deviations list |
 | [ux/build-popup.md](ux/build-popup.md) | The build markers on the map and the queue of one hex | **Current.** Built, except what its Known Deviations list |

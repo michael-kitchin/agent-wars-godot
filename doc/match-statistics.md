@@ -62,7 +62,7 @@ No prompt contains another side's statistics, and no AI side reads them.
 
 ## Where It Is Drawn
 
-The charts dialog on the C key draws these records.
+The charts dialog on the C key draws these records ([ux/charts-dialog.md](ux/charts-dialog.md)).
 
 ## Differences From the Reference
 

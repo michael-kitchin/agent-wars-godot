@@ -30,6 +30,15 @@ public sealed partial class CameraRig : Node3D
     /// </remarks>
     public bool RotationOn { get; set; } = true;
 
+    /// <summary>Tells whether a dialog takes the keyboard from the map.</summary>
+    /// <remarks>
+    /// <para>Purpose: While the charts dialog is open, Q, E and the pan keys do nothing.</para>
+    /// <para>When to use: Set once by the match screen.</para>
+    /// <para>Expected outcome: Null leaves the keys on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Func<bool>? KeysBlocked { get; set; }
+
     /// <summary>The rotation speed while Q or E is held, in degrees a second.</summary>
     /// <remarks>
     /// <para>Purpose: The player's Rotation speed setting.</para>
@@ -331,7 +340,7 @@ public sealed partial class CameraRig : Node3D
         }
 
         Control? focus = GetViewport().GuiGetFocusOwner();
-        bool typing = focus is LineEdit or TextEdit;
+        bool typing = focus is LineEdit or TextEdit || KeysBlocked?.Invoke() == true;
         double turn = typing || !RotationOn ? 0.0 : (Input.IsKeyPressed(Key.E) ? 1.0 : 0.0) - (Input.IsKeyPressed(Key.Q) ? 1.0 : 0.0);
         pose = _glider.Step(pose, delta, turn * DegreesPerSecond * delta, _limits);
         CameraPose panned = typing ? pose : KeyPan.Step(pose, _limits, delta, focus is not global::Godot.Range);

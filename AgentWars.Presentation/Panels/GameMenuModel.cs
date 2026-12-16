@@ -5,7 +5,7 @@ namespace AgentWars.Presentation.Panels;
 
 /// <summary>The entries of the game menu.</summary>
 /// <remarks>
-/// <para>Purpose: Ports the reference's game menu: New game, Save game, Load game, a line, Playback and Charts with their keys, a line, Offer tactical battles, How to play, a line, and Quit. Leave match is new in the port. Playback, Charts, Offer tactical battles, Save, Load and How to play are disabled until what they do is built, and each says so in its tip.</para>
+/// <para>Purpose: Ports the reference's game menu: New game, Save game, Load game, a line, Playback and Charts with their keys, a line, Offer tactical battles, How to play, a line, and Quit. Leave match is new in the port. Playback, Offer tactical battles, Save, Load and How to play are disabled until what they do is built, and each says so in its tip.</para>
 /// <para>When to use: When the menu opens.</para>
 /// <para>Expected outcome: The entries in order, with their states.</para>
 /// <para>Exceptions: None.</para>
@@ -23,6 +23,15 @@ public static class GameMenuModel
 
     /// <summary>The tip of Quit.</summary>
     public const string QuitTip = "Close Agent Wars.";
+
+    /// <summary>The tip of the Charts entry.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says what the entry opens.</para>
+    /// <para>When to use: When the Charts entry is enabled.</para>
+    /// <para>Expected outcome: One sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string ChartsTip = "Open or close the charts: each side's statistics, stances, agreements and postures, turn by turn.";
 
     /// <summary>The tip of the menu's button.</summary>
     public const string ButtonTip = "Open the game menu to start a new game, choose whether Ready offers tactical battles, or quit.";
@@ -47,7 +56,9 @@ public static class GameMenuModel
             Waiting(GameMenuAction.LoadGame, "Load game…", null, false),
             Line(),
             Waiting(GameMenuAction.Playback, "Playback…", "P", true),
-            Waiting(GameMenuAction.Charts, "Charts…", "C", true),
+            state.ChartsAvailable
+                ? new GameMenuItem(GameMenuAction.Charts, "Charts…", "C", true, state.ChartsOpen, true) { Tip = ChartsTip }
+                : Waiting(GameMenuAction.Charts, "Charts…", "C", true),
             Line(),
             Waiting(GameMenuAction.OfferBattles, "Offer tactical battles", null, true),
             Waiting(GameMenuAction.HowToPlay, "How to play", null, false),
