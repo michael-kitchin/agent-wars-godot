@@ -162,6 +162,9 @@ internal sealed partial class PlayedMatch : Node
     /// <summary>The seats of the latest view shown, as the charts name them.</summary>
     private ImmutableArray<ChartSeat> _chartSeats = [];
 
+    /// <summary>The seat that looks at the latest view, or null for an observer.</summary>
+    private SeatId? _chartViewer;
+
     /// <summary>The turn of the latest view shown.</summary>
     private int _shownTurn = 1;
 
@@ -247,7 +250,7 @@ internal sealed partial class PlayedMatch : Node
         _reports.Toasted += _commanders.NoteToast;
         _messages = new MatchMessages(_chrome, _commanders, _reports);
         _chat = new MatchChat(_chrome, _session, () => _chrome.Ends.IsOpen || _resultShown);
-        _charts = new ChartsHost(InterfaceRoot, ChartsNow, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible);
+        _charts = new ChartsHost(InterfaceRoot, ChartsNow, () => _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, () => _chartViewer);
         _chrome.AddChild(_charts);
         _map.Rig.KeysBlocked = () => _charts.IsOpen;
         _chrome.AddChild(new GameMenuHost(_chrome, () => IsRunning, () => LeaveChosen?.Invoke(), () => GetTree().Quit(), (() => NewGameRequested?.Invoke(), () => NewGameIsOpen()), _charts));
@@ -480,6 +483,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome?.ViewShown(view.View.Result is not null);
         _chartSeats = [.. view.View.Seats.Select(seat => ChartSeat.From(Start.Loaded.Map, seat))];
         _shownTurn = view.View.TurnNumber;
+        _chartViewer = player;
         _charts?.MarkChanged();
         _resultShown = view.View.Result is not null;
         var gate = new AutoFrameGate(view.Board.IsObserving, _chrome?.AutoAdvanceTicked == true, view.View.Phase, false, view.View.TurnNumber, _framedTurn);

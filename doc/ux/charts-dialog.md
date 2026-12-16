@@ -14,15 +14,19 @@ While it is open, no key reaches the map: Q, E, the pan keys and Home do nothing
 
 ## Information Displayed
 
-The dialog is a panel inset from the window's edges, with its title, a Close button, and a scrolling column of blocks. Each block has a title row, with its own dropdown where it has one, and a plot. A block is a quarter of the panel's height at most, and its plot is what the title row leaves ([ChartsLayout](../../AgentWars.Presentation/Charts/ChartsLayout.cs)).
+The dialog is a panel inset from the window's edges, with its title, a Close button, and a scrolling column of blocks, in this order: Relationships, Stance, Agreements, Posture, the legend and the nine line charts. Each block has a title row, with its own dropdown where it has one, and a plot. A block is a quarter of the panel's height at most, and its plot is what the title row leaves ([ChartsLayout](../../AgentWars.Presentation/Charts/ChartsLayout.cs)).
 
+- **Relationships** has a stack for each side that at least one AI commander reports on, headed "How they see you" for the viewer's own side and "How they see {name}" for any other. A stack has a spoke graph, with the side at the hub and each reporting commander on a ring, starting straight up and going clockwise. A line's color is the stance, its width grows with trust, and a dash marks a report that is old (more than three turns behind) or missing. Hovering a node says "{name}: {stance}, trust {n}, threat {n}, reported turn {n}", or "{name}: no report yet". Under the graph a card has a row for each commander with Side, Stance, Trust, Threat, Taken and As of: the stance in a colored pill, trust and threat as a bar and a number, the hexes the commander took from this side in the last five turns, and the turn of the report, with "(old)" for an old one. A dash stands for what is not known.
+- **Stance** is a strip of how each commander sees the side chosen in its "How they see" dropdown, one cell for each turn: solid for a report made that turn, 45% opacity for a stance carried over, an outline for no report, with the stance's first letter in a wide enough cell. The tooltip names each commander's stance for the turn.
+- **Agreements** counts each AI commander's agreements, one cell for each turn, with Kind and With dropdowns. A cell is filled by the number of active agreements, has a dashed edge for a proposal, red hatching and "!" for a breach, and an amber corner when the other side does not record it. A line under it explains these. The tooltip lists each agreement of the cell with its kind, side, turns, standing and intent, its terms, zone, latest decision, breach and the other side's record.
+- **Posture** shows each AI commander's posture, one cell for each turn: solid in the posture's color when its lead activity ran, light when it did not, a colored outline when the commander never declared one, and a gray outline for a turn that was not recorded. A key under it names the colors.
 - **A legend** names each side that has a line, with a swatch of its line color. It comes before the line charts.
 - **Nine line charts,** in this order: Built units, Mercenary units, Hexes held, Production per turn, Stored production points, Credits, Upkeep per turn, Units lost per turn and Model cost so far (USD). The first two have a dropdown of Total and each unit type, and Built units also has Missile. Model cost lists AI sides only and shows two decimals. A turn with no value leaves a gap in a line, and the tooltip says "no data" for it.
 - **The window** opens on the newest twelve turns, with blank space on the right while fewer have been played. The wheel zooms around the pointer, a drag pans, and a double click goes back to the opening window. A refresh keeps a narrower zoom and follows the newest window otherwise.
 - **The tooltip** names the turn, then each side's value with a swatch of its color, and a total.
 - **"No turns have been recorded yet."** replaces the blocks until the first statistics arrive.
 
-A side's line shows only when the host sent its statistics. During a match that is every AI side and the player's own, so another human's numbers appear when the match ends, as [multiplayer-v1.md](../multiplayer-v1.md) says.
+The rows of the stacks and strips are the AI commanders, and only those that the host sent. A side's line shows only when the host sent its statistics. During a match that is every AI side and the player's own, so another human's numbers appear when the match ends, as [multiplayer-v1.md](../multiplayer-v1.md) says.
 
 ## Inputs and Responses
 
@@ -63,6 +67,7 @@ Every human has the dialog, and each sees what its seat may see.
 
 - **The legend has swatches, not flags.** The reference draws each side's flag next to its name. The flag picture is a separate piece of the interface, and a swatch of the line color tells the lines apart.
 - **The panel is inset by a fixed margin,** not 90% of the window, so that the margin keeps the same size on small windows.
+- **The Taken column and the strips use one color per stance, posture and agreement level** from [ui-style-guide.md](../ui-style-guide.md), and a seat's flag does not appear in the rows. Rows show the side's color and name instead.
 - **No Tab trap.** The reference keeps Tab inside the dialog. Here Tab is left alone, and every other key is taken.
 - **No focus return.** The reference gives focus back to the element that had it. The bar's buttons take no focus here, so there is nothing to give back.
 
@@ -72,4 +77,4 @@ None.
 
 ## Code Entry Points
 
-`ChartsSnapshot`, `ChartsSnapshotBuilder`, `LineCharts`, `ChartTurnWindow`, `ChartsLayout`, `ChartsOpening` and `ChartsText` in `AgentWars.Presentation/Charts`. `ChartsDialog`, `LineChartView`, `ChartLegend` and `ChartTooltip` in `AgentWars.Godot/Charts`, and `ChartsHost` in `AgentWars.Godot/Play`.
+`ChartsSnapshot`, `ChartsSnapshotBuilder`, `LineCharts`, `ChartTurnWindow`, `RelationshipRules`, `AgreementStripRules`, `PostureStrips`, `ChartsLayout`, `ChartsOpening` and `ChartsText` in `AgentWars.Presentation/Charts`. `ChartsDialog`, `LineChartView`, `RelationshipStackView`, `StripView` with its stance, agreement and posture views, `ChartLegend` and `ChartTooltip` in `AgentWars.Godot/Charts`, and `ChartsHost` in `AgentWars.Godot/Play`.

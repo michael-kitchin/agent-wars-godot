@@ -94,6 +94,42 @@ public static class ChartsText
     /// </remarks>
     public const string SubjectTip = "Choose the side whose standing with each commander the strip shows.";
 
+    /// <summary>The key under the agreement strip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says what the cells, hatching, dashes and corners mean.</para>
+    /// <para>When to use: Under the agreement strip.</para>
+    /// <para>Expected outcome: One line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string AgreementLegend = "N: active · +N: proposed · Dashed edge: a proposal · Red hatching, !: a breach · Amber corner: the other side does not record it";
+
+    /// <summary>The key under the posture strip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says what solid, light and outlined cells mean.</para>
+    /// <para>When to use: Under the posture strip, after the posture swatches.</para>
+    /// <para>Expected outcome: One line.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string PostureLegend = "· Solid: acting · Light: idle · Colored outline: never declared · Gray outline: not recorded";
+
+    /// <summary>The tip of the agreement kind dropdown.</summary>
+    /// <remarks>
+    /// <para>Purpose: A control tip.</para>
+    /// <para>When to use: On the dropdown.</para>
+    /// <para>Expected outcome: One sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string KindTip = "Choose which kind of agreement the agreement strip counts.";
+
+    /// <summary>The tip of the agreement counterpart dropdown.</summary>
+    /// <remarks>
+    /// <para>Purpose: A control tip.</para>
+    /// <para>When to use: On the dropdown.</para>
+    /// <para>Expected outcome: One sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string WithTip = "Choose the side whose agreements with each commander the strip counts, or all sides.";
+
     /// <summary>The sentence of a stack or strip with no reporter.</summary>
     /// <remarks>
     /// <para>Purpose: Shown in place of a graph or strip.</para>
