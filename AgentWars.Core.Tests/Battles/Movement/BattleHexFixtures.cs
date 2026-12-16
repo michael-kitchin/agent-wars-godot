@@ -86,6 +86,38 @@ public static class BattleHexFixtures
     public static ImmutableArray<bool> Slots(HexCell cell, Func<int, bool> flag) =>
         [.. Enumerable.Range(0, RoadRailLinks.Neighbors(cell).Length).Select(flag)];
 
+    /// <summary>Finds a three-step detour that goes around the middle cell of a line of three.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>detourAroundMiddle</c>.</para>
+    /// <para>When to use: For the beat search cases that compare a stop on the middle cell with a way around it.</para>
+    /// <para>Expected outcome: Two cells, so that start, first, second, end is a path of three steps that avoids the middle.</para>
+    /// <para>Exceptions: <see cref="InvalidOperationException"/> when no such detour exists.</para>
+    /// </remarks>
+    /// <param name="line">A line of three cells.</param>
+    public static (HexCell First, HexCell Second) DetourAroundMiddle(ImmutableArray<HexCell> line)
+    {
+        HexCell start = line[0];
+        HexCell middle = line[1];
+        HexCell end = line[2];
+        foreach (HexCell first in RoadRailLinks.Neighbors(start))
+        {
+            if (first == middle || HexRange.Distance(first, end) != 2)
+            {
+                continue;
+            }
+
+            foreach (HexCell second in RoadRailLinks.Neighbors(first))
+            {
+                if (second != middle && second != start && HexRange.Distance(second, end) == 1 && HexRange.Distance(second, start) == 2)
+                {
+                    return (first, second);
+                }
+            }
+        }
+
+        throw new InvalidOperationException("No three-step detour around the middle cell.");
+    }
+
     /// <summary>Tells whether a line of cells runs straight.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's <c>isStraight</c>: each cell shares exactly one neighbor with the cell two before it.</para>

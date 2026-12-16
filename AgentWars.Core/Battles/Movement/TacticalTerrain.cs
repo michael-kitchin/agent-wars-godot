@@ -56,6 +56,15 @@ public sealed class TacticalTerrain
         Lines = lines;
     }
 
+    /// <summary>The text that tells two terrains apart, built when first asked.</summary>
+    /// <remarks>
+    /// <para>Purpose: Backs <see cref="Signature"/>.</para>
+    /// <para>When to use: By <see cref="Signature"/> only.</para>
+    /// <para>Expected outcome: Null until built.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private string? _signature;
+
     /// <summary>Gets the urban, rubble and seaport cells.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's <c>tacticalIsUrbanByH3</c>, <c>tacticalIsRubbleByH3</c> and <c>tacticalIsSeaportByH3</c>.</para>
@@ -82,6 +91,15 @@ public sealed class TacticalTerrain
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool HasLines => Lines.Count > 0;
+
+    /// <summary>Gets a text that differs whenever any kind, flag or line of the terrain differs.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>tacticalTerrainLayerSignature</c>. The march plan cache uses it to drop plans made on other terrain, for example after a cell turned to rubble.</para>
+    /// <para>When to use: By the march plan cache.</para>
+    /// <para>Expected outcome: The enclosing kind, the cell kinds, the seaport, urban and rubble cells and the side flags of each line cell, each in cell order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string Signature => _signature ??= BuildSignature();
 
     /// <summary>Builds the terrain of a battle from the map.</summary>
     /// <remarks>
@@ -138,6 +156,22 @@ public sealed class TacticalTerrain
     /// </remarks>
     /// <param name="kind">The kind.</param>
     public static TacticalMovementCategory CategoryOf(TerrainKind kind) => TerrainCategories.FromTerrainKind(TerrainKindNames.Of(kind), null);
+
+    /// <summary>Builds the signature text.</summary>
+    /// <remarks>
+    /// <para>Purpose: Writes the terrain in a fixed order, so two equal terrains give the same text.</para>
+    /// <para>When to use: By <see cref="Signature"/> only.</para>
+    /// <para>Expected outcome: The text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private string BuildSignature()
+    {
+        string Join(IEnumerable<string> parts) => string.Join(';', parts);
+        string Cells(IEnumerable<HexCell> cells) => Join(cells.OrderBy(cell => cell).Select(cell => cell.ToString()));
+        string kinds = Join(_kinds.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key}:{TerrainKindNames.Of(pair.Value)}"));
+        string lines = Join(Lines.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key}:{string.Concat(pair.Value.Road.Zip(pair.Value.Rail, (road, rail) => (road ? "1" : "0") + (rail ? "1" : "0")))}"));
+        return $"{TerrainKindNames.Of(_parentKind)}|{kinds}|sp:{Cells(Flags.Seaports)}|u:{Cells(Flags.Urban)}|rb:{Cells(Flags.Rubble)}|tr:{lines}";
+    }
 
     /// <summary>Reads a side list of one cell, or empty sides of the same length when the cell has none in that list.</summary>
     /// <remarks>

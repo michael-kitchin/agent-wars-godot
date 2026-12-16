@@ -230,6 +230,7 @@ Counts for the tasks that were built before the run was interrupted and resumed 
 | The battle area, its codes, the ranges and the cell terrain | 1 | 0 | 0 | 0 | |
 | The battle options, and the battle in the state and match file | 0 | 0 | 0 | 0 | |
 | Enter costs, budgets, and road and railway links of battle marches | 3 | 0 | 0 | 0 | |
+| March planner, beat search, plan cache, and legal destinations of a battle | 2 | 0 | 0 | 0 | |
 
 ## G4.1 Playable Map
 
