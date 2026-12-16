@@ -132,6 +132,11 @@ public sealed record RelationsArrived(bool IsRestart, RelationsHistory Records) 
 /// </remarks>
 /// <param name="Reason">Why the request was refused.</param>
 /// <param name="Detail">One sentence of detail.</param>
+/// <summary>The host offers the seat tactical battles to answer.</summary>
+/// <param name="TurnNumber">The turn of the offer.</param>
+/// <param name="Offered">The hexes that may be fought.</param>
+public sealed record BattleOffered(int TurnNumber, ImmutableArray<OfferedHex> Offered) : ClientUpdate;
+
 public sealed record RequestRefused(RejectionReason Reason, string Detail) : ClientUpdate;
 
 /// <summary>The connection to the host has closed.</summary>

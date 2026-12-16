@@ -1,5 +1,6 @@
 using AgentWars.Core.Logging;
 using AgentWars.Core.Edits;
+using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Host.Protocol;
 
@@ -50,10 +51,13 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
             (StageMessageRequest or CancelMessageRequest, _) when observers.Contains(client) => new RequestRejected(RejectionReason.ObserveRefused, "An observer writes no messages."),
             (ReadyRequest ready, _) when observers.Contains(client) => _observerRequests.Ask(client, ready.TurnNumber, true),
             (UnreadyRequest unready, _) when observers.Contains(client) => _observerRequests.Ask(client, unready.TurnNumber, false),
+            (BattleChoiceRequest choice, _) when observers.Contains(client) => cycle.Offers.ChooseAsObserver(client.IsLocal, choice),
             (ChangeOptionsRequest change, var held) => options.Change(held, IsLocalObserver(client), change),
             (ChangeRulesRequest rules, var held) => _ruleRequests.Change(held, IsLocalObserver(client), rules),
             (ClaimSeatRequest claim, _) => claims.TryClaim(client, claim.Seat) is { } reason ? new RequestRejected(reason, $"{claim.Seat} cannot be claimed.") : null,
             (_, null) => new RequestRejected(RejectionReason.NoSeat, "Claim a seat first."),
+            (BattleChoiceRequest choice, { } seat) => cycle.Offers.Choose(seat, choice),
+            (OfferBattlesRequest offering, { } seat) => OfferBattles(seat, offering),
             (EditRequest or ReadyRequest or UnreadyRequest, _) when match.Battles.Busy => new RequestRejected(RejectionReason.BattleInProgress, "A battle is in progress."),
             (EditRequest edit, { } seat) => seats.Edit(seat, edit, commitments),
             (ReadyRequest ready, { } seat) => seats.Commit(seat, ready, commitments),
@@ -93,5 +97,11 @@ internal sealed class SessionRequests(HostedMatch match, SeatClaims claims, Obse
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="client">The connection.</param>
+    private RequestRejected? OfferBattles(SeatId seat, OfferBattlesRequest request)
+    {
+        cycle.Offers.Offering(seat, request);
+        return null;
+    }
+
     private bool IsLocalObserver(ClientConnection client) => client.IsLocal && observers.Contains(client);
 }

@@ -203,6 +203,23 @@ internal sealed class SessionTestHarness : IAsyncDisposable
         return new TestClient(connection.ClientEnd, Token);
     }
 
+    /// <summary>Waits until a condition holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Waits for a state, not for a time.</para>
+    /// <para>When to use: When a case needs the host to have moved on.</para>
+    /// <para>Expected outcome: Returns when the condition is true, or throws when the case's token ends.</para>
+    /// <para>Exceptions: An operation canceled exception when the token ends first.</para>
+    /// </remarks>
+    /// <param name="condition">The condition.</param>
+    public async Task WaitUntilAsync(Func<bool> condition)
+    {
+        while (!condition())
+        {
+            Token.ThrowIfCancellationRequested();
+            await Task.Delay(10, Token);
+        }
+    }
+
     /// <summary>Connects a client and claims a seat for it.</summary>
     /// <remarks>
     /// <para>Purpose: The common start of a hand-driven test.</para>

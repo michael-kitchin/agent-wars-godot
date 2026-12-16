@@ -220,7 +220,7 @@ public sealed class HostSession
         _commanderEvents = new CommanderEvents(roster, _consultations, match, _seatRequests);
         Commanders = new CommanderControls(_queue, roster);
         _feed = new MessageFeed(match, _claims, _observers);
-        _cycle = new TurnCycle(new TurnCycleParts { Seats = seats, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Store = store, Battling = _battling, TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver });
+        _cycle = new TurnCycle(new TurnCycleParts { Seats = seats, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Store = store, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver });
         _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle);
     }
 

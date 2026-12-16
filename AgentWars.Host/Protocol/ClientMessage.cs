@@ -19,4 +19,6 @@ namespace AgentWars.Host.Protocol;
 [JsonDerivedType(typeof(CancelMessageRequest), "cancelMessage")]
 [JsonDerivedType(typeof(ChangeOptionsRequest), "changeOptions")]
 [JsonDerivedType(typeof(ChangeRulesRequest), "changeRules")]
+[JsonDerivedType(typeof(BattleChoiceRequest), "battleChoice")]
+[JsonDerivedType(typeof(OfferBattlesRequest), "offerBattles")]
 public abstract record ClientMessage;

@@ -30,10 +30,11 @@ public static class ScriptedPlayer
     /// <param name="seat">The seat to claim.</param>
     /// <param name="loadMap">Loads the map with the ID the first view names, which the player does once.</param>
     /// <param name="cancellationToken">Ends the player early.</param>
+    /// <param name="fightFirstOffer">True to fight the first hex of a battle offer. Otherwise every offer is ignored.</param>
     /// <exception cref="ArgumentNullException">The transport or the map loader is null.</exception>
     /// <exception cref="InvalidOperationException">The host rejected a request for any reason but a stale turn, a bad edit or bad moves.</exception>
     /// <exception cref="IOException">The host closed the connection before the match ended.</exception>
-    public static async Task<MatchView> PlayAsync(ITransport<ClientMessage, HostMessage> transport, SeatId seat, Func<string, GameMap> loadMap, CancellationToken cancellationToken)
+    public static async Task<MatchView> PlayAsync(ITransport<ClientMessage, HostMessage> transport, SeatId seat, Func<string, GameMap> loadMap, CancellationToken cancellationToken, bool fightFirstOffer = false)
     {
         ArgumentNullException.ThrowIfNull(transport);
         ArgumentNullException.ThrowIfNull(loadMap);
@@ -56,6 +57,12 @@ public static class ScriptedPlayer
                 case RequestRejected { Reason: RejectionReason.MessageRefused } refused:
                     // A line that the rules refuse, such as one to a side that has just fallen, is not worth stopping for.
                     GameLog.Debug("{0} was refused a line: {1}", seat, refused.Detail);
+                    break;
+                case BattleOfferUpdate offer:
+                    await transport.SendAsync(new BattleChoiceRequest(offer.TurnNumber, fightFirstOffer && !offer.Offered.IsEmpty ? offer.Offered[0].Hex : null), cancellationToken).ConfigureAwait(false);
+                    break;
+                case RequestRejected { Reason: RejectionReason.BattleInProgress or RejectionReason.NoBattleOffer }:
+                    // A battle came first, or its offer had passed.
                     break;
                 case RequestRejected { Reason: RejectionReason.StaleTurn or RejectionReason.InvalidEdit }:
                     // The turn resolved first and the newer view has arrived, or an edit of the script did not fit the state.

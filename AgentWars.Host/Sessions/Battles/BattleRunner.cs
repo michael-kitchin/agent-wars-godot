@@ -98,6 +98,37 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
     public ImmutableArray<HexCell> OfferedTo(SeatId seat) =>
         _offers.Seats.FirstOrDefault(offer => offer.Seat == seat) is { } own ? [.. own.Offered.Where(hex => !_chosen.Contains(hex))] : [];
 
+    /// <summary>The contested hexes that are open to a choice, with who holds them.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the host tell the chooser what each hex would be fought against.</para>
+    /// <para>When to use: To announce an offer.</para>
+    /// <para>Expected outcome: For a seat, its offered hexes less the chosen ones. For no seat, the hex of the AI-only offer. Empty when there is none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The human seat, or null for the offer between AI seats.</param>
+    public ImmutableArray<MeleeCandidate> CandidatesFor(SeatId? seat)
+    {
+        if (!OffersOpen)
+        {
+            return [];
+        }
+
+        IEnumerable<HexCell> hexes = seat is { } human ? OfferedTo(human) : _offers.AiOnly?.Chosen is { } chosen ? [chosen] : [];
+        return [.. hexes.Select(hex => _paused!.Candidates.FirstOrDefault(row => row.Cell == hex)).OfType<MeleeCandidate>()];
+    }
+
+    /// <summary>Sets whether a seat is offered tactical battles.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports the reference's "Offer tactical battles" preference as a setting of the seat.</para>
+    /// <para>When to use: When the seat's client changes it.</para>
+    /// <para>Expected outcome: The state holds the new setting. It takes effect from the next turn's offers.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    /// <param name="offer">Whether the seat is offered battles.</param>
+    public void SetOffering(SeatId seat, bool offer) =>
+        match.Adopt(match.State with { Seats = [.. match.State.Seats.Select(row => row.Id == seat ? row with { OffersBattles = offer } : row)] });
+
     /// <summary>Holds a turn that has battle offers.</summary>
     /// <remarks>
     /// <para>Purpose: Asks the core which battles the turn offers, and keeps the turn paused when there are some.</para>

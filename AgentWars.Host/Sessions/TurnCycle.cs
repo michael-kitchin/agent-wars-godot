@@ -45,6 +45,9 @@ internal sealed class TurnCycleParts
     /// <summary>Consults the model-led parties of a battle.</summary>
     public required BattleConsultations Battling { get; init; }
 
+    /// <summary>Checks battle requests and sends battle offers.</summary>
+    public required BattleRequests Offers { get; init; }
+
     /// <summary>Whether an all-AI match with no observer waits for one.</summary>
     public required bool WaitsForObserver { get; init; }
 }
@@ -67,6 +70,15 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public TurnCommitments Commitments { get; private set; } = new();
+
+    /// <summary>Checks battle requests and sends battle offers.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the request checks reach the one place that knows the offers.</para>
+    /// <para>When to use: By the request switch.</para>
+    /// <para>Expected outcome: The session's battle requests.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleRequests Offers => parts.Offers;
 
     /// <summary>Tells whether the current turn can resolve.</summary>
     /// <remarks>
@@ -131,6 +143,11 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <param name="stop">Ends the new consultations when the match ends.</param>
     public bool Resume(CancellationToken stop)
     {
+        if (parts.Offers.Announce())
+        {
+            return true;
+        }
+
         if (_held && !parts.Match.Battles.OffersOpen)
         {
             _held = false;

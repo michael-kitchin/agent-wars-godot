@@ -133,4 +133,7 @@ public enum RejectionReason
     /// <para>Exceptions: None.</para>
     /// </remarks>
     BattleInProgress,
+
+    /// <summary>The request answers a battle offer that is not open for this client, or names a hex that is not in it.</summary>
+    NoBattleOffer,
 }
