@@ -274,13 +274,19 @@ internal sealed partial class LineChartView : Control
 
     private void DrawGrid(Font font, Color muted, Color grid, Rect2 plot, double min, double max)
     {
+        string previous = string.Empty;
         for (int line = 0; line <= GridLines; line++)
         {
             float y = plot.End.Y - plot.Size.Y * line / GridLines;
             DrawLine(new Vector2(plot.Position.X, y), new Vector2(plot.End.X, y), grid, 1f);
             double value = min + (max - min) * line / GridLines;
             string text = value.ToString("F" + Decimals, System.Globalization.CultureInfo.InvariantCulture);
-            DrawString(font, new Vector2(2f, y + 4f), text, HorizontalAlignment.Right, LeftMargin - 6f, 11, muted);
+            if (!string.Equals(text, previous, StringComparison.Ordinal))
+            {
+                DrawString(font, new Vector2(2f, y + 4f), text, HorizontalAlignment.Right, LeftMargin - 6f, 11, muted);
+            }
+
+            previous = text;
         }
     }
 

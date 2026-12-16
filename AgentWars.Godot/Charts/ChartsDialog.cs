@@ -270,6 +270,7 @@ internal sealed partial class ChartsDialog : Control
                 var pick = new OptionPick<ChartSelectorOption>(definition.Options, definition.Options[0], option => option.Label, _ => { });
                 select = pick.Button;
                 select.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                select.CustomMinimumSize = new Vector2(150f, 26f);
                 select.SetTip(ChartsText.UnitTypeTip(definition.Title));
                 titleRow.AddChild(select);
             }
@@ -322,7 +323,7 @@ internal sealed partial class ChartsDialog : Control
 
     private static OptionButton Dropdown(string caption, string tip, Action<int> chosen)
     {
-        var pick = new OptionButton { SizeFlagsHorizontal = SizeFlags.ShrinkBegin, FocusMode = FocusModeEnum.None, FitToLongestItem = false, ClipText = true, Name = caption };
+        var pick = new OptionButton { SizeFlagsHorizontal = SizeFlags.ShrinkBegin, FocusMode = FocusModeEnum.None, FitToLongestItem = false, ClipText = true, Name = caption, CustomMinimumSize = new Vector2(150f, 26f) };
         pick.SetTip(tip);
         pick.ItemSelected += index => chosen((int)index);
         return pick;
@@ -360,9 +361,9 @@ internal sealed partial class ChartsDialog : Control
         _body.AddChild(PostureKey());
     }
 
-    private static Label KeyLine(string text)
+    private static Label KeyLine(string text, bool wrap = true)
     {
-        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        var label = new Label { Text = text, AutowrapMode = wrap ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off };
         label.AddThemeFontSizeOverride("font_size", 12);
         label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         return label;
@@ -375,10 +376,10 @@ internal sealed partial class ChartsDialog : Control
         foreach (AgentWars.Core.Campaigns.Posture posture in Enum.GetValues<AgentWars.Core.Campaigns.Posture>())
         {
             key.AddChild(new ColorRect { Color = ChromeTheme.ToColor(ChartColors.PostureColor(posture)), CustomMinimumSize = new Vector2(10f, 10f), SizeFlagsVertical = SizeFlags.ShrinkCenter });
-            key.AddChild(KeyLine(AgentWars.Core.Campaigns.Postures.Name(posture)));
+            key.AddChild(KeyLine(AgentWars.Core.Campaigns.Postures.Name(posture), false));
         }
 
-        key.AddChild(KeyLine(ChartsText.PostureLegend));
+        key.AddChild(KeyLine(ChartsText.PostureLegend, false));
         return key;
     }
 
