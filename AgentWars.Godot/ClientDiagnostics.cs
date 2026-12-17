@@ -54,7 +54,7 @@ internal sealed class ClientDiagnostics : IDisposable
         var diagnostics = new ClientDiagnostics();
         OS.AddLogger(diagnostics._watch);
         AppDomain.CurrentDomain.UnhandledException += diagnostics.OnUnhandledException;
-        TaskScheduler.UnobservedTaskException += diagnostics.OnUnobservedTaskException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
         return diagnostics;
     }
 
@@ -92,17 +92,16 @@ internal sealed class ClientDiagnostics : IDisposable
 
     /// <summary>Logs a background task that failed without anyone looking.</summary>
     /// <remarks>
-    /// <para>Purpose: The sink's own write is ignored by the engine logger, so the failure is counted here.</para>
+    /// <para>Purpose: The log gets the failure. It is not counted for the notice, which only engine and script errors raise, because a task that was walked away from can fail long after its cause, at the next garbage collection.</para>
     /// <para>When to use: .NET calls it when a faulted task is collected unobserved.</para>
-    /// <para>Expected outcome: One error line, the failure marked as observed, and one more unexpected error.</para>
+    /// <para>Expected outcome: One error line and the failure marked as observed. The count does not change.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="sender">Not used.</param>
     /// <param name="e">The event data.</param>
-    private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+    private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
     {
         GameLog.Error(e.Exception, "A background task failed and nothing handled it");
         e.SetObserved();
-        Errors.Report();
     }
 }
