@@ -66,6 +66,15 @@ internal sealed class MatchFile : IDisposable
     /// </remarks>
     public Guid MatchId { get; }
 
+    /// <summary>Runs inside a step's transaction after its records were written, before the commit.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seam for tests, which make a write fail after its rows were written to prove that a step is atomic.</para>
+    /// <para>When to use: Only by tests.</para>
+    /// <para>Expected outcome: Null in a running program.</para>
+    /// <para>Exceptions: Whatever the hook throws rolls the step back.</para>
+    /// </remarks>
+    internal Action<Records.MatchStep>? BeforeCommit { get; set; }
+
     /// <summary>Gets the path of the file.</summary>
     /// <remarks>
     /// <para>Purpose: Names the file in logs and messages.</para>

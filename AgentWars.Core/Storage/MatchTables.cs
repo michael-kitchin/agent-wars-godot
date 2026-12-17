@@ -1,7 +1,9 @@
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.State;
+using AgentWars.Core.Storage.Records;
 using AgentWars.Core.Storage.Tables;
+using Microsoft.Data.Sqlite;
 
 namespace AgentWars.Core.Storage;
 
@@ -73,6 +75,11 @@ internal static class MatchTables
                 writer.Execute(table.CreateSql);
             }
 
+            foreach (string sql in MatchRecordsTable.CreateSql)
+            {
+                writer.Execute(sql);
+            }
+
             HexesTable.Write(writer, map);
             GameConfigTable.WriteFixed(writer, file.MatchId);
         });
@@ -88,7 +95,7 @@ internal static class MatchTables
     /// <param name="file">The open file.</param>
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The state to store.</param>
-    public static void Replace(MatchFile file, GameMap map, MatchState state)
+    public static void Replace(MatchFile file, GameMap map, MatchState state, MatchStep? step = null)
     {
         ArgumentNullException.ThrowIfNull(file);
         GameLog.Debug("Writing turn {0} to {1}", state.TurnNumber, file.FilePath);
@@ -103,6 +110,12 @@ internal static class MatchTables
             foreach (IMatchTable table in All)
             {
                 table.Write(writer, map, state);
+            }
+
+            if (step is not null)
+            {
+                MatchRecordsTable.Append(file.Connection, transaction, step);
+                file.BeforeCommit?.Invoke(step);
             }
         });
     }
@@ -119,7 +132,22 @@ internal static class MatchTables
     public static MatchState ReadAll(MatchFile file, GameMap map)
     {
         ArgumentNullException.ThrowIfNull(file);
-        var reader = new RowReader(file.Connection);
+        return ReadAll(file.Connection, map);
+    }
+
+    /// <summary>Reads every table of a connection into a state.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a frame be read from an in-memory copy with the same readers.</para>
+    /// <para>When to use: By <see cref="StateFrames"/> and by the file overload.</para>
+    /// <para>Expected outcome: The stored state.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> when a stored value cannot be read.</para>
+    /// </remarks>
+    /// <param name="connection">The open connection.</param>
+    /// <param name="map">The loaded map.</param>
+    public static MatchState ReadAll(SqliteConnection connection, GameMap map)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        var reader = new RowReader(connection);
         try
         {
             return All.Aggregate(MatchStateReader.Blank, (state, table) => table.Read(reader, map, state));

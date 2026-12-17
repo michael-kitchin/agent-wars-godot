@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.State;
+using AgentWars.Core.Storage.Records;
 using Microsoft.Data.Sqlite;
 
 namespace AgentWars.Core.Storage;
@@ -58,7 +59,9 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     /// <para>Expected outcome: At most one state.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private MatchState? _waiting;
+    private readonly StoreQueue _pending = new();
+
+    private bool _backlogLogged;
 
     /// <summary>One while a wake is in the queue.</summary>
     /// <remarks>
@@ -204,9 +207,44 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
             return;
         }
 
-        Volatile.Write(ref _waiting, state);
+        _pending.Keep(state);
         Wake();
     }
+
+    /// <inheritdoc />
+    public void Append(MatchStep recorded)
+    {
+        ArgumentNullException.ThrowIfNull(recorded);
+        GameLog.Debug("Appending the step of turn {0} for {1}", recorded.State.TurnNumber, FilePath);
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            GameLog.Error(new ObjectDisposedException(nameof(MatchDatabase)), "Turn {0} was dropped because {1} is closed", recorded.State.TurnNumber, FilePath);
+            return;
+        }
+
+        int waiting = _pending.Append(recorded);
+        if (waiting > BacklogWarning && !_backlogLogged)
+        {
+            _backlogLogged = true;
+            GameLog.Error(new MatchStorageException("The match file falls behind."), "{0} steps wait to be written to {1}, and none is dropped", waiting, FilePath);
+        }
+
+        Wake();
+    }
+
+    /// <summary>Gives tests a way to make a step fail after its rows were written.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that a step is atomic and that a failed step waits.</para>
+    /// <para>When to use: Only by tests.</para>
+    /// <para>Expected outcome: The hook runs inside each step's transaction before its commit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal Action<MatchStep>? BeforeCommit
+    {
+        set => _file.BeforeCommit = value;
+    }
+
+    private const int BacklogWarning = 50;
 
     /// <summary>Waits until every earlier request has run.</summary>
     /// <remarks>
@@ -321,6 +359,11 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
             if (last is not null)
             {
                 GameLog.Error(last, "The last state of {0} could not be written", FilePath);
+                int[] turns = _pending.WaitingTurns();
+                if (turns.Length > 0)
+                {
+                    GameLog.Error(last, "{0} steps of {1} were not written, for turns {2}", turns.Length, FilePath, string.Join(", ", turns));
+                }
             }
         }
         catch (Exception exception)
@@ -382,7 +425,27 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
     /// </remarks>
     private Exception? WriteWaiting()
     {
-        MatchState? state = Interlocked.Exchange(ref _waiting, null);
+        while (_pending.Head() is { } step)
+        {
+            try
+            {
+                MatchTables.Replace(_file, _map, step.State, step);
+                _pending.Done();
+            }
+            catch (Exception exception) when (exception is not OutOfMemoryException)
+            {
+                // The step stays at the head, and the next wake, flush, copy or close tries it again.
+                GameLog.Error(exception, "Turn {0} could not be written to {1}", step.State.TurnNumber, FilePath);
+                return exception;
+            }
+        }
+
+        if (_pending.StepCount <= BacklogWarning)
+        {
+            _backlogLogged = false;
+        }
+
+        MatchState? state = _pending.TakeState();
         if (state is null)
         {
             return null;
@@ -396,7 +459,7 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             GameLog.Error(exception, "Turn {0} could not be written to {1}", state.TurnNumber, FilePath);
-            Interlocked.CompareExchange(ref _waiting, state, null);
+            _pending.Return(state);
             return exception;
         }
     }
