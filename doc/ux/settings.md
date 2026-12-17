@@ -48,7 +48,7 @@ The third tab holds one group, ABOUT, in the style of the groups of This compute
 
 - **Version** shows the build's version, such as "0.1.0-preview.1", or "Development build" for a build with none. It is the rule of the title screen's footer.
 - **Godot** shows the engine's version, such as "4.7.2-stable (official)".
-- **Log files** has the button "Open log folder", which shows the folder of the engine's log in the system's file manager. The folder is made first if it is missing.
+- **Log files** has the button "Open log folder", which shows the folder of the engine's log in the system's file manager. The folder is made first if it is missing. When the folder cannot be made or shown, the log holds one line with the error code and nothing else happens.
 - A muted sentence under the rows says what to send: "When you report a problem, attach godot.log from the log folder to an issue or an email. Keys and messages are never written to it."
 
 The tab shows no path, because the folder's path holds the player's user name, and nothing on it changes a match.
@@ -69,6 +69,7 @@ Closed and open. The values last in `user://settings.cfg`: `[display] relief, wi
 
 - The settings of This computer never reach a host, a match file or another player.
 - An unknown word in the file gives that choice's default and one log line.
+- A missing file, as on a first start, gives the defaults and one plain log line, not an error. A file that cannot be read gives the defaults and one line with the error, and a file that cannot be saved logs one line. The client goes on in each case.
 
 ## Strategic and Tactical Differences
 
@@ -85,7 +86,7 @@ Every player has their own file. Nothing is shared.
 ## Known Deviations
 
 - **The Electron game has no About tab.** Board 13 shows one, and its rows are the user's choice.
-- **The Electron game has no such tab.** Board 13 decides what it holds, without tilt (the user's decision) and without hex codes.
+- **The Electron game has no This computer tab.** Board 13 decides what it holds, without tilt (the user's decision) and without hex codes.
 - **Only the host seat changes options.** The reference has one human, who does. With several humans the options hold for everyone, so every other player sees them locked, with a note that names the host seat ([../multiplayer-v1.md](../multiplayer-v1.md)). The observer of a match with no human counts as the host.
 - **Knocked-out players can message and Reveal direct messages are read-only.** The reference has neither. Nothing changes them during a match, and the new-game screen does not offer them yet.
 - **No nickname row.** The nickname is the seat's own, kept by the new-game screen and shown in the seat's name. Auto-start AI is a locked row, as in the reference.

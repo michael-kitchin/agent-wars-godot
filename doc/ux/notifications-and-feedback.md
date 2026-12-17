@@ -52,7 +52,7 @@ The knocked-out dialog ([modes-and-transitions.md](modes-and-transitions.md)) ha
 
 ### The Problem Notice
 
-The first time something unexpected goes wrong in a run, a small panel shows at the top center, below the top bar. It says "Something went wrong. The log has the details." and has two buttons, "Open log folder" and "Close". What counts is an error that the engine or a script raised and that nothing handled, which includes an exception that a callback threw, and a background task that failed unseen. A failure that the code caught and handled has its own screen where one is needed, and does not count. The notice shows once per run, however many errors follow, and does not block the map or take focus, so keys still reach it. It is left out when a picture or a measurement is made, so those stay comparable. The error is logged either way.
+The first time something unexpected goes wrong in a run, a small panel shows at the top center, below the top bar. It says "Something went wrong. The log has the details." and has two buttons, "Open log folder" and "Close". What counts is an error that the engine or a script raised and that nothing handled, which includes an exception that a callback threw. A background task that failed with nothing looking at it is logged but does not count, because it can surface long after its cause. A failure that the code caught and handled has its own screen where one is needed, and does not count. The notice shows once per run, however many errors follow, and does not block the map or take focus, so keys still reach it. It is left out when a picture or a measurement is made, so those stay comparable. The error is logged either way.
 
 ## Inputs and Responses
 

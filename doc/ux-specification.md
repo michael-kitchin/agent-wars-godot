@@ -222,12 +222,11 @@ The top bar's Settings button opens one dialog, centered over a dimmed map, with
 
 - **Match** holds the options of the match in play. They are the reference's Game Options, with the same controls, wording and limits on what can change and when (`new-game-dialog.md`, During a Match). In a match with several humans only the host changes them, and the others can read them. The dialog opens on this tab in a match, because the button leads there in the reference.
 - **This computer** holds the player's own settings: relief exaggeration, the camera's rotation and its speed, the two chimes and their volume, and the window. They are kept on this computer, never change the match, and apply to every match.
-
 - **About** shows the version, Godot's version and a button that opens the folder of the log, with a sentence on what to send when reporting a problem ([ux/settings.md](ux/settings.md)). The Electron game has no such tab.
 
 With no match in play, only This computer and About can be used. The options of a match that is being set up are behind the Game Options button of the new-game panel.
 
-The key and model of an AI commander are in that commander's own settings, as in the reference, and not in this dialog. Board 13 shows four other tabs, and this section wins over it.
+The key and model of an AI commander are in that commander's own settings, as in the reference, and not in this dialog. Board 13 shows four tabs: General, Keys, "AI and keys" and About. The rows of General are on This computer, About is kept, and the two key tabs are left out. This section wins over the board.
 
 **Built so far:** the dialog with its three tabs, and on This computer the rows of board 13 except tilt and hex codes: Rotation, Rotation speed, the two chimes and Volume, Window and Relief exaggeration ([ux/settings.md](ux/settings.md)). Each control saves when it changes. The Match tab shows the options of the match in play: Game size, Starting month, the victory rule and turn limit, the four bonuses, the five agreement allowances, Fog of war and AI-to-AI messages, with AI-only battles, Beat limit and Sight cues as unavailable, and Knocked-out players can message, Reveal direct messages and Auto-start AI read-only. The host seat, and the observer of a match with no human seat, changes the rule, the limit, the bonuses, the allowances and AI-to-AI messages while it plans a turn, with Cancel and Apply, and everyone else sees every row locked, with Close and a note that says why. The About tab shows the version, Godot's version and Open log folder. The dialog opens on Match in a match, and on This computer without one.
 
