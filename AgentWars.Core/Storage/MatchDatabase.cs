@@ -150,6 +150,42 @@ public sealed class MatchDatabase : IMatchStore, IAsyncDisposable
             cancellationToken);
     }
 
+    /// <summary>Opens the file of a saved match and reads its state through the same connection.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a match go on in its own file, with no gap between the read and the first write in which another program could take the file.</para>
+    /// <para>When to use: When a match is loaded, on the path that <see cref="MatchFileCopy.PrepareAsync"/> gave.</para>
+    /// <para>Expected outcome: The database, which holds the exclusive lock and writes states like one made by <see cref="CreateAsync"/>, and the state that the file holds. The file is never created.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> with a <see cref="MatchStorageException.Problem"/> for a file that fails a check, and <see cref="OperationCanceledException"/> when cancelled. No message holds the path.</para>
+    /// </remarks>
+    /// <param name="path">The path of the match file.</param>
+    /// <param name="map">The map the match was played on.</param>
+    /// <param name="cancellationToken">Cancels the open.</param>
+    public static Task<(MatchDatabase Database, MatchState State)> OpenAsync(string path, GameMap map, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(map);
+        GameLog.Debug("Opening a match database for map {0}", map.Profile.Id);
+        return Task.Run(
+            () =>
+            {
+                MatchFile file = MatchFile.OpenWrite(path);
+                try
+                {
+                    MatchFileChecks.Check(file.Connection, map);
+                    MatchState state = MatchTables.ReadAll(file, map);
+                    var database = new MatchDatabase(file, map);
+                    GameLog.Info("Match database reopened at turn {0}", state.TurnNumber);
+                    return (database, state);
+                }
+                catch
+                {
+                    file.Dispose();
+                    throw;
+                }
+            },
+            cancellationToken);
+    }
+
     /// <summary>Gives the writer the state of a turn and returns at once.</summary>
     /// <remarks>
     /// <para>Purpose: Never makes the host wait for the disk.</para>

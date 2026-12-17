@@ -2,7 +2,7 @@ namespace AgentWars.Core.Storage;
 
 /// <summary>A match file could not be created, written or read.</summary>
 /// <remarks>
-/// <para>Purpose: Gives every storage failure one type, with a message for the player that names the file or folder.</para>
+/// <para>Purpose: Gives every storage failure one type, with a message for the player, which names the file or folder except where a load gives a <see cref="Problem"/>.</para>
 /// <para>When to use: Thrown by the storage code in place of any database or file system exception.</para>
 /// <para>Expected outcome: The cause stays in <see cref="Exception.InnerException"/>.</para>
 /// <para>Exceptions: None.</para>
@@ -46,4 +46,29 @@ public sealed class MatchStorageException : Exception
         : base(message, innerException)
     {
     }
+
+    /// <summary>Makes an exception that names the reason a file cannot be opened.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a caller show <see cref="MatchFileMessages.For"/> and nothing of the exception's own text.</para>
+    /// <para>When to use: For a file that fails one of the checks of a load.</para>
+    /// <para>Expected outcome: The message holds the sentence of the problem and a detail that names no path. The problem may be null for a failure that is none of the listed ones.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="message">The message, without a path.</param>
+    /// <param name="problem">The reason, or null when the failure is not one of the listed reasons.</param>
+    /// <param name="innerException">The cause, if any.</param>
+    public MatchStorageException(string message, MatchFileProblem? problem, Exception? innerException = null)
+        : base(message, innerException)
+    {
+        Problem = problem;
+    }
+
+    /// <summary>Gets the reason the file cannot be opened.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the caller which sentence to show.</para>
+    /// <para>When to use: In a handler of a load.</para>
+    /// <para>Expected outcome: Null for a failure that is not one of the listed reasons, such as a full disk, a missing permission or a folder that cannot be made. The caller shows its general sentence then.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MatchFileProblem? Problem { get; }
 }

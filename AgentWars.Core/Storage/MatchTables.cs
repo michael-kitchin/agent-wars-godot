@@ -127,8 +127,9 @@ internal static class MatchTables
         catch (Exception exception) when (exception is not MatchStorageException and not OutOfMemoryException)
         {
             // A damaged value can also surface as a null, cast or lookup error, and each means that the file cannot be read.
-            GameLog.Error(exception, "Could not read {0}", file.FilePath);
-            throw new MatchStorageException($"Could not read the match file {file.FilePath}: {exception.Message}", exception);
+            // The file's path is left out: a load must not put a path that it was given into a log or a message.
+            GameLog.Error(exception, "Could not read a match file");
+            throw MatchFileChecks.Failure(MatchFileProblem.Damaged, exception.Message, exception);
         }
     }
 }
