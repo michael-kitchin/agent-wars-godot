@@ -182,20 +182,25 @@ internal sealed class ModelSessionHarness : IAsyncDisposable
         }
     }
 
-    /// <summary>Stops the session, waits up to 10 seconds for it, and frees what the harness holds.</summary>
+    /// <summary>Stops the session, waits up to a minute for it, and frees what the harness holds.</summary>
     /// <remarks>
-    /// <para>Purpose: Cleans up after each test, so no task outlives it.</para>
+    /// <para>Purpose: Cleans up after each test, so no task outlives it. A session that runs on after the stop would write to the shared log during later tests, so it fails the test that started it.</para>
     /// <para>When to use: At the end of the test, through <c>await using</c>.</para>
     /// <para>Expected outcome: The session is stopped and the topology and the sources are disposed. A failure of the session task is ignored.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Exceptions: <see cref="TimeoutException"/> when the session is still running a minute after the stop.</para>
     /// </remarks>
     public async ValueTask DisposeAsync()
     {
         await _stop.CancelAsync();
         await ((Task)Running).WaitAsync(TimeSpan.FromMinutes(1)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        bool stopped = Running.IsCompleted;
         await _topology.DisposeAsync();
         await _cancellation.CancelAsync();
         _stop.Dispose();
         _cancellation.Dispose();
+        if (!stopped)
+        {
+            throw new TimeoutException("The session was still running a minute after it was cancelled.");
+        }
     }
 }

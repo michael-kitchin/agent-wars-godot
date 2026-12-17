@@ -176,6 +176,30 @@ public sealed class BattleBeatRequestTests(MapFixture maps) : IClassFixture<MapF
         Assert.NotNull(harness.Match.State.Battle);
     }
 
+    /// <summary>A session stops when it is cancelled while a battle plays beats with no one to wait for.</summary>
+    /// <remarks>
+    /// <para>Purpose: When the only human party drops, the scripted party and the vacant seat commit at once, and the loop plays beat after beat without reading an event. Cancelling must still end it, or the beats go on after the test and the host cannot be stopped.</para>
+    /// <para>When to use: Run by the test runner, with both topologies.</para>
+    /// <para>Expected outcome: The session's run ends after the cancellation.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="topology">The topology.</param>
+    [Theory]
+    [MemberData(nameof(Topologies))]
+    public async Task CancellingStopsABattleThatPlaysItself(string topology)
+    {
+        await using SessionTestHarness harness = Harness(topology, "HA", Every);
+        TestClient client = await harness.ConnectSeatedClientAsync(1);
+        BattleView first = await FightAsync(client);
+        await client.DisposeAsync();
+        await harness.WaitUntilAsync(() => (harness.Match.State.Battle?.Beat ?? 0) > first.Beat + 2);
+
+        await harness.CancelAsync();
+        Task finished = await Task.WhenAny(harness.Running, Task.Delay(Timeout.Infinite, harness.Token));
+
+        Assert.Same(harness.Running, finished);
+    }
+
     /// <summary>The local observer readies two AI-only beats and then exits.</summary>
     [Fact]
     public async Task AnObserverReadiesTwoBeatsAndExits()
