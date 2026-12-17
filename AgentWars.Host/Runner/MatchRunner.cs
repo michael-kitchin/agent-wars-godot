@@ -63,7 +63,7 @@ public static class MatchRunner
             RunnerMode.Host => await HostMatch.RunAsync(options, cancellationToken).ConfigureAwait(false),
             _ => await JoinMatch.RunAsync(options, cancellationToken).ConfigureAwait(false),
         };
-        if (options.Mode != RunnerMode.Join)
+        if (options.Mode != RunnerMode.Join && turnsPlayed >= 0)
         {
             GameLog.Info("Match finished after {0} turns", turnsPlayed);
         }
@@ -183,11 +183,39 @@ public static class MatchRunner
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     private static async Task<int> RunLocalAsync(RunnerOptions options, CancellationToken cancellationToken)
     {
+        if (options.Load is not null)
+        {
+            return await RunLoadedAsync(options, cancellationToken).ConfigureAwait(false);
+        }
+
         SeatList seats = SeatList.Create(options.Seats);
         GameMap map = await PackFolders.LoadAsync(options, options.MapId).ConfigureAwait(false);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         await using MatchDatabase database = await CreateDatabaseAsync(options, map, cancellationToken).ConfigureAwait(false);
         using ModelWiring wiring = await ModelWiring.CreateAsync(options, seats, cancellationToken).ConfigureAwait(false);
         return await PlayAsync(CreateSession(options, seats, map, database, wiring), seats.Seats.Where(seat => seat.Kind == SeatKind.Human), map, stop).ConfigureAwait(false);
+    }
+
+    /// <summary>Plays a saved match in one process.</summary>
+    /// <remarks>
+    /// <para>Purpose: The local mode of <c>--load</c>: one scripted player for each active human seat, as for a new match.</para>
+    /// <para>When to use: By <see cref="RunAsync"/> when the options hold a load.</para>
+    /// <para>Expected outcome: The turns played, or -1 for a match that was finished and so was not played.</para>
+    /// <para>Exceptions: <see cref="LoadRefusedException"/> for a load that is refused.</para>
+    /// </remarks>
+    /// <param name="options">The options.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    private static async Task<int> RunLoadedAsync(RunnerOptions options, CancellationToken cancellationToken)
+    {
+        await using LoadedParts parts = await LoadedRun.OpenAsync(options, cancellationToken).ConfigureAwait(false);
+        if (parts.Session is not { } session)
+        {
+            return -1;
+        }
+
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        int turns = await PlayAsync(session, parts.ActiveHumans, parts.Opened.Map, stop).ConfigureAwait(false);
+        LoadedRun.LogEnd(parts.Match!);
+        return turns;
     }
 }

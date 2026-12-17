@@ -33,6 +33,11 @@ internal static class HostMatch
     public static async Task<int> RunAsync(RunnerOptions options, CancellationToken cancellationToken)
     {
         GameLog.Debug("Hosting on port {0}", options.Port);
+        if (options.Load is not null)
+        {
+            return await RunLoadedAsync(options, cancellationToken).ConfigureAwait(false);
+        }
+
         SeatList seats = SeatList.Create(options.Seats);
         GameMap map = await PackFolders.LoadAsync(options, options.MapId).ConfigureAwait(false);
         using var listener = new SocketListener(options.Port);
@@ -50,6 +55,40 @@ internal static class HostMatch
         finally
         {
             // The end of the match cancels the accept loop, so its cancellation is not a failure to report.
+            await stop.CancelAsync().ConfigureAwait(false);
+            await accepting.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+    }
+
+    /// <summary>Hosts a saved match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The host mode of <c>--load</c>: the host plays the first active human seat itself, and the others join over the socket.</para>
+    /// <para>When to use: By <see cref="RunAsync"/> when the options hold a load.</para>
+    /// <para>Expected outcome: The turns played, or -1 for a match that was finished and so was not played. The listener comes first, so a busy port leaves no copy of the file.</para>
+    /// <para>Exceptions: <see cref="LoadRefusedException"/> for a load that is refused.</para>
+    /// </remarks>
+    /// <param name="options">The options.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    private static async Task<int> RunLoadedAsync(RunnerOptions options, CancellationToken cancellationToken)
+    {
+        using var listener = new SocketListener(options.Port);
+        GameLog.Info("Listening on port {0}", listener.Port);
+        await using LoadedParts parts = await LoadedRun.OpenAsync(options, cancellationToken).ConfigureAwait(false);
+        if (parts.Session is not { } session)
+        {
+            return -1;
+        }
+
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        Task accepting = AcceptAllAsync(listener, session, stop);
+        try
+        {
+            int turns = await MatchRunner.PlayAsync(session, parts.ActiveHumans.Take(1), parts.Opened.Map, stop).ConfigureAwait(false);
+            LoadedRun.LogEnd(parts.Match!);
+            return turns;
+        }
+        finally
+        {
             await stop.CancelAsync().ConfigureAwait(false);
             await accepting.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }

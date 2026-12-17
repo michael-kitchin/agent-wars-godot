@@ -27,6 +27,12 @@ try
     await MatchRunner.RunAsync(options, cancellation.Token).ConfigureAwait(false);
     return 0;
 }
+catch (LoadRefusedException exception)
+{
+    GameLog.Error(exception, "The match cannot be loaded");
+    GameLog.Info("{0}", RunnerOptions.UsageText);
+    return 2;
+}
 catch (OperationCanceledException exception)
 {
     GameLog.Error(exception, "The match was cancelled");

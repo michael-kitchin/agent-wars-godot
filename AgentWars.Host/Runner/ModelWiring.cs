@@ -144,6 +144,46 @@ internal sealed class ModelWiring : IDisposable
         }
     }
 
+    /// <summary>Wires the models of a loaded match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Builds a model seat for each setup that can plan, with one client, and keeps the setups that cannot plan, so that a stored model with no key is still named by the file.</para>
+    /// <para>When to use: By the load of the console, after the seats' effective settings are known.</para>
+    /// <para>Expected outcome: No client is made when no setup can plan. The doctrines are empty, because a loaded match keeps the stored ones.</para>
+    /// <para>Exceptions: None of its own.</para>
+    /// </remarks>
+    /// <param name="setups">The setup of each AI seat that has a model, with the key or without.</param>
+    /// <param name="mode">When the models are consulted.</param>
+    /// <param name="address">The model service's address, or null for the real one.</param>
+    /// <param name="cancellationToken">Cancels the model list's load.</param>
+    public static async Task<ModelWiring> CreateLoadedAsync(IReadOnlyDictionary<SeatId, CommanderSetup> setups, ConsultMode mode, Uri? address, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(setups);
+        var board = new CommanderStatusBoard(null, TimeProvider.System);
+        Dictionary<SeatId, ModelSeat> led = [];
+        KeyValuePair<SeatId, CommanderSetup>[] able = [.. setups.Where(pair => pair.Value.CanPlan)];
+        if (able.Length == 0)
+        {
+            return new ModelWiring(null, led, [], setups, board);
+        }
+
+        var client = new OpenRouterClient(address);
+        try
+        {
+            await LoadModelsAsync(client, able[0].Value.Key!, cancellationToken).ConfigureAwait(false);
+            foreach ((SeatId seat, CommanderSetup setup) in able)
+            {
+                led[seat] = SeatLeads.Lead(client, setup, mode, new SeatWatcher(seat, board));
+            }
+
+            return new ModelWiring(client, led, [], setups, board);
+        }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
+    }
+
     /// <summary>Disposes the client.</summary>
     /// <remarks>
     /// <para>Purpose: Closes its connections.</para>
