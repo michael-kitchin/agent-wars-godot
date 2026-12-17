@@ -3,6 +3,9 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
+    <!-- The golden tests run in parallel and allocate heavily. With the default workstation collector they spent most
+         of their time waiting for each other's collections, and the server collector lets them run side by side. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
   </PropertyGroup>
 
   <ItemGroup>
