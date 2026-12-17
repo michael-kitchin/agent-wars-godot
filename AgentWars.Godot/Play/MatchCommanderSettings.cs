@@ -291,11 +291,29 @@ internal sealed class MatchCommanderSettings
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="choice">The choice.</param>
-    private string SummaryOf(CommanderChoice choice)
-    {
-        string? label = choice.ModelId is { Length: > 0 } id ? _desk.List.Models.FirstOrDefault(known => string.Equals(known.Id, id, StringComparison.Ordinal)) is { } found ? ModelChoices.Label(found) : id : null;
-        return CommanderTexts.ButtonText(label, choice.Effort, choice.Doctrine);
-    }
+    private string SummaryOf(CommanderChoice choice) =>
+        CommanderTexts.ButtonText(choice.ModelId is { Length: > 0 } id ? ModelLabelOf(id) : null, choice.Effort, choice.Doctrine);
+
+    /// <summary>Finds a model's label in the model list.</summary>
+    /// <remarks>
+    /// <para>Purpose: The button and the end-of-match standings name a model by the label that the list gives it.</para>
+    /// <para>When to use: When a summary is written.</para>
+    /// <para>Expected outcome: The list's label, or the ID when the list does not hold the model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="modelId">The model's ID.</param>
+    public string ModelLabelOf(string modelId) =>
+        _desk.List.Models.FirstOrDefault(known => string.Equals(known.Id, modelId, StringComparison.Ordinal)) is { } found ? ModelChoices.Label(found) : modelId;
+
+    /// <summary>Gives a seat's reasoning effort.</summary>
+    /// <remarks>
+    /// <para>Purpose: The standings print the effort that the seat's commander used.</para>
+    /// <para>When to use: When the end-of-match standings are built.</para>
+    /// <para>Expected outcome: The seat's current effort, or null for a seat that has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public string? EffortOf(SeatId seat) => ChoiceOf(seat.Number).Effort;
 
     /// <summary>Shows the model list in the popover.</summary>
     /// <remarks>
