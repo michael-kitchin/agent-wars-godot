@@ -517,7 +517,7 @@ What was built and checked:
 - **Changed for several humans or for the port.** [combat-rules-v4.md](combat-rules-v4.md) lists them under Tactical Battles in the Port: the battle id, one battle per human per turn, human against human, the public sides, AI seats that plan again after a planning battle, and the watchers.
 - **Reference bugs copied.** Items 11 to 13 of [combat-rules-v4.md](combat-rules-v4.md), Reference Bugs Kept Until the End of the Port.
 - **Reference tests not ported one by one.** Some of the reference's cases of prompt sections and variants that the four recorded battles do not reach: the reference's `possibleUnitActionsTacticalInfraApproach` and `tacticalPromptSectionParity` cases, and the battle cases of `coachingText`, `envelopeContract`, `variantConformance`, `consultationContract`, `consultPromptParts`, `sectionHeadings`, `promptContracts` and `envelopeJsonSchema`, and of the talk prompt, talk text and diplomacy rule text tests. The recorded battles compare those texts whole, and the port's own builder tests hold the rest.
-- **Left for later.** The battle screens (G5), so every match starts with battles off and the client drops the battle messages. The refusal text of a beat refused as it resolves, which no host message carries yet. The beat notes, the battle talk and the stored beats, which stay in memory until the save milestone (G3.8). A real model's play of a battle across many seeds, which waits for the tuning pass.
+- **Left for later.** The battle screens for a human (G5.2), so every match starts with battles off unless an observer turns AI-only battles on. The refusal text of a beat refused as it resolves, which no host message carries yet. The beat notes, the battle talk and the stored beats, which stay in memory until the save milestone (G3.8). A real model's play of a battle across many seeds, which waits for the tuning pass.
 
 ### How the Core Is Checked
 
@@ -664,7 +664,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 
 - **At the start of G4.1:** `ui-style-guide.md`, with colors for six seats and the numbered flag that goes with every name, and the five cross-cutting documents (modes, selection, input, order lifecycle and notifications), because every screen depends on them.
 - **In each G4 milestone:** the documents for the elements in its scope.
-- **In G5:** the three tactical battle documents (entry markers, battles list and battle controls).
+- **In G5:** the three tactical battle documents (entry markers, battles list and battle controls). The battle controls are written ([ux/tactical-battle-controls.md](ux/tactical-battle-controls.md)).
 
 | Milestone | Scope |
 |---|---|
@@ -686,7 +686,7 @@ The phases below run in order, except for the parts that The Preview Release tak
 - **To G4.2, done:** hex tooltips, the stack callout's Transport tab, and the rest of the panels that G4.1 started.
 - **To the short visual pass (G7.4), done:** the coins' edge and stem, place and city names, coastlines, national and state borders, roads and railways.
 
-**Before G5 and G6.** In G4 there are no battle screens yet, so a battle that would be offered is settled by strategic dice, as when a player declines one in the reference. From G3.7 on, AI-only battles run in the engine without a screen when the console turns them on, and every match the client starts has them off until G5. The title screen hides what does not work yet: Host and Join until G6, and Continue and Load game until the save screens exist. In a match, Save, Load, Charts, Playback, Help and the tactical battle options show disabled, with the tip that they are not available in this version (the user's decision of December 14, 2026). Watch a recording opens Electron recordings from G4.5 on.
+**Before G5 and G6.** In G4 there are no battle screens yet, so a battle that would be offered is settled by strategic dice, as when a player declines one in the reference. From G3.7 on, AI-only battles run in the engine without a screen when the console turns them on, and every match the client starts has them off unless an observer turns them on. The title screen hides what does not work yet: Host and Join until G6, and Continue and Load game until the save screens exist. In a match, Save, Load, Charts, Playback, Help and the tactical battle options show disabled, with the tip that they are not available in this version (the user's decision of December 14, 2026). Watch a recording opens Electron recordings from G4.5 on.
 
 **Keys.** Commander keys are first typed in G4.2, so they are stored safely from then on, not from G8. On Windows a typed key is encrypted for the current Windows user and kept in a file of its own. On Linux and macOS it stays in memory only until those versions ship, so a key is never saved as plain text (the user's decision of December 14, 2026). Keys never go into a save, a recording or a log. The tests on the Windows and Linux check machines cover what each platform keeps, and the release checklist holds the checks by hand for macOS and for another Windows user.
 
@@ -734,7 +734,7 @@ The Electron build's replay computes nothing. Its file holds the state at the st
 **What it leaves out:**
 
 - Playing on from an Electron save. The commanders' memory, agreements and operations would have to come over too, and the two matches would still drift apart, because a model answers differently each time.
-- Battles beat by beat, which wait for G5. Their results show on the world map.
+- Battles beat by beat are shown to an observer (G5.1). Recorded battles in the replay need a milestone after G5.2.
 - Charts and the commanders' messages, which come with their own screens.
 
 Recordings hold the prompts and replies of the commanders. The reader does not load or log them, and no recording is committed.
@@ -797,7 +797,7 @@ Recordings hold the prompts and replies of the commanders. The reader does not l
 
 | Milestone | Scope |
 |---|---|
-| G5.1 Zoom transition and battle rendering | The battle in the same tilted 3D camera, over a battle heightmap cut from the battle tiles, battle footprint, sub-units, entry sides, the force bar, beat playback |
+| G5.1 Zoom transition and battle rendering. **Built** for AI-only battles that an observer watches | The battle in the same tilted 3D camera, over a battle heightmap cut from the battle tiles, battle footprint, sub-units, entry sides, the force bar, beat playback |
 | G5.2 Battle interaction and AI play | Beat orders, ranged targeting, exit, AI-only battles to watch, battle statistics |
 
 **Hypothesis:** A tactical battle feels different from strategic resolution while keeping the plan-commit-resolve rhythm.

@@ -133,7 +133,7 @@ The client plays one seat. A seat that is not Ready shows as Planning in every o
 - **Leave** takes the place of the reference's "End game", by the user's decision. The dialogs' other differences are in [notifications-and-feedback.md](notifications-and-feedback.md).
 - **The map behind the result screen** stays this seat's last view, because the host stops serving requests when a match ends. For a seat that went out on the last turn that view is unexplored, where the reference shows every side.
 - **The title screen** is outside these modes ([title-screen.md](title-screen.md)): the client opens on it, and the lobby's Back returns to it.
-- **Not built yet.** The replay of the port's own matches and the charts overlay with G4.3, Battle offer, Battle and Annihilation with G5, and Join with G6.
+- **Not built yet.** The replay of the port's own matches and the charts overlay with G4.3, Battle offer and the battle's orders for a human with G5, and Join with G6. Battle is built for an observer: the offer is answered at once, the battle opens after its turn has played, and it closes into the world map ([tactical-battle-controls.md](tactical-battle-controls.md)).
 
 ## Open Questions
 

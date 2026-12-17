@@ -185,7 +185,7 @@ The camera is tilted 55 degrees and fixed at that angle. Drag pans, the wheel zo
 
 ## Strategic and Tactical Differences
 
-Only the strategic map is built. The battle map uses the same camera at a closer range, with the battle milestone (G5).
+The strategic map and the battle map of an observed battle are built. The battle map has its own camera of the same kind, and a glide from the world camera brings it in. The world map stays loaded and covered while it shows.
 
 ## Several Humans
 
@@ -200,6 +200,11 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 - [input-map.md](input-map.md)
 
 ## Known Deviations
+
+### The Battle Map
+
+- **The camera glides on the world map while the battle loads,** and then the scene changes. The reference opens its battle map at once. The glide gives the load a short, readable lead-in on the 3D map.
+- **A side with fog sees only its own share of the sub-units,** in the battle, in the force bar and in the playback. The reference's battles have no fog.
 
 ### The User's Decisions
 
@@ -268,7 +273,7 @@ Territory borders and the "You" marking use this seat. Another seat's selection 
 
 - The map preview behind the new-game panel is built ([new-game-dialog.md](new-game-dialog.md)). The legend and the build markers are built ([terrain-legend.md](terrain-legend.md), [build-popup.md](build-popup.md)). The hex tooltip is built ([hex-tooltips.md](hex-tooltips.md)).
 - Place names keep clear of the hex codes, production labels and status icons, but not yet of the build markers, which can cover part of a name.
-- With the battle milestone (G5): tactical entry markers and the battle map of a match.
+- With the battle milestone (G5): tactical entry markers. The battle map of an observed match is built.
 
 ## Open Questions
 

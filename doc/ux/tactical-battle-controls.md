@@ -70,6 +70,12 @@ Battles of AI commanders are seen only by an observer, and the host answers ever
 
 - **Observer only.** The reference's human battles, with their annihilation dialog and an Exit Battle that continues into Ready, wait for the battles that humans fight. The reason is that this client has no human battle orders yet.
 - **The window is the end layer's.** The reference reuses the annihilation overlay. The port keeps a window of its own beside the other end dialogs of the match screen, with the same sentences, because those dialogs already block the map and the chrome.
+- **Tooltips, selection, the T key and beat reports wait for battle interaction.** The reference lets the player hover and select cells of a battle and reads a report of each beat. The port's battle is watched, and these come with the battle's orders.
+- **The automatic press does not wait for the commanders' cards.** The reference presses Ready for the next beat when its own checks pass. The host here waits for every commander's plan before a beat resolves, so the press needs no wait of its own.
+- **Exit Battle's tip leaves out the world-map orders.** The reference's sentence says that the world-map orders come back. An observer has none.
+- **The list of units destroyed in a battle is missing from the turn's report.** The host does not send it. It waits for battle interaction.
+- **Leaving a battle does not stop the model calls still running.** The reference cancels them. The host drops their plans, so the result is the same, but the calls finish.
+- **Settings shows the two battle options and does not change them during a match.** The host seat cannot yet send the change from the screen ([settings.md](settings.md)).
 - **Replay does not reach the battle.** The reference's P key replays a battle's beats. The port's replay panel is for recordings and has no battle beats.
 
 ## Open Questions
