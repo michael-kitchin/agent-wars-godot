@@ -6,6 +6,7 @@ using AgentWars.Godot.Chrome;
 using AgentWars.Host.Commanders;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Commanders;
+using AgentWars.Presentation.Panels;
 
 namespace AgentWars.Godot.Play;
 
@@ -139,14 +140,7 @@ internal sealed class MatchCommanders
     /// <param name="delta">The seconds since the last frame.</param>
     public void Process(double delta)
     {
-        while (_session.TryReadNews(out CommanderNewsItem? item))
-        {
-            if (item is not null)
-            {
-                Take(item);
-            }
-        }
-
+        TakeWaitingNews();
         if (_toolsChanged)
         {
             _toolsChanged = false;
@@ -163,6 +157,42 @@ internal sealed class MatchCommanders
             _changed = false;
             _sinceDrawn = 0d;
             _console.ShowCommanders(_model, DateTimeOffset.UtcNow);
+        }
+    }
+
+    /// <summary>Gives what the client knows about each AI seat's commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: The end-of-match standings print each seat's model, consultations, thinking time and cost. The final view can arrive in the frame before the last Ready is read, so the waiting news is taken first.</para>
+    /// <para>When to use: When a finished match's result is built.</para>
+    /// <para>Expected outcome: One entry for each card. A seat with no model is marked built-in.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<StandingCommander> Standings()
+    {
+        TakeWaitingNews();
+        return [.. _model.Cards.Select(card => new StandingCommander(card.Seat, card.CostUsd, card.Consultations, card.ThinkTime)
+        {
+            ModelLabel = card.Model is { } id ? _settings?.ModelLabelOf(id) ?? id : null,
+            Effort = card.Model is null ? null : _settings?.EffortOf(card.Seat),
+            BuiltIn = card.Model is null,
+        })];
+    }
+
+    /// <summary>Applies every waiting report.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shared by the frame's processing and the standings.</para>
+    /// <para>When to use: On the main thread.</para>
+    /// <para>Expected outcome: The news queue is empty.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private void TakeWaitingNews()
+    {
+        while (_session.TryReadNews(out CommanderNewsItem? item))
+        {
+            if (item is not null)
+            {
+                Take(item);
+            }
         }
     }
 
@@ -266,5 +296,7 @@ internal sealed class MatchCommanders
         TimedOutTurn = status.TimedOutTurn,
         Waited = status.Waited,
         CostUsd = status.CostUsd,
+        Consultations = status.Consultations,
+        ThinkTime = status.ThinkTime,
     };
 }

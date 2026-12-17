@@ -43,7 +43,7 @@ public static class MatchViewProjection
             state.TurnNumber,
             state.Phase,
             state.Settings,
-            [.. state.Seats.Select(candidate => new SeatSummary(candidate.Id, candidate.Kind, candidate.Code, candidate.Home.Id, candidate.Nickname, candidate.Knockout, candidate.Place))],
+            [.. state.Seats.Select(candidate => new SeatSummary(candidate.Id, candidate.Kind, candidate.Code, candidate.Home.Id, candidate.Nickname, candidate.Knockout, candidate.Place) { RevealedDoctrine = state.Result is null ? null : candidate.Doctrine })],
             state.Result,
             CityCounts(state),
             OwnData(state, own, viewer),

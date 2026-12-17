@@ -20,6 +20,10 @@ internal sealed class CommanderStatusBoard(CommanderNews news, TimeProvider time
     /// <summary>The last status of each seat that has been reported.</summary>
     private readonly Dictionary<SeatId, CommanderStatus> _seats = [];
 
+    /// <summary>What each seat had cost when its present planning began.</summary>
+    /// <remarks>Guarded by the gate. An entry lives from the start of planning to its end, and keeps the cost out of the status that clients receive.</remarks>
+    private readonly Dictionary<SeatId, double> _planningCost = [];
+
     /// <summary>The line that says a model has no tool support, which is shown once for each seat.</summary>
     private readonly HashSet<SeatId> _noToolsNoted = [];
 
@@ -37,15 +41,54 @@ internal sealed class CommanderStatusBoard(CommanderNews news, TimeProvider time
     /// <param name="model">The identifier of the model that leads the seat, or null for the built-in commander.</param>
     public void Set(SeatId seat, CommanderState state, bool modelLed, (int Turn, TimeSpan Waited)? timedOut = null, string? model = null)
     {
-        Change(seat, old => old with
+        DateTimeOffset now = time.GetUtcNow();
+        Change(seat, old =>
         {
-            State = state,
-            ModelLed = modelLed,
-            Model = model,
-            PlanningSince = state == CommanderState.Planning ? old.PlanningSince ?? time.GetUtcNow() : null,
-            TimedOutTurn = timedOut?.Turn,
-            Waited = timedOut?.Waited,
+            (TimeSpan added, int counted) = (TimeSpan.Zero, 0);
+            if (old.State == CommanderState.Planning && state != CommanderState.Planning)
+            {
+                (added, counted) = Settle(old, state, now, _planningCost.GetValueOrDefault(seat, old.CostUsd));
+                _planningCost.Remove(seat);
+            }
+            else if (state == CommanderState.Planning && old.State != CommanderState.Planning)
+            {
+                _planningCost[seat] = old.CostUsd;
+            }
+
+            return old with
+            {
+                State = state,
+                ModelLed = modelLed,
+                Model = model,
+                PlanningSince = state == CommanderState.Planning ? old.PlanningSince ?? now : null,
+                TimedOutTurn = timedOut?.Turn,
+                Waited = timedOut?.Waited,
+                Consultations = old.Consultations + counted,
+                ThinkTime = old.ThinkTime + added,
+            };
         });
+    }
+
+    /// <summary>Works out what a finished stretch of planning adds to a seat's counts.</summary>
+    /// <remarks>
+    /// <para>Purpose: Follows the reference's settle rule as closely as status changes can show it: Ready counts one consultation and its time, a time-out counts only when the cost rose, and anything else counts nothing.</para>
+    /// <para>When to use: From <see cref="Set"/>, when a planning seat takes another state.</para>
+    /// <para>Expected outcome: The time to add, never negative, and 0 or 1 consultations.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="old">The seat's status while it planned.</param>
+    /// <param name="next">The state it takes.</param>
+    /// <param name="now">The time of the change.</param>
+    /// <param name="costAtStart">The seat's cost when planning began.</param>
+    private static (TimeSpan Added, int Counted) Settle(CommanderStatus old, CommanderState next, DateTimeOffset now, double costAtStart)
+    {
+        TimeSpan spent = old.PlanningSince is { } since && now > since ? now - since : TimeSpan.Zero;
+        return next switch
+        {
+            CommanderState.Ready => (spent, 1),
+            CommanderState.TimedOut => (spent, old.CostUsd > costAtStart ? 1 : 0),
+            _ => (TimeSpan.Zero, 0),
+        };
     }
 
     /// <summary>How long a seat has been planning.</summary>

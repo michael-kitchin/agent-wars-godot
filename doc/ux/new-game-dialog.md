@@ -31,7 +31,7 @@ The setup panel floats over a preview of the chosen map, 12 px in from the map's
 - **Game Options,** a 400 px popover below its button (above it when there is no room). It holds the Nickname (16 characters, "Human" when empty, kept in the settings file under `[player]`), Victory (Rule, Deathmatch or Most city hexes at turn limit, and Turn limit 20, 30, 40, 50 or 100, which reads Unlimited and is disabled under Deathmatch; the limit chosen last comes back with the second rule), Rules (Origin, Tech, Terrain and Weather bonus, each Off, Default or High), Agreements (the five lists, Non-aggression, Ceasefire in place, No-entry zone, Joint action and Information sharing, each Off, Exclusive, Default or Unlimited, disabled with the reference's sentence while AI-to-AI messages are unticked) and Other (Fog of war, AI-to-AI messages, which is ticked at first, and Auto-start AI, which is ticked at first and turns planning on when the match starts, if a side has a model and a key). AI-only battles, Beat limit and Sight cues are shown disabled, each with the tip that it is not available in this version. A press outside, Escape or the close button closes it. During a match the same options are on the Match tab of Settings ([../ux-specification.md](../ux-specification.md), Settings).
 - **Footer,** with "Start game" across its width. It is enabled when every row has a home.
 - **Result state,** over a finished match. The header's message is the heading of the result: "You placed {ordinal} of {n}." when this client played a seat, "{Winner} wins." when it only watched, or "No side won.", as plain text, and the close button is gone. The footer and the folded button read "New game". The chime plays once when the result first shows.
-  - **The RESULT section** comes first, above MAP, with a muted line "Turn {N} · {date}" (just "Turn {N}" when there is no date), then one result line, and a rule under it. Each {N} of the date line and the turn-limit sentence is the turn after the last one played, a reference bug kept until the end of the port ([combat-rules-v4.md](../combat-rules-v4.md), Reference Bugs Kept Until the End of the Port).
+  - **The RESULT section** comes first, above MAP, with a muted line "Turn {N} · {date}" (just "Turn {N}" when there is no date), then one result line, then the standings, and a rule under it. Each {N} of the date line and the turn-limit sentence is the turn after the last one played, a reference bug kept until the end of the port ([combat-rules-v4.md](../combat-rules-v4.md), Reference Bugs Kept Until the End of the Port).
   - **The result line** is the first of these that applies, in the reference's order of checks. Each name in it has its numbered flag.
     1. "{A} and {B} share first place with {n} city hexes each." under the turn limit or a mutual wipe. Three or more names read "{A}, {B}, and {C}", and one hex reads "1 city hex".
     2. "You ended the match on turn {N}."
@@ -39,6 +39,11 @@ The setup panel floats over a preview of the chosen map, 12 px in from the map's
     4. "{Winner} holds the most city hexes." after a mutual wipe.
     5. "{Winner} holds the most city hexes at the end of turn {N}." at the turn limit.
     6. "{Winner} is the last side standing. It knocked out {Side} on turn {N}.", naming the side the winner knocked out last (the latest turn, then the lower seat), and leaving the second sentence out when it knocked out none.
+  - **The standings** follow the result line, with 8 px above it and 12 px below, as the reference's `buildStandings` and `gameOverStandings` paint them. There is one row for each side, best place first, with ties in seat order and a side with no place last, and rows are 10 px apart. A row has three columns 8 px apart: the place (20 px wide, "–" when the side has none), the side's numbered flag, and a body.
+    - **The title line** holds the side's name in semibold, with " (you)" on the viewer's own row, and the status at the right end in muted text: "Winner" (the sole survivor of a last-side-standing match), "Out, turn {N}", or "{N} city hexes" ("1 city hex").
+    - **The commander line,** for AI sides only, is muted 12 px text that joins its parts with single spaces: the commander summary of [opponent-tab-commander.md](opponent-tab-commander.md) with what Random drew ("Random, drew Cautious"), "{N} consultations", "{m:ss} thinking" ("h:mm:ss" from an hour) and the cost "$0.00". A side that the built-in commander played reads "Built-in commander" with the same counts, which are always 0.
+    - **The knockout line** is muted 12 px text, "Knocked out by {flag} {Side}", "Knocked out by you" when the credited side is the viewer, and "Knocked out by A side" when the credited side is not in the list. It shows only for a side with a credited knockout.
+    - **The total line,** 12 px below the rows, reads "Model cost this match" at the left and the sum of every side's cost at the right.
 
 ## Inputs and Responses
 
@@ -87,6 +92,7 @@ The lobby for several humans, with invitations, ports, seats for other players a
 - **Start over a match asks, which the reference does not.** Its matches can be loaded again, and ours cannot until saving and loading exist (G3.8 and G4.3).
 - **The preview has no T key and no sight of the panel.** In the reference T adds the grid and the tech icons, and here T shows nothing on the preview yet. The weather icons that the reference draws are under Not Built Yet. The camera does not shift to keep the map clear of the panel, as it does in a match.
 - **The map behind the panel takes no pan or zoom over a match,** because the screen covers the whole window to keep its clicks off the match. The reference lets the map pan and zoom under an open panel.
+- **"Built-in commander".** The reference has no built-in commander, so a side without a model reads "No model · standing orders only" there. Here a side that the scripted commander played reads "Built-in commander", by the user's choice, with its consultations, thinking time and cost at 0.
 
 - The numbered seat flags, and up to six sides.
 - Enter does not start a match, as in the reference.
@@ -100,9 +106,14 @@ The lobby for several humans, with invitations, ports, seats for other players a
 - **The Game size and Starting month row is tighter.** Each list is as wide as its longest choice, so "September" shows in full, and the row's gaps are 3 px where the reference's are 6 px, because Godot's lists take more room beside their arrow than the reference's do.
 - **The Rule list is cut short.** In the popover's 400 px the list shows "Most city he…" for the second rule, as the reference's does at narrow widths. Its tip names the rule in full.
 
+### Differences in the Result
+
+- **A flag in place of the dot.** The reference marks each standings row with an 8 px dot in the seat's color. Here the row has the seat's numbered flag, as the style guide puts one beside every seat name ([../ui-style-guide.md](../ui-style-guide.md)), and the knockout line names its side with a flag too.
+- **Failed consultations count once.** The commanders' status board counts a consultation when its seat turns Ready, so a failure that cost nothing still counts. The reference counts a failure only when it cost money ([../hybrid-ai.md](../hybrid-ai.md), Known Deviations).
+
 ### Not Built Yet
 
-- **The result state is the simple one.** The seat rows (place, name, status, commander and cost) and "Model cost this match" come with the full results screen of G4.3.
+- **A joined client shows no commander lines.** A client that joins a match another process hosts gets no commander news, so its AI sides show no commander line and the total reads "$0.00".
 - **The heading is plain text,** so a winner's flag shows in the result line and not in the header.
 - **Game Options is smaller than the reference's.** AI-only battles, Beat limit and Sight cues are disabled until the tactical battles and the sight lines of G3.8 exist.
 - **The preview does not follow the starting month,** because it draws no weather yet.
@@ -115,4 +126,4 @@ None.
 
 ## Code Entry Points
 
-`LobbyModel`, `LobbyCommanders`, `CommanderPopover`, `LobbyOptions`, `LobbyOptionTexts` and `ForcesSection` in `AgentWars.Presentation/Lobby`, `LobbyForces` and `GameOptionsPopover` in `AgentWars.Godot/Chrome`, `MatchOpening` in `AgentWars.Host/Runner`, `LobbyScreen`, `LobbyResult` and `LobbyMapTabs` in `AgentWars.Godot/Chrome`, `MatchResults` in `AgentWars.Presentation/Panels`, `NewGameOverMatch` in `AgentWars.Godot/Play`, `RecordingPicker` in `AgentWars.Godot/Replay`, `LocalMatch` in `AgentWars.Host/Runner`.
+`LobbyModel`, `LobbyCommanders`, `CommanderPopover`, `LobbyOptions`, `LobbyOptionTexts` and `ForcesSection` in `AgentWars.Presentation/Lobby`, `LobbyForces` and `GameOptionsPopover` in `AgentWars.Godot/Chrome`, `MatchOpening` in `AgentWars.Host/Runner`, `LobbyScreen`, `LobbyResult` and `LobbyMapTabs` in `AgentWars.Godot/Chrome`, `MatchResults`, `StandingRows`, `StandingTexts` and `StandingCommander` in `AgentWars.Presentation/Panels`, `StandingsList` in `AgentWars.Godot/Chrome`, `NewGameOverMatch` in `AgentWars.Godot/Play`, `RecordingPicker` in `AgentWars.Godot/Replay`, `LocalMatch` in `AgentWars.Host/Runner`.

@@ -76,6 +76,31 @@ internal static class FlagWords
         }
     }
 
+    /// <summary>Adds the runs of a sentence.</summary>
+    /// <remarks>
+    /// <para>Purpose: A sentence of words and named sides is added the same way everywhere: a run with a seat is a flagged name, any other run is words.</para>
+    /// <para>When to use: For the result line and the knockout line.</para>
+    /// <para>Expected outcome: The parts are in the flow.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="flow">The flow.</param>
+    /// <param name="runs">The runs.</param>
+    /// <param name="muted">Whether the words are muted.</param>
+    public static void AddRuns(HFlowContainer flow, IEnumerable<AgentWars.Presentation.Panels.ResultRun> runs, bool muted)
+    {
+        foreach (AgentWars.Presentation.Panels.ResultRun run in runs)
+        {
+            if (run.Seat is { } seat)
+            {
+                AddSide(flow, seat.Number, run.Text, false);
+            }
+            else
+            {
+                AddWords(flow, run.Text, false, muted);
+            }
+        }
+    }
+
     /// <summary>Makes a label of one word.</summary>
     /// <remarks>
     /// <para>Purpose: The smallest part of a flow.</para>

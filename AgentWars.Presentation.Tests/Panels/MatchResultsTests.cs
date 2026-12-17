@@ -44,19 +44,8 @@ public sealed class MatchResultsTests
     /// <param name="places">The place of each seat, in seat order.</param>
     /// <param name="knockouts">The knockout of each seat, in seat order, with null for a seat still in.</param>
     /// <param name="counts">The city hexes of each seat.</param>
-    private static MatchView Finished(GameMap map, GameEndReason reason, int[] places, SeatKnockout?[] knockouts, int[] counts)
-    {
-        MatchView view = OpeningMatch.ViewOf(map, OpeningMatch.Start(map, false, SeatKind.Ai, SeatKind.Ai, SeatKind.Ai), 1);
-        ImmutableArray<SeatSummary> seats = [.. view.Seats.Select((seat, at) => seat with { Place = places[at], Knockout = knockouts[at], Nickname = "Side" + (at + 1) })];
-        SeatId? winner = places.Count(place => place == 1) == 1 ? seats[Array.IndexOf(places, 1)].Id : null;
-        return view with
-        {
-            Seats = seats,
-            TurnNumber = 12,
-            Result = new MatchResult(reason, winner),
-            CityCounts = [.. seats.Select((seat, at) => new SeatCityCount(seat.Id, counts[at]))],
-        };
-    }
+    private static MatchView Finished(GameMap map, GameEndReason reason, int[] places, SeatKnockout?[] knockouts, int[] counts) =>
+        FinishedViews.Of(map, reason, places, knockouts, counts);
 
     /// <summary>Joins the runs into a sentence.</summary>
     /// <remarks>
@@ -81,7 +70,7 @@ public sealed class MatchResultsTests
         GameMap map = _maps.Map("western_europe");
         MatchView view = Finished(map, GameEndReason.LastSideStanding, [1, 3, 2], [null, new(5, new SeatId(1), []), new(9, new SeatId(1), [])], [4, 0, 0]);
 
-        MatchResultText text = MatchResults.Build(map, view, null);
+        MatchResultText text = MatchResults.Build(map, view, null, []);
 
         Assert.Equal("Side1 is the last side standing. It knocked out Side3 on turn 9.", Words(text));
         Assert.Equal(new SeatId(1), text.Line[0].Seat);
@@ -101,8 +90,8 @@ public sealed class MatchResultsTests
     {
         GameMap map = _maps.Map("western_europe");
 
-        Assert.Equal("Side1 is the last side standing.", Words(MatchResults.Build(map, Finished(map, GameEndReason.LastSideStanding, [1, 2, 3], [null, new(3, null, []), new(4, null, [])], [1, 0, 0]), null)));
-        Assert.EndsWith("It knocked out Side2 on turn 6.", Words(MatchResults.Build(map, Finished(map, GameEndReason.LastSideStanding, [1, 2, 3], [null, new(6, new SeatId(1), []), new(6, new SeatId(1), [])], [1, 0, 0]), null)), StringComparison.Ordinal);
+        Assert.Equal("Side1 is the last side standing.", Words(MatchResults.Build(map, Finished(map, GameEndReason.LastSideStanding, [1, 2, 3], [null, new(3, null, []), new(4, null, [])], [1, 0, 0]), null, [])));
+        Assert.EndsWith("It knocked out Side2 on turn 6.", Words(MatchResults.Build(map, Finished(map, GameEndReason.LastSideStanding, [1, 2, 3], [null, new(6, new SeatId(1), []), new(6, new SeatId(1), [])], [1, 0, 0]), null, [])), StringComparison.Ordinal);
     }
 
     /// <summary>A turn limit and a mutual wipe name one winner or share first place.</summary>
@@ -117,10 +106,10 @@ public sealed class MatchResultsTests
     {
         GameMap map = _maps.Map("western_europe");
 
-        Assert.Equal("Side2 holds the most city hexes at the end of turn 12.", Words(MatchResults.Build(map, Finished(map, GameEndReason.TurnLimit, [2, 1, 3], [null, null, null], [3, 5, 1]), null)));
-        Assert.Equal("Side1 holds the most city hexes.", Words(MatchResults.Build(map, Finished(map, GameEndReason.MutualElimination, [1, 2, 3], [null, null, null], [3, 2, 1]), null)));
-        Assert.Equal("Side1 and Side2 share first place with 4 city hexes each.", Words(MatchResults.Build(map, Finished(map, GameEndReason.TurnLimit, [1, 1, 3], [null, null, null], [4, 4, 1]), null)));
-        Assert.Equal("Side1, Side2, and Side3 share first place with 1 city hex each.", Words(MatchResults.Build(map, Finished(map, GameEndReason.MutualElimination, [1, 1, 1], [null, null, null], [1, 1, 1]), null)));
+        Assert.Equal("Side2 holds the most city hexes at the end of turn 12.", Words(MatchResults.Build(map, Finished(map, GameEndReason.TurnLimit, [2, 1, 3], [null, null, null], [3, 5, 1]), null, [])));
+        Assert.Equal("Side1 holds the most city hexes.", Words(MatchResults.Build(map, Finished(map, GameEndReason.MutualElimination, [1, 2, 3], [null, null, null], [3, 2, 1]), null, [])));
+        Assert.Equal("Side1 and Side2 share first place with 4 city hexes each.", Words(MatchResults.Build(map, Finished(map, GameEndReason.TurnLimit, [1, 1, 3], [null, null, null], [4, 4, 1]), null, [])));
+        Assert.Equal("Side1, Side2, and Side3 share first place with 1 city hex each.", Words(MatchResults.Build(map, Finished(map, GameEndReason.MutualElimination, [1, 1, 1], [null, null, null], [1, 1, 1]), null, [])));
     }
 
     /// <summary>A match the human ended says so, and an unranked first place gives no line.</summary>
@@ -135,8 +124,8 @@ public sealed class MatchResultsTests
     {
         GameMap map = _maps.Map("western_europe");
 
-        Assert.Equal("You ended the match on turn 12.", Words(MatchResults.Build(map, Finished(map, GameEndReason.EndedByHuman, [1, 1, 3], [null, null, null], [2, 2, 0]), null)));
-        Assert.Empty(MatchResults.Build(map, Finished(map, GameEndReason.LastSideStanding, [1, 1, 3], [null, null, null], [2, 2, 0]), null).Line);
+        Assert.Equal("You ended the match on turn 12.", Words(MatchResults.Build(map, Finished(map, GameEndReason.EndedByHuman, [1, 1, 3], [null, null, null], [2, 2, 0]), null, [])));
+        Assert.Empty(MatchResults.Build(map, Finished(map, GameEndReason.LastSideStanding, [1, 1, 3], [null, null, null], [2, 2, 0]), null, []).Line);
     }
 
     /// <summary>A watched match names the winner, a played one gives the place, and the date line carries the turn.</summary>
@@ -152,8 +141,8 @@ public sealed class MatchResultsTests
         GameMap map = _maps.Map("western_europe");
         MatchView view = Finished(map, GameEndReason.TurnLimit, [2, 1, 3], [null, null, null], [3, 5, 1]);
 
-        Assert.Equal("You placed 2nd of 3.", MatchResults.Build(map, view, new SeatId(1)).Heading);
-        string date = MatchResults.Build(map, view, null).DateLine;
+        Assert.Equal("You placed 2nd of 3.", MatchResults.Build(map, view, new SeatId(1), []).Heading);
+        string date = MatchResults.Build(map, view, null, []).DateLine;
         Assert.StartsWith("Turn 12 · ", date, StringComparison.Ordinal);
         Assert.Contains("Year", date, StringComparison.Ordinal);
     }

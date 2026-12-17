@@ -177,7 +177,7 @@ A hex that the seat has not explored and that is in no home region has no contro
 
 **What a view holds.** `MatchViewProjection` lists each member on purpose:
 
-- **Public:** the map, turn, phase, settings and result, each seat's kind, nickname, code, home, knockout and place, the controller of every home-region hex and, in a match with a turn limit and in every match once it has ended, each side's count of city hexes.
+- **Public:** the map, turn, phase, settings and result, each seat's kind, nickname, code, home, knockout and place, the doctrine of each AI seat once the match has ended (a Random choice stays hidden until then), the controller of every home-region hex and, in a match with a turn limit and in every match once it has ended, each side's count of city hexes, in a seat's view and in the view of every side alike.
 - **The seat's own:** units (with the carrier of a passenger, the birth hex and the code of the origin flag), standing orders of units that still exist, queues, stored points, credits, hire orders and last report.
 - **From its perspective:** other units on visible hexes (ID, owner, hex, display number and the code of the origin flag, never a carrier), the controllers and fortified counts it may know, the current counts of damaged hexes it has explored, and its hex and unit intel.
 
@@ -319,7 +319,7 @@ An observer gets the playback of every side, or that of the seat it watches as. 
 
 ### The End of a Match
 
-Unchanged: the reference's win rules, knockout and standings apply to every seat. Each human sees the results screen.
+Unchanged: the reference's win rules, knockout and standings apply to every seat. Each human sees the results screen, with the standings of every side and the doctrine that each AI seat drew. A client that joined a match another process hosts gets no commander news yet, so its standings show no commander lines and a model cost of $0.00 ([ux/new-game-dialog.md](ux/new-game-dialog.md), Known Deviations).
 
 Once the match ends, the recording opens with fog lifted to everyone. Public messages and every message to or from an AI commander are revealed. Direct messages between humans stay private unless the match option to reveal them is on, and then they are revealed too. The host sends every client its history, restarted for this row of the table, before it sends the end of the match.
 

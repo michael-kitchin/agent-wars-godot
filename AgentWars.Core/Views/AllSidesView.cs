@@ -30,7 +30,7 @@ public static class AllSidesView
         ArgumentNullException.ThrowIfNull(state);
         GameLog.Debug("Projecting the view of every side for turn {0}", state.TurnNumber);
         MatchSeat first = state.Seats.FirstOrDefault() ?? throw new InvalidOperationException("The match has no seats.");
-        ImmutableArray<SeatCityCount>? counts = state.Settings.Victory.TurnLimit is null
+        ImmutableArray<SeatCityCount>? counts = state.Settings.Victory.TurnLimit is null && state.Phase != MatchPhase.Ended
             ? null
             : [.. state.Seats.Select(seat => new SeatCityCount(seat.Id, CityHexes.Count(state.Control, state.Infrastructure).GetValueOrDefault(seat.Id)))];
         return new MatchView(
@@ -39,7 +39,7 @@ public static class AllSidesView
             state.TurnNumber,
             state.Phase,
             state.Settings,
-            [.. state.Seats.Select(seat => new SeatSummary(seat.Id, seat.Kind, seat.Code, seat.Home.Id, seat.Nickname, seat.Knockout, seat.Place))],
+            [.. state.Seats.Select(seat => new SeatSummary(seat.Id, seat.Kind, seat.Code, seat.Home.Id, seat.Nickname, seat.Knockout, seat.Place) { RevealedDoctrine = state.Result is null ? null : seat.Doctrine })],
             state.Result,
             counts,
             new OwnView([], [], [], 0, [], null),

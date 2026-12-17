@@ -78,13 +78,13 @@ internal static class SnapshotViews
 
         var names = RecordingNames.From(snapshot.Seats);
         MatchSettings settings = Settings(snapshot);
-        ImmutableArray<SeatSummary> seats = Seats(names, map);
+        bool over = snapshot.GameOver == true;
+        ImmutableArray<SeatSummary> seats = Seats(names, map, over);
         ImmutableArray<HexControl> controllers = Controllers(snapshot, names, map);
         (ImmutableArray<HexFortification> fortifications, ImmutableArray<HexDamage> damage, ImmutableDictionary<HexCell, HexInfrastructure> current) = Infrastructure(snapshot, map);
         (ImmutableArray<SeenUnit> units, ImmutableDictionary<UnitId, UnitId> carriers) = Units(snapshot, names, map);
-        bool over = snapshot.GameOver == true;
         MatchResult? result = over ? Result(snapshot, names) : null;
-        ImmutableArray<SeatCityCount>? counts = settings.Victory.TurnLimit is null
+        ImmutableArray<SeatCityCount>? counts = settings.Victory.TurnLimit is null && !over
             ? null
             : CityCounts(seats, controllers, current);
         var view = new MatchView(
@@ -167,7 +167,8 @@ internal static class SnapshotViews
     /// <exception cref="RecordingException">A text is unknown, or a home is not on the map.</exception>
     /// <param name="names">The seat lookup.</param>
     /// <param name="map">The loaded map.</param>
-    private static ImmutableArray<SeatSummary> Seats(RecordingNames names, GameMap map)
+    /// <param name="over">Whether the match has ended, which releases each AI seat's doctrine.</param>
+    private static ImmutableArray<SeatSummary> Seats(RecordingNames names, GameMap map, bool over)
     {
         ImmutableArray<SeatKind> kinds = [.. names.Seats.Select(seat => RecordingNames.Parse(StoredText.ParseSeatKind, seat.Kind))];
         ImmutableArray<SideCode> codes = SideCode.ForSeats(kinds);
@@ -179,7 +180,7 @@ internal static class SnapshotViews
                 string.Equals(candidate.Id, seat.HomeRegion, StringComparison.Ordinal) || string.Equals(candidate.DisplayName, seat.HomeRegion, StringComparison.Ordinal))
                 ?? throw MapDiffers(map);
             string nickname = Nicknames.Normalize(seat.Nickname);
-            seats.Add(new SeatSummary(names.Seat(seat.SeatId), kinds[index], codes[index], home.Id, nickname.Length == 0 ? null : nickname, Knockout(seat, names), seat.Place));
+            seats.Add(new SeatSummary(names.Seat(seat.SeatId), kinds[index], codes[index], home.Id, nickname.Length == 0 ? null : nickname, Knockout(seat, names), seat.Place) { RevealedDoctrine = over ? RecordedCommanders.TryDoctrine(seat) : null });
         }
 
         return seats.MoveToImmutable();

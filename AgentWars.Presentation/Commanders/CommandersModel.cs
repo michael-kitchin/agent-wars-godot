@@ -299,6 +299,8 @@ public sealed record CommandersModel
         TimedOutTurn = report.TimedOutTurn,
         Waited = report.Waited,
         CostUsd = report.CostUsd,
+        Consultations = report.Consultations,
+        ThinkTime = report.ThinkTime,
     };
 
     /// <summary>Sets the words of a card's button.</summary>

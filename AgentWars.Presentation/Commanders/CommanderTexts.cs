@@ -46,6 +46,15 @@ public static class CommanderTexts
     /// <summary>The summary of a commander with no model.</summary>
     public const string NoModelSummary = "No model · standing orders only";
 
+    /// <summary>The summary of a seat that the built-in commander played.</summary>
+    /// <remarks>
+    /// <para>Purpose: The end-of-match standings name the scripted commander. The reference has none, so this is a deviation the user chose.</para>
+    /// <para>When to use: In a standings row for an AI seat with no model that the port played.</para>
+    /// <para>Expected outcome: "Built-in commander".</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string BuiltInSummary = "Built-in commander";
+
     /// <summary>The text of a row's button while it has no model.</summary>
     public const string NoModelButton = "Select Model";
 
@@ -186,17 +195,17 @@ public static class CommanderTexts
 
     /// <summary>Summarises a commander.</summary>
     /// <remarks>
-    /// <para>Purpose: "GPT X · High · Aggressive", or "No model · standing orders only". A Random doctrine reads "Random, drew Cautious" once the draw is known.</para>
-    /// <para>When to use: For a row's button and the commander cards.</para>
+    /// <para>Purpose: "GPT X · High · Aggressive", or "No model · standing orders only". A Random doctrine reads "Random, drew Cautious" once the draw is known. A null doctrine choice leaves the doctrine part out.</para>
+    /// <para>When to use: For a row's button, the commander cards and the end-of-match standings.</para>
     /// <para>Expected outcome: The summary text.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="modelLabel">The model's label in the list, or null.</param>
     /// <param name="effort">The reasoning effort, or null.</param>
-    /// <param name="doctrine">The doctrine choice.</param>
+    /// <param name="doctrine">The doctrine choice, or null when it is not known.</param>
     /// <param name="revealed">The doctrine that Random drew, or null.</param>
     /// <returns>The summary.</returns>
-    public static string Summary(string? modelLabel, string? effort, DoctrineChoice doctrine, Doctrine? revealed = null)
+    public static string Summary(string? modelLabel, string? effort, DoctrineChoice? doctrine, Doctrine? revealed = null)
     {
         string name = ModelDisplayName(modelLabel);
         if (name.Length == 0)
@@ -210,7 +219,11 @@ public static class CommanderTexts
             parts.Add(CapitalEffort(trimmed));
         }
 
-        parts.Add(doctrine == DoctrineChoice.Random && revealed is { } drawn ? $"Random, drew {DoctrineName(Enum.Parse<DoctrineChoice>(drawn.ToString()))}" : DoctrineName(doctrine));
+        if (doctrine is { } choice)
+        {
+            parts.Add(choice == DoctrineChoice.Random && revealed is { } drawn ? $"Random, drew {DoctrineName(Enum.Parse<DoctrineChoice>(drawn.ToString()))}" : DoctrineName(choice));
+        }
+
         return string.Join(" · ", parts);
     }
 
