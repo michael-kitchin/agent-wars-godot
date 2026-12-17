@@ -16,7 +16,7 @@ These modes are built: Lobby (this client's own matches only), Strategic plannin
 
 The new-game screen, laid out as the reference's setup panel: the map, two to the map's maximum of sides, each side's home with a randomize button, an Observe only choice and Start. See [new-game-dialog.md](new-game-dialog.md). A map's packs must be installed to be listed.
 
-Start leads to a loading screen with the map's name, the current step (map data, terrain, starting the match), a moving indicator, and Cancel. Cancel frees what was loaded and returns to the lobby with its choices kept. A load error shows one sentence and Back.
+Start leads to a loading screen with the map's name, the current step (map data, terrain, starting the match), a moving indicator, and Cancel. Cancel frees what was loaded and returns to the lobby with its choices kept. A load error shows one sentence, Open log folder and Back. A start that failed because its match file could not be written says so, and every other failure says that the map's data may be missing or damaged. Each says that the log has the details.
 
 ### Strategic Planning
 
@@ -128,6 +128,7 @@ The client plays one seat. A seat that is not Ready shows as Planning in every o
 
 ## Known Deviations
 
+- **Open log folder** on the loading screen's failure has no counterpart in the reference, which has no log that a player is sent to.
 - **Waiting and Un-ready** are new, because several humans can be in one match.
 - **Leave** takes the place of the reference's "End game", by the user's decision. The dialogs' other differences are in [notifications-and-feedback.md](notifications-and-feedback.md).
 - **The map behind the result screen** stays this seat's last view, because the host stops serving requests when a match ends. For a seat that went out on the last turn that view is unexplored, where the reference shows every side.

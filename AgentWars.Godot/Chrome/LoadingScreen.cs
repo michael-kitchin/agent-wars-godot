@@ -1,10 +1,11 @@
+using AgentWars.Presentation.Diagnostics;
 using Godot;
 
 namespace AgentWars.Godot.Chrome;
 
 /// <summary>The screen that shows while a match loads.</summary>
 /// <remarks>
-/// <para>Purpose: Shows the map's name, the step that the load is on, an indicator that keeps moving, and Cancel. An error replaces the step with one sentence and a Back button.</para>
+/// <para>Purpose: Shows the map's name, the step that the load is on, an indicator that keeps moving, and Cancel. An error replaces the step with one sentence, Open log folder and a Back button.</para>
 /// <para>When to use: Add it to the interface, call <see cref="Begin"/> when a load starts, <see cref="SetStep"/> as the step changes and <see cref="Fail"/> when it fails.</para>
 /// <para>Expected outcome: <see cref="Cancelled"/> is raised by Cancel and by Back.</para>
 /// <para>Exceptions: None.</para>
@@ -22,6 +23,9 @@ internal sealed partial class LoadingScreen : Control
 
     /// <summary>Cancel, or Back after an error.</summary>
     private readonly Button _button = new() { Text = "Cancel" };
+
+    /// <summary>Shows the folder of the log, after a failure.</summary>
+    private readonly Button _logButton = new() { Text = FailureTexts.OpenLogFolder, Visible = false };
 
     /// <summary>Raised when the player cancels or goes back.</summary>
     /// <remarks>
@@ -62,9 +66,13 @@ internal sealed partial class LoadingScreen : Control
         box.AddChild(_title);
         box.AddChild(_step);
         box.AddChild(_bar);
-        _button.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
+        buttons.AddThemeConstantOverride("separation", 8);
         _button.Pressed += () => Cancelled?.Invoke();
-        box.AddChild(_button);
+        _logButton.Pressed += LogFolder.Open;
+        buttons.AddChild(_logButton);
+        buttons.AddChild(_button);
+        box.AddChild(buttons);
         margin.AddChild(box);
     }
 
@@ -81,6 +89,7 @@ internal sealed partial class LoadingScreen : Control
         _title.Text = $"Loading {mapName}";
         _bar.Visible = true;
         _button.Text = "Cancel";
+        _logButton.Visible = false;
     }
 
     /// <summary>Shows the step that the load is on.</summary>
@@ -95,7 +104,7 @@ internal sealed partial class LoadingScreen : Control
 
     /// <summary>Shows an error.</summary>
     /// <remarks>
-    /// <para>Purpose: One sentence and a Back button.</para>
+    /// <para>Purpose: One sentence, a button that shows the log folder, and a Back button.</para>
     /// <para>When to use: When the load or the start fails.</para>
     /// <para>Expected outcome: The sentence replaces the step, and the indicator stops.</para>
     /// <para>Exceptions: None.</para>
@@ -106,5 +115,6 @@ internal sealed partial class LoadingScreen : Control
         _step.Text = sentence;
         _bar.Visible = false;
         _button.Text = "Back";
+        _logButton.Visible = true;
     }
 }

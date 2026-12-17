@@ -502,7 +502,7 @@ public sealed partial class GameClient : Node
         {
             Exception error = start.Exception?.GetBaseException() ?? new InvalidOperationException("The start failed");
             GameLog.Error(error, "The match could not be started");
-            _loading.Fail(error is OperationCanceledException ? "The start was cancelled." : "The match could not be started. The map's data may be missing or damaged.");
+            _loading.Fail(Presentation.Diagnostics.FailureTexts.ForStart(start.Exception));
             _failed = true;
             return;
         }
