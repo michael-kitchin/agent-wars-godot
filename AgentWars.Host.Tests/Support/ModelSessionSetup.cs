@@ -110,4 +110,13 @@ internal sealed record ModelSessionSetup
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool? WaitsForObserver { get; init; }
+
+    /// <summary>Gets the setups that the roster knows for the led seats.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a test have the roster name each seat's model, as a real run does.</para>
+    /// <para>When to use: By tests of what the keeper writes of the commanders.</para>
+    /// <para>Expected outcome: Null for none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public IReadOnlyDictionary<AgentWars.Core.Seats.SeatId, AgentWars.Host.Commanders.CommanderSetup>? Setups { get; init; }
 }

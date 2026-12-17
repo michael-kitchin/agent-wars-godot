@@ -239,7 +239,7 @@ The scripted players march infantry toward hexes they do not hold and keep one h
 
 It logs one `seatN finished 10 turns` line for each human seat and then `Match finished after 10 turns`. It exits with 0 on success, 1 on a failure or Ctrl+C, and 2 with the usage line for bad options, an unknown map, a missing pack folder or more seats than the map takes.
 
-`local` and `host` also write the match to a SQLite file and log `Match database: <path>`. The folder is `AgentWars/matches` under the local application data folder, or the folder of `--matches <folder>`. A joiner writes no file. Tests and checks must pass `--matches` with a temporary folder, so they leave nothing in the default one.
+`local` and `host` also write the match to a SQLite file and log `Match database: <path>`. `--turns` ends the run and not the match: the file keeps the open state of the next turn (and any battle that had started), so a later load can play on, and only a match that its own victory rule ended is stored as finished. The folder is `AgentWars/matches` under the local application data folder, or the folder of `--matches <folder>`. A joiner writes no file. Tests and checks must pass `--matches` with a temporary folder, so they leave nothing in the default one.
 
 To play across two processes on this machine, start the host in one terminal and a joiner in another. The host plays the first human seat itself, and either process may start first because the joiner retries for 30 seconds:
 

@@ -319,6 +319,38 @@ internal sealed class BattleConsultations(HostedMatch match, CommanderRoster ros
         Decide(step);
     }
 
+    /// <summary>Gives a seat's notes of the beats of the open battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the keeper copy the notes into the match file.</para>
+    /// <para>When to use: Just before the match is written.</para>
+    /// <para>Expected outcome: The notes in beat order, and none when no battle is open or the notes belong to an earlier battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public ImmutableArray<BattleBeatNote> NotesOf(SeatId seat) =>
+        match.State.Battle is { } battle && _notesBattle == battle.Id ? _notes.GetValueOrDefault(seat, []) : [];
+
+    /// <summary>Puts the notes of a loaded battle back.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives a model-led party of a loaded battle the notes of its earlier beats.</para>
+    /// <para>When to use: Before the first consultation of the session.</para>
+    /// <para>Expected outcome: The notes belong to the battle, and the next consultation passes them on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">The open battle.</param>
+    /// <param name="notes">The notes of each seat.</param>
+    public void Restore(BattleId battle, IReadOnlyDictionary<SeatId, ImmutableArray<BattleBeatNote>> notes)
+    {
+        ArgumentNullException.ThrowIfNull(notes);
+        _notes.Clear();
+        foreach ((SeatId seat, ImmutableArray<BattleBeatNote> own) in notes.Where(pair => !pair.Value.IsDefaultOrEmpty))
+        {
+            _notes[seat] = own;
+        }
+
+        _notesBattle = battle;
+    }
+
     /// <summary>Asks the reference's consult policy which seats are consulted for the next beat.</summary>
     /// <param name="step">The beat that resolved.</param>
     private void Decide(BeatStep step)

@@ -12,6 +12,7 @@ using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
 using AgentWars.Host.Commanders;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Saving;
 using AgentWars.Host.Sessions.Battles;
 using AgentWars.Host.Transports;
 
@@ -108,7 +109,7 @@ public sealed class HostSession
     /// <para>Expected outcome: Fixed for the match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly IMatchStore _store;
+    private readonly SessionKeeper _keeper;
 
     /// <summary>The last turn of the match.</summary>
     /// <remarks>
@@ -198,7 +199,6 @@ public sealed class HostSession
     internal HostSession(SeatList seats, SessionOptions options, CommanderPool commanders, HostedMatch match, IMatchStore store)
     {
         ArgumentNullException.ThrowIfNull(store);
-        _store = store;
         ArgumentNullException.ThrowIfNull(seats);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(commanders);
@@ -222,10 +222,12 @@ public sealed class HostSession
         _broadcast = new SessionBroadcast(match, _claims, _observers, optionRequests);
         _seatRequests = new SeatRequests(match);
         _battling = new BattleConsultations(match, roster, _queue.PostAsync, CommanderPool.ModelDeadline, options.Time);
+        _keeper = new SessionKeeper(match, roster, _battling, store);
+        SessionRestore.Apply(match, roster, _battling);
         _commanderEvents = new CommanderEvents(roster, _consultations, match, _seatRequests);
         Commanders = new CommanderControls(_queue, roster);
         _feed = new MessageFeed(match, _claims, _observers);
-        _cycle = new TurnCycle(new TurnCycleParts { Seats = seats, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Store = store, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster });
+        _cycle = new TurnCycle(new TurnCycleParts { Seats = seats, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster });
         _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle);
     }
 
@@ -280,7 +282,7 @@ public sealed class HostSession
         bool endedNormally = false;
         try
         {
-            _store.Store(_match.State);
+            _keeper.Keep();
             DiplomacyLog.Options(_match.State);
             BattleLog.Options(_match.State);
             _cycle.StartConsultations(stop.Token);
@@ -363,7 +365,7 @@ public sealed class HostSession
                 // A battle's start, its slot edits and its end come from requests and are written as they happen.
                 if (!ReferenceEquals(before, _match.State) && (before.Battle is not null || _match.State.Battle is not null))
                 {
-                    _store.Store(_match.State);
+                    _keeper.Keep();
                 }
 
                 break;
@@ -393,6 +395,12 @@ public sealed class HostSession
                 if (_commanderEvents.Handle(command, _cycle.Commitments))
                 {
                     _cycle.SendViews();
+                }
+
+                // A change of a commander's model, effort or provider is part of what a load brings back.
+                if (command is CommanderChanged or CommanderDescribed)
+                {
+                    _keeper.Keep();
                 }
 
                 break;

@@ -1,9 +1,9 @@
 using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
-using AgentWars.Core.Storage;
 using AgentWars.Host.Commanders;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Saving;
 using AgentWars.Host.Sessions.Battles;
 
 namespace AgentWars.Host.Sessions;
@@ -39,7 +39,7 @@ internal sealed class TurnCycleParts
     public required AiConsultations Consultations { get; init; }
 
     /// <summary>Keeps the state after each resolved turn.</summary>
-    public required IMatchStore Store { get; init; }
+    public required SessionKeeper Keeper { get; init; }
 
     /// <summary>The last turn of the match.</summary>
     public required int TurnLimit { get; init; }
@@ -130,7 +130,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         if (!parts.Match.Resolve(Commitments.Orders))
         {
             // The turn finishes when its battle offers are answered, and its commitments stay until then.
-            _held = true;
+            Held = true;
             SendViews();
             return;
         }
@@ -153,9 +153,9 @@ internal sealed class TurnCycle(TurnCycleParts parts)
             return true;
         }
 
-        if (_held && !parts.Match.Battles.OffersOpen)
+        if (Held && !parts.Match.Battles.OffersOpen)
         {
-            _held = false;
+            Held = false;
             Complete(stop);
             return true;
         }
@@ -204,7 +204,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         parts.Roster.SetPlanning(planning);
         _consultationsWait = true;
         GameLog.Info("{0} started a battle during planning", seat);
-        parts.Store.Store(parts.Match.State);
+        parts.Keeper.Keep();
         return null;
     }
 
@@ -222,7 +222,6 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         if (console && battles.AwaitsAiOnlyChoice)
         {
             battles.AnswerAiOnly(true);
-            parts.Store.Store(parts.Match.State);
             return true;
         }
 
@@ -268,7 +267,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         BeatStep step = battles.ResolveBeat();
         parts.Battling.Resolved(beat, step);
         GameLog.Debug("Played a beat of a battle, ended {0}", step.Ended);
-        parts.Store.Store(parts.Match.State);
+        parts.Keeper.Keep();
         SendViews();
         return true;
     }
@@ -325,6 +324,23 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <summary>Tells whether the turn is held for its battle offers.</summary>
     private bool _held;
 
+    /// <summary>Gets whether the turn is held for its battle offers.</summary>
+    /// <remarks>
+    /// <para>Purpose: From a paused resolution until <see cref="Complete"/> nothing may be written, and the keeper reads the same flag.</para>
+    /// <para>When to use: By the cycle and its tests.</para>
+    /// <para>Expected outcome: True between the first offer and the end of the turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Held
+    {
+        get => _held;
+        private set
+        {
+            _held = value;
+            parts.Keeper.Held = value;
+        }
+    }
+
     /// <summary>Tells whether the consultations of the new turn wait for the last battle to end.</summary>
     private bool _consultationsWait;
 
@@ -341,13 +357,15 @@ internal sealed class TurnCycle(TurnCycleParts parts)
         Commitments = new TurnCommitments();
         parts.Observers.DropOutSeats(parts.Match.IsActive);
         parts.Broadcast.SendPlaybacks();
+
+        // The resolved turn is written first and the run is ended after it, so that the file keeps the open state of the next turn and can be played on.
+        parts.Keeper.Keep();
         if (!parts.Match.IsEnded && parts.Match.State.TurnNumber > parts.TurnLimit)
         {
             parts.Match.EndByHost();
             parts.Match.Battles.Abandon();
         }
 
-        parts.Store.Store(parts.Match.State);
         DiplomacyLog.Counts(parts.Match.State);
         GameLog.Debug("Resolved to turn {0}", parts.Match.State.TurnNumber);
         if (parts.Match.IsEnded)

@@ -113,15 +113,15 @@ public sealed class MatchRunnerTests
         Assert.Single(Directory.GetFiles(folder.Path, "*.sqlite"));
     }
 
-    /// <summary>A finished local match leaves one file that reads back as the ended match.</summary>
+    /// <summary>A local match that reached its turn limit leaves one file that reads back as the open next turn.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the runner gives the session a store, and closes it after the match.</para>
     /// <para>When to use: Run it after a change to the runner or the storage.</para>
-    /// <para>Expected outcome: One file, holding an ended match on turn 4 after three turns, with no journal beside it.</para>
+    /// <para>Expected outcome: One file, holding turn 4 in planning after three turns, because the limit ends the run and not the match, with no journal beside it.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public async Task FinishedLocalMatchLeavesOneFileThatReadsAsEnded()
+    public async Task LocalMatchAtItsTurnLimitLeavesOneFileThatReadsAsTheOpenNextTurn()
     {
         using var folder = new TemporaryFolder();
         RunnerOptions options = RunnerOptions.Parse(["local", "--seats", "human,ai", "--turns", "3", "--map", "western_europe", "--matches", folder.Path]);
@@ -131,7 +131,7 @@ public sealed class MatchRunnerTests
         string file = Assert.Single(Directory.GetFiles(folder.Path));
         GameMap map = await PackFolders.LoadAsync(options, options.MapId);
         MatchState state = MatchStateReader.Read(file, map);
-        Assert.Equal(MatchPhase.Ended, state.Phase);
+        Assert.Equal(MatchPhase.Planning, state.Phase);
         Assert.Equal(4, state.TurnNumber);
     }
 

@@ -5,6 +5,7 @@ using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
+using AgentWars.Host.Commanders;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Transports;
 
@@ -87,7 +88,8 @@ public static class MatchRunner
         var random = new SeededRandomSources();
         var match = new HostedMatch(map, seats, options.Seed, random, wiring?.Doctrines ?? default, options.Diplomacy);
         match.Adopt(match.State with { Settings = match.State.Settings with { Battles = options.Battles } });
-        return new HostSession(seats, new SessionOptions(options.Turns, wiring?.Led) { HostSeat = FirstHuman(seats) }, CreateCommanderPool(), match, store);
+        var commanders = new CommanderOptions { Calls = wiring?.Calls, Setups = wiring?.Setups, Board = wiring?.Board ?? new CommanderStatusBoard(null, TimeProvider.System) };
+        return new HostSession(seats, new SessionOptions(options.Turns, wiring?.Led) { HostSeat = FirstHuman(seats), Commanders = commanders }, CreateCommanderPool(), match, store);
     }
 
     /// <summary>Names the seat whose holder may change the options during the match.</summary>

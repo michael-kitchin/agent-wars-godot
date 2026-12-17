@@ -583,4 +583,32 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
         match.Conclude(gathered, StrategicTurn.Finish(paused, _chosen.ToHashSet(), random));
         StartNext();
     }
+
+    /// <summary>Gives the battles that wait, in the order they will be fought.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the keeper copy the waiting battles into the match file.</para>
+    /// <para>When to use: Just before the match is written.</para>
+    /// <para>Expected outcome: The hexes behind the open battle, and none when nothing waits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<HexCell> Chosen => [.. _queue];
+
+    /// <summary>Puts the waiting battles of a loaded match back.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a loaded match fight the battles that were chosen before it was saved.</para>
+    /// <para>When to use: Before the first consultation of the session.</para>
+    /// <para>Expected outcome: The queue holds the hexes in order, and the first one starts when no battle is open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hexes">The hexes, in order.</param>
+    public void Restore(ImmutableArray<HexCell> hexes)
+    {
+        _queue.Clear();
+        foreach (HexCell hex in hexes.IsDefault ? [] : hexes)
+        {
+            _queue.Enqueue(hex);
+        }
+
+        StartNext();
+    }
 }
