@@ -18,7 +18,9 @@ namespace AgentWars.Host.Sessions;
 internal sealed class TurnCycleParts
 {
     /// <summary>The seats of the match.</summary>
-    public required SeatList Seats { get; init; }
+    public required SessionSeats Seating { get; init; }
+
+    public SeatList Seats => Seating.Current;
 
     /// <summary>The match.</summary>
     public required HostedMatch Match { get; init; }
@@ -358,6 +360,25 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <summary>Tells whether the consultations of the new turn wait for the last battle to end.</summary>
     private bool _consultationsWait;
 
+    private CancellationToken _stop;
+
+    /// <summary>Makes the consultation of a seat that was just handed to an AI commander.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat that was waiting for a person must plan its turn now, or the turn would wait for it for ever.</para>
+    /// <para>When to use: After the state and the seat list took the handover.</para>
+    /// <para>Expected outcome: The seat consults at once, unless the consultations wait for a battle, in which case they all start when it ends. The ready marks of a person are gone, because a handover starts the seat's plan again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="seat">The seat.</param>
+    public void SeatHandedToAi(SeatId seat)
+    {
+        Commitments.Withdraw(seat);
+        if (!_consultationsWait && !parts.Match.Battles.Busy && !Held)
+        {
+            parts.Consultations.StartSeat(seat);
+        }
+    }
+
     /// <summary>Takes the resolved turn into the session.</summary>
     /// <remarks>
     /// <para>Purpose: The end of a resolution, whether the turn ran at once or waited for its offers.</para>
@@ -421,6 +442,7 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <param name="stop">Stops the consultations.</param>
     private void BeginConsultations(CancellationToken stop)
     {
+        _stop = stop;
         parts.Keeper.BeginPlanning();
         parts.Consultations.Start(parts.Seats, stop);
     }

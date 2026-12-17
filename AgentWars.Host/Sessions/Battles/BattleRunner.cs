@@ -611,4 +611,17 @@ internal sealed class BattleRunner(HostedMatch match, GameMap map, IRandomSource
 
         StartNext();
     }
+
+    /// <summary>Forgets what the parties of the open battle planned, after a seat changed hands.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat handed to an AI commander may change who the parties are, so the plans of the beat and the observer's Ready no longer stand.</para>
+    /// <para>When to use: After the state took the handover.</para>
+    /// <para>Expected outcome: The beat is planned again from the same beat number. No battle end is sent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Reshaped()
+    {
+        _plans.Clear();
+        ObserverReady = false;
+    }
 }

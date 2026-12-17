@@ -60,6 +60,24 @@ public sealed class MessageCodecTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.Equal("""{"kind":"ready","turnNumber":2,"orders":{"boardings":[],"moves":[{"unit":"h1-i1","to":"83391afffffffff"}],"rangedAttacks":[],"airStrikes":[],"ferries":[],"airDrops":[],"missileLaunches":[]}}""", json);
     }
 
+    /// <summary>The request to hand a seat to an AI commander has its documented JSON.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the wire form of the handover request and that it decodes to the same seat.</para>
+    /// <para>When to use: Run it after a change to the codec or the request.</para>
+    /// <para>Expected outcome: The kind <c>handSeatToAi</c> with the seat's text, and the same seat back.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AHandoverRequestRoundTrips()
+    {
+        ClientMessage message = new HandSeatToAiRequest(new SeatId(3));
+
+        byte[] bytes = MessageCodec.Encode(message);
+
+        Assert.Equal(new HandSeatToAiRequest(new SeatId(3)), MessageCodec.Decode<ClientMessage>(bytes));
+        Assert.Contains("\"kind\":\"handSeatToAi\"", Encoding.UTF8.GetString(bytes), StringComparison.Ordinal);
+    }
+
     /// <summary>A Ready with a boarding decodes to the same row, and a Ready without the list decodes to none.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the wire form of a boarding order and that a client that leaves the list out still works.</para>

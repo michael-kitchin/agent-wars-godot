@@ -108,6 +108,13 @@ internal sealed class AiConsultations(CommanderPool commanders, HostedMatch matc
     /// </remarks>
     /// <param name="seats">The seats of the match, whose kinds decide who is consulted.</param>
     /// <param name="stop">Cancels the consultations.</param>
+    public void StartSeat(SeatId seat)
+    {
+        GameLog.Debug("Starting the consultation of a seat handed to an AI commander on turn {0}", match.State.TurnNumber);
+        _marks.Mark(seat, CommanderState.BuiltIn);
+        _running.Add(ConsultAsync(seat, match.State.TurnNumber, match.ViewFor(seat), _round, _stop));
+    }
+
     public void Start(SeatList seats, CancellationToken stop)
     {
         GameLog.Debug("Starting the consultations of turn {0}", match.State.TurnNumber);

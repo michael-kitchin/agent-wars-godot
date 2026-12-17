@@ -52,7 +52,7 @@ public sealed class HostSession
     /// <para>Expected outcome: Two to six seats, fixed for the match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly SeatList _seats;
+    private readonly SessionSeats _seating;
 
     /// <summary>Which client holds which seat.</summary>
     /// <remarks>
@@ -214,11 +214,11 @@ public sealed class HostSession
         ArgumentNullException.ThrowIfNull(match);
         ArgumentOutOfRangeException.ThrowIfLessThan(options.TurnLimit, 1, nameof(options));
         GameLog.Debug("Creating a session of {0} turns for {1} seats", options.TurnLimit, seats.Seats.Length);
-        _seats = seats;
+        _seating = new SessionSeats(seats);
         _turnLimit = options.TurnLimit;
         _finished = options.IsLoaded && match.IsEnded;
         _time = options.Time;
-        _claims = new SeatClaims(seats, seat => match.State.Seats.Any(row => row.Id == seat && row.IsActive));
+        _claims = new SeatClaims(_seating, seat => match.State.Seats.Any(row => row.Id == seat && row.IsActive));
         _match = match;
         var roster = new CommanderRoster(options.ModelSeats, options.Commanders.Setups, options.Commanders.Calls, options.Commanders.Mode, options.Commanders.PlanningOn, options.Commanders.Board);
         match.SetLedSeats(roster.LedSeats);
@@ -237,8 +237,8 @@ public sealed class HostSession
         _commanderEvents = new CommanderEvents(roster, _consultations, match, _seatRequests, _keeper);
         Commanders = new CommanderControls(_queue, roster);
         _feed = new MessageFeed(match, _claims, _observers);
-        _cycle = new TurnCycle(new TurnCycleParts { Seats = seats, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster });
-        _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle);
+        _cycle = new TurnCycle(new TurnCycleParts { Seating = _seating, Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Feed = _feed, Consultations = _consultations, Keeper = _keeper, Battling = _battling, Offers = new BattleRequests(match, _claims, _observers, _keeper), TurnLimit = options.TurnLimit, WaitsForObserver = options.WaitsForObserver, Roster = roster });
+        _requests = new SessionRequests(match, _claims, _observers, _broadcast, optionRequests, _seatRequests, _cycle) { Handovers = new SeatHandovers(match, _claims, _seating, optionRequests, _keeper, options.IsLoaded) };
     }
 
     /// <summary>Hands a client's transport to the session.</summary>
@@ -282,7 +282,7 @@ public sealed class HostSession
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<MatchState> RunAsync(CancellationToken cancellationToken)
     {
-        GameLog.Debug("Running a match of {0} turns for {1} seats", _turnLimit, _seats.Seats.Length);
+        GameLog.Debug("Running a match of {0} turns for {1} seats", _turnLimit, _seating.Current.Seats.Length);
         if (Interlocked.Exchange(ref _started, 1) == 1)
         {
             throw new InvalidOperationException("The session has already run.");
